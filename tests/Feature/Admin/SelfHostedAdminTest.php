@@ -16,6 +16,12 @@ test('a self-hosted install has no admin: every page answers 404, even to an adm
     $this->get(route('admin.users.show', $this->admin))->assertNotFound();
 });
 
+test('a self-hosted install answers 404 to a guest too, never the login', function () {
+    config()->set('trypost.self_hosted', true);
+
+    $this->get(route('admin.users.index'))->assertNotFound();
+});
+
 test('a self-hosted install never offers the admin in the app menu', function (bool $selfHosted) {
     config()->set('trypost.self_hosted', $selfHosted);
 

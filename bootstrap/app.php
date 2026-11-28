@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\Admin\EnsureAdminEnabled;
 use App\Http\Middleware\Api\LoadWorkspaceFromToken;
 use App\Http\Middleware\App\CaptureOffer;
 use App\Http\Middleware\App\EnsureRegistrationEnabled;
@@ -9,6 +10,7 @@ use App\Http\Middleware\App\HandleInertiaRequests;
 use App\Http\Middleware\App\LogoutBlockedUser;
 use App\Http\Middleware\App\SetLocale;
 use App\Support\Billing\ConfigureSubscriptionCheckout;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -36,6 +38,8 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: EnsureAdminEnabled::class);
 
         $middleware->alias([
             'workspace.token' => LoadWorkspaceFromToken::class,

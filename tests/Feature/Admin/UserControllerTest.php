@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
@@ -74,15 +75,39 @@ test('a user who is not an admin cannot list or open users', function () {
     $this->actingAs($user)->get(route('admin.users.show', $user))->assertForbidden();
 });
 
-test('lists and opens users on Cloud, where app access reads the subscriptions', function () {
-    $user = User::factory()->create();
+test('lists and opens users, where app access reads the subscriptions', function () {
+    $this->travel(-1)->days();
+    $subscribed = User::factory()->create();
+    subscribeAccount($subscribed->account);
+    $this->travelBack();
+    $unsubscribed = User::factory()->create();
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.index'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('users.data.0.has_app_access', false));
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('users.data.0.id', $unsubscribed->id)
+            ->where('users.data.0.has_app_access', false)
+            ->where('users.data.2.id', $subscribed->id)
+            ->where('users.data.2.has_app_access', true),
+        );
 
     $this->actingAs($this->admin)
-        ->get(route('admin.users.show', $user))
+        ->get(route('admin.users.show', $unsubscribed))
         ->assertOk();
+});
+
+test('lists users without a query per avatar', function () {
+    $avatarQueries = function (): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($this->admin)->get(route('admin.users.index'))->assertOk();
+
+        return collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], 'medias'))->count();
+    };
+
+    $withOneUser = $avatarQueries();
+    User::factory()->count(3)->create();
+
+    expect($avatarQueries())->toBe($withOneUser);
 });

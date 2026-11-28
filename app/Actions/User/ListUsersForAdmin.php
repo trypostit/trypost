@@ -14,7 +14,7 @@ class ListUsersForAdmin
     public static function execute(?string $search, UserStatusFilter $status): Builder
     {
         return $status->apply(User::query())
-            ->with(['account.plan', 'account.subscriptions'])
+            ->with(['account.plan', 'account.subscriptions', 'avatarMedia'])
             ->withCount('workspaces')
             ->when($search, fn (Builder $query, string $term): Builder => $query->matching($term))
             ->latest()
