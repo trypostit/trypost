@@ -44,7 +44,7 @@ test('workspace dashboard reads local follower facts and clamps the selected dat
         ->get(route('app.insights', ['start' => '2026-01-01', 'end' => '2026-12-31']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('insights/Index')
+            ->component('app/insights/Index')
             ->where('report.range.start', '2026-09-20')
             ->where('report.range.end', '2026-09-20')
             ->where('report.summary.followers.value', 12)
@@ -85,7 +85,7 @@ test('dashboard rejects invalid dates and never renders an excluded account', fu
         ->get(route('app.insights'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('insights/Index')
+            ->component('app/insights/Index')
             ->where('report.bounds.min', null)
             ->where('report.summary.followers.value', null)
             ->etc());
@@ -160,7 +160,7 @@ test('a workspace without connected channels shows no past analytics', function 
         ->get(route('app.insights', ['start' => '2026-01-01', 'end' => '2026-12-31']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('insights/Index')
+            ->component('app/insights/Index')
             ->where('channelOptions', [])
             ->where('report.bounds.min', null)
             ->where('report.followers.accounts', [])

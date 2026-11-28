@@ -121,7 +121,7 @@ test('a partial reload that leaves the composer out never computes its key', fun
 
     DB::enableQueryLog();
     $page = composerInertiaVisit($this, route('app.posts.index'), $version, [
-        'X-Inertia-Partial-Component' => 'publish/Index',
+        'X-Inertia-Partial-Component' => 'app/publish/Index',
         'X-Inertia-Partial-Data' => 'counts',
     ]);
     $queries = collect(DB::getQueryLog())->pluck('query');

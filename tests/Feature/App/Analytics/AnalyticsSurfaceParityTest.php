@@ -72,7 +72,7 @@ test('web API and MCP expose the same workspace analytics report and date bounds
         ->get(route('app.insights', $selected))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('insights/Index')
+            ->component('app/insights/Index')
             ->where('report.range.start', '2026-09-20')
             ->where('report.range.end', '2026-09-20')
             ->where('report.summary.followers.value', 123)

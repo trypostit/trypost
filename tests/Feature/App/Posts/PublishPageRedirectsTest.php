@@ -269,7 +269,7 @@ test('a malformed edit id is ignored instead of failing the page', function () {
         ->get(route('app.posts.index', ['edit' => 'abc']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('publish/Index')
+            ->component('app/publish/Index')
             ->where('openComposer', false)
             ->where('editPost', null));
 });

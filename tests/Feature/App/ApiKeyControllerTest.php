@@ -39,7 +39,7 @@ it('shows api keys page', function () {
         ->get(route('app.api-keys.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('settings/workspace/ApiKeys')
+            ->component('app/settings/workspace/ApiKeys')
             ->has('apiTokens', 1)
         );
 });

@@ -37,7 +37,7 @@ test('account owner can approve oauth consent with the auth token from the conse
         ->get(route('passport.authorizations.authorize', oauthAuthorizeQuery($this->clientId)))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('mcp/Authorize')
+            ->component('app/mcp/Authorize')
             ->has('authToken')
         );
 
@@ -66,7 +66,7 @@ test('workspace member can approve oauth consent with the auth token from the co
         ->get(route('passport.authorizations.authorize', oauthAuthorizeQuery($this->clientId)))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('mcp/Authorize')
+            ->component('app/mcp/Authorize')
             ->has('authToken')
         );
 

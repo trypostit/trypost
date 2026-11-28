@@ -64,7 +64,7 @@ test('a viewer stored with an alias missing from PHP\'s list still opens insight
     $this->actingAs($user)
         ->get(route('app.insights', ['range' => '7d']))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('insights/Index'));
+        ->assertInertia(fn (Assert $page) => $page->component('app/insights/Index'));
 });
 
 test('an unknown preset is rejected', function () {

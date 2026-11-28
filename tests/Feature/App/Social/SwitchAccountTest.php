@@ -128,8 +128,8 @@ test('switching account on a form network returns to its empty form step', funct
     expect(PendingConnection::current()->isReady())->toBeFalse()
         ->and(PendingConnection::current()->isSwitchingAccount())->toBeTrue();
 })->with([
-    'bluesky' => ['app.social.bluesky.connect', 'accounts/BlueskyConnect', Platform::Bluesky],
-    'mastodon' => ['app.social.mastodon.connect', 'accounts/MastodonConnect', Platform::Mastodon],
+    'bluesky' => ['app.social.bluesky.connect', 'app/accounts/BlueskyConnect', Platform::Bluesky],
+    'mastodon' => ['app.social.mastodon.connect', 'app/accounts/MastodonConnect', Platform::Mastodon],
 ]);
 
 test('mastodon forces a new login on the instance only when switching account', function (bool $switching) {

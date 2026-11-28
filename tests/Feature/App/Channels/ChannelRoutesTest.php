@@ -24,7 +24,7 @@ test('admins see the channel list of the current workspace only', function () {
         ->get(route('app.workspace.channels'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('settings/workspace/Channels', false)
+            ->component('app/settings/workspace/Channels', false)
             ->has('connectedChannels.data', 1)
             ->where('connectedChannels.data.0.id', $mine->id)
         );
@@ -47,7 +47,7 @@ test('channel pages render publish and insights for the current workspace', func
         ->get(route('app.channels.publish', $account))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('publish/Index')
+            ->component('app/publish/Index')
             ->where('scope', 'channel')
             ->where('channel.id', $account->id));
 
@@ -55,7 +55,7 @@ test('channel pages render publish and insights for the current workspace', func
         ->get(route('app.channels.insights', $account))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('channels/Insights')
+            ->component('app/channels/Insights')
             ->where('channel.id', $account->id));
 });
 

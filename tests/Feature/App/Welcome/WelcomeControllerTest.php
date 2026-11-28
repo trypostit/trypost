@@ -40,7 +40,7 @@ test('persona renders for an unsubscribed account', function () {
         ->get(route('app.welcome.persona'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('welcome/Persona', false)
+            ->component('app/welcome/Persona', false)
             ->has('personas', count(Persona::cases()))
         );
 });
@@ -84,7 +84,7 @@ test('goals renders after a persona is selected', function () {
         ->get(route('app.welcome.goals'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('welcome/Goals', false)
+            ->component('app/welcome/Goals', false)
             ->has('goals', count(Goal::cases()))
         );
 });
@@ -134,7 +134,7 @@ test('software renders after goals are selected', function () {
         ->get(route('app.welcome.software'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('welcome/Software', false)
+            ->component('app/welcome/Software', false)
             ->has('software', count(PreviousSoftware::cases()))
             ->where('software.0', ['value' => 'buffer', 'name' => 'Buffer'])
             ->where('software.10', ['value' => 'none', 'name' => null])
@@ -195,7 +195,7 @@ test('plan shows the Socials plan', function () {
         ->get(route('app.welcome.plan'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('welcome/Plan', false)
+            ->component('app/welcome/Plan', false)
             ->where('plan.slug', Slug::Socials->value)
             ->where('plan.workspace_limit', 1)
         );
@@ -292,22 +292,22 @@ test('completed welcome steps remain reachable when going back', function () {
     $this->actingAs($this->user->fresh())
         ->get(route('app.welcome.persona'))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('welcome/Persona', false));
+        ->assertInertia(fn ($page) => $page->component('app/welcome/Persona', false));
 
     $this->actingAs($this->user->fresh())
         ->get(route('app.welcome.goals'))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('welcome/Goals', false));
+        ->assertInertia(fn ($page) => $page->component('app/welcome/Goals', false));
 
     $this->actingAs($this->user->fresh())
         ->get(route('app.welcome.software'))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('welcome/Software', false)->where('selected', PreviousSoftware::Buffer->value));
+        ->assertInertia(fn ($page) => $page->component('app/welcome/Software', false)->where('selected', PreviousSoftware::Buffer->value));
 
     $this->actingAs($this->user->fresh())
         ->get(route('app.welcome.plan'))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('welcome/Plan', false));
+        ->assertInertia(fn ($page) => $page->component('app/welcome/Plan', false));
 });
 
 test('welcome funnel captures every step up to the plan, in order', function () {
@@ -358,7 +358,7 @@ test('welcome steps no longer share a workspace summary', function () {
     $this->actingAs($this->user)
         ->get(route('app.welcome.persona'))
         ->assertInertia(fn ($page) => $page
-            ->component('welcome/Persona', false)
+            ->component('app/welcome/Persona', false)
             ->missing('welcome')
         );
 });
@@ -470,7 +470,7 @@ test('subscription required screen renders for members without app access', func
         ->get(route('app.welcome.subscription-required'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('welcome/SubscriptionRequired', false)
+            ->component('app/welcome/SubscriptionRequired', false)
             ->where('ownerName', $this->user->name)
         );
 });

@@ -100,7 +100,7 @@ function publishPageQueryCount(object $test, string $tab, int $postsPerStatus): 
     $test->withHeaders([
         'X-Inertia' => 'true',
         'X-Inertia-Version' => (string) $page['version'],
-        'X-Inertia-Partial-Component' => 'publish/Index',
+        'X-Inertia-Partial-Component' => 'app/publish/Index',
         'X-Inertia-Partial-Data' => implode(',', $page['deferredProps']['default']),
     ])->get($url)->assertOk()->assertJsonPath('props.posts.data.0.status', fn (mixed $status): bool => is_string($status));
 
@@ -116,7 +116,7 @@ test('the all-channels page defaults to the queue in the user time zone with cha
         ->get(route('app.posts.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('publish/Index')
+            ->component('app/publish/Index')
             ->where('scope', 'all')
             ->where('channel', null)
             ->where('displayTimezone', 'America/Sao_Paulo')
@@ -138,7 +138,7 @@ test('the channel page renders the channel scope with its goal and weekly count'
         ->get(route('app.channels.publish', $this->channel))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('publish/Index')
+            ->component('app/publish/Index')
             ->where('scope', 'channel')
             ->where('channel.id', $this->channel->id)
             ->where('channel.posting_goal', 5)
@@ -158,7 +158,7 @@ test('the drafts tab returns only drafts and no queue', function () {
         ->get(route('app.posts.index', ['tab' => 'drafts']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('publish/Index')
+            ->component('app/publish/Index')
             ->where('tab', 'drafts')
             ->loadDeferredProps(fn ($reload) => $reload
                 ->missing('queue')
@@ -1034,7 +1034,7 @@ test('the first visit to a tab defers its list and a partial reload returns it w
     $reload = $this->withHeaders([
         'X-Inertia' => 'true',
         'X-Inertia-Version' => (string) $page['version'],
-        'X-Inertia-Partial-Component' => 'publish/Index',
+        'X-Inertia-Partial-Component' => 'app/publish/Index',
         'X-Inertia-Partial-Data' => implode(',', $deferred),
     ])->get($url)->assertOk();
 
@@ -1117,7 +1117,7 @@ test('a partial reload never computes hasData unless asked for it', function () 
     $reload = $this->withHeaders([
         'X-Inertia' => 'true',
         'X-Inertia-Version' => (string) $page['version'],
-        'X-Inertia-Partial-Component' => 'publish/Index',
+        'X-Inertia-Partial-Component' => 'app/publish/Index',
         'X-Inertia-Partial-Data' => 'posts',
     ])->get($url);
 

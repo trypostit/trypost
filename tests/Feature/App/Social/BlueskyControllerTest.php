@@ -106,7 +106,7 @@ test('bluesky refuses login without a confirmed email and discards pending crede
 
     $this->get(route('app.social.connect.show', Platform::Bluesky))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('accounts/ConnectFinish')
+            ->component('app/accounts/ConnectFinish')
             ->where('state', 'error')
             ->where('reason', __("accounts.connect.errors.{$reason}"))
             ->has('identities', 0));

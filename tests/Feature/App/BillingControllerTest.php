@@ -89,7 +89,7 @@ test('billing index shows billing dashboard', function () {
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('settings/account/Billing', false)
+        ->component('app/settings/account/Billing', false)
         ->has('hasSubscription')
         ->has('plan')
         ->has('workspaceCount')
@@ -158,7 +158,7 @@ test('billing processing shows processing page', function () {
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('billing/Processing', false)
+        ->component('app/billing/Processing', false)
         ->has('ready')
         ->missing('redirectToOnboarding')
     );
@@ -179,7 +179,7 @@ test('billing processing keeps auth.plan null until the webhook writes plan_id',
         ->get(route('app.billing.processing'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('billing/Processing', false)
+            ->component('app/billing/Processing', false)
             ->where('ready', true)
             ->where('auth.plan', null)
         );
@@ -327,7 +327,7 @@ test('billing index exposes the plan and no account details', function (string $
         ->get(route('app.billing.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('settings/account/Billing', false)
+            ->component('app/settings/account/Billing', false)
             ->missing('account')
             ->where('plan.slug', $slug)
             ->where('workspaceCount', 1)
@@ -679,7 +679,7 @@ test('loading more invoices does not ask Stripe for the cards or the discount', 
     $this->withHeaders([
         'X-Inertia' => 'true',
         'X-Inertia-Version' => (string) $page['version'],
-        'X-Inertia-Partial-Component' => 'settings/account/Billing',
+        'X-Inertia-Partial-Component' => 'app/settings/account/Billing',
         'X-Inertia-Partial-Data' => 'invoices',
     ])->get(route('app.billing.index'))->assertOk();
 

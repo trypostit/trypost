@@ -141,7 +141,7 @@ function assertGoogleMediaFailedPopup(mixed $response, string $source, ?string $
 {
     $response->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('integrations/MediaSourcePopup')
+            ->component('app/integrations/MediaSourcePopup')
             ->where('source', $source)
             ->where('success', false)
             ->where('nonce', $nonce)
@@ -326,7 +326,7 @@ test('drive: the code is exchanged server-side and the composer claims the token
     $popup = googleMediaCallback($this->user, ['code' => 'auth-code', 'state' => $query['state']])
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('integrations/MediaSourcePopup')
+            ->component('app/integrations/MediaSourcePopup')
             ->where('source', 'google_drive')
             ->where('success', true)
             ->where('nonce', GOOGLE_MEDIA_TEST_NONCE)
@@ -393,7 +393,7 @@ test('photos: the callback opens the picker session with the token it keeps and 
     $popup = googleMediaCallback($this->user, ['code' => 'auth-code', 'state' => $query['state']])
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('integrations/MediaSourcePopup')
+            ->component('app/integrations/MediaSourcePopup')
             ->where('source', 'google_photos')
             ->where('success', true)
             ->where('nonce', GOOGLE_MEDIA_TEST_NONCE)

@@ -27,7 +27,7 @@ test('signatures index shows signatures for workspace', function () {
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('signatures/Index', false)
+        ->component('app/signatures/Index', false)
         ->has('workspace')
         ->has('signatures.data', 3)
     );

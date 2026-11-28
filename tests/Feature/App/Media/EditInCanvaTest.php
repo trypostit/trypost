@@ -174,7 +174,7 @@ test('a refused edit renders the edit error in the popup instead of redirecting'
         ->get(route('app.integrations.canva.designs.edit', ['media' => $media?->id ?? (string) Str::uuid(), 'nonce' => EDIT_IN_CANVA_NONCE]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('integrations/MediaSourcePopup')
+            ->component('app/integrations/MediaSourcePopup')
             ->where('source', 'canva')
             ->where('success', false)
             ->where('nonce', EDIT_IN_CANVA_NONCE)
@@ -220,7 +220,7 @@ test('a design this Canva account cannot open renders the edit error in the popu
         ->get(route('app.integrations.canva.designs.edit', ['media' => $media->id, 'nonce' => EDIT_IN_CANVA_NONCE]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('integrations/MediaSourcePopup')
+            ->component('app/integrations/MediaSourcePopup')
             ->where('success', false)
             ->where('nonce', EDIT_IN_CANVA_NONCE)
             ->where('importId', null)
@@ -308,7 +308,7 @@ test('the return of an edit carries the replaced media to the popup, the status 
         ->get(route('app.integrations.canva.return', ['correlation_jwt' => $jwt]))
         ->assertOk()
         ->assertInertia(function (AssertableInertia $page) use (&$importId, $media) {
-            $page->component('integrations/MediaSourcePopup')
+            $page->component('app/integrations/MediaSourcePopup')
                 ->where('success', true)
                 ->where('nonce', EDIT_IN_CANVA_NONCE)
                 ->where('replaces', $media->id)

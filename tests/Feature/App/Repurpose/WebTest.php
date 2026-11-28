@@ -58,7 +58,7 @@ test('the index lists the workspace repurposes', function () {
         ->get(route('app.repurposes.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('repurposes/Index')
+            ->component('app/repurposes/Index')
             ->has('repurposes.data', 1)
             ->where('repurposes.data.0.source_account.id', $this->source->id)
             ->has('sourceAccounts', 1));
@@ -106,7 +106,7 @@ test('the show page renders the repurpose, its destinations and its items', func
         ->get(route('app.repurposes.show', $repurpose))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('repurposes/Show')
+            ->component('app/repurposes/Show')
             ->where('repurpose.id', $repurpose->id)
             ->has('destinationAccounts', 2)
             ->has('items'));
@@ -292,7 +292,7 @@ test('the destination settings props load once and stay out of scroll pages', fu
         ->withHeaders([
             'X-Inertia' => 'true',
             'X-Inertia-Version' => Inertia::getVersion(),
-            'X-Inertia-Partial-Component' => 'repurposes/Show',
+            'X-Inertia-Partial-Component' => 'app/repurposes/Show',
             'X-Inertia-Partial-Data' => 'items',
         ])
         ->get(route('app.repurposes.show', $repurpose))

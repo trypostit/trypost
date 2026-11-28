@@ -60,7 +60,7 @@ function boardReload(string $only, array $query = [], ?Closure $beforeReload = n
     $response = $test->withHeaders([
         Header::INERTIA => 'true',
         Header::VERSION => $version,
-        Header::PARTIAL_COMPONENT => 'posts/Board',
+        Header::PARTIAL_COMPONENT => 'app/posts/Board',
         Header::PARTIAL_ONLY => $only,
     ])->get($url)->assertOk();
 
@@ -74,7 +74,7 @@ test('it renders the board on both pages', function () {
         ->get(route('app.posts.board'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('posts/Board')
+            ->component('app/posts/Board')
             ->where('scope', 'all')
             ->where('channel', null)
             ->where('group', 'status')
@@ -85,7 +85,7 @@ test('it renders the board on both pages', function () {
         ->get(route('app.channels.board', $this->channel))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('posts/Board')
+            ->component('app/posts/Board')
             ->where('scope', 'channel')
             ->where('channel.id', $this->channel->id)
             ->where('group', 'status')

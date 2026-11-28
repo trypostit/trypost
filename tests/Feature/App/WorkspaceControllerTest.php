@@ -32,7 +32,7 @@ test('workspaces index shows all workspaces for user', function () {
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('workspaces/Index', false)
+        ->component('app/workspaces/Index', false)
         ->has('workspaces', 3)
         ->has('currentWorkspaceId')
     );
@@ -54,7 +54,7 @@ test('create workspace shows form for user with no workspaces', function () {
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('workspaces/Create', false)
+        ->component('app/workspaces/Create', false)
         ->missing('availableContentLanguages')
         ->missing('availableFonts')
     );
@@ -67,7 +67,7 @@ test('create workspace shows form when user already has workspace in self-hosted
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('workspaces/Create', false)
+        ->component('app/workspaces/Create', false)
     );
 });
 
@@ -229,7 +229,7 @@ test('workspace settings shows the workspace settings page', function () {
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('settings/workspace/Workspace', false)
+        ->component('app/settings/workspace/Workspace', false)
         ->has('workspace')
         ->where('isOnlyWorkspace', false)
         ->where('otherMemberCount', 0)

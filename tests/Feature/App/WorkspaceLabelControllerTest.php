@@ -28,7 +28,7 @@ test('labels index shows labels for workspace', function () {
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('labels/Index', false)
+        ->component('app/labels/Index', false)
         ->has('workspace')
         ->has('labels.data', 3)
     );
