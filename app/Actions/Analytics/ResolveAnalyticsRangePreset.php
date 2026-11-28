@@ -20,7 +20,11 @@ class ResolveAnalyticsRangePreset
 
     public static function ignoresDates(mixed $range): bool
     {
-        return is_string($range) && $range !== '' && $range !== 'custom';
+        if (! is_string($range) || blank($range)) {
+            return false;
+        }
+
+        return $range !== DateRangePreset::Custom->value;
     }
 
     /**
@@ -29,19 +33,35 @@ class ResolveAnalyticsRangePreset
      */
     public function selection(array $validated, string $timezone): array
     {
-        $selection = array_filter(Arr::only($validated, ['start', 'end']), fn (mixed $date): bool => $date !== null);
-        $range = data_get($validated, 'range') ?? ($selection !== [] ? 'custom' : self::DEFAULT);
+        $selection = Arr::whereNotNull(Arr::only($validated, ['start', 'end']));
+        $preset = self::preset(data_get($validated, 'range'), $selection);
 
-        if ($range !== 'custom') {
-            $selection = DateRangePreset::from($range)->dates($timezone);
+        if ($preset !== DateRangePreset::Custom) {
+            $selection = $preset->dates($timezone);
         }
 
-        if ($range !== 'custom' && data_get($selection, 'end') === now($timezone)->toDateString()) {
+        if ($preset !== DateRangePreset::Custom && data_get($selection, 'end') === now($timezone)->toDateString()) {
             $selection['observed_through'] = now('UTC')->toDateString();
         }
 
         $selection['timezone'] = $timezone;
 
-        return ['range' => $range, 'selection' => $selection, 'clamped' => $range === 'custom'];
+        return ['range' => $preset->value, 'selection' => $selection, 'clamped' => $preset === DateRangePreset::Custom];
+    }
+
+    /**
+     * @param  array<string, string>  $selection
+     */
+    private static function preset(?string $range, array $selection): DateRangePreset
+    {
+        if (filled($range)) {
+            return DateRangePreset::from($range);
+        }
+
+        if (filled($selection)) {
+            return DateRangePreset::Custom;
+        }
+
+        return DateRangePreset::DEFAULT_RANGE;
     }
 }
