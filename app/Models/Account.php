@@ -55,7 +55,6 @@ class Account extends Model
         return $this->belongsTo(User::class, 'owner_id');
     }
 
-    /** Cashier's subscriptions, each with its owner set to this account as it loads. */
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Cashier::$subscriptionModel, $this->getForeignKey())
