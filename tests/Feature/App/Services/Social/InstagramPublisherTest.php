@@ -681,7 +681,7 @@ test('instagram publisher fits an image story to 9:16 and posts the hosted copy'
         'https://graph.instagram.com/v25.0/story-123456789*' => Http::response([
             'permalink' => 'https://www.instagram.com/stories/testuser/123/',
         ], 200),
-        '*' => Http::response(file_get_contents(__DIR__.'/../../../fixtures/1x1.png'), 200, ['Content-Type' => 'image/png']),
+        '*' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png']),
     ]);
 
     $result = $this->publisher->publish($this->post);
@@ -725,7 +725,7 @@ test('instagram publisher sends no collaborators on a story that still has them 
         'https://graph.instagram.com/v25.0/story-container-123*' => Http::response(['status_code' => 'FINISHED'], 200),
         'https://graph.instagram.com/v25.0/ig_123456789/media_publish' => Http::response(['id' => 'story-123456789'], 200),
         'https://graph.instagram.com/v25.0/story-123456789*' => Http::response(['permalink' => 'https://www.instagram.com/stories/testuser/123/'], 200),
-        '*' => Http::response(file_get_contents(__DIR__.'/../../../fixtures/1x1.png'), 200, ['Content-Type' => 'image/png']),
+        '*' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png']),
     ]);
 
     expect($this->publisher->publish($this->post)['id'])->toBe('story-123456789');
@@ -2860,7 +2860,7 @@ test('instagram publisher mentions story tags by username only', function () {
         '*/story-container-123*' => Http::response(['status_code' => 'FINISHED'], 200),
         '*/ig_123456789/media_publish' => Http::response(['id' => 'story-tags-123'], 200),
         '*/story-tags-123*' => Http::response(['permalink' => 'https://www.instagram.com/stories/testuser/123/'], 200),
-        '*' => Http::response(file_get_contents(__DIR__.'/../../../fixtures/1x1.png'), 200, ['Content-Type' => 'image/png']),
+        '*' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png']),
     ]);
 
     $this->publisher->publish($this->post);

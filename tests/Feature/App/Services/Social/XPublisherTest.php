@@ -373,7 +373,7 @@ test('x publisher recovers a missing mime type from the downloaded bytes', funct
         }
 
         return Http::response(
-            file_get_contents(__DIR__.'/../../../fixtures/1x1.png'),
+            file_get_contents(base_path('tests/fixtures/1x1.png')),
             200,
             ['Content-Type' => 'image/png'],
         );
@@ -424,7 +424,7 @@ test('x publisher sends image alt text to the media metadata endpoint', function
         }
 
         return Http::response(
-            file_get_contents(__DIR__.'/../../../fixtures/1x1.png'),
+            file_get_contents(base_path('tests/fixtures/1x1.png')),
             200,
             ['Content-Type' => 'image/png'],
         );
@@ -483,7 +483,7 @@ test('x publisher truncates alt text to the platform max length', function () {
         }
 
         return Http::response(
-            file_get_contents(__DIR__.'/../../../fixtures/1x1.png'),
+            file_get_contents(base_path('tests/fixtures/1x1.png')),
             200,
             ['Content-Type' => 'image/png'],
         );
@@ -534,7 +534,7 @@ test('x publisher does not call media metadata when no alt text is set', functio
         }
 
         return Http::response(
-            file_get_contents(__DIR__.'/../../../fixtures/1x1.png'),
+            file_get_contents(base_path('tests/fixtures/1x1.png')),
             200,
             ['Content-Type' => 'image/png'],
         );
@@ -584,7 +584,7 @@ test('x publisher still posts the tweet when the alt text metadata call fails', 
         }
 
         return Http::response(
-            file_get_contents(__DIR__.'/../../../fixtures/1x1.png'),
+            file_get_contents(base_path('tests/fixtures/1x1.png')),
             200,
             ['Content-Type' => 'image/png'],
         );
@@ -873,7 +873,7 @@ test('x publisher uses simple upload for small images and skips chunked finalize
             return Http::response(['data' => ['id' => 'tweet_simple_1']], 200);
         }
 
-        return Http::response(file_get_contents(__DIR__.'/../../../fixtures/1x1.png'), 200);
+        return Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200);
     });
 
     $result = $this->publisher->publish($this->post);
@@ -916,7 +916,7 @@ test('x publisher fails instead of posting without the image when the simple upl
             return Http::response(['data' => ['id' => 'tweet_without_image']], 200);
         }
 
-        return Http::response(file_get_contents(__DIR__.'/../../../fixtures/1x1.png'), 200);
+        return Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200);
     });
 
     $exception = null;
@@ -1625,7 +1625,7 @@ test('an x thread uploads each reply media with that reply only', function () {
             return Http::response(['data' => ['id' => array_shift($tweetIds)]], 201);
         }
 
-        return Http::response(file_get_contents(__DIR__.'/../../../fixtures/1x1.png'), 200);
+        return Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200);
     });
 
     $result = $this->publisher->publish($this->post->fresh());
@@ -1750,7 +1750,7 @@ function fakeXVideoUploadStuckWith(array $statusProcessingInfo): void
         }
 
         if (str_contains($url, 'photo.jpg')) {
-            return Http::response(file_get_contents(__DIR__.'/../../../fixtures/1x1.png'), 200);
+            return Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200);
         }
 
         return Http::response('fake-video-content', 200);
@@ -1918,7 +1918,7 @@ test('x publisher fails on a v1-shaped upload response without data.id', functio
             return Http::response(['data' => ['id' => 'tweet_without_media']], 200);
         }
 
-        return Http::response(file_get_contents(__DIR__.'/../../../fixtures/1x1.png'), 200);
+        return Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200);
     });
 
     expect(fn () => $this->publisher->publish($this->post))

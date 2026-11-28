@@ -346,7 +346,7 @@ test('a non-approver is refused with the web authorization message through mcp',
 
 test('a requester gets not found on web, mcp read and mcp write for another member request', function () {
     Storage::fake();
-    Http::fake(['example.com/*' => Http::response(file_get_contents(__DIR__.'/../../fixtures/1x1.png'), 200, ['Content-Type' => 'image/png'])]);
+    Http::fake(['example.com/*' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png'])]);
     $other = workspaceMember($this->workspace, 'approval');
     $foreign = approvalsParityPending($this->workspace, $other, $this->account, 'Somebody else request');
     $token = (string) Str::uuid();

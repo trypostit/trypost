@@ -110,7 +110,7 @@ test('mastodon publisher uploads media', function () {
     app()->instance(MediaOptimizer::class, $mockOptimizer);
 
     Http::fake([
-        'https://example.com/*' => Http::response(file_get_contents(__DIR__.'/../../../fixtures/1x1.png')),
+        'https://example.com/*' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png'))),
         'https://mastodon.social/api/v1/media' => Http::response([
             'id' => 'media-123',
             'type' => 'image',
@@ -386,7 +386,7 @@ test('mastodon publisher limits media to 4', function () {
     app()->instance(MediaOptimizer::class, $mockOptimizer);
 
     Http::fake([
-        'https://example.com/*' => fn () => Http::response(file_get_contents(__DIR__.'/../../../fixtures/1x1.png')),
+        'https://example.com/*' => fn () => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png'))),
         'https://mastodon.social/api/v1/media' => Http::response([
             'id' => 'media-123',
             'type' => 'image',
@@ -516,7 +516,7 @@ test('mastodon publisher retries a media upload server error before creating the
     ]]]);
 
     Http::fake([
-        'https://example.com/*' => Http::response(file_get_contents(__DIR__.'/../../../fixtures/1x1.png')),
+        'https://example.com/*' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png'))),
         'https://mastodon.social/api/v1/media' => Http::response(['error' => 'Internal server error'], 500),
         'https://mastodon.social/api/v1/statuses' => Http::response(['id' => '1'], 200),
     ]);
@@ -546,7 +546,7 @@ test('mastodon publisher fails with Mastodon\'s message when it refuses the medi
     ]]]);
 
     Http::fake([
-        'https://example.com/*' => Http::response(file_get_contents(__DIR__.'/../../../fixtures/1x1.png')),
+        'https://example.com/*' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png'))),
         'https://mastodon.social/api/v1/media' => Http::response(['error' => 'Validation failed: File content type is invalid'], 422),
         'https://mastodon.social/api/v1/statuses' => Http::response(['id' => '1'], 200),
     ]);
@@ -703,7 +703,7 @@ test('a mastodon thread attaches each reply media to that reply only', function 
     app()->instance(MediaOptimizer::class, $mockOptimizer);
 
     Http::fake([
-        'https://example.com/*' => Http::response(file_get_contents(__DIR__.'/../../../fixtures/1x1.png')),
+        'https://example.com/*' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png'))),
         "{$instance}/api/v1/media" => Http::response(['id' => 'media-1']),
         "{$instance}/api/v1/statuses" => Http::sequence()
             ->push(['id' => '1', 'url' => "{$instance}/@t/1"])

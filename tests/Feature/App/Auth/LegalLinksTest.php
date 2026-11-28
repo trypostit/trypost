@@ -35,5 +35,5 @@ test('the legal sentence carries a url placeholder rather than a hardcoded host'
         ->not->toContain('trypost.it');
 })->with(array_map(
     fn (string $path) => basename(dirname($path)),
-    glob(dirname(__DIR__, 3).'/lang/*/auth.php'),
+    glob(dirname(__DIR__, 4).'/lang/*/auth.php'),
 ));

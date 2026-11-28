@@ -194,7 +194,7 @@ test('attached media suppresses fetching until it is removed', function () {
         'type' => 'image',
         'mime_type' => 'image/png',
         'path' => 'uploads/image.png',
-        'url' => 'data:image/png;base64,'.base64_encode(file_get_contents(__DIR__.'/../fixtures/1x1.png')),
+        'url' => 'data:image/png;base64,'.base64_encode(file_get_contents(base_path('tests/fixtures/1x1.png'))),
         'size' => 68,
     ]]);
 

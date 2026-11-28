@@ -56,7 +56,7 @@ beforeEach(function () {
 
     Http::fake([
         'example.com/photo.png' => Http::response(
-            file_get_contents(__DIR__.'/../../fixtures/1x1.png'),
+            file_get_contents(base_path('tests/fixtures/1x1.png')),
             200,
             ['Content-Type' => 'image/png'],
         ),

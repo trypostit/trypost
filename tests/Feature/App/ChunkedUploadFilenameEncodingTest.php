@@ -54,7 +54,7 @@ function postEncodedChunkedUpload(string $fileName, string $content): TestRespon
 
 test('chunked upload accepts filename with en-dash when percent-encoded', function () {
     $fileName = 'Corte 6 – Quantidade ou qualidade_ Os dois..png';
-    $content = file_get_contents(__DIR__.'/../fixtures/1x1.png');
+    $content = file_get_contents(base_path('tests/fixtures/1x1.png'));
 
     $response = postEncodedChunkedUpload($fileName, $content);
 
@@ -66,7 +66,7 @@ test('chunked upload accepts filename with en-dash when percent-encoded', functi
 
 test('chunked upload accepts filename with emoji when percent-encoded', function () {
     $fileName = 'launch-🚀-photo.png';
-    $content = file_get_contents(__DIR__.'/../fixtures/1x1.png');
+    $content = file_get_contents(base_path('tests/fixtures/1x1.png'));
 
     $response = postEncodedChunkedUpload($fileName, $content);
 
@@ -77,7 +77,7 @@ test('chunked upload accepts filename with emoji when percent-encoded', function
 
 test('chunked upload accepts filename with spaces and double-dot extension', function () {
     $fileName = 'my video file..png';
-    $content = file_get_contents(__DIR__.'/../fixtures/1x1.png');
+    $content = file_get_contents(base_path('tests/fixtures/1x1.png'));
 
     $response = postEncodedChunkedUpload($fileName, $content);
 
@@ -87,7 +87,7 @@ test('chunked upload accepts filename with spaces and double-dot extension', fun
 });
 
 test('chunked upload still accepts plain ascii filename without encoding', function () {
-    $content = file_get_contents(__DIR__.'/../fixtures/1x1.png');
+    $content = file_get_contents(base_path('tests/fixtures/1x1.png'));
     $size = strlen($content);
 
     $response = $this->actingAs($this->user)->call(
