@@ -23,12 +23,23 @@ test('a user not in ADMIN_EMAILS is forbidden', function () {
         ->assertForbidden();
 });
 
-test('an admin in ADMIN_EMAILS gets in whether or not the email is verified', function () {
-    $admin = admin(['email_verified_at' => null]);
+test('an email in ADMIN_EMAILS that is not verified is forbidden', function () {
+    $user = admin(['email_verified_at' => null]);
 
-    $this->actingAs($admin)
+    $this->actingAs($user)
         ->get(route('admin.users.index'))
-        ->assertOk();
+        ->assertForbidden();
+});
+
+test('a user who changes their email to an admin one in another case is forbidden', function () {
+    admin(['email' => 'admin@trypost.test']);
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->put(route('app.profile.update'), ['name' => $user->name, 'email' => 'Admin@TryPost.test']);
+
+    $this->actingAs($user->refresh())
+        ->get(route('admin.users.index'))
+        ->assertForbidden();
 });
 
 test('an admin in ADMIN_EMAILS sees the admin, whatever the case of the email', function () {
