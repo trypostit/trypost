@@ -100,8 +100,8 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        if ($this->post->isOwnerBlocked()) {
-            $this->post->waitForOwnerUnblock();
+        if ($this->post->isHeldByBlock()) {
+            $this->post->waitForUnblock();
             $this->broadcastStatus();
 
             return;

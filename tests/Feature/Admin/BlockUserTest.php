@@ -191,17 +191,19 @@ test('a blocked owner keeps their scheduled posts from publishing until unblocke
     Queue::assertPushed(PublishPost::class, fn (PublishPost $job): bool => $job->post->is($post));
 });
 
-test('a blocked member does not stop the owner\'s posts', function () {
+test('a blocked member\'s posts wait while the owner\'s still publish', function () {
     Queue::fake();
     $owner = workspaceOwner();
     $member = User::factory()->blocked()->create();
     $workspace = $owner->currentWorkspace;
     $workspace->members()->attach($member->id, membershipPivot('member'));
-    adminDueScheduledPost($workspace, $member);
+    $memberPost = adminDueScheduledPost($workspace, $member);
+    $ownerPost = adminDueScheduledPost($workspace, $owner);
 
     $this->artisan(ProcessScheduledPosts::class)->assertSuccessful();
 
-    Queue::assertPushed(PublishPost::class);
+    Queue::assertPushed(PublishPost::class, fn (PublishPost $job): bool => $job->post->is($ownerPost));
+    Queue::assertNotPushed(PublishPost::class, fn (PublishPost $job): bool => $job->post->is($memberPost));
 });
 
 test('the users list filters blocked users and shows the block', function () {

@@ -265,12 +265,19 @@ class Post extends Model
 
     public function scopeDue(Builder $query): Builder
     {
-        return $query->scheduled()->where('scheduled_at', '<=', now())->ownerNotBlocked();
+        return $query->scheduled()->where('scheduled_at', '<=', now())->notHeldByBlock();
     }
 
-    public function scopeOwnerNotBlocked(Builder $query): Builder
+    public function scopeHeldByBlock(Builder $query): Builder
     {
-        return $query->whereDoesntHave('workspace.account.owner', fn (Builder $owner) => $owner->whereNotNull('blocked_at'));
+        return $query->where(fn (Builder $held): Builder => $held
+            ->whereHas('user', fn (Builder $author): Builder => $author->whereNotNull('blocked_at'))
+            ->orWhereHas('workspace.account.owner', fn (Builder $owner): Builder => $owner->whereNotNull('blocked_at')));
+    }
+
+    public function scopeNotHeldByBlock(Builder $query): Builder
+    {
+        return $query->whereNot(fn (Builder $held): Builder => $held->heldByBlock());
     }
 
     public function scopeDraft(Builder $query): Builder
@@ -417,7 +424,7 @@ class Post extends Model
         return $query->where('posts.publish_status', PublishStatus::Retrying)
             ->whereNotNull('posts.retry_at')
             ->where('posts.retry_at', '<=', now())
-            ->ownerNotBlocked();
+            ->notHeldByBlock();
     }
 
     public function scopeIncludedInAnalytics(Builder $query): Builder
@@ -461,12 +468,12 @@ class Post extends Model
         $this->update(['status' => PostStatus::Failed]);
     }
 
-    public function isOwnerBlocked(): bool
+    public function isHeldByBlock(): bool
     {
-        return static::query()->whereKey($this->getKey())->ownerNotBlocked()->doesntExist();
+        return static::query()->whereKey($this->getKey())->heldByBlock()->exists();
     }
 
-    public function waitForOwnerUnblock(): void
+    public function waitForUnblock(): void
     {
         if ($this->publish_status === PublishStatus::Retrying) {
             $this->writePublication(['retry_at' => now()]);

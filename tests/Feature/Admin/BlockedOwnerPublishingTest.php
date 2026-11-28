@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Console\Commands\ProcessScheduledPosts;
+use App\Console\Commands\RecoverStuckPosts;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform;
@@ -80,11 +81,23 @@ test('a limit retry waits while the account owner is blocked', function () {
     $this->artisan(ProcessScheduledPosts::class)->assertSuccessful();
 
     Queue::assertNotPushed(PublishToSocialPlatform::class);
-    expect($this->draft->fresh()->retry_at)->not->toBeNull();
 
     $this->owner->forceFill(['blocked_at' => null])->save();
 
     expect(Post::query()->dueForLimitRetry()->whereKey($this->draft->id)->exists())->toBeTrue();
+});
+
+test('a limit retry held for a blocked owner never times out in the stuck-post recovery', function () {
+    $this->travel(-2)->hours();
+    $this->draft->forceFill(['status' => PostStatus::Publishing, 'scheduled_at' => now()])->save();
+    $this->draft->writePublication(['publish_status' => PublishStatus::Retrying, 'retry_at' => now()]);
+    $this->travelBack();
+
+    $this->artisan(RecoverStuckPosts::class)->assertSuccessful();
+
+    expect($this->draft->fresh())
+        ->status->toBe(PostStatus::Publishing)
+        ->publish_status->toBe(PublishStatus::Retrying);
 });
 
 test('a publish attempt of a limit retry that is due waits again while the account owner is blocked', function () {
