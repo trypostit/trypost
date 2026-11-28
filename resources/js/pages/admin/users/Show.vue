@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
 import { IconEye, IconLock, IconLockOpen } from '@tabler/icons-vue';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 
 import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
 import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
@@ -14,7 +14,7 @@ import UserPostsTab from '@/components/admin/users/profile/UserPostsTab.vue';
 import UserWorkspacesTab from '@/components/admin/users/profile/UserWorkspacesTab.vue';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useUrlTab } from '@/composables/admin/useUrlTab';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
@@ -23,7 +23,9 @@ import { blank, filled } from '@/lib/helpers';
 import { destroy as blockDestroy } from '@/routes/admin/users/block';
 import { store as startImpersonation } from '@/routes/admin/users/impersonation';
 import type { AdminStat } from '@/types/admin/shared';
-import type { AdminAccountBilling, AdminUser, AdminUserActivityData, AdminUserIntegrationsData, AdminUserOverview, AdminUserPostsData, AdminUserTab, AdminUserTabData, AdminUserWorkspacesData } from '@/types/admin/users';
+import type { AdminUser, AdminUserProfileData } from '@/types/admin/users';
+
+type AdminUserTab = keyof AdminUserProfileData;
 
 const ALL_TABS: { value: AdminUserTab; label: string }[] = [
     { value: 'overview', label: 'Overview' },
@@ -34,12 +36,19 @@ const ALL_TABS: { value: AdminUserTab; label: string }[] = [
     { value: 'activity', label: 'Activity' },
 ];
 
-const props = defineProps<{ user: AdminUser } & AdminUserTabData>();
+const props = defineProps<{ user: AdminUser } & AdminUserProfileData>();
+const loadedTab = ref<AdminUserTab>('overview');
 
 const restoreTab = (tab: AdminUserTab): void => {
-    if (activeTab.value === tab) {
-        activeTab.value = props.tab;
+    if (activeTab.value !== tab) {
+        return;
     }
+
+    if (blank(props[loadedTab.value])) {
+        loadedTab.value = 'overview';
+    }
+
+    activeTab.value = loadedTab.value;
 };
 
 const loadTab = (tab: AdminUserTab): void => {
@@ -50,7 +59,10 @@ const loadTab = (tab: AdminUserTab): void => {
             preserveScroll: true,
             preserveState: true,
             replace: true,
-            only: ['tab', 'data'],
+            only: [tab],
+            onSuccess: () => {
+                loadedTab.value = tab;
+            },
             onError: () => restoreTab(tab),
             onHttpException: () => restoreTab(tab),
             onNetworkError: () => restoreTab(tab),
@@ -61,80 +73,58 @@ const loadTab = (tab: AdminUserTab): void => {
 
 const { tab: activeTab, selectTab } = useUrlTab({
     tabs: ALL_TABS.map((tab) => tab.value),
-    initial: props.tab,
     onSelect: loadTab,
 });
 
-const isLoading = computed(() => activeTab.value !== props.tab);
-
-const overview = computed((): AdminUserOverview | null => {
-    if (props.tab === 'overview') {
-        return props.data;
+onMounted(() => {
+    if (filled(props[activeTab.value])) {
+        loadedTab.value = activeTab.value;
+        return;
     }
 
-    return null;
+    loadTab(activeTab.value);
 });
 
-const workspaces = computed((): AdminUserWorkspacesData | null => {
-    if (props.tab === 'workspaces') {
-        return props.data;
-    }
+// A full response after a profile action may omit the active tab's optional data.
+watch(
+    () => props[loadedTab.value],
+    (data) => {
+        if (blank(data) && activeTab.value === loadedTab.value) {
+            loadTab(loadedTab.value);
+        }
+    },
+);
 
-    return null;
-});
+const isLoading = computed(
+    () => activeTab.value !== loadedTab.value || blank(props[activeTab.value]),
+);
 
-const posts = computed((): AdminUserPostsData | null => {
-    if (props.tab === 'posts') {
-        return props.data;
-    }
+const billingDetails = computed(() => {
+    const billing = props.billing;
 
-    return null;
-});
-
-const integrations = computed((): AdminUserIntegrationsData | null => {
-    if (props.tab === 'integrations') {
-        return props.data;
-    }
-
-    return null;
-});
-
-const billing = computed((): AdminAccountBilling | null => {
-    if (props.tab !== 'billing') {
+    if (!filled(billing) || billing.account === null) {
         return null;
     }
 
-    if (props.data.account === null) {
-        return null;
-    }
-
-    return props.data;
-});
-
-const hasNoAccount = computed((): boolean => {
-    if (props.tab !== 'billing') {
-        return false;
-    }
-
-    return blank(props.data.account);
-});
-
-const activity = computed((): AdminUserActivityData | null => {
-    if (props.tab === 'activity') {
-        return props.data;
-    }
-
-    return null;
+    return billing;
 });
 
 const isBlocked = computed(() => filled(props.user.blocked_at));
 const canAct = computed(() => !props.user.can_access_admin);
 
-
-
 const facts = computed((): AdminStat[] => [
-    { key: 'user-plan', label: 'Plan', value: planName(props.user.plan), hint: accessLabel.value },
-    { key: 'user-role', label: 'Role', value: roleLabel.value, hint: 'In the account' },
+    {
+        key: 'user-plan',
+        label: 'Plan',
+        value: planName(props.user.plan),
+        hint: accessLabel.value,
+    },
+    {
+        key: 'user-role',
+        label: 'Role',
+        value: roleLabel.value,
+        hint: 'In the account',
+    },
     {
         key: 'user-signed-up',
         label: 'Signed up',
@@ -246,7 +236,9 @@ const unblock = (): void => {
                 class="overflow-hidden rounded-xl border border-destructive/40 bg-destructive/5"
                 data-testid="admin-user-blocked"
             >
-                <p class="px-5 pt-4 text-sm font-emphasis text-destructive sm:px-6">
+                <p
+                    class="px-5 pt-4 text-sm font-emphasis text-destructive sm:px-6"
+                >
                     Blocked since {{ date.formatDateTime(user.blocked_at) }}
                 </p>
                 <p class="px-5 pt-1 pb-4 text-sm text-muted-foreground sm:px-6">
@@ -254,7 +246,10 @@ const unblock = (): void => {
                 </p>
             </div>
 
-            <div class="overflow-hidden rounded-xl border border-border bg-card" data-testid="admin-user-facts">
+            <div
+                class="overflow-hidden rounded-xl border border-border bg-card"
+                data-testid="admin-user-facts"
+            >
                 <AdminStatGrid :stats="facts" flush-top />
             </div>
 
@@ -273,29 +268,56 @@ const unblock = (): void => {
                         {{ tabOption.label }}
                     </TabsTrigger>
                 </TabsList>
+                <div
+                    v-if="isLoading"
+                    class="flex flex-col gap-4"
+                    aria-busy="true"
+                    data-testid="admin-user-tab-loading"
+                >
+                    <Skeleton class="h-28 w-full rounded-xl" />
+                    <Skeleton class="h-48 w-full rounded-xl" />
+                    <Skeleton class="h-48 w-full rounded-xl" />
+                </div>
+                <template v-else>
+                    <TabsContent value="overview">
+                        <UserOverviewTab :data="overview" />
+                    </TabsContent>
+                    <TabsContent value="workspaces">
+                        <UserWorkspacesTab
+                            v-if="workspaces"
+                            :data="workspaces"
+                        />
+                    </TabsContent>
+                    <TabsContent value="posts">
+                        <UserPostsTab v-if="posts" :data="posts" />
+                    </TabsContent>
+                    <TabsContent value="integrations">
+                        <UserIntegrationsTab
+                            v-if="integrations"
+                            :data="integrations"
+                        />
+                    </TabsContent>
+                    <TabsContent value="billing">
+                        <UserBillingTab
+                            v-if="billingDetails"
+                            :data="billingDetails"
+                        />
+                        <AdminEmptyState
+                            v-else
+                            test-id="admin-user-billing-no-account"
+                        >
+                            This user has no account.
+                        </AdminEmptyState>
+                    </TabsContent>
+                    <TabsContent value="activity">
+                        <UserActivityTab
+                            v-if="activity"
+                            :data="activity"
+                            :user-name="user.name"
+                        />
+                    </TabsContent>
+                </template>
             </Tabs>
-
-            <div
-                v-if="isLoading"
-                class="flex flex-col gap-4"
-                aria-busy="true"
-                data-testid="admin-user-tab-loading"
-            >
-                <Skeleton class="h-28 w-full rounded-xl" />
-                <Skeleton class="h-48 w-full rounded-xl" />
-                <Skeleton class="h-48 w-full rounded-xl" />
-            </div>
-            <template v-else>
-                <UserOverviewTab v-if="overview" :data="overview" />
-                <UserWorkspacesTab v-if="workspaces" :data="workspaces" />
-                <UserPostsTab v-if="posts" :data="posts" />
-                <UserIntegrationsTab v-if="integrations" :data="integrations" />
-                <AdminEmptyState v-if="hasNoAccount" test-id="admin-user-billing-no-account">
-                    This user has no account.
-                </AdminEmptyState>
-                <UserBillingTab v-if="billing" :data="billing" />
-                <UserActivityTab v-if="activity" :data="activity" :user-name="user.name" />
-            </template>
         </div>
     </AdminLayout>
 

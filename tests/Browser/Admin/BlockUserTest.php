@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 use App\Models\User;
 
-test('an admin blocks a user with a reason and unblocks them from the user page', function () {
+test('an admin blocks and unblocks a user while staying on the activity tab', function () {
     $admin = admin();
     $user = User::factory()->create(['name' => 'Spammer']);
 
     $this->actingAs($admin);
 
-    $page = visit(route('admin.users.show', $user));
+    $page = visit(route('admin.users.show', ['user' => $user, 'tab' => 'activity']));
 
+    waitFor($page, '@admin-user-activity');
     waitFor($page, '@admin-block-user');
     $page->click('@admin-block-user');
     waitForOpen($page, '@block-user-dialog');
@@ -19,6 +20,8 @@ test('an admin blocks a user with a reason and unblocks them from the user page'
     $page->click('@block-user-submit');
 
     waitFor($page, '@admin-user-blocked');
+    waitForGone($page, '@block-user-dialog');
+    waitFor($page, '@admin-user-activity');
     $page->assertSeeIn('@admin-user-blocked', 'Posting spam links')
         ->assertVisible('@admin-unblock-user')
         ->assertNoJavaScriptErrors();
@@ -27,6 +30,7 @@ test('an admin blocks a user with a reason and unblocks them from the user page'
 
     $page->click('@admin-unblock-user');
     waitForGone($page, '@admin-user-blocked');
+    waitFor($page, '@admin-user-activity');
     $page->assertVisible('@admin-block-user')->assertNoJavaScriptErrors();
 
     expect($user->fresh()->isBlocked())->toBeFalse();

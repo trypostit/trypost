@@ -1,5 +1,10 @@
 import type { MediaSourceKey } from '@/lib/mediaSourceLogos';
-import type { DefaultPostAction, Theme, TimeFormat, WeekStart } from '@/preferences';
+import type {
+    DefaultPostAction,
+    Theme,
+    TimeFormat,
+    WeekStart,
+} from '@/preferences';
 import type { ChangelogEntry } from '@/types/changelog';
 import type { GatedFeatureValue } from '@/types/channel-permission';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
@@ -46,16 +51,14 @@ export interface AdminActivity {
     created_at: string | null;
 }
 
-export type AdminUserTabData =
-    | { tab: 'overview'; data: AdminUserOverview }
-    | { tab: 'workspaces'; data: AdminUserWorkspacesData }
-    | { tab: 'posts'; data: AdminUserPostsData }
-    | { tab: 'integrations'; data: AdminUserIntegrationsData }
-    | { tab: 'billing'; data: AdminUserBillingData }
-    | { tab: 'activity'; data: AdminUserActivityData };
-
-/** Mirrors `App\Enums\User\UserProfileTab`. */
-export type AdminUserTab = AdminUserTabData['tab'];
+export interface AdminUserProfileData {
+    overview: AdminUserOverview;
+    workspaces?: AdminUserWorkspacesData;
+    posts?: AdminUserPostsData;
+    integrations?: AdminUserIntegrationsData;
+    billing?: AdminUserBillingData;
+    activity?: AdminUserActivityData;
+}
 
 export interface AdminUserOverview {
     sign_in: {
@@ -65,7 +68,11 @@ export interface AdminUserOverview {
         email_verified_at: string | null;
     };
     signup: { at: string; ip: string | null };
-    last_seen: { at: string | null; ip: string | null; user_agent: string | null };
+    last_seen: {
+        at: string | null;
+        ip: string | null;
+        user_agent: string | null;
+    };
     welcome: {
         persona: string | null;
         goals: string[];
@@ -115,13 +122,21 @@ export interface AdminUserWorkspaceDetail {
 export interface AdminUserWorkspacesData {
     workspaces: AdminUserWorkspaceDetail[];
     channels_by_network: Record<string, number>;
-    pending_invites: { id: string; email: string; is_admin: boolean; created_at: string | null }[];
+    pending_invites: {
+        id: string;
+        email: string;
+        is_admin: boolean;
+        created_at: string | null;
+    }[];
 }
 
 export interface AdminUserPostsData {
     total: number;
     by_status: Record<string, number>;
-    by_network: ({ platform: string; total: number } & Record<string, number | string>)[];
+    by_network: ({ platform: string; total: number } & Record<
+        string,
+        number | string
+    >)[];
     recent_failures: {
         id: string;
         platform: string | null;
@@ -159,7 +174,11 @@ export interface AdminUserIntegrationsData {
         consecutive_failures: number;
         last_sent_at: string | null;
     }[];
-    media_sources: { id: string; source: MediaSourceKey | null; connected_at: string | null }[];
+    media_sources: {
+        id: string;
+        source: MediaSourceKey | null;
+        connected_at: string | null;
+    }[];
 }
 
 export interface AdminAccountBilling {
@@ -181,7 +200,11 @@ export interface AdminAccountBilling {
         cancels_at: string | null;
         ended_at: string | null;
     } | null;
-    offers: { slug: string; claimed_at: string | null; redeemed_at: string | null }[];
+    offers: {
+        slug: string;
+        claimed_at: string | null;
+        redeemed_at: string | null;
+    }[];
     stripe: {
         cards: {
             id: string;
@@ -199,7 +222,11 @@ export interface AdminAccountBilling {
             ends_at: string | null;
             promotion_code: string | null;
         } | null;
-        used_discounts: { name: string | null; amount_off: string; invoice_date: string }[];
+        used_discounts: {
+            name: string | null;
+            amount_off: string;
+            invoice_date: string;
+        }[];
         invoices: {
             id: string;
             date: string;

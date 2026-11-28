@@ -11,10 +11,8 @@ use App\Actions\User\Profile\BuildUserIntegrations;
 use App\Actions\User\Profile\BuildUserOverview;
 use App\Actions\User\Profile\BuildUserPosts;
 use App\Actions\User\Profile\BuildUserWorkspaces;
-use App\Enums\User\UserProfileTab;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\User\IndexUserRequest;
-use App\Http\Requests\Admin\User\ShowUserRequest;
 use App\Http\Resources\Admin\AdminUserResource;
 use App\Models\User;
 use Inertia\Inertia;
@@ -35,22 +33,16 @@ class UserController extends Controller
         ]);
     }
 
-    public function show(ShowUserRequest $request, User $user): Response
+    public function show(User $user): Response
     {
-        $tab = $request->tab();
-        $user->loadMissing(['account.plan', 'account.subscriptions'])->loadCount('workspaces');
-
         return Inertia::render('admin/users/Show', [
-            'user' => AdminUserResource::make($user),
-            'tab' => $tab->value,
-            'data' => match ($tab) {
-                UserProfileTab::Overview => BuildUserOverview::execute($user),
-                UserProfileTab::Workspaces => BuildUserWorkspaces::execute($user),
-                UserProfileTab::Posts => BuildUserPosts::execute($user),
-                UserProfileTab::Integrations => BuildUserIntegrations::execute($user),
-                UserProfileTab::Billing => BuildUserBilling::execute($user),
-                UserProfileTab::Activity => BuildUserActivity::execute($user),
-            },
+            'user' => fn (): AdminUserResource => AdminUserResource::make($user->loadMissing(['account.plan', 'account.subscriptions'])->loadCount('workspaces')),
+            'overview' => fn (): array => BuildUserOverview::execute($user),
+            'workspaces' => Inertia::optional(fn (): array => BuildUserWorkspaces::execute($user)),
+            'posts' => Inertia::optional(fn (): array => BuildUserPosts::execute($user)),
+            'integrations' => Inertia::optional(fn (): array => BuildUserIntegrations::execute($user)),
+            'billing' => Inertia::optional(fn (): array => BuildUserBilling::execute($user)),
+            'activity' => Inertia::optional(fn (): array => BuildUserActivity::execute($user)),
         ]);
     }
 }

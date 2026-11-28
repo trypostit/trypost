@@ -48,14 +48,13 @@ test('the overview shows how the user signs in, came in and was last seen', func
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', $this->user))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('tab', 'overview')
             ->where('user.name', 'Grace')
-            ->where('data.sign_in.password', true)
-            ->where('data.sign_in.google', true)
-            ->where('data.sign_in.github', false)
-            ->where('data.attribution.utm_source', 'google')
-            ->where('data.last_seen.ip', '203.0.113.7')
-            ->where('data.last_seen.at', now()->startOfSecond()->toIso8601String()),
+            ->where('overview.sign_in.password', true)
+            ->where('overview.sign_in.google', true)
+            ->where('overview.sign_in.github', false)
+            ->where('overview.attribution.utm_source', 'google')
+            ->where('overview.last_seen.ip', '203.0.113.7')
+            ->where('overview.last_seen.at', now()->startOfSecond()->toIso8601String()),
         );
 });
 
@@ -67,8 +66,8 @@ test('the overview of a user who only signs in with GitHub and has no account sh
         ->get(route('admin.users.show', $user))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.sign_in.password', false)
-            ->where('data.sign_in.github', true),
+            ->where('overview.sign_in.password', false)
+            ->where('overview.sign_in.github', true),
         );
 });
 
@@ -78,11 +77,11 @@ test('the overview names the tool the user used before and keeps their language 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', $this->user))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.welcome.previous_software', PreviousSoftware::SproutSocial->label())
-            ->where('data.preferences.locale', Locale::PortugueseBrazil->value)
-            ->where('data.preferences.timezone', 'America/Sao_Paulo')
-            ->missing('data.signup.locale')
-            ->missing('data.signup.timezone'),
+            ->where('overview.welcome.previous_software', PreviousSoftware::SproutSocial->label())
+            ->where('overview.preferences.locale', Locale::PortugueseBrazil->value)
+            ->where('overview.preferences.timezone', 'America/Sao_Paulo')
+            ->missing('overview.signup.locale')
+            ->missing('overview.signup.timezone'),
         );
 });
 
@@ -97,13 +96,15 @@ test('the posts tab leaves imported posts out and lists the latest failures firs
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'posts']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.total', BuildUserPosts::RECENT_FAILURES + 1)
-            ->where('data.by_status.published', 0)
-            ->has('data.recent_failures', BuildUserPosts::RECENT_FAILURES)
-            ->where('data.recent_failures.0.id', $failures->first()->id)
-            ->where('data.recent_failures', fn ($recent): bool => collect($recent)->pluck('id')->doesntContain($undated->id)),
-        );
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'posts',
+            fn (AssertableInertia $reload) => $reload
+                ->where('posts.total', BuildUserPosts::RECENT_FAILURES + 1)
+                ->where('posts.by_status.published', 0)
+                ->has('posts.recent_failures', BuildUserPosts::RECENT_FAILURES)
+                ->where('posts.recent_failures.0.id', $failures->first()->id)
+                ->where('posts.recent_failures', fn ($recent): bool => collect($recent)->pluck('id')->doesntContain($undated->id)),
+        ));
 });
 
 test('the workspaces tab lists channels, members and pending invites', function () {
@@ -113,14 +114,16 @@ test('the workspaces tab lists channels, members and pending invites', function 
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'workspaces']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.workspaces.0.name', 'Grace Co')
-            ->where('data.workspaces.0.is_owner', true)
-            ->has('data.workspaces.0.channels', 2)
-            ->has('data.workspaces.0.members', 1)
-            ->where('data.channels_by_network', ['linkedin' => 1, 'x' => 1])
-            ->where('data.pending_invites.0.email', 'new@example.test'),
-        );
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'workspaces',
+            fn (AssertableInertia $reload) => $reload
+                ->where('workspaces.workspaces.0.name', 'Grace Co')
+                ->where('workspaces.workspaces.0.is_owner', true)
+                ->has('workspaces.workspaces.0.channels', 2)
+                ->has('workspaces.workspaces.0.members', 1)
+                ->where('workspaces.channels_by_network', ['linkedin' => 1, 'x' => 1])
+                ->where('workspaces.pending_invites.0.email', 'new@example.test'),
+        ));
 });
 
 test('the posts tab counts posts by network and status and the workspace content', function () {
@@ -131,14 +134,16 @@ test('the posts tab counts posts by network and status and the workspace content
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'posts']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.total', 4)
-            ->where('data.by_status.published', 2)
-            ->where('data.by_status.failed', 2)
-            ->where('data.by_network.0.platform', 'x')
-            ->has('data.recent_failures', 2)
-            ->where('data.content.labels', 3),
-        );
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'posts',
+            fn (AssertableInertia $reload) => $reload
+                ->where('posts.total', 4)
+                ->where('posts.by_status.published', 2)
+                ->where('posts.by_status.failed', 2)
+                ->where('posts.by_network.0.platform', 'x')
+                ->has('posts.recent_failures', 2)
+                ->where('posts.content.labels', 3),
+        ));
 });
 
 test('the posts tab groups variants of the same network together', function () {
@@ -149,14 +154,16 @@ test('the posts tab groups variants of the same network together', function () {
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'posts']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('data.by_network', 2)
-            ->where('data.by_network', fn ($networks): bool => collect($networks)
-                ->pluck('published', 'platform')
-                ->sortKeys()
-                ->all() === ['instagram' => 2, 'linkedin' => 2])
-            ->where('data.by_status.published', 4),
-        );
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'posts',
+            fn (AssertableInertia $reload) => $reload
+                ->has('posts.by_network', 2)
+                ->where('posts.by_network', fn ($networks): bool => collect($networks)
+                    ->pluck('published', 'platform')
+                    ->sortKeys()
+                    ->all() === ['instagram' => 2, 'linkedin' => 2])
+                ->where('posts.by_status.published', 4),
+        ));
 });
 
 test('the integrations tab lists api keys, AI apps, webhooks by host and media sources', function () {
@@ -173,20 +180,22 @@ test('the integrations tab lists api keys, AI apps, webhooks by host and media s
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'integrations']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('data.api_keys', 2)
-            ->where('data.api_keys.0.id', $active->id)
-            ->where('data.api_keys.0.revoked', false)
-            ->where('data.api_keys.1.id', $revoked->id)
-            ->where('data.api_keys.1.revoked', true)
-            ->has('data.mcp_apps', 1)
-            ->where('data.mcp_apps.0.id', $claude->id)
-            ->where('data.mcp_apps.0.client', 'Claude')
-            ->where('data.webhooks.0.host', 'hooks.example.test')
-            ->missing('data.webhooks.0.endpoint')
-            ->has('data.media_sources', 1)
-            ->where('data.media_sources.0.source', 'canva'),
-        );
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'integrations',
+            fn (AssertableInertia $reload) => $reload
+                ->has('integrations.api_keys', 2)
+                ->where('integrations.api_keys.0.id', $active->id)
+                ->where('integrations.api_keys.0.revoked', false)
+                ->where('integrations.api_keys.1.id', $revoked->id)
+                ->where('integrations.api_keys.1.revoked', true)
+                ->has('integrations.mcp_apps', 1)
+                ->where('integrations.mcp_apps.0.id', $claude->id)
+                ->where('integrations.mcp_apps.0.client', 'Claude')
+                ->where('integrations.webhooks.0.host', 'hooks.example.test')
+                ->missing('integrations.webhooks.0.endpoint')
+                ->has('integrations.media_sources', 1)
+                ->where('integrations.media_sources.0.source', 'canva'),
+        ));
 });
 
 test('the billing tab shows the stored subscription and reads cards and discount from Stripe', function () {
@@ -196,34 +205,45 @@ test('the billing tab shows the stored subscription and reads cards and discount
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'billing']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.subscription.status', 'active')
-            ->whereNot('data.subscription.cancels_at', null)
-            ->where('data.stripe.error', null)
-            ->where('data.stripe.discount.name', 'Black Friday')
-            ->where('data.stripe.discount.percent_off', 50)
-            ->where('data.stripe.cards.0.brand', 'visa')
-            ->has('data.stripe.used_discounts', 1)
-            ->where('data.stripe.used_discounts.0.name', 'Black Friday')
-            ->where('data.stripe.used_discounts.0.amount_off', '$18.00')
-            ->where('data.account.stripe_url', "https://dashboard.stripe.com/test/customers/{$this->user->account->stripe_id}"),
-        );
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'billing',
+            fn (AssertableInertia $reload) => $reload
+                ->where('billing.subscription.status', 'active')
+                ->whereNot('billing.subscription.cancels_at', null)
+                ->where('billing.stripe.error', null)
+                ->where('billing.stripe.discount.name', 'Black Friday')
+                ->where('billing.stripe.discount.percent_off', 50)
+                ->where('billing.stripe.cards.0.brand', 'visa')
+                ->has('billing.stripe.used_discounts', 1)
+                ->where('billing.stripe.used_discounts.0.name', 'Black Friday')
+                ->where('billing.stripe.used_discounts.0.amount_off', '$18.00')
+                ->where('billing.account.stripe_url', "https://dashboard.stripe.com/test/customers/{$this->user->account->stripe_id}"),
+        ));
 });
 
 test('the billing tab keeps the stored part and every Stripe key when Stripe fails', function () {
     $this->user->account->forceFill(['stripe_id' => 'cus_down'])->save();
-    fakeStripeReads(down: true);
+    $stripe = fakeStripeReads(down: true);
 
-    $this->actingAs($this->admin)
-        ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'billing']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.account.stripe_id', 'cus_down')
-            ->where('data.stripe.cards', [])
-            ->where('data.stripe.discount', null)
-            ->where('data.stripe.used_discounts', [])
-            ->where('data.stripe.invoices', [])
-            ->whereNot('data.stripe.error', null),
-        );
+    $profile = $this->actingAs($this->admin)
+        ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'billing']));
+
+    expect($stripe->requests)->toBe(0);
+
+    $profile->assertInertia(fn (AssertableInertia $page) => $page
+        ->missing('billing')
+        ->reloadOnly(
+            'billing',
+            fn (AssertableInertia $reload) => $reload
+                ->missing('overview')
+                ->where('billing.account.stripe_id', 'cus_down')
+                ->where('billing.stripe.cards', [])
+                ->where('billing.stripe.discount', null)
+                ->where('billing.stripe.used_discounts', [])
+                ->where('billing.stripe.invoices', [])
+                ->whereNot('billing.stripe.error', null),
+        ),
+    );
 });
 
 test('the activity tab shows admin history and sessions', function () {
@@ -234,23 +254,26 @@ test('the activity tab shows admin history and sessions', function () {
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'activity']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.history.0.event', 'user.blocked')
-            ->where('data.history.0.causer_name', 'Admin')
-            ->where('data.history.0.properties.reason', 'Spam')
-            ->has('data.history.0.properties.ip')
-            ->missing('data.history.0.properties.user_agent')
-            ->where('data.sessions.0.ip', '198.51.100.2')
-            ->where('data.sessions.0.id', hash('sha256', 'sess-2'))
-            ->where('data.sessions.0.last_activity', now()->subHours(2)->toIso8601String())
-            ->missing('data.sessions.0.last_active'),
-        );
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'activity',
+            fn (AssertableInertia $reload) => $reload
+                ->where('activity.history.0.event', 'user.blocked')
+                ->where('activity.history.0.causer_name', 'Admin')
+                ->where('activity.history.0.properties.reason', 'Spam')
+                ->has('activity.history.0.properties.ip')
+                ->missing('activity.history.0.properties.user_agent')
+                ->where('activity.sessions.0.ip', '198.51.100.2')
+                ->where('activity.sessions.0.id', hash('sha256', 'sess-2'))
+                ->where('activity.sessions.0.last_activity', now()->subHours(2)->toIso8601String())
+                ->missing('activity.sessions.0.last_active'),
+        ));
 });
 
-test('an unknown tab is refused', function () {
+test('the user profile supplies overview data for an unknown tab in the URL', function () {
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'secrets']))
-        ->assertSessionHasErrors('tab');
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('overview')->missing('billing'));
 });
 
 test('the workspaces tab names the features a channel lacks a scope for', function () {
@@ -260,10 +283,12 @@ test('the workspaces tab names the features a channel lacks a scope for', functi
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'workspaces']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.workspaces.0.channels.0.missing_permissions', ['thread_replies'])
-            ->where('data.workspaces.0.channels.1.missing_permissions', []),
-        );
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'workspaces',
+            fn (AssertableInertia $reload) => $reload
+                ->where('workspaces.workspaces.0.channels.0.missing_permissions', ['thread_replies'])
+                ->where('workspaces.workspaces.0.channels.1.missing_permissions', []),
+        ));
 });
 
 test('the activity tab lists the updates the user opened with their reaction', function () {
@@ -276,15 +301,17 @@ test('the activity tab lists the updates the user opened with their reaction', f
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'activity']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.changelog.opened', 3)
-            ->where('data.changelog.liked', 1)
-            ->where('data.changelog.disliked', 1)
-            ->where('data.changelog.entries.0.entry.title', 'Polls on X')
-            ->where('data.changelog.entries.0.entry.reaction', 'like')
-            ->where('data.changelog.entries.1.entry.title', 'Reel covers')
-            ->where('data.changelog.entries.1.entry.reaction', null),
-        );
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'activity',
+            fn (AssertableInertia $reload) => $reload
+                ->where('activity.changelog.opened', 3)
+                ->where('activity.changelog.liked', 1)
+                ->where('activity.changelog.disliked', 1)
+                ->where('activity.changelog.entries.0.entry.title', 'Polls on X')
+                ->where('activity.changelog.entries.0.entry.reaction', 'like')
+                ->where('activity.changelog.entries.1.entry.title', 'Reel covers')
+                ->where('activity.changelog.entries.1.entry.reaction', null),
+        ));
 });
 
 test('the workspaces tab marks a workspace the user only belongs to and leaves accepted invitations out', function () {
@@ -295,14 +322,16 @@ test('the workspaces tab marks a workspace the user only belongs to and leaves a
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'workspaces']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.workspaces.0.name', 'Ada Co')
-            ->where('data.workspaces.0.is_owner', false)
-            ->where('data.workspaces.1.name', 'Grace Co')
-            ->where('data.workspaces.1.is_owner', true)
-            ->has('data.pending_invites', 1)
-            ->where('data.pending_invites.0.email', 'pending@example.test'),
-        );
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'workspaces',
+            fn (AssertableInertia $reload) => $reload
+                ->where('workspaces.workspaces.0.name', 'Ada Co')
+                ->where('workspaces.workspaces.0.is_owner', false)
+                ->where('workspaces.workspaces.1.name', 'Grace Co')
+                ->where('workspaces.workspaces.1.is_owner', true)
+                ->has('workspaces.pending_invites', 1)
+                ->where('workspaces.pending_invites.0.email', 'pending@example.test'),
+        ));
 });
 
 test('the billing tab of an account without a current subscription reads the saved cards and the discount of its other live subscription', function () {
@@ -338,16 +367,18 @@ test('the billing tab of an account without a current subscription reads the sav
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'billing']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.subscription', null)
-            ->where('data.stripe.error', null)
-            ->has('data.stripe.cards', 1)
-            ->where('data.stripe.cards.0.brand', 'mastercard')
-            ->where('data.stripe.cards.0.last4', '4444')
-            ->where('data.stripe.cards.0.is_default', false)
-            ->where('data.stripe.discount.name', 'Loyalty')
-            ->where('data.stripe.discount.percent_off', 20),
-        );
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'billing',
+            fn (AssertableInertia $reload) => $reload
+                ->where('billing.subscription', null)
+                ->where('billing.stripe.error', null)
+                ->has('billing.stripe.cards', 1)
+                ->where('billing.stripe.cards.0.brand', 'mastercard')
+                ->where('billing.stripe.cards.0.last4', '4444')
+                ->where('billing.stripe.cards.0.is_default', false)
+                ->where('billing.stripe.discount.name', 'Loyalty')
+                ->where('billing.stripe.discount.percent_off', 20),
+        ));
 });
 
 test('the billing tab names the plan interval and reads nothing from Stripe without a customer', function () {
@@ -356,10 +387,12 @@ test('the billing tab names the plan interval and reads nothing from Stripe with
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'billing']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.subscription.interval', Interval::Yearly->value)
-            ->where('data.stripe', null),
-        );
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'billing',
+            fn (AssertableInertia $reload) => $reload
+                ->where('billing.subscription.interval', Interval::Yearly->value)
+                ->where('billing.stripe', null),
+        ));
 });
 
 test('a user without an account has no billing', function () {
@@ -368,7 +401,10 @@ test('a user without an account has no billing', function () {
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'billing']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('data.account', null));
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'billing',
+            fn (AssertableInertia $reload) => $reload->where('billing.account', null),
+        ));
 });
 
 test('the posts tab counts a draft without a channel apart from the networks', function () {
@@ -376,11 +412,13 @@ test('the posts tab counts a draft without a channel apart from the networks', f
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'posts']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.total', 1)
-            ->where('data.by_status.draft', 1)
-            ->where('data.by_network.0.platform', BuildUserPosts::NO_PLATFORM),
-        );
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'posts',
+            fn (AssertableInertia $reload) => $reload
+                ->where('posts.total', 1)
+                ->where('posts.by_status.draft', 1)
+                ->where('posts.by_network.0.platform', BuildUserPosts::NO_PLATFORM),
+        ));
 });
 
 test('the activity tab keeps only the latest admin actions', function () {
@@ -395,8 +433,10 @@ test('the activity tab keeps only the latest admin actions', function () {
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'activity']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('data.history', BuildUserActivity::HISTORY_LIMIT)
-            ->where('data.history.0.properties.reason', "Reason {$actions}"),
-        );
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'activity',
+            fn (AssertableInertia $reload) => $reload
+                ->has('activity.history', BuildUserActivity::HISTORY_LIMIT)
+                ->where('activity.history.0.properties.reason', "Reason {$actions}"),
+        ));
 });

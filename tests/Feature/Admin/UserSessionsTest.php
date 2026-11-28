@@ -20,13 +20,10 @@ test('a profile shows no sessions when another driver keeps them, whatever the t
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', $this->user))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.last_seen.at', null)
-            ->where('data.last_seen.ip', null),
+            ->where('overview.last_seen.at', null)
+            ->where('overview.last_seen.ip', null)
+            ->reloadOnly('activity', fn (AssertableInertia $reload) => $reload->where('activity.sessions', [])),
         );
-
-    $this->actingAs($this->admin)
-        ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'activity']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('data.sessions', []));
 });
 
 test('a profile reads the sessions table under the database driver', function () {
@@ -34,10 +31,12 @@ test('a profile reads the sessions table under the database driver', function ()
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'activity']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('data.sessions', 1)
-            ->where('data.sessions.0.ip', '203.0.113.7'),
-        );
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'activity',
+            fn (AssertableInertia $reload) => $reload
+                ->has('activity.sessions', 1)
+                ->where('activity.sessions.0.ip', '203.0.113.7'),
+        ));
 });
 
 test('the sessions list leaves expired sessions out and the overview retains the last seen date', function () {
@@ -47,10 +46,13 @@ test('the sessions list leaves expired sessions out and the overview retains the
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'activity']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('data.sessions', []));
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'activity',
+            fn (AssertableInertia $reload) => $reload->where('activity.sessions', []),
+        ));
 
     $this->get(route('admin.users.show', $this->user))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('data.last_seen.at', $expiredAt->utc()->toIso8601String()));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('overview.last_seen.at', $expiredAt->utc()->toIso8601String()));
 });
 
 test('admin session reads and revocation use the configured session connection', function () {
@@ -74,10 +76,12 @@ test('admin session reads and revocation use the configured session connection',
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'activity']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('data.sessions', 1)
-            ->where('data.sessions.0.ip', '203.0.113.9'),
-        );
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'activity',
+            fn (AssertableInertia $reload) => $reload
+                ->has('activity.sessions', 1)
+                ->where('activity.sessions.0.ip', '203.0.113.9'),
+        ));
 
     $this->post(route('admin.users.block.store', $this->user), ['reason' => 'Spam'])
         ->assertRedirect();

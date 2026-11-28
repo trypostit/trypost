@@ -43,9 +43,20 @@ test('each tab of a user page opens its content', function () {
     foreach (['workspaces', 'posts', 'integrations', 'billing', 'activity', 'overview'] as $tab) {
         $page->click("@admin-user-tab-{$tab}");
         waitFor($page, "@admin-user-{$tab}");
+        waitForQueryParameter($page, 'tab', $tab);
     }
 
     $page->assertNoJavaScriptErrors();
+});
+
+test('an unknown profile tab opens the overview', function () {
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.users.show', ['user' => $this->owner, 'tab' => 'unknown']));
+
+    waitFor($page, '@admin-user-overview');
+    $page->assertAttribute('@admin-user-tab-overview', 'aria-selected', 'true')
+        ->assertNoJavaScriptErrors();
 });
 
 test('billing distinguishes an ended subscription from an upcoming cancellation', function (string $status, int $days, string $label) {
