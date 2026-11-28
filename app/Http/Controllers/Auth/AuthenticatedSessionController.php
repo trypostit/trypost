@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Auth\LogoutAndInvalidateSession;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\App\Auth\LoginRequest;
 use App\Jobs\PostHog\SyncUser;
@@ -11,7 +12,6 @@ use App\Models\Invite;
 use App\Services\PostHogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -59,11 +59,7 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
-        Auth::guard('web')->logout();
-
-        $request->session()->invalidate();
-
-        $request->session()->regenerateToken();
+        LogoutAndInvalidateSession::execute($request);
 
         return redirect()->route('app.home');
     }

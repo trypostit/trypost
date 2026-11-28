@@ -1,3 +1,4 @@
+@use('App\Support\Auth\Impersonation')
 @php($theme = data_get($page, 'props.auth.user.theme', 'light'))
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ $htmlDir ?? 'ltr' }}" data-theme="{{ $theme }}" @class(['dark' => $theme === 'dark'])>
@@ -6,7 +7,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        @include('partials.gtm')
+        @includeUnless(Impersonation::isActive(), 'partials.gtm')
         @include('partials.affonso')
 
         {{-- Resolves the "system" theme before the first paint and follows the
@@ -55,7 +56,7 @@
         @inertiaHead
     </head>
     <body class="font-sans antialiased">
-        @include('partials.gtm-noscript')
+        @includeUnless(Impersonation::isActive(), 'partials.gtm-noscript')
         @inertia
     </body>
 </html>

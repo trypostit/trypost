@@ -191,6 +191,16 @@ test('a signed-in user who gets blocked is logged out on the next request', func
     $this->assertGuest();
 });
 
+test('a blocked session clears the browser history on the login page', function () {
+    $this->actingAs(User::factory()->blocked()->create())
+        ->get(route('app.profile.edit'))
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest();
+    $this->get(route('login'))
+        ->assertViewHas('page', fn (array $page): bool => data_get($page, 'clearHistory') === true);
+});
+
 test('a blocked user cannot use their API key', function () {
     $result = createApiTestToken();
     $result['user']->forceFill(['blocked_at' => now()])->save();

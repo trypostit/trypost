@@ -3,7 +3,13 @@
 declare(strict_types=1);
 
 use App\Support\Auth\Impersonation;
+use Illuminate\Foundation\Http\Events\RequestHandled;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Uri;
+use Inertia\Support\Header;
+use Pest\Browser\Api\AwaitableWebpage;
 
 test('an admin views the app as a user and stops from the banner', function () {
     $admin = admin();
@@ -19,6 +25,7 @@ test('an admin views the app as a user and stops from the banner', function () {
 
     waitFor($page, '@impersonation-banner');
     $page->assertSeeIn('@impersonation-banner', 'grace@example.test')
+        ->assertScript('Boolean(window.dataLayer?.some((entry) => entry.user_email === "grace@example.test"))', false)
         ->assertNoJavaScriptErrors();
 
     $page->click('@impersonation-stop');
@@ -56,6 +63,70 @@ test('browser history reloads the calendar as the restored admin after impersona
     $page->forward();
     waitFor($page, '@admin-user');
     $page->assertMissing('@impersonation-banner')->assertNoJavaScriptErrors();
+});
+
+test('the calendar in another tab follows both changes of identity', function () {
+    $admin = workspaceOwner([], ['name' => 'Admin Studio']);
+    $user = workspaceOwner([], ['name' => 'Customer Studio']);
+    config(['trypost.admin.emails' => [$admin->email]]);
+
+    foreach ([$admin, $user] as $owner) {
+        subscribeAccount($owner->account);
+        connectAiTo($owner);
+    }
+
+    $this->actingAs($admin);
+    $page = visit(route('admin.users.show', $user));
+    waitFor($page, '@admin-impersonate-user');
+
+    $calendarUrl = (string) Uri::of($page->page()->url())->withPath(route('app.calendar', absolute: false));
+    $calendar = new AwaitableWebpage($page->page()->context()->newPage()->goto($calendarUrl), $calendarUrl);
+    waitForText($calendar, '@sidebar-workspace-menu', 'Admin Studio');
+
+    $page->click('@admin-impersonate-user');
+    waitForText($calendar, '@sidebar-workspace-menu', 'Customer Studio');
+    waitFor($calendar, '@impersonation-banner');
+
+    $page->click('@impersonation-stop');
+    waitForText($calendar, '@sidebar-workspace-menu', 'Admin Studio');
+
+    $calendar->assertMissing('@impersonation-banner')->assertNoJavaScriptErrors();
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the tab receiving a history reset in a partial response reloads the full page', function () {
+    $user = workspaceOwner();
+    subscribeAccount($user->account);
+    $this->actingAs($user);
+
+    $sentHistoryReset = false;
+    $reloadedAfterHistoryReset = false;
+    Event::listen(RequestHandled::class, function (RequestHandled $event) use (&$sentHistoryReset, &$reloadedAfterHistoryReset): void {
+        if (! $event->request->routeIs('app.mcp.index')) {
+            return;
+        }
+
+        if (! $event->request->hasHeader(Header::INERTIA)) {
+            $reloadedAfterHistoryReset = $sentHistoryReset;
+
+            return;
+        }
+
+        if ($sentHistoryReset || ! $event->request->hasHeader(Header::PARTIAL_COMPONENT) || ! $event->response instanceof JsonResponse) {
+            return;
+        }
+
+        $event->response->setData([...$event->response->getData(true), 'clearHistory' => true]);
+        $sentHistoryReset = true;
+    });
+
+    $page = visit(route('app.mcp.index'));
+    waitForDatabase($page, function () use (&$reloadedAfterHistoryReset): bool {
+        return $reloadedAfterHistoryReset;
+    });
+    waitFor($page, '@mcp-tab-connected');
+
+    $page->assertNoJavaScriptErrors();
 });
 
 test('an admin viewing as a user without a plan can stop from the welcome steps', function () {

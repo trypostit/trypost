@@ -273,6 +273,10 @@ A function that decides between several outcomes is a list of early returns, one
 - Keep it off. With it on, every test rendering an Inertia page issues a real HTTP request to the SSR endpoint, which fails silently and falls back to client rendering — slow, and it hides missing `Http::fake()` stubs.
 - There is no SSR entry or build (owner decision November 2026): `resources/js/ssr.ts`, the `ssr` input in `vite.config.ts` and `npm run build:ssr` were removed. Turning SSR on means adding them back and running `inertia:start-ssr` alongside the app, not just flipping the env.
 
+## Frontend assets on deploy
+
+- Keep Laravel's Inertia asset versioning enabled. When a deploy changes the asset version, the Laravel adapter makes Inertia perform a full page reload on the next user-initiated Inertia GET visit that detects the change. Use this built-in behavior for deploy reloads.
+
 ## Dialog and slide-over actions
 
 In dialogs and slide-overs with Cancel and a primary action, render **Cancel first, primary action last** in the DOM and visually. On desktop, Cancel belongs to the left of the primary action; on mobile, the primary action remains last. Apply this to destructive confirmations as well. Do not reverse the order only with CSS, because keyboard and screen-reader order must match what users see. If there are other secondary actions, place them between Cancel and the primary action.

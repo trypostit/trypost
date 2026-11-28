@@ -25,17 +25,14 @@ class StopImpersonation
     {
         $admin = User::query()->find(Impersonation::impersonatorId());
 
-        $request->session()->forget(Impersonation::SESSION_KEY);
-
         if (blank($admin)) {
             LogoutAndInvalidateSession::execute($request);
-            Inertia::clearHistory();
 
             return null;
         }
 
+        $request->session()->invalidate();
         Auth::guard('web')->login($admin);
-        $request->session()->regenerate();
         Inertia::clearHistory();
 
         $this->recordAdminAction->execute($admin, AdminActionType::StopImpersonation, $impersonated);

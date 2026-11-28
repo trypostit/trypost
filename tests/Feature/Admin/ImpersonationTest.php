@@ -20,8 +20,10 @@ test('an admin impersonates a user and lands in the app as them', function () {
     $user = workspaceOwner(['name' => 'Grace']);
 
     $this->actingAs($this->admin)
+        ->withSession(['canva_oauth' => ['state' => 'pending']])
         ->post(route('admin.users.impersonation.store', $user))
-        ->assertRedirect(route('app.calendar'));
+        ->assertRedirect(route('app.calendar'))
+        ->assertSessionMissing('canva_oauth');
 
     $this->assertAuthenticatedAs($user);
     expect(session(Impersonation::SESSION_KEY))->toBe($this->admin->id)
@@ -46,9 +48,13 @@ test('stopping signs the admin back in and returns to the user page', function (
     $user = workspaceOwner(['name' => 'Grace']);
 
     $this->actingAs($user)
-        ->withSession([Impersonation::SESSION_KEY => $this->admin->id])
+        ->withSession([
+            Impersonation::SESSION_KEY => $this->admin->id,
+            'canva_oauth' => ['state' => 'pending'],
+        ])
         ->delete(route('app.impersonation.destroy'))
-        ->assertRedirect(route('admin.users.show', $user));
+        ->assertRedirect(route('admin.users.show', $user))
+        ->assertSessionMissing('canva_oauth');
 
     $this->assertAuthenticatedAs($this->admin);
     expect(session()->has(Impersonation::SESSION_KEY))->toBeFalse();
@@ -138,15 +144,19 @@ test('the session an admin impersonates from stays theirs, out of the user sessi
         ->and(DB::table('sessions')->where('user_id', $this->admin->id)->exists())->toBeTrue();
 });
 
-test('signing in again in a browser left marked by an impersonation that never stopped clears the mark', function () {
+test('signing in again after an interrupted impersonation clears its mark and history', function () {
     $user = workspaceOwner();
+    subscribeAccount($user->account);
 
     $this->withSession([Impersonation::SESSION_KEY => $this->admin->id])
         ->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
-        ->assertRedirect();
+        ->assertRedirect(route('app.calendar'));
 
     $this->assertAuthenticatedAs($user);
     expect(session()->has(Impersonation::SESSION_KEY))->toBeFalse();
+    $this->get(route('app.calendar'))
+        ->assertOk()
+        ->assertViewHas('page', fn (array $page): bool => data_get($page, 'clearHistory') === true);
 });
 
 test('starting an impersonation keeps its mark after its own sign-in', function () {
@@ -155,4 +165,44 @@ test('starting an impersonation keeps its mark after its own sign-in', function 
     $this->actingAs($this->admin)->post(route('admin.users.impersonation.store', $user));
 
     expect(session(Impersonation::SESSION_KEY))->toBe($this->admin->id);
+});
+
+test('a profile update carries the identity the browser rendered', function (bool $currentIdentity) {
+    $user = workspaceOwner(['name' => 'Grace']);
+    $browserUser = $currentIdentity ? $user : $this->admin;
+
+    $response = $this->actingAs($user)
+        ->withSession([Impersonation::SESSION_KEY => $this->admin->id])
+        ->put(route('app.profile.update'), ['name' => 'Updated', 'email' => $user->email], [
+            'X-TryPost-Browser-User' => $browserUser->id,
+        ]);
+
+    if ($currentIdentity) {
+        $response->assertRedirect(route('app.profile.edit'));
+        expect($user->fresh()->name)->toBe('Updated');
+
+        return;
+    }
+
+    $response->assertConflict()->assertHeader('X-TryPost-Browser-User-Changed', '1');
+    expect($user->fresh()->name)->toBe('Grace');
+})->with([
+    'current identity' => true,
+    'previous identity' => false,
+]);
+
+test('the page omits the GTM container while impersonating', function () {
+    config(['services.gtm.id' => 'GTM-TEST']);
+    $user = workspaceOwner();
+    subscribeAccount($user->account);
+
+    $this->actingAs($user)
+        ->get(route('app.calendar'))
+        ->assertOk()
+        ->assertSee('googletagmanager.com/gtm.js', escape: false);
+
+    $this->withSession([Impersonation::SESSION_KEY => $this->admin->id])
+        ->get(route('app.calendar'))
+        ->assertOk()
+        ->assertDontSee('googletagmanager.com', escape: false);
 });

@@ -20,8 +20,8 @@ class StartImpersonation
     {
         $this->recordAdminAction->execute($admin, AdminActionType::StartImpersonation, $user);
 
+        $request->session()->invalidate();
         Auth::guard('web')->login($user);
-        $request->session()->regenerate();
         $request->session()->put(Impersonation::SESSION_KEY, $admin->id);
         Inertia::clearHistory();
     }

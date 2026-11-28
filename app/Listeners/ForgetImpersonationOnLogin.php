@@ -6,20 +6,21 @@ namespace App\Listeners;
 
 use App\Support\Auth\Impersonation;
 use Illuminate\Auth\Events\Login;
+use Inertia\Inertia;
 
 class ForgetImpersonationOnLogin
 {
     /**
-     * A session left behind by an impersonation that ended without Stop (the
-     * user was deleted) must not mark the next sign-in in that browser.
-     * Starting an impersonation sets the mark again right after its login.
+     * A new sign-in after an interrupted impersonation clears its session
+     * marker and the browser history from that impersonation.
      */
     public function handle(Login $event): void
     {
-        if (! app()->bound('session')) {
+        if (! app()->bound('session') || ! session()->has(Impersonation::SESSION_KEY)) {
             return;
         }
 
         session()->forget(Impersonation::SESSION_KEY);
+        Inertia::clearHistory();
     }
 }
