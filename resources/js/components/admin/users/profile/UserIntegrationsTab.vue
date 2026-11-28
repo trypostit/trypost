@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { IconKey, IconPhoto, IconWebhook } from '@tabler/icons-vue';
-import Canva from '@thesvg/vue/canva';
-import Giphy from '@thesvg/vue/giphy';
-import GoogleDrive from '@thesvg/vue/google-drive-2026';
-import GooglePhotos from '@thesvg/vue/google-photos';
 import McpModelContextProtocol from '@thesvg/vue/mcp-model-context-protocol';
-import Unsplash from '@thesvg/vue/unsplash';
 import { computed, type Component } from 'vue';
 
 import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
@@ -14,17 +9,18 @@ import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Badge } from '@/components/ui/badge';
 import date from '@/date';
 import { countLabel, humanize, joinFilled } from '@/lib/admin/format';
-import { filled, transform } from '@/lib/helpers';
-import { mcpAppLogos } from '@/lib/mcpClients';
+import { filled } from '@/lib/helpers';
+import { mcpAppLogoFor } from '@/lib/mcpClients';
+import { type MediaSourceKey, mediaSourceLogos } from '@/lib/mediaSourceLogos';
 import type { BadgeVariant } from '@/types/admin/shared';
 import type { AdminUserIntegrationsData, WebhookStatus } from '@/types/admin/users';
 
-const MEDIA_SOURCES: Record<string, { label: string; logo: Component }> = {
-    canva: { label: 'Canva', logo: Canva },
-    google_drive: { label: 'Google Drive', logo: GoogleDrive },
-    google_photos: { label: 'Google Photos', logo: GooglePhotos },
-    unsplash: { label: 'Unsplash', logo: Unsplash },
-    giphy: { label: 'Giphy', logo: Giphy },
+const MEDIA_SOURCE_LABELS: Record<MediaSourceKey, string> = {
+    canva: 'Canva',
+    google_drive: 'Google Drive',
+    google_photos: 'Google Photos',
+    unsplash: 'Unsplash',
+    giphy: 'Giphy',
 };
 
 const WEBHOOK_STATUS_BADGES: Record<WebhookStatus, { label: string; variant: BadgeVariant }> = {
@@ -67,8 +63,7 @@ const orUnnamed = (value: string | null): string => {
 };
 
 const mcpLogo = (client: string | null): { logo: Component; logoClass?: string } => {
-    const name = transform(client, (value) => value.toLowerCase(), '');
-    const brand = mcpAppLogos.find((app) => name.includes(app.name));
+    const brand = mcpAppLogoFor(client);
 
     if (filled(brand)) {
         return { logo: brand.logo, logoClass: brand.logoClass };
@@ -77,11 +72,9 @@ const mcpLogo = (client: string | null): { logo: Component; logoClass?: string }
     return { logo: McpModelContextProtocol };
 };
 
-const mediaSource = (source: string | null): { label: string; logo: Component | null } => {
-    const known = transform(source, (value) => MEDIA_SOURCES[value]);
-
-    if (filled(known)) {
-        return known;
+const mediaSource = (source: MediaSourceKey | null): { label: string; logo: Component | null; logoClass?: string } => {
+    if (filled(source)) {
+        return { label: MEDIA_SOURCE_LABELS[source], ...mediaSourceLogos[source] };
     }
 
     return { label: humanize(source), logo: null };
@@ -225,7 +218,12 @@ const mediaSources = computed(() =>
                         <span
                             class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted"
                         >
-                            <component :is="source.logo" v-if="source.logo" aria-hidden="true" class="size-5" />
+                            <component
+                                :is="source.logo"
+                                v-if="source.logo"
+                                aria-hidden="true"
+                                :class="['size-5 text-foreground', source.logoClass]"
+                            />
                             <IconPhoto v-else class="size-5 text-muted-foreground" />
                         </span>
                     </template>

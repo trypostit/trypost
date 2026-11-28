@@ -137,7 +137,6 @@ export const percentOf = (part: number, whole: number): number => {
     return (part / whole) * 100;
 };
 
-/** Mirrors `App\Support\Percent::change()`. */
 export const percentChange = (current: number, past: number): number | null => {
     if (past === 0) {
         return null;

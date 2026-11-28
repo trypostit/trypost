@@ -21,8 +21,9 @@ import SessionDevice from '@/components/admin/users/profile/SessionDevice.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import date from '@/date';
 import { humanize, orDash } from '@/lib/admin/format';
-import { blank, filled, transform } from '@/lib/helpers';
+import { blank, filled } from '@/lib/helpers';
 import { MISSING_VALUE } from '@/lib/utils';
+import type { Theme } from '@/preferences';
 import type { Language, SharedData } from '@/types';
 import type { AdminDetailRow } from '@/types/admin/shared';
 import type { AdminUserOverview } from '@/types/admin/users';
@@ -98,17 +99,15 @@ const language = computed((): Language | undefined => {
     return undefined;
 });
 
-const THEME_ICONS: Record<string, Component> = {
+const THEME_ICONS: Record<Theme, Component> = {
     light: IconSun,
     dark: IconMoon,
     system: IconDeviceDesktop,
 };
 
-const themeIcon = (theme: string | null): Component => {
-    const icon = transform(theme, (value) => THEME_ICONS[value]);
-
-    if (filled(icon)) {
-        return icon;
+const themeIcon = (theme: Theme | null): Component => {
+    if (filled(theme)) {
+        return THEME_ICONS[theme];
     }
 
     return IconDeviceDesktop;

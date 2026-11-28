@@ -1,3 +1,5 @@
+import type { MediaSourceKey } from '@/lib/mediaSourceLogos';
+import type { DefaultPostAction, Theme, TimeFormat, WeekStart } from '@/preferences';
 import type { ChangelogEntry } from '@/types/changelog';
 import type { GatedFeatureValue } from '@/types/channel-permission';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
@@ -23,9 +25,21 @@ export interface AdminUser {
     created_at: string;
 }
 
+/** Mirrors `App\Enums\Activity\AdminActionType`. */
+export type AdminActionEvent =
+    | 'user.blocked'
+    | 'user.unblocked'
+    | 'impersonation.started'
+    | 'impersonation.stopped'
+    | 'post.retried'
+    | 'offer.created'
+    | 'offer.updated'
+    | 'offer.ended'
+    | 'offer.deleted';
+
 export interface AdminActivity {
     id: string;
-    event: string;
+    event: AdminActionEvent;
     causer_name: string | null;
     causer_email: string | null;
     properties: Record<string, unknown>;
@@ -62,10 +76,10 @@ export interface AdminUserOverview {
     preferences: {
         locale: string | null;
         timezone: string | null;
-        theme: string | null;
-        time_format: string | null;
-        week_starts_on: string | null;
-        default_post_action: string | null;
+        theme: Theme | null;
+        time_format: TimeFormat | null;
+        week_starts_on: WeekStart | null;
+        default_post_action: DefaultPostAction | null;
     };
     lifecycle: {
         activated_at: string | null;
@@ -145,7 +159,7 @@ export interface AdminUserIntegrationsData {
         consecutive_failures: number;
         last_sent_at: string | null;
     }[];
-    media_sources: { id: string; source: string | null; connected_at: string | null }[];
+    media_sources: { id: string; source: MediaSourceKey | null; connected_at: string | null }[];
 }
 
 export interface AdminAccountBilling {

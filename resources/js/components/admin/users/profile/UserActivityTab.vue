@@ -14,7 +14,7 @@ import { filled } from '@/lib/helpers';
 import { browserIconUrl } from '@/lib/userAgent';
 import { formatFullNumber } from '@/lib/utils';
 import type { AdminStat } from '@/types/admin/shared';
-import type { AdminActivity, AdminChangelogView, AdminUserActivityData } from '@/types/admin/users';
+import type { AdminActionEvent, AdminActivity, AdminChangelogView, AdminUserActivityData } from '@/types/admin/users';
 import type { ChangelogEntry } from '@/types/changelog';
 
 const props = defineProps<{
@@ -22,7 +22,7 @@ const props = defineProps<{
     userName: string;
 }>();
 
-const ACTIVITY_LABELS: Record<string, string> = {
+const ACTIVITY_LABELS: Partial<Record<AdminActionEvent, string>> = {
     'user.blocked': 'Blocked',
     'user.unblocked': 'Unblocked',
     'impersonation.started': 'Viewed the app as this user',

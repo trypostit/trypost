@@ -27,7 +27,7 @@ import { fireCelebration } from '@/lib/app/confetti';
 import { DOCS_URL } from '@/lib/app/docs';
 import {
     claudeMcpClient,
-    mcpAppLogos,
+    mcpAppLogoFor,
     mcpClients,
     otherMcpClient,
 } from '@/lib/mcpClients';
@@ -50,12 +50,7 @@ const docsUrl = `${DOCS_URL}/ai/introduction`;
 
 /** The app's brand mark when it is one we know. */
 const connectedRows = computed(() =>
-    props.connectedClients.map((client) => {
-        const name = client.name.toLowerCase();
-        const brand = mcpAppLogos.find((app) => name.includes(app.name)) ?? null;
-
-        return { ...client, brand };
-    }),
+    props.connectedClients.map((client) => ({ ...client, brand: mcpAppLogoFor(client.name) })),
 );
 const deleteModal = ref<InstanceType<typeof ConfirmDeleteModal> | null>(null);
 

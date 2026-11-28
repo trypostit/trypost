@@ -1,13 +1,8 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
 import { IconPhotoPlus, IconUpload } from '@tabler/icons-vue';
-import Canva from '@thesvg/vue/canva';
-import Giphy from '@thesvg/vue/giphy';
-import GoogleDrive from '@thesvg/vue/google-drive-2026';
-import GooglePhotos from '@thesvg/vue/google-photos';
-import Unsplash from '@thesvg/vue/unsplash';
 import { getActiveLanguage, trans } from 'laravel-vue-i18n';
-import { computed, onBeforeUnmount, ref, type Component } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { toast } from 'vue-sonner';
 
 import {
@@ -41,6 +36,7 @@ import {
     pickFromGooglePhotos,
 } from '@/lib/app/mediaSources/googlePhotos';
 import { filled } from '@/lib/helpers';
+import { mediaSourceLogos } from '@/lib/mediaSourceLogos';
 import type { MediaSourceOption } from '@/types';
 
 type SourceKey = MediaSourceOption['source'];
@@ -60,19 +56,6 @@ const emit = defineEmits<{
     (event: 'open-unsplash'): void;
     (event: 'upload'): void;
 }>();
-
-const ICONS: Record<SourceKey, Component> = {
-    canva: Canva,
-    giphy: Giphy,
-    google_drive: GoogleDrive,
-    google_photos: GooglePhotos,
-    unsplash: Unsplash,
-};
-
-/** Unsplash's one-color mark is drawn in the text color, so it follows the theme. */
-const ICON_CLASSES: Partial<Record<SourceKey, string>> = {
-    unsplash: 'fill-current',
-};
 
 const page = usePage();
 
@@ -267,8 +250,8 @@ const pickCanvaPreset = (
                                             :data-testid="`media-source-${option.source}`"
                                         >
                                             <component
-                                                :is="ICONS[option.source]"
-                                                :class="['text-foreground', ICON_CLASSES[option.source]]"
+                                                :is="mediaSourceLogos[option.source].logo"
+                                                :class="['text-foreground', mediaSourceLogos[option.source].logoClass]"
                                             />
                                             {{ option.label }}
                                         </DropdownMenuSubTrigger>
@@ -314,8 +297,8 @@ const pickCanvaPreset = (
                                         @select="pick(option)"
                                     >
                                         <component
-                                            :is="ICONS[option.source]"
-                                            :class="['text-foreground', ICON_CLASSES[option.source]]"
+                                            :is="mediaSourceLogos[option.source].logo"
+                                            :class="['text-foreground', mediaSourceLogos[option.source].logoClass]"
                                         />
                                         {{ option.label }}
                                     </DropdownMenuItem>

@@ -62,8 +62,12 @@ const NETWORK_COLUMNS: AdminTableColumn[] = [
     { key: 'draft', label: 'Drafts', numeric: true },
 ];
 
+const NO_PLATFORM = 'none';
+
+const hasChannel = (platform: string): boolean => platform !== NO_PLATFORM;
+
 const networkLabel = (platform: string): string => {
-    if (platform === 'none') {
+    if (!hasChannel(platform)) {
         return 'No channel';
     }
 
@@ -78,9 +82,6 @@ const networkRows = computed(() =>
 );
 
 const networkKey = (row: { platform: string }): string => row.platform;
-
-/** Posts written before every post had a channel are grouped as `none`. */
-const hasChannel = (platform: string): boolean => platform !== 'none';
 
 const hasNetworks = computed(() => filled(props.data.by_network));
 const hasFailures = computed(() => filled(props.data.recent_failures));

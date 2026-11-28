@@ -29,7 +29,6 @@ const props = withDefaults(
         custom?: boolean;
     }>(),
     {
-        keep: undefined,
         presets: () => ['7d', '30d', 'mtd'],
         custom: true,
     },
@@ -101,7 +100,7 @@ const changeRange = (range: { start: Date; end: Date }): void => {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start">
                         <DropdownMenuItem
-                            v-for="preset in props.presets"
+                            v-for="preset in presets"
                             :key="preset"
                             :data-testid="`insights-range-mobile-${preset}`"
                             :aria-checked="filters.range === preset"
@@ -147,7 +146,7 @@ const changeRange = (range: { start: Date; end: Date }): void => {
                 :aria-label="$t('analytics.ranges.label')"
             >
                 <button
-                    v-for="preset in props.presets"
+                    v-for="preset in presets"
                     :key="preset"
                     type="button"
                     :data-testid="`insights-range-${preset}`"
