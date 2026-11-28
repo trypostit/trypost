@@ -7,6 +7,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Models\Account;
 use App\Models\ChangelogEntry;
 use App\Models\ChangelogEntryView;
+use App\Models\Offer;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use Stripe\ApiRequestor;
@@ -19,6 +20,7 @@ beforeEach(function () {
     $channel = SocialAccount::factory()->create(['workspace_id' => $this->owner->current_workspace_id, 'platform' => Platform::X]);
     channelPostAt($channel, now()->subHour());
     Post::factory()->forAccount($channel)->failed()->create(['user_id' => $this->owner->id]);
+    Offer::factory()->create(['slug' => 'spring-sale']);
     fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
 });
 
@@ -40,6 +42,9 @@ test('every admin page opens without a JavaScript error', function (string $rout
     'failed posts' => ['admin.posts.failed.index', [], 'admin-failed-posts'],
     'networks' => ['admin.networks.index', [], 'admin-networks'],
     'quotas' => ['admin.quotas.index', [], 'admin-quotas'],
+    'subscriptions' => ['admin.billing.subscriptions.index', [], 'admin-subscriptions'],
+    'signup insights' => ['admin.billing.insights.index', [], 'admin-insights'],
+    'offers' => ['admin.billing.offers.index', [], 'admin-offers'],
 ]);
 
 test('each tab of a user page opens its content', function () {
@@ -156,6 +161,10 @@ test('the sidebar moves between the admin pages', function () {
     $page->click('@admin-nav-networks');
     waitForPath($page, route('admin.networks.index', absolute: false));
     waitFor($page, '@admin-networks');
+
+    $page->click('@admin-nav-offers');
+    waitForPath($page, route('admin.billing.offers.index', absolute: false));
+    waitFor($page, '@admin-offers');
 
     $page->assertNoJavaScriptErrors();
 });

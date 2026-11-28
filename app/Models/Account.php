@@ -62,6 +62,14 @@ class Account extends Model
             ->chaperone('owner');
     }
 
+    /** A plan change can leave a cancelling subscription next to the new one, so the one not cancelling wins. */
+    public function payingSubscription(): ?Subscription
+    {
+        $paying = $this->subscriptions->filter(fn (Subscription $subscription): bool => $subscription->isPaying());
+
+        return $paying->first(fn (Subscription $subscription): bool => blank($subscription->ends_at)) ?? $paying->first();
+    }
+
     public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class);

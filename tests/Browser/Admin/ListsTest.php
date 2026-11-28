@@ -22,6 +22,27 @@ test('an admin can open a user profile from the list', function () {
     $page->assertNoJavaScriptErrors();
 });
 
+test('the subscriptions list filters by status and searches the owner', function () {
+    $this->actingAs(admin());
+    $active = subscribeAccount(User::factory()->create(['name' => 'Active Owner'])->account, ['stripe_price' => 'price_socials_monthly']);
+    $pastDue = subscribeAccount(User::factory()->create(['name' => 'Late Payer'])->account, ['stripe_price' => 'price_socials_monthly', 'stripe_status' => 'past_due']);
+    fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
+
+    $page = visit(route('admin.billing.subscriptions.index', ['tab' => 'subscriptions']));
+
+    waitFor($page, "@admin-subscription-{$active->id}");
+    $page->click('@admin-subscriptions-filter-past_due');
+    waitForGone($page, "@admin-subscription-{$active->id}");
+    waitFor($page, "@admin-subscription-{$pastDue->id}");
+
+    $page->click('@admin-subscriptions-filter-all');
+    waitFor($page, "@admin-subscription-{$active->id}");
+    $page->fill('@header-search-input', 'Active Owner');
+    waitForGone($page, "@admin-subscription-{$pastDue->id}");
+    waitFor($page, "@admin-subscription-{$active->id}");
+    $page->assertNoJavaScriptErrors();
+});
+
 test('the publishing page follows the period picked', function () {
     $this->actingAs(admin());
 

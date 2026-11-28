@@ -515,9 +515,13 @@ end, no limit; `allow_promotion_codes`, `first_subscription_only` and
   any locale.
 - **Adding an offer.** Create its coupon in Stripe when it has one (no dates, no
   limit), add its
-  copy to all 16 locales and deploy, then insert the `offers` row in each
-  environment's database by hand (owner decision October 2026: no data
-  migration, since the coupon id differs between Stripe test and live). Locally,
+  copy to all 16 locales and deploy, then create the offer on the admin
+  Offers page (`admin.billing.offers.index`) of each environment (owner decision
+  November 2026; still no data migration, since the coupon id differs between
+  Stripe test and live). The page edits only the `offers` row: it refuses a
+  coupon its Stripe account does not have, shows the locales an offer's copy is
+  missing in, never changes a slug, ends an offer at once, and deletes only one
+  nobody redeemed. Every change is in the admin activity log. Locally,
   `php artisan db:seed --class=OfferSeeder` adds the test-mode offers; it is not
   part of `DatabaseSeeder`, so tests never start with them.
 
