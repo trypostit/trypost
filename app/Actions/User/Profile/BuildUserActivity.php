@@ -11,7 +11,7 @@ use App\Http\Resources\App\Changelog\ChangelogEntryResource;
 use App\Models\Activity;
 use App\Models\ChangelogEntryView;
 use App\Models\User;
-use App\Support\Auth\DatabaseSessions;
+use App\Support\Auth\DatabaseSession;
 use Carbon\CarbonImmutable;
 
 class BuildUserActivity
@@ -57,7 +57,7 @@ class BuildUserActivity
      */
     public static function sessions(User $user): array
     {
-        return DatabaseSessions::of($user)
+        return DatabaseSession::listForUser($user)
             ->map(fn (object $session): array => [
                 'id' => hash('sha256', $session->id),
                 'user_agent' => $session->user_agent,

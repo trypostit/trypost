@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Auth;
 
 use App\Models\User;
-use App\Support\Auth\DatabaseSessions;
+use App\Support\Auth\DatabaseSession;
 use Carbon\Carbon;
 
 class ListActiveSessions
@@ -18,7 +18,7 @@ class ListActiveSessions
      */
     public static function execute(User $user, string $currentSessionId): array
     {
-        return DatabaseSessions::of($user)
+        return DatabaseSession::listForUser($user)
             ->map(fn (object $session): array => [
                 'id' => $session->id,
                 'user_agent' => $session->user_agent,

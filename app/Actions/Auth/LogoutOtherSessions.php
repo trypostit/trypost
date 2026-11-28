@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Auth;
 
 use App\Models\User;
-use App\Support\Auth\DatabaseSessions;
+use App\Support\Auth\DatabaseSession;
 
 class LogoutOtherSessions
 {
@@ -15,6 +15,6 @@ class LogoutOtherSessions
      */
     public static function execute(User $user, string $currentSessionId): void
     {
-        DatabaseSessions::forget($user, $currentSessionId);
+        DatabaseSession::deleteForUser($user, $currentSessionId);
     }
 }

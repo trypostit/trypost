@@ -7,7 +7,7 @@ namespace App\Actions\User;
 use App\Actions\Activity\RecordAdminAction;
 use App\Enums\Activity\AdminActionType;
 use App\Models\User;
-use App\Support\Auth\DatabaseSessions;
+use App\Support\Auth\DatabaseSession;
 use Illuminate\Support\Facades\DB;
 
 class BlockUser
@@ -30,7 +30,7 @@ class BlockUser
                 'blocked_reason' => $reason,
             ])->save();
 
-            DatabaseSessions::forget($user);
+            DatabaseSession::deleteForUser($user);
 
             $this->recordAdminAction->execute($admin, AdminActionType::BlockUser, $user, ['reason' => $reason]);
         });
