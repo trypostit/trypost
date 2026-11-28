@@ -34,10 +34,11 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Mcp\Server\Testing\TestResponse as McpTestResponse;
 use Stripe\ApiRequestor;
-use Stripe\Exception\ApiConnectionException;
 use Stripe\HttpClient\ClientInterface;
+use Stripe\Invoice as StripeInvoice;
 use Stripe\Subscription as StripeSubscription;
 use Tests\BrowserTestCase;
+use Tests\FakeStripeReadClient;
 use Tests\TestCase;
 
 /*
@@ -377,11 +378,9 @@ function fakePublicDns(string $address = '93.184.216.34'): void
 /** @param  array<string, mixed>  $attributes */
 function subscribeAccount(Account $account, array $attributes = []): Subscription
 {
-    $stripeId = fake()->uuid();
-
     return $account->subscriptions()->create([
         'type' => Account::SUBSCRIPTION_NAME,
-        'stripe_id' => "sub_{$stripeId}",
+        'stripe_id' => 'sub_'.fake()->uuid(),
         'stripe_status' => StripeSubscription::STATUS_ACTIVE,
         'stripe_price' => 'price_123',
         ...$attributes,
@@ -395,9 +394,12 @@ function subscribeAccount(Account $account, array $attributes = []): Subscriptio
 function workspaceOwner(array $attributes = [], array $workspaceAttributes = []): User
 {
     $user = User::factory()->create($attributes);
-    $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id, ...$workspaceAttributes]);
-    $workspace->members()->attach($user->id, membershipPivot('admin'));
-    $user->update(['current_workspace_id' => $workspace->id]);
+    $workspace = Workspace::factory()->for($user, 'owner')->create([
+        'account_id' => $user->account_id,
+        ...$workspaceAttributes,
+    ]);
+    $workspace->members()->attach($user, membershipPivot('admin'));
+    $user->switchWorkspace($workspace);
 
     return $user->fresh();
 }
@@ -432,12 +434,7 @@ function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discou
 {
     config(['cashier.secret' => 'sk_test_fake']);
     $account->forceFill(['stripe_id' => 'cus_fake'])->save();
-    $account->subscriptions()->create([
-        'type' => Account::SUBSCRIPTION_NAME,
-        'stripe_id' => 'sub_fake',
-        'stripe_status' => 'active',
-        'stripe_price' => 'price_123',
-    ]);
+    subscribeAccount($account, ['stripe_id' => 'sub_fake']);
 
     ApiRequestor::setHttpClient(new class($coupon, $discountEndsAt, $cardBrand, $paidInvoices, $secondCardBrand, $customerHasDefault, $subscriptionCard, $customerDefaultIsLink) implements ClientInterface
     {
@@ -501,20 +498,25 @@ function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discou
          */
         private function invoices(array $params): array
         {
-            $invoices = collect($this->paidInvoices > 0 ? range($this->paidInvoices, 1) : [])
-                ->filter(fn (): bool => collect(['paid', null])->containsStrict(data_get($params, 'status')))
+            $status = data_get($params, 'status') ?? StripeInvoice::STATUS_PAID;
+            $numbers = [];
+
+            if ($status === StripeInvoice::STATUS_PAID && $this->paidInvoices > 0) {
+                $numbers = range($this->paidInvoices, 1);
+            }
+
+            $invoices = collect($numbers)
                 ->map(fn (int $number): array => [
                     'id' => sprintf('in_fake_%03d', $number),
                     'object' => 'invoice',
                     'customer' => 'cus_fake',
-                    'status' => 'paid',
+                    'status' => StripeInvoice::STATUS_PAID,
                     'currency' => 'usd',
                     'total' => 1900,
                     'created' => now()->subMonths($this->paidInvoices - $number)->timestamp,
                     'invoice_pdf' => "https://pay.stripe.com/invoice/in_fake_{$number}/pdf",
                     ...$this->invoiceDiscount($number),
-                ])
-                ->values();
+                ]);
 
             $after = data_get($params, 'starting_after');
             $start = blank($after) ? 0 : $invoices->search(fn (array $invoice): bool => $invoice['id'] === $after) + 1;
@@ -529,16 +531,20 @@ function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discou
         }
 
         /**
-         * @return array<string, mixed>
+         * @return array{discounts: list<array<string, mixed>>, total_discount_amounts: list<array{amount: int, discount: string}>}
          */
         private function invoiceDiscount(int $number): array
         {
             if ($number !== 1 || blank($this->coupon)) {
-                return [];
+                return ['discounts' => [], 'total_discount_amounts' => []];
             }
 
             return [
-                'discounts' => [['id' => 'di_fake', 'object' => 'discount', 'coupon' => ['id' => 'coupon_fake', 'object' => 'coupon', ...$this->coupon]]],
+                'discounts' => [[
+                    'id' => 'di_fake',
+                    'object' => 'discount',
+                    'coupon' => ['id' => 'coupon_fake', 'object' => 'coupon', ...$this->coupon],
+                ]],
                 'total_discount_amounts' => [['amount' => 1800, 'discount' => 'di_fake']],
             ];
         }
@@ -549,53 +555,11 @@ function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discou
  * @param  array<string, array{0: int, 1: string, 2?: int}>  $prices
  * @param  list<array<string, mixed>>  $subscriptions
  */
-function fakeStripeReads(array $prices = [], array $subscriptions = [], bool $down = false): object
+function fakeStripeReads(array $prices = [], array $subscriptions = [], bool $down = false): FakeStripeReadClient
 {
     config(['cashier.secret' => 'sk_test_fake']);
 
-    $client = new class($prices, $subscriptions, $down) implements ClientInterface
-    {
-        public int $requests = 0;
-
-        public function __construct(private array $prices, private array $subscriptions, private bool $down) {}
-
-        public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
-        {
-            $this->requests++;
-
-            if ($this->down) {
-                throw ApiConnectionException::factory('Stripe is unreachable.');
-            }
-
-            if (Str::contains($absUrl, '/v1/prices/')) {
-                return $this->price(Str::afterLast($absUrl, '/'));
-            }
-
-            $subscriptions = collect($this->subscriptions)->where('status', data_get($params, 'status'))->values()->all();
-
-            return [json_encode(['object' => 'list', 'data' => $subscriptions, 'has_more' => false, 'url' => '/v1/subscriptions']), 200, []];
-        }
-
-        /**
-         * @return array{0: string, 1: int, 2: array<string, string>}
-         */
-        private function price(string $id): array
-        {
-            $price = data_get($this->prices, $id);
-
-            if (blank($price)) {
-                return [json_encode(['error' => ['type' => 'invalid_request_error', 'message' => "No such price: '{$id}'"]]), 404, []];
-            }
-
-            return [json_encode([
-                'id' => $id,
-                'object' => 'price',
-                'unit_amount' => data_get($price, 0),
-                'recurring' => ['interval' => data_get($price, 1), 'interval_count' => data_get($price, 2, 1)],
-            ]), 200, []];
-        }
-    };
-
+    $client = new FakeStripeReadClient($prices, $subscriptions, $down);
     ApiRequestor::setHttpClient($client);
 
     return $client;
