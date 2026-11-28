@@ -529,6 +529,15 @@ One rule for both ends (owner decision November 2026): **entry layers split by w
 - **Frontend:** `pages/`, `components/`, `composables/`, `lib/` and `types/` each hold `app/` (only the app uses it) and `admin/` (only the admin uses it); the root of each keeps only what both import directly (`components/PlatformLogo.vue`, `components/settings/SettingsSection.vue`, `lib/helpers.ts`, `lib/utils.ts`, `types/analytics.ts`…) and `components/ui`. `layouts/` stays flat (`AdminLayout.vue` next to the app's). When a file under `app/` gains an admin consumer (or the other way round), move it to the root in the same change; when the root's last consumer on one side goes, move it into the other side.
 - **Inside the admin's frontend:** `components/admin/` mirrors `pages/admin/` (`users/`, `users/profile/`, `users/insights/`, `posts/`, `networks/`, `quotas/`, `billing/{subscriptions,insights,offers}/`), with what several admin pages use in `components/admin/shared/` and the frame (`AdminSidebar.vue`) at its root; `lib/admin/*.ts` drop the `admin` prefix (`lib/admin/format.ts`); `types/admin/` holds one file per area (`users.ts`, `billing.ts`, `shared.ts`…), imported from the file that defines the type (`@/types/admin/users`), never through an index.
 
+## Admin (`/admin`)
+
+The in-app admin lives at `/admin` (`routes/admin.php`, pages under `resources/js/pages/admin`, controllers under `app/Http/Controllers/Admin`; see "Where code lives" for the rest). It is TryPost Cloud's only.
+
+- **Off on self-hosted** (owner decision November 2026): every admin route sits behind `EnsureAdminEnabled`, which answers 404 when `trypost.self_hosted` is on, before the admin check, and the app menu never offers it there (`auth.user.can_access_admin` is false). So nothing inside the admin checks `self_hosted` or `selfHosted`: no page, tab, sidebar group, action or Stripe read hides or skips anything for self-hosted. Do not add such a check; a new admin page needs nothing for it. Its tests run as Cloud (`tests/Pest.php` sets `trypost.self_hosted` off for `Feature/Admin` and `Browser/Admin`).
+- **Who gets in:** only the accounts whose email is in `ADMIN_EMAILS`, verified or not (owner decision November 2026: list only emails that already have an account, since the first signup with a listed email gets in) (`User::canAccessAdmin()`, through `EnsureCanAccessAdmin`); anyone else gets a 403. Horizon uses the same check, self-hosted included. The list is empty by default.
+- **Days are the viewer's own:** every per-day count (dashboard, publishing, networks, subscriptions) buckets by the admin's `users.timezone`, never UTC. The one exception is the X usage on Quotas, which keeps X's UTC days because X counts and bills them so. A post that went out counts at `published_at`, a refused one at its failure (`publication_updated_at`), through `PublishingCounts::countedBetween()`: later writes on a publication (deleted on the network, a TikTok id, reactions) move `publication_updated_at` and must never make an old post count as sent today.
+- **Every admin action is in the activity log** (`RecordAdminAction`, log `admin`): blocking and unblocking a user, starting and stopping impersonation, retrying a post, creating, editing, ending and deleting an offer. The log keeps 365 days: the daily `activitylog:clean` deletes older entries (`clean_after_days` in `config/activitylog.php`), the admin's included.
+
 ## Multiple social accounts per network
 
 A workspace may connect as many accounts of the same network as it wants (two
@@ -954,6 +963,7 @@ view turns a forgotten variable into a runtime-only failure.
 - After creating or modifying PHP routes/controllers, run `php artisan wayfinder:generate` to regenerate the TypeScript route helpers.
 - Import routes from `@/routes/...` (e.g. `import { store } from '@/routes/login'`).
 - On the backend, every URL of the app comes from Laravel's helpers (owner decision October 2026): `route()` / `redirect()->route()` for pages, `Illuminate\Support\Uri` to read or change a query. Never `url('/...')`, `redirect('/...')`, a path or query string built by hand, or `parse_url()` on our own URLs. A page rebuilt from the Referer goes through the route it matches (`RendersPublishPage::previousUrl()`), so it can never point at another host.
+- **A route file's area prefix is set once, never on each route** (owner decision November 2026): `/api` through `apiPrefix` in `bootstrap/app.php`, `/admin` through `Route::prefix('admin')` on the group in `routes/admin.php`. Each route writes only its own path (`'/users/{user}/block'`, `'/posts'`) and keeps its full name (`admin.users.block.store`, `api.posts.index`). Never repeat the prefix in a path (`'admin/users'`).
 
 ## Pagination
 
