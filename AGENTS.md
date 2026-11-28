@@ -269,9 +269,9 @@ A function that decides between several outcomes is a list of early returns, one
 
 ## Inertia SSR
 
-- This project does **not** run Inertia SSR. `config/inertia.php` defaults `ssr.enabled` to `false` and nothing in the repo sets `INERTIA_SSR_ENABLED`.
+- This project does **not** run Inertia SSR. `config/inertia.php` sets `ssr.enabled` to `false`, not read from the env: the package's own default is on, so the key must stay.
 - Keep it off. With it on, every test rendering an Inertia page issues a real HTTP request to the SSR endpoint, which fails silently and falls back to client rendering — slow, and it hides missing `Http::fake()` stubs.
-- The build wiring is still shipped (`resources/js/ssr.ts`, `vite.config.ts`, `npm run build:ssr` in `docker/Dockerfile`). Turning SSR on means building that bundle and running `inertia:start-ssr` alongside the app, not just flipping the env.
+- There is no SSR entry or build (owner decision November 2026): `resources/js/ssr.ts`, the `ssr` input in `vite.config.ts` and `npm run build:ssr` were removed. Turning SSR on means adding them back and running `inertia:start-ssr` alongside the app, not just flipping the env.
 
 ## Dialog and slide-over actions
 
