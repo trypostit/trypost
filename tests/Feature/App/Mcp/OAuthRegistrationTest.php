@@ -206,7 +206,7 @@ test('mcp oauth consent page is available for members who need approval', functi
         ->get(route('passport.authorizations.authorize', oauthAuthorizeQuery($clientId)))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('mcp/Authorize')
+            ->component('app/mcp/Authorize')
             ->where('client.name', 'Requester Agent')
             ->where('user.email', $requester->email)
             ->where('selectedWorkspaceId', (string) $workspace->id)
@@ -260,7 +260,7 @@ test('mcp oauth consent page lists every workspace the user can access', functio
         ->get(route('passport.authorizations.authorize', oauthAuthorizeQuery($clientId)))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('mcp/Authorize')
+            ->component('app/mcp/Authorize')
             ->where('selectedWorkspaceId', (string) $alpha->id)
             ->has('workspaces', 2)
             ->where('workspaces.0.name', 'Alpha')
@@ -293,7 +293,7 @@ test('mcp oauth always shows consent even when scopes were previously granted', 
         ->get(route('passport.authorizations.authorize', $query))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('mcp/Authorize')
+            ->component('app/mcp/Authorize')
             ->where('client.name', 'Reconnect Agent')
             ->where('selectedWorkspaceId', (string) $workspace->id));
 });
@@ -347,7 +347,7 @@ test('browser requests render an inertia error page for an unknown oauth client'
         ->get(route('passport.authorizations.authorize', oauthAuthorizeQuery($unknownClientId)))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('mcp/AuthorizeError')
+            ->component('app/mcp/AuthorizeError')
             ->where('error', 'invalid_client')
             ->where('errorDescription', 'Client authentication failed'));
 });
@@ -370,7 +370,7 @@ test('post-login redirect to authorize renders inertia instead of raw oauth json
     $this->get($login->headers->get('Location'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('mcp/AuthorizeError')
+            ->component('app/mcp/AuthorizeError')
             ->where('error', 'invalid_client'));
 });
 

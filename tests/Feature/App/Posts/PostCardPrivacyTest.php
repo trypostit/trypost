@@ -58,7 +58,7 @@ function deferredPublishPayload(object $test, User $viewer, array $query): array
     $response = $test->withHeaders([
         'X-Inertia' => 'true',
         'X-Inertia-Version' => (string) $page['version'],
-        'X-Inertia-Partial-Component' => 'publish/Index',
+        'X-Inertia-Partial-Component' => 'app/publish/Index',
         'X-Inertia-Partial-Data' => implode(',', data_get($page, 'deferredProps.default', ['posts'])),
     ])->get($url)->assertOk();
 

@@ -175,7 +175,7 @@ test('linkedin callback offers the member and the organizations they administer'
 
     $this->get(route('app.social.connect.show', Platform::LinkedIn))
         ->assertInertia(fn (Assert $page) => $page
-            ->component('accounts/ConnectFinish')
+            ->component('app/accounts/ConnectFinish')
             ->where('state', 'select')
             ->has('identities', 2)
             ->where('identities.0.name', 'John Doe')

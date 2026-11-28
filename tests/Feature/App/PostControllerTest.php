@@ -46,12 +46,12 @@ test('schedule routes keep list and calendar as separate pages', function () {
     $this->actingAs($this->user)
         ->get(route('app.posts.index'))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('publish/Index'));
+        ->assertInertia(fn ($page) => $page->component('app/publish/Index'));
 
     $this->get(route('app.calendar', ['view' => 'month']))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('posts/Calendar')
+            ->component('app/posts/Calendar')
             ->where('view', 'month'));
 });
 
@@ -71,7 +71,7 @@ test('posts index shows posts for current workspace', function () {
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('publish/Index', false)
+        ->component('app/publish/Index', false)
         ->where('tab', 'drafts')
         ->loadDeferredProps(fn ($reload) => $reload
             ->has('posts.data', 1))
@@ -92,7 +92,7 @@ test('posts index exposes note counts and opens a note on an existing post', fun
         ->get(route('app.posts.index', ['notes' => $post->id, 'note' => $note->id]))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('publish/Index')
+            ->component('app/publish/Index')
             ->where('tab', 'drafts')
             ->where('openPostNotesId', $post->id)
             ->where('highlightNoteId', $note->id)
@@ -283,7 +283,7 @@ test('calendar shows posts for current week', function () {
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('posts/Calendar')
+        ->component('app/posts/Calendar')
         ->has('workspace')
         ->has('posts')
         ->has('currentWeekStart')
@@ -455,7 +455,7 @@ test('posts list and calendar expose the schedule mode', function () {
         ->get(route('app.posts.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('publish/Index', false)
+            ->component('app/publish/Index', false)
             ->loadDeferredProps(fn ($reload) => $reload
                 ->where('posts.data.0.id', $post->id)
                 ->where('posts.data.0.schedule_mode', ScheduleMode::Queue->value))
@@ -465,7 +465,7 @@ test('posts list and calendar expose the schedule mode', function () {
         ->get(route('app.calendar', ['view' => 'month', 'month' => $post->scheduled_at->format('Y-m-d')]))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('posts/Calendar', false)
+            ->component('app/posts/Calendar', false)
             ->where("posts.{$post->scheduled_at->format('Y-m-d')}.0.schedule_mode", ScheduleMode::Queue->value)
         );
 });
@@ -480,7 +480,7 @@ test('posts tabs filter independently and expose counts', function () {
         ->get(route('app.posts.index', ['tab' => 'drafts']))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('publish/Index', false)
+            ->component('app/publish/Index', false)
             ->where('tab', 'drafts')
             ->where('counts', ['queue' => 1, 'drafts' => 1, 'sent' => 1, 'approvals' => 0])
             ->loadDeferredProps(fn ($reload) => $reload
@@ -622,7 +622,7 @@ test('edit post opens its account in the composer', function () {
     $this->actingAs($this->user)->get(route('app.posts.index', ['edit' => $post->id]))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('publish/Index')
+            ->component('app/publish/Index')
             ->where('editPost.id', $post->id)
             ->has("composer.accounts.{$this->socialAccount->id}")
             ->where('channels.0.id', $this->socialAccount->id)
@@ -656,7 +656,7 @@ test('edit exposes null scheduled_at for an unscheduled draft', function () {
         ->get(route('app.posts.index', ['edit' => $post->id]))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('publish/Index')
+            ->component('app/publish/Index')
             ->where('editPost.scheduled_at', null)
         );
 });
@@ -1175,7 +1175,7 @@ test('edit post includes workspace labels', function () {
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('publish/Index')
+        ->component('app/publish/Index')
         ->has('labels', 1)
         ->where('labels.0.name', 'Marketing')
     );
@@ -1281,7 +1281,7 @@ test('the post details deep link opens a published post on the sent tab', functi
         ->get(route('app.posts.index', ['post' => $post->id]))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('publish/Index', false)
+            ->component('app/publish/Index', false)
             ->where('tab', 'sent')
             ->where('openPostDetails.id', $post->id)
             ->where('openPostNotesId', null)
@@ -1324,7 +1324,7 @@ test('the post details deep link exposes the content type of the post', function
     $this->actingAs($this->user)
         ->get(route('app.posts.index', ['post' => $post->id]))
         ->assertInertia(fn ($page) => $page
-            ->component('publish/Index', false)
+            ->component('app/publish/Index', false)
             ->where('openPostDetails.content_type', ContentType::FacebookReel->value)
             ->loadDeferredProps(fn ($reload) => $reload
                 ->where('posts.data.0.content_type', ContentType::FacebookReel->value))
@@ -1611,7 +1611,7 @@ test('the editor receives the tld list only while x link defusing is on', functi
         ->get(route('app.posts.index', ['edit' => $post->id]))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('publish/Index')
+            ->component('app/publish/Index')
             ->when($expectsList, fn ($page) => $page->where('xLinkTlds', fn (Collection $tlds): bool => $tlds->contains('com') && $tlds->count() === count(LinkTlds::all())))
             ->when(! $expectsList, fn ($page) => $page->missing('xLinkTlds'))
         );

@@ -29,7 +29,7 @@ it('shows the mcp settings page', function (): void {
         ->get(route('app.mcp.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('settings/workspace/Mcp')
+            ->component('app/settings/workspace/Mcp')
             ->where('mcpUrl', route('mcp.trypost'))
             ->missing('docsUrl')
             ->missing('mcpClients')
@@ -44,7 +44,7 @@ it('shows the mcp settings page without a subscription in self-hosted mode', fun
         ->get(route('app.mcp.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('settings/workspace/Mcp')
+            ->component('app/settings/workspace/Mcp')
             ->where('mcpUrl', route('mcp.trypost')));
 });
 
@@ -223,7 +223,7 @@ it('allows members who need approval to view and disconnect their own mcp client
         ->get(route('app.mcp.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('settings/workspace/Mcp')
+            ->component('app/settings/workspace/Mcp')
             ->has('connectedClients', 1)
             ->where('connectedClients.0.name', 'Requester Agent')
             ->where('connectedClients.0.can_disconnect', true));

@@ -94,7 +94,7 @@ test('without a channel filter every channel is reported and offered as an optio
         ->get(analyticsChannelFilterRoute())
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('insights/Index')
+            ->component('app/insights/Index')
             ->has('channelOptions', 3)
             ->where('channelOptions.0.analytics_key', fn (string $key): bool => in_array($key, [$this->instagram->id, $this->facebook->id, $this->threads->id], true))
             ->where('report.filters.channels', [])

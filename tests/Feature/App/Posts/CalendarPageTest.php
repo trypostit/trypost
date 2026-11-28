@@ -48,7 +48,7 @@ test('the calendar buckets posts into days of the user time zone by default', fu
         ->get(route('app.calendar', ['view' => 'week']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('posts/Calendar')
+            ->component('app/posts/Calendar')
             ->where('displayTimezone', 'America/Sao_Paulo')
             ->where('currentWeekStart', '2026-10-05')
             ->has('posts.2026-10-06', 1)
@@ -217,7 +217,7 @@ test('the channel calendar shows only that channel and its header', function () 
         ->get(route('app.channels.calendar', ['account' => $this->linkedin, 'view' => 'month', 'channels' => [$this->x->id]]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('posts/Calendar')
+            ->component('app/posts/Calendar')
             ->where('scope', 'channel')
             ->where('channel.id', $this->linkedin->id)
             ->where('filters.channels', [])

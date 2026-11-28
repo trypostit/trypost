@@ -131,7 +131,7 @@ test('x callback fails with expired session', function () {
 
     $this->get(route('app.social.connect.show', Platform::X))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('accounts/ConnectFinish')
+            ->component('app/accounts/ConnectFinish')
             ->where('state', 'expired')
         );
 });

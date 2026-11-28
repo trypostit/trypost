@@ -111,7 +111,7 @@ test('the confirmation page shows the identity without its tokens and pre-checks
     $response = $this->get(route('app.social.connect.show', Platform::X));
 
     $response->assertInertia(fn (AssertableInertia $page) => $page
-        ->component('accounts/ConnectFinish')
+        ->component('app/accounts/ConnectFinish')
         ->where('platform', 'x')
         ->where('state', 'select')
         ->where('reconnecting', false)

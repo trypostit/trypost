@@ -50,7 +50,7 @@ test('members page shows members and invites', function () {
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('settings/workspace/Members', false)
+        ->component('app/settings/workspace/Members', false)
         ->has('workspace')
         ->has('members')
         ->has('members.0', fn ($member) => $member

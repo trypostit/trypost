@@ -13,7 +13,7 @@ test('the register page lists every password requirement', function (string $env
     $this->get(route('register'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('auth/Register')
+            ->component('app/auth/Register')
             ->where('passwordRequirements', [
                 ['key' => 'min', 'value' => 12],
                 ['key' => 'mixed_case'],

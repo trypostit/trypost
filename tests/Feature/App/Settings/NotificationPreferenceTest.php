@@ -30,7 +30,7 @@ test('notification preferences page renders', function () {
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('settings/profile/Notifications')
+        ->component('app/settings/profile/Notifications')
         ->has('preferences')
     );
 });

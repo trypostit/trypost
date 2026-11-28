@@ -28,7 +28,7 @@ test('discover is the default view with the featured band and capped rows', func
     $this->actingAs($this->alice)->get(route('app.create.templates.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('create/Templates')
+            ->component('app/create/Templates')
             ->where('view', 'discover')
             ->where('counts', ['discover' => 45, 'team' => 2, 'personal' => 1])
             ->has('library.featured', 3)

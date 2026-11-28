@@ -37,7 +37,7 @@ test('a new workspace renders the board with its three default stages', function
     $this->actingAs($this->user)->get(route('app.create.ideas.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('create/Ideas')
+            ->component('app/create/Ideas')
             ->where('view', 'board')
             ->has('stages', 3)
             ->where('unassigned_count', 0)
@@ -236,7 +236,7 @@ function ideasPagePartial(mixed $test, array $page, array $query, string $only, 
     return $test->withHeaders([
         'X-Inertia' => 'true',
         'X-Inertia-Version' => (string) $page['version'],
-        'X-Inertia-Partial-Component' => 'create/Ideas',
+        'X-Inertia-Partial-Component' => 'app/create/Ideas',
         'X-Inertia-Partial-Data' => $only,
         ...$headers,
     ])->get(route('app.create.ideas.index', $query));

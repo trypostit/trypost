@@ -63,7 +63,7 @@ test('the workspace insights page offers the labels and counts only the posts of
         ->get(route('app.insights', [...$this->range, ...$filters]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('insights/Index')
+            ->component('app/insights/Index')
             ->where('labels.0.id', $this->label->id)
             ->where('labels.0.name', 'Launch')
             ->where('report.filters.labels', data_get($filters, 'labels', []))

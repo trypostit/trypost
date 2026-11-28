@@ -27,7 +27,7 @@ function registerWithLocale(array $overrides = []): TestResponse
 test('the register screen starts the switcher on the default locale', function () {
     $this->get(route('register'))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('auth/Register')
+            ->component('app/auth/Register')
             ->where('locale', Locale::DEFAULT->value)
         );
 });

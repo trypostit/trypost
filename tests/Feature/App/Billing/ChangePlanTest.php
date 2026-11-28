@@ -157,7 +157,7 @@ test('billing lists socials as denied when the account has too many workspaces',
         ->get(route('app.billing.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('settings/account/Billing', false)
+            ->component('app/settings/account/Billing', false)
             ->where('workspaceCount', 2)
             ->where('plans.0.id', $this->socials->id)
             ->where('plans.0.workspace_limit', 1)

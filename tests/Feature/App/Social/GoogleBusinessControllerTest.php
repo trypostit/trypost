@@ -270,7 +270,7 @@ test('the confirmation page lists the stored locations without refetching them',
     $this->actingAs($this->user)
         ->get(route('app.social.connect.show', Platform::GoogleBusiness))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('accounts/ConnectFinish')
+            ->component('app/accounts/ConnectFinish')
             ->where('state', 'select')
             ->has('identities', 2)
             ->where('identities.1.name', 'Uptown Store')

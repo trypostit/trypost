@@ -19,7 +19,7 @@ test('the preferences page renders with the time zone options', function () {
         ->get(route('app.settings.preferences'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('settings/profile/Preferences')
+            ->component('app/settings/profile/Preferences')
             ->has('timezones'));
 });
 

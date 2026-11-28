@@ -244,7 +244,7 @@ test('the insights page shares the sync cadence and the extended performance met
         ->get(route('app.insights', ['range' => 'custom', 'start' => '2026-09-01', 'end' => '2026-09-30']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('insights/Index')
+            ->component('app/insights/Index')
             ->where('sync', SyncCadence::toArray())
             ->where('sync.metrics_days', 30)
             ->where('report.performance.0.username', 'bravo')

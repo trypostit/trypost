@@ -40,7 +40,7 @@ test('accounts index shows platforms and connected accounts', function () {
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('settings/workspace/Channels', false)
+        ->component('app/settings/workspace/Channels', false)
         ->has('connectedChannels.data', 1)
     );
 });
@@ -63,7 +63,7 @@ test('accounts index lists every account of the same network', function () {
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('settings/workspace/Channels', false)
+        ->component('app/settings/workspace/Channels', false)
         ->has('connectedChannels.data', 2)
         ->where('connectedChannels.data', fn ($accounts): bool => collect($accounts)->pluck('id')->contains($first->id)
             && collect($accounts)->pluck('id')->contains($second->id))
@@ -95,7 +95,7 @@ test('accounts index sends each channel time zone, posting times per week, posti
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('settings/workspace/Channels', false)
+        ->component('app/settings/workspace/Channels', false)
         ->where('connectedChannels.data', function ($accounts) use ($withGoal, $withoutGoal): bool {
             $byId = collect($accounts)->keyBy('id');
 
@@ -244,7 +244,7 @@ test('a connected linkedin page account is still returned so it surfaces under t
     // The grid groups by the account's own `network`, so a linkedin-page account
     // must report network=linkedin to surface under the single LinkedIn card.
     $response->assertInertia(fn ($page) => $page
-        ->component('settings/workspace/Channels', false)
+        ->component('app/settings/workspace/Channels', false)
         ->where('connectedChannels.data.0.platform', Platform::LinkedInPage->value)
         ->where('connectedChannels.data.0.network', 'linkedin')
     );
@@ -261,7 +261,7 @@ test('a connected instagram-facebook account is still returned so it surfaces un
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('settings/workspace/Channels', false)
+        ->component('app/settings/workspace/Channels', false)
         ->where('connectedChannels.data.0.platform', Platform::InstagramFacebook->value)
         ->where('connectedChannels.data.0.network', 'instagram')
     );

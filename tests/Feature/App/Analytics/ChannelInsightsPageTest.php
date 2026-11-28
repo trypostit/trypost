@@ -81,7 +81,7 @@ test('the insights page renders the channel report and its publications', functi
         ->get(route('app.channels.insights', $this->instagram))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('channels/Insights')
+            ->component('app/channels/Insights')
             ->where('supported', true)
             ->where('channel.id', $this->instagram->id)
             ->has('channel.posting_goal')
@@ -313,7 +313,7 @@ test('an unsupported channel renders without a report or publications', function
         ->get(route('app.channels.insights', $linkedin))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('channels/Insights')
+            ->component('app/channels/Insights')
             ->where('supported', false)
             ->where('channel.id', $linkedin->id)
             ->missing('report')
@@ -341,7 +341,7 @@ test('a member who needs approval can open the insights page', function () {
         ->get(route('app.channels.insights', $this->instagram))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('channels/Insights')
+            ->component('app/channels/Insights')
             ->where('supported', true)
             ->etc());
 });

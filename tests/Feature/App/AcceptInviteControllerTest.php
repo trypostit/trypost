@@ -33,7 +33,7 @@ test('show invite displays invite details for guest when not self_hosted', funct
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('auth/AcceptInvite', false)
+        ->component('app/auth/AcceptInvite', false)
         ->where('expired', false)
         ->has('invite')
         ->where('invite.id', $invite->id)
@@ -57,7 +57,7 @@ test('show invite displays invite details for guest when self_hosted (page rende
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('auth/AcceptInvite', false)
+        ->component('app/auth/AcceptInvite', false)
         ->where('expired', false)
         ->has('invite')
         ->where('invite.id', $invite->id)
@@ -80,7 +80,7 @@ test('show invite displays invite details for authenticated user', function () {
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('auth/AcceptInvite', false)
+        ->component('app/auth/AcceptInvite', false)
         ->where('expired', false)
         ->has('invite')
     );
@@ -100,7 +100,7 @@ test('show invite marks expired when workspace is gone without mutating on GET',
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('auth/AcceptInvite', false)
+        ->component('app/auth/AcceptInvite', false)
         ->where('expired', true)
         ->where('invite', null)
     );

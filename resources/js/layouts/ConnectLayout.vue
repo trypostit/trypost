@@ -3,7 +3,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { IconArrowsLeftRight, IconX } from '@tabler/icons-vue';
 import { onMounted, onUnmounted } from 'vue';
 
-import AppLogo from '@/components/AppLogo.vue';
+import AppLogo from '@/components/app/AppLogo.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Button } from '@/components/ui/button';
 

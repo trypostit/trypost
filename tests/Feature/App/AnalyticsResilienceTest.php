@@ -17,7 +17,7 @@ test('workspace analytics remains available when a provider is unavailable', fun
         ->get(route('app.insights'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('insights/Index')
+            ->component('app/insights/Index')
             ->where('report.summary.followers.value', null)
             ->etc());
 

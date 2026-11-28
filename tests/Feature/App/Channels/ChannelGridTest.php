@@ -71,7 +71,7 @@ test('the grid lists published feed posts and reels newest first, without storie
         ->get(route('app.channels.grid', $this->instagram))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('channels/Grid')
+            ->component('app/channels/Grid')
             ->where('channel.id', $this->instagram->id)
             ->where('channel.has_grid', true)
             ->has('posts.data', 4)
@@ -136,7 +136,7 @@ test('instagram through facebook has a grid too', function () {
     $this->actingAs($this->user)
         ->get(route('app.channels.grid', $account))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('channels/Grid')->has('posts.data', 0));
+        ->assertInertia(fn (Assert $page) => $page->component('app/channels/Grid')->has('posts.data', 0));
 });
 
 test('channels of other networks have no grid', function (Platform $platform) {

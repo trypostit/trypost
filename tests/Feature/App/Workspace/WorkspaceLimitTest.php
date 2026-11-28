@@ -129,7 +129,7 @@ test('the create page renders below the cap', function () use ($onPlan) {
         ->get(route('app.workspaces.create'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('workspaces/Create', false)
+            ->component('app/workspaces/Create', false)
             ->missing('upgradeRequired')
         );
 });
@@ -328,7 +328,7 @@ test('the create page at the limit still renders for a user without a current wo
     $this->actingAs($user->fresh())
         ->get(route('app.workspaces.create'))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('workspaces/Create', false));
+        ->assertInertia(fn ($page) => $page->component('app/workspaces/Create', false));
 });
 
 test('opening the create page below the limit renders it and does not track', function () use ($onPlan, $enablePostHog) {
@@ -338,7 +338,7 @@ test('opening the create page below the limit renders it and does not track', fu
     $this->actingAs($user)
         ->get(route('app.workspaces.create'))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('workspaces/Create', false));
+        ->assertInertia(fn ($page) => $page->component('app/workspaces/Create', false));
 
     Queue::assertNotPushed(TrackWorkspaceLimitHit::class);
 });
@@ -352,7 +352,7 @@ test('a store refused at the limit creates nothing and is tracked once', functio
         ->followingRedirects()
         ->post(route('app.workspaces.store'), ['name' => 'Second'])
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('workspaces/Index', false));
+        ->assertInertia(fn ($page) => $page->component('app/workspaces/Index', false));
 
     Queue::assertPushedOn('posthog', TrackWorkspaceLimitHit::class, $limitHitPushed($user));
     Queue::assertPushedTimes(TrackWorkspaceLimitHit::class, 1);

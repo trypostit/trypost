@@ -45,7 +45,7 @@ test('all feeds lists every item newest first, one page at a time', function () 
     $this->actingAs($this->user)->get(route('app.create.feeds.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('create/Feeds')
+            ->component('app/create/Feeds')
             ->where('scope', ['kind' => 'all'])
             ->missing('modal')
             ->missing('directory')
@@ -179,7 +179,7 @@ test('the directory reload runs the same number of queries however many feeds ar
             ->withHeaders([
                 'X-Inertia' => 'true',
                 'X-Inertia-Version' => Inertia::getVersion(),
-                'X-Inertia-Partial-Component' => 'create/Feeds',
+                'X-Inertia-Partial-Component' => 'app/create/Feeds',
                 'X-Inertia-Partial-Data' => 'directory',
             ])
             ->get(route('app.create.feeds.index'))
@@ -230,7 +230,7 @@ test('the page reports the feed limit', function () {
     $this->actingAs($this->user)->get(route('app.create.feeds.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('create/Feeds')
+            ->component('app/create/Feeds')
             ->where('scope', ['kind' => 'all'])
             ->where('limits', ['max_feeds' => 50, 'feeds_count' => 2]));
 });

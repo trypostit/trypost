@@ -237,7 +237,7 @@ test('a callback with a bad state renders a failed popup and connects nothing', 
         ])))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('integrations/MediaSourcePopup')
+            ->component('app/integrations/MediaSourcePopup')
             ->where('source', 'canva')
             ->where('success', false)
             ->where('nonce', CANVA_TEST_NONCE)
@@ -335,7 +335,7 @@ test('a callback whose Canva user lookup fails renders a failed popup and stores
         ->get(route('app.integrations.canva.callback', ['code' => 'auth-code', 'state' => session('canva_oauth.state')]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('integrations/MediaSourcePopup')
+            ->component('app/integrations/MediaSourcePopup')
             ->where('success', false)
             ->where('nonce', CANVA_TEST_NONCE)
             ->where('message', __('posts.composer.media_sources.errors.canva_connect_failed')));
@@ -395,7 +395,7 @@ test('an edit_url outside the configured editor hosts is never followed', functi
         ->get(route('app.integrations.canva.designs.create', ['preset' => 'story', 'nonce' => CANVA_TEST_NONCE]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('integrations/MediaSourcePopup')
+            ->component('app/integrations/MediaSourcePopup')
             ->where('success', false)
             ->where('message', __('posts.composer.media_sources.errors.canva_connect_failed')));
 
@@ -481,7 +481,7 @@ test('a return with a valid JWT queues the export of the returned design', funct
         ->get(route('app.integrations.canva.return', ['correlation_jwt' => canvaControllerJwt($this->signingKey['pem'])]))
         ->assertOk()
         ->assertInertia(function (AssertableInertia $page) use (&$importId) {
-            $page->component('integrations/MediaSourcePopup')
+            $page->component('app/integrations/MediaSourcePopup')
                 ->where('source', 'canva')
                 ->where('success', true)
                 ->where('replaces', null)
@@ -570,7 +570,7 @@ test('a return that cannot be trusted renders a failed popup and queues nothing'
         ->get(route('app.integrations.canva.return', ['correlation_jwt' => $jwt]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('integrations/MediaSourcePopup')
+            ->component('app/integrations/MediaSourcePopup')
             ->where('success', false)
             ->where('importId', null)
             ->where('message', __('posts.composer.media_sources.errors.canva_export_failed')));

@@ -864,7 +864,7 @@ test('facebook callback offers every portfolio page when the portfolio holds mor
     $this->actingAs($this->user)
         ->get(route('app.social.connect.show', Platform::Facebook))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('accounts/ConnectFinish')
+            ->component('app/accounts/ConnectFinish')
             ->has('identities', 2));
 
     finishSocialConnect(Platform::Facebook, ['facebook:page_client'])->assertRedirect();

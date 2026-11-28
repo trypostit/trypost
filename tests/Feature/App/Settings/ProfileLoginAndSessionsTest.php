@@ -14,7 +14,7 @@ test('authentication page is displayed', function () {
         ->get(route('app.profile.edit', ['tab' => 'login']))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('settings/profile/Profile')
+            ->component('app/settings/profile/Profile')
             ->has('sessions')
             ->where('hasPassword', true)
             ->has('connectedAccounts')
