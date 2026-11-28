@@ -12,9 +12,11 @@ use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
 use App\Enums\User\Locale;
 use App\Enums\User\PreviousSoftware;
+use App\Models\AccessToken;
 use App\Models\ChangelogEntry;
 use App\Models\ChangelogEntryView;
 use App\Models\Invite;
+use App\Models\MediaSourceConnection;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\Webhook;
@@ -101,21 +103,34 @@ test('the posts tab counts posts by network and status and the workspace content
         );
 });
 
-test('the integrations tab lists api keys and webhooks', function () {
-    $result = createApiTestToken(['user' => $this->user, 'workspace' => $this->workspace]);
-    Webhook::factory()->create(['workspace_id' => $this->workspace->id, 'endpoint' => 'https://hooks.example.test/in']);
+test('the integrations tab lists api keys, AI apps, webhooks by host and media sources', function () {
+    $this->travel(-1)->days();
+    $revoked = AccessToken::query()->findOrFail($this->user->createToken('Old')->token->id);
+    $revoked->revoke();
+    $this->travelBack();
+    $active = AccessToken::query()->findOrFail($this->user->createToken('New')->token->id);
+    $claude = mcpAccessToken($this->user, mcpOauthClient('Claude'), $this->workspace);
+    mcpAccessToken($this->user, mcpOauthClient('ChatGPT'), $this->workspace)->revoke();
+    mcpAccessToken($this->user, mcpOauthClient('Cursor'), $this->workspace)->forceFill(['expires_at' => now()->subDay()])->save();
+    Webhook::factory()->create(['workspace_id' => $this->workspace->id, 'endpoint' => 'https://hooks.example.test/services/secret-path']);
+    MediaSourceConnection::factory()->create(['user_id' => $this->user->id]);
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'integrations']))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('data.api_keys', 1)
-            ->where('data.api_keys.0.workspace_name', 'Grace Co')
-            ->where('data.webhooks.0.endpoint', 'https://hooks.example.test/in')
-            ->has('data.mcp_apps')
-            ->has('data.media_sources'),
+            ->has('data.api_keys', 2)
+            ->where('data.api_keys.0.id', $active->id)
+            ->where('data.api_keys.0.revoked', false)
+            ->where('data.api_keys.1.id', $revoked->id)
+            ->where('data.api_keys.1.revoked', true)
+            ->has('data.mcp_apps', 1)
+            ->where('data.mcp_apps.0.id', $claude->id)
+            ->where('data.mcp_apps.0.client', 'Claude')
+            ->where('data.webhooks.0.host', 'hooks.example.test')
+            ->missing('data.webhooks.0.endpoint')
+            ->has('data.media_sources', 1)
+            ->where('data.media_sources.0.source', 'canva'),
         );
-
-    expect($result['user']->is($this->user))->toBeTrue();
 });
 
 test('the billing tab shows the stored subscription and reads cards and discount from Stripe', function () {

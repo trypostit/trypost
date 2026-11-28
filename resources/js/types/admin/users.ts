@@ -138,7 +138,7 @@ export interface AdminUserIntegrationsData {
     }[];
     webhooks: {
         id: string;
-        endpoint: string;
+        host: string;
         events: string[];
         status: WebhookStatus | null;
         workspace_name: string | null;

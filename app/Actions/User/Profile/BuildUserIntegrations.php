@@ -8,6 +8,7 @@ use App\Models\AccessToken;
 use App\Models\MediaSourceConnection;
 use App\Models\User;
 use App\Models\Webhook;
+use Illuminate\Support\Uri;
 
 class BuildUserIntegrations
 {
@@ -27,7 +28,7 @@ class BuildUserIntegrations
                     'id' => $token->id,
                     'name' => $token->name,
                     'workspace_name' => $token->workspace?->name,
-                    'revoked' => (bool) $token->revoked,
+                    'revoked' => $token->revoked,
                     'created_at' => $token->created_at?->toIso8601String(),
                     'last_used_at' => $token->last_used_at?->toIso8601String(),
                     'expires_at' => $token->expires_at?->toIso8601String(),
@@ -56,7 +57,7 @@ class BuildUserIntegrations
                 ->get()
                 ->map(fn (Webhook $webhook): array => [
                     'id' => $webhook->id,
-                    'endpoint' => $webhook->endpoint,
+                    'host' => Uri::of($webhook->endpoint)->host(),
                     'events' => collect($webhook->events)->values()->all(),
                     'status' => $webhook->status?->value,
                     'workspace_name' => $webhook->workspace?->name,

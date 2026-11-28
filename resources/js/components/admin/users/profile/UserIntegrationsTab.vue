@@ -129,7 +129,7 @@ const mcpApps = computed(() =>
 const webhooks = computed(() =>
     props.data.webhooks.map((webhook) => ({
         id: webhook.id,
-        endpoint: webhook.endpoint,
+        host: webhook.host,
         detail: joinFilled([
             webhook.workspace_name,
             countLabel(webhook.events.length, 'event', 'events'),
@@ -205,7 +205,7 @@ const mediaSources = computed(() =>
             <ul v-else class="flex flex-col gap-2">
                 <SettingsListRow v-for="webhook in webhooks" :key="webhook.id" :icon="IconWebhook">
                     <p class="truncate text-sm font-emphasis text-foreground">
-                        {{ webhook.endpoint }}
+                        {{ webhook.host }}
                     </p>
                     <p class="text-xs text-muted-foreground">
                         {{ webhook.detail }}
