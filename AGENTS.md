@@ -203,6 +203,17 @@ Vue components must have a single root element.
 
 # Project-Specific Rules
 
+## Code explains itself: comments only for real complexity
+
+The code is the documentation (owner decision November 2026). Make it self-describing — clear names, small functions, early returns, named constants — until a comment has nothing left to add. This overrides the Boost guideline "Prefer PHPDoc blocks over inline comments": a docblock is a comment too.
+
+- **Write a comment or docblock only for something genuinely complex the code cannot say**: a hidden invariant, a provider's or the framework's non-obvious behaviour, a workaround that would look like a mistake. Say what happens and why it must stay, in a line or two.
+- **Never restate the code.** A relation, accessor, scope, enum case, prop or method whose name and body already say what it does gets no docblock and no comment (`Account::subscriptions()` has none).
+- **Never explain a decision in the code.** Why something was chosen, changed or removed ("owner decision", "we used to…", "this PR…") belongs in the commit message and the PR description, never in a comment.
+- **Type information stays, without prose.** What PHP or TypeScript cannot express — array shapes (`@return array{id: string, …}`), `list<…>`, generics, `@property` on a model — is written as the tag alone.
+- **Tests carry no comments**: the test name says what it checks.
+- Before adding a comment, rename or extract until it is unnecessary. Existing comments move to this rule when their code is touched.
+
 ## One type per parameter (PHP and TypeScript)
 
 A parameter takes one type, nullable at most (`?ContentType`, `string | null`) (owner decision November 2026). A union of types (`array|string`, `ContentType|string|null`, `string | number`) or a `mixed` for a value the caller could settle means a step before it handed over something it should have resolved: fix that step instead of widening the parameter.
