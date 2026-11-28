@@ -309,7 +309,7 @@ test('chunked upload stores image on local disk', function () {
     Storage::fake('local');
     seedChunkedUploadWorkspace();
 
-    $content = file_get_contents(__DIR__.'/../fixtures/1x1.png');
+    $content = file_get_contents(base_path('tests/fixtures/1x1.png'));
     $response = postChunkedAsset('photo.png', $content, uploadId: Str::uuid()->toString());
 
     $response->assertSuccessful();
@@ -412,7 +412,7 @@ test('chunked upload ignores the duration header on images and without it stores
     Storage::fake('local');
     seedChunkedUploadWorkspace();
 
-    postChunkedAsset('photo.png', file_get_contents(__DIR__.'/../fixtures/1x1.png'), uploadId: Str::uuid()->toString(), duration: '12')->assertSuccessful();
+    postChunkedAsset('photo.png', file_get_contents(base_path('tests/fixtures/1x1.png')), uploadId: Str::uuid()->toString(), duration: '12')->assertSuccessful();
     postChunkedAsset('clip.mp4', fakeMp4Bytes(), uploadId: Str::uuid()->toString())->assertSuccessful();
 
     $byName = test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->get()->keyBy('original_filename');
@@ -479,7 +479,7 @@ test('chunked upload on s3 still assembles images without multipart', function (
     $mock->shouldNotReceive('receiveChunk');
     app()->instance(ChunkedCloudUploader::class, $mock);
 
-    $content = file_get_contents(__DIR__.'/../fixtures/1x1.png');
+    $content = file_get_contents(base_path('tests/fixtures/1x1.png'));
     $response = postChunkedAsset('photo.png', $content, uploadId: Str::uuid()->toString());
 
     $response->assertSuccessful();

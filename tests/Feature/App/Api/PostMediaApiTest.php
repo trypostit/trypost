@@ -37,7 +37,7 @@ beforeEach(function () {
 it('attaches media from url', function () {
     Http::fake([
         'example.com/photo.png' => Http::response(
-            file_get_contents(__DIR__.'/../../fixtures/1x1.png'),
+            file_get_contents(base_path('tests/fixtures/1x1.png')),
             200,
             ['Content-Type' => 'image/png'],
         ),
@@ -60,7 +60,7 @@ it('attaches media from url', function () {
 it('attaches media from url with alt text', function () {
     Http::fake([
         'example.com/photo.png' => Http::response(
-            file_get_contents(__DIR__.'/../../fixtures/1x1.png'),
+            file_get_contents(base_path('tests/fixtures/1x1.png')),
             200,
             ['Content-Type' => 'image/png'],
         ),
@@ -216,7 +216,7 @@ it('rejects attach media payload without urls', function () {
 it('uploads a media file and attaches it to the post', function () {
     $file = UploadedFile::fake()->createWithContent(
         'photo.png',
-        file_get_contents(__DIR__.'/../../fixtures/1x1.png'),
+        file_get_contents(base_path('tests/fixtures/1x1.png')),
     );
 
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken, 'Accept' => 'application/json'])
@@ -260,7 +260,7 @@ it('rejects upload when the file type is not supported by the post channel', fun
 
     $file = UploadedFile::fake()->createWithContent(
         'photo.png',
-        file_get_contents(__DIR__.'/../../fixtures/1x1.png'),
+        file_get_contents(base_path('tests/fixtures/1x1.png')),
     );
 
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken, 'Accept' => 'application/json'])
@@ -275,7 +275,7 @@ it('cannot upload media to a post from another workspace', function () {
 
     $file = UploadedFile::fake()->createWithContent(
         'photo.png',
-        file_get_contents(__DIR__.'/../../fixtures/1x1.png'),
+        file_get_contents(base_path('tests/fixtures/1x1.png')),
     );
 
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken, 'Accept' => 'application/json'])
@@ -293,7 +293,7 @@ it('rejects upload without a media file', function () {
 it('downloads and hosts an external media url when creating a post', function () {
     Http::fake([
         '93.184.216.34/listing.jpg' => Http::response(
-            file_get_contents(__DIR__.'/../../fixtures/1x1.png'),
+            file_get_contents(base_path('tests/fixtures/1x1.png')),
             200,
             ['Content-Type' => 'image/png'],
         ),
@@ -319,7 +319,7 @@ it('downloads and hosts an external media url when creating a post', function ()
 it('persists alt text submitted on a bare external media url', function () {
     Http::fake([
         '93.184.216.34/car.jpg' => Http::response(
-            file_get_contents(__DIR__.'/../../fixtures/1x1.png'),
+            file_get_contents(base_path('tests/fixtures/1x1.png')),
             200,
             ['Content-Type' => 'image/png'],
         ),
@@ -383,7 +383,7 @@ it('rejects creating a post when an external media url cannot be fetched', funct
 it('rolls back already-hosted media when another url in the batch fails', function () {
     Http::fake([
         '93.184.216.34/good.jpg' => Http::response(
-            file_get_contents(__DIR__.'/../../fixtures/1x1.png'),
+            file_get_contents(base_path('tests/fixtures/1x1.png')),
             200,
             ['Content-Type' => 'image/png'],
         ),
@@ -410,7 +410,7 @@ it('rolls back already-hosted media when another url in the batch fails', functi
 it('rejects and rolls back when a media url connection fails (timeout/dns)', function () {
     Http::fake([
         '93.184.216.34/good.jpg' => Http::response(
-            file_get_contents(__DIR__.'/../../fixtures/1x1.png'),
+            file_get_contents(base_path('tests/fixtures/1x1.png')),
             200,
             ['Content-Type' => 'image/png'],
         ),
@@ -458,7 +458,7 @@ it('keeps an already-hosted item and a freshly-hosted url in order', function ()
 
     Http::fake([
         '93.184.216.34/external.jpg' => Http::response(
-            file_get_contents(__DIR__.'/../../fixtures/1x1.png'),
+            file_get_contents(base_path('tests/fixtures/1x1.png')),
             200,
             ['Content-Type' => 'image/png'],
         ),
@@ -508,7 +508,7 @@ it('passes already-hosted media through on create without downloading', function
 it('downloads and hosts an external media url when updating a post', function () {
     Http::fake([
         '93.184.216.34/listing.jpg' => Http::response(
-            file_get_contents(__DIR__.'/../../fixtures/1x1.png'),
+            file_get_contents(base_path('tests/fixtures/1x1.png')),
             200,
             ['Content-Type' => 'image/png'],
         ),

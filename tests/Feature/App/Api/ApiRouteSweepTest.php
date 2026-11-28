@@ -117,7 +117,7 @@ function apiSweepBody(string $name, array $own, array $foreign): array
     return match ($name) {
         'api.posts.update' => ['status' => 'draft', 'content' => 'Hijacked'],
         'api.posts.recurrence.update' => ['interval' => 1, 'frequency' => 'day', 'times' => 2],
-        'api.posts.store-media' => ['media' => UploadedFile::fake()->createWithContent('photo.png', file_get_contents(__DIR__.'/../../fixtures/1x1.png'))],
+        'api.posts.store-media' => ['media' => UploadedFile::fake()->createWithContent('photo.png', file_get_contents(base_path('tests/fixtures/1x1.png')))],
         'api.posts.attach-media-from-upload' => ['upload_token' => $own['upload']->upload_token],
         'api.posts.attach-media-from-url' => ['urls' => [['url' => 'https://example.com/photo.jpg']]],
         'api.posts.notes.store', 'api.posts.notes.update' => ['body' => 'Hijacked'],

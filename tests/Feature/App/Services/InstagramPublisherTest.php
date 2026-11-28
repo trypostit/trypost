@@ -94,7 +94,7 @@ test('instagram publisher publishes story', function () {
         '*/container-123*' => Http::response(['status_code' => 'FINISHED'], 200),
         '*/12345678/media_publish' => Http::response(['id' => 'story-123'], 200),
         '*/story-123*' => Http::response(['permalink' => 'https://instagram.com/stories/abc123'], 200),
-        '*' => Http::response(file_get_contents(__DIR__.'/../../fixtures/1x1.png'), 200, ['Content-Type' => 'image/png']),
+        '*' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png']),
     ]);
 
     $this->post->update([

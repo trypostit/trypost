@@ -65,7 +65,7 @@ pest()->extend(BrowserTestCase::class)
     })
     ->in('Browser');
 
-pest()->in('Feature/Social')
+pest()->in('Feature/App/Social')
     ->beforeEach(fn () => Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]));
 
 /*

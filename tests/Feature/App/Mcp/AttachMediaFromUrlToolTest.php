@@ -31,7 +31,7 @@ beforeEach(function () {
 test('attaches an image from url and creates a media row', function () {
     Http::fake([
         'example.com/photo.jpg' => Http::response(
-            file_get_contents(__DIR__.'/../../fixtures/1x1.png'),
+            file_get_contents(base_path('tests/fixtures/1x1.png')),
             200,
             ['Content-Type' => 'image/png'],
         ),
@@ -52,7 +52,7 @@ test('attaches an image from url and creates a media row', function () {
 test('attaches an image from url with alt text and stores it in meta', function () {
     Http::fake([
         'example.com/photo.jpg' => Http::response(
-            file_get_contents(__DIR__.'/../../fixtures/1x1.png'),
+            file_get_contents(base_path('tests/fixtures/1x1.png')),
             200,
             ['Content-Type' => 'image/png'],
         ),
@@ -89,7 +89,7 @@ test('rejects url that returns non-image content type', function () {
 test('reports failures and successes separately', function () {
     Http::fake([
         'example.com/ok.png' => Http::response(
-            file_get_contents(__DIR__.'/../../fixtures/1x1.png'),
+            file_get_contents(base_path('tests/fixtures/1x1.png')),
             200,
             ['Content-Type' => 'image/png'],
         ),
@@ -251,7 +251,7 @@ test('requests the url uncompressed so a compressed bomb cannot expand on disk',
 test('attaches an image from url to a tiktok photo post', function () {
     Http::fake([
         'example.com/photo.jpg' => Http::response(
-            file_get_contents(__DIR__.'/../../fixtures/1x1.png'),
+            file_get_contents(base_path('tests/fixtures/1x1.png')),
             200,
             ['Content-Type' => 'image/png'],
         ),

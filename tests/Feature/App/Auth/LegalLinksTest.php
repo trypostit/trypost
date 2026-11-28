@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Enums\User\Locale;
+
 test('auth screens receive the configured legal links', function (string $route) {
     config()->set('trypost.self_hosted', false);
     config()->set('trypost.legal.terms_url', 'https://example.test/terms');
@@ -33,7 +35,4 @@ test('the legal sentence carries a url placeholder rather than a hardcoded host'
         ->toContain(':terms_url')
         ->toContain(':privacy_url')
         ->not->toContain('trypost.it');
-})->with(array_map(
-    fn (string $path) => basename(dirname($path)),
-    glob(dirname(__DIR__, 3).'/lang/*/auth.php'),
-));
+})->with(array_map(fn (Locale $locale): string => $locale->value, Locale::cases()));

@@ -9,12 +9,12 @@ use App\Enums\Repurpose\Status;
 
 function repurposeStrings(string $locale): array
 {
-    return require dirname(__DIR__, 3)."/lang/{$locale}/repurposes.php";
+    return require base_path("lang/{$locale}/repurposes.php");
 }
 
 dataset('locales', fn () => array_map(
     fn (string $path): string => basename($path),
-    array_filter(glob(dirname(__DIR__, 3).'/lang/*'), 'is_dir'),
+    array_filter(glob(base_path('lang/*')), 'is_dir'),
 ));
 
 test('every enum value the interface interpolates has a string', function (string $locale) {

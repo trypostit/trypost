@@ -268,7 +268,7 @@ test('facebook publisher fits an image story to 9:16 and publishes it through ph
     Http::fake([
         '*/page_123/photos' => Http::response(['id' => 'photo_story_1'], 200),
         '*/page_123/photo_stories' => Http::response(['success' => true, 'post_id' => 'story_789'], 200),
-        '*' => Http::response(file_get_contents(__DIR__.'/../../../fixtures/1x1.png'), 200, ['Content-Type' => 'image/png']),
+        '*' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png']),
     ]);
 
     $result = $this->publisher->publish($this->post);
@@ -309,7 +309,7 @@ test('facebook publisher fails an image story when the photo upload is refused',
 
     Http::fake([
         '*/page_123/photos' => Http::response(['error' => ['message' => 'Invalid image', 'code' => 100]], 400),
-        '*' => Http::response(file_get_contents(__DIR__.'/../../../fixtures/1x1.png'), 200, ['Content-Type' => 'image/png']),
+        '*' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png']),
     ]);
 
     expect(fn () => $this->publisher->publish($this->post))
