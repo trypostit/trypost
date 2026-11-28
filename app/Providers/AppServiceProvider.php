@@ -45,11 +45,13 @@ use App\Socialite\DiscordProvider;
 use App\Socialite\InstagramProvider;
 use App\Socialite\LinkedInPageExtendSocialite;
 use App\Socialite\TikTokProvider;
+use App\Support\Auth\ImpersonationAwareDatabaseSessionHandler;
 use App\Support\Auth\PasswordRequirements;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
@@ -59,6 +61,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Session;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Cashier\Cashier;
@@ -96,6 +99,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureNightwatch();
         $this->configurePostHog();
         $this->configureRateLimiting();
+        $this->configureSessions();
         $this->configureSocialite();
 
         Cashier::useCustomerModel(Account::class);
@@ -318,6 +322,16 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(SocialiteWasCalled::class, function (SocialiteWasCalled $event): void {
             $event->extendSocialite('tiktok', TikTokProvider::class);
         });
+    }
+
+    protected function configureSessions(): void
+    {
+        Session::extend('database', fn (Application $app): ImpersonationAwareDatabaseSessionHandler => new ImpersonationAwareDatabaseSessionHandler(
+            $app['db']->connection(config('session.connection')),
+            config()->string('session.table'),
+            config()->integer('session.lifetime'),
+            $app,
+        ));
     }
 
     protected function configureDefaults(): void

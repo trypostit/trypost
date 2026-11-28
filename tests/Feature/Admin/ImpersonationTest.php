@@ -8,6 +8,7 @@ use App\Models\Activity;
 use App\Models\User;
 use App\Services\PostHogService;
 use App\Support\Auth\Impersonation;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
@@ -123,4 +124,16 @@ test('what a user does while an admin views the app as them sends nothing to Pos
         ->assertNoContent();
 
     Queue::assertPushed(CaptureAccountEvent::class, 1);
+});
+
+test('the session an admin impersonates from stays theirs, out of the user sessions', function () {
+    config(['session.driver' => 'database']);
+    $user = workspaceOwner();
+
+    $this->actingAs($this->admin)
+        ->post(route('admin.users.impersonation.store', $user))
+        ->assertRedirect(route('app.calendar'));
+
+    expect(DB::table('sessions')->where('user_id', $user->id)->exists())->toBeFalse()
+        ->and(DB::table('sessions')->where('user_id', $this->admin->id)->exists())->toBeTrue();
 });
