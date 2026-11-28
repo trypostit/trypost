@@ -11,7 +11,7 @@ import { initializeDataLayer } from '@/datalayer';
 import { bootLocale, i18nConfig, syncLocale, textDirection } from '@/language';
 import { syncContentTypeMediaRules } from '@/lib/app/contentTypeMediaRules';
 import { trackInAppPushes } from '@/lib/app/inAppHistory';
-import { capturePageview, initializePostHog, syncPostHogContext } from '@/posthog';
+import { capturePageview, syncPostHogContext } from '@/posthog';
 import { syncPreferences } from '@/preferences';
 import type { Auth } from '@/types';
 
@@ -44,7 +44,6 @@ createInertiaApp({
         // The same hooks fire on every Inertia navigation below so the
         // account group counts stay reactive and workspace switches
         // re-attach the right workspace group.
-        initializePostHog();
         syncPostHogContext(props.initialPage);
         syncContentTypeMediaRules(props.initialPage);
         capturePageview();

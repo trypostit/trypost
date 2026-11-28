@@ -43,6 +43,20 @@ test('searches users by name or email', function () {
         );
 });
 
+test('searches for a single zero', function () {
+    $this->admin->update(['email' => 'reviewer@example.test']);
+    config(['trypost.admin.emails' => [$this->admin->email]]);
+    $match = User::factory()->create(['name' => 'Studio 0', 'email' => 'studio@example.test']);
+    User::factory()->create(['name' => 'Studio One', 'email' => 'one@example.test']);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.index', ['search' => '0']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('users.data', 1)
+            ->where('users.data.0.id', $match->id),
+        );
+});
+
 test('the status filter keeps everyone or only the blocked, and a search narrows within it', function (string $status, array $names) {
     User::factory()->blocked()->create(['name' => 'Grace Hopper']);
     User::factory()->create(['name' => 'Hopper Active']);

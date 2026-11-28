@@ -16,7 +16,7 @@ class ListUsersForAdmin
         return $status->apply(User::query())
             ->with(['account.plan', 'account.subscriptions', 'avatarMedia'])
             ->withCount('workspaces')
-            ->when($search, fn (Builder $query, string $term): Builder => $query->matching($term))
+            ->when(filled($search), fn (Builder $query): Builder => $query->matching($search))
             ->latest()
             ->orderByDesc('id');
     }

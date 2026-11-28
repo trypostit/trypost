@@ -64,12 +64,15 @@ class BuildUserBilling
             return null;
         }
 
+        $endsAt = $subscription->ends_at?->toIso8601String();
+
         return [
             'status' => $subscription->stripe_status,
             'interval' => SubscriptionPlans::intervalOf($subscription->stripe_price)?->value,
             'started_at' => $subscription->created_at?->toIso8601String(),
             'trial_ends_at' => $subscription->trial_ends_at?->toIso8601String(),
-            'cancels_at' => $subscription->ends_at?->toIso8601String(),
+            'cancels_at' => $subscription->onGracePeriod() ? $endsAt : null,
+            'ended_at' => $subscription->ended() ? $endsAt : null,
         ];
     }
 

@@ -8,14 +8,15 @@ use App\Actions\User\StartImpersonation;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\User\ImpersonateUserRequest;
 use App\Models\User;
-use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 class ImpersonationController extends Controller
 {
-    public function store(ImpersonateUserRequest $request, User $user, StartImpersonation $startImpersonation): RedirectResponse
+    public function store(ImpersonateUserRequest $request, User $user, StartImpersonation $startImpersonation): Response
     {
         $startImpersonation->execute($request, $request->user(), $user);
 
-        return redirect()->route('app.calendar');
+        return Inertia::location(route('app.calendar'));
     }
 }

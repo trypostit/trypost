@@ -29,6 +29,35 @@ test('an admin views the app as a user and stops from the banner', function () {
         ->assertNoJavaScriptErrors();
 });
 
+test('browser history reloads the calendar as the restored admin after impersonation ends', function () {
+    $admin = workspaceOwner([], ['name' => 'Admin Studio']);
+    $user = workspaceOwner([], ['name' => 'Customer Studio']);
+    config(['trypost.admin.emails' => [$admin->email]]);
+
+    foreach ([$admin, $user] as $owner) {
+        subscribeAccount($owner->account);
+        connectAiTo($owner);
+    }
+
+    $this->actingAs($admin);
+    $page = visit(route('admin.users.show', $user));
+    waitFor($page, '@admin-impersonate-user');
+
+    $page->click('@admin-impersonate-user');
+    waitForText($page, '@sidebar-workspace-menu', 'Customer Studio');
+
+    $page->click('@impersonation-stop');
+    waitFor($page, '@admin-user');
+
+    $page->back();
+    waitForText($page, '@sidebar-workspace-menu', 'Admin Studio');
+    $page->assertMissing('@impersonation-banner')->assertNoJavaScriptErrors();
+
+    $page->forward();
+    waitFor($page, '@admin-user');
+    $page->assertMissing('@impersonation-banner')->assertNoJavaScriptErrors();
+});
+
 test('an admin viewing as a user without a plan can stop from the welcome steps', function () {
     $admin = admin();
     $user = workspaceOwner(['name' => 'No Plan', 'email' => 'noplan@example.test']);

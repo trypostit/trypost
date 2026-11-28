@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\User\Profile;
 
 use App\Enums\Post\Status as PostStatus;
+use App\Enums\SocialAccount\Platform;
 use App\Models\Idea;
 use App\Models\Post;
 use App\Models\PostTemplate;
@@ -33,7 +34,7 @@ class BuildUserPosts
             ->toBase()
             ->get()
             ->map(fn (object $group): array => [
-                'platform' => (string) ($group->platform ?? self::NO_PLATFORM),
+                'platform' => transform($group->platform, fn (string $platform): string => Platform::from($platform)->network(), self::NO_PLATFORM),
                 'status' => (string) $group->status,
                 'total' => (int) $group->total,
             ]);

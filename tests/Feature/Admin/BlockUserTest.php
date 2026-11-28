@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Actions\User\BlockUser;
+use App\Actions\User\UnblockUser;
 use App\Console\Commands\ProcessScheduledPosts;
 use App\Enums\Activity\LogName;
 use App\Enums\Post\Status as PostStatus;
@@ -143,6 +145,30 @@ test('unblocking a user who is not blocked records nothing', function () {
         ->assertRedirect();
 
     expect(Activity::query()->forSubject($user)->exists())->toBeFalse();
+});
+
+test('blocking through a stale user snapshot preserves the first block and logs once', function () {
+    $user = User::factory()->create();
+    $otherSnapshot = $user->fresh();
+    $block = app(BlockUser::class);
+
+    $block->execute($this->admin, $user, 'First');
+    $block->execute($this->admin, $otherSnapshot, 'Second');
+
+    expect($user->fresh()->blocked_reason)->toBe('First')
+        ->and(Activity::query()->forSubject($user)->sole()->event)->toBe('user.blocked');
+});
+
+test('unblocking through a stale user snapshot logs once', function () {
+    $user = User::factory()->blocked()->create();
+    $otherSnapshot = $user->fresh();
+    $unblock = app(UnblockUser::class);
+
+    $unblock->execute($this->admin, $user);
+    $unblock->execute($this->admin, $otherSnapshot);
+
+    expect($user->fresh()->isBlocked())->toBeFalse()
+        ->and(Activity::query()->forSubject($user)->sole()->event)->toBe('user.unblocked');
 });
 
 test('a blocked user cannot log in with a password', function () {

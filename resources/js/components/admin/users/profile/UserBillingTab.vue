@@ -68,20 +68,28 @@ const stripeError = computed((): string | null => {
     return null;
 });
 
-const showsCancellation = (current: Subscription): boolean => {
+const subscriptionBadge = (current: Subscription): { label: string; variant: BadgeVariant } => {
     if (isOverdue(current)) {
-        return false;
+        return subscriptionState(current.status);
     }
 
-    return filled(current.cancels_at);
-};
-
-const subscriptionBadge = (current: Subscription): { label: string; variant: BadgeVariant } => {
-    if (showsCancellation(current)) {
+    if (filled(current.cancels_at)) {
         return { label: 'Cancels at period end', variant: 'warning' };
     }
 
+    if (filled(current.ended_at)) {
+        return subscriptionState('canceled');
+    }
+
     return subscriptionState(current.status);
+};
+
+const subscriptionEndRow = (current: Subscription): AdminDetailRow => {
+    if (filled(current.ended_at)) {
+        return { key: 'end', label: 'Ended on', value: date.formatDateTime(current.ended_at) };
+    }
+
+    return { key: 'end', label: 'Cancels on', value: date.formatDateTime(current.cancels_at) };
 };
 
 const subscriptionRows = computed((): AdminDetailRow[] => {
@@ -92,7 +100,7 @@ const subscriptionRows = computed((): AdminDetailRow[] => {
             { key: 'interval', label: 'Billed', value: humanize(current.interval) },
             { key: 'started', label: 'Subscribed', value: date.formatDateTime(current.started_at) },
             { key: 'trial', label: 'Trial ends', value: date.formatDateTime(current.trial_ends_at) },
-            { key: 'cancels', label: 'Cancels on', value: date.formatDateTime(current.cancels_at) },
+            subscriptionEndRow(current),
         ];
     }
 

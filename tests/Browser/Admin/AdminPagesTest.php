@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Enums\SocialAccount\Platform;
+use App\Models\Account;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use Stripe\ApiRequestor;
+use Stripe\Subscription as StripeSubscription;
 
 beforeEach(function () {
     $this->admin = admin(['name' => 'Admin']);
@@ -45,3 +47,19 @@ test('each tab of a user page opens its content', function () {
 
     $page->assertNoJavaScriptErrors();
 });
+
+test('billing distinguishes an ended subscription from an upcoming cancellation', function (string $status, int $days, string $label) {
+    $this->owner->account->subscription(Account::SUBSCRIPTION_NAME)->update([
+        'stripe_status' => $status,
+        'ends_at' => now()->addDays($days),
+    ]);
+
+    $this->actingAs($this->admin);
+    $page = visit(route('admin.users.show', ['user' => $this->owner, 'tab' => 'billing']));
+    waitFor($page, '@admin-user-billing-plan');
+
+    $page->assertSeeIn('@admin-user-billing-plan', $label)->assertNoJavaScriptErrors();
+})->with([
+    'already ended' => [StripeSubscription::STATUS_CANCELED, -3, 'Canceled'],
+    'still in the grace period' => [StripeSubscription::STATUS_ACTIVE, 3, 'Cancels at period end'],
+]);

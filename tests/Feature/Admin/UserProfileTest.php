@@ -141,6 +141,24 @@ test('the posts tab counts posts by network and status and the workspace content
         );
 });
 
+test('the posts tab groups variants of the same network together', function () {
+    foreach ([Platform::Instagram, Platform::InstagramFacebook, Platform::LinkedIn, Platform::LinkedInPage] as $platform) {
+        $channel = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => $platform]);
+        channelPostAt($channel, now()->subHour(), attributes: ['user_id' => $this->user->id]);
+    }
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'posts']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('data.by_network', 2)
+            ->where('data.by_network', fn ($networks): bool => collect($networks)
+                ->pluck('published', 'platform')
+                ->sortKeys()
+                ->all() === ['instagram' => 2, 'linkedin' => 2])
+            ->where('data.by_status.published', 4),
+        );
+});
+
 test('the integrations tab lists api keys, AI apps, webhooks by host and media sources', function () {
     $this->travel(-1)->days();
     $revoked = AccessToken::query()->findOrFail($this->user->createToken('Old')->token->id);

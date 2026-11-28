@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\Auth\Impersonation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 
 class StartImpersonation
 {
@@ -22,5 +23,6 @@ class StartImpersonation
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
         $request->session()->put(Impersonation::SESSION_KEY, $admin->id);
+        Inertia::clearHistory();
     }
 }

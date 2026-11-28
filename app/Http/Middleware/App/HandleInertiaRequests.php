@@ -52,6 +52,8 @@ class HandleInertiaRequests extends Middleware
         $account = $user?->account;
         $isSelfHosted = (bool) config('trypost.self_hosted');
 
+        Inertia::encryptHistory(config()->boolean('inertia.history.encrypt') || $user?->canAccessAdmin() === true || Impersonation::isActive());
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),

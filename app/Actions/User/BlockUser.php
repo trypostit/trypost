@@ -20,19 +20,21 @@ class BlockUser
      */
     public function execute(User $admin, User $user, string $reason): void
     {
-        if ($user->isBlocked()) {
-            return;
-        }
-
         DB::transaction(function () use ($admin, $user, $reason): void {
+            $user = User::query()->lockForUpdate()->findOrFail($user->id);
+
+            if ($user->isBlocked()) {
+                return;
+            }
+
             $user->forceFill([
                 'blocked_at' => now(),
                 'blocked_reason' => $reason,
             ])->save();
 
-            DatabaseSession::deleteForUser($user);
-
             $this->recordAdminAction->execute($admin, AdminActionType::BlockUser, $user, ['reason' => $reason]);
+
+            DatabaseSession::deleteForUser($user);
         });
     }
 }

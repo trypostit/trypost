@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
@@ -36,4 +38,50 @@ test('a profile reads the sessions table under the database driver', function ()
             ->has('data.sessions', 1)
             ->where('data.sessions.0.ip', '203.0.113.7'),
         );
+});
+
+test('the sessions list leaves expired sessions out and the overview retains the last seen date', function () {
+    config(['session.driver' => 'database', 'session.lifetime' => 30, 'session.lottery' => [0, 100]]);
+    $expiredAt = now()->subMinutes(31)->startOfSecond();
+    DB::table('sessions')->where('id', 'left-over')->update(['last_activity' => $expiredAt->timestamp]);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'activity']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('data.sessions', []));
+
+    $this->get(route('admin.users.show', $this->user))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('data.last_seen.at', $expiredAt->utc()->toIso8601String()));
+});
+
+test('admin session reads and revocation use the configured session connection', function () {
+    $defaultConnection = config()->string('database.default');
+    config([
+        'database.connections.admin_sessions' => config()->array("database.connections.{$defaultConnection}"),
+        'session.driver' => 'database',
+        'session.connection' => 'admin_sessions',
+    ]);
+    Schema::connection('admin_sessions')->create('sessions', function (Blueprint $table): void {
+        $table->temporary();
+        $table->string('id')->primary();
+        $table->uuid('user_id')->nullable();
+        $table->string('ip_address')->nullable();
+        $table->text('user_agent')->nullable();
+        $table->text('payload');
+        $table->integer('last_activity');
+    });
+    $sessions = DB::connection('admin_sessions')->table('sessions');
+    $sessions->insert(['id' => 'live', 'user_id' => $this->user->id, 'ip_address' => '203.0.113.9', 'payload' => '', 'last_activity' => now()->timestamp]);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'activity']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('data.sessions', 1)
+            ->where('data.sessions.0.ip', '203.0.113.9'),
+        );
+
+    $this->post(route('admin.users.block.store', $this->user), ['reason' => 'Spam'])
+        ->assertRedirect();
+
+    expect($sessions->where('id', 'live')->exists())->toBeFalse()
+        ->and(DB::table('sessions')->where('id', 'left-over')->exists())->toBeTrue();
 });

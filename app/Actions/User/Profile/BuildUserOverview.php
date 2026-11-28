@@ -6,7 +6,9 @@ namespace App\Actions\User\Profile;
 
 use App\Models\User;
 use App\Support\AttributionKeys;
+use App\Support\Auth\DatabaseSession;
 use App\Support\Billing\StripeDashboard;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 
 class BuildUserOverview
@@ -15,7 +17,7 @@ class BuildUserOverview
     public static function execute(User $user): array
     {
         $account = $user->account;
-        $lastSession = Arr::first(BuildUserActivity::sessions($user));
+        $lastSession = DatabaseSession::lastForUser($user);
 
         return [
             'sign_in' => [
@@ -29,8 +31,8 @@ class BuildUserOverview
                 'ip' => $user->registration_ip,
             ],
             'last_seen' => [
-                'at' => data_get($lastSession, 'last_activity'),
-                'ip' => data_get($lastSession, 'ip'),
+                'at' => transform(data_get($lastSession, 'last_activity'), fn (int $timestamp): string => CarbonImmutable::createFromTimestampUTC($timestamp)->toIso8601String()),
+                'ip' => data_get($lastSession, 'ip_address'),
                 'user_agent' => data_get($lastSession, 'user_agent'),
             ],
             'welcome' => [

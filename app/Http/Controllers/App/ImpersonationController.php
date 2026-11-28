@@ -6,14 +6,14 @@ namespace App\Http\Controllers\App;
 
 use App\Actions\User\StopImpersonation;
 use App\Support\Auth\Impersonation;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 class ImpersonationController extends Controller
 {
     /** Outside the admin routes: the signed-in user here is the impersonated one. */
-    public function destroy(Request $request, StopImpersonation $stopImpersonation): RedirectResponse
+    public function destroy(Request $request, StopImpersonation $stopImpersonation): Response
     {
         abort_unless(Impersonation::isActive(), Response::HTTP_NOT_FOUND);
 
@@ -21,13 +21,13 @@ class ImpersonationController extends Controller
         $admin = $stopImpersonation->execute($request, $impersonated);
 
         if (blank($admin)) {
-            return redirect()->route('login');
+            return Inertia::location(route('login'));
         }
 
         if ($admin->canAccessAdmin()) {
-            return redirect()->route('admin.users.show', $impersonated);
+            return Inertia::location(route('admin.users.show', $impersonated));
         }
 
-        return redirect()->route('app.calendar');
+        return Inertia::location(route('app.calendar'));
     }
 }

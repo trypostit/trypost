@@ -179,6 +179,7 @@ export interface AdminAccountBilling {
         started_at: string | null;
         trial_ends_at: string | null;
         cancels_at: string | null;
+        ended_at: string | null;
     } | null;
     offers: { slug: string; claimed_at: string | null; redeemed_at: string | null }[];
     stripe: {

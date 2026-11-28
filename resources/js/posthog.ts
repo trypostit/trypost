@@ -1,5 +1,5 @@
 import type { Page } from '@inertiajs/core';
-import posthog from 'posthog-js';
+import posthog, { type BeforeSendFn } from 'posthog-js';
 
 import { filled } from '@/lib/helpers';
 import type { Auth, Usage } from '@/types';
@@ -10,33 +10,49 @@ const host = import.meta.env.VITE_POSTHOG_HOST as string | undefined;
 // gotcha where 'false' would be truthy. Mirrors backend `POSTHOG_ENABLED`.
 const enabled = import.meta.env.VITE_POSTHOG_ENABLED === 'true' && !!apiKey;
 
-let impersonating = false;
+const ADMIN_PATH = /^\/admin(?:\/|$)/;
 
-/** PostHog persists the opt-out in the browser, so the first page after an impersonation opts back in, without an `$opt_in` event. */
-const syncImpersonation = (page: Page): void => {
-    impersonating = filled(page.props.impersonating);
+let capturePaused = false;
+let initialized = false;
 
-    if (impersonating) {
-        posthog.opt_out_capturing();
+const isPrivatePage = (page: Page): boolean => {
+    if (page.component.startsWith('admin/')) {
+        return true;
+    }
 
+    return filled(page.props.impersonating);
+};
+
+const syncCapture = (page: Page): void => {
+    const paused = isPrivatePage(page);
+
+    if (paused === capturePaused) {
         return;
     }
 
-    if (posthog.has_opted_out_capturing()) {
-        posthog.opt_in_capturing({ captureEventName: false });
+    capturePaused = paused;
+
+    if (initialized) {
+        posthog.set_config({ disable_session_recording: paused });
     }
 };
 
-export const initializePostHog = (): void => {
-    if (!enabled) {
-        return;
+const filterCapture: BeforeSendFn = (event) => {
+    // Inertia changes the URL before its navigate event updates the capture state.
+    if (capturePaused || ADMIN_PATH.test(window.location.pathname)) {
+        return null;
     }
 
+    return event;
+};
+
+const initializePostHog = (): void => {
     posthog.init(apiKey as string, {
         api_host: host || 'https://us.i.posthog.com',
         ui_host: 'https://us.posthog.com',
         capture_pageview: false,
         capture_pageleave: true,
+        before_send: filterCapture,
         cross_subdomain_cookie: true,
         enable_recording_console_log: true,
         session_recording: {
@@ -44,6 +60,8 @@ export const initializePostHog = (): void => {
             maskTextSelector: '.ph-no-capture',
         },
     });
+
+    initialized = true;
 };
 
 /**
@@ -65,10 +83,14 @@ export const syncPostHogContext = (page: Page): void => {
         return;
     }
 
-    syncImpersonation(page);
+    syncCapture(page);
 
-    if (impersonating) {
+    if (capturePaused) {
         return;
+    }
+
+    if (!initialized) {
+        initializePostHog();
     }
 
     const auth = page.props.auth as Auth | undefined;
@@ -107,13 +129,10 @@ export const syncPostHogContext = (page: Page): void => {
  * every navigation (and once at boot for the first page).
  */
 export const capturePageview = (): void => {
-    if (!enabled) {
+    if (!initialized || capturePaused) {
         return;
     }
 
-    if (impersonating) {
-        return;
-    }
     posthog.capture('$pageview', { $current_url: window.location.href });
 };
 

@@ -15,11 +15,13 @@ class UnblockUser
 
     public function execute(User $admin, User $user): void
     {
-        if (! $user->isBlocked()) {
-            return;
-        }
-
         DB::transaction(function () use ($admin, $user): void {
+            $user = User::query()->lockForUpdate()->findOrFail($user->id);
+
+            if (! $user->isBlocked()) {
+                return;
+            }
+
             $user->forceFill([
                 'blocked_at' => null,
                 'blocked_reason' => null,

@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\Auth\Impersonation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 
 class StopImpersonation
 {
@@ -28,12 +29,14 @@ class StopImpersonation
 
         if (blank($admin)) {
             LogoutAndInvalidateSession::execute($request);
+            Inertia::clearHistory();
 
             return null;
         }
 
         Auth::guard('web')->login($admin);
         $request->session()->regenerate();
+        Inertia::clearHistory();
 
         $this->recordAdminAction->execute($admin, AdminActionType::StopImpersonation, $impersonated);
 
