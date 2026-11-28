@@ -50,7 +50,7 @@ import { insights } from '@/routes/app/channels';
 import { channels as channelsSettings } from '@/routes/app/workspace';
 import { channelName, type SidebarChannel } from '@/types/app/channel';
 import type { AvailablePlatform } from '@/types/app/social-account';
-import { isConnectionLost } from '@/types/app/social-account';
+import { isConnectionLost } from '@/types/social-account-status';
 
 const page = usePage();
 const channels = computed<SidebarChannel[]>(() =>
@@ -422,7 +422,7 @@ const reconnect = (channel: SidebarChannel): void => {
                                 {{ channelName(channel) }}
                             </p>
                             <p
-                                v-if="isConnectionLost(channel) && !canManageAccounts"
+                                v-if="isConnectionLost(channel.status) && !canManageAccounts"
                                 class="px-2 pb-1.5 text-xs text-destructive"
                             >
                                 {{ $t('channels.connection_lost_hint') }}
@@ -446,7 +446,7 @@ const reconnect = (channel: SidebarChannel): void => {
                         </HoverCardContent>
                     </HoverCard>
                     <TooltipProvider
-                        v-if="isConnectionLost(channel) && canManageAccounts"
+                        v-if="isConnectionLost(channel.status) && canManageAccounts"
                         :delay-duration="200"
                     >
                         <Tooltip>

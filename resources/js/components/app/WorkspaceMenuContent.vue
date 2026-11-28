@@ -46,7 +46,7 @@ import { cn } from '@/lib/utils';
 import posthog from '@/posthog';
 import { applyTheme, type Theme } from '@/preferences';
 import { logout } from '@/routes';
-import { index as adminUsersIndex } from '@/routes/admin/users';
+import { dashboard as adminDashboard } from '@/routes/admin';
 import { members } from '@/routes/app';
 import { index as billingIndex } from '@/routes/app/billing';
 import { edit as profileEdit } from '@/routes/app/profile';
@@ -352,7 +352,7 @@ const supportLinks = [
         <DropdownMenuItem v-if="user.can_access_admin" :as-child="true">
             <Link
                 class="block w-full cursor-pointer"
-                :href="adminUsersIndex.url()"
+                :href="adminDashboard.url()"
                 data-testid="sidebar-menu-admin"
             >
                 <IconLockSquareRounded class="size-4" />

@@ -82,7 +82,7 @@ test('stopping works after the admin left ADMIN_EMAILS and gives no admin access
         ->assertRedirect(route('app.calendar'));
 
     $this->assertAuthenticatedAs($this->admin);
-    $this->get(route('admin.users.index'))->assertForbidden();
+    $this->get(route('admin.dashboard'))->assertForbidden();
 });
 
 test('an admin cannot impersonate another admin or themselves', function (Closure $target) {

@@ -1,12 +1,8 @@
-import { filled } from '@/lib/helpers';
 import type { MediaType } from '@/lib/mediaType';
 import { Platform, type PlatformValue } from '@/types/app/platform';
 import type { TimezoneOption } from '@/types/app/posting-schedule';
 import type { MissingPermissions } from '@/types/channel-permission';
-import {
-    SocialAccountStatus,
-    type SocialAccountStatusValue,
-} from '@/types/social-account-status';
+import type { SocialAccountStatusValue } from '@/types/social-account-status';
 
 export interface AvailablePlatform {
     value: string;
@@ -47,30 +43,16 @@ export interface ConnectedAccount {
     missing_permissions?: MissingPermissions;
 }
 
-const CONNECTION_LOST_STATUSES: SocialAccountStatusValue[] = [
-    SocialAccountStatus.Disconnected,
-    SocialAccountStatus.TokenExpired,
-];
-
 /** Networks connected in several ways, whose accounts name the way they were connected ("LinkedIn Page"). */
 const PLATFORMS_WITH_ACCOUNT_TYPE: string[] = [
     Platform.LinkedInPage,
     Platform.InstagramFacebook,
 ];
 
-/** A channel that can no longer publish until it is reconnected. */
-export const isConnectionLost = (account: {
-    status: SocialAccountStatusValue | null;
-}): boolean => {
-    if (!filled(account.status)) {
-        return false;
-    }
-
-    return CONNECTION_LOST_STATUSES.includes(account.status);
-};
-
 /** The lang key of an account's type ("LinkedIn Page"); none on a network connected one way only. */
-export const accountTypeKey = (account: { platform: string }): string | null => {
+export const accountTypeKey = (account: {
+    platform: string;
+}): string | null => {
     if (!PLATFORMS_WITH_ACCOUNT_TYPE.includes(account.platform)) {
         return null;
     }

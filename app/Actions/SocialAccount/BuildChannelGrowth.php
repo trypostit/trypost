@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\SocialAccount;
+
+use App\Dto\Analytics\DateRange;
+use App\Enums\SocialAccount\Platform;
+use App\Models\SocialAccount;
+use Illuminate\Support\Collection;
+
+class BuildChannelGrowth
+{
+    /**
+     * @return array{days: list<string>, by_network: array<string, list<int>>, total_by_day: list<int>, new_in_range: int, connected_now: int}
+     */
+    public static function execute(DateRange $range): array
+    {
+        $days = $range->calendarDays();
+
+        $connections = SocialAccount::query()
+            ->whereBetween('created_at', [$range->startsAt(), $range->endsAt()])
+            ->toBase()
+            ->get(['platform', 'created_at'])
+            ->map(fn (object $channel): array => [
+                'network' => Platform::from((string) $channel->platform)->network(),
+                'date' => $range->localDate($channel->created_at),
+            ]);
+
+        $newPerDay = $connections->countBy('date');
+        $total = SocialAccount::query()->where('created_at', '<', $range->startsAt())->count();
+
+        return [
+            'days' => $days,
+            'total_by_day' => collect($days)
+                ->map(function (string $day) use (&$total, $newPerDay): int {
+                    $total += (int) $newPerDay->get($day, 0);
+
+                    return $total;
+                })
+                ->all(),
+            'by_network' => $connections
+                ->groupBy('network')
+                ->map(fn (Collection $networkConnections): array => $range->perDay($networkConnections->countBy('date')))
+                ->sortByDesc(fn (array $perDay): int => (int) collect($perDay)->sum())
+                ->all(),
+            'new_in_range' => $connections->count(),
+            'connected_now' => SocialAccount::query()->count(),
+        ];
+    }
+}

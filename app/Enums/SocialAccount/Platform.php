@@ -476,6 +476,15 @@ enum Platform: string
         };
     }
 
+    /** @return list<self> */
+    public static function enabledCases(): array
+    {
+        return collect(self::cases())
+            ->filter(fn (self $platform): bool => $platform->isEnabled())
+            ->values()
+            ->all();
+    }
+
     public function isEnabled(): bool
     {
         return (bool) config(

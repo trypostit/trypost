@@ -12,11 +12,8 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import {
-    isConnectionLost,
-    type VerifiedBadge as VerifiedBadgeType,
-} from '@/types/app/social-account';
-import type { SocialAccountStatusValue } from '@/types/social-account-status';
+import type { VerifiedBadge as VerifiedBadgeType } from '@/types/app/social-account';
+import { isConnectionLost, type SocialAccountStatusValue } from '@/types/social-account-status';
 
 type ChannelAvatarSize = 20 | 24 | 28 | 32 | 40 | 44 | 64;
 
@@ -142,7 +139,7 @@ const ringClasses: Record<ChannelAvatarRing, string> = {
     sidebar: 'ring-sidebar',
 };
 
-const disconnected = computed(() => isConnectionLost({ status: props.status }));
+const disconnected = computed(() => isConnectionLost(props.status));
 </script>
 
 <template>
