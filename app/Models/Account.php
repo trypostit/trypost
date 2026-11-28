@@ -55,12 +55,7 @@ class Account extends Model
         return $this->belongsTo(User::class, 'owner_id');
     }
 
-    /**
-     * Cashier's subscriptions relation, with each subscription's owner set to
-     * this account as it loads. Cashier reads the owner for every Stripe call
-     * on a subscription (its card, discount, swap), and an account with more
-     * than one subscription would otherwise lazy load it.
-     */
+    /** Cashier's subscriptions, each with its owner set to this account as it loads. */
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Cashier::$subscriptionModel, $this->getForeignKey())
