@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Support\Auth\Impersonation;
+use Illuminate\Support\Facades\DB;
+
 test('an admin views the app as a user and stops from the banner', function () {
     $admin = admin();
     $user = workspaceOwner(['name' => 'Grace', 'email' => 'grace@example.test']);
@@ -45,4 +48,19 @@ test('an admin viewing as a user without a plan can stop from the welcome steps'
 
     waitFor($page, '@admin-user');
     $page->assertMissing('@impersonation-banner')->assertNoJavaScriptErrors();
+});
+
+test('the banner stays on the page that authorizes an AI app, so an admin never connects one as the user unknowingly', function () {
+    $admin = admin();
+    $user = workspaceOwner(['name' => 'Grace', 'email' => 'grace@example.test']);
+    subscribeAccount($user->account);
+    $clientId = mcpOauthClient('Some Agent');
+    DB::table('oauth_clients')->where('id', $clientId)->update(['redirect_uris' => json_encode(['https://client.example/callback'])]);
+
+    $this->actingAs($user)->withSession([Impersonation::SESSION_KEY => $admin->id]);
+
+    $page = visit(route('passport.authorizations.authorize', oauthAuthorizeQuery($clientId)));
+
+    waitFor($page, '@impersonation-banner');
+    $page->assertSeeIn('@impersonation-banner', 'grace@example.test')->assertNoJavaScriptErrors();
 });

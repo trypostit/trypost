@@ -52,3 +52,31 @@ test('the users tabs follow the selected status', function () {
     $page->assertVisible("@admin-user-blocked-{$blocked->id}")
         ->assertNoJavaScriptErrors();
 });
+
+test('a blocked user offers Unblock but never View as', function () {
+    $admin = admin();
+    $blocked = workspaceOwner(['blocked_at' => now(), 'blocked_reason' => 'Spam']);
+    $this->actingAs($admin);
+
+    $page = visit(route('admin.users.show', $blocked));
+
+    waitFor($page, '@admin-unblock-user');
+    $page->assertMissing('@admin-impersonate-user')
+        ->assertMissing('@admin-block-user')
+        ->assertNoJavaScriptErrors();
+});
+
+test('another admin\'s page offers no action', function () {
+    $admin = admin();
+    $otherAdmin = User::factory()->create();
+    config()->set('trypost.admin.emails', [$admin->email, $otherAdmin->email]);
+    $this->actingAs($admin);
+
+    $page = visit(route('admin.users.show', $otherAdmin));
+
+    waitFor($page, '@admin-user');
+    $page->assertMissing('@admin-impersonate-user')
+        ->assertMissing('@admin-block-user')
+        ->assertMissing('@admin-unblock-user')
+        ->assertNoJavaScriptErrors();
+});

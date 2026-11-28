@@ -111,3 +111,9 @@ test('lists users without a query per avatar', function () {
 
     expect($avatarQueries())->toBe($withOneUser);
 });
+
+test('an unknown status filter is refused', function () {
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.index', ['status' => 'deleted']))
+        ->assertSessionHasErrors('status');
+});

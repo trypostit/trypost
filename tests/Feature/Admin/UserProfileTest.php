@@ -6,7 +6,9 @@ use App\Actions\Activity\RecordAdminAction;
 use App\Actions\User\Profile\BuildUserActivity;
 use App\Actions\User\Profile\BuildUserPosts;
 use App\Enums\Activity\AdminActionType;
+use App\Enums\Billing\Interval;
 use App\Enums\Changelog\Reaction;
+use App\Enums\Plan\Slug;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
@@ -17,8 +19,10 @@ use App\Models\ChangelogEntry;
 use App\Models\ChangelogEntryView;
 use App\Models\Invite;
 use App\Models\MediaSourceConnection;
+use App\Models\Plan;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use App\Models\User;
 use App\Models\Webhook;
 use App\Models\WorkspaceLabel;
 use Illuminate\Support\Facades\DB;
@@ -46,11 +50,25 @@ test('the overview shows how the user signs in, came in and was last seen', func
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('tab', 'overview')
             ->where('user.name', 'Grace')
+            ->where('data.sign_in.password', true)
             ->where('data.sign_in.google', true)
             ->where('data.sign_in.github', false)
             ->where('data.attribution.utm_source', 'google')
             ->where('data.last_seen.ip', '203.0.113.7')
             ->where('data.last_seen.at', now()->startOfSecond()->toIso8601String()),
+        );
+});
+
+test('the overview of a user who only signs in with GitHub and has no account shows no password', function () {
+    $user = User::factory()->create(['password' => null, 'github_id' => 'gh-1']);
+    $user->forceFill(['account_id' => null])->saveQuietly();
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.show', $user))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('data.sign_in.password', false)
+            ->where('data.sign_in.github', true),
         );
 });
 
@@ -65,6 +83,26 @@ test('the overview names the tool the user used before and keeps their language 
             ->where('data.preferences.timezone', 'America/Sao_Paulo')
             ->missing('data.signup.locale')
             ->missing('data.signup.timezone'),
+        );
+});
+
+test('the posts tab leaves imported posts out and lists the latest failures first, undated ones last, up to the limit', function () {
+    $channel = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X]);
+    Post::factory()->forAccount($channel)->published()->imported()->count(3)->create(['user_id' => $this->user->id]);
+    $undated = Post::factory()->forAccount($channel)->failed()->create(['user_id' => $this->user->id, 'publication_updated_at' => null]);
+    $failures = collect(range(1, BuildUserPosts::RECENT_FAILURES))->map(fn (int $daysAgo): Post => Post::factory()->forAccount($channel)->failed()->create([
+        'user_id' => $this->user->id,
+        'publication_updated_at' => now()->subDays($daysAgo),
+    ]));
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'posts']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('data.total', BuildUserPosts::RECENT_FAILURES + 1)
+            ->where('data.by_status.published', 0)
+            ->has('data.recent_failures', BuildUserPosts::RECENT_FAILURES)
+            ->where('data.recent_failures.0.id', $failures->first()->id)
+            ->where('data.recent_failures', fn ($recent): bool => collect($recent)->pluck('id')->doesntContain($undated->id)),
         );
 });
 
@@ -181,6 +219,9 @@ test('the activity tab shows admin history and sessions', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('data.history.0.event', 'user.blocked')
             ->where('data.history.0.causer_name', 'Admin')
+            ->where('data.history.0.properties.reason', 'Spam')
+            ->has('data.history.0.properties.ip')
+            ->missing('data.history.0.properties.user_agent')
             ->where('data.sessions.0.ip', '198.51.100.2')
             ->where('data.sessions.0.id', hash('sha256', 'sess-2'))
             ->where('data.sessions.0.last_activity', now()->subHours(2)->toIso8601String())
@@ -210,14 +251,17 @@ test('the workspaces tab names the features a channel lacks a scope for', functi
 test('the activity tab lists the updates the user opened with their reaction', function () {
     $liked = ChangelogEntry::factory()->create(['title' => 'Polls on X']);
     $opened = ChangelogEntry::factory()->create(['title' => 'Reel covers']);
+    $disliked = ChangelogEntry::factory()->create(['title' => 'Old feature']);
+    ChangelogEntryView::factory()->create(['user_id' => $this->user->id, 'changelog_entry_id' => $disliked->id, 'reaction' => Reaction::Dislike, 'created_at' => now()->subDays(2)]);
     ChangelogEntryView::factory()->create(['user_id' => $this->user->id, 'changelog_entry_id' => $opened->id, 'created_at' => now()->subDay()]);
     ChangelogEntryView::factory()->create(['user_id' => $this->user->id, 'changelog_entry_id' => $liked->id, 'reaction' => Reaction::Like]);
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'activity']))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.changelog.opened', 2)
+            ->where('data.changelog.opened', 3)
             ->where('data.changelog.liked', 1)
+            ->where('data.changelog.disliked', 1)
             ->where('data.changelog.entries.0.entry.title', 'Polls on X')
             ->where('data.changelog.entries.0.entry.reaction', 'like')
             ->where('data.changelog.entries.1.entry.title', 'Reel covers')
@@ -285,6 +329,18 @@ test('the billing tab of an account without a current subscription reads the sav
             ->where('data.stripe.cards.0.is_default', false)
             ->where('data.stripe.discount.name', 'Loyalty')
             ->where('data.stripe.discount.percent_off', 20),
+        );
+});
+
+test('the billing tab names the plan interval and reads nothing from Stripe without a customer', function () {
+    Plan::query()->where('slug', Slug::Socials)->firstOrFail()->update(['stripe_yearly_price_id' => 'price_socials_year']);
+    subscribeAccount($this->user->account, ['stripe_price' => 'price_socials_year']);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'billing']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('data.subscription.interval', Interval::Yearly->value)
+            ->where('data.stripe', null),
         );
 });
 

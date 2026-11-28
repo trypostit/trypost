@@ -137,3 +137,22 @@ test('the session an admin impersonates from stays theirs, out of the user sessi
     expect(DB::table('sessions')->where('user_id', $user->id)->exists())->toBeFalse()
         ->and(DB::table('sessions')->where('user_id', $this->admin->id)->exists())->toBeTrue();
 });
+
+test('signing in again in a browser left marked by an impersonation that never stopped clears the mark', function () {
+    $user = workspaceOwner();
+
+    $this->withSession([Impersonation::SESSION_KEY => $this->admin->id])
+        ->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+        ->assertRedirect();
+
+    $this->assertAuthenticatedAs($user);
+    expect(session()->has(Impersonation::SESSION_KEY))->toBeFalse();
+});
+
+test('starting an impersonation keeps its mark after its own sign-in', function () {
+    $user = workspaceOwner();
+
+    $this->actingAs($this->admin)->post(route('admin.users.impersonation.store', $user));
+
+    expect(session(Impersonation::SESSION_KEY))->toBe($this->admin->id);
+});
