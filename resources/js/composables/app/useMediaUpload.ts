@@ -8,11 +8,11 @@ import {
 } from 'vue';
 import type { ComputedRef, MaybeRefOrGetter, Ref } from 'vue';
 
+import { ChunkedUploadError, uploadChunked } from '@/lib/app/chunkedUpload';
 import { isHeic, uploadTypeOf } from '@/lib/mediaType';
 import { storeChunked } from '@/routes/app/media';
 import type { MediaUploadLimits, SharedData } from '@/types';
 import type { MediaItem } from '@/types/app/media';
-import { ChunkedUploadError, uploadChunked } from '@/utils/chunkedUpload';
 
 export type UploadErrorReason =
     | 'too_large'

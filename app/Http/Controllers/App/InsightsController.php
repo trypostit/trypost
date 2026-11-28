@@ -14,7 +14,7 @@ use App\Actions\Analytics\ResolveAnalyticsRangePreset;
 use App\Dto\Analytics\PublicationFilter;
 use App\Enums\Analytics\ExportFormat;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\AnalyticsReportRequest;
+use App\Http\Requests\App\Insights\AnalyticsReportRequest;
 use App\Http\Requests\App\Insights\DownloadInsightsRequest;
 use App\Http\Resources\App\PublicationDetailResource;
 use App\Support\Analytics\InsightsExportWriter;

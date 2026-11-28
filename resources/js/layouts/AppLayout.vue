@@ -4,7 +4,7 @@ import type { Component } from 'vue';
 
 import Breadcrumbs from '@/components/app/Breadcrumbs.vue';
 import HeaderTitle from '@/components/HeaderTitle.vue';
-import AppLayout from '@/layouts/app/AppSidebarLayout.vue';
+import AppLayout from '@/layouts/AppSidebarLayout.vue';
 import type { BreadcrumbItem } from '@/types';
 
 type Props = {

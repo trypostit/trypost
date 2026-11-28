@@ -1,11 +1,11 @@
 import { ref, type Ref } from 'vue';
 
 import type { MediaEditChange } from '@/components/app/posts/composer/MediaEditorDialog.vue';
+import { uploadChunked } from '@/lib/app/chunkedUpload';
 import { replacementFor } from '@/lib/app/mediaEdits';
 import { filled } from '@/lib/helpers';
 import { storeChunked as mediaStoreChunked } from '@/routes/app/media';
 import type { CoverImage, MediaItem } from '@/types/app/media';
-import { uploadChunked } from '@/utils/chunkedUpload';
 
 const editedMeta = (
     meta: MediaItem['meta'],

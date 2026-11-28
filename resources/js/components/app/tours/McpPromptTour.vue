@@ -8,6 +8,7 @@ import McpConnectDialog from '@/components/app/mcp/McpConnectDialog.vue';
 import { Button } from '@/components/ui/button';
 import { useTourOnScreen, useTourProgress } from '@/composables/app/tours/useTour';
 import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
+import { fireCelebration } from '@/lib/app/confetti';
 import { filled } from '@/lib/helpers';
 import { claudeMcpClient, mcpAppLogos, mcpClients } from '@/lib/mcpClients';
 import {
@@ -16,7 +17,6 @@ import {
 } from '@/routes/app/mcp/prompt';
 import type { SharedData } from '@/types';
 import type { McpAppLogo, McpClient, McpClientId } from '@/types/app/mcp';
-import { fireCelebration } from '@/utils/confetti';
 
 interface McpConnectionStatus {
     connected: boolean;

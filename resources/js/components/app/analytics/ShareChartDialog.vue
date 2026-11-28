@@ -18,6 +18,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
+import { uploadChunked } from '@/lib/app/chunkedUpload';
 import {
     drawShareCard,
     prepareShareCard,
@@ -30,7 +31,6 @@ import {
 } from '@/lib/app/shareCard';
 import { copyImageToClipboard, downloadFile } from '@/lib/utils';
 import { storeChunked } from '@/routes/app/media';
-import { uploadChunked } from '@/utils/chunkedUpload';
 
 const props = defineProps<{
     subject: string;

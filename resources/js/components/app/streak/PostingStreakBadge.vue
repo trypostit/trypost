@@ -17,12 +17,12 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
+import { uploadChunked } from '@/lib/app/chunkedUpload';
 import { streakShareFile } from '@/lib/app/streakShareImage';
 import { filled } from '@/lib/helpers';
 import { formatFullNumber } from '@/lib/utils';
 import { storeChunked } from '@/routes/app/media';
 import type { PostingStreak } from '@/types/app/posting-streak';
-import { uploadChunked } from '@/utils/chunkedUpload';
 
 const props = defineProps<{
     streak: PostingStreak;

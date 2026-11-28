@@ -3,7 +3,7 @@ import { Head, router, usePage, usePoll } from '@inertiajs/vue3';
 import { IconLoader2 } from '@tabler/icons-vue';
 import { computed, onMounted, ref, watch } from 'vue';
 
-import AuthSplitLayout from '@/layouts/auth/AuthSplitLayout.vue';
+import AuthSplitLayout from '@/layouts/AuthSplitLayout.vue';
 import { index as billingIndex } from '@/routes/app/billing';
 import { index as postsIndex } from '@/routes/app/posts';
 import type { SharedData } from '@/types';

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import AuthLayout from '@/layouts/auth/AuthSplitLayout.vue';
+import AuthLayout from '@/layouts/AuthSplitLayout.vue';
 
 withDefaults(
     defineProps<{

@@ -14,7 +14,7 @@ import {
     ComboboxTrigger,
 } from '@/components/ui/combobox';
 import { Label } from '@/components/ui/label';
-import AuthorizeLayout from '@/layouts/mcp/AuthorizeLayout.vue';
+import AuthorizeLayout from '@/layouts/AuthorizeLayout.vue';
 import { approve, deny } from '@/routes/passport/authorizations';
 
 type Scope = {

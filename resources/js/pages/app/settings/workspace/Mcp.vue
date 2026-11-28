@@ -23,6 +23,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import date from '@/date';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
+import { fireCelebration } from '@/lib/app/confetti';
 import { DOCS_URL } from '@/lib/app/docs';
 import {
     claudeMcpClient,
@@ -32,7 +33,6 @@ import {
 } from '@/lib/mcpClients';
 import { disconnect as mcpDisconnect } from '@/routes/app/mcp';
 import type { McpClient } from '@/types/app/mcp';
-import { fireCelebration } from '@/utils/confetti';
 
 interface ConnectedClient {
     client_id: string;

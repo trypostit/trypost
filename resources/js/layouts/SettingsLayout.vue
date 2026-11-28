@@ -4,7 +4,7 @@ import { computed } from 'vue';
 
 import SettingsSidebar from '@/components/app/settings/SettingsSidebar.vue';
 import HeaderTitle from '@/components/HeaderTitle.vue';
-import AppSidebarLayout from '@/layouts/app/AppSidebarLayout.vue';
+import AppSidebarLayout from '@/layouts/AppSidebarLayout.vue';
 
 type Props = {
     fullWidth?: boolean;

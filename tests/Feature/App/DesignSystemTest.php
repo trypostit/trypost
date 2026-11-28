@@ -65,7 +65,7 @@ test('the shared tokens match the design system', function () {
 test('post pages use the full-width design while retaining the composer', function () {
     $posts = file_get_contents(resource_path('js/pages/app/publish/Index.vue'));
     $tabs = file_get_contents(resource_path('js/components/app/publish/PublishTabs.vue'));
-    $layout = file_get_contents(resource_path('js/layouts/app/AppSidebarLayout.vue'));
+    $layout = file_get_contents(resource_path('js/layouts/AppSidebarLayout.vue'));
 
     expect($posts)
         ->toContain('<AppLayout full-width>')

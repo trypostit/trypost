@@ -27,6 +27,7 @@ import { Stepper } from '@/components/ui/stepper';
 import date from '@/date';
 import dayjs from '@/dayjs';
 import { activeLocale } from '@/language';
+import { fireCelebration } from '@/lib/app/confetti';
 import { DOCS_URL } from '@/lib/app/docs';
 import { hourWindow, MAX_GOAL } from '@/lib/app/postingSchedule';
 import { orderedWeekdays } from '@/preferences';
@@ -36,7 +37,6 @@ import type {
     ChannelScheduleState,
     PostingSchedule,
 } from '@/types/app/posting-schedule';
-import { fireCelebration } from '@/utils/confetti';
 
 const props = defineProps<{
     accountId: string;

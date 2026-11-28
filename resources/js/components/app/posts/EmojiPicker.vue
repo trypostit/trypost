@@ -17,7 +17,7 @@ import {
     EMOJI_CATEGORIES,
     type Emoji,
     type EmojiCategory,
-} from '@/data/emojis';
+} from '@/lib/app/emojis';
 
 const RECENTS_MAX = 24;
 

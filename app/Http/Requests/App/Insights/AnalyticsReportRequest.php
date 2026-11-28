@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\App\Insights;
 
 use App\Actions\Analytics\ResolveAnalyticsRangePreset;
 use Illuminate\Contracts\Validation\ValidationRule;

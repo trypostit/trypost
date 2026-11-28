@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import AuthorizeLayout from '@/layouts/mcp/AuthorizeLayout.vue';
+import AuthorizeLayout from '@/layouts/AuthorizeLayout.vue';
 
 defineProps<{
     error: string;
