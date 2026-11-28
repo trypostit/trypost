@@ -502,7 +502,7 @@ function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discou
         private function invoices(array $params): array
         {
             $invoices = collect($this->paidInvoices > 0 ? range($this->paidInvoices, 1) : [])
-                ->filter(fn (): bool => in_array(data_get($params, 'status'), ['paid', null], true))
+                ->filter(fn (): bool => collect(['paid', null])->containsStrict(data_get($params, 'status')))
                 ->map(fn (int $number): array => [
                     'id' => sprintf('in_fake_%03d', $number),
                     'object' => 'invoice',
@@ -583,7 +583,7 @@ function fakeStripeReads(array $prices = [], array $subscriptions = [], bool $do
         {
             $price = data_get($this->prices, $id);
 
-            if ($price === null) {
+            if (blank($price)) {
                 return [json_encode(['error' => ['type' => 'invalid_request_error', 'message' => "No such price: '{$id}'"]]), 404, []];
             }
 

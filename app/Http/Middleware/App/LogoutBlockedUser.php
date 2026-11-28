@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware\App;
 
+use App\Actions\Auth\LogoutAndInvalidateSession;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class LogoutBlockedUser
@@ -20,9 +20,7 @@ class LogoutBlockedUser
             return $next($request);
         }
 
-        Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        LogoutAndInvalidateSession::execute($request);
 
         return redirect()->route('login')->withErrors(['email' => __('auth.blocked')]);
     }

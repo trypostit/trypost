@@ -30,13 +30,9 @@ class ImpersonateUserRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                $target = $this->route('user');
+                $target = $this->target();
 
-                if (! $target instanceof User) {
-                    return;
-                }
-
-                if ($target->is($this->user()) || $target->canAccessAdmin()) {
+                if ($target->canAccessAdmin()) {
                     $validator->errors()->add('user', 'You cannot view the app as an admin.');
 
                     return;
@@ -47,5 +43,10 @@ class ImpersonateUserRequest extends FormRequest
                 }
             },
         ];
+    }
+
+    private function target(): User
+    {
+        return $this->route('user');
     }
 }

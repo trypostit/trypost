@@ -6,6 +6,7 @@ namespace App\Actions\User\Profile;
 
 use App\Actions\Billing\ListAccountCards;
 use App\Http\Resources\App\InvoiceResource;
+use App\Http\Resources\App\PaymentMethodResource;
 use App\Models\Account;
 use App\Models\Offer;
 use App\Models\Subscription;
@@ -65,7 +66,7 @@ class BuildUserBilling
 
         return [
             'status' => $subscription->stripe_status,
-            'interval' => SubscriptionPlans::intervalOf($subscription->stripe_price),
+            'interval' => SubscriptionPlans::intervalOf($subscription->stripe_price)?->value,
             'started_at' => $subscription->created_at?->toIso8601String(),
             'trial_ends_at' => $subscription->trial_ends_at?->toIso8601String(),
             'cancels_at' => $subscription->ends_at?->toIso8601String(),
@@ -132,14 +133,7 @@ class BuildUserBilling
         }
 
         return $account->paymentMethods('card')
-            ->map(fn (PaymentMethod $card): array => [
-                'id' => $card->id,
-                'brand' => $card->card->brand,
-                'last4' => $card->card->last4,
-                'exp_month' => $card->card->exp_month,
-                'exp_year' => $card->card->exp_year,
-                'is_default' => false,
-            ])
+            ->map(fn (PaymentMethod $card): array => PaymentMethodResource::make($card)->resolve())
             ->values()
             ->all();
     }

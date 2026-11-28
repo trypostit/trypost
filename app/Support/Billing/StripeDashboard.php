@@ -8,6 +8,8 @@ use Illuminate\Support\Str;
 
 final class StripeDashboard
 {
+    private const string URL = 'https://dashboard.stripe.com';
+
     public static function customerUrl(?string $stripeId): ?string
     {
         if (blank($stripeId)) {
@@ -15,9 +17,9 @@ final class StripeDashboard
         }
 
         if (Str::startsWith((string) config('cashier.secret'), 'sk_test_')) {
-            return "https://dashboard.stripe.com/test/customers/{$stripeId}";
+            return self::URL."/test/customers/{$stripeId}";
         }
 
-        return "https://dashboard.stripe.com/customers/{$stripeId}";
+        return self::URL."/customers/{$stripeId}";
     }
 }

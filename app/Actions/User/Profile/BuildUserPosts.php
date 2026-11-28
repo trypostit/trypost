@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\User\Profile;
 
-use App\Actions\Post\ListFailedPosts;
 use App\Enums\Post\Status as PostStatus;
 use App\Models\Idea;
 use App\Models\Post;
@@ -39,11 +38,12 @@ class BuildUserPosts
                 'total' => (int) $group->total,
             ]);
 
-        $recentFailures = ListFailedPosts::latestFailureFirst(Post::query()
+        $recentFailures = Post::query()
             ->createdInTryPost()
             ->whereIn('posts.workspace_id', $workspaceIds)
             ->failed()
-            ->with(['workspace', 'socialAccount']))
+            ->with(['workspace', 'socialAccount'])
+            ->latestFailureFirst()
             ->limit(self::RECENT_FAILURES)
             ->get();
 

@@ -51,8 +51,6 @@ class BuildUserActivity
     }
 
     /**
-     * The session id is hashed, never sent.
-     *
      * @return list<array{id: string, user_agent: ?string, ip: ?string, last_activity: string}>
      */
     public static function sessions(User $user): array

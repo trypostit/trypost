@@ -27,7 +27,7 @@ class BuildUserWorkspaces
 
         $pendingInvites = Invite::query()
             ->whereHas('account', fn (Builder $account): Builder => $account->where('owner_id', $user->id))
-            ->whereNull('accepted_at')
+            ->pending()
             ->latest()
             ->get(['id', 'email', 'is_admin', 'created_at']);
 
@@ -35,7 +35,7 @@ class BuildUserWorkspaces
             'workspaces' => $workspaces->map(fn (Workspace $workspace): array => [
                 'id' => $workspace->id,
                 'name' => $workspace->name,
-                'is_owner' => $workspace->account?->owner_id === $user->id,
+                'is_owner' => $user->ownsAccountOf($workspace),
                 'is_admin' => (bool) data_get($workspace, 'pivot.is_admin'),
                 'requires_approval' => (bool) data_get($workspace, 'pivot.requires_approval'),
                 'created_at' => $workspace->created_at->toIso8601String(),
@@ -45,7 +45,7 @@ class BuildUserWorkspaces
                     'email' => $member->email,
                     'is_owner' => $workspace->account?->owner_id === $member->id,
                 ])->values()->all(),
-                'channels' => $workspace->socialAccounts->sortBy('position')->map(fn (SocialAccount $channel): array => [
+                'channels' => $workspace->socialAccounts->map(fn (SocialAccount $channel): array => [
                     'id' => $channel->id,
                     'platform' => $channel->platform->value,
                     'name' => $channel->display_name,
@@ -64,7 +64,7 @@ class BuildUserWorkspaces
             'pending_invites' => $pendingInvites->map(fn (Invite $invite): array => [
                 'id' => $invite->id,
                 'email' => $invite->email,
-                'is_admin' => (bool) $invite->is_admin,
+                'is_admin' => $invite->is_admin,
                 'created_at' => $invite->created_at?->toIso8601String(),
             ])->values()->all(),
         ];

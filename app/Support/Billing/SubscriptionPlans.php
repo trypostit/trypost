@@ -31,9 +31,9 @@ final class SubscriptionPlans
         return ['plan' => self::LEGACY, 'name' => self::LEGACY_NAME, 'interval' => self::UNKNOWN_INTERVAL];
     }
 
-    public static function intervalOf(?string $price): ?string
+    public static function intervalOf(?string $price): ?Interval
     {
-        return data_get(self::byPrice(), [(string) $price, 'interval']);
+        return transform(data_get(self::byPrice(), [(string) $price, 'interval']), fn (string $interval): Interval => Interval::from($interval));
     }
 
     public static function monthsPerInvoice(?object $price): ?float

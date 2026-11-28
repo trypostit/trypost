@@ -16,8 +16,6 @@ class ResolveAnalyticsRangePreset
         DateRangePreset::Custom->value,
     ];
 
-    public const string DEFAULT = DateRangePreset::DEFAULT_RANGE->value;
-
     public static function ignoresDates(mixed $range): bool
     {
         if (! is_string($range) || blank($range)) {
@@ -62,6 +60,6 @@ class ResolveAnalyticsRangePreset
             return DateRangePreset::Custom;
         }
 
-        return DateRangePreset::DEFAULT_RANGE;
+        return DateRangePreset::DEFAULT;
     }
 }

@@ -46,7 +46,7 @@ final class PublishingCounts
 
     public static function countedAt(object $post): ?string
     {
-        if (self::isFailed((string) data_get($post, 'publish_status'))) {
+        if (self::isFailed(PublishStatus::tryFrom((string) data_get($post, 'publish_status')))) {
             return data_get($post, 'publication_updated_at');
         }
 
@@ -59,7 +59,7 @@ final class PublishingCounts
      */
     public static function of(Collection $tallies): array
     {
-        $failed = (int) $tallies->filter(fn (array $tally): bool => self::isFailed((string) data_get($tally, 'publish_status')))->sum('total');
+        $failed = (int) $tallies->filter(fn (array $tally): bool => self::isFailed(PublishStatus::tryFrom((string) data_get($tally, 'publish_status'))))->sum('total');
         $total = (int) $tallies->sum('total');
 
         return [
@@ -75,9 +75,8 @@ final class PublishingCounts
         return [PublishStatus::Failed, PublishStatus::Rejected];
     }
 
-    private static function isFailed(string $publishStatus): bool
+    private static function isFailed(?PublishStatus $publishStatus): bool
     {
-        return collect(self::failedStatuses())
-            ->contains(fn (PublishStatus $failed): bool => $failed->value === $publishStatus);
+        return collect(self::failedStatuses())->containsStrict($publishStatus);
     }
 }

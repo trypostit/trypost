@@ -44,7 +44,7 @@ class UserController extends Controller
             'user' => AdminUserResource::make($user),
             'tab' => $tab->value,
             'data' => match ($tab) {
-                UserProfileTab::Overview => BuildUserOverview::execute($user, $request->user()->timezone),
+                UserProfileTab::Overview => BuildUserOverview::execute($user),
                 UserProfileTab::Workspaces => BuildUserWorkspaces::execute($user),
                 UserProfileTab::Posts => BuildUserPosts::execute($user),
                 UserProfileTab::Integrations => BuildUserIntegrations::execute($user),

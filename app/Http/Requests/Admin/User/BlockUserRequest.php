@@ -32,13 +32,9 @@ class BlockUserRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                $target = $this->route('user');
+                $target = $this->target();
 
-                if (! $target instanceof User) {
-                    return;
-                }
-
-                if ($target->is($this->user()) || $target->canAccessAdmin()) {
+                if ($target->canAccessAdmin()) {
                     $validator->errors()->add('user', 'An admin cannot be blocked.');
                 }
             },
@@ -48,5 +44,10 @@ class BlockUserRequest extends FormRequest
     public function reason(): string
     {
         return $this->string('reason')->toString();
+    }
+
+    private function target(): User
+    {
+        return $this->route('user');
     }
 }

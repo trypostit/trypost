@@ -14,13 +14,4 @@ final class Percent
 
         return round($part / $whole * 100, $precision);
     }
-
-    public static function change(float $current, float $past, int $precision = 1): ?float
-    {
-        if ($past == 0) {
-            return null;
-        }
-
-        return round(($current - $past) / $past * 100, $precision);
-    }
 }

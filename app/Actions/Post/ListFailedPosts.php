@@ -19,21 +19,10 @@ class ListFailedPosts
      */
     public static function execute(array $platforms = [], ?ErrorCategory $category = null): Builder
     {
-        return self::latestFailureFirst(self::failed($platforms)
+        return self::failed($platforms)
             ->with(['socialAccount', 'workspace.account.owner'])
-            ->when($category, fn (Builder $query, ErrorCategory $category) => self::inCategory($query, $category)));
-    }
-
-    /**
-     * @param  Builder<Post>  $query
-     * @return Builder<Post>
-     */
-    public static function latestFailureFirst(Builder $query): Builder
-    {
-        return $query
-            ->orderByRaw('posts.publication_updated_at is null')
-            ->orderByDesc('posts.publication_updated_at')
-            ->orderByDesc('posts.id');
+            ->when($category, fn (Builder $query, ErrorCategory $category) => self::inCategory($query, $category))
+            ->latestFailureFirst();
     }
 
     /**
@@ -43,7 +32,7 @@ class ListFailedPosts
     public static function categoryCounts(array $platforms = []): array
     {
         return self::failed($platforms)
-            ->tallyBy(['posts.error_context->category as category'])
+            ->tallyBy(['category' => 'posts.error_context->category'])
             ->toBase()
             ->get()
             ->groupBy(fn (object $group): string => ErrorCategory::tryFrom((string) $group->category)?->value ?? ErrorCategory::Unknown->value)

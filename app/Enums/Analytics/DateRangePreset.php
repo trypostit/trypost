@@ -15,7 +15,7 @@ enum DateRangePreset: string
     case MonthToDate = 'mtd';
     case Custom = 'custom';
 
-    public const self DEFAULT_RANGE = self::ThirtyDays;
+    public const self DEFAULT = self::ThirtyDays;
 
     /** @return list<self> */
     public static function admin(): array

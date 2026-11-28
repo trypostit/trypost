@@ -5,25 +5,14 @@ declare(strict_types=1);
 namespace App\Actions\User\Profile;
 
 use App\Models\User;
+use App\Support\AttributionKeys;
 use App\Support\Billing\StripeDashboard;
 use Illuminate\Support\Arr;
 
 class BuildUserOverview
 {
-    private const array ATTRIBUTION = [
-        'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
-        'gclid', 'fbclid', 'li_fat_id', 'ttclid', 'rdt_cid', 'epik',
-    ];
-
-    /**
-     * Who the user is: how they signed up and sign in, what they answered at
-     * Welcome (the tool they used before by its label, the other answers by
-     * their value), where they came from, their preferences, their account's
-     * lifecycle and when they were last seen.
-     *
-     * @return array<string, mixed>
-     */
-    public static function execute(User $user, string $timezone): array
+    /** @return array<string, mixed> */
+    public static function execute(User $user): array
     {
         $account = $user->account;
         $lastSession = Arr::first(BuildUserActivity::sessions($user));
@@ -50,7 +39,7 @@ class BuildUserOverview
                 'previous_software' => $user->previous_software?->label(),
                 'referral_source' => $user->referral_source?->value,
             ],
-            'attribution' => collect(Arr::only($user->getAttributes(), self::ATTRIBUTION))->filter()->all(),
+            'attribution' => collect(Arr::only($user->getAttributes(), AttributionKeys::all()))->filter()->all(),
             'preferences' => [
                 'locale' => $user->locale?->value,
                 'timezone' => $user->timezone,

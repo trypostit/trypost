@@ -5,21 +5,18 @@ declare(strict_types=1);
 namespace App\Models\Traits;
 
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Str;
 
 trait TalliesRows
 {
     /**
-     * A column may carry an alias (`x as y`); the group uses the column itself.
-     *
      * @param  Builder<static>  $query
-     * @param  list<string>  $columns
+     * @param  array<int|string, string>  $columns  a string key is the column's alias
      */
     public function scopeTallyBy(Builder $query, array $columns): void
     {
-        $query->select($columns)
+        $query->select(collect($columns)->map(fn (string $column, int|string $alias): string => is_int($alias) ? $column : "{$column} as {$alias}")->values()->all())
             ->selectRaw('count(*) as total')
-            ->groupBy(collect($columns)->map(fn (string $column): string => Str::before($column, ' as '))->all());
+            ->groupBy(collect($columns)->values()->all());
     }
 
     /**

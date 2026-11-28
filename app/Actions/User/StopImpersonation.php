@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\User;
 
 use App\Actions\Activity\RecordAdminAction;
+use App\Actions\Auth\LogoutAndInvalidateSession;
 use App\Enums\Activity\AdminActionType;
 use App\Models\User;
 use App\Support\Auth\Impersonation;
@@ -25,10 +26,8 @@ class StopImpersonation
 
         $request->session()->forget(Impersonation::SESSION_KEY);
 
-        if (! $admin instanceof User) {
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+        if (blank($admin)) {
+            LogoutAndInvalidateSession::execute($request);
 
             return null;
         }

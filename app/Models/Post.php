@@ -268,6 +268,14 @@ class Post extends Model
         return $query->scheduled()->where('scheduled_at', '<=', now())->notHeldByBlock();
     }
 
+    public function scopeLatestFailureFirst(Builder $query): Builder
+    {
+        return $query
+            ->orderByRaw('posts.publication_updated_at is null')
+            ->orderByDesc('posts.publication_updated_at')
+            ->orderByDesc('posts.id');
+    }
+
     public function scopeHeldByBlock(Builder $query): Builder
     {
         return $query->where(fn (Builder $held): Builder => $held
