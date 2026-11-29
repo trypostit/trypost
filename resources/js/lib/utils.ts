@@ -128,7 +128,7 @@ export const formatPercentChange = withDash((value: number, digits: number = 2):
     }).format(value / 100);
 });
 
-/** Mirrors `App\Support\Percent::of()`. */
+/** Mirrors `App\Support\Math::percentage()`. */
 export const percentOf = (part: number, whole: number): number => {
     if (whole === 0) {
         return 0;

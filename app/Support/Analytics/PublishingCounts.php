@@ -6,7 +6,7 @@ namespace App\Support\Analytics;
 
 use App\Enums\Post\PublishStatus;
 use App\Models\Post;
-use App\Support\Percent;
+use App\Support\Math;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -65,7 +65,7 @@ final class PublishingCounts
         return [
             'published' => $total - $failed,
             'failed' => $failed,
-            'failure_rate' => Percent::of($failed, $total),
+            'failure_rate' => Math::percentage($failed, $total),
         ];
     }
 
