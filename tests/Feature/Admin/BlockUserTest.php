@@ -98,7 +98,7 @@ test('blocking needs a reason', function () {
 
 test('an admin cannot block themselves or another admin', function () {
     config()->set('trypost.admin.emails', [$this->admin->email, 'other@trypost.test']);
-    $otherAdmin = User::factory()->create(['email' => 'other@trypost.test']);
+    $otherAdmin = User::factory()->unverified()->create(['email' => 'other@trypost.test']);
 
     $this->actingAs($this->admin)
         ->withHeader(Header::INERTIA, 'true')

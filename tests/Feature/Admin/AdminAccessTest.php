@@ -23,19 +23,22 @@ test('a user not in ADMIN_EMAILS is forbidden', function () {
         ->assertForbidden();
 });
 
-test('an email in ADMIN_EMAILS that is not verified is forbidden', function () {
-    $user = admin(['email_verified_at' => null]);
+test('an unverified email in ADMIN_EMAILS can open the admin', function () {
+    $user = User::factory()->unverified()->create(['email' => 'admin@trypost.test']);
 
     $this->actingAs($user)
         ->get(route('admin.users.index'))
-        ->assertForbidden();
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('admin/users/Index'));
 });
 
 test('a user who changes their email to an admin one in another case is forbidden', function () {
     admin(['email' => 'admin@trypost.test']);
     $user = User::factory()->create();
 
-    $this->actingAs($user)->put(route('app.profile.update'), ['name' => $user->name, 'email' => 'Admin@TryPost.test']);
+    $this->actingAs($user)
+        ->put(route('app.profile.update'), ['name' => $user->name, 'email' => 'Admin@TryPost.test'])
+        ->assertSessionHasErrors('email');
 
     $this->actingAs($user->refresh())
         ->get(route('admin.users.index'))
@@ -60,8 +63,8 @@ test('an empty ADMIN_EMAILS closes the admin to everyone', function () {
         ->assertForbidden();
 });
 
-test('horizon follows ADMIN_EMAILS', function () {
-    $admin = admin();
+test('horizon follows ADMIN_EMAILS regardless of email verification', function () {
+    $admin = User::factory()->unverified()->create(['email' => 'admin@trypost.test']);
     $user = User::factory()->create(['email' => 'someone@trypost.test']);
 
     expect(Gate::forUser($admin)->allows('viewHorizon'))->toBeTrue()

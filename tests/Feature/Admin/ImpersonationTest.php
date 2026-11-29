@@ -91,7 +91,7 @@ test('an admin cannot impersonate another admin or themselves', function (Closur
     expect(session()->has(Impersonation::SESSION_KEY))->toBeFalse()
         ->and(Activity::query()->exists())->toBeFalse();
 })->with([
-    'another admin' => [fn (): User => User::factory()->create(['email' => 'other@trypost.test'])],
+    'another admin' => [fn (): User => User::factory()->unverified()->create(['email' => 'other@trypost.test'])],
     'themselves' => [fn (): User => test()->admin],
 ]);
 

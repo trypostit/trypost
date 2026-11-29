@@ -139,10 +139,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
 
     public function canAccessAdmin(): bool
     {
-        if (! $this->hasVerifiedEmail()) {
-            return false;
-        }
-
         return collect(config()->array('trypost.admin.emails'))->contains(Str::lower($this->email));
     }
 
