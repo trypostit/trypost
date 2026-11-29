@@ -18,8 +18,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useUrlTab } from '@/composables/admin/useUrlTab';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
-import { planName, profileUrl } from '@/lib/admin/users';
+import { planName } from '@/lib/admin/users';
 import { blank, filled } from '@/lib/helpers';
+import { show as userShow } from '@/routes/admin/users';
 import { destroy as blockDestroy } from '@/routes/admin/users/block';
 import { store as startImpersonation } from '@/routes/admin/users/impersonation';
 import type { AdminStat } from '@/types/admin/shared';
@@ -53,7 +54,7 @@ const restoreTab = (tab: AdminUserTab): void => {
 
 const loadTab = (tab: AdminUserTab): void => {
     router.get(
-        profileUrl(props.user.id),
+        userShow.url(props.user.id),
         { tab },
         {
             preserveScroll: true,

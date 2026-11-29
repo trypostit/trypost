@@ -20,10 +20,10 @@ import { useUrlTab } from '@/composables/admin/useUrlTab';
 import date from '@/date';
 import debounce from '@/debounce';
 import AdminLayout from '@/layouts/AdminLayout.vue';
-import { planName, profileUrl } from '@/lib/admin/users';
+import { planName } from '@/lib/admin/users';
 import { blank, filled } from '@/lib/helpers';
 import { formatFullNumber } from '@/lib/utils';
-import { index as usersIndex } from '@/routes/admin/users';
+import { show as userShow, index as usersIndex } from '@/routes/admin/users';
 import type { ScrollPage } from '@/types/admin/shared';
 import type { AdminUser, UserStatusFilter } from '@/types/admin/users';
 
@@ -115,7 +115,11 @@ const emptyMessage = computed((): string => {
                 placeholder="Search by name or email"
             />
 
-            <AdminEmptyState v-if="hasNoResults" variant="page" test-id="admin-users-empty">
+            <AdminEmptyState
+                v-if="hasNoResults"
+                variant="page"
+                test-id="admin-users-empty"
+            >
                 {{ emptyMessage }}
             </AdminEmptyState>
 
@@ -132,7 +136,9 @@ const emptyMessage = computed((): string => {
                         <Table data-testid="admin-users">
                             <TableHeader>
                                 <TableRow class="hover:bg-transparent">
-                                    <TableHead class="h-11 border-r-0 px-4 sm:px-5">
+                                    <TableHead
+                                        class="h-11 border-r-0 px-4 sm:px-5"
+                                    >
                                         User
                                     </TableHead>
                                     <TableHead class="h-11 border-r-0 px-4">
@@ -153,9 +159,11 @@ const emptyMessage = computed((): string => {
                                     class="last:border-b-0"
                                     :data-testid="`admin-user-${user.id}`"
                                 >
-                                    <TableCell class="border-r-0 px-4 py-3 sm:px-5">
+                                    <TableCell
+                                        class="border-r-0 px-4 py-3 sm:px-5"
+                                    >
                                         <Link
-                                            :href="profileUrl(user.id)"
+                                            :href="userShow.url(user.id)"
                                             class="flex min-w-0 items-center gap-3 rounded-lg outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                                             :data-testid="`admin-user-link-${user.id}`"
                                         >
@@ -188,7 +196,9 @@ const emptyMessage = computed((): string => {
                                             <Badge
                                                 v-if="user.has_app_access"
                                                 variant="success"
-                                                >{{ planName(user.plan) }}</Badge
+                                                >{{
+                                                    planName(user.plan)
+                                                }}</Badge
                                             >
                                             <Badge v-else variant="secondary">{{
                                                 planName(user.plan)
@@ -198,12 +208,18 @@ const emptyMessage = computed((): string => {
                                     <TableCell
                                         class="border-r-0 px-4 py-3 tabular-nums"
                                     >
-                                        {{ formatFullNumber(user.workspaces_count) }}
+                                        {{
+                                            formatFullNumber(
+                                                user.workspaces_count,
+                                            )
+                                        }}
                                     </TableCell>
                                     <TableCell
                                         class="border-r-0 px-4 py-3 text-muted-foreground tabular-nums"
                                     >
-                                        {{ date.formatDateTime(user.created_at) }}
+                                        {{
+                                            date.formatDateTime(user.created_at)
+                                        }}
                                     </TableCell>
                                 </TableRow>
                             </TableBody>

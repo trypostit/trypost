@@ -32,7 +32,9 @@ class ListFailedPosts
     public static function categoryCounts(array $platforms = []): array
     {
         return self::failed($platforms)
-            ->tallyBy(['category' => 'posts.error_context->category'])
+            ->select('posts.error_context->category as category')
+            ->selectRaw('count(*) as total')
+            ->groupBy('posts.error_context->category')
             ->toBase()
             ->get()
             ->groupBy(fn (object $group): string => ErrorCategory::tryFrom((string) $group->category)?->value ?? ErrorCategory::Unknown->value)

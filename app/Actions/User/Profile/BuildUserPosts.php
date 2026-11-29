@@ -30,7 +30,9 @@ class BuildUserPosts
         $groups = Post::query()
             ->createdInTryPost()
             ->whereIn('posts.workspace_id', $workspaceIds)
-            ->tallyBy(['posts.platform', 'posts.status'])
+            ->select('posts.platform', 'posts.status')
+            ->selectRaw('count(*) as total')
+            ->groupBy('posts.platform', 'posts.status')
             ->toBase()
             ->get()
             ->map(fn (object $group): array => [

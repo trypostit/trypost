@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin\User;
 
-use App\Enums\User\UserStatusFilter;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,7 +21,7 @@ class IndexUserRequest extends FormRequest
     {
         return [
             'search' => ['nullable', 'string', 'max:255'],
-            'status' => ['nullable', Rule::enum(UserStatusFilter::class)],
+            'status' => ['nullable', Rule::in(['all', 'blocked'])],
         ];
     }
 
@@ -31,8 +30,8 @@ class IndexUserRequest extends FormRequest
         return $this->validated('search');
     }
 
-    public function status(): UserStatusFilter
+    public function status(): string
     {
-        return $this->enum('status', UserStatusFilter::class) ?? UserStatusFilter::All;
+        return $this->validated('status') ?? 'all';
     }
 }

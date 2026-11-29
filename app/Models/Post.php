@@ -17,7 +17,6 @@ use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\TikTok\PrivacyLevel;
-use App\Models\Traits\TalliesRows;
 use App\Observers\PostObserver;
 use App\Support\Media\MediaCopyBatch;
 use Carbon\CarbonInterface;
@@ -40,7 +39,7 @@ use Illuminate\Support\Facades\Storage;
 class Post extends Model
 {
     /** @use HasFactory<PostFactory> */
-    use HasFactory, HasUuids, TalliesRows;
+    use HasFactory, HasUuids;
 
     public const int CONTENT_MAX_LENGTH = SocialAccount::X_LONG_POST_LENGTH;
 

@@ -17,7 +17,5 @@ export const planName = (plan: string | null): string => {
     return 'No plan';
 };
 
-export const profileUrl = (userId: string): string => userShow.url(userId);
-
 export const billingUrl = (userId: string): string =>
     userShow.url(userId, { query: { tab: 'billing' } });
