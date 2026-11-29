@@ -49,7 +49,7 @@ const hasTotal = computed((): boolean => {
                 </h1>
             </slot>
             <p
-                v-if="description"
+                v-if="filled(description)"
                 class="mt-1 text-sm text-muted-foreground"
                 data-testid="header-description"
             >

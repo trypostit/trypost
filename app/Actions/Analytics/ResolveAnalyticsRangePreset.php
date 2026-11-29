@@ -39,10 +39,10 @@ class ResolveAnalyticsRangePreset
         }
 
         if ($preset !== DateRangePreset::Custom && data_get($selection, 'end') === now($timezone)->toDateString()) {
-            $selection['observed_through'] = now('UTC')->toDateString();
+            data_set($selection, 'observed_through', now('UTC')->toDateString());
         }
 
-        $selection['timezone'] = $timezone;
+        data_set($selection, 'timezone', $timezone);
 
         return ['range' => $preset->value, 'selection' => $selection, 'clamped' => $preset === DateRangePreset::Custom];
     }

@@ -29,6 +29,7 @@ use App\Models\Workspace;
 use App\Models\WorkspaceLabel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Support\Uri;
 use Inertia\Testing\AssertableInertia;
 use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
@@ -154,7 +155,7 @@ test('loading workspaces by itself does not query account ownership for each wor
             BuildUserWorkspaces::execute($user);
 
             return collect(DB::getQueryLog())
-                ->filter(fn (array $query): bool => str_contains($query['query'], "from {$accountsTable}"))
+                ->filter(fn (array $query): bool => Str::contains(data_get($query, 'query'), "from {$accountsTable}"))
                 ->count();
         } finally {
             DB::disableQueryLog();
@@ -333,8 +334,9 @@ test('the billing tab keeps the stored part and every Stripe key when Stripe fai
 test('the activity tab shows admin history and sessions', function () {
     app(RecordAdminAction::class)->execute($this->admin, AdminActionType::BlockUser, $this->user, ['reason' => 'Spam']);
     $this->freezeSecond();
-    config(['session.driver' => 'database']);
-    DB::table('sessions')->insert(['id' => 'sess-2', 'user_id' => $this->user->id, 'ip_address' => '198.51.100.2', 'user_agent' => 'Chrome', 'payload' => '', 'last_activity' => now()->subHours(2)->timestamp]);
+    config(['session.driver' => 'database', 'session.lifetime' => 120]);
+    $lastActivity = now()->subHour();
+    DB::table('sessions')->insert(['id' => 'sess-2', 'user_id' => $this->user->id, 'ip_address' => '198.51.100.2', 'user_agent' => 'Chrome', 'payload' => '', 'last_activity' => $lastActivity->timestamp]);
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'activity']))
@@ -348,7 +350,7 @@ test('the activity tab shows admin history and sessions', function () {
                 ->missing('activity.history.0.properties.user_agent')
                 ->where('activity.sessions.0.ip', '198.51.100.2')
                 ->where('activity.sessions.0.id', hash('sha256', 'sess-2'))
-                ->where('activity.sessions.0.last_activity', now()->subHours(2)->toIso8601String())
+                ->where('activity.sessions.0.last_activity', $lastActivity->toIso8601String())
                 ->missing('activity.sessions.0.last_active'),
         ));
 });
@@ -426,8 +428,8 @@ test('the billing tab of an account without a current subscription reads the sav
     {
         public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
         {
-            $body = match (true) {
-                str_contains($absUrl, '/v1/subscriptions/sub_legacy') => ['id' => 'sub_legacy', 'object' => 'subscription', 'discounts' => [[
+            $body = match (Uri::of($absUrl)->path()) {
+                'v1/subscriptions/sub_legacy' => ['id' => 'sub_legacy', 'object' => 'subscription', 'discounts' => [[
                     'id' => 'di_legacy',
                     'object' => 'discount',
                     'coupon' => ['id' => 'LOYAL', 'object' => 'coupon', 'name' => 'Loyalty', 'percent_off' => 20, 'amount_off' => null, 'duration' => 'forever'],
@@ -435,7 +437,7 @@ test('the billing tab of an account without a current subscription reads the sav
                     'start' => now()->subMonth()->timestamp,
                     'end' => null,
                 ]]],
-                str_contains($absUrl, '/v1/payment_methods'), str_contains($absUrl, '/v1/customers/cus_former/payment_methods') => ['object' => 'list', 'has_more' => false, 'url' => '/v1/payment_methods', 'data' => [[
+                'v1/payment_methods', 'v1/customers/cus_former/payment_methods' => ['object' => 'list', 'has_more' => false, 'url' => '/v1/payment_methods', 'data' => [[
                     'id' => 'pm_saved',
                     'object' => 'payment_method',
                     'customer' => 'cus_former',

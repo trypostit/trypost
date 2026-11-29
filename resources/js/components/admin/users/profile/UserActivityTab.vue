@@ -189,7 +189,7 @@ const sessionDetail = (session: AdminUserActivityData['sessions'][number]): stri
                     >
                         <span class="aspect-video w-20 shrink-0 overflow-hidden rounded-md bg-muted">
                             <img
-                                v-if="view.entry.cover_url"
+                                v-if="filled(view.entry.cover_url)"
                                 :src="view.entry.cover_url"
                                 alt=""
                                 class="size-full object-cover"

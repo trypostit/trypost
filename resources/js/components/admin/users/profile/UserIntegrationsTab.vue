@@ -220,7 +220,7 @@ const mediaSources = computed(() =>
                         >
                             <component
                                 :is="source.logo"
-                                v-if="source.logo"
+                                v-if="filled(source.logo)"
                                 aria-hidden="true"
                                 :class="['size-5 text-foreground', source.logoClass]"
                             />

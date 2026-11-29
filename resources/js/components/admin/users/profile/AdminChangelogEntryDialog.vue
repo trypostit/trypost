@@ -41,10 +41,13 @@ const reactionLabel = computed((): string => {
             class="gap-0 px-0 pt-0 pb-0 sm:max-h-[min(640px,80dvh)] sm:max-w-lg"
             data-testid="admin-changelog-entry-dialog"
         >
-            <article v-if="entry" class="flex flex-col gap-4 px-6 pt-12 pb-6">
+            <article
+                v-if="filled(entry)"
+                class="flex flex-col gap-4 px-6 pt-12 pb-6"
+            >
                 <div class="aspect-video w-full overflow-hidden rounded-xl bg-muted">
                     <img
-                        v-if="entry.cover_url"
+                        v-if="filled(entry.cover_url)"
                         :src="entry.cover_url"
                         alt=""
                         class="size-full object-cover"

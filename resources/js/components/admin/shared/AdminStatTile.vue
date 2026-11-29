@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import MetricChange from '@/components/analytics/MetricChange.vue';
 import { Skeleton } from '@/components/ui/skeleton';
+import { filled } from '@/lib/helpers';
 import type { AdminChange } from '@/types/admin/shared';
 
 defineProps<{
@@ -29,13 +30,13 @@ defineProps<{
                 >{{ value }}</span
             >
             <MetricChange
-                v-if="change"
+                v-if="filled(change)"
                 :change="change.value"
                 :label="change.label"
                 :inverted="change.inverted"
                 compact
             />
         </span>
-        <span v-if="hint" class="text-xs text-muted-foreground">{{ hint }}</span>
+        <span v-if="filled(hint)" class="text-xs text-muted-foreground">{{ hint }}</span>
     </span>
 </template>

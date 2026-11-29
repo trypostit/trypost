@@ -4,6 +4,7 @@ import { IconEye } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 
 import { Button } from '@/components/ui/button';
+import { filled } from '@/lib/helpers';
 import { destroy as stopImpersonation } from '@/routes/app/impersonation';
 import type { SharedData } from '@/types';
 
@@ -32,7 +33,7 @@ const stop = (): void => {
 
 <template>
     <div
-        v-if="impersonatedUser"
+        v-if="filled(impersonatedUser)"
         class="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1.5 bg-foreground px-4 py-2 text-sm text-background"
         data-testid="impersonation-banner"
     >

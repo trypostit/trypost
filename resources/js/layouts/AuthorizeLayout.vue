@@ -3,6 +3,7 @@ import { Head } from '@inertiajs/vue3';
 
 import AppLogo from '@/components/app/AppLogo.vue';
 import ImpersonationBanner from '@/components/app/ImpersonationBanner.vue';
+import { filled } from '@/lib/helpers';
 
 defineProps<{
     title: string;
@@ -28,7 +29,7 @@ defineProps<{
                             {{ title }}
                         </h1>
                         <p
-                            v-if="description"
+                            v-if="filled(description)"
                             class="text-sm text-muted-foreground"
                         >
                             {{ description }}

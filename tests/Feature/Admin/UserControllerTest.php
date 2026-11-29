@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
@@ -129,7 +130,7 @@ test('lists users without a query per avatar', function () {
         DB::enableQueryLog();
         $this->actingAs($this->admin)->get(route('admin.users.index'))->assertOk();
 
-        return collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], 'medias'))->count();
+        return collect(DB::getQueryLog())->filter(fn (array $query): bool => Str::contains(data_get($query, 'query'), 'medias'))->count();
     };
 
     $withOneUser = $avatarQueries();

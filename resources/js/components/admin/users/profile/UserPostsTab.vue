@@ -139,7 +139,7 @@ const failures = computed(() =>
                     class="flex items-start gap-3 px-4 py-3 sm:px-5"
                 >
                     <PlatformLogo
-                        v-if="failure.platform"
+                        v-if="filled(failure.platform)"
                         :platform="failure.platform"
                         size="xs"
                         class="mt-0.5"

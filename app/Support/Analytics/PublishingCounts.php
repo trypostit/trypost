@@ -77,6 +77,6 @@ final class PublishingCounts
 
     private static function isFailed(?PublishStatus $publishStatus): bool
     {
-        return in_array($publishStatus, self::failedStatuses(), true);
+        return collect(self::failedStatuses())->containsStrict($publishStatus);
     }
 }

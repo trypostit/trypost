@@ -181,7 +181,7 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
 <template>
     <div class="flex flex-col gap-10" data-testid="admin-user-billing">
         <p
-            v-if="stripeError"
+            v-if="filled(stripeError)"
             class="rounded-xl border border-destructive/40 bg-destructive/5 px-5 py-3 text-sm text-destructive"
             data-testid="admin-user-billing-stripe-error"
         >
@@ -189,7 +189,7 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
         </p>
 
         <p
-            v-if="overdueMessage"
+            v-if="filled(overdueMessage)"
             class="rounded-xl border border-destructive/40 bg-destructive/5 px-5 py-3 text-sm text-destructive"
             data-testid="admin-user-billing-overdue"
         >
@@ -199,14 +199,14 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
         <SettingsSection title="Subscription">
             <AdminDetailList :rows="planRows" test-id="admin-user-billing-plan">
                 <template #row-status>
-                    <Badge v-if="subscription" :variant="subscriptionBadge(subscription).variant">{{
+                    <Badge v-if="filled(subscription)" :variant="subscriptionBadge(subscription).variant">{{
                         subscriptionBadge(subscription).label
                     }}</Badge>
                     <span v-else>No subscription</span>
                 </template>
                 <template #row-stripe-id>
                     <StripeCustomerLink
-                        v-if="account.stripe_url"
+                        v-if="filled(account.stripe_url)"
                         :url="account.stripe_url"
                         :customer-id="account.stripe_id"
                     />
@@ -219,9 +219,9 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
             </AdminDetailList>
         </SettingsSection>
 
-        <template v-if="stripe">
+        <template v-if="filled(stripe)">
             <SettingsSection title="Discount" description="Read from Stripe.">
-                <div v-if="stripe.discount" class="flex flex-col gap-3">
+                <div v-if="filled(stripe.discount)" class="flex flex-col gap-3">
                     <p
                         class="flex items-center gap-1.5 text-sm font-emphasis text-foreground"
                         data-testid="admin-user-billing-discount-summary"
@@ -292,7 +292,7 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
                             humanize(invoice.status)
                         }}</Badge>
                         <Button
-                            v-if="invoice.invoice_pdf"
+                            v-if="filled(invoice.invoice_pdf)"
                             variant="ghost"
                             size="icon"
                             as="a"

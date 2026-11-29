@@ -24,7 +24,12 @@ import { show as userShow } from '@/routes/admin/users';
 import { destroy as blockDestroy } from '@/routes/admin/users/block';
 import { store as startImpersonation } from '@/routes/admin/users/impersonation';
 import type { AdminStat } from '@/types/admin/shared';
-import type { AdminUser, AdminUserProfileData } from '@/types/admin/users';
+import type {
+    AdminAccountBilling,
+    AdminUser,
+    AdminUserBillingData,
+    AdminUserProfileData,
+} from '@/types/admin/users';
 
 type AdminUserTab = keyof AdminUserProfileData;
 
@@ -100,10 +105,18 @@ const isLoading = computed(
     () => activeTab.value !== loadedTab.value || blank(props[activeTab.value]),
 );
 
+const hasBillingAccount = (
+    billing: AdminUserBillingData,
+): billing is AdminAccountBilling => filled(billing.account);
+
 const billingDetails = computed(() => {
     const billing = props.billing;
 
-    if (!filled(billing) || billing.account === null) {
+    if (!filled(billing)) {
+        return null;
+    }
+
+    if (!hasBillingAccount(billing)) {
         return null;
     }
 
@@ -285,22 +298,22 @@ const unblock = (): void => {
                     </TabsContent>
                     <TabsContent value="workspaces">
                         <UserWorkspacesTab
-                            v-if="workspaces"
+                            v-if="filled(workspaces)"
                             :data="workspaces"
                         />
                     </TabsContent>
                     <TabsContent value="posts">
-                        <UserPostsTab v-if="posts" :data="posts" />
+                        <UserPostsTab v-if="filled(posts)" :data="posts" />
                     </TabsContent>
                     <TabsContent value="integrations">
                         <UserIntegrationsTab
-                            v-if="integrations"
+                            v-if="filled(integrations)"
                             :data="integrations"
                         />
                     </TabsContent>
                     <TabsContent value="billing">
                         <UserBillingTab
-                            v-if="billingDetails"
+                            v-if="filled(billingDetails)"
                             :data="billingDetails"
                         />
                         <AdminEmptyState
@@ -312,7 +325,7 @@ const unblock = (): void => {
                     </TabsContent>
                     <TabsContent value="activity">
                         <UserActivityTab
-                            v-if="activity"
+                            v-if="filled(activity)"
                             :data="activity"
                             :user-name="user.name"
                         />

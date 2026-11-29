@@ -153,7 +153,7 @@ const workspaceRows = computed(() =>
                             }}</span>
                         </div>
                         <Badge
-                            v-if="channel.missingPermissions"
+                            v-if="filled(channel.missingPermissions)"
                             variant="warning"
                             :data-testid="`admin-user-channel-permissions-${channel.id}`"
                             >{{ channel.missingPermissions }}</Badge

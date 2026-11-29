@@ -74,12 +74,12 @@ test('the block reason is trimmed and holds 500 characters at most', function ()
     $user = User::factory()->create();
 
     $this->actingAs($this->admin)
-        ->post(route('admin.users.block.store', $user), ['reason' => str_repeat('a', 501)])
+        ->post(route('admin.users.block.store', $user), ['reason' => Str::repeat('a', 501)])
         ->assertSessionHasErrors('reason');
 
     expect($user->fresh()->isBlocked())->toBeFalse();
 
-    $reason = str_repeat('a', 500);
+    $reason = Str::repeat('a', 500);
 
     $this->actingAs($this->admin)
         ->post(route('admin.users.block.store', $user), ['reason' => "  {$reason}  "])

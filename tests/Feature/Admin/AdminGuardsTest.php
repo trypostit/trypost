@@ -18,7 +18,7 @@ beforeEach(function () {
 
 test('every admin route needs a signed-in admin on Cloud', function () {
     $routes = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn (RoutingRoute $route): bool => str_starts_with((string) $route->getName(), 'admin.'));
+        ->filter(fn (RoutingRoute $route): bool => $route->named('admin.*'));
 
     expect($routes)->not->toBeEmpty();
 

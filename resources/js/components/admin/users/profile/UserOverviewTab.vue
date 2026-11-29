@@ -180,7 +180,7 @@ const hasAttribution = computed(() => filled(attribution.value));
                     <span v-else>{{ MISSING_VALUE }}</span>
                 </template>
                 <template #row-stripe>
-                    <StripeCustomerLink v-if="data.links.stripe" :url="data.links.stripe" />
+                    <StripeCustomerLink v-if="filled(data.links.stripe)" :url="data.links.stripe" />
                     <span v-else>{{ MISSING_VALUE }}</span>
                 </template>
             </AdminDetailList>
@@ -209,7 +209,7 @@ const hasAttribution = computed(() => filled(attribution.value));
             <AdminDetailList :rows="preferences">
                 <template #row-locale>
                     <span
-                        v-if="language"
+                        v-if="filled(language)"
                         class="inline-flex items-center gap-1.5"
                         data-testid="admin-user-language"
                     >

@@ -187,7 +187,7 @@ const emptyMessage = computed((): string => {
                                     </TableCell>
                                     <TableCell class="border-r-0 px-4 py-3">
                                         <Badge
-                                            v-if="user.blocked_at"
+                                            v-if="filled(user.blocked_at)"
                                             variant="destructive"
                                             :data-testid="`admin-user-blocked-${user.id}`"
                                             >Blocked</Badge

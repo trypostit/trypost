@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
+import { filled } from '@/lib/helpers';
 import {
     browserIconUrl,
     isMonochromeOsIcon,
@@ -40,7 +41,7 @@ const osIconClass = computed((): string => {
             class="size-4 shrink-0 object-contain"
         />
         <span class="truncate font-emphasis">{{ browserName }}</span>
-        <template v-if="osName">
+        <template v-if="filled(osName)">
             <span class="text-muted-foreground">on</span>
             <img :src="osIcon" alt="" :class="osIconClass" />
             <span class="truncate text-muted-foreground">{{ osName }}</span>

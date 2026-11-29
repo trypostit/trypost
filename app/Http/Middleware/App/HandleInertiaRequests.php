@@ -51,7 +51,7 @@ class HandleInertiaRequests extends Middleware
         $user = $this->userForSharedProps($request);
         $account = $user?->account;
         $isSelfHosted = (bool) config('trypost.self_hosted');
-        $impersonating = $user !== null && Impersonation::isActive();
+        $impersonating = filled($user) && Impersonation::isActive();
 
         Inertia::encryptHistory(config()->boolean('inertia.history.encrypt') || $user?->canAccessAdmin() === true || $impersonating);
 

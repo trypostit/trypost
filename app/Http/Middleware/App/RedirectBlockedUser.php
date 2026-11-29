@@ -18,7 +18,7 @@ class RedirectBlockedUser
     {
         $user = $request->user();
 
-        if ($user === null) {
+        if (blank($user)) {
             return $next($request);
         }
 
