@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
@@ -211,11 +212,19 @@ test('a wrong password does not disclose that an account is blocked', function (
 });
 
 test('a signed-in user who gets blocked is sent to the suspension screen', function () {
-    $user = workspaceOwner(['blocked_at' => now(), 'blocked_reason' => 'Abuse']);
+    $user = workspaceOwner();
+    $sessionCookie = config()->string('session.cookie');
 
-    $this->actingAs($user)
+    $login = $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+        ->assertRedirect(route('app.calendar', absolute: false));
+    $this->assertAuthenticatedAs($user);
+
+    app(BlockUser::class)->execute($this->admin, $user, 'Abuse');
+    Auth::forgetGuards();
+
+    $this->withCookie($sessionCookie, $login->getCookie($sessionCookie)->getValue())
         ->get(route('app.calendar'))
-        ->assertRedirect('/login/blocked');
+        ->assertRedirect(route('login.blocked'));
 
     $this->assertGuest();
 });
