@@ -14,6 +14,8 @@ test('PostHog skips private pages and leaves the recorded consent alone', functi
         'privateBootInitializations' => 0,
         'normalPageInitializations' => 1,
         'normalEventAllowed' => true,
+        'adminRootEventBeforeNavigationAllowed' => false,
+        'similarPathEventAllowed' => true,
         'adminEventBeforeNavigationAllowed' => false,
         'adminEventAllowed' => false,
         'impersonationEventAllowed' => false,

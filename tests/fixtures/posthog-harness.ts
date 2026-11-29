@@ -5,11 +5,16 @@ import { pathToFileURL } from 'node:url';
 const [resourcesDir] = process.argv.slice(2);
 const appFile = pathToFileURL(path.join(resourcesDir, 'posthog.ts')).href;
 const sdkModule = 'data:text/javascript,export default globalThis.postHogStub';
+const usersRoute = 'data:text/javascript,export const index = { url: () => "https://app.trypost.test/operations/users" };';
 
 registerHooks({
     resolve: (specifier, context, nextResolve) => {
         if (specifier === 'posthog-js') {
             return { url: sdkModule, shortCircuit: true };
+        }
+
+        if (specifier === '@/routes/admin/users') {
+            return { url: usersRoute, shortCircuit: true };
         }
 
         if (specifier.startsWith('@/')) {
@@ -42,7 +47,7 @@ let initializations = 0;
 let filter: BeforeSend = (event) => event;
 const recordingDisabled: boolean[] = [];
 const consentChanges: boolean[] = [];
-const location = { pathname: '/admin/users' };
+const location = { origin: 'https://app.trypost.test', pathname: '/operations/users' };
 
 Object.assign(globalThis, {
     window: { location },
@@ -74,7 +79,11 @@ syncPostHogContext(normalPage);
 const normalPageInitializations = initializations;
 const normalEventAllowed = eventAllowed();
 
-location.pathname = '/admin/users';
+location.pathname = '/operations';
+const adminRootEventBeforeNavigationAllowed = eventAllowed();
+location.pathname = '/operations-guide';
+const similarPathEventAllowed = eventAllowed();
+location.pathname = '/operations/posts';
 const adminEventBeforeNavigationAllowed = eventAllowed();
 syncPostHogContext(adminPage);
 const adminEventAllowed = eventAllowed();
@@ -91,6 +100,8 @@ console.log(JSON.stringify({
     privateBootInitializations,
     normalPageInitializations,
     normalEventAllowed,
+    adminRootEventBeforeNavigationAllowed,
+    similarPathEventAllowed,
     adminEventBeforeNavigationAllowed,
     adminEventAllowed,
     impersonationEventAllowed,
