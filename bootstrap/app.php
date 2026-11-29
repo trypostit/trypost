@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Http\Middleware\Admin\EnsureAdminEnabled;
 use App\Http\Middleware\Api\LoadWorkspaceFromToken;
 use App\Http\Middleware\App\CaptureOffer;
-use App\Http\Middleware\App\EnsureBrowserUserMatchesSession;
 use App\Http\Middleware\App\EnsureRegistrationEnabled;
 use App\Http\Middleware\App\HandleInertiaRequests;
 use App\Http\Middleware\App\LogoutBlockedUser;
@@ -35,7 +34,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SetLocale::class,
             LogoutBlockedUser::class,
-            EnsureBrowserUserMatchesSession::class,
             CaptureOffer::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

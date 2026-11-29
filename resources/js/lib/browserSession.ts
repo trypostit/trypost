@@ -1,18 +1,7 @@
-import { http, HttpResponseError, type Page } from '@inertiajs/core';
+import type { Page } from '@inertiajs/core';
 import { router, usePage } from '@inertiajs/vue3';
 
 import { filled } from '@/lib/helpers';
-import type { SharedData } from '@/types';
-
-export const browserUserHeaders = (url: string): Record<string, string> => {
-    if (new URL(url, window.location.href).origin !== window.location.origin) {
-        return {};
-    }
-
-    const { auth } = usePage<SharedData>().props;
-
-    return { 'X-TryPost-Browser-User': auth?.user?.id ?? 'guest' };
-};
 
 const reloadBrowserSession = (): void => {
     router.clearHistory();
@@ -20,26 +9,6 @@ const reloadBrowserSession = (): void => {
 };
 
 export const syncBrowserSession = (initialPage: Page): void => {
-    http.onRequest((config) => {
-        if (config.method === 'get') {
-            return config;
-        }
-
-        return {
-            ...config,
-            headers: { ...config.headers, ...browserUserHeaders(config.url) },
-        };
-    });
-
-    http.onError((error) => {
-        if (
-            error instanceof HttpResponseError &&
-            error.response.headers['x-trypost-browser-user-changed'] === '1'
-        ) {
-            reloadBrowserSession();
-        }
-    });
-
     let channel: BroadcastChannel | undefined;
 
     if ('BroadcastChannel' in window) {

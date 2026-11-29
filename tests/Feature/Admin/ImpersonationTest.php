@@ -185,29 +185,19 @@ test('starting an impersonation keeps its mark after its own sign-in', function 
     expect(session(Impersonation::SESSION_KEY))->toBe($this->admin->id);
 });
 
-test('a profile update carries the identity the browser rendered', function (bool $currentIdentity) {
+test('a profile update during impersonation applies to the impersonated user', function () {
     $user = workspaceOwner(['name' => 'Grace']);
-    $browserUser = $currentIdentity ? $user : $this->admin;
 
-    $response = $this->actingAs($user)
-        ->withSession([Impersonation::SESSION_KEY => $this->admin->id])
-        ->put(route('app.profile.update'), ['name' => 'Updated', 'email' => $user->email], [
-            'X-TryPost-Browser-User' => $browserUser->id,
-        ]);
+    $this->actingAs($this->admin)
+        ->post(route('admin.users.impersonation.store', $user))
+        ->assertRedirect(route('app.calendar'));
 
-    if ($currentIdentity) {
-        $response->assertRedirect(route('app.profile.edit'));
-        expect($user->fresh()->name)->toBe('Updated');
+    $this->put(route('app.profile.update'), ['name' => 'Updated', 'email' => $user->email])
+        ->assertRedirect(route('app.profile.edit'));
 
-        return;
-    }
-
-    $response->assertConflict()->assertHeader('X-TryPost-Browser-User-Changed', '1');
-    expect($user->fresh()->name)->toBe('Grace');
-})->with([
-    'current identity' => true,
-    'previous identity' => false,
-]);
+    expect($user->fresh()->name)->toBe('Updated')
+        ->and($this->admin->fresh()->name)->toBe('Admin');
+});
 
 test('the page omits the GTM container while impersonating', function () {
     config(['services.gtm.id' => 'GTM-TEST']);

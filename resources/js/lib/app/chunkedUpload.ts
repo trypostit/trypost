@@ -2,7 +2,6 @@ import { objectOmit } from '@vueuse/core';
 
 import { uuid } from '@/lib/app/uuid';
 import { probeVideoDuration } from '@/lib/app/videoDuration';
-import { browserUserHeaders } from '@/lib/browserSession';
 import { classifyBy, MediaType } from '@/lib/mediaType';
 import type { MediaItem } from '@/types/app/media';
 
@@ -119,7 +118,6 @@ export const uploadChunked = async (options: ChunkedUploadOptions): Promise<Medi
     } = options;
 
     const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
-    const userHeaders = browserUserHeaders(url);
     const totalSize = file.size;
     const totalChunks = Math.ceil(totalSize / chunkSize);
     const uploadId = uuid();
@@ -135,7 +133,6 @@ export const uploadChunked = async (options: ChunkedUploadOptions): Promise<Medi
             const chunk = file.slice(start, end);
 
             const headers: Record<string, string> = {
-                ...userHeaders,
                 'Content-Type': 'application/octet-stream',
                 'Content-Range': `bytes ${start}-${end - 1}/${totalSize}`,
                 'X-File-Name': encodeURIComponent(file.name),
