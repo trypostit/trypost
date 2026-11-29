@@ -62,17 +62,17 @@ test('the overview shows how the user signs in, came in and was last seen', func
         );
 });
 
-test('the overview links to the configured Stripe dashboard', function () {
+test('the overview links to the Stripe dashboard without a dashboard configuration', function () {
     config([
         'cashier.secret' => 'rk_test_fake',
-        'services.stripe.dashboard_url' => 'https://dashboard.stripe.com/test',
+        'services.stripe' => [],
     ]);
     $this->user->account->forceFill(['stripe_id' => 'cus_grace'])->saveQuietly();
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', $this->user))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('overview.links.stripe', 'https://dashboard.stripe.com/test/customers/cus_grace'),
+            ->where('overview.links.stripe', 'https://dashboard.stripe.com/customers/cus_grace'),
         );
 });
 
@@ -283,7 +283,6 @@ test('the integrations tab shows an MCP app with a renewable access token once p
 });
 
 test('the billing tab shows the stored subscription and reads cards and discount from Stripe', function () {
-    config(['services.stripe.dashboard_url' => 'https://dashboard.stripe.com/test']);
     subscribeAccount($this->user->account, ['type' => 'legacy', 'stripe_id' => 'sub_old', 'stripe_status' => 'canceled', 'stripe_price' => 'price_old', 'ends_at' => now()->subMonth()]);
     fakeStripeBilling($this->user->account, coupon: ['name' => 'Black Friday', 'percent_off' => 50, 'duration' => 'once'], cardBrand: 'visa', paidInvoices: 2);
     $this->user->account->subscription()->update(['ends_at' => now()->addWeek()]);
@@ -302,7 +301,7 @@ test('the billing tab shows the stored subscription and reads cards and discount
                 ->has('billing.stripe.used_discounts', 1)
                 ->where('billing.stripe.used_discounts.0.name', 'Black Friday')
                 ->where('billing.stripe.used_discounts.0.amount_off', '$18.00')
-                ->where('billing.account.stripe_url', "https://dashboard.stripe.com/test/customers/{$this->user->account->stripe_id}"),
+                ->where('billing.account.stripe_url', "https://dashboard.stripe.com/customers/{$this->user->account->stripe_id}"),
         ));
 });
 

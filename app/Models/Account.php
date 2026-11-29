@@ -27,6 +27,8 @@ class Account extends Model
 
     public const SUBSCRIPTION_NAME = 'default';
 
+    private const string STRIPE_DASHBOARD_URL = 'https://dashboard.stripe.com';
+
     public static function postsCountCacheKey(string $accountId): string
     {
         return "account:{$accountId}:posts_count";
@@ -57,13 +59,11 @@ class Account extends Model
 
     public function stripeDashboardUrl(): ?string
     {
-        $dashboardUrl = config()->string('services.stripe.dashboard_url');
-
-        if (blank($this->stripe_id) || blank($dashboardUrl)) {
+        if (blank($this->stripe_id)) {
             return null;
         }
 
-        return "{$dashboardUrl}/customers/{$this->stripe_id}";
+        return self::STRIPE_DASHBOARD_URL."/customers/{$this->stripe_id}";
     }
 
     public function subscriptions(): HasMany
