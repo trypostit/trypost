@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
-class RedirectBlockedUser
+class RestrictBlockedUserAccess
 {
     /**
      * @param  Closure(Request): (Response)  $next
