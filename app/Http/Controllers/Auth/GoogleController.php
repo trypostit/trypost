@@ -10,7 +10,6 @@ use App\Http\Controllers\Auth\Concerns\PreservesAttributionParameters;
 use App\Http\Controllers\Auth\Concerns\PreservesInvite;
 use App\Http\Controllers\Auth\Concerns\PreservesSignupPreferences;
 use App\Http\Controllers\Controller;
-use App\Http\Middleware\App\LogoutBlockedUser;
 use App\Models\Invite;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
@@ -79,10 +78,6 @@ class GoogleController extends Controller
 
     private function loginExistingUser(User $user, string $googleId): RedirectResponse
     {
-        if ($redirect = LogoutBlockedUser::redirectIfBlocked($user)) {
-            return $redirect;
-        }
-
         if (! $user->google_id) {
             $user->update(['google_id' => $googleId]);
         }

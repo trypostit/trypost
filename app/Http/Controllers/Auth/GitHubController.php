@@ -10,7 +10,6 @@ use App\Http\Controllers\Auth\Concerns\PreservesAttributionParameters;
 use App\Http\Controllers\Auth\Concerns\PreservesInvite;
 use App\Http\Controllers\Auth\Concerns\PreservesSignupPreferences;
 use App\Http\Controllers\Controller;
-use App\Http\Middleware\App\LogoutBlockedUser;
 use App\Models\Invite;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
@@ -87,10 +86,6 @@ class GitHubController extends Controller
 
     private function loginExistingUser(User $user, string $githubId): RedirectResponse
     {
-        if ($redirect = LogoutBlockedUser::redirectIfBlocked($user)) {
-            return $redirect;
-        }
-
         if (! $user->github_id) {
             $user->update(['github_id' => $githubId]);
         }

@@ -55,7 +55,7 @@ test('the sessions list leaves expired sessions out and the overview retains the
         ->assertInertia(fn (AssertableInertia $page) => $page->where('overview.last_seen.at', $expiredAt->utc()->toIso8601String()));
 });
 
-test('admin session reads and revocation use the configured session connection', function () {
+test('admin reads sessions from the configured connection and keeps them when blocking', function () {
     $defaultConnection = config()->string('database.default');
     config([
         'database.connections.admin_sessions' => config()->array("database.connections.{$defaultConnection}"),
@@ -86,6 +86,6 @@ test('admin session reads and revocation use the configured session connection',
     $this->post(route('admin.users.block.store', $this->user), ['reason' => 'Spam'])
         ->assertRedirect();
 
-    expect($sessions->where('id', 'live')->exists())->toBeFalse()
+    expect($sessions->where('id', 'live')->exists())->toBeTrue()
         ->and(DB::table('sessions')->where('id', 'left-over')->exists())->toBeTrue();
 });

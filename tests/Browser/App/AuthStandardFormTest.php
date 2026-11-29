@@ -67,7 +67,5 @@ test('the blocked login opens a suspension screen with a support link', function
         ->assertAttribute('@blocked-contact-support', 'href', 'mailto:support@trypost.it')
         ->assertNoJavaScriptErrors();
 
-    $page->click('@blocked-back-to-login');
-    waitFor($page, '@login-submit');
-    $page->assertPathIs('/login');
+    $page->assertMissing('@blocked-back-to-login');
 });

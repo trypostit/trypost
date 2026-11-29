@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Requests\App\Auth;
 
 use App\Enums\User\Locale;
-use App\Http\Middleware\App\LogoutBlockedUser;
-use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -42,26 +39,15 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Attempt to authenticate the request's credentials and redirect a blocked user.
+     * Attempt to authenticate the request's credentials.
      *
      * @throws ValidationException
      */
-    public function authenticate(): ?RedirectResponse
+    public function authenticate(): void
     {
         $this->ensureIsNotRateLimited();
 
-        $blockedRedirect = null;
-        $authenticated = Auth::attemptWhen(
-            $this->only('email', 'password'),
-            function (User $user) use (&$blockedRedirect): bool {
-                $blockedRedirect = LogoutBlockedUser::redirectIfBlocked($user);
-
-                return $blockedRedirect === null;
-            },
-            $this->boolean('remember'),
-        );
-
-        if (! $authenticated && $blockedRedirect === null) {
+        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -70,8 +56,6 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
-
-        return $blockedRedirect;
     }
 
     /**

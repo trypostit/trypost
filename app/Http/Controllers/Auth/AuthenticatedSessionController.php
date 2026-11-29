@@ -34,9 +34,7 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
-        if ($redirect = $request->authenticate()) {
-            return $redirect;
-        }
+        $request->authenticate();
 
         $request->session()->regenerate();
 

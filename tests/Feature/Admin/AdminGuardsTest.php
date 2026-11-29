@@ -75,10 +75,11 @@ test('a blocked user signing in with Google or GitHub sees the suspension screen
     Socialite::shouldReceive('driver')->with($driver)->andReturn($socialiteDriver = Mockery::mock());
     $socialiteDriver->shouldReceive('user')->andReturn($socialiteUser);
 
-    $this->get(route($callback))
-        ->assertRedirect('/login/blocked');
+    $this->followingRedirects()->get(route($callback))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('app/auth/Blocked'));
 
-    $this->assertGuest();
+    $this->assertAuthenticatedAs($user);
 })->with([
     'google' => ['google-auth', 'auth.google.callback'],
     'github' => ['github', 'auth.github.callback'],
