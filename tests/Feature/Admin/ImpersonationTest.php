@@ -146,7 +146,7 @@ test('what a user does while an admin views the app as them sends nothing to Pos
     Queue::assertPushed(CaptureAccountEvent::class, 1);
 });
 
-test('the session an admin impersonates from stays theirs, out of the user sessions', function () {
+test('the database session follows the signed-in user during impersonation', function () {
     config(['session.driver' => 'database']);
     $user = workspaceOwner();
 
@@ -154,8 +154,12 @@ test('the session an admin impersonates from stays theirs, out of the user sessi
         ->post(route('admin.users.impersonation.store', $user))
         ->assertRedirect(route('app.calendar'));
 
-    expect(DB::table('sessions')->where('user_id', $user->id)->exists())->toBeFalse()
-        ->and(DB::table('sessions')->where('user_id', $this->admin->id)->exists())->toBeTrue();
+    expect(DB::table('sessions')->where('id', session()->getId())->value('user_id'))->toBe($user->id);
+
+    $this->delete(route('app.impersonation.destroy'))
+        ->assertRedirect(route('admin.users.show', $user));
+
+    expect(DB::table('sessions')->where('id', session()->getId())->value('user_id'))->toBe($this->admin->id);
 });
 
 test('signing in again after an interrupted impersonation clears its mark and history', function () {
