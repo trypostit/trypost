@@ -20,14 +20,8 @@ class IndexUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'search' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', Rule::in(['all', 'blocked'])],
         ];
-    }
-
-    public function search(): ?string
-    {
-        return $this->validated('search');
     }
 
     public function status(): string
