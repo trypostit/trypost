@@ -7,7 +7,6 @@ namespace App\Actions\User\Profile;
 use App\Models\User;
 use App\Support\AttributionKeys;
 use App\Support\Auth\DatabaseSession;
-use App\Support\Billing\StripeDashboard;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 
@@ -56,7 +55,7 @@ class BuildUserOverview
                 'onboarding_completed_at' => $account?->onboarding_completed_at?->toIso8601String(),
             ],
             'links' => [
-                'stripe' => StripeDashboard::customerUrl($account?->stripe_id),
+                'stripe' => $account?->stripeDashboardUrl(),
             ],
         ];
     }

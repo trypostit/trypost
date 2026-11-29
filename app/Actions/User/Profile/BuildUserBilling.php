@@ -11,7 +11,6 @@ use App\Models\Account;
 use App\Models\Offer;
 use App\Models\Subscription;
 use App\Models\User;
-use App\Support\Billing\StripeDashboard;
 use App\Support\Billing\SubscriptionPlans;
 use Laravel\Cashier\Cashier;
 use Laravel\Cashier\Discount;
@@ -40,7 +39,7 @@ class BuildUserBilling
                 'name' => $account->name,
                 'is_owner' => $account->owner_id === $user->id,
                 'stripe_id' => $account->stripe_id,
-                'stripe_url' => StripeDashboard::customerUrl($account->stripe_id),
+                'stripe_url' => $account->stripeDashboardUrl(),
                 'has_app_access' => $account->hasAppAccess(),
                 'generic_trial_ends_at' => $account->trial_ends_at?->toIso8601String(),
             ],

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Support\ConfigEnvironment;
+
 return [
 
     /*
@@ -15,6 +17,10 @@ return [
     | a conventional file to locate the various service credentials.
     |
     */
+
+    'stripe' => [
+        'dashboard_url' => ConfigEnvironment::baseUrl('STRIPE_DASHBOARD_URL', ''),
+    ],
 
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),

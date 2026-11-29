@@ -2,15 +2,16 @@
 
 declare(strict_types=1);
 
-use App\Support\Billing\StripeDashboard;
+use App\Models\Account;
 
-test('a Stripe customer links to the live dashboard on live keys and to test mode on test keys', function () {
-    config(['cashier.secret' => 'sk_live_fake']);
+test('a Stripe customer links to the configured dashboard', function (string $dashboardUrl, ?string $stripeId, ?string $expected) {
+    config(['services.stripe.dashboard_url' => $dashboardUrl]);
+    $account = Account::factory()->make(['stripe_id' => $stripeId]);
 
-    expect(StripeDashboard::customerUrl('cus_1'))->toBe('https://dashboard.stripe.com/customers/cus_1')
-        ->and(StripeDashboard::customerUrl(null))->toBeNull();
-
-    config(['cashier.secret' => 'sk_test_fake']);
-
-    expect(StripeDashboard::customerUrl('cus_1'))->toBe('https://dashboard.stripe.com/test/customers/cus_1');
-});
+    expect($account->stripeDashboardUrl())->toBe($expected);
+})->with([
+    'live dashboard' => ['https://dashboard.stripe.com', 'cus_1', 'https://dashboard.stripe.com/customers/cus_1'],
+    'test dashboard' => ['https://dashboard.stripe.com/test', 'cus_1', 'https://dashboard.stripe.com/test/customers/cus_1'],
+    'no customer' => ['https://dashboard.stripe.com', null, null],
+    'no dashboard configured' => ['', 'cus_1', null],
+]);

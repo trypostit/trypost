@@ -61,6 +61,20 @@ test('the overview shows how the user signs in, came in and was last seen', func
         );
 });
 
+test('the overview links to the configured Stripe dashboard', function () {
+    config([
+        'cashier.secret' => 'rk_test_fake',
+        'services.stripe.dashboard_url' => 'https://dashboard.stripe.com/test',
+    ]);
+    $this->user->account->forceFill(['stripe_id' => 'cus_grace'])->saveQuietly();
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.show', $this->user))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('overview.links.stripe', 'https://dashboard.stripe.com/test/customers/cus_grace'),
+        );
+});
+
 test('the overview of a user who only signs in with GitHub and has no account shows no password', function () {
     $user = User::factory()->create(['password' => null, 'github_id' => 'gh-1']);
     $user->forceFill(['account_id' => null])->saveQuietly();
@@ -268,6 +282,7 @@ test('the integrations tab shows an MCP app with a renewable access token once p
 });
 
 test('the billing tab shows the stored subscription and reads cards and discount from Stripe', function () {
+    config(['services.stripe.dashboard_url' => 'https://dashboard.stripe.com/test']);
     subscribeAccount($this->user->account, ['type' => 'legacy', 'stripe_id' => 'sub_old', 'stripe_status' => 'canceled', 'stripe_price' => 'price_old', 'ends_at' => now()->subMonth()]);
     fakeStripeBilling($this->user->account, coupon: ['name' => 'Black Friday', 'percent_off' => 50, 'duration' => 'once'], cardBrand: 'visa', paidInvoices: 2);
     $this->user->account->subscription()->update(['ends_at' => now()->addWeek()]);
