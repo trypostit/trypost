@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Row extends Record<string, unknown>">
-import { IconChevronDown, IconChevronUp } from '@tabler/icons-vue';
+import { IconChevronDown } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 
 import {
@@ -10,11 +10,11 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { blank, filled, isNumber } from '@/lib/helpers';
+import { isNumber, transform } from '@/lib/helpers';
 import { formatFullNumber } from '@/lib/utils';
 import type { AdminTableColumn } from '@/types/admin/shared';
 
-type SortDirection = 'asc' | 'desc';
+type SortDirection = 'ascending' | 'descending';
 
 const props = defineProps<{
     columns: AdminTableColumn[];
@@ -24,121 +24,62 @@ const props = defineProps<{
     testId?: string;
 }>();
 
-const sortKey = ref<string>(props.defaultSort);
-const sortDirection = ref<SortDirection>('desc');
+const sortKey = ref(props.defaultSort);
+const sortDirection = ref<SortDirection>('descending');
 
-const isNumeric = (key: string): boolean => {
-    const column = props.columns.find((candidate) => candidate.key === key);
-
-    if (filled(column)) {
-        return Boolean(column.numeric);
-    }
-
-    return false;
-};
-
-const numberOf = (value: unknown): number => {
-    if (blank(value)) {
-        return 0;
-    }
-
-    return Number(value);
-};
-
-const textOf = (value: unknown): string => {
-    if (blank(value)) {
-        return '';
-    }
-
-    return String(value);
-};
-
-const compare = (left: Row, right: Row): number => {
-    const a = left[sortKey.value];
-    const b = right[sortKey.value];
-
-    if (isNumeric(sortKey.value)) {
-        return numberOf(a) - numberOf(b);
-    }
-
-    return textOf(a).localeCompare(textOf(b));
-};
+const textOf = (value: unknown): string => transform(value, String, '');
 
 const sorted = computed((): Row[] => {
-    const rows = [...props.rows].sort(compare);
+    const key = sortKey.value;
+    const column = props.columns.find((candidate) => candidate.key === key);
+    const rows = [...props.rows].sort((left, right) => {
+        if (column?.numeric) {
+            return (
+                transform(left[key], Number, 0) -
+                transform(right[key], Number, 0)
+            );
+        }
 
-    if (sortDirection.value === 'desc') {
+        return textOf(left[key]).localeCompare(textOf(right[key]));
+    });
+
+    if (sortDirection.value === 'descending') {
         return rows.reverse();
     }
 
     return rows;
 });
 
-const flipped = (direction: SortDirection): SortDirection => {
-    if (direction === 'asc') {
-        return 'desc';
-    }
+const sortOn = (column: AdminTableColumn): void => {
+    if (sortKey.value !== column.key) {
+        sortKey.value = column.key;
 
-    return 'asc';
-};
+        if (column.numeric) {
+            sortDirection.value = 'descending';
 
-const firstDirection = (key: string): SortDirection => {
-    if (isNumeric(key)) {
-        return 'desc';
-    }
+            return;
+        }
 
-    return 'asc';
-};
-
-const sortOn = (key: string): void => {
-    if (sortKey.value === key) {
-        sortDirection.value = flipped(sortDirection.value);
+        sortDirection.value = 'ascending';
 
         return;
     }
 
-    sortKey.value = key;
-    sortDirection.value = firstDirection(key);
+    if (sortDirection.value === 'ascending') {
+        sortDirection.value = 'descending';
+
+        return;
+    }
+
+    sortDirection.value = 'ascending';
 };
 
-const isSorted = (key: string): boolean => sortKey.value === key;
-
-const ariaSort = (key: string): 'ascending' | 'descending' | 'none' => {
-    if (!isSorted(key)) {
-        return 'none';
+const ariaSort = (key: string): SortDirection | 'none' => {
+    if (sortKey.value === key) {
+        return sortDirection.value;
     }
 
-    if (sortDirection.value === 'asc') {
-        return 'ascending';
-    }
-
-    return 'descending';
-};
-
-const sortIcon = (key: string) => {
-    if (isSorted(key) && sortDirection.value === 'asc') {
-        return IconChevronUp;
-    }
-
-    return IconChevronDown;
-};
-
-const sortIconClass = (key: string): string => {
-    if (isSorted(key)) {
-        return 'size-3 opacity-100 transition-opacity';
-    }
-
-    return 'size-3 opacity-30 transition-opacity group-hover:opacity-60';
-};
-
-const headClass = (index: number): string => {
-    const base = 'h-10 border-r-0 px-4 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground';
-
-    if (index === 0) {
-        return `${base} sm:ps-5`;
-    }
-
-    return base;
+    return 'none';
 };
 
 const cellText = (column: AdminTableColumn, row: Row): string => {
@@ -150,68 +91,54 @@ const cellText = (column: AdminTableColumn, row: Row): string => {
 
     return textOf(value);
 };
-
-const cellClass = (column: AdminTableColumn, index: number): string => {
-    if (index === 0) {
-        return 'border-r-0 px-4 py-3 sm:ps-5';
-    }
-
-    if (column.numeric) {
-        return 'border-r-0 px-4 py-3 whitespace-nowrap tabular-nums';
-    }
-
-    return 'border-r-0 px-4 py-3';
-};
 </script>
 
 <template>
-    <div class="min-w-0 border-t border-border">
-        <div class="min-w-0 overflow-x-auto">
-            <Table class="min-w-[720px]" :data-testid="testId">
-                <TableHeader>
-                    <TableRow class="border-border bg-muted/60 hover:bg-muted/60">
-                        <TableHead
-                            v-for="(column, index) in columns"
-                            :key="column.key"
-                            :class="headClass(index)"
-                            :aria-sort="ariaSort(column.key)"
-                        >
-                            <button
-                                type="button"
-                                class="group inline-flex cursor-pointer items-center gap-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                                :data-testid="`${testId}-sort-${column.key}`"
-                                @click="sortOn(column.key)"
-                            >
-                                {{ column.label }}
-                                <component
-                                    :is="sortIcon(column.key)"
-                                    :class="sortIconClass(column.key)"
-                                    aria-hidden="true"
-                                />
-                            </button>
-                        </TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    <TableRow
-                        v-for="row in sorted"
-                        :key="rowKey(row)"
-                        class="border-border last:border-b-0"
+    <div class="min-w-0 overflow-x-auto border-t border-border">
+        <Table class="min-w-[720px]" :data-testid="testId">
+            <TableHeader>
+                <TableRow class="border-border bg-muted/60 hover:bg-muted/60">
+                    <TableHead
+                        v-for="column in columns"
+                        :key="column.key"
+                        class="group/column h-10 border-r-0 px-4 py-2 text-xs font-medium text-muted-foreground sm:first:ps-5"
+                        :aria-sort="ariaSort(column.key)"
                     >
-                        <TableCell
-                            v-for="(column, index) in columns"
-                            :key="column.key"
-                            :class="cellClass(column, index)"
+                        <button
+                            type="button"
+                            class="group inline-flex cursor-pointer items-center gap-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            :data-testid="`${testId}-sort-${column.key}`"
+                            @click="sortOn(column)"
                         >
-                            <slot :name="`cell-${column.key}`" :row="row">
-                                <span class="text-sm font-medium text-foreground">{{
-                                    cellText(column, row)
-                                }}</span>
-                            </slot>
-                        </TableCell>
-                    </TableRow>
-                </TableBody>
-            </Table>
-        </div>
+                            {{ column.label }}
+                            <IconChevronDown
+                                class="size-3 transition-opacity group-aria-[sort=ascending]/column:rotate-180 group-aria-[sort=none]/column:opacity-30 group-aria-[sort=none]/column:group-hover:opacity-60"
+                                aria-hidden="true"
+                            />
+                        </button>
+                    </TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow
+                    v-for="row in sorted"
+                    :key="rowKey(row)"
+                    class="border-border last:border-b-0"
+                >
+                    <TableCell
+                        v-for="column in columns"
+                        :key="column.key"
+                        class="border-r-0 px-4 py-3 not-first:data-[numeric=true]:tabular-nums sm:first:ps-5"
+                        :data-numeric="column.numeric"
+                    >
+                        <slot :name="`cell-${column.key}`" :row="row">
+                            <span class="text-sm font-medium text-foreground">{{
+                                cellText(column, row)
+                            }}</span>
+                        </slot>
+                    </TableCell>
+                </TableRow>
+            </TableBody>
+        </Table>
     </div>
 </template>

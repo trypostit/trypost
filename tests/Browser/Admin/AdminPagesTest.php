@@ -49,6 +49,42 @@ test('each tab of a user page opens its content', function () {
     $page->assertNoJavaScriptErrors();
 });
 
+test('the posts by network table sorts counts and names', function () {
+    $instagram = SocialAccount::factory()->create([
+        'workspace_id' => $this->owner->current_workspace_id,
+        'platform' => Platform::Instagram,
+    ]);
+    Post::factory()->count(12)->forAccount($instagram)->published()->create(['user_id' => $this->owner->id]);
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.users.show', ['user' => $this->owner, 'tab' => 'posts']));
+    $table = '[data-testid="admin-user-posts-networks"]';
+    $firstNetwork = "{$table} tbody tr:first-child td:first-child";
+    $networkHeading = "{$table} th:first-child";
+    $postsHeading = "{$table} th:nth-child(2)";
+
+    waitForText($page, $firstNetwork, 'Instagram');
+    $page->assertAttribute($postsHeading, 'aria-sort', 'descending');
+
+    $page->click('@admin-user-posts-networks-sort-total');
+    waitForText($page, $firstNetwork, 'X');
+    $page->assertAttribute($postsHeading, 'aria-sort', 'ascending');
+
+    $page->click('@admin-user-posts-networks-sort-network');
+    waitForText($page, $firstNetwork, 'Instagram');
+    $page->assertAttribute($networkHeading, 'aria-sort', 'ascending')
+        ->assertAttribute($postsHeading, 'aria-sort', 'none');
+
+    $page->click('@admin-user-posts-networks-sort-network');
+    waitForText($page, $firstNetwork, 'X');
+    $page->assertAttribute($networkHeading, 'aria-sort', 'descending');
+
+    $page->click('@admin-user-posts-networks-sort-total');
+    waitForText($page, $firstNetwork, 'Instagram');
+    $page->assertAttribute($postsHeading, 'aria-sort', 'descending')
+        ->assertNoJavaScriptErrors();
+});
+
 test('an unknown profile tab opens the overview', function () {
     $this->actingAs($this->admin);
 
