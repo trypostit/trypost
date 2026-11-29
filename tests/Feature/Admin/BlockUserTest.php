@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Inertia\Support\Header;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
@@ -100,15 +101,20 @@ test('an admin cannot block themselves or another admin', function () {
     $otherAdmin = User::factory()->create(['email' => 'other@trypost.test']);
 
     $this->actingAs($this->admin)
+        ->withHeader(Header::INERTIA, 'true')
         ->post(route('admin.users.block.store', $this->admin), ['reason' => 'Test'])
-        ->assertSessionHasErrors(['user' => 'An admin cannot be blocked.']);
+        ->assertForbidden()
+        ->assertSessionHasNoErrors();
 
     $this->actingAs($this->admin)
+        ->withHeader(Header::INERTIA, 'true')
         ->post(route('admin.users.block.store', $otherAdmin), ['reason' => 'Test'])
-        ->assertSessionHasErrors(['user' => 'An admin cannot be blocked.']);
+        ->assertForbidden()
+        ->assertSessionHasNoErrors();
 
     expect($this->admin->fresh()->isBlocked())->toBeFalse()
-        ->and($otherAdmin->fresh()->isBlocked())->toBeFalse();
+        ->and($otherAdmin->fresh()->isBlocked())->toBeFalse()
+        ->and(Activity::query()->exists())->toBeFalse();
 });
 
 test('unblocking clears the block and records it', function () {

@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin\User;
 
-use App\Models\User;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Validator;
+use Illuminate\Support\Facades\Gate;
 
 class BlockUserRequest extends FormRequest
 {
-    public function authorize(): bool
+    public function authorize(): Response
     {
-        return true;
+        return Gate::inspect('block', $this->route('user'));
     }
 
     /**
@@ -25,29 +25,8 @@ class BlockUserRequest extends FormRequest
         ];
     }
 
-    /**
-     * @return array<int, callable(Validator): void>
-     */
-    public function after(): array
-    {
-        return [
-            function (Validator $validator): void {
-                $target = $this->target();
-
-                if ($target->canAccessAdmin()) {
-                    $validator->errors()->add('user', 'An admin cannot be blocked.');
-                }
-            },
-        ];
-    }
-
     public function reason(): string
     {
         return $this->string('reason')->toString();
-    }
-
-    private function target(): User
-    {
-        return $this->route('user');
     }
 }

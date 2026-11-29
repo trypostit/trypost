@@ -10,6 +10,7 @@ use App\Services\PostHogService;
 use App\Support\Auth\Impersonation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Inertia\Support\Header;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
@@ -77,21 +78,34 @@ test('stopping works after the admin left ADMIN_EMAILS and gives no admin access
     $this->get(route('admin.users.index'))->assertForbidden();
 });
 
-test('an admin cannot impersonate another admin, a blocked user or themselves, and nothing is recorded', function (Closure $target, string $message) {
+test('an admin cannot impersonate another admin or themselves', function (Closure $target) {
     config()->set('trypost.admin.emails', [$this->admin->email, 'other@trypost.test']);
 
     $this->actingAs($this->admin)
+        ->withHeader(Header::INERTIA, 'true')
         ->post(route('admin.users.impersonation.store', $target()))
-        ->assertSessionHasErrors(['user' => $message]);
+        ->assertForbidden()
+        ->assertSessionHasNoErrors();
 
     $this->assertAuthenticatedAs($this->admin);
     expect(session()->has(Impersonation::SESSION_KEY))->toBeFalse()
         ->and(Activity::query()->exists())->toBeFalse();
 })->with([
-    'another admin' => [fn (): User => User::factory()->create(['email' => 'other@trypost.test']), 'You cannot view the app as an admin.'],
-    'themselves' => [fn (): User => test()->admin, 'You cannot view the app as an admin.'],
-    'a blocked user' => [fn (): User => User::factory()->blocked()->create(), 'Unblock this user before viewing the app as them.'],
+    'another admin' => [fn (): User => User::factory()->create(['email' => 'other@trypost.test'])],
+    'themselves' => [fn (): User => test()->admin],
 ]);
+
+test('the admin is told to unblock a user before impersonating them', function () {
+    $user = User::factory()->blocked()->create();
+
+    $this->actingAs($this->admin)
+        ->post(route('admin.users.impersonation.store', $user))
+        ->assertSessionHasErrors(['user' => 'Unblock this user before viewing the app as them.']);
+
+    $this->assertAuthenticatedAs($this->admin);
+    expect(session()->has(Impersonation::SESSION_KEY))->toBeFalse()
+        ->and(Activity::query()->exists())->toBeFalse();
+});
 
 test('a user who is not impersonating cannot stop', function () {
     $user = workspaceOwner(['name' => 'Grace']);

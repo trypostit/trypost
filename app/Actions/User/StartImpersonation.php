@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\Auth\Impersonation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class StartImpersonation
@@ -18,6 +19,12 @@ class StartImpersonation
 
     public function execute(Request $request, User $admin, User $user): void
     {
+        if ($user->isBlocked()) {
+            throw ValidationException::withMessages([
+                'user' => 'Unblock this user before viewing the app as them.',
+            ]);
+        }
+
         $this->recordAdminAction->execute($admin, AdminActionType::StartImpersonation, $user);
 
         $request->session()->invalidate();
