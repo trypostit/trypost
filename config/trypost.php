@@ -6,6 +6,7 @@ use App\Enums\PostPlatform\ContentType;
 use App\Support\Analytics\YouTubeScopes;
 use App\Support\ConfigEnvironment;
 use App\Support\ThreadReplies;
+use Illuminate\Support\Str;
 
 return [
 
@@ -32,7 +33,13 @@ return [
     */
 
     'admin' => [
-        'emails' => ConfigEnvironment::emails('ADMIN_EMAILS'),
+        'emails' => Str::of((string) env('ADMIN_EMAILS'))
+            ->lower()
+            ->explode(',')
+            ->map(fn (string $email): string => Str::trim($email))
+            ->filter()
+            ->values()
+            ->all(),
     ],
 
     /*
