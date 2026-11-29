@@ -13,7 +13,10 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Support\Header;
 use Inertia\Testing\AssertableInertia;
@@ -177,33 +180,53 @@ test('unblocking through a stale user snapshot logs once', function () {
         ->and(Activity::query()->forSubject($user)->sole()->event)->toBe('user.unblocked');
 });
 
-test('a blocked user cannot log in with a password', function () {
+test('a blocked user with the right password sees the suspension screen without signing in', function () {
+    $user = User::factory()->blocked()->create(['password' => 'password']);
+    Event::fake([Login::class, Logout::class]);
+
+    $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+        'remember' => true,
+    ])->assertRedirect('/login/blocked');
+
+    $this->assertGuest();
+    Event::assertNotDispatched(Login::class);
+    Event::assertNotDispatched(Logout::class);
+
+    $this->get('/login/blocked')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('app/auth/Blocked'));
+});
+
+test('a wrong password does not disclose that an account is blocked', function () {
     $user = User::factory()->blocked()->create(['password' => 'password']);
 
-    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
-        ->assertSessionHasErrors(['email' => __('auth.blocked')]);
+    $this->from(route('login'))
+        ->post(route('login.store'), ['email' => $user->email, 'password' => 'wrong-password'])
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors(['email' => __('auth.failed')]);
 
     $this->assertGuest();
 });
 
-test('a signed-in user who gets blocked is logged out on the next request', function () {
+test('a signed-in user who gets blocked is sent to the suspension screen', function () {
     $user = workspaceOwner(['blocked_at' => now(), 'blocked_reason' => 'Abuse']);
 
     $this->actingAs($user)
         ->get(route('app.calendar'))
-        ->assertRedirect(route('login'))
-        ->assertSessionHasErrors(['email' => __('auth.blocked')]);
+        ->assertRedirect('/login/blocked');
 
     $this->assertGuest();
 });
 
-test('a blocked session clears the browser history on the login page', function () {
+test('a blocked session clears the browser history on the suspension screen', function () {
     $this->actingAs(User::factory()->blocked()->create())
         ->get(route('app.profile.edit'))
-        ->assertRedirect(route('login'));
+        ->assertRedirect('/login/blocked');
 
     $this->assertGuest();
-    $this->get(route('login'))
+    $this->get('/login/blocked')
         ->assertViewHas('page', fn (array $page): bool => data_get($page, 'clearHistory') === true);
 });
 

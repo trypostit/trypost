@@ -86,6 +86,10 @@ class GitHubController extends Controller
 
     private function loginExistingUser(User $user, string $githubId): RedirectResponse
     {
+        if ($user->isBlocked()) {
+            return redirect()->route('login.blocked');
+        }
+
         if (! $user->github_id) {
             $user->update(['github_id' => $githubId]);
         }

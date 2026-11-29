@@ -19,6 +19,9 @@ return [
     'password' => 'Kata sandi yang dimasukkan salah.',
     'throttle' => 'Terlalu banyak percobaan masuk. Coba lagi dalam :seconds detik.',
     'blocked' => 'Akun ini telah ditangguhkan. Hubungi dukungan jika menurutmu ini sebuah kesalahan.',
+    'blocked_title' => 'Akunmu ditangguhkan',
+    'blocked_help' => 'Hubungi dukungan jika menurutmu ini sebuah kesalahan.',
+    'blocked_contact' => 'Hubungi dukungan',
 
     'flash' => [
         'welcome' => 'Selamat datang di TryPost!',

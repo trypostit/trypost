@@ -19,6 +19,9 @@ return [
     'password' => 'A senha fornecida está incorreta.',
     'throttle' => 'Muitas tentativas de login. Por favor, tente novamente em :seconds segundos.',
     'blocked' => 'Esta conta foi suspensa. Fale com o suporte se achar que é um engano.',
+    'blocked_title' => 'Sua conta foi suspensa',
+    'blocked_help' => 'Fale com o suporte se achar que é um engano.',
+    'blocked_contact' => 'Falar com o suporte',
 
     'flash' => [
         'welcome' => 'Bem-vindo ao TryPost!',

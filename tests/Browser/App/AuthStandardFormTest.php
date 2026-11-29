@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
+
 test('the login form uses the standard control height and fits a 375px phone', function () {
     config(['trypost.self_hosted' => false]);
 
@@ -48,4 +50,24 @@ test('on a phone the auth content sits in the middle of the screen with the lega
 
     expect(abs($layout['top'] - $layout['bottomGap']))->toBeLessThan(140);
     $page->assertNoJavaScriptErrors();
+});
+
+test('the blocked login opens a suspension screen with a support link', function () {
+    $user = User::factory()->blocked()->create(['password' => 'password']);
+
+    $page = visit(route('login'))->resize(375, 812);
+    $page->fill('email', $user->email)
+        ->fill('password', 'password')
+        ->click('@login-submit');
+
+    waitFor($page, '@blocked-contact-support');
+
+    $page->assertPathIs('/login/blocked')
+        ->assertSee('Your account is suspended')
+        ->assertAttribute('@blocked-contact-support', 'href', 'mailto:support@trypost.it')
+        ->assertNoJavaScriptErrors();
+
+    $page->click('@blocked-back-to-login');
+    waitFor($page, '@login-submit');
+    $page->assertPathIs('/login');
 });

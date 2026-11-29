@@ -59,7 +59,7 @@ test('a blocked user cannot use the MCP server', function () {
         ->assertJsonPath('message', __('auth.blocked'));
 });
 
-test('a blocked user signing in with google or github is signed out on the next request', function (string $driver, string $callback) {
+test('a blocked user signing in with Google or GitHub sees the suspension screen', function (string $driver, string $callback) {
     config([
         'trypost.google_auth_enabled' => true,
         'trypost.github_auth_enabled' => true,
@@ -75,12 +75,8 @@ test('a blocked user signing in with google or github is signed out on the next 
     Socialite::shouldReceive('driver')->with($driver)->andReturn($socialiteDriver = Mockery::mock());
     $socialiteDriver->shouldReceive('user')->andReturn($socialiteUser);
 
-    $this->get(route($callback));
-    $this->assertAuthenticatedAs($user);
-
-    $this->get(route('app.calendar'))
-        ->assertRedirect(route('login'))
-        ->assertSessionHasErrors(['email' => __('auth.blocked')]);
+    $this->get(route($callback))
+        ->assertRedirect('/login/blocked');
 
     $this->assertGuest();
 })->with([

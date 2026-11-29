@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\App\Auth;
 
 use App\Enums\User\Locale;
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -39,15 +40,26 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Attempt to authenticate the request's credentials.
+     * Authenticate the request, returning false when valid credentials belong to a blocked user.
      *
      * @throws ValidationException
      */
-    public function authenticate(): void
+    public function authenticate(): bool
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $blocked = false;
+        $authenticated = Auth::attemptWhen(
+            $this->only('email', 'password'),
+            function (User $user) use (&$blocked): bool {
+                $blocked = $user->isBlocked();
+
+                return ! $blocked;
+            },
+            $this->boolean('remember'),
+        );
+
+        if (! $authenticated && ! $blocked) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -57,13 +69,7 @@ class LoginRequest extends FormRequest
 
         RateLimiter::clear($this->throttleKey());
 
-        if (Auth::user()?->isBlocked() === true) {
-            Auth::guard('web')->logout();
-
-            throw ValidationException::withMessages([
-                'email' => trans('auth.blocked'),
-            ]);
-        }
+        return $authenticated;
     }
 
     /**

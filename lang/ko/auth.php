@@ -19,6 +19,9 @@ return [
     'password' => '입력하신 비밀번호가 올바르지 않습니다.',
     'throttle' => '로그인 시도가 너무 많습니다. :seconds초 후에 다시 시도해 주세요.',
     'blocked' => '이 계정은 정지되었습니다. 잘못된 조치라고 생각되면 지원팀에 문의하세요.',
+    'blocked_title' => '계정이 정지되었습니다',
+    'blocked_help' => '잘못된 조치라고 생각되면 지원팀에 문의하세요.',
+    'blocked_contact' => '지원팀에 문의하기',
 
     'flash' => [
         'welcome' => 'TryPost에 오신 것을 환영합니다!',

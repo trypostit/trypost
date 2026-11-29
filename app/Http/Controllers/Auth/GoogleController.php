@@ -78,6 +78,10 @@ class GoogleController extends Controller
 
     private function loginExistingUser(User $user, string $googleId): RedirectResponse
     {
+        if ($user->isBlocked()) {
+            return redirect()->route('login.blocked');
+        }
+
         if (! $user->google_id) {
             $user->update(['google_id' => $googleId]);
         }

@@ -19,6 +19,9 @@ return [
     'password' => 'La password fornita non è corretta.',
     'throttle' => 'Troppi tentativi di accesso. Riprova tra :seconds secondi.',
     'blocked' => 'Questo account è stato sospeso. Contatta il supporto se pensi che sia un errore.',
+    'blocked_title' => 'Il tuo account è sospeso',
+    'blocked_help' => 'Contatta il supporto se pensi che sia un errore.',
+    'blocked_contact' => 'Contatta il supporto',
 
     'flash' => [
         'welcome' => 'Benvenuto su TryPost!',

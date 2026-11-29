@@ -19,6 +19,9 @@ return [
     'password' => '提供的密码不正确。',
     'throttle' => '登录尝试次数过多，请在 :seconds 秒后重试。',
     'blocked' => '此账户已被停用。如果你认为这是误操作，请联系支持团队。',
+    'blocked_title' => '你的账户已停用',
+    'blocked_help' => '如果你认为这是误操作，请联系支持团队。',
+    'blocked_contact' => '联系支持团队',
 
     'flash' => [
         'welcome' => '欢迎使用 TryPost！',

@@ -22,6 +22,6 @@ class LogoutBlockedUser
 
         LogoutAndInvalidateSession::execute($request);
 
-        return redirect()->route('login')->withErrors(['email' => __('auth.blocked')]);
+        return redirect()->route('login.blocked');
     }
 }

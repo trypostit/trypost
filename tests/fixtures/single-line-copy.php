@@ -58,6 +58,8 @@ return [
     'analytics.share.copy' => 19,
     'analytics.share.create_post' => 17,
     'analytics.share.download' => 13,
+    'auth.blocked_contact' => 30,
+    'auth.blocked_title' => 32,
     'auth.login.title' => 24,
     'auth.register.password_requirements.min' => 25,
     'auth.register.password_requirements.mixed_case' => 30,
