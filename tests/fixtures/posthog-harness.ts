@@ -61,9 +61,9 @@ Object.assign(globalThis, {
 });
 
 const { syncPostHogContext } = await import(appFile);
-const normalPage = { component: 'app/publish/Index', props: {} };
-const adminPage = { component: 'admin/users/Index', props: {} };
-const impersonatedPage = { ...normalPage, props: { impersonating: { name: 'Customer' } } };
+const normalPage = { component: 'app/publish/Index', props: { impersonating: false } };
+const adminPage = { component: 'admin/users/Index', props: { impersonating: false } };
+const impersonatedPage = { ...normalPage, props: { impersonating: true } };
 const eventAllowed = (): boolean => filter({ event: '$snapshot' }) !== null;
 
 syncPostHogContext(adminPage);

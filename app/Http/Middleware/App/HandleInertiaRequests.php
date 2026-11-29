@@ -51,8 +51,9 @@ class HandleInertiaRequests extends Middleware
         $user = $request->user();
         $account = $user?->account;
         $isSelfHosted = (bool) config('trypost.self_hosted');
+        $impersonating = $user !== null && Impersonation::isActive();
 
-        Inertia::encryptHistory(config()->boolean('inertia.history.encrypt') || $user?->canAccessAdmin() === true || Impersonation::isActive());
+        Inertia::encryptHistory(config()->boolean('inertia.history.encrypt') || $user?->canAccessAdmin() === true || $impersonating);
 
         return [
             ...parent::share($request),
@@ -78,7 +79,7 @@ class HandleInertiaRequests extends Middleware
                     ? array_map(fn (ReferralSource $source): string => $source->value, ReferralSource::cases())
                     : null,
             'mcpPrompt' => fn (): ?array => $this->mcpPrompt($user),
-            'impersonating' => fn (): ?array => $this->impersonating($user),
+            'impersonating' => $impersonating,
             'usage' => fn (): ?array => $account && ! $isSelfHosted ? $account->usage() : null,
             'features' => fn (): ?array => $account && ! $isSelfHosted ? $account->featureLimits() : null,
             ...($user ? BuildChangelogProps::execute($user) : []),
@@ -88,18 +89,6 @@ class HandleInertiaRequests extends Middleware
             'locale' => app()->getLocale(),
             'selfHosted' => $isSelfHosted,
         ];
-    }
-
-    /**
-     * @return array{name: string, email: string}|null
-     */
-    private function impersonating(?User $user): ?array
-    {
-        if (blank($user) || ! Impersonation::isActive()) {
-            return null;
-        }
-
-        return ['name' => $user->name, 'email' => $user->email];
     }
 
     /**

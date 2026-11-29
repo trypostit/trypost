@@ -1,7 +1,6 @@
 import type { Page } from '@inertiajs/core';
 import posthog, { type BeforeSendFn } from 'posthog-js';
 
-import { filled } from '@/lib/helpers';
 import type { Auth, Usage } from '@/types';
 
 const apiKey = import.meta.env.VITE_POSTHOG_API_KEY as string | undefined;
@@ -20,7 +19,7 @@ const isPrivatePage = (page: Page): boolean => {
         return true;
     }
 
-    return filled(page.props.impersonating);
+    return page.props.impersonating === true;
 };
 
 const syncCapture = (page: Page): void => {

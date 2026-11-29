@@ -32,16 +32,20 @@ test('an admin impersonates a user and lands in the app as them', function () {
         ->event->toBe('impersonation.started');
 });
 
-test('the app shares who is being impersonated', function () {
+test('the app shares the impersonation state alongside the signed-in user', function () {
     $user = workspaceOwner(['name' => 'Grace', 'email' => 'grace@example.test']);
     $user->account->forceFill(['trial_ends_at' => now()->addWeek()])->save();
 
     $this->actingAs($user)
-        ->withSession([Impersonation::SESSION_KEY => $this->admin->id])
+        ->get(route('app.calendar'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('impersonating', false));
+
+    $this->withSession([Impersonation::SESSION_KEY => $this->admin->id])
         ->get(route('app.calendar'))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('impersonating.name', 'Grace')
-            ->where('impersonating.email', 'grace@example.test'),
+            ->where('impersonating', true)
+            ->where('auth.user.name', 'Grace')
+            ->where('auth.user.email', 'grace@example.test'),
         );
 });
 

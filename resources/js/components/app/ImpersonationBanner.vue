@@ -8,7 +8,13 @@ import { destroy as stopImpersonation } from '@/routes/app/impersonation';
 import type { SharedData } from '@/types';
 
 const page = usePage<SharedData>();
-const impersonating = computed(() => page.props.impersonating);
+const impersonatedUser = computed(() => {
+    if (!page.props.impersonating) {
+        return null;
+    }
+
+    return page.props.auth.user;
+});
 
 const stopping = ref(false);
 
@@ -26,7 +32,7 @@ const stop = (): void => {
 
 <template>
     <div
-        v-if="impersonating"
+        v-if="impersonatedUser"
         class="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1.5 bg-foreground px-4 py-2 text-sm text-background"
         data-testid="impersonation-banner"
     >
@@ -34,8 +40,8 @@ const stop = (): void => {
             <IconEye class="size-4 shrink-0 opacity-70" />
             <span>{{
                 $t('impersonation.banner', {
-                    name: impersonating.name,
-                    email: impersonating.email,
+                    name: impersonatedUser.name,
+                    email: impersonatedUser.email,
                 })
             }}</span>
         </span>

@@ -121,8 +121,7 @@ export interface SharedData {
     mediaUploadLimits?: MediaUploadLimits | null;
     toursEnabled?: boolean;
     languages?: Language[];
-    /** The user an admin is viewing the app as; null when nobody is. */
-    impersonating?: { name: string; email: string } | null;
+    impersonating: boolean;
     [key: string]: unknown;
 }
 

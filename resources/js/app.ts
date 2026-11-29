@@ -12,7 +12,6 @@ import { bootLocale, i18nConfig, syncLocale, textDirection } from '@/language';
 import { syncContentTypeMediaRules } from '@/lib/app/contentTypeMediaRules';
 import { trackInAppPushes } from '@/lib/app/inAppHistory';
 import { syncBrowserSession } from '@/lib/browserSession';
-import { blank } from '@/lib/helpers';
 import { capturePageview, syncPostHogContext } from '@/posthog';
 import { syncPreferences } from '@/preferences';
 import type { Auth } from '@/types';
@@ -35,7 +34,7 @@ createInertiaApp({
             | { conversion_event?: string; [key: string]: unknown }
             | undefined;
 
-        if (blank(props.initialPage.props.impersonating)) {
+        if (props.initialPage.props.impersonating !== true) {
             initializeDataLayer(
                 auth,
                 flash,
