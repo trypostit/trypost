@@ -13,5 +13,5 @@ test('a Stripe customer links to the configured dashboard', function (string $da
     'live dashboard' => ['https://dashboard.stripe.com', 'cus_1', 'https://dashboard.stripe.com/customers/cus_1'],
     'test dashboard' => ['https://dashboard.stripe.com/test', 'cus_1', 'https://dashboard.stripe.com/test/customers/cus_1'],
     'no customer' => ['https://dashboard.stripe.com', null, null],
-    'no dashboard configured' => ['', 'cus_1', null],
+    'blank dashboard URL' => ['', 'cus_1', null],
 ]);

@@ -19,7 +19,7 @@ return [
     */
 
     'stripe' => [
-        'dashboard_url' => ConfigEnvironment::baseUrl('STRIPE_DASHBOARD_URL', ''),
+        'dashboard_url' => ConfigEnvironment::baseUrl('STRIPE_DASHBOARD_URL', 'https://dashboard.stripe.com'),
     ],
 
     'postmark' => [
