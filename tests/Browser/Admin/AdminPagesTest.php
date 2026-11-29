@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Enums\Changelog\Reaction;
 use App\Enums\SocialAccount\Platform;
 use App\Models\Account;
+use App\Models\ChangelogEntry;
+use App\Models\ChangelogEntryView;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use Stripe\ApiRequestor;
@@ -82,6 +85,25 @@ test('the posts by network table sorts counts and names', function () {
     $page->click('@admin-user-posts-networks-sort-total');
     waitForText($page, $firstNetwork, 'Instagram');
     $page->assertAttribute($postsHeading, 'aria-sort', 'descending')
+        ->assertNoJavaScriptErrors();
+});
+
+test('the activity tab shows changelog views as read-only rows', function () {
+    $entry = ChangelogEntry::factory()->create(['slug' => 'reel-covers', 'title' => 'Reel covers']);
+    ChangelogEntryView::factory()->create([
+        'user_id' => $this->owner->id,
+        'changelog_entry_id' => $entry->id,
+        'reaction' => Reaction::Like,
+    ]);
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.users.show', ['user' => $this->owner, 'tab' => 'activity']));
+    $row = 'li[data-testid="admin-user-changelog-reel-covers"]';
+
+    waitFor($page, '@admin-user-changelog-reel-covers');
+    $page->assertSeeIn($row, 'Reel covers')
+        ->assertMissing("{$row} button")
+        ->assertSeeIn('@admin-user-changelog-reaction-reel-covers', 'Liked')
         ->assertNoJavaScriptErrors();
 });
 

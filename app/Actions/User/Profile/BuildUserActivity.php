@@ -7,7 +7,6 @@ namespace App\Actions\User\Profile;
 use App\Enums\Activity\LogName;
 use App\Enums\Changelog\Reaction;
 use App\Http\Resources\Admin\AdminActivityResource;
-use App\Http\Resources\App\Changelog\ChangelogEntryResource;
 use App\Models\Activity;
 use App\Models\ChangelogEntryView;
 use App\Models\User;
@@ -31,7 +30,7 @@ class BuildUserActivity
 
         $views = ChangelogEntryView::query()
             ->where('user_id', $user->id)
-            ->with('entry')
+            ->with('entry:id,slug,title')
             ->latest()
             ->get();
 
@@ -43,8 +42,12 @@ class BuildUserActivity
                 'liked' => $views->where('reaction', Reaction::Like)->count(),
                 'disliked' => $views->where('reaction', Reaction::Dislike)->count(),
                 'entries' => $views->map(fn (ChangelogEntryView $view): array => [
+                    'id' => $view->entry->id,
+                    'slug' => $view->entry->slug,
+                    'title' => $view->entry->title,
+                    'cover_url' => $view->entry->coverUrl(),
                     'viewed_at' => $view->created_at?->toIso8601String(),
-                    'entry' => ChangelogEntryResource::make($view->entry->setAttribute('seen', true)->setAttribute('reaction', $view->reaction?->value))->resolve(),
+                    'reaction' => $view->reaction?->value,
                 ])->values()->all(),
             ],
         ];

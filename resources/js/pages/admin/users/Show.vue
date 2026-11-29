@@ -327,7 +327,6 @@ const unblock = (): void => {
                         <UserActivityTab
                             v-if="filled(activity)"
                             :data="activity"
-                            :user-name="user.name"
                         />
                     </TabsContent>
                 </template>

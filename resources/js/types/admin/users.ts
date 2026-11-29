@@ -5,7 +5,7 @@ import type {
     TimeFormat,
     WeekStart,
 } from '@/preferences';
-import type { ChangelogEntry } from '@/types/changelog';
+import type { ChangelogReaction } from '@/types/changelog';
 import type { GatedFeatureValue } from '@/types/channel-permission';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
 
@@ -257,6 +257,10 @@ export interface AdminUserActivityData {
 }
 
 export interface AdminChangelogView {
+    id: string;
+    slug: string;
+    title: string;
+    cover_url: string | null;
     viewed_at: string | null;
-    entry: ChangelogEntry;
+    reaction: ChangelogReaction | null;
 }

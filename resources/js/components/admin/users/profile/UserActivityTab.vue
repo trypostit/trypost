@@ -1,25 +1,22 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue';
+import { computed } from 'vue';
 
 import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
 import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
-import AdminChangelogEntryDialog from '@/components/admin/users/profile/AdminChangelogEntryDialog.vue';
 import SessionDevice from '@/components/admin/users/profile/SessionDevice.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import SettingsListRow from '@/components/settings/SettingsListRow.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import date from '@/date';
-import { CHANGELOG_REACTIONS } from '@/lib/admin/changelog';
 import { filled } from '@/lib/helpers';
 import { browserIconUrl } from '@/lib/userAgent';
 import { formatFullNumber } from '@/lib/utils';
 import type { AdminStat } from '@/types/admin/shared';
 import type { AdminActionEvent, AdminActivity, AdminChangelogView, AdminUserActivityData } from '@/types/admin/users';
-import type { ChangelogEntry } from '@/types/changelog';
+import type { ChangelogReaction } from '@/types/changelog';
 
 const props = defineProps<{
     data: AdminUserActivityData;
-    userName: string;
 }>();
 
 const ACTIVITY_LABELS: Partial<Record<AdminActionEvent, string>> = {
@@ -28,6 +25,14 @@ const ACTIVITY_LABELS: Partial<Record<AdminActionEvent, string>> = {
     'impersonation.started': 'Viewed the app as this user',
     'impersonation.stopped': 'Stopped viewing as this user',
     'post.retried': 'Retried a post',
+};
+
+const CHANGELOG_REACTIONS: Record<
+    ChangelogReaction,
+    { emoji: string; label: string }
+> = {
+    like: { emoji: '👍', label: 'Liked' },
+    dislike: { emoji: '👎', label: 'Disliked' },
 };
 
 const hasHistory = computed(() => filled(props.data.history));
@@ -41,26 +46,17 @@ const changelogStats = computed((): AdminStat[] => [
 
 const hasChangelogViews = computed(() => filled(props.data.changelog.entries));
 
-/** Kept after the dialog closes, so the entry holds while it animates out. */
-const openedEntry = shallowRef<ChangelogEntry | null>(null);
-const entryOpen = ref(false);
-
-const openEntry = (view: AdminChangelogView): void => {
-    openedEntry.value = view.entry;
-    entryOpen.value = true;
-};
-
 const reactionEmoji = (view: AdminChangelogView): string => {
-    if (filled(view.entry.reaction)) {
-        return CHANGELOG_REACTIONS[view.entry.reaction].emoji;
+    if (filled(view.reaction)) {
+        return CHANGELOG_REACTIONS[view.reaction].emoji;
     }
 
     return '';
 };
 
 const reactionLabel = (view: AdminChangelogView): string => {
-    if (filled(view.entry.reaction)) {
-        return CHANGELOG_REACTIONS[view.entry.reaction].label;
+    if (filled(view.reaction)) {
+        return CHANGELOG_REACTIONS[view.reaction].label;
     }
 
     return 'No reaction';
@@ -178,49 +174,48 @@ const sessionDetail = (session: AdminUserActivityData['sessions'][number]): stri
 
         <AnalyticsSection title="What's New" flush>
             <AdminStatGrid :stats="changelogStats" />
-            <AdminEmptyState v-if="!hasChangelogViews" variant="section">No update opened yet.</AdminEmptyState>
+            <AdminEmptyState v-if="!hasChangelogViews" variant="section"
+                >No update opened yet.</AdminEmptyState
+            >
             <ul v-else class="divide-y divide-border border-t border-border">
-                <li v-for="view in data.changelog.entries" :key="view.entry.id">
-                    <button
-                        type="button"
-                        class="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none sm:px-5"
-                        :data-testid="`admin-user-changelog-${view.entry.slug}`"
-                        @click="openEntry(view)"
+                <li
+                    v-for="view in data.changelog.entries"
+                    :key="view.id"
+                    class="flex items-center gap-3 px-4 py-3 sm:px-5"
+                    :data-testid="`admin-user-changelog-${view.slug}`"
+                >
+                    <span
+                        class="aspect-video w-20 shrink-0 overflow-hidden rounded-md bg-muted"
                     >
-                        <span class="aspect-video w-20 shrink-0 overflow-hidden rounded-md bg-muted">
-                            <img
-                                v-if="filled(view.entry.cover_url)"
-                                :src="view.entry.cover_url"
-                                alt=""
-                                class="size-full object-cover"
-                            />
-                        </span>
-                        <span class="grid min-w-0 flex-1">
-                            <span class="truncate text-sm font-emphasis text-foreground">{{
-                                view.entry.title
-                            }}</span>
-                            <span class="truncate text-xs text-muted-foreground">{{
-                                viewedLabel(view)
-                            }}</span>
-                        </span>
+                        <img
+                            v-if="filled(view.cover_url)"
+                            :src="view.cover_url"
+                            alt=""
+                            class="size-full object-cover"
+                        />
+                    </span>
+                    <span class="grid min-w-0 flex-1">
                         <span
-                            class="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
-                            :data-testid="`admin-user-changelog-reaction-${view.entry.slug}`"
+                            class="truncate text-sm font-emphasis text-foreground"
+                            >{{ view.title }}</span
                         >
-                            <span class="text-base leading-none" aria-hidden="true">{{
-                                reactionEmoji(view)
-                            }}</span>
-                            {{ reactionLabel(view) }}
-                        </span>
-                    </button>
+                        <span class="truncate text-xs text-muted-foreground">{{
+                            viewedLabel(view)
+                        }}</span>
+                    </span>
+                    <span
+                        class="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
+                        :data-testid="`admin-user-changelog-reaction-${view.slug}`"
+                    >
+                        <span
+                            class="text-base leading-none"
+                            aria-hidden="true"
+                            >{{ reactionEmoji(view) }}</span
+                        >
+                        {{ reactionLabel(view) }}
+                    </span>
                 </li>
             </ul>
         </AnalyticsSection>
-
-        <AdminChangelogEntryDialog
-            v-model:open="entryOpen"
-            :entry="openedEntry"
-            :user-name="userName"
-        />
     </div>
 </template>

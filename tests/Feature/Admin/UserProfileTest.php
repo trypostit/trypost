@@ -392,10 +392,13 @@ test('the activity tab lists the updates the user opened with their reaction', f
                 ->where('activity.changelog.opened', 3)
                 ->where('activity.changelog.liked', 1)
                 ->where('activity.changelog.disliked', 1)
-                ->where('activity.changelog.entries.0.entry.title', 'Polls on X')
-                ->where('activity.changelog.entries.0.entry.reaction', 'like')
-                ->where('activity.changelog.entries.1.entry.title', 'Reel covers')
-                ->where('activity.changelog.entries.1.entry.reaction', null),
+                ->where('activity.changelog.entries.0.title', 'Polls on X')
+                ->where('activity.changelog.entries.0.reaction', 'like')
+                ->missing('activity.changelog.entries.0.body_html')
+                ->missing('activity.changelog.entries.0.entry')
+                ->where('activity.changelog.entries.1.title', 'Reel covers')
+                ->where('activity.changelog.entries.1.reaction', null)
+                ->where('activity.changelog.entries.2.reaction', 'dislike'),
         ));
 });
 
