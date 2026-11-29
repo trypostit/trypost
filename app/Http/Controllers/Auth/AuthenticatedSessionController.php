@@ -34,9 +34,7 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
-        if (! $request->authenticate()) {
-            return redirect()->route('login.blocked');
-        }
+        $request->authenticate();
 
         $request->session()->regenerate();
 

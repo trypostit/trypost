@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Auth\EnsureUserCanSignIn;
 use App\Actions\User\CreateUser;
 use App\Enums\Auth\SocialAuthProvider;
 use App\Http\Controllers\Auth\Concerns\PreservesAttributionParameters;
@@ -86,9 +87,7 @@ class GitHubController extends Controller
 
     private function loginExistingUser(User $user, string $githubId): RedirectResponse
     {
-        if ($user->isBlocked()) {
-            return redirect()->route('login.blocked');
-        }
+        EnsureUserCanSignIn::execute($user);
 
         if (! $user->github_id) {
             $user->update(['github_id' => $githubId]);

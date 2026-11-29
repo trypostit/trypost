@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Auth\EnsureUserCanSignIn;
 use App\Actions\User\CreateUser;
 use App\Enums\Auth\SocialAuthProvider;
 use App\Http\Controllers\Auth\Concerns\PreservesAttributionParameters;
@@ -78,9 +79,7 @@ class GoogleController extends Controller
 
     private function loginExistingUser(User $user, string $googleId): RedirectResponse
     {
-        if ($user->isBlocked()) {
-            return redirect()->route('login.blocked');
-        }
+        EnsureUserCanSignIn::execute($user);
 
         if (! $user->google_id) {
             $user->update(['google_id' => $googleId]);
