@@ -33,7 +33,7 @@ final class PublishingCounts
     public static function countedBetween(Builder $query, CarbonInterface $from, CarbonInterface $until, array $statuses): Builder
     {
         $wentOut = collect($statuses)->filter(fn (PublishStatus $status): bool => $status->wentOut())->values()->all();
-        $failed = collect($statuses)->filter(fn (PublishStatus $status): bool => collect(self::failedStatuses())->contains($status))->values()->all();
+        $failed = collect($statuses)->filter(fn (PublishStatus $status): bool => self::isFailed($status))->values()->all();
 
         return $query->where(fn (Builder $counted): Builder => $counted
             ->where(fn (Builder $sent): Builder => $sent
@@ -72,11 +72,11 @@ final class PublishingCounts
     /** @return list<PublishStatus> */
     public static function failedStatuses(): array
     {
-        return [PublishStatus::Failed, PublishStatus::Rejected];
+        return PublishStatus::failedCases();
     }
 
     private static function isFailed(?PublishStatus $publishStatus): bool
     {
-        return collect(self::failedStatuses())->containsStrict($publishStatus);
+        return in_array($publishStatus, self::failedStatuses(), true);
     }
 }

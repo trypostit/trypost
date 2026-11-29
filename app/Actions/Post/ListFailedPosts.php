@@ -7,7 +7,6 @@ namespace App\Actions\Post;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
-use App\Support\Analytics\PublishingCounts;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -74,7 +73,7 @@ class ListFailedPosts
     {
         return Post::query()
             ->failed()
-            ->whereIn('posts.publish_status', PublishingCounts::failedStatuses())
+            ->failedPublication()
             ->when(filled($platforms), fn (Builder $query) => $query->whereIn('posts.platform', $platforms));
     }
 }

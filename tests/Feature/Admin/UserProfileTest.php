@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Activity\RecordAdminAction;
 use App\Actions\User\Profile\BuildUserActivity;
 use App\Actions\User\Profile\BuildUserPosts;
+use App\Actions\User\Profile\BuildUserWorkspaces;
 use App\Enums\Activity\AdminActionType;
 use App\Enums\Billing\Interval;
 use App\Enums\Changelog\Reaction;
@@ -24,8 +25,10 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Webhook;
+use App\Models\Workspace;
 use App\Models\WorkspaceLabel;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
@@ -126,6 +129,33 @@ test('the workspaces tab lists channels, members and pending invites', function 
         ));
 });
 
+test('loading workspaces by itself does not query account ownership for each workspace', function () {
+    $accountsTable = DB::connection()->getQueryGrammar()->wrapTable('accounts');
+    $accountReads = function () use ($accountsTable): int {
+        $user = $this->user->fresh();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        try {
+            BuildUserWorkspaces::execute($user);
+
+            return collect(DB::getQueryLog())
+                ->filter(fn (array $query): bool => str_contains($query['query'], "from {$accountsTable}"))
+                ->count();
+        } finally {
+            DB::disableQueryLog();
+        }
+    };
+
+    $withOneWorkspace = $accountReads();
+
+    $workspaces = Workspace::factory()->count(3)->for($this->user, 'owner')
+        ->create(['account_id' => $this->user->account_id]);
+    $this->user->workspaces()->attach($workspaces->modelKeys(), membershipPivot('admin'));
+
+    expect($accountReads())->toBe($withOneWorkspace);
+});
+
 test('the posts tab counts posts by network and status and the workspace content', function () {
     $channel = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X]);
     Post::factory()->forAccount($channel)->published()->count(2)->create(['user_id' => $this->user->id]);
@@ -178,6 +208,10 @@ test('the integrations tab lists api keys, AI apps, webhooks by host and media s
     Webhook::factory()->create(['workspace_id' => $this->workspace->id, 'endpoint' => 'https://hooks.example.test/services/secret-path']);
     MediaSourceConnection::factory()->create(['user_id' => $this->user->id]);
 
+    $otherUser = workspaceOwner();
+    Webhook::factory()->create(['workspace_id' => $otherUser->current_workspace_id]);
+    MediaSourceConnection::factory()->create(['user_id' => $otherUser->id]);
+
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'integrations']))
         ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
@@ -191,10 +225,45 @@ test('the integrations tab lists api keys, AI apps, webhooks by host and media s
                 ->has('integrations.mcp_apps', 1)
                 ->where('integrations.mcp_apps.0.id', $claude->id)
                 ->where('integrations.mcp_apps.0.client', 'Claude')
+                ->has('integrations.webhooks', 1)
                 ->where('integrations.webhooks.0.host', 'hooks.example.test')
                 ->missing('integrations.webhooks.0.endpoint')
                 ->has('integrations.media_sources', 1)
                 ->where('integrations.media_sources.0.source', 'canva'),
+        ));
+});
+
+test('the integrations tab shows an MCP app with a renewable access token once per workspace', function () {
+    $this->freezeSecond();
+    $clientId = mcpOauthClient('Claude');
+    $recoverable = mcpAccessToken($this->user, $clientId, $this->workspace);
+    $recoverable->forceFill(['expires_at' => now()->subMinute()])->saveQuietly();
+    DB::table('oauth_refresh_tokens')->insert([
+        'id' => Str::random(80),
+        'access_token_id' => $recoverable->id,
+        'revoked' => false,
+        'expires_at' => now()->addMonth(),
+    ]);
+
+    $otherWorkspace = Workspace::factory()->for($this->user, 'owner')
+        ->create(['account_id' => $this->user->account_id, 'name' => 'Second workspace']);
+    $this->user->workspaces()->attach($otherWorkspace, membershipPivot('admin'));
+
+    mcpAccessToken($this->user, $clientId, $otherWorkspace)->forceFill([
+        'last_used_at' => now(),
+    ])->saveQuietly();
+    $this->travel(1)->minute();
+    mcpAccessToken($this->user, $clientId, $otherWorkspace);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'integrations']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'integrations',
+            fn (AssertableInertia $reload) => $reload
+                ->has('integrations.mcp_apps', 2)
+                ->where('integrations.mcp_apps.0.workspace_name', 'Second workspace')
+                ->where('integrations.mcp_apps.0.last_used_at', now()->subMinute()->toIso8601String())
+                ->where('integrations.mcp_apps.1.id', $recoverable->id),
         ));
 });
 

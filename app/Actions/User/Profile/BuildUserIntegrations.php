@@ -8,6 +8,7 @@ use App\Models\AccessToken;
 use App\Models\MediaSourceConnection;
 use App\Models\User;
 use App\Models\Webhook;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Uri;
 
 class BuildUserIntegrations
@@ -15,8 +16,6 @@ class BuildUserIntegrations
     /** @return array<string, mixed> */
     public static function execute(User $user): array
     {
-        $workspaceIds = $user->workspaces()->pluck('workspaces.id')->all();
-
         return [
             'api_keys' => AccessToken::query()
                 ->where('user_id', $user->id)
@@ -37,21 +36,26 @@ class BuildUserIntegrations
                 ->all(),
             'mcp_apps' => AccessToken::query()
                 ->where('user_id', $user->id)
-                ->activeMcpOAuth()
+                ->connectedMcpOAuth()
                 ->with(['client', 'workspace'])
                 ->latest()
                 ->get()
-                ->map(fn (AccessToken $token): array => [
-                    'id' => $token->id,
-                    'client' => $token->client?->name,
-                    'workspace_name' => $token->workspace?->name,
-                    'created_at' => $token->created_at?->toIso8601String(),
-                    'last_used_at' => $token->last_used_at?->toIso8601String(),
-                ])
+                ->groupBy(fn (AccessToken $token): string => "{$token->workspace_id}:{$token->client_id}")
+                ->map(function (Collection $tokens): array {
+                    $token = $tokens->first();
+
+                    return [
+                        'id' => $token->id,
+                        'client' => $token->client?->name,
+                        'workspace_name' => $token->workspace?->name,
+                        'created_at' => $token->created_at?->toIso8601String(),
+                        'last_used_at' => $tokens->max('last_used_at')?->toIso8601String(),
+                    ];
+                })
                 ->values()
                 ->all(),
             'webhooks' => Webhook::query()
-                ->whereIn('workspace_id', $workspaceIds)
+                ->whereIn('workspace_id', $user->workspaces()->select('workspaces.id'))
                 ->with('workspace')
                 ->latest()
                 ->get()
@@ -66,8 +70,7 @@ class BuildUserIntegrations
                 ])
                 ->values()
                 ->all(),
-            'media_sources' => MediaSourceConnection::query()
-                ->where('user_id', $user->id)
+            'media_sources' => $user->mediaSourceConnections()
                 ->latest()
                 ->get()
                 ->map(fn (MediaSourceConnection $connection): array => [

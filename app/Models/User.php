@@ -152,9 +152,11 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      */
     public function scopeMatching(Builder $query, string $term): Builder
     {
+        $pattern = '%'.addcslashes($term, '%_\\').'%';
+
         return $query->where(fn (Builder $match): Builder => $match
-            ->whereLike('users.name', "%{$term}%")
-            ->orWhereLike('users.email', "%{$term}%"));
+            ->whereLike('users.name', $pattern)
+            ->orWhereLike('users.email', $pattern));
     }
 
     protected function casts(): array

@@ -17,6 +17,8 @@ class BuildUserWorkspaces
     /** @return array{workspaces: list<array<string, mixed>>, channels_by_network: array<string, int>, pending_invites: list<array<string, mixed>>} */
     public static function execute(User $user): array
     {
+        $user->loadMissing('account');
+
         $workspaces = $user->workspaces()
             ->withPivot(['is_admin', 'requires_approval'])
             ->with(['account', 'members', 'socialAccounts'])

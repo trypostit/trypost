@@ -41,6 +41,12 @@ enum PublishStatus: string
         return collect(self::cases())->filter(fn (self $status): bool => $status->wentOut())->values()->all();
     }
 
+    /** @return list<self> */
+    public static function failedCases(): array
+    {
+        return [self::Failed, self::Rejected];
+    }
+
     /** The publish job must not run again. Pending review waits on reconcile. */
     public function isClosed(): bool
     {

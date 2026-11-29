@@ -43,6 +43,18 @@ test('searches users by name or email', function () {
         );
 });
 
+test('search treats LIKE wildcards as literal characters', function (string $term) {
+    $match = User::factory()->create(['name' => "Studio {$term}"]);
+    User::factory()->create(['name' => 'Studio anaXsilva']);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.index', ['search' => $term]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('users.data', 1)
+            ->where('users.data.0.id', $match->id),
+        );
+})->with(['ana_silva', 'ana%silva']);
+
 test('searches for a single zero', function () {
     $this->admin->update(['email' => 'reviewer@example.test']);
     config(['trypost.admin.emails' => [$this->admin->email]]);

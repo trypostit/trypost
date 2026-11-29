@@ -85,7 +85,7 @@ class DeleteWorkspace
     {
         Invite::query()
             ->where('account_id', $workspace->account_id)
-            ->whereNull('accepted_at')
+            ->pending()
             ->whereJsonContains('workspaces', $workspace->id)
             ->get()
             ->each(function (Invite $invite) use ($workspace): void {

@@ -347,6 +347,11 @@ class Post extends Model
         return $query->where('status', PostStatus::Failed);
     }
 
+    public function scopeFailedPublication(Builder $query): Builder
+    {
+        return $query->whereIn('posts.publish_status', PublishStatus::failedCases());
+    }
+
     /**
      * Newest attempt first: when the post went out, else when it was due to go
      * out, else when it was written. Never updated_at, which any later write
@@ -429,7 +434,6 @@ class Post extends Model
     public function scopeDueForLimitRetry(Builder $query): Builder
     {
         return $query->where('posts.publish_status', PublishStatus::Retrying)
-            ->whereNotNull('posts.retry_at')
             ->where('posts.retry_at', '<=', now())
             ->notHeldByBlock();
     }
