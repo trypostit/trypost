@@ -194,7 +194,7 @@ test('the user menu has a help and support submenu with the support links', func
 
     expect($links['titles'])->toBe($selfHosted ? ['help', 'community'] : ['help', 'community', 'status'])
         ->and($links['chat'])->toBe(! $selfHosted)
-        ->and($links['status'])->toBe($selfHosted ? null : 'https://status.trypost.it/badge?theme=light')
+        ->and($links['status'])->toBe($selfHosted ? null : 'https://status.trypost.it/badge?theme=system')
         ->and($links['links'])->toBe([
             'https://docs.trypost.it',
             'https://trypost.it/discord',
