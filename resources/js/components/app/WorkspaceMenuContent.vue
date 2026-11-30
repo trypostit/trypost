@@ -164,6 +164,20 @@ const showChatSupport = computed(() => page.props.selfHosted === false);
 const showChangelog = computed(() => Boolean(page.props.changelog));
 const { openList: openChangelog } = useChangelogDialog();
 
+const statusTheme = computed((): 'light' | 'dark' => {
+    if (currentTheme.value === 'dark') {
+        return 'dark';
+    }
+
+    if (currentTheme.value === 'system') {
+        return window.matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light';
+    }
+
+    return 'light';
+});
+
 const supportLinks = [
     {
         key: 'help-center',
@@ -489,7 +503,7 @@ const supportLinks = [
                                 data-testid="sidebar-support-status"
                             >
                                 <iframe
-                                    src="https://status.trypost.it/badge?theme=system"
+                                    :src="`https://status.trypost.it/badge?theme=${statusTheme}`"
                                     :title="$t('sidebar.support.status')"
                                     width="250"
                                     height="30"
@@ -497,7 +511,7 @@ const supportLinks = [
                                     scrolling="no"
                                     tabindex="-1"
                                     class="pointer-events-none"
-                                    style="color-scheme: light dark"
+                                    :style="{ colorScheme: statusTheme }"
                                 />
                             </a>
                         </DropdownMenuItem>
