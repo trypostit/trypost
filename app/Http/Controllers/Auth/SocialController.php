@@ -111,7 +111,7 @@ class SocialController extends Controller
         return Inertia::render('app/accounts/ConnectFinish', [
             'platform' => $this->platform->value,
             'state' => $state,
-            'reason' => $state === 'error' ? __("accounts.connect.errors.{$pending?->failure()}") : null,
+            'reasonKey' => $state === 'error' ? "accounts.connect.errors.{$pending?->failure()}" : null,
             'reconnecting' => $pending?->reconnectId() !== null,
             'identities' => $state === 'select' ? $this->identityCards($pending) : [],
             'retryUrl' => $this->startUrl($pending),
@@ -493,6 +493,21 @@ class SocialController extends Controller
         }
 
         return $this->startingWorkspace($request);
+    }
+
+    /**
+     * Where a form-based connect (Bluesky, Mastodon) posts when a share link
+     * started it; null keeps the page's own route.
+     */
+    protected function shareFormUrl(): ?string
+    {
+        $shareLink = $this->pendingForThisNetwork()?->shareLink();
+
+        if (blank($shareLink)) {
+            return null;
+        }
+
+        return route('share.connect.store', ['token' => $shareLink->token, 'platform' => $this->platform->value]);
     }
 
     protected function mayConnectTo(Request $request, Workspace $workspace, ?PendingConnection $pending): bool

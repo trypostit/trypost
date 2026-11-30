@@ -6,14 +6,23 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import ConnectLayout from '@/layouts/ConnectLayout.vue';
+import { filled } from '@/lib/helpers';
 import { store as storeBluesky } from '@/routes/app/social/bluesky';
 
-defineProps<{ backUrl: string }>();
+const props = defineProps<{ backUrl: string; submitUrl: string | null }>();
 
 const form = useForm({ identifier: '', password: '' });
 
+const submitTarget = (): string => {
+    if (filled(props.submitUrl)) {
+        return props.submitUrl;
+    }
+
+    return storeBluesky.url();
+};
+
 const onSubmit = (): void => {
-    form.post(storeBluesky.url());
+    form.post(submitTarget());
 };
 </script>
 

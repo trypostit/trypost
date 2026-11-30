@@ -30,6 +30,7 @@ import {
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import ConnectLayout from '@/layouts/ConnectLayout.vue';
 import { DOCS_URL, platformGuideDocsUrl } from '@/lib/app/docs';
+import { filled } from '@/lib/helpers';
 import { cn } from '@/lib/utils';
 import { finish } from '@/routes/app/social/connect';
 
@@ -53,7 +54,7 @@ interface ConnectIdentity {
 const props = defineProps<{
     platform: string;
     state: ConnectState;
-    reason: string | null;
+    reasonKey: string | null;
     reconnecting: boolean;
     identities: ConnectIdentity[];
     retryUrl: string | null;
@@ -130,6 +131,14 @@ const stateIcon = computed(() =>
 );
 
 const networkName = computed(() => getPlatformLabel(props.platform));
+
+const stateDescription = (t: (key: string) => string): string => {
+    if (props.state === 'error' && filled(props.reasonKey)) {
+        return t(props.reasonKey);
+    }
+
+    return t(`accounts.connect.states.${props.state}.description`);
+};
 
 const loginSiteName = computed(
     () => LOGIN_SITES[props.platform] ?? networkName.value,
@@ -388,11 +397,7 @@ const identityCardClass = (identity: ConnectIdentity): string =>
                     class="text-sm text-muted-foreground"
                     data-testid="connect-state-description"
                 >
-                    {{
-                        state === 'error'
-                            ? reason
-                            : $t(`accounts.connect.states.${state}.description`)
-                    }}
+                    {{ stateDescription($t) }}
                 </p>
             </div>
             <div class="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">

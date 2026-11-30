@@ -3,6 +3,7 @@ import { computed } from 'vue';
 
 import { chooseGuestLocale, guestLocale } from '@/language';
 import { detectBrowserLanguage } from '@/lib/app/detectPreferences';
+import { filled } from '@/lib/helpers';
 import type { Language } from '@/types';
 
 export const useGuestLocale = () => {
@@ -35,5 +36,23 @@ export const useGuestLocale = () => {
         () => guestLocale() ?? browserLocale.value ?? pageLocale(),
     );
 
-    return { locale, signupLocale, chosen: computed(guestLocale), languages };
+    const followBrowserLanguage = (): void => {
+        const browser = browserLocale.value;
+
+        if (filled(guestLocale())) {
+            return;
+        }
+
+        if (filled(browser)) {
+            locale.value = browser;
+        }
+    };
+
+    return {
+        locale,
+        signupLocale,
+        chosen: computed(guestLocale),
+        languages,
+        followBrowserLanguage,
+    };
 };

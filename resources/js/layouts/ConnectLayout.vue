@@ -1,17 +1,24 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { IconArrowsLeftRight, IconX } from '@tabler/icons-vue';
-import { onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted } from 'vue';
 
 import AppLogo from '@/components/app/AppLogo.vue';
+import LanguageSelect from '@/components/app/LanguageSelect.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Button } from '@/components/ui/button';
+import { useGuestLocale } from '@/composables/app/useGuestLocale';
+import type { Auth } from '@/types';
 
 defineProps<{
     title: string;
-    platform: string;
-    closeUrl: string;
+    platform?: string;
+    closeUrl?: string;
 }>();
+
+const page = usePage();
+const isGuest = computed(() => !(page.props.auth as Auth).user);
+const { locale, languages, followBrowserLanguage } = useGuestLocale();
 
 const clearOAuthFragment = () => {
     if (!window.location.hash.startsWith('#_')) {
@@ -27,7 +34,13 @@ const clearOAuthFragment = () => {
 
 const stopClearingOnNavigate = router.on('navigate', clearOAuthFragment);
 
-onMounted(clearOAuthFragment);
+onMounted(() => {
+    clearOAuthFragment();
+
+    if (isGuest.value) {
+        followBrowserLanguage();
+    }
+});
 onUnmounted(stopClearingOnNavigate);
 </script>
 
@@ -47,7 +60,15 @@ onUnmounted(stopClearingOnNavigate);
             >
                 <div class="flex min-w-0 items-center justify-start">
                     <slot name="header-start">
+                        <LanguageSelect
+                            v-if="isGuest"
+                            v-model="locale"
+                            :languages="languages"
+                            :label="$t('settings.preferences.language.heading')"
+                            testid="language-picker"
+                        />
                         <span
+                            v-else
                             class="hidden text-sm whitespace-nowrap text-muted-foreground sm:block"
                             data-testid="connect-header-label"
                         >
@@ -61,11 +82,16 @@ onUnmounted(stopClearingOnNavigate);
                     data-testid="connect-header-logos"
                 >
                     <AppLogo variant="mark" class="text-[32px]" />
-                    <IconArrowsLeftRight class="size-5 text-muted-foreground" />
-                    <PlatformLogo :platform="platform" :size="32" />
+                    <template v-if="platform">
+                        <IconArrowsLeftRight
+                            class="size-5 text-muted-foreground"
+                        />
+                        <PlatformLogo :platform="platform" :size="32" />
+                    </template>
                 </div>
                 <div class="col-start-3 flex justify-end">
                     <Button
+                        v-if="closeUrl"
                         as-child
                         variant="ghost"
                         size="icon"

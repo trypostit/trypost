@@ -37,6 +37,7 @@ class MastodonController extends SocialController
         return Inertia::render('app/accounts/MastodonConnect', [
             'errors' => session('errors')?->getBag('default')?->toArray() ?? [],
             'backUrl' => PendingConnection::current()?->returnUrl() ?? PendingConnection::defaultReturnUrl(),
+            'submitUrl' => $this->shareFormUrl(),
         ]);
     }
 

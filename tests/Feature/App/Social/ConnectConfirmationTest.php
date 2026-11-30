@@ -362,7 +362,7 @@ test('the error state explains the reason', function () {
         ->get(route('app.social.connect.show', Platform::Facebook))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('state', 'error')
-            ->where('reason', __('accounts.connect.errors.no_facebook_pages'))
+            ->where('reasonKey', 'accounts.connect.errors.no_facebook_pages')
         );
 });
 
