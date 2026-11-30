@@ -12,6 +12,7 @@ return [
         'choose' => 'Bir kanal seç',
         'connect_another' => 'Başka bir kanal bağla',
         'connect_network' => ':network bağla',
+        'connecting_to' => 'Seçtiğin kanallar :workspace\'e eklenir.',
         'back' => 'Geri',
         'states' => [
             'expired' => ['title' => 'Bu bağlantının süresi doldu'],

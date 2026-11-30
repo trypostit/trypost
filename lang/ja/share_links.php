@@ -12,6 +12,7 @@ return [
         'choose' => 'チャンネルを選択',
         'connect_another' => '別のチャンネルを接続',
         'connect_network' => ':network を接続',
+        'connecting_to' => '選んだチャンネルは :workspace に追加されます。',
         'back' => '戻る',
         'states' => [
             'expired' => ['title' => 'このリンクは期限切れです'],

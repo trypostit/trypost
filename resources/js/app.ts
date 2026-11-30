@@ -68,7 +68,7 @@ createInertiaApp({
         router.on('navigate', (event) => {
             syncContentTypeMediaRules(event.detail.page);
 
-            if (tracking) {
+            if (tracking && event.detail.page.props.tracking !== false) {
                 syncPostHogContext(event.detail.page);
                 capturePageview();
             }

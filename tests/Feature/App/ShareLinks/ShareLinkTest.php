@@ -28,7 +28,7 @@ it('creates a link with an 8 character token, a hash and a one hour default', fu
     $link = CreateShareLink::execute($this->workspace, $this->user, Source::Web, []);
 
     expect($link->token)->toMatch('/^[A-Za-z0-9]{8}$/')
-        ->and($link->token_hash)->toBe(hash('sha256', $link->token))
+        ->and($link->token_hash)->toBe(hash_hmac('sha256', $link->token, config('app.key')))
         ->and($link->expires_at->equalTo(now()->addHour()))->toBeTrue()
         ->and($link->url())->toBe(route('share.show', $link->token))
         ->and(ShareLink::findByToken($link->token)?->is($link))->toBeTrue()

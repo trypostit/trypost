@@ -12,6 +12,7 @@ return [
         'choose' => '选择频道',
         'connect_another' => '连接其他频道',
         'connect_network' => '连接 :network',
+        'connecting_to' => '你选择的频道将添加到 :workspace。',
         'back' => '返回',
         'states' => [
             'expired' => ['title' => '此链接已过期'],

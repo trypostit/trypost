@@ -12,6 +12,7 @@ return [
         'choose' => 'Выберите канал',
         'connect_another' => 'Подключить другой канал',
         'connect_network' => 'Подключить :network',
+        'connecting_to' => 'Выбранные каналы будут добавлены в :workspace.',
         'back' => 'Назад',
         'states' => [
             'expired' => ['title' => 'Срок действия ссылки истёк'],

@@ -60,6 +60,7 @@ const props = defineProps<{
     retryUrl: string | null;
     switchUrl: string | null;
     backUrl: string;
+    shareWorkspace: string | null;
 }>();
 
 const FORM_STEP_PLATFORMS = ['bluesky', 'mastodon'];
@@ -288,6 +289,13 @@ const identityCardClass = (identity: ConnectIdentity): string =>
                     data-testid="connect-subtitle"
                 >
                     {{ $t(subtitle, { network: networkName }) }}
+                </p>
+                <p
+                    v-if="shareWorkspace"
+                    class="text-sm font-medium text-foreground"
+                    data-testid="connect-share-workspace"
+                >
+                    {{ $t('share_links.page.connecting_to', { workspace: shareWorkspace }) }}
                 </p>
                 <p
                     v-if="isAllConnected"

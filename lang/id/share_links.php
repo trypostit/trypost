@@ -12,6 +12,7 @@ return [
         'choose' => 'Pilih channel',
         'connect_another' => 'Hubungkan channel lain',
         'connect_network' => 'Hubungkan :network',
+        'connecting_to' => 'Channel yang kamu pilih ditambahkan ke :workspace.',
         'back' => 'Kembali',
         'states' => [
             'expired' => ['title' => 'Link ini sudah kedaluwarsa'],

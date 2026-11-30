@@ -12,6 +12,7 @@ return [
         'choose' => 'اختر قناة',
         'connect_another' => 'ربط قناة أخرى',
         'connect_network' => 'ربط :network',
+        'connecting_to' => 'تُضاف القنوات التي تختارها إلى :workspace.',
         'back' => 'رجوع',
         'states' => [
             'expired' => ['title' => 'انتهت صلاحية هذا الرابط'],

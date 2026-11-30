@@ -12,6 +12,7 @@ return [
         'choose' => '채널 선택',
         'connect_another' => '다른 채널 연결',
         'connect_network' => ':network 연결',
+        'connecting_to' => '선택한 채널은 :workspace에 추가돼요.',
         'back' => '뒤로',
         'states' => [
             'expired' => ['title' => '이 링크는 만료됐어요'],

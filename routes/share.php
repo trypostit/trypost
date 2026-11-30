@@ -15,6 +15,6 @@ Route::prefix('share/{token}')
     ->group(function () {
         Route::get('/', [ShareLinkController::class, 'show'])->name('share.show');
         Route::get('connect/{platform}', [ChannelConnectionController::class, 'create'])->name('share.connect');
-        Route::post('connect/{platform}', [ChannelConnectionController::class, 'store'])->name('share.connect.store');
+        Route::post('connect/{platform}', [ChannelConnectionController::class, 'store'])->middleware('throttle:10,1')->name('share.connect.store');
         Route::get('telegram/{nonce}', [TelegramConnectionController::class, 'show'])->name('share.telegram.show');
     });

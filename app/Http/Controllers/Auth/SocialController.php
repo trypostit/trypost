@@ -107,6 +107,11 @@ class SocialController extends Controller
         }
 
         $state = $this->confirmationState($pending);
+        $shareLink = $pending?->shareLink();
+
+        if (filled($shareLink)) {
+            Inertia::share('tracking', false);
+        }
 
         return Inertia::render('app/accounts/ConnectFinish', [
             'platform' => $this->platform->value,
@@ -117,6 +122,7 @@ class SocialController extends Controller
             'retryUrl' => $this->startUrl($pending),
             'switchUrl' => $state === 'select' ? $this->startUrl($pending, switchingAccount: true) : null,
             'backUrl' => $pending?->returnUrl() ?? PendingConnection::defaultReturnUrl(),
+            'shareWorkspace' => $shareLink?->workspace?->name,
         ]);
     }
 

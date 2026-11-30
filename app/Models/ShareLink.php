@@ -79,7 +79,16 @@ class ShareLink extends Model
 
     public static function findByToken(string $token): ?self
     {
-        return self::query()->where('token_hash', hash('sha256', $token))->first();
+        return self::query()->where('token_hash', self::hashToken($token))->first();
+    }
+
+    /**
+     * Keyed with the app key, so a copy of the database alone cannot be used to
+     * recover the short tokens by brute force.
+     */
+    public static function hashToken(string $token): string
+    {
+        return hash_hmac('sha256', $token, (string) config('app.key'));
     }
 
     public function url(): string

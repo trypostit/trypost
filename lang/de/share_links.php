@@ -12,6 +12,7 @@ return [
         'choose' => 'Kanal wählen',
         'connect_another' => 'Weiteren Kanal verbinden',
         'connect_network' => ':network verbinden',
+        'connecting_to' => 'Die ausgewählten Kanäle werden zu :workspace hinzugefügt.',
         'back' => 'Zurück',
         'states' => [
             'expired' => ['title' => 'Dieser Link ist abgelaufen'],

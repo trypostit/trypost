@@ -27,7 +27,7 @@ class ShareLinkFactory extends Factory
             'type' => Type::ChannelConnection,
             'label' => null,
             'token' => $token,
-            'token_hash' => hash('sha256', $token),
+            'token_hash' => ShareLink::hashToken($token),
             'settings' => null,
             'expires_at' => now()->addHour(),
         ];

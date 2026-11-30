@@ -12,6 +12,7 @@ return [
         'choose' => 'Scegli un canale',
         'connect_another' => 'Collega un altro canale',
         'connect_network' => 'Collega :network',
+        'connecting_to' => 'I canali che scegli vengono aggiunti a :workspace.',
         'back' => 'Indietro',
         'states' => [
             'expired' => ['title' => 'Questo link è scaduto'],

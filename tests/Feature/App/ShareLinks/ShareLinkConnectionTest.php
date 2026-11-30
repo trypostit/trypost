@@ -139,7 +139,19 @@ it('sends the client back to the link from the confirmation page', function () {
     $this->get(route('app.social.connect.show', Platform::YouTube))
         ->assertInertia(fn ($page) => $page
             ->where('backUrl', $this->link->url())
+            ->where('shareWorkspace', $this->workspace->name)
+            ->where('tracking', false)
             ->where('switchUrl', route('share.connect', ['token' => $this->link->token, 'platform' => 'youtube', 'switch' => '1'])));
+});
+
+it('keeps tracking and names no workspace on an admin connection', function () {
+    $this->actingAs($this->admin);
+    startSocialConnect($this->workspace, Platform::YouTube);
+    fakeYouTubeChannels(['UC_agency']);
+    $this->get(route('app.social.youtube.callback'));
+
+    $this->get(route('app.social.connect.show', Platform::YouTube))
+        ->assertInertia(fn ($page) => $page->where('shareWorkspace', null)->missing('tracking'));
 });
 
 it('keeps refusing guests without a link', function () {

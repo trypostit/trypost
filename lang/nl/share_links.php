@@ -12,6 +12,7 @@ return [
         'choose' => 'Kies een kanaal',
         'connect_another' => 'Nog een kanaal koppelen',
         'connect_network' => ':network koppelen',
+        'connecting_to' => 'De kanalen die je kiest worden toegevoegd aan :workspace.',
         'back' => 'Terug',
         'states' => [
             'expired' => ['title' => 'Deze link is verlopen'],

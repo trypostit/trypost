@@ -12,6 +12,7 @@ return [
         'choose' => 'Επιλέξτε κανάλι',
         'connect_another' => 'Σύνδεση άλλου καναλιού',
         'connect_network' => 'Σύνδεση :network',
+        'connecting_to' => 'Τα κανάλια που επιλέγετε προστίθενται στο :workspace.',
         'back' => 'Πίσω',
         'states' => [
             'expired' => ['title' => 'Αυτός ο σύνδεσμος έληξε'],
