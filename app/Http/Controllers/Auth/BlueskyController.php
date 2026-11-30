@@ -27,9 +27,7 @@ class BlueskyController extends SocialController
     {
         $this->ensurePlatformEnabled();
 
-        $workspace = $request->user()->currentWorkspace;
-
-        $this->authorize('manageAccounts', $workspace);
+        $workspace = $this->startingWorkspace($request);
 
         $this->rememberConnectSession($request, $workspace);
 
@@ -48,9 +46,7 @@ class BlueskyController extends SocialController
             'password' => 'required|string|min:3',
         ]);
 
-        $workspace = $request->user()->currentWorkspace;
-
-        $this->authorize('manageAccounts', $workspace);
+        $workspace = $this->formWorkspace($request);
 
         $service = config('trypost.platforms.bluesky.default_service');
 

@@ -81,6 +81,7 @@ use App\Http\Controllers\Auth\ThreadsController;
 use App\Http\Controllers\Auth\TikTokController;
 use App\Http\Controllers\Auth\XController;
 use App\Http\Controllers\Auth\YouTubeController;
+use App\Http\Middleware\App\AuthenticateConnection;
 use App\Http\Middleware\App\EnsureAccountReady;
 use App\Http\Middleware\App\EnsureHasWorkspace;
 use App\Support\TemplateLibrary;
@@ -149,11 +150,14 @@ Route::middleware(['auth'])->group(function () {
 
         Route::delete('channels/{account}', [SocialController::class, 'disconnect'])->name('app.channels.disconnect');
     });
+});
 
-    // OAuth callbacks and the confirmation page resolve their workspace from the
-    // pending connection stored when the flow started. They run without the
-    // current-workspace gate so a momentarily missing current workspace cannot
-    // send the user elsewhere mid-connection.
+// OAuth callbacks and the confirmation page resolve their workspace from the
+// pending connection stored when the flow started. They run without the
+// current-workspace gate so a momentarily missing current workspace cannot
+// send the user elsewhere mid-connection, and let a guest through only for a
+// connection a share link started.
+Route::middleware([AuthenticateConnection::class])->group(function () {
     Route::get('connect/{platform}/finish', [SocialConnectionController::class, 'show'])->name('app.social.connect.show');
     Route::post('connect/{platform}/finish', [SocialConnectionController::class, 'store'])->name('app.social.connect.finish');
 
@@ -432,7 +436,6 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::get('settings/account/billing/portal', [BillingController::class, 'portal'])->name('app.billing.portal');
     Route::post('settings/account/billing/change-plan', [BillingController::class, 'changePlan'])->name('app.billing.change-plan');
     Route::post('settings/account/billing/checkout', [BillingController::class, 'checkout'])->name('app.billing.checkout');
-
 });
 
 Route::middleware(['auth'])->group(function () {

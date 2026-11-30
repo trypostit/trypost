@@ -18,6 +18,7 @@ use App\Http\Requests\Auth\FinishSocialConnectionRequest;
 use App\Jobs\PostHog\TrackSocialAccountConnected;
 use App\Jobs\PostHog\TrackSocialAccountRemoved;
 use App\Models\Repurpose;
+use App\Models\ShareLink;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Services\PostHogService;
@@ -101,7 +102,7 @@ class SocialController extends Controller
         $pending = $this->pendingForThisNetwork();
         $workspace = $pending ? Workspace::find($pending->workspaceId()) : null;
 
-        if ($pending?->isReady() && ! ($workspace && $request->user()->can('manageAccounts', $workspace))) {
+        if ($pending?->isReady() && ! ($workspace && $this->mayConnectTo($request, $workspace, $pending))) {
             $pending->fail('workspace_not_found');
         }
 
@@ -135,14 +136,15 @@ class SocialController extends Controller
 
         $workspace = Workspace::find($pending->workspaceId());
 
-        if (! $workspace || ! $request->user()->can('manageAccounts', $workspace)) {
+        if (! $workspace || ! $this->mayConnectTo($request, $workspace, $pending)) {
             return $this->failConnection('workspace_not_found');
         }
 
-        $reconnect = $this->reconnectAccount($workspace);
+        $shareLink = $pending->shareLink();
+        $reconnect = filled($shareLink) ? null : $this->reconnectAccount($workspace);
 
         try {
-            $accounts = $this->connectIdentities($workspace, $pending->selected($request->validated('identities')), $reconnect);
+            $accounts = $this->connectIdentities($workspace, $pending->selected($request->validated('identities')), $reconnect, $shareLink);
         } catch (ConnectFlowException|NetworkAlreadyConnectedException $e) {
             return $this->failConnection($e->messageKey);
         } catch (Exception $e) {
@@ -155,17 +157,21 @@ class SocialController extends Controller
         }
 
         foreach ($accounts as $account) {
-            rescue(function () use ($account, $reconnect, $request, $pending): void {
+            rescue(function () use ($account, $reconnect, $request, $pending, $shareLink): void {
                 TrackSocialAccountConnected::dispatchIf(
                     PostHogService::isEnabled() && blank($reconnect) && $account->wasRecentlyCreated,
                     (string) $account->id,
-                    (string) $request->user()->id,
-                    $pending->returnRouteName(),
+                    $this->connectorId($request, $shareLink),
+                    $this->connectionSource($pending, $shareLink),
                 );
             });
         }
 
         PendingConnection::forget();
+
+        if (filled($shareLink)) {
+            return $this->finishedThroughShareLink($request, $shareLink, $accounts);
+        }
 
         $created = $accounts->first(fn (SocialAccount $account): bool => $account->wasRecentlyCreated && $reconnect === null);
         $channel = $created ?? $accounts->first();
@@ -199,7 +205,7 @@ class SocialController extends Controller
 
         $workspace = Workspace::find($pending->workspaceId());
 
-        if (! $workspace || ! $request->user()->can('manageAccounts', $workspace)) {
+        if (! $workspace || ! $this->mayConnectTo($request, $workspace, $pending)) {
             throw new ConnectFlowException('workspace_not_found', $this->platform);
         }
 
@@ -282,7 +288,7 @@ class SocialController extends Controller
             return $this->failConnection(self::MISSING_PUBLISH_PERMISSION);
         }
 
-        if ($pending->workspaceId() !== request()->user()->current_workspace_id) {
+        if (blank($pending->shareLink()) && $pending->workspaceId() !== request()->user()?->current_workspace_id) {
             return $this->failConnection(ConnectFlowException::SESSION_EXPIRED);
         }
 
@@ -295,6 +301,14 @@ class SocialController extends Controller
 
     protected function rememberConnectSession(Request $request, Workspace $workspace): void
     {
+        $shareLink = $request->attributes->get(ShareLink::class);
+
+        if ($shareLink instanceof ShareLink) {
+            PendingConnection::start($this->platform, $workspace, null, null, $this->switchingAccount($request), $shareLink);
+
+            return;
+        }
+
         PendingConnection::start(
             $this->platform,
             $workspace,
@@ -447,9 +461,54 @@ class SocialController extends Controller
     /** Work a network needs once its account is stored, outside the transaction. */
     protected function afterConnected(SocialAccount $account): void {}
 
+    /**
+     * The workspace a connection starts for: the share link's when a client
+     * opens it, else the signed-in admin's current workspace.
+     */
+    protected function startingWorkspace(Request $request): Workspace
+    {
+        $shareLink = $request->attributes->get(ShareLink::class);
+
+        if ($shareLink instanceof ShareLink) {
+            abort_unless($shareLink->isUsable(), SymfonyResponse::HTTP_GONE);
+
+            return $shareLink->workspace;
+        }
+
+        $workspace = $request->user()->currentWorkspace;
+
+        $this->authorize('manageAccounts', $workspace);
+
+        return $workspace;
+    }
+
+    /**
+     * The workspace a form-based connect (Bluesky) submits for: the share
+     * link's that started it, else the signed-in admin's.
+     */
+    protected function formWorkspace(Request $request): Workspace
+    {
+        if (filled($this->pendingForThisNetwork()?->shareLink())) {
+            return $this->connectWorkspace($request);
+        }
+
+        return $this->startingWorkspace($request);
+    }
+
+    protected function mayConnectTo(Request $request, Workspace $workspace, ?PendingConnection $pending): bool
+    {
+        $shareLink = $pending?->shareLink();
+
+        if (filled($shareLink)) {
+            return $shareLink->workspace_id === $workspace->id && $shareLink->isUsable();
+        }
+
+        return (bool) $request->user()?->can('manageAccounts', $workspace);
+    }
+
     protected function redirectToProvider(Request $request, string $driver, array $parameters = []): SymfonyResponse
     {
-        $workspace = $request->user()->currentWorkspace;
+        $workspace = $this->startingWorkspace($request);
 
         $this->rememberConnectSession($request, $workspace);
 
@@ -498,6 +557,40 @@ class SocialController extends Controller
         }
     }
 
+    private function connectorId(Request $request, ?ShareLink $shareLink): ?string
+    {
+        if (filled($shareLink)) {
+            return $shareLink->created_by;
+        }
+
+        return (string) $request->user()->id;
+    }
+
+    private function connectionSource(PendingConnection $pending, ?ShareLink $shareLink): string
+    {
+        if (filled($shareLink)) {
+            return TrackSocialAccountConnected::SOURCE_SHARE_LINK;
+        }
+
+        return $pending->returnRouteName();
+    }
+
+    /**
+     * @param  Collection<int, SocialAccount>  $accounts
+     */
+    private function finishedThroughShareLink(Request $request, ShareLink $shareLink, Collection $accounts): RedirectResponse
+    {
+        $key = "share_links.{$shareLink->id}.connected";
+
+        $request->session()->put($key, collect($request->session()->get($key, []))
+            ->merge($accounts->pluck('id'))
+            ->unique()
+            ->values()
+            ->all());
+
+        return redirect()->route('share.show', $shareLink->token);
+    }
+
     protected function pendingForThisNetwork(): ?PendingConnection
     {
         $pending = PendingConnection::current();
@@ -540,6 +633,16 @@ class SocialController extends Controller
 
     private function startUrl(?PendingConnection $pending, bool $switchingAccount = false): ?string
     {
+        $shareLink = $pending?->shareLink();
+
+        if (filled($shareLink)) {
+            return route('share.connect', array_filter([
+                'token' => $shareLink->token,
+                'platform' => $this->platform->value,
+                'switch' => $switchingAccount ? '1' : null,
+            ]));
+        }
+
         $network = str_replace('_', '-', $this->platform->value);
         $name = "app.social.{$network}.connect";
 
@@ -562,7 +665,7 @@ class SocialController extends Controller
      * @param  list<array<string, mixed>>  $identities
      * @return Collection<int, SocialAccount>
      */
-    private function connectIdentities(Workspace $workspace, array $identities, ?SocialAccount $reconnect): Collection
+    private function connectIdentities(Workspace $workspace, array $identities, ?SocialAccount $reconnect, ?ShareLink $shareLink = null): Collection
     {
         $prepared = collect($identities)->map(fn (array $identity): array => [$identity, $this->accountValues($identity, $reconnect)]);
 
@@ -572,6 +675,7 @@ class SocialController extends Controller
             (string) data_get($entry, '0.platform_user_id'),
             $entry[1],
             $reconnect,
+            $shareLink,
         )));
 
         $accounts->each(fn (SocialAccount $account) => $this->afterConnected($account));

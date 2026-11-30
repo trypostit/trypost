@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Social;
 
 use App\Enums\SocialAccount\Platform;
+use App\Models\ShareLink;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Support\ChannelPermissions;
@@ -35,7 +36,7 @@ final class PendingConnection
      */
     private function __construct(private array $data) {}
 
-    public static function start(Platform $platform, Workspace $workspace, ?string $reconnectId, ?string $returnPath, bool $switchingAccount = false): self
+    public static function start(Platform $platform, Workspace $workspace, ?string $reconnectId, ?string $returnPath, bool $switchingAccount = false, ?ShareLink $shareLink = null): self
     {
         $pending = new self([
             'platform' => $platform->value,
@@ -47,6 +48,7 @@ final class PendingConnection
             'identities' => null,
             'expires_at' => null,
             'failure' => null,
+            'share_link_id' => $shareLink?->id,
         ]);
 
         $pending->save();
@@ -80,6 +82,11 @@ final class PendingConnection
     public function workspaceId(): ?string
     {
         return data_get($this->data, 'workspace_id');
+    }
+
+    public function shareLink(): ?ShareLink
+    {
+        return transform(data_get($this->data, 'share_link_id'), fn (string $id): ?ShareLink => ShareLink::find($id));
     }
 
     public function reconnectId(): ?string
@@ -191,6 +198,12 @@ final class PendingConnection
 
     public function returnUrl(): string
     {
+        $shareLink = $this->shareLink();
+
+        if (filled($shareLink)) {
+            return $shareLink->url();
+        }
+
         return self::urlFor(data_get($this->data, 'return'));
     }
 

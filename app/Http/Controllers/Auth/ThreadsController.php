@@ -24,9 +24,7 @@ class ThreadsController extends SocialController
     {
         $this->ensurePlatformEnabled();
 
-        $workspace = $request->user()->currentWorkspace;
-
-        $this->authorize('manageAccounts', $workspace);
+        $workspace = $this->startingWorkspace($request);
 
         $this->rememberConnectSession($request, $workspace);
 

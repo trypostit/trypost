@@ -30,9 +30,7 @@ class MastodonController extends SocialController
     {
         $this->ensurePlatformEnabled();
 
-        $workspace = $request->user()->currentWorkspace;
-
-        $this->authorize('manageAccounts', $workspace);
+        $workspace = $this->startingWorkspace($request);
 
         $this->rememberConnectSession($request, $workspace);
 
@@ -56,8 +54,7 @@ class MastodonController extends SocialController
         $pending = $this->pendingForThisNetwork();
 
         if ($pending === null) {
-            $workspace = $request->user()->currentWorkspace;
-            $this->authorize('manageAccounts', $workspace);
+            $workspace = $this->startingWorkspace($request);
         } else {
             $workspace = $this->connectWorkspace($request);
         }

@@ -20,6 +20,8 @@ class TrackSocialAccountConnected implements ShouldQueue
 
     public const SOURCE_TELEGRAM = 'telegram';
 
+    public const SOURCE_SHARE_LINK = 'share_link';
+
     public int $tries = 3;
 
     public int $timeout = 30;

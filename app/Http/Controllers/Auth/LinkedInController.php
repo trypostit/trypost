@@ -42,8 +42,6 @@ class LinkedInController extends SocialController
     {
         $this->ensurePlatformEnabled();
 
-        $this->authorize('manageAccounts', $request->user()->currentWorkspace);
-
         return $this->redirectToProvider($request, $this->driver);
     }
 
