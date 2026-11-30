@@ -171,4 +171,13 @@ return [
         'expiry' => 'تنتهي صلاحية هذه الدعوة خلال 7 أيام.',
     ],
 
+    'channel_connection_invite' => [
+        'subject' => 'دعاك :workspace إلى ربط قنواتك',
+        'title' => 'دعاك :workspace إلى ربط قنواتك',
+        'preview' => 'اربط قنواتك على وسائل التواصل بـ :workspace ببضع نقرات.',
+        'heading' => 'اربط قنواتك',
+        'intro' => 'طلب منك :sender من :workspace ربط قنواتك على وسائل التواصل للنشر نيابةً عنك. لا تحتاج إلى حساب TryPost.',
+        'button' => 'ربط قنواتي',
+        'expiry' => 'يعمل هذا الرابط حتى :date (:timezone).',
+    ],
 ];

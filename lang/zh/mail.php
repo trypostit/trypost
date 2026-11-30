@@ -171,4 +171,13 @@ return [
         'expiry' => '该邀请 7 天后失效。',
     ],
 
+    'channel_connection_invite' => [
+        'subject' => ':workspace 邀请你连接你的频道',
+        'title' => ':workspace 邀请你连接你的频道',
+        'preview' => '只需几次点击，即可将你的社交频道连接到 :workspace。',
+        'heading' => '连接你的频道',
+        'intro' => ':workspace 的 :sender 请你连接社交频道，以便代你发布内容。你无需 TryPost 账号。',
+        'button' => '连接我的频道',
+        'expiry' => '此链接在 :date（:timezone）之前有效。',
+    ],
 ];

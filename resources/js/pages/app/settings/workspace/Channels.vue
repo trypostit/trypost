@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue';
 
 import ChannelListItem from '@/components/app/channels/ChannelListItem.vue';
 import ChannelsEmptyIllustration from '@/components/app/channels/ChannelsEmptyIllustration.vue';
+import ChannelsSettingsTabs from '@/components/app/channels/ChannelsSettingsTabs.vue';
 import DisconnectChannelDialog from '@/components/app/channels/DisconnectChannelDialog.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import NetworkFilter from '@/components/NetworkFilter.vue';
@@ -139,6 +140,8 @@ const disconnectChannel = (channel: ConnectedAccount): void =>
                 {{ $t('channels.connect') }}
             </Button>
         </template>
+
+            <ChannelsSettingsTabs current="channels" class="mb-1" />
 
             <div v-if="hasChannels" class="flex flex-col gap-3">
                 <div class="flex items-center gap-2" data-testid="channels-toolbar">

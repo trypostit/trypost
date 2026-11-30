@@ -171,4 +171,13 @@ return [
         'expiry' => 'Undangan ini kedaluwarsa dalam 7 hari.',
     ],
 
+    'channel_connection_invite' => [
+        'subject' => ':workspace mengundangmu untuk menghubungkan channel kamu',
+        'title' => ':workspace mengundangmu untuk menghubungkan channel kamu',
+        'preview' => 'Hubungkan channel media sosial kamu ke :workspace dalam beberapa klik.',
+        'heading' => 'Hubungkan channel kamu',
+        'intro' => ':sender dari :workspace memintamu menghubungkan channel media sosial agar mereka bisa memposting untukmu. Kamu tidak perlu akun TryPost.',
+        'button' => 'Hubungkan channel saya',
+        'expiry' => 'Link ini berlaku sampai :date (:timezone).',
+    ],
 ];

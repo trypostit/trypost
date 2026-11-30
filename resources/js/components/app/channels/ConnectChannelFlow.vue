@@ -8,6 +8,7 @@ import ChannelPlatformGrid from '@/components/app/channels/ChannelPlatformGrid.v
 import ConnectChannelDetails from '@/components/app/channels/ConnectChannelDetails.vue';
 import InstagramConnectStep from '@/components/app/channels/InstagramConnectStep.vue';
 import InstagramFacebookRequirementsStep from '@/components/app/channels/InstagramFacebookRequirementsStep.vue';
+import ShareLinkStep from '@/components/app/channels/ShareLinkStep.vue';
 import TelegramConnectStep from '@/components/app/channels/TelegramConnectStep.vue';
 import { Button } from '@/components/ui/button';
 import { DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -16,6 +17,7 @@ import {
     type ConnectChannelState,
 } from '@/composables/app/useConnectChannelDialog';
 import { useNetworkConnect } from '@/composables/app/useNetworkConnect';
+import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { Platform } from '@/types/app/platform';
 import type { AvailablePlatform } from '@/types/app/social-account';
 
@@ -30,6 +32,7 @@ const emit = defineEmits<{
 }>();
 
 const { goTo, back, showDetails } = useConnectChannelDialog();
+const { canManageAccounts } = useWorkspaceAbilities();
 const { openConnect, instagramMethods } = useNetworkConnect(
     computed(() => props.platforms),
 );
@@ -55,6 +58,10 @@ const selectPlatform = (platform: string): void => {
 
     emit('close');
     openConnect(platform);
+};
+
+const openShareLink = (): void => {
+    goTo('share');
 };
 
 const connectInstagramFacebook = (): void => {
@@ -93,6 +100,21 @@ const selectInstagramMethod = (method: string): void => {
                 >
                     {{ $t('channels.dialog.title') }}
                 </DialogTitle>
+                <p
+                    v-if="canManageAccounts"
+                    class="flex flex-wrap items-center justify-center gap-x-1 text-sm text-muted-foreground"
+                    data-testid="connect-channel-share-prompt"
+                >
+                    {{ $t('share_links.generate.prompt') }}
+                    <Button
+                        variant="link"
+                        class="h-auto p-0 text-sm"
+                        data-testid="connect-channel-share"
+                        @click="openShareLink"
+                    >
+                        {{ $t('share_links.generate.open') }}
+                    </Button>
+                </p>
             </DialogHeader>
             <div class="min-h-0 flex-1 overflow-y-auto">
                 <ChannelPlatformGrid
@@ -130,6 +152,7 @@ const selectInstagramMethod = (method: string): void => {
                 :reconnect-id="state.reconnectId"
                 @connected="(result) => emit('connected', result)"
             />
+            <ShareLinkStep v-else-if="state.step === 'share'" />
         </template>
     </div>
 </template>

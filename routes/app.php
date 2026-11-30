@@ -56,6 +56,8 @@ use App\Http\Controllers\App\Settings\PasswordController;
 use App\Http\Controllers\App\Settings\PreferencesController;
 use App\Http\Controllers\App\Settings\ProfileController;
 use App\Http\Controllers\App\Settings\SessionController;
+use App\Http\Controllers\App\ShareLinkController;
+use App\Http\Controllers\App\ShareLinkEmailController;
 use App\Http\Controllers\App\TourController;
 use App\Http\Controllers\App\UnsplashController;
 use App\Http\Controllers\App\WebhookController;
@@ -223,6 +225,10 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::delete('settings/workspace/logo', [WorkspaceController::class, 'deleteLogo'])->name('app.workspace.delete-logo');
 
     Route::get('settings/workspace/channels', [ChannelController::class, 'index'])->name('app.workspace.channels');
+    Route::get('settings/workspace/channels/links', [ShareLinkController::class, 'index'])->name('app.share-links.index');
+    Route::post('share-links', [ShareLinkController::class, 'store'])->middleware('throttle:30,1')->name('app.share-links.store');
+    Route::delete('share-links/{shareLink}', [ShareLinkController::class, 'destroy'])->name('app.share-links.destroy');
+    Route::post('share-links/{shareLink}/email', [ShareLinkEmailController::class, 'store'])->middleware('throttle:10,1')->name('app.share-links.email.store');
     Route::put('settings/workspace/channels/order', [ChannelController::class, 'reorder'])->name('app.channels.reorder');
     Route::get('channels/{account}/publish', [ChannelController::class, 'publish'])->name('app.channels.publish');
     Route::get('channels/{account}/grid', [ChannelController::class, 'grid'])->name('app.channels.grid');

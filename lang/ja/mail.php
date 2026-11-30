@@ -171,4 +171,13 @@ return [
         'expiry' => 'この招待は 7 日間有効です。',
     ],
 
+    'channel_connection_invite' => [
+        'subject' => ':workspace からチャンネル接続の招待が届いています',
+        'title' => ':workspace からチャンネル接続の招待が届いています',
+        'preview' => '数回のクリックで :workspace にソーシャルチャンネルを接続できます。',
+        'heading' => 'チャンネルを接続',
+        'intro' => ':workspace の :sender さんから、あなたに代わって投稿できるようソーシャルチャンネルの接続を依頼されています。TryPost のアカウントは不要です。',
+        'button' => 'チャンネルを接続する',
+        'expiry' => 'このリンクは :date（:timezone）まで有効です。',
+    ],
 ];

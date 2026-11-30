@@ -171,4 +171,13 @@ return [
         'expiry' => 'To zaproszenie wygasa za 7 dni.',
     ],
 
+    'channel_connection_invite' => [
+        'subject' => ':workspace zaprasza do połączenia kanałów',
+        'title' => ':workspace zaprasza do połączenia kanałów',
+        'preview' => 'Połącz swoje kanały społecznościowe z :workspace w kilku kliknięciach.',
+        'heading' => 'Połącz swoje kanały',
+        'intro' => ':sender z :workspace prosi o połączenie kanałów społecznościowych, aby publikować w twoim imieniu. Konto TryPost nie jest potrzebne.',
+        'button' => 'Połącz moje kanały',
+        'expiry' => 'Ten link działa do :date (:timezone).',
+    ],
 ];

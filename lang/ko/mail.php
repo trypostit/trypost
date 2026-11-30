@@ -171,4 +171,13 @@ return [
         'expiry' => '이 초대는 7일 후 만료됩니다.',
     ],
 
+    'channel_connection_invite' => [
+        'subject' => ':workspace에서 채널 연결을 요청했어요',
+        'title' => ':workspace에서 채널 연결을 요청했어요',
+        'preview' => '몇 번의 클릭으로 :workspace에 소셜 채널을 연결하세요.',
+        'heading' => '채널을 연결하세요',
+        'intro' => ':workspace의 :sender 님이 대신 게시할 수 있도록 소셜 채널 연결을 요청했어요. TryPost 계정은 필요 없어요.',
+        'button' => '내 채널 연결하기',
+        'expiry' => '이 링크는 :date(:timezone)까지 유효해요.',
+    ],
 ];

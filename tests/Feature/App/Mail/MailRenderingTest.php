@@ -7,6 +7,7 @@ use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\User\Locale;
 use App\Enums\User\TimeFormat;
+use App\Mail\ChannelConnectionInvite;
 use App\Mail\PostApprovalRequested;
 use App\Mail\PostApproved;
 use App\Mail\PostNoteAdded;
@@ -18,6 +19,7 @@ use App\Models\Account;
 use App\Models\Invite;
 use App\Models\Post;
 use App\Models\PostNote;
+use App\Models\ShareLink;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
@@ -43,6 +45,9 @@ test('the shared email layout keeps the action and the appropriate footer', func
         'account' => SocialAccount::factory()->make(['platform' => Platform::YouTube, 'display_name' => 'Paulo']),
         'isAdmin' => false,
         'requiresApproval' => true,
+        'senderName' => 'Paulo',
+        'expiresAt' => 'Dec 1, 2026 10:00 AM',
+        'timezone' => 'UTC',
     ])->render();
 
     $document = new Crawler($html);
@@ -57,6 +62,7 @@ test('the shared email layout keeps the action and the appropriate footer', func
 })->with([
     'notification' => ['account-disconnected', true],
     'invitation' => ['workspace-invite', false],
+    'channel connection invite' => ['channel-connection-invite', false],
     'verification' => ['email-verification', false],
     'password reset' => ['password-reset', false],
 ])->with([Locale::English, Locale::PortugueseBrazil, Locale::Arabic]);
@@ -79,6 +85,19 @@ test('the workspace invite renders in the requested locale and names the workspa
     $mailable->assertSeeInHtml(__('mail.workspace_invite.intro', ['workspace' => 'Launch Team'], 'pt-BR'), false);
     $mailable->assertDontSeeInHtml('Acme Co');
     $mailable->assertSeeInHtml(__('mail.workspace_invite.roles.needs_approval', [], 'pt-BR'));
+});
+
+test('the channel connection invite renders in the sender language with the link', function () {
+    $sender = User::factory()->create(['name' => 'Paulo', 'locale' => 'pt-BR']);
+    $workspace = Workspace::factory()->create(['account_id' => $sender->account_id, 'name' => 'Launch Team']);
+    $link = ShareLink::factory()->for($workspace)->create(['created_by' => $sender->id]);
+
+    $mailable = (new ChannelConnectionInvite($link))->locale(Locale::PortugueseBrazil->value);
+
+    $mailable->assertHasSubject(__('mail.channel_connection_invite.subject', ['workspace' => 'Launch Team'], 'pt-BR'));
+    $mailable->assertSeeInHtml(__('mail.channel_connection_invite.heading', [], 'pt-BR'));
+    $mailable->assertSeeInHtml(__('mail.channel_connection_invite.intro', ['sender' => 'Paulo', 'workspace' => 'Launch Team'], 'pt-BR'));
+    $mailable->assertSeeInHtml($link->url());
 });
 
 test('the workspace invite names the invited access', function (string $access, string $label) {

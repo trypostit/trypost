@@ -171,4 +171,13 @@ return [
         'expiry' => 'Diese Einladung läuft in 7 Tagen ab.',
     ],
 
+    'channel_connection_invite' => [
+        'subject' => ':workspace hat dich eingeladen, deine Kanäle zu verbinden',
+        'title' => ':workspace hat dich eingeladen, deine Kanäle zu verbinden',
+        'preview' => 'Verbinde deine Social-Media-Kanäle mit wenigen Klicks mit :workspace.',
+        'heading' => 'Verbinde deine Kanäle',
+        'intro' => ':sender von :workspace bittet dich, deine Social-Media-Kanäle zu verbinden, damit für dich veröffentlicht werden kann. Du brauchst kein TryPost-Konto.',
+        'button' => 'Meine Kanäle verbinden',
+        'expiry' => 'Dieser Link funktioniert bis :date (:timezone).',
+    ],
 ];

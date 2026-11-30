@@ -171,4 +171,13 @@ return [
         'expiry' => 'Deze uitnodiging verloopt over 7 dagen.',
     ],
 
+    'channel_connection_invite' => [
+        'subject' => ':workspace heeft je uitgenodigd om je kanalen te koppelen',
+        'title' => ':workspace heeft je uitgenodigd om je kanalen te koppelen',
+        'preview' => 'Koppel je social-mediakanalen in een paar klikken aan :workspace.',
+        'heading' => 'Koppel je kanalen',
+        'intro' => ':sender van :workspace vraagt je om je social-mediakanalen te koppelen, zodat zij voor je kunnen publiceren. Je hebt geen TryPost-account nodig.',
+        'button' => 'Mijn kanalen koppelen',
+        'expiry' => 'Deze link werkt tot :date (:timezone).',
+    ],
 ];
