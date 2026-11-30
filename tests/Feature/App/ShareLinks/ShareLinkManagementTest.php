@@ -38,6 +38,16 @@ it('creates a link with a label and a lifetime', function () {
         ->and($link->expires_at->equalTo(now()->addDay()))->toBeTrue();
 });
 
+it('accepts the lifetime the form sends as text', function () {
+    $this->freezeSecond();
+
+    $this->actingAs($this->admin)
+        ->postJson(route('app.share-links.store'), ['label' => '', 'expires_in' => '604800'])
+        ->assertCreated();
+
+    expect(ShareLink::query()->sole()->expires_at->equalTo(now()->addWeek()))->toBeTrue();
+});
+
 it('refuses a lifetime outside the options', function () {
     $this->actingAs($this->admin)
         ->postJson(route('app.share-links.store'), ['expires_in' => 60])

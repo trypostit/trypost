@@ -146,7 +146,7 @@ const confirmRemoval = (link: ShareLink): void => {
         </template>
 
         <div class="flex flex-col gap-4">
-            <ChannelsSettingsTabs current="links" />
+            <ChannelsSettingsTabs v-if="hasData" current="links" />
 
             <div
                 v-if="hasData"

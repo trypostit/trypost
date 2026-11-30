@@ -10,11 +10,20 @@ import { Button } from '@/components/ui/button';
 import { useGuestLocale } from '@/composables/app/useGuestLocale';
 import type { Auth } from '@/types';
 
-defineProps<{
+const props = defineProps<{
     title: string;
     platform?: string;
     closeUrl?: string;
+    wide?: boolean;
 }>();
+
+const contentWidth = computed(() => {
+    if (props.wide) {
+        return 'max-w-[44rem]';
+    }
+
+    return 'max-w-[36rem]';
+});
 
 const page = usePage();
 const isGuest = computed(() => !(page.props.auth as Auth).user);
@@ -105,7 +114,7 @@ onUnmounted(stopClearingOnNavigate);
             </header>
 
             <main class="flex flex-1 flex-col px-4 py-6 sm:min-h-0 sm:overflow-y-auto sm:px-6 sm:pt-10">
-                <div class="mx-auto flex w-full max-w-[36rem] flex-col gap-6">
+                <div :class="['mx-auto flex w-full flex-col gap-6', contentWidth]">
                     <slot />
                 </div>
             </main>

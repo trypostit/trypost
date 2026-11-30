@@ -34,7 +34,7 @@ class CreateShareLink
                 'token' => $token,
                 'token_hash' => hash('sha256', $token),
                 'settings' => filled($platforms) ? ['platforms' => array_values($platforms)] : null,
-                'expires_at' => now()->addSeconds(data_get($data, 'expires_in') ?? ShareLink::DEFAULT_EXPIRY_SECONDS),
+                'expires_at' => now()->addSeconds((int) (data_get($data, 'expires_in') ?? ShareLink::DEFAULT_EXPIRY_SECONDS)),
             ]);
         }, when: fn (mixed $exception): bool => $exception instanceof UniqueConstraintViolationException);
     }

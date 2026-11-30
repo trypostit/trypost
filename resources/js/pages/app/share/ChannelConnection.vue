@@ -133,7 +133,7 @@ const channelName = (channel: ConnectedShareChannel): string => {
 </script>
 
 <template>
-    <ConnectLayout :title="$t('share_links.page.title')">
+    <ConnectLayout :title="$t('share_links.page.title')" wide>
         <div
             v-if="!isActive"
             class="flex flex-col items-center gap-4 py-10 text-center"
@@ -181,7 +181,7 @@ const channelName = (channel: ConnectedShareChannel): string => {
         </template>
 
         <template v-else>
-            <div class="flex flex-col gap-2">
+            <div class="flex flex-col gap-2 text-center">
                 <h1
                     class="text-xl leading-tight font-medium text-foreground"
                     data-testid="share-title"
@@ -204,7 +204,7 @@ const channelName = (channel: ConnectedShareChannel): string => {
                 class="flex flex-col gap-2"
                 data-testid="share-connected"
             >
-                <h2 class="text-sm font-medium text-foreground">
+                <h2 class="text-center text-sm font-medium text-foreground">
                     {{ $t('share_links.page.connected') }}
                 </h2>
                 <ul class="flex flex-col divide-y rounded-xl border">
@@ -251,7 +251,7 @@ const channelName = (channel: ConnectedShareChannel): string => {
             </Button>
 
             <section v-else class="flex flex-col gap-3">
-                <h2 class="text-sm font-medium text-foreground">
+                <h2 class="text-center text-sm font-medium text-foreground">
                     <template v-if="hasConnected">
                         {{ $t('share_links.page.connect_another') }}
                     </template>

@@ -141,9 +141,9 @@ const disconnectChannel = (channel: ConnectedAccount): void =>
             </Button>
         </template>
 
-            <ChannelsSettingsTabs current="channels" class="mb-1" />
-
             <div v-if="hasChannels" class="flex flex-col gap-3">
+                <ChannelsSettingsTabs current="channels" class="mb-1" />
+
                 <div class="flex items-center gap-2" data-testid="channels-toolbar">
                     <SettingsSearch
                         v-model="search"
