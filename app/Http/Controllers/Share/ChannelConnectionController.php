@@ -8,6 +8,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Http\Controllers\Auth\BlueskyController;
 use App\Http\Controllers\Auth\MastodonController;
 use App\Http\Controllers\Auth\SocialConnectionController;
+use App\Http\Controllers\Auth\TelegramController;
 use App\Http\Controllers\Controller;
 use App\Models\ShareLink;
 use App\Services\Http\SafeHttpFetcher;
@@ -17,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ChannelConnectionController extends Controller
 {
-    private const array FORM_PLATFORMS = [Platform::Bluesky, Platform::Mastodon];
+    private const array POSTED_PLATFORMS = [Platform::Bluesky, Platform::Mastodon, Platform::Telegram];
 
     public function create(Request $request, string $token, string $platform): Response
     {
@@ -28,6 +29,9 @@ class ChannelConnectionController extends Controller
         }
 
         $network = $this->startablePlatform($link, $platform);
+
+        abort_if($network === Platform::Telegram, Response::HTTP_NOT_FOUND);
+
         $request->attributes->set(ShareLink::class, $link);
 
         return Router::toResponse($request, SocialConnectionController::network($network)->connect($request));
@@ -43,15 +47,15 @@ class ChannelConnectionController extends Controller
 
         $network = $this->startablePlatform($link, $platform);
 
-        abort_unless(collect(self::FORM_PLATFORMS)->contains($network), Response::HTTP_NOT_FOUND);
+        abort_unless(collect(self::POSTED_PLATFORMS)->contains($network), Response::HTTP_NOT_FOUND);
 
         $request->attributes->set(ShareLink::class, $link);
 
-        if ($network === Platform::Bluesky) {
-            return app(BlueskyController::class)->store($request);
-        }
-
-        return app(MastodonController::class)->authorizeInstance($request, app(SafeHttpFetcher::class));
+        return match ($network) {
+            Platform::Bluesky => app(BlueskyController::class)->store($request),
+            Platform::Mastodon => app(MastodonController::class)->authorizeInstance($request, app(SafeHttpFetcher::class)),
+            Platform::Telegram => app(TelegramController::class)->connect($request),
+        };
     }
 
     private function usableLink(string $token): ?ShareLink
@@ -85,6 +89,6 @@ class ChannelConnectionController extends Controller
             return collect(Platform::instagramConnectMethods())->contains($platform->value);
         }
 
-        return $platform->isConnectable() && $platform !== Platform::Telegram;
+        return $platform->isConnectable();
     }
 }

@@ -18,11 +18,15 @@ import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useWorkspaceEcho } from '@/composables/app/echo/useWorkspaceEcho';
 import dayjs from '@/dayjs';
+import { blank, filled } from '@/lib/helpers';
 import { copyToClipboard } from '@/lib/utils';
 import { connect as connectTelegram } from '@/routes/app/social/telegram';
+import { store as shareConnectStore } from '@/routes/share/connect';
+import { show as showShareTelegram } from '@/routes/share/telegram';
 
 const props = defineProps<{
     reconnectId?: string;
+    shareToken?: string;
 }>();
 
 const emit = defineEmits<{
@@ -39,7 +43,13 @@ interface ConnectResponse {
     expires_at: string;
 }
 
+interface ShareStatusResponse {
+    status: 'pending' | 'connected' | 'failed';
+    reason: string | null;
+}
+
 const COPIED_RESET_DELAY_MS = 2000;
+const SHARE_STATUS_INTERVAL_MS = 3000;
 const BOT_PLACEHOLDER = '{bot}';
 
 const HELP_LINKS: readonly ConnectHelpLink[] = [
@@ -60,6 +70,22 @@ const HELP_LINKS: readonly ConnectHelpLink[] = [
     },
 ];
 
+const titleTag = computed(() => {
+    if (filled(props.shareToken)) {
+        return 'h1';
+    }
+
+    return DialogTitle;
+});
+
+const descriptionTag = computed(() => {
+    if (filled(props.shareToken)) {
+        return 'p';
+    }
+
+    return DialogDescription;
+});
+
 const phase = ref<Phase>('loading');
 const code = ref('');
 const nonce = ref('');
@@ -69,8 +95,10 @@ const errorMessage = ref('');
 const copied = ref(false);
 
 const httpConnect = useHttp<Record<string, never>, ConnectResponse>({});
+const httpShareStatus = useHttp<Record<string, never>, ShareStatusResponse>({});
 
 let expiryTimer: ReturnType<typeof setTimeout> | null = null;
+let shareStatusTimer: ReturnType<typeof setInterval> | null = null;
 let copiedTimer: ReturnType<typeof setTimeout> | null = null;
 let isUnmounted = false;
 
@@ -78,6 +106,11 @@ const clearExpiry = () => {
     if (expiryTimer !== null) {
         clearTimeout(expiryTimer);
         expiryTimer = null;
+    }
+
+    if (shareStatusTimer !== null) {
+        clearInterval(shareStatusTimer);
+        shareStatusTimer = null;
     }
 };
 
@@ -98,6 +131,72 @@ useWorkspaceEcho<{ nonce: string; account_id: string | null; created: boolean }>
 );
 
 const KNOWN_CONNECT_ERRORS = ['network_taken', 'wrong_chat', 'busy'];
+const SHARE_CONNECT_ERRORS = ['identity_connected', 'busy'];
+
+const failWith = (reason: string | null): void => {
+    phase.value = 'error';
+    clearExpiry();
+    errorMessage.value = trans(failureKey(reason));
+};
+
+const failureKey = (reason: string | null): string => {
+    if (filled(reason) && SHARE_CONNECT_ERRORS.includes(reason)) {
+        return `accounts.connect.errors.${reason}`;
+    }
+
+    return 'accounts.telegram.error_generic';
+};
+
+const checkShareStatus = async (): Promise<void> => {
+    const token = props.shareToken;
+
+    if (phase.value !== 'ready' || !filled(token)) {
+        return;
+    }
+
+    const response = await httpShareStatus.get(
+        showShareTelegram.url({ token, nonce: nonce.value }),
+    );
+
+    if (isUnmounted || phase.value !== 'ready') {
+        return;
+    }
+
+    if (response.status === 'connected') {
+        clearExpiry();
+        emit('connected', { accountId: null, created: true });
+        return;
+    }
+
+    if (response.status === 'failed') {
+        failWith(response.reason);
+    }
+};
+
+const watchShareStatus = (): void => {
+    if (blank(props.shareToken)) {
+        return;
+    }
+
+    shareStatusTimer = setInterval(() => {
+        void checkShareStatus();
+    }, SHARE_STATUS_INTERVAL_MS);
+};
+
+const codeUrl = (): string => {
+    if (filled(props.shareToken)) {
+        return shareConnectStore.url({
+            token: props.shareToken,
+            platform: 'telegram',
+        });
+    }
+
+    return connectTelegram.url(
+        props.reconnectId
+            ? { query: { reconnect: props.reconnectId } }
+            : undefined,
+    );
+};
 
 useWorkspaceEcho<{ nonce: string; reason: string }>(
     '.telegram.connect.failed',
@@ -123,13 +222,7 @@ const start = async () => {
     copied.value = false;
 
     try {
-        const response = await httpConnect.post(
-            connectTelegram.url(
-                props.reconnectId
-                    ? { query: { reconnect: props.reconnectId } }
-                    : undefined,
-            ),
-        );
+        const response = await httpConnect.post(codeUrl());
         if (isUnmounted) {
             return;
         }
@@ -149,6 +242,7 @@ const start = async () => {
             },
             Math.max(0, dayjs(response.expires_at).diff(dayjs())),
         );
+        watchShareStatus();
     } catch (error) {
         phase.value = 'error';
         errorMessage.value =
@@ -210,14 +304,18 @@ onUnmounted(() => {
                 class="mx-auto flex w-full max-w-[720px] flex-col gap-8 px-4 pt-2 pb-8 sm:px-6"
             >
                 <header class="flex flex-col gap-2 text-center max-sm:px-10">
-                    <DialogTitle
+                    <component
+                        :is="titleTag"
                         class="font-sans text-xl leading-tight font-medium text-foreground"
                     >
                         {{ $t('accounts.telegram.title') }}
-                    </DialogTitle>
-                    <DialogDescription class="text-sm text-muted-foreground">
+                    </component>
+                    <component
+                        :is="descriptionTag"
+                        class="text-sm text-muted-foreground"
+                    >
                         {{ $t('accounts.telegram.description') }}
-                    </DialogDescription>
+                    </component>
                 </header>
 
                 <section

@@ -117,6 +117,7 @@ it('connects bluesky from the share form as a guest', function () {
             'emailConfirmed' => true,
         ]),
         "{$service}/xrpc/com.atproto.server.getSession" => Http::response(['did' => 'did:plc:client', 'handle' => 'client.bsky.social', 'emailConfirmed' => true]),
+        "{$service}/xrpc/app.bsky.actor.getProfile*" => Http::response(['displayName' => 'Client', 'avatar' => null]),
         config('trypost.platforms.bluesky.public_appview').'/xrpc/app.bsky.actor.getProfile*' => Http::response(['displayName' => 'Client', 'avatar' => null]),
     ]);
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Share\ChannelConnectionController;
 use App\Http\Controllers\Share\ShareLinkController;
+use App\Http\Controllers\Share\TelegramConnectionController;
 use App\Http\Middleware\Share\IsolateSharePage;
 use App\Models\ShareLink;
 use Illuminate\Support\Facades\Route;
@@ -15,4 +16,5 @@ Route::prefix('share/{token}')
         Route::get('/', [ShareLinkController::class, 'show'])->name('share.show');
         Route::get('connect/{platform}', [ChannelConnectionController::class, 'create'])->name('share.connect');
         Route::post('connect/{platform}', [ChannelConnectionController::class, 'store'])->name('share.connect.store');
+        Route::get('telegram/{nonce}', [TelegramConnectionController::class, 'show'])->name('share.telegram.show');
     });

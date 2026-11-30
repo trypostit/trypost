@@ -10,6 +10,7 @@ import { computed, ref } from 'vue';
 
 import ChannelPlatformGrid from '@/components/app/channels/ChannelPlatformGrid.vue';
 import InstagramConnectStep from '@/components/app/channels/InstagramConnectStep.vue';
+import TelegramConnectStep from '@/components/app/channels/TelegramConnectStep.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -42,7 +43,9 @@ const props = withDefaults(
     },
 );
 
-const choosingInstagramMethod = ref(false);
+type Step = 'networks' | 'instagram' | 'telegram';
+
+const step = ref<Step>('networks');
 
 const isActive = computed(() => props.status === 'active');
 const hasConnected = computed(() => filled(props.connected));
@@ -81,6 +84,11 @@ const start = (platform: string): void => {
 };
 
 const selectPlatform = (platform: string): void => {
+    if (platform === Platform.Telegram) {
+        step.value = 'telegram';
+        return;
+    }
+
     if (platform !== Platform.Instagram) {
         start(platform);
         return;
@@ -91,7 +99,7 @@ const selectPlatform = (platform: string): void => {
         return;
     }
 
-    choosingInstagramMethod.value = true;
+    step.value = 'instagram';
 };
 
 const connectOnlyPlatform = (): void => {
@@ -103,7 +111,12 @@ const connectOnlyPlatform = (): void => {
 };
 
 const backToNetworks = (): void => {
-    choosingInstagramMethod.value = false;
+    step.value = 'networks';
+};
+
+const telegramConnected = (): void => {
+    step.value = 'networks';
+    router.reload({ only: ['connected'] });
 };
 
 const channelName = (channel: ConnectedShareChannel): string => {
@@ -143,7 +156,7 @@ const channelName = (channel: ConnectedShareChannel): string => {
             </p>
         </div>
 
-        <template v-else-if="choosingInstagramMethod">
+        <template v-else-if="step !== 'networks'">
             <Button
                 variant="ghost"
                 size="sm"
@@ -155,9 +168,15 @@ const channelName = (channel: ConnectedShareChannel): string => {
                 {{ $t('share_links.page.back') }}
             </Button>
             <InstagramConnectStep
+                v-if="step === 'instagram'"
                 standalone
                 :methods="instagramMethods"
                 @select="start"
+            />
+            <TelegramConnectStep
+                v-else
+                :share-token="token"
+                @connected="telegramConnected"
             />
         </template>
 
