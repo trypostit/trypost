@@ -5,16 +5,11 @@ import { pathToFileURL } from 'node:url';
 const [resourcesDir] = process.argv.slice(2);
 const appFile = pathToFileURL(path.join(resourcesDir, 'posthog.ts')).href;
 const sdkModule = 'data:text/javascript,export default globalThis.postHogStub';
-const usersRoute = 'data:text/javascript,export const index = { url: () => "https://app.trypost.test/operations/users" };';
 
 registerHooks({
     resolve: (specifier, context, nextResolve) => {
         if (specifier === 'posthog-js') {
             return { url: sdkModule, shortCircuit: true };
-        }
-
-        if (specifier === '@/routes/admin/users') {
-            return { url: usersRoute, shortCircuit: true };
         }
 
         if (specifier.startsWith('@/')) {
@@ -47,7 +42,7 @@ let initializations = 0;
 let filter: BeforeSend = (event) => event;
 const recordingDisabled: boolean[] = [];
 const consentChanges: boolean[] = [];
-const location = { origin: 'https://app.trypost.test', pathname: '/operations/users' };
+const location = { pathname: '/operations/users' };
 
 Object.assign(globalThis, {
     window: { location },
@@ -65,13 +60,12 @@ Object.assign(globalThis, {
     },
 });
 
-const { syncPostHogContext } = await import(appFile);
-const normalPage = { component: 'app/publish/Index', props: { impersonating: false } };
-const adminPage = { component: 'admin/users/Index', props: { impersonating: false } };
-const impersonatedPage = { ...normalPage, props: { impersonating: true } };
+const { syncPostHogAfterVisit, syncPostHogContext } = await import(appFile);
+const normalPage = { props: { postHogCapture: true } };
+const privatePage = { props: { postHogCapture: false } };
 const eventAllowed = (): boolean => filter({ event: '$snapshot' }) !== null;
 
-syncPostHogContext(adminPage);
+syncPostHogContext(privatePage);
 const privateBootInitializations = initializations;
 
 location.pathname = '/calendar';
@@ -79,33 +73,24 @@ syncPostHogContext(normalPage);
 const normalPageInitializations = initializations;
 const normalEventAllowed = eventAllowed();
 
-location.pathname = '/operations';
-const adminRootEventBeforeNavigationAllowed = eventAllowed();
+location.pathname = '/operations/users';
+const eventDuringNavigationAllowed = eventAllowed();
+syncPostHogContext(privatePage);
+const privatePageEventAllowed = eventAllowed();
+
 location.pathname = '/operations-guide';
-const similarPathEventAllowed = eventAllowed();
-location.pathname = '/operations/posts';
-const adminEventBeforeNavigationAllowed = eventAllowed();
-syncPostHogContext(adminPage);
-const adminEventAllowed = eventAllowed();
+syncPostHogAfterVisit(normalPage);
+const publicPageEventAllowed = eventAllowed();
 
-location.pathname = '/calendar';
-syncPostHogContext(normalPage);
-syncPostHogContext(impersonatedPage);
-const impersonationEventAllowed = eventAllowed();
-
-syncPostHogContext(normalPage);
-const restoredPageEventAllowed = eventAllowed();
-
-console.log(JSON.stringify({
-    privateBootInitializations,
-    normalPageInitializations,
-    normalEventAllowed,
-    adminRootEventBeforeNavigationAllowed,
-    similarPathEventAllowed,
-    adminEventBeforeNavigationAllowed,
-    adminEventAllowed,
-    impersonationEventAllowed,
-    restoredPageEventAllowed,
-    recordingDisabled,
-    consentChanges,
-}));
+console.log(
+    JSON.stringify({
+        privateBootInitializations,
+        normalPageInitializations,
+        normalEventAllowed,
+        eventDuringNavigationAllowed,
+        privatePageEventAllowed,
+        publicPageEventAllowed,
+        recordingDisabled,
+        consentChanges,
+    }),
+);

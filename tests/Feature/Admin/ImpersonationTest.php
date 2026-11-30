@@ -38,12 +38,16 @@ test('the app shares the impersonation state alongside the signed-in user', func
 
     $this->actingAs($user)
         ->get(route('app.calendar'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('impersonating', false));
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('impersonating', false)
+            ->where('postHogCapture', true)
+        );
 
     $this->withSession([Impersonation::SESSION_KEY => $this->admin->id])
         ->get(route('app.calendar'))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('impersonating', true)
+            ->where('postHogCapture', false)
             ->where('auth.user.name', 'Grace')
             ->where('auth.user.email', 'grace@example.test'),
         );

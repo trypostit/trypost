@@ -12,7 +12,11 @@ import { bootLocale, i18nConfig, syncLocale, textDirection } from '@/language';
 import { syncContentTypeMediaRules } from '@/lib/app/contentTypeMediaRules';
 import { trackInAppPushes } from '@/lib/app/inAppHistory';
 import { syncBrowserSession } from '@/lib/browserSession';
-import { capturePageview, syncPostHogContext } from '@/posthog';
+import {
+    capturePageview,
+    syncPostHogAfterVisit,
+    syncPostHogContext,
+} from '@/posthog';
 import { syncPreferences } from '@/preferences';
 import type { Auth } from '@/types';
 
@@ -59,6 +63,7 @@ createInertiaApp({
         router.on('success', (event) => {
             syncLocale(event.detail.page.props);
             syncPreferences(event.detail.page.props);
+            syncPostHogAfterVisit(event.detail.page);
         });
 
         trackInAppPushes();

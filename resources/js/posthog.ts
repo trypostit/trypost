@@ -2,55 +2,34 @@ import type { Page } from '@inertiajs/core';
 import posthog from 'posthog-js';
 
 import { filled } from '@/lib/helpers';
-import { index as adminUsersIndex } from '@/routes/admin/users';
 
 const apiKey = import.meta.env.VITE_POSTHOG_API_KEY as string | undefined;
 const host = import.meta.env.VITE_POSTHOG_HOST as string | undefined;
 const enabled = import.meta.env.VITE_POSTHOG_ENABLED === 'true';
 
-let capturePaused = false;
+let capturePath: string | null = null;
 let initialized = false;
 
-const isPrivatePage = (page: Page): boolean => {
-    if (page.component.startsWith('admin/')) {
-        return true;
-    }
+// Inertia can change the address before it finishes applying the next page.
+const canCapture = (): boolean => capturePath === window.location.pathname;
 
-    return page.props.impersonating === true;
-};
+const syncCapture = (allowed: boolean): void => {
+    const wasAllowed = filled(capturePath);
+    capturePath = allowed ? window.location.pathname : null;
 
-const syncCapture = (page: Page): void => {
-    const paused = isPrivatePage(page);
-
-    if (paused === capturePaused) {
-        return;
-    }
-
-    capturePaused = paused;
-
-    if (initialized) {
-        posthog.set_config({ disable_session_recording: paused });
+    if (initialized && wasAllowed !== allowed) {
+        posthog.set_config({ disable_session_recording: !allowed });
     }
 };
 
 const initializePostHog = (projectKey: string): void => {
-    const usersUrl = new URL(adminUsersIndex.url(), window.location.origin);
-    const adminDirectory = new URL('.', usersUrl).pathname;
-    const adminRoot = adminDirectory.slice(0, -1);
-
     posthog.init(projectKey, {
         api_host: filled(host) ? host : 'https://us.i.posthog.com',
         ui_host: 'https://us.posthog.com',
         capture_pageview: false,
         capture_pageleave: true,
         before_send: (event) => {
-            if (capturePaused) {
-                return null;
-            }
-
-            // The browser URL can change before Inertia updates the capture state.
-            const { pathname } = window.location;
-            if (pathname === adminRoot || pathname.startsWith(adminDirectory)) {
+            if (!canCapture()) {
                 return null;
             }
 
@@ -73,9 +52,10 @@ export const syncPostHogContext = (page: Page): void => {
         return;
     }
 
-    syncCapture(page);
+    const allowed = page.props.postHogCapture === true;
+    syncCapture(allowed);
 
-    if (capturePaused) {
+    if (!allowed) {
         return;
     }
 
@@ -112,9 +92,18 @@ export const syncPostHogContext = (page: Page): void => {
     }
 };
 
+/** A visit that replaces the current URL may finish without a navigate event. */
+export const syncPostHogAfterVisit = (page: Page): void => {
+    if (page.props.postHogCapture && canCapture()) {
+        return;
+    }
+
+    syncPostHogContext(page);
+};
+
 /** Report pageviews explicitly because SDK pageview capture is disabled. */
 export const capturePageview = (): void => {
-    if (!initialized || capturePaused) {
+    if (!canCapture()) {
         return;
     }
 

@@ -51,7 +51,10 @@ test('an admin in ADMIN_EMAILS sees the admin, whatever the case of the email', 
     $this->actingAs($admin)
         ->get(route('admin.users.index'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('admin/users/Index'));
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('admin/users/Index')
+            ->where('postHogCapture', false)
+        );
 });
 
 test('an empty ADMIN_EMAILS closes the admin to everyone', function () {
