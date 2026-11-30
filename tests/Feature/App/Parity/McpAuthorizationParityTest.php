@@ -66,6 +66,10 @@ use App\Mcp\Tools\Repurpose\ListRepurposesTool;
 use App\Mcp\Tools\Repurpose\PauseRepurposeTool;
 use App\Mcp\Tools\Repurpose\ResumeRepurposeTool;
 use App\Mcp\Tools\Repurpose\UpdateRepurposeTool;
+use App\Mcp\Tools\ShareLink\CreateShareLinkTool;
+use App\Mcp\Tools\ShareLink\GetShareLinkTool;
+use App\Mcp\Tools\ShareLink\ListShareLinksTool;
+use App\Mcp\Tools\ShareLink\RevokeShareLinkTool;
 use App\Mcp\Tools\Signature\CreateSignatureTool;
 use App\Mcp\Tools\Signature\DeleteSignatureTool;
 use App\Mcp\Tools\Signature\ListSignaturesTool;
@@ -101,6 +105,7 @@ use App\Models\Media;
 use App\Models\Post;
 use App\Models\PostNote;
 use App\Models\Repurpose;
+use App\Models\ShareLink;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Webhook;
@@ -207,6 +212,7 @@ function mcpAuthParityFixture(Workspace $workspace, User $owner, ?User $actor = 
         'idea' => Idea::factory()->create(['workspace_id' => $workspace->id, 'idea_stage_id' => IdeaStage::factory()->create(['workspace_id' => $workspace->id])->id]),
         'ideaStageIds' => $workspace->ideaStages()->pluck('id')->all(),
         'label' => WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]),
+        'shareLink' => ShareLink::factory()->create(['workspace_id' => $workspace->id, 'created_by' => $owner->id]),
         'signature' => WorkspaceSignature::factory()->create(['workspace_id' => $workspace->id]),
         'discord' => SocialAccount::factory()->discord()->create(['workspace_id' => $workspace->id, 'platform_user_id' => (string) Str::uuid()]),
         'pinterest' => SocialAccount::factory()->pinterest()->create(['workspace_id' => $workspace->id, 'platform_user_id' => (string) Str::uuid()]),
@@ -261,6 +267,10 @@ function mcpAuthParityTools(): array
         'create-label-tool' => [CreateLabelTool::class, $everyMember, fn (TestCase $t, array $f) => $t->post(route('app.labels.store'), $label), fn (array $f) => $label],
         'delete-label-tool' => [DeleteLabelTool::class, $everyMember, fn (TestCase $t, array $f) => $t->delete(route('app.labels.destroy', $f['label'])), fn (array $f) => ['label_id' => $f['label']->id]],
         'list-labels-tool' => [ListLabelsTool::class, $everyMember, fn (TestCase $t, array $f) => $t->get(route('app.labels.index')), fn (array $f) => []],
+        'list-share-links-tool' => [ListShareLinksTool::class, $admins, fn (TestCase $t, array $f) => $t->get(route('app.share-links.index')), fn (array $f) => []],
+        'get-share-link-tool' => [GetShareLinkTool::class, $admins, fn (TestCase $t, array $f) => $t->get(route('app.share-links.index')), fn (array $f) => ['share_link_id' => $f['shareLink']->id]],
+        'create-share-link-tool' => [CreateShareLinkTool::class, $admins, fn (TestCase $t, array $f) => $t->postJson(route('app.share-links.store')), fn (array $f) => ['type' => 'channel_connection']],
+        'revoke-share-link-tool' => [RevokeShareLinkTool::class, $admins, fn (TestCase $t, array $f) => $t->delete(route('app.share-links.destroy', $f['shareLink'])), fn (array $f) => ['share_link_id' => $f['shareLink']->id]],
         'update-label-tool' => [UpdateLabelTool::class, $everyMember, fn (TestCase $t, array $f) => $t->put(route('app.labels.update', $f['label']), $label), fn (array $f) => ['label_id' => $f['label']->id, ...$label]],
         'list-content-types-tool' => [ListContentTypesTool::class, $everyMember, fn (TestCase $t, array $f) => $t->getJson(route('app.posts.composer.live')), fn (array $f) => []],
         'approve-post-tool' => [ApprovePostTool::class, $publishers, fn (TestCase $t, array $f) => $t->put(route('app.posts.approve', $f['pending'])), fn (array $f) => ['post_id' => $f['pending']->id]],

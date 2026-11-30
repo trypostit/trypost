@@ -64,6 +64,10 @@ use App\Mcp\Tools\Repurpose\ListRepurposesTool;
 use App\Mcp\Tools\Repurpose\PauseRepurposeTool;
 use App\Mcp\Tools\Repurpose\ResumeRepurposeTool;
 use App\Mcp\Tools\Repurpose\UpdateRepurposeTool;
+use App\Mcp\Tools\ShareLink\CreateShareLinkTool;
+use App\Mcp\Tools\ShareLink\GetShareLinkTool;
+use App\Mcp\Tools\ShareLink\ListShareLinksTool;
+use App\Mcp\Tools\ShareLink\RevokeShareLinkTool;
 use App\Mcp\Tools\Signature\CreateSignatureTool;
 use App\Mcp\Tools\Signature\DeleteSignatureTool;
 use App\Mcp\Tools\Signature\ListSignaturesTool;
@@ -161,6 +165,10 @@ class TryPostServer extends Server
         CreateLabelTool::class,
         UpdateLabelTool::class,
         DeleteLabelTool::class,
+        ListShareLinksTool::class,
+        GetShareLinkTool::class,
+        CreateShareLinkTool::class,
+        RevokeShareLinkTool::class,
 
         ListSocialAccountsTool::class,
         GetPostingScheduleTool::class,
