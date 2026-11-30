@@ -121,6 +121,11 @@ class SocialAccount extends Model
         return $this->belongsTo(Workspace::class);
     }
 
+    public function shareLink(): BelongsTo
+    {
+        return $this->belongsTo(ShareLink::class);
+    }
+
     /**
      * Whether this X account may publish posts longer than 280 characters:
      * any paid subscription, or a verified organization.
