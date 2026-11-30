@@ -64,6 +64,10 @@ function mcpExpectedToolAnnotations(): array
         'create-label-tool' => [false, false, false],
         'update-label-tool' => [false, true, false],
         'delete-label-tool' => [false, true, false],
+        'list-share-links-tool' => [true, false, false],
+        'get-share-link-tool' => [true, false, false],
+        'create-share-link-tool' => [false, false, false],
+        'revoke-share-link-tool' => [false, true, false],
 
         // Ideas
         'list-ideas-tool' => [true, false, false],

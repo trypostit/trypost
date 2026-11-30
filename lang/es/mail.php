@@ -171,4 +171,13 @@ return [
         'expiry' => 'Esta invitación caduca en 7 días.',
     ],
 
+    'channel_connection_invite' => [
+        'subject' => ':workspace te invitó a conectar tus canales',
+        'title' => ':workspace te invitó a conectar tus canales',
+        'preview' => 'Conecta tus redes sociales a :workspace en pocos clics.',
+        'heading' => 'Conecta tus canales',
+        'intro' => ':sender, de :workspace, te pidió que conectes tus redes sociales para publicar por ti. No necesitas una cuenta de TryPost.',
+        'button' => 'Conectar mis canales',
+        'expiry' => 'Este enlace funciona hasta el :date (:timezone).',
+    ],
 ];

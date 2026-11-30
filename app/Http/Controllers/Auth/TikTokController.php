@@ -23,10 +23,6 @@ class TikTokController extends SocialController
     {
         $this->ensurePlatformEnabled();
 
-        $workspace = $request->user()->currentWorkspace;
-
-        $this->authorize('manageAccounts', $workspace);
-
         return $this->redirectToProvider($request, $this->driver, [
             'disable_auto_auth' => 1,
         ]);

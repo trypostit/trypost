@@ -9,6 +9,7 @@ use App\Actions\SocialAccount\StoreTelegramReactions;
 use App\Http\Controllers\Controller;
 use App\Models\Workspace;
 use App\Services\Social\Telegram\TelegramConnectCode;
+use App\Services\Social\Telegram\TelegramConnectResult;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -47,15 +48,43 @@ class TelegramWebhookController extends Controller
         $payload = TelegramConnectCode::decode($matches[1]);
         $workspace = $payload === null ? null : Workspace::find(data_get($payload, 'workspace_id'));
 
-        if ($workspace !== null) {
-            ConnectTelegramChannel::execute(
-                $workspace,
-                $chat,
-                data_get($payload, 'nonce'),
-                data_get($payload, 'reconnect_id'),
-            );
+        if ($workspace === null) {
+            return response()->noContent();
         }
 
+        $shareLinkId = data_get($payload, 'share_link_id');
+
+        if (filled($shareLinkId)) {
+            $this->connectThroughShareLink($workspace, $chat, $payload, $shareLinkId);
+
+            return response()->noContent();
+        }
+
+        ConnectTelegramChannel::execute(
+            $workspace,
+            $chat,
+            data_get($payload, 'nonce'),
+            data_get($payload, 'reconnect_id'),
+        );
+
         return response()->noContent();
+    }
+
+    /**
+     * @param  array<string, mixed>  $chat
+     * @param  array<string, mixed>  $payload
+     */
+    private function connectThroughShareLink(Workspace $workspace, array $chat, array $payload, string $shareLinkId): void
+    {
+        $shareLink = $workspace->shareLinks()->find($shareLinkId);
+        $nonce = data_get($payload, 'nonce');
+
+        if (! $shareLink?->isUsable()) {
+            TelegramConnectResult::failed($nonce, 'unavailable');
+
+            return;
+        }
+
+        ConnectTelegramChannel::execute($workspace, $chat, $nonce, shareLink: $shareLink);
     }
 }

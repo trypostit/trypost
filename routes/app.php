@@ -56,6 +56,8 @@ use App\Http\Controllers\App\Settings\PasswordController;
 use App\Http\Controllers\App\Settings\PreferencesController;
 use App\Http\Controllers\App\Settings\ProfileController;
 use App\Http\Controllers\App\Settings\SessionController;
+use App\Http\Controllers\App\ShareLinkController;
+use App\Http\Controllers\App\ShareLinkEmailController;
 use App\Http\Controllers\App\TourController;
 use App\Http\Controllers\App\UnsplashController;
 use App\Http\Controllers\App\WebhookController;
@@ -81,6 +83,7 @@ use App\Http\Controllers\Auth\ThreadsController;
 use App\Http\Controllers\Auth\TikTokController;
 use App\Http\Controllers\Auth\XController;
 use App\Http\Controllers\Auth\YouTubeController;
+use App\Http\Middleware\App\AuthenticateConnection;
 use App\Http\Middleware\App\EnsureAccountReady;
 use App\Http\Middleware\App\EnsureHasWorkspace;
 use App\Support\TemplateLibrary;
@@ -149,11 +152,14 @@ Route::middleware(['auth'])->group(function () {
 
         Route::delete('channels/{account}', [SocialController::class, 'disconnect'])->name('app.channels.disconnect');
     });
+});
 
-    // OAuth callbacks and the confirmation page resolve their workspace from the
-    // pending connection stored when the flow started. They run without the
-    // current-workspace gate so a momentarily missing current workspace cannot
-    // send the user elsewhere mid-connection.
+// OAuth callbacks and the confirmation page resolve their workspace from the
+// pending connection stored when the flow started. They run without the
+// current-workspace gate so a momentarily missing current workspace cannot
+// send the user elsewhere mid-connection, and let a guest through only for a
+// connection a share link started.
+Route::middleware([AuthenticateConnection::class])->group(function () {
     Route::get('connect/{platform}/finish', [SocialConnectionController::class, 'show'])->name('app.social.connect.show');
     Route::post('connect/{platform}/finish', [SocialConnectionController::class, 'store'])->name('app.social.connect.finish');
 
@@ -219,6 +225,10 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::delete('settings/workspace/logo', [WorkspaceController::class, 'deleteLogo'])->name('app.workspace.delete-logo');
 
     Route::get('settings/workspace/channels', [ChannelController::class, 'index'])->name('app.workspace.channels');
+    Route::get('settings/workspace/channels/links', [ShareLinkController::class, 'index'])->name('app.share-links.index');
+    Route::post('share-links', [ShareLinkController::class, 'store'])->middleware('throttle:30,1')->name('app.share-links.store');
+    Route::delete('share-links/{shareLink}', [ShareLinkController::class, 'destroy'])->name('app.share-links.destroy');
+    Route::post('share-links/{shareLink}/email', [ShareLinkEmailController::class, 'store'])->middleware('throttle:10,1')->name('app.share-links.email.store');
     Route::put('settings/workspace/channels/order', [ChannelController::class, 'reorder'])->name('app.channels.reorder');
     Route::get('channels/{account}/publish', [ChannelController::class, 'publish'])->name('app.channels.publish');
     Route::get('channels/{account}/grid', [ChannelController::class, 'grid'])->name('app.channels.grid');
@@ -432,7 +442,6 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::get('settings/account/billing/portal', [BillingController::class, 'portal'])->name('app.billing.portal');
     Route::post('settings/account/billing/change-plan', [BillingController::class, 'changePlan'])->name('app.billing.change-plan');
     Route::post('settings/account/billing/checkout', [BillingController::class, 'checkout'])->name('app.billing.checkout');
-
 });
 
 Route::middleware(['auth'])->group(function () {

@@ -1,0 +1,23 @@
+<x-main>
+  <x-message>
+    <x-heading>
+      @{{ __('mail.channel_connection_invite.heading') }}
+    </x-heading>
+
+    <p class="m-0 leading-6">
+      @{{ __('mail.channel_connection_invite.intro', ['sender' => $senderName, 'workspace' => $workspaceName]) }}
+    </p>
+
+    <x-spacer height="24px" />
+
+    <x-button href="@{{ $url }}">
+      @{{ __('mail.channel_connection_invite.button') }}
+    </x-button>
+
+    <x-spacer height="24px" />
+
+    <p class="m-0 leading-6 text-muted-foreground text-sm">
+      @{{ __('mail.channel_connection_invite.expiry', ['date' => $expiresAt, 'timezone' => $timezone]) }}
+    </p>
+  </x-message>
+</x-main>

@@ -30,15 +30,14 @@ class MastodonController extends SocialController
     {
         $this->ensurePlatformEnabled();
 
-        $workspace = $request->user()->currentWorkspace;
-
-        $this->authorize('manageAccounts', $workspace);
+        $workspace = $this->startingWorkspace($request);
 
         $this->rememberConnectSession($request, $workspace);
 
         return Inertia::render('app/accounts/MastodonConnect', [
             'errors' => session('errors')?->getBag('default')?->toArray() ?? [],
             'backUrl' => PendingConnection::current()?->returnUrl() ?? PendingConnection::defaultReturnUrl(),
+            'submitUrl' => $this->shareFormUrl(),
         ]);
     }
 
@@ -56,8 +55,7 @@ class MastodonController extends SocialController
         $pending = $this->pendingForThisNetwork();
 
         if ($pending === null) {
-            $workspace = $request->user()->currentWorkspace;
-            $this->authorize('manageAccounts', $workspace);
+            $workspace = $this->startingWorkspace($request);
         } else {
             $workspace = $this->connectWorkspace($request);
         }

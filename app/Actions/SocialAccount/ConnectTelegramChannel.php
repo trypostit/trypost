@@ -10,10 +10,12 @@ use App\Events\TelegramChannelConnected;
 use App\Events\TelegramConnectFailed;
 use App\Exceptions\SocialAccount\NetworkAlreadyConnectedException;
 use App\Jobs\PostHog\TrackSocialAccountConnected;
+use App\Models\ShareLink;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Services\PostHogService;
 use App\Services\Social\Telegram\TelegramApi;
+use App\Services\Social\Telegram\TelegramConnectResult;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -27,7 +29,7 @@ class ConnectTelegramChannel
      * @return SocialAccount|null The linked account, or null when the code was
      *                            already consumed or the chat did not match.
      */
-    public static function execute(Workspace $workspace, array $chat, string $nonce, mixed $reconnectId = null): ?SocialAccount
+    public static function execute(Workspace $workspace, array $chat, string $nonce, mixed $reconnectId = null, ?ShareLink $shareLink = null): ?SocialAccount
     {
         $chatId = (string) data_get($chat, 'id');
         $username = data_get($chat, 'username');
@@ -74,6 +76,7 @@ class ConnectTelegramChannel
                     ],
                 ],
                 $reconnect,
+                $shareLink,
             );
         } catch (NetworkAlreadyConnectedException $e) {
             // The nonce is already spent, so letting a busy lock reach the
@@ -81,23 +84,40 @@ class ConnectTelegramChannel
             // on the consumed code, leaving the dialog spinning with no error.
             TelegramConnectFailed::dispatch($workspace->id, $nonce, $e->messageKey);
 
+            if (filled($shareLink)) {
+                TelegramConnectResult::failed($nonce, $e->messageKey);
+            }
+
             return null;
+        }
+
+        if (filled($shareLink)) {
+            TelegramConnectResult::connected($nonce, $account->id);
         }
 
         $created = $account->wasRecentlyCreated && blank($reconnect);
 
         TelegramChannelConnected::dispatch($workspace->id, $nonce, $account->id, $created);
 
-        rescue(function () use ($created, $account): void {
+        rescue(function () use ($created, $account, $shareLink): void {
             TrackSocialAccountConnected::dispatchIf(
                 $created && PostHogService::isEnabled(),
                 socialAccountId: (string) $account->id,
-                userId: null,
-                source: TrackSocialAccountConnected::SOURCE_TELEGRAM,
+                userId: $shareLink?->created_by,
+                source: self::trackingSource($shareLink),
             );
         });
 
         return $account;
+    }
+
+    private static function trackingSource(?ShareLink $shareLink): string
+    {
+        if (filled($shareLink)) {
+            return TrackSocialAccountConnected::SOURCE_SHARE_LINK;
+        }
+
+        return TrackSocialAccountConnected::SOURCE_TELEGRAM;
     }
 
     /**

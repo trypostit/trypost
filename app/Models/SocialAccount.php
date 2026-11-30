@@ -121,6 +121,11 @@ class SocialAccount extends Model
         return $this->belongsTo(Workspace::class);
     }
 
+    public function shareLink(): BelongsTo
+    {
+        return $this->belongsTo(ShareLink::class);
+    }
+
     /**
      * Whether this X account may publish posts longer than 280 characters:
      * any paid subscription, or a verified organization.
@@ -156,6 +161,7 @@ class SocialAccount extends Model
         string $platformUserId,
         array $values,
         ?self $reconnect = null,
+        ?ShareLink $shareLink = null,
     ): self {
         // Two connections finishing at once for the same network must not interleave
         // a reconnect's update-and-realign transaction with a fresh insert.
@@ -167,6 +173,7 @@ class SocialAccount extends Model
                     $platformUserId,
                     $values,
                     $reconnect,
+                    $shareLink,
                 ));
 
             if ((! $account->wasRecentlyCreated || $reconnect?->id === $account->id)
@@ -189,7 +196,12 @@ class SocialAccount extends Model
         string $platformUserId,
         array $values,
         ?self $reconnect,
+        ?ShareLink $shareLink,
     ): self {
+        if (filled($shareLink)) {
+            return static::createThroughShareLink($workspace, $platform, $platformUserId, $values, $shareLink);
+        }
+
         $values['platform'] = $platform;
         $values['platform_user_id'] = $platformUserId;
 
@@ -240,6 +252,39 @@ class SocialAccount extends Model
         if ($account->wasRecentlyCreated) {
             static::applyChannelDefaults($account, $workspace);
         }
+
+        return $account;
+    }
+
+    /**
+     * A share link only ever adds channels: an identity already in the
+     * workspace, under either Instagram method, is refused untouched.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private static function createThroughShareLink(Workspace $workspace, SocialPlatform $platform, string $platformUserId, array $values, ShareLink $shareLink): self
+    {
+        $alreadyConnected = $workspace->socialAccounts()
+            ->whereIn('platform', $platform->networkPlatformValues())
+            ->get()
+            ->contains(fn (self $account): bool => $account->isIdentity($platform, $platformUserId, data_get($values, 'meta.ig_user_id')));
+
+        if ($alreadyConnected) {
+            throw NetworkAlreadyConnectedException::identityConnected($platform);
+        }
+
+        try {
+            $account = $workspace->socialAccounts()->forceCreate([
+                ...$values,
+                'platform' => $platform,
+                'platform_user_id' => $platformUserId,
+                'share_link_id' => $shareLink->id,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            throw NetworkAlreadyConnectedException::identityConnected($platform);
+        }
+
+        ApplyChannelDefaults::execute($account, $shareLink->creator?->timezone ?? $workspace->owner?->timezone);
 
         return $account;
     }

@@ -33,21 +33,27 @@ createInertiaApp({
             | { conversion_event?: string; [key: string]: unknown }
             | undefined;
 
-        initializeDataLayer(
-            auth,
-            flash,
-            props.initialPage.props.applicationUrl as string,
-            props.initialPage.props.env as string,
-        );
+        // Share pages carry their token in the URL and send `tracking: false`.
+        const tracking = props.initialPage.props.tracking !== false;
 
-        // Initial PostHog identify + dual-group context + first pageview.
-        // The same hooks fire on every Inertia navigation below so the
-        // account group counts stay reactive and workspace switches
-        // re-attach the right workspace group.
-        initializePostHog();
-        syncPostHogContext(props.initialPage);
+        if (tracking) {
+            initializeDataLayer(
+                auth,
+                flash,
+                props.initialPage.props.applicationUrl as string,
+                props.initialPage.props.env as string,
+            );
+
+            // Initial PostHog identify + dual-group context + first pageview.
+            // The same hooks fire on every Inertia navigation below so the
+            // account group counts stay reactive and workspace switches
+            // re-attach the right workspace group.
+            initializePostHog();
+            syncPostHogContext(props.initialPage);
+            capturePageview();
+        }
+
         syncContentTypeMediaRules(props.initialPage);
-        capturePageview();
 
         // `success`, not `navigate`: switching language answers with `back()`,
         // which keeps the same URL, so Inertia updates the props without
@@ -60,9 +66,12 @@ createInertiaApp({
         trackInAppPushes();
 
         router.on('navigate', (event) => {
-            syncPostHogContext(event.detail.page);
             syncContentTypeMediaRules(event.detail.page);
-            capturePageview();
+
+            if (tracking && event.detail.page.props.tracking !== false) {
+                syncPostHogContext(event.detail.page);
+                capturePageview();
+            }
         });
 
         let mounted = false;

@@ -82,6 +82,11 @@ class Workspace extends Model
         return $this->hasMany(SocialAccount::class);
     }
 
+    public function shareLinks(): HasMany
+    {
+        return $this->hasMany(ShareLink::class);
+    }
+
     public function posts(): HasMany
     {
         return $this->hasMany(Post::class);

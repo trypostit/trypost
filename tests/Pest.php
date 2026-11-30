@@ -15,6 +15,7 @@ use App\Models\AccessToken;
 use App\Models\Account;
 use App\Models\Plan;
 use App\Models\Post;
+use App\Models\ShareLink;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
@@ -312,6 +313,14 @@ function startSocialConnect(Workspace|string $workspace, Platform $platform, Soc
     $workspace = $workspace instanceof Workspace ? $workspace : (new Workspace)->forceFill(['id' => $workspace]);
 
     return PendingConnection::start($platform, $workspace, $reconnect instanceof SocialAccount ? $reconnect->id : $reconnect, $returnTo);
+}
+
+/**
+ * The session a client leaves behind after picking a network on a share link.
+ */
+function startShareLinkConnect(ShareLink $link, Platform $platform): PendingConnection
+{
+    return PendingConnection::start($platform, $link->workspace, null, null, false, $link);
 }
 
 /**

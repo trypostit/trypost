@@ -20,15 +20,15 @@ class SocialConnectionController extends Controller
 {
     public function show(Request $request, Platform $platform): Response
     {
-        return $this->network($platform)->confirm($request);
+        return self::network($platform)->confirm($request);
     }
 
     public function store(FinishSocialConnectionRequest $request, Platform $platform): RedirectResponse
     {
-        return $this->network($platform)->finish($request);
+        return self::network($platform)->finish($request);
     }
 
-    private function network(Platform $platform): SocialController
+    public static function network(Platform $platform): SocialController
     {
         return app(match ($platform) {
             Platform::LinkedIn => LinkedInController::class,

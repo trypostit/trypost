@@ -171,4 +171,13 @@ return [
         'expiry' => 'Bu davet 7 gün içinde sona erer.',
     ],
 
+    'channel_connection_invite' => [
+        'subject' => ':workspace seni kanallarını bağlamaya davet etti',
+        'title' => ':workspace seni kanallarını bağlamaya davet etti',
+        'preview' => 'Sosyal kanallarını birkaç tıklamayla :workspace\'e bağla.',
+        'heading' => 'Kanallarını bağla',
+        'intro' => ':workspace ekibinden :sender, senin adına paylaşım yapabilmek için sosyal kanallarını bağlamanı istiyor. TryPost hesabına ihtiyacın yok.',
+        'button' => 'Kanallarımı bağla',
+        'expiry' => 'Bu bağlantı :date (:timezone) tarihine kadar geçerli.',
+    ],
 ];

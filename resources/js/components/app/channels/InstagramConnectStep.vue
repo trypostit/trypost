@@ -19,9 +19,13 @@ import {
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Platform } from '@/types/app/platform';
 
-const props = defineProps<{
-    methods: string[];
-}>();
+const props = withDefaults(
+    defineProps<{
+        methods: string[];
+        standalone?: boolean;
+    }>(),
+    { standalone: false },
+);
 
 const emit = defineEmits<{
     select: [method: string];
@@ -29,6 +33,22 @@ const emit = defineEmits<{
 
 const STANDALONE_FEATURES = ['automatic', 'metrics'] as const;
 const FACEBOOK_FEATURES = ['automatic', 'metrics', 'music'] as const;
+
+const titleTag = computed(() => {
+    if (props.standalone) {
+        return 'h1';
+    }
+
+    return DialogTitle;
+});
+
+const descriptionTag = computed(() => {
+    if (props.standalone) {
+        return 'p';
+    }
+
+    return DialogDescription;
+});
 
 const showsStandalone = computed(() =>
     props.methods.includes(Platform.Instagram),
@@ -56,14 +76,18 @@ const connectFacebook = (): void => {
                 class="mx-auto flex w-full max-w-[800px] flex-col gap-8 px-4 pt-2 pb-8 sm:px-6"
             >
                 <header class="flex flex-col gap-2 text-center max-sm:px-10">
-                    <DialogTitle
+                    <component
+                        :is="titleTag"
                         class="font-sans text-xl leading-tight font-medium text-foreground"
                     >
                         {{ $t('accounts.instagram_connect.title') }}
-                    </DialogTitle>
-                    <DialogDescription class="text-sm text-muted-foreground">
+                    </component>
+                    <component
+                        :is="descriptionTag"
+                        class="text-sm text-muted-foreground"
+                    >
                         {{ $t('accounts.instagram_connect.description') }}
-                    </DialogDescription>
+                    </component>
                 </header>
 
                 <div

@@ -13,6 +13,7 @@ use App\Models\Media;
 use App\Models\Post;
 use App\Models\PostNote;
 use App\Models\Repurpose;
+use App\Models\ShareLink;
 use App\Models\SocialAccount;
 use App\Models\Webhook;
 use App\Models\WebhookLog;
@@ -92,6 +93,7 @@ function apiSweepRecords(Workspace $workspace): array
         'freeSlot' => $slots[1]->toIso8601ZuluString(),
         'signature' => WorkspaceSignature::factory()->create(['workspace_id' => $workspace->id]),
         'label' => WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]),
+        'shareLink' => ShareLink::factory()->create(['workspace_id' => $workspace->id, 'created_by' => $workspace->user_id]),
         'ideaStage' => IdeaStage::factory()->create(['workspace_id' => $workspace->id]),
         'idea' => Idea::factory()->create(['workspace_id' => $workspace->id]),
         'repurpose' => Repurpose::factory()->active()->create([
@@ -159,6 +161,7 @@ function apiSweepIds(string $name, array $records, string $apiTokenId): array
         'idea' => $records['idea']->id,
         'ideaStage' => $records['ideaStage']->id,
         'label' => $records['label']->id,
+        'shareLink' => $records['shareLink']->id,
         'account' => $account->id,
         'repurpose' => $records['repurpose']->id,
         'webhook' => $records['webhook']->id,

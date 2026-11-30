@@ -19,10 +19,6 @@ class DiscordController extends SocialController
     {
         $this->ensurePlatformEnabled();
 
-        $workspace = $request->user()->currentWorkspace;
-
-        $this->authorize('manageAccounts', $workspace);
-
         return $this->redirectToProvider($request, $this->driver);
     }
 

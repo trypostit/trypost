@@ -217,7 +217,7 @@ test('the confirmation page and finish refuse a user who lost the right to manag
         ->get(route('app.social.connect.show', $platform))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('state', 'error')
-            ->where('reason', __('accounts.connect.errors.workspace_not_found'))
+            ->where('reasonKey', 'accounts.connect.errors.workspace_not_found')
             ->where('identities', [])
         );
 

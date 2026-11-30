@@ -27,10 +27,6 @@ class GoogleBusinessController extends SocialController
     {
         $this->ensurePlatformEnabled();
 
-        $workspace = $request->user()->currentWorkspace;
-
-        $this->authorize('manageAccounts', $workspace);
-
         return $this->redirectToProvider($request, $this->driver, [
             'access_type' => 'offline',
             'prompt' => $this->switchingAccount($request) ? 'select_account consent' : 'consent',

@@ -688,7 +688,7 @@ test('facebook confirmation page refuses a user who can no longer manage account
         ->get(route('app.social.connect.show', Platform::Facebook))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('state', 'error')
-            ->where('reason', __('accounts.connect.errors.workspace_not_found'))
+            ->where('reasonKey', 'accounts.connect.errors.workspace_not_found')
             ->where('identities', [])
         );
 

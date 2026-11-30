@@ -30,6 +30,7 @@ use App\Models\RepurposeItem;
 use App\Models\RssFeed;
 use App\Models\RssFeedCollection;
 use App\Models\RssFeedItem;
+use App\Models\ShareLink;
 use App\Models\SocialAccount;
 use App\Models\Subscription;
 use App\Models\SubscriptionItem;
@@ -148,6 +149,7 @@ class AppServiceProvider extends ServiceProvider
             'postComment' => PostNote::class,
             'postNoteReaction' => PostNoteReaction::class,
             'postTemplate' => PostTemplate::class,
+            'shareLink' => ShareLink::class,
             'socialAccount' => SocialAccount::class,
             'subscription' => Subscription::class,
             'subscriptionItem' => SubscriptionItem::class,

@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\PostNoteMentionableController;
 use App\Http\Controllers\Api\PostNoteReactionController;
 use App\Http\Controllers\Api\PostRecurrenceController;
 use App\Http\Controllers\Api\RepurposeController;
+use App\Http\Controllers\Api\ShareLinkController;
 use App\Http\Controllers\Api\SignatureController;
 use App\Http\Controllers\Api\SocialAccountController;
 use App\Http\Controllers\Api\TikTokCreatorInfoController;
@@ -89,6 +90,11 @@ Route::middleware(['auth:api', 'workspace.token', 'throttle:api'])->group(functi
     Route::put('/idea-stages/order', [IdeaStageController::class, 'reorder'])->name('api.idea-stages.reorder');
     Route::put('/idea-stages/{ideaStage}', [IdeaStageController::class, 'update'])->whereUuid('ideaStage')->name('api.idea-stages.update');
     Route::delete('/idea-stages/{ideaStage}', [IdeaStageController::class, 'destroy'])->whereUuid('ideaStage')->name('api.idea-stages.destroy');
+
+    Route::get('/share-links', [ShareLinkController::class, 'index'])->name('api.share-links.index');
+    Route::post('/share-links', [ShareLinkController::class, 'store'])->name('api.share-links.store');
+    Route::get('/share-links/{shareLink}', [ShareLinkController::class, 'show'])->whereUuid('shareLink')->name('api.share-links.show');
+    Route::delete('/share-links/{shareLink}', [ShareLinkController::class, 'destroy'])->whereUuid('shareLink')->name('api.share-links.destroy');
 
     Route::get('/labels', [LabelController::class, 'index'])->name('api.labels.index');
     Route::post('/labels', [LabelController::class, 'store'])->name('api.labels.store');

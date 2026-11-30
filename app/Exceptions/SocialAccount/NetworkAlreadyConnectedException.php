@@ -26,6 +26,11 @@ class NetworkAlreadyConnectedException extends RuntimeException
         return new self($platform, 'wrong_account', "The provider returned an identity other than the {$platform->network()} card being reconnected.");
     }
 
+    public static function identityConnected(Platform $platform): self
+    {
+        return new self($platform, 'identity_connected', "This {$platform->network()} account is already connected to the workspace.");
+    }
+
     /**
      * Another connect on this network holds the lock. Carried on this exception
      * so it lands in the messageKey branch every connect flow already handles,

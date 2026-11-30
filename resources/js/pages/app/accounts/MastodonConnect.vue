@@ -6,14 +6,23 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import ConnectLayout from '@/layouts/ConnectLayout.vue';
+import { filled } from '@/lib/helpers';
 import { authorize as authorizeMastodon } from '@/routes/app/social/mastodon';
 
-defineProps<{ backUrl: string }>();
+const props = defineProps<{ backUrl: string; submitUrl: string | null }>();
 
 const form = useForm({ instance: 'https://mastodon.social' });
 
+const submitTarget = (): string => {
+    if (filled(props.submitUrl)) {
+        return props.submitUrl;
+    }
+
+    return authorizeMastodon.url();
+};
+
 const onSubmit = (): void => {
-    form.post(authorizeMastodon.url());
+    form.post(submitTarget());
 };
 </script>
 
