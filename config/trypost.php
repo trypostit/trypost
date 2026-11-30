@@ -645,7 +645,14 @@ return [
                 'post_insights' => ['scopes' => ['instagram_basic', 'instagram_manage_insights', 'pages_read_engagement']],
                 'post_history' => ['scopes' => ['instagram_basic']],
             ],
-            'graph_api' => ConfigEnvironment::baseUrl('INSTAGRAM_FACEBOOK_GRAPH_API', 'https://graph.facebook.com/v25.0'),
+            'unified_required_scopes' => ['instagram_basic'],
+            'unified_permissions' => [
+                'thread_replies' => ['scopes' => ['instagram_manage_comments', 'instagram_basic']],
+                'followers' => ['scopes' => ['instagram_basic']],
+                'post_insights' => ['scopes' => ['instagram_basic', 'instagram_manage_insights']],
+            ],
+            'oauth_url' => ConfigEnvironment::baseUrl('INSTAGRAM_FACEBOOK_OAUTH_URL', 'https://www.facebook.com'),
+            'graph_api' => ConfigEnvironment::baseUrl('INSTAGRAM_FACEBOOK_GRAPH_API', filled(env('INSTAGRAM_UNIFIED_CONFIG_ID')) ? 'https://graph.facebook.com/v27.0' : 'https://graph.facebook.com/v25.0'),
             'replies' => [
                 'max' => 1,
                 'standalone_types' => [

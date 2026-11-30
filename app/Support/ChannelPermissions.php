@@ -41,7 +41,12 @@ class ChannelPermissions
             return null;
         }
 
-        return Arr::first(self::missingFrom($account->scopes, $account->platform, $feature));
+        $requirements = self::scopes($account->platform, $feature);
+        if ($account->platform === Platform::InstagramFacebook && data_get($account->meta, 'auth_flow') === 'instagram_unified') {
+            $requirements = config("trypost.platforms.instagram-facebook.unified_permissions.{$feature->value}.scopes", $requirements);
+        }
+
+        return Arr::first(self::unmetRequirements($account->scopes, $requirements));
     }
 
     /**

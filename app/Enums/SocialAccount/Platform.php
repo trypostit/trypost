@@ -525,6 +525,14 @@ enum Platform: string
      */
     public static function instagramConnectMethods(): array
     {
+        if (filled(config('services.instagram_unified.config_id'))) {
+            if (self::InstagramFacebook->isEnabled()) {
+                return [self::Instagram->value];
+            }
+
+            return [];
+        }
+
         return array_values(array_filter([
             self::Instagram->isEnabled() ? self::Instagram->value : null,
             self::InstagramFacebook->isEnabled() ? self::InstagramFacebook->value : null,
