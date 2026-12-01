@@ -18,7 +18,6 @@ use App\Exceptions\SocialAccount\NetworkAlreadyConnectedException;
 use App\Jobs\SendNotification;
 use App\Mail\AccountDisconnected;
 use App\Models\Scopes\SocialAccountOrderScope;
-use App\Models\Traits\CountsGroups;
 use App\Observers\ComposerVersionObserver;
 use App\Observers\SocialAccountObserver;
 use App\Support\ChannelPermissions;
@@ -45,7 +44,7 @@ use Illuminate\Support\Facades\Storage;
 class SocialAccount extends Model
 {
     /** @use HasFactory<SocialAccountFactory> */
-    use CountsGroups, HasFactory, HasUuids;
+    use HasFactory, HasUuids;
 
     public const int X_LONG_POST_LENGTH = 25000;
 
@@ -606,6 +605,12 @@ class SocialAccount extends Model
     public function scopeDisconnected(Builder $query): Builder
     {
         return $query->whereIn('status', [Status::Disconnected, Status::TokenExpired]);
+    }
+
+    /** One row per distinct value of the columns, with its number of channels as `total`. */
+    public function scopeCountChannelsBy(Builder $query, string ...$columns): Builder
+    {
+        return $query->select($columns)->selectRaw('count(*) as total')->groupBy($columns);
     }
 
     public function scopeIncludedInAnalytics(Builder $query): Builder

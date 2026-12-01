@@ -7,7 +7,7 @@ use Carbon\CarbonImmutable;
 
 test('a range built from calendar days keeps those days in a zone ahead of UTC', function () {
     $today = CarbonImmutable::now('Asia/Tokyo')->startOfDay();
-    $range = DateRange::fromDates($today->subDays(2)->toDateString(), $today->toDateString(), 'Asia/Tokyo');
+    $range = new DateRange(CarbonImmutable::parse($today->subDays(2)->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'Asia/Tokyo');
 
     expect($range->calendarDays())->toBe([
         $today->subDays(2)->toDateString(),

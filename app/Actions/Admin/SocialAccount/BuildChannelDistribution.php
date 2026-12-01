@@ -7,7 +7,7 @@ namespace App\Actions\Admin\SocialAccount;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
 use App\Models\SocialAccount;
-use App\Support\Admin\Percent;
+use App\Support\Math;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -25,7 +25,7 @@ class BuildChannelDistribution
     {
         $groups = SocialAccount::query()
             ->join('workspaces', 'workspaces.id', '=', 'social_accounts.workspace_id')
-            ->countedBy('workspaces.account_id', 'social_accounts.platform', 'social_accounts.status')
+            ->countChannelsBy('workspaces.account_id', 'social_accounts.platform', 'social_accounts.status')
             ->selectRaw('min(social_accounts.created_at) as first_created_at')
             ->toBase()
             ->get()
@@ -72,7 +72,7 @@ class BuildChannelDistribution
                 'network' => $network,
                 'label' => Platform::from($network)->label(),
                 'count' => $count,
-                'share' => Percent::of($count, $whole),
+                'share' => Math::percentage($count, $whole),
             ])
             ->values()
             ->all();

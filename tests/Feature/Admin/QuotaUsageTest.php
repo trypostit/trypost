@@ -8,6 +8,7 @@ use App\Enums\Admin\QuotaSource;
 use App\Support\Admin\Quota\QuotaSnapshot;
 use App\Support\Admin\Quota\XPricing;
 use App\Support\Admin\Quota\YouTubeQuota;
+use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
@@ -26,7 +27,7 @@ test('the cards show the latest readings, each YouTube quota with its daily limi
     QuotaSnapshot::put(QuotaSource::YouTube, $youtube);
     QuotaSnapshot::put(QuotaSource::X, $x);
 
-    $cards = BuildQuotaUsage::execute(DateRange::fromDates(now('UTC')->subDays(29)->toDateString(), now('UTC')->toDateString(), 'UTC'));
+    $cards = BuildQuotaUsage::execute(new DateRange(CarbonImmutable::parse(now('UTC')->subDays(29)->toDateString(), 'UTC'), CarbonImmutable::parse(now('UTC')->toDateString(), 'UTC'), timezone: 'UTC'));
 
     expect($cards['youtube'])->toMatchArray(['configured' => true, 'since' => $youtube['since']])
         ->and($cards['youtube']['quotas'])->toBe([['key' => 'video_insert', 'label' => 'Video uploads', 'usage' => 25, 'daily_limit' => 100]])
@@ -44,7 +45,7 @@ test('the x card estimates the cost of every day of the range', function () {
         ['date' => $today, 'usage' => 100],
     ]]]);
 
-    $x = BuildQuotaUsage::execute(DateRange::fromDates(now('UTC')->subDays(29)->toDateString(), $today, 'UTC'))['x'];
+    $x = BuildQuotaUsage::execute(new DateRange(CarbonImmutable::parse(now('UTC')->subDays(29)->toDateString(), 'UTC'), CarbonImmutable::parse($today, 'UTC'), timezone: 'UTC'))['x'];
 
     expect($x['estimate'])->toHaveCount(30)
         ->and(collect($x['estimate'])->last()['date'])->toBe($today)
@@ -64,7 +65,7 @@ test('the x daily usage is cut to the chosen range', function () {
         ['date' => $today, 'usage' => 100],
     ]]]);
 
-    $cards = BuildQuotaUsage::execute(DateRange::fromDates(now('UTC')->subDays(6)->toDateString(), $today, 'UTC'));
+    $cards = BuildQuotaUsage::execute(new DateRange(CarbonImmutable::parse(now('UTC')->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($today, 'UTC'), timezone: 'UTC'));
 
     expect($cards['x']['usage']['daily_project_usage'])->toBe([['date' => $today, 'usage' => 100]])
         ->and($cards['x']['estimate'])->toHaveCount(7);
@@ -89,7 +90,7 @@ test('a source that is off reads as not configured', function () {
     config()->set('admin.quotas.youtube.enabled', false);
     config()->set('admin.quotas.x.bearer_token', null);
 
-    $cards = BuildQuotaUsage::execute(DateRange::fromDates(now('UTC')->subDays(29)->toDateString(), now('UTC')->toDateString(), 'UTC'));
+    $cards = BuildQuotaUsage::execute(new DateRange(CarbonImmutable::parse(now('UTC')->subDays(29)->toDateString(), 'UTC'), CarbonImmutable::parse(now('UTC')->toDateString(), 'UTC'), timezone: 'UTC'));
 
     expect($cards['youtube']['configured'])->toBeFalse()
         ->and($cards['x']['configured'])->toBeFalse();

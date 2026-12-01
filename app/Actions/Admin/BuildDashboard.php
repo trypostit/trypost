@@ -12,10 +12,10 @@ use App\Enums\Post\PublishStatus;
 use App\Enums\SocialAccount\Platform;
 use App\Models\Post;
 use App\Models\SocialAccount;
-use App\Support\Admin\Percent;
 use App\Support\Admin\PublishOutcomes;
 use App\Support\Admin\Quota\QuotaSnapshot;
 use App\Support\Admin\Quota\YouTubeQuota;
+use App\Support\Math;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Number;
 
@@ -51,6 +51,7 @@ class BuildDashboard
     public static function execute(string $timezone): array
     {
         $now = CarbonImmutable::now('UTC');
+        $today = CarbonImmutable::parse(now($timezone)->toDateString(), 'UTC');
         $networks = collect(BuildNetworkHealth::execute());
         $published = $networks->sum('last_24h.published');
         $failed = $networks->sum('last_24h.failed');
@@ -80,7 +81,7 @@ class BuildDashboard
             'last_24h' => [
                 'published' => $published,
                 'failed' => $failed,
-                'failure_rate' => Percent::of($failed, $published + $failed),
+                'failure_rate' => Math::percentage($failed, $published + $failed),
             ],
             'queue' => [
                 'scheduled' => Post::query()->scheduled()->count(),
@@ -88,11 +89,7 @@ class BuildDashboard
                 'retrying' => Post::query()->publicationIn(PublishStatus::Retrying)->count(),
                 'pending_review' => Post::query()->publicationIn(PublishStatus::PendingReview)->count(),
             ],
-            'publishing_days' => BuildPublishingStats::dailyCounts(DateRange::fromDates(
-                $now->setTimezone($timezone)->subDays(self::CHART_DAYS - 1)->toDateString(),
-                $now->setTimezone($timezone)->toDateString(),
-                $timezone,
-            )),
+            'publishing_days' => BuildPublishingStats::dailyCounts(new DateRange($today->subDays(self::CHART_DAYS - 1), $today, timezone: $timezone)),
             'channels' => [
                 'total' => SocialAccount::query()->count(),
                 'new_last_7d' => SocialAccount::query()->where('created_at', '>=', $now->subDays(self::NEW_CHANNEL_DAYS))->count(),
@@ -118,7 +115,7 @@ class BuildDashboard
         $alerts = collect(data_get(QuotaSnapshot::latest(QuotaSource::YouTube), 'data.quotas', []))
             ->map(fn (array $quota): array => YouTubeQuota::present($quota))
             ->filter(fn (array $quota): bool => data_get($quota, 'daily_limit') > 0)
-            ->map(fn (array $quota): array => [...$quota, 'percent' => Percent::of(data_get($quota, 'usage'), data_get($quota, 'daily_limit'))])
+            ->map(fn (array $quota): array => [...$quota, 'percent' => Math::percentage(data_get($quota, 'usage'), data_get($quota, 'daily_limit'))])
             ->filter(fn (array $quota): bool => data_get($quota, 'percent') >= self::QUOTA_WARNING_PERCENT)
             ->map(fn (array $quota): array => [
                 'source' => QuotaSource::YouTube->value,
@@ -145,9 +142,9 @@ class BuildDashboard
     /** @param  array<string, mixed>  $quota */
     private static function quotaDetail(array $quota): string
     {
-        $percent = data_get($quota, 'percent');
+        $percent = Number::percentage(data_get($quota, 'percent'), maxPrecision: 1, locale: 'en');
 
-        return "{$percent}% of today's quota used";
+        return "{$percent} of today's quota used";
     }
 
     private static function isLowBalance(?float $balance): bool

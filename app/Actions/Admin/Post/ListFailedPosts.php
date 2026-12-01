@@ -31,7 +31,7 @@ class ListFailedPosts
     public static function categoryCounts(array $platforms = []): array
     {
         return self::failed($platforms)
-            ->countedByErrorCategory()
+            ->countPostsByErrorCategory()
             ->toBase()
             ->get()
             ->groupBy(fn (object $group): string => ErrorCategory::fromValueOrUnknown($group->category)->value)

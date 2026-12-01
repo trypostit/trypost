@@ -41,11 +41,6 @@ final readonly class DateRange
         }
     }
 
-    public static function fromDates(string $start, string $end, string $timezone): self
-    {
-        return new self(CarbonImmutable::parse($start, 'UTC'), CarbonImmutable::parse($end, 'UTC'), timezone: $timezone);
-    }
-
     public function days(): int
     {
         return (int) $this->start->diffInDays($this->end->addDay());
@@ -63,17 +58,6 @@ final readonly class DateRange
     {
         return Collection::range(0, $this->days() - 1)
             ->map(fn (int $offset): string => $this->start->addDays($offset)->toDateString())
-            ->all();
-    }
-
-    /**
-     * @param  Collection<string, int>  $countsByDate
-     * @return list<int>
-     */
-    public function countsPerDay(Collection $countsByDate): array
-    {
-        return collect($this->calendarDays())
-            ->map(fn (string $day): int => (int) $countsByDate->get($day, 0))
             ->all();
     }
 

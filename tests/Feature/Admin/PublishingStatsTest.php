@@ -27,7 +27,7 @@ test('counts published and failed posts per day and network', function () {
     channelPostAt($linkedin, $yesterday);
     channelPostAt($linkedin, $yesterday, 'deletedOnNetwork');
 
-    $stats = BuildPublishingStats::execute(DateRange::fromDates($today->subDays(6)->toDateString(), $today->toDateString(), 'UTC'));
+    $stats = BuildPublishingStats::execute(new DateRange(CarbonImmutable::parse($today->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'UTC'));
 
     $days = collect($stats['days'])->keyBy('date');
 
@@ -50,7 +50,7 @@ test('ignores posts outside the range, imported posts and posts that did not fin
 
     $today = CarbonImmutable::now('UTC');
 
-    expect(BuildPublishingStats::execute(DateRange::fromDates($today->subDays(6)->toDateString(), $today->toDateString(), 'UTC'))['totals'])->toMatchArray(['published' => 0, 'failed' => 0]);
+    expect(BuildPublishingStats::execute(new DateRange(CarbonImmutable::parse($today->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'UTC'))['totals'])->toMatchArray(['published' => 0, 'failed' => 0]);
 });
 
 test('filters by one or more platforms', function () {
@@ -60,8 +60,8 @@ test('filters by one or more platforms', function () {
     channelPostAt(SocialAccount::factory()->create(['platform' => Platform::LinkedInPage]), CarbonImmutable::now('UTC'));
     channelPostAt(SocialAccount::factory()->create(['platform' => Platform::Threads]), CarbonImmutable::now('UTC'));
 
-    expect(BuildPublishingStats::execute(DateRange::fromDates($today, $today, 'UTC'), [Platform::X])['totals'])->toMatchArray(['published' => 1])
-        ->and(BuildPublishingStats::execute(DateRange::fromDates($today, $today, 'UTC'), [Platform::X, Platform::LinkedIn, Platform::LinkedInPage])['totals'])->toMatchArray(['published' => 3]);
+    expect(BuildPublishingStats::execute(new DateRange(CarbonImmutable::parse($today, 'UTC'), CarbonImmutable::parse($today, 'UTC'), timezone: 'UTC'), [Platform::X])['totals'])->toMatchArray(['published' => 1])
+        ->and(BuildPublishingStats::execute(new DateRange(CarbonImmutable::parse($today, 'UTC'), CarbonImmutable::parse($today, 'UTC'), timezone: 'UTC'), [Platform::X, Platform::LinkedIn, Platform::LinkedInPage])['totals'])->toMatchArray(['published' => 3]);
 });
 
 test('groups the most frequent errors per network', function () {
@@ -72,7 +72,7 @@ test('groups the most frequent errors per network', function () {
     channelPostAt($x, $now, 'failed', ['error_message' => 'Rate limit']);
     channelPostAt($x, $now, 'failed', ['error_message' => 'Token expired']);
 
-    expect(BuildPublishingStats::execute(DateRange::fromDates($now->toDateString(), $now->toDateString(), 'UTC'))['top_errors'])->toBe([
+    expect(BuildPublishingStats::execute(new DateRange(CarbonImmutable::parse($now->toDateString(), 'UTC'), CarbonImmutable::parse($now->toDateString(), 'UTC'), timezone: 'UTC'))['top_errors'])->toBe([
         ['platform' => 'x', 'network' => 'x', 'category' => 'unknown', 'message' => 'Rate limit', 'count' => 2],
         ['platform' => 'x', 'network' => 'x', 'category' => 'unknown', 'message' => 'Token expired', 'count' => 1],
     ]);
@@ -114,7 +114,7 @@ test('the by-network table puts every way of connecting a network together', fun
     channelPostAt(SocialAccount::factory()->create(['platform' => Platform::Instagram]), $now);
     channelPostAt(SocialAccount::factory()->create(['platform' => Platform::InstagramFacebook]), $now);
 
-    $networks = collect(BuildPublishingStats::execute(DateRange::fromDates($now->toDateString(), $now->toDateString(), 'UTC'))['networks']);
+    $networks = collect(BuildPublishingStats::execute(new DateRange(CarbonImmutable::parse($now->toDateString(), 'UTC'), CarbonImmutable::parse($now->toDateString(), 'UTC'), timezone: 'UTC'))['networks']);
 
     expect($networks)->toHaveCount(1)
         ->and($networks->sole())->toMatchArray(['network' => 'instagram', 'published' => 2]);
@@ -130,7 +130,7 @@ test('breaks failures down by cause, posts by origin and by post type', function
     $viaMcp = channelPostAt($x, $today);
     Post::query()->whereKey($viaMcp->id)->toBase()->update(['created_via' => 'mcp']);
 
-    $stats = BuildPublishingStats::execute(DateRange::fromDates($today->toDateString(), $today->toDateString(), 'UTC'));
+    $stats = BuildPublishingStats::execute(new DateRange(CarbonImmutable::parse($today->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'UTC'));
 
     expect(collect($stats['categories'])->pluck('count', 'category')->all())->toEqual(['rate_limit' => 1, 'unknown' => 1])
         ->and(collect($stats['created_via'])->pluck('published', 'created_via')->all())->toEqual(['api' => 0, 'mcp' => 1, 'web' => 0])
@@ -143,8 +143,8 @@ test('counts each post on the day it went out in the viewer\'s zone', function (
     $today = CarbonImmutable::now('UTC')->startOfDay();
     channelPostAt($x, $today->addHour());
 
-    $saoPaulo = BuildPublishingStats::execute(DateRange::fromDates($today->subDay()->toDateString(), $today->toDateString(), 'America/Sao_Paulo'));
-    $utc = BuildPublishingStats::execute(DateRange::fromDates($today->subDay()->toDateString(), $today->toDateString(), 'UTC'));
+    $saoPaulo = BuildPublishingStats::execute(new DateRange(CarbonImmutable::parse($today->subDay()->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'America/Sao_Paulo'));
+    $utc = BuildPublishingStats::execute(new DateRange(CarbonImmutable::parse($today->subDay()->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'UTC'));
 
     expect(collect($saoPaulo['days'])->pluck('published')->all())->toBe([1, 0])
         ->and(collect($utc['days'])->pluck('published')->all())->toBe([0, 1]);
@@ -158,7 +158,7 @@ test('a post counts as sent when it was published, never when a later write move
     Post::query()->whereKey($old->id)->toBase()->update(['publication_updated_at' => $now->subHour()]);
     $failure = Post::factory()->forAccount($x)->failed()->create();
     Post::query()->whereKey($failure->id)->toBase()->update(['publication_updated_at' => $now->subHour(), 'published_at' => null]);
-    $week = DateRange::fromDates($now->subDays(6)->toDateString(), $now->toDateString(), 'UTC');
+    $week = new DateRange(CarbonImmutable::parse($now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($now->toDateString(), 'UTC'), timezone: 'UTC');
 
     $stats = BuildPublishingStats::execute($week);
 

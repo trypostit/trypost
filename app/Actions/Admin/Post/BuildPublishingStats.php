@@ -36,7 +36,7 @@ class BuildPublishingStats
     public static function execute(DateRange $range, array $platforms = []): array
     {
         $groups = self::counted($range, $platforms)
-            ->countedBy('posts.platform', 'posts.publish_status', 'posts.created_via', 'posts.content_type')
+            ->countPostsBy('posts.platform', 'posts.publish_status', 'posts.created_via', 'posts.content_type')
             ->toBase()
             ->get()
             ->map(fn (object $group): array => [
@@ -144,7 +144,7 @@ class BuildPublishingStats
     {
         return self::counted($range, $platforms)
             ->publicationRefused()
-            ->countedByErrorCategory('posts.platform', 'posts.error_message')
+            ->countPostsByErrorCategory('posts.platform', 'posts.error_message')
             ->toBase()
             ->get()
             ->map(fn (object $failure): array => [

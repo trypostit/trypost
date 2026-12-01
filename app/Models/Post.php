@@ -18,7 +18,6 @@ use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\TikTok\PrivacyLevel;
 use App\Exceptions\Social\ErrorCategory;
-use App\Models\Traits\CountsGroups;
 use App\Observers\PostObserver;
 use App\Support\Media\MediaCopyBatch;
 use Carbon\CarbonInterface;
@@ -41,7 +40,7 @@ use Illuminate\Support\Facades\Storage;
 class Post extends Model
 {
     /** @use HasFactory<PostFactory> */
-    use CountsGroups, HasFactory, HasUuids;
+    use HasFactory, HasUuids;
 
     public const int CONTENT_MAX_LENGTH = SocialAccount::X_LONG_POST_LENGTH;
 
@@ -477,10 +476,15 @@ class Post extends Model
             ->orWhereNotIn('posts.error_context->category', $known));
     }
 
-    /** `countedBy()` with the stored error category as `category`. */
-    public function scopeCountedByErrorCategory(Builder $query, string ...$columns): Builder
+    /** One row per distinct value of the columns, with its number of posts as `total`. */
+    public function scopeCountPostsBy(Builder $query, string ...$columns): Builder
     {
-        return $query->countedBy(...$columns)
+        return $query->select($columns)->selectRaw('count(*) as total')->groupBy($columns);
+    }
+
+    public function scopeCountPostsByErrorCategory(Builder $query, string ...$columns): Builder
+    {
+        return $query->countPostsBy(...$columns)
             ->addSelect('posts.error_context->category as category')
             ->groupBy('posts.error_context->category');
     }

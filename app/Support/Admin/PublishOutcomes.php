@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 use App\Enums\Post\PublishStatus;
+use App\Support\Math;
 use Illuminate\Support\Collection;
 
 /**
@@ -44,7 +45,7 @@ final class PublishOutcomes
         return [
             'published' => $total - $failed,
             'failed' => $failed,
-            'failure_rate' => Percent::of($failed, $total),
+            'failure_rate' => Math::percentage($failed, $total),
         ];
     }
 }

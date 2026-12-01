@@ -17,7 +17,7 @@ test('counts the channels connected per day and network', function () {
     SocialAccount::factory()->create(['platform' => Platform::X, 'created_at' => $today->subDay()->addHour()]);
     SocialAccount::factory()->create(['platform' => Platform::X, 'created_at' => $today->subDays(10)]);
 
-    $growth = BuildChannelGrowth::execute(DateRange::fromDates($today->subDays(6)->toDateString(), $today->toDateString(), 'UTC'));
+    $growth = BuildChannelGrowth::execute(new DateRange(CarbonImmutable::parse($today->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'UTC'));
 
     expect($growth['days'])->toHaveCount(7)
         ->and($growth['new_in_range'])->toBe(3)
@@ -31,8 +31,8 @@ test('counts a channel on the day it was connected in the viewer\'s zone', funct
     $today = CarbonImmutable::now('UTC')->startOfDay();
     SocialAccount::factory()->create(['platform' => Platform::X, 'created_at' => $today->addHour()]);
 
-    $saoPaulo = BuildChannelGrowth::execute(DateRange::fromDates($today->subDay()->toDateString(), $today->toDateString(), 'America/Sao_Paulo'));
-    $utc = BuildChannelGrowth::execute(DateRange::fromDates($today->subDay()->toDateString(), $today->toDateString(), 'UTC'));
+    $saoPaulo = BuildChannelGrowth::execute(new DateRange(CarbonImmutable::parse($today->subDay()->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'America/Sao_Paulo'));
+    $utc = BuildChannelGrowth::execute(new DateRange(CarbonImmutable::parse($today->subDay()->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'UTC'));
 
     expect($saoPaulo['by_network']['x'])->toBe([1, 0])
         ->and($utc['by_network']['x'])->toBe([0, 1]);

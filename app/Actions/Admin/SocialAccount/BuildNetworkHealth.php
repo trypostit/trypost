@@ -29,7 +29,7 @@ class BuildNetworkHealth
         $now = CarbonImmutable::now('UTC');
 
         $channels = SocialAccount::query()
-            ->countedBy('platform', 'status')
+            ->countChannelsBy('platform', 'status')
             ->toBase()
             ->get()
             ->mapWithKeys(fn (object $group): array => ["{$group->platform}|{$group->status}" => (int) $group->total]);
@@ -71,7 +71,7 @@ class BuildNetworkHealth
         return Post::query()
             ->createdInTryPost()
             ->settledBetween($since, $now)
-            ->countedBy('posts.platform', 'posts.publish_status')
+            ->countPostsBy('posts.platform', 'posts.publish_status')
             ->toBase()
             ->get()
             ->map(fn (object $group): array => [
