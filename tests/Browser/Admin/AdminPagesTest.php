@@ -130,5 +130,5 @@ test('billing distinguishes an ended subscription from an upcoming cancellation'
     $page->assertSeeIn('@admin-user-billing-plan', $label)->assertNoJavaScriptErrors();
 })->with([
     'already ended' => [StripeSubscription::STATUS_CANCELED, -3, 'Canceled'],
-    'still in the grace period' => [StripeSubscription::STATUS_ACTIVE, 3, 'Cancels at period end'],
+    'still in the grace period' => [StripeSubscription::STATUS_ACTIVE, 3, 'Cancelling'],
 ]);
