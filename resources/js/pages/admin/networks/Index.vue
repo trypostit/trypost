@@ -21,13 +21,13 @@ import { TabsContent } from '@/components/ui/tabs';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
+import { percentOf } from '@/lib/admin/format';
 import { accountColor } from '@/lib/analyticsColors';
 import { filled } from '@/lib/helpers';
 import {
     formatFullNumber,
     formatPercent,
     MISSING_VALUE,
-    percentOf,
 } from '@/lib/utils';
 import { index as networksIndex } from '@/routes/admin/networks';
 import type {
@@ -41,11 +41,12 @@ import type {
     AdminMetricTab,
     AdminStat,
 } from '@/types/admin/shared';
-import type { AnalyticsFilters, DateRange } from '@/types/analytics';
+import type { AnalyticsFilters, AnalyticsRangePreset, DateRange } from '@/types/analytics';
 import type { TableColumn } from '@/types/table';
 
 
 const props = defineProps<{
+    ranges: Exclude<AnalyticsRangePreset, 'custom'>[];
     tab: string;
     alarmingFailureRate: number;
     networks: AdminNetworkHealth[];
@@ -285,6 +286,7 @@ const lastFailure = (row: NetworkRow): string => {
                 >
                     <template #actions>
                         <AnalyticsRangePresets
+                            :presets="ranges"
                             :filters="filters"
                             :bounds="bounds"
                             :url="networksIndex.url()"

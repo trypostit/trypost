@@ -70,7 +70,7 @@ class ChannelPermissions
             ->all();
     }
 
-    /** @return list<string> */
+    /** @return list<string|list<string>> */
     public static function requiredScopes(Platform $platform): array
     {
         return config("trypost.platforms.{$platform->value}.required_scopes", []);

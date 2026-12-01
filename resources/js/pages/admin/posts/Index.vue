@@ -16,9 +16,10 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { errorCategoryLabel } from '@/lib/admin/errorCategories';
+import { percentOf } from '@/lib/admin/format';
 import { originLabel } from '@/lib/admin/publishing';
 import { filled } from '@/lib/helpers';
-import { formatFullNumber, formatPercent, percentOf } from '@/lib/utils';
+import { formatFullNumber, formatPercent} from '@/lib/utils';
 import { index as postsIndex } from '@/routes/admin/posts';
 import { index as failedIndex } from '@/routes/admin/posts/failed';
 import type { AdminPublishingStats } from '@/types/admin/posts';
@@ -26,10 +27,11 @@ import type {
     AdminBarRow,
     AdminStat,
 } from '@/types/admin/shared';
-import type { AnalyticsFilters, DateRange } from '@/types/analytics';
+import type { AnalyticsFilters, AnalyticsRangePreset, DateRange } from '@/types/analytics';
 import type { TableColumn } from '@/types/table';
 
 const props = defineProps<{
+    ranges: Exclude<AnalyticsRangePreset, 'custom'>[];
     alarmingFailureRate: number;
     stats: AdminPublishingStats;
     networks: string[];
@@ -202,6 +204,7 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                 data-testid="admin-publishing-toolbar"
             >
                 <AnalyticsRangePresets
+                    :presets="ranges"
                     :filters="filters"
                     :bounds="bounds"
                     :url="postsIndex.url()"

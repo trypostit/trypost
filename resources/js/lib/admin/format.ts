@@ -49,3 +49,11 @@ export const firstError = (errors: Record<string, string>, fallback: string): st
 
     return fallback;
 };
+
+export const percentOf = (part: number, whole: number): number => {
+    if (whole === 0) {
+        return 0;
+    }
+
+    return (part / whole) * 100;
+};

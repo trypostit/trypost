@@ -34,7 +34,7 @@ class BuildNetworkPermissions
     private static function platform(Platform $platform): array
     {
         $requested = ChannelPermissions::requestedScopes($platform);
-        $required = self::requiredScopes($platform);
+        $required = self::scopesNeededToConnect($platform);
         $features = collect(GatedFeature::cases())
             ->filter(fn (GatedFeature $feature): bool => filled(ChannelPermissions::scopes($platform, $feature)));
 
@@ -70,7 +70,7 @@ class BuildNetworkPermissions
      *
      * @return Collection<int, string>
      */
-    private static function requiredScopes(Platform $platform): Collection
+    private static function scopesNeededToConnect(Platform $platform): Collection
     {
         return collect([...ChannelPermissions::requiredScopes($platform), ...ChannelPermissions::scopes($platform, GatedFeature::Publish)])
             ->flatMap(Arr::wrap(...))
