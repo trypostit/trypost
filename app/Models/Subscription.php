@@ -18,10 +18,9 @@ class Subscription extends CashierSubscription
 
     public const array NEVER_BILLED_STATUSES = [StripeSubscription::STATUS_INCOMPLETE, StripeSubscription::STATUS_INCOMPLETE_EXPIRED];
 
-    /** Incomplete / incomplete_expired never became billable. */
     public function becameBillable(): bool
     {
-        return ! $this->incomplete() && $this->stripe_status !== StripeSubscription::STATUS_INCOMPLETE_EXPIRED;
+        return ! collect(self::NEVER_BILLED_STATUSES)->contains($this->stripe_status);
     }
 
     /**
