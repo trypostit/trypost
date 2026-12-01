@@ -3,8 +3,8 @@ import { toast } from 'vue-sonner';
 
 import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDialog';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
-import { PostStatus } from '@/types/app/post';
 import type { SubmitPostComposition } from '@/types/app/post-composition';
+import { PostStatus } from '@/types/post-status';
 
 interface SaveAndLinkFacebookOptions {
     /** The status the edited post had when it opened, if it was saved. */

@@ -58,6 +58,7 @@ export interface FlashData {
     warning?: string;
     info?: string;
     plainToken?: string;
+    conversion_event?: string;
     createdLabel?: { id: string; name: string; color: string };
     [key: string]: unknown;
 }
@@ -120,6 +121,11 @@ export interface SharedData {
     changelogEntries?: ScrollChangelogEntries;
     mediaUploadLimits?: MediaUploadLimits | null;
     toursEnabled?: boolean;
+    languages?: Language[];
+    applicationUrl: string;
+    env: string;
+    impersonating: boolean;
+    tracking: boolean;
     [key: string]: unknown;
 }
 
@@ -143,6 +149,7 @@ export interface User {
     week_starts_on: WeekStart;
     default_post_action: DefaultPostAction;
     email_verified_at: string | null;
+    can_access_admin: boolean;
     created_at: string;
     updated_at: string;
     [key: string]: unknown;

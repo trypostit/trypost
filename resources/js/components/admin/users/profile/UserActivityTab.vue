@@ -1,0 +1,181 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+
+import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
+import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
+import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
+import SessionRow from '@/components/settings/SessionRow.vue';
+import SettingsSection from '@/components/settings/SettingsSection.vue';
+import date from '@/date';
+import { blank, filled } from '@/lib/helpers';
+import { formatFullNumber } from '@/lib/utils';
+import type { AdminStat } from '@/types/admin/shared';
+import type { AdminActionEvent, AdminActivity, AdminChangelogView, AdminUserActivityData } from '@/types/admin/users';
+import type { ChangelogReaction } from '@/types/changelog';
+import type { ActiveSession } from '@/types/session';
+
+const props = defineProps<{
+    data: AdminUserActivityData;
+}>();
+
+const ACTIVITY_LABELS: Record<AdminActionEvent, string> = {
+    'user.blocked': 'Blocked',
+    'user.unblocked': 'Unblocked',
+    'impersonation.started': 'Viewed the app as this user',
+    'impersonation.stopped': 'Stopped viewing as this user',
+};
+
+const CHANGELOG_REACTIONS: Record<
+    ChangelogReaction,
+    { emoji: string; label: string }
+> = {
+    like: { emoji: '👍', label: 'Liked' },
+    dislike: { emoji: '👎', label: 'Disliked' },
+};
+
+const changelogStats = computed((): AdminStat[] => [
+    { key: 'changelog-opened', label: 'Updates opened', value: formatFullNumber(props.data.changelog.opened) },
+    { key: 'changelog-liked', label: 'Liked', value: formatFullNumber(props.data.changelog.liked) },
+    { key: 'changelog-disliked', label: 'Disliked', value: formatFullNumber(props.data.changelog.disliked) },
+]);
+
+const NO_REACTION = { emoji: '', label: 'No reaction' };
+
+const reaction = (view: AdminChangelogView): { emoji: string; label: string } => {
+    if (filled(view.reaction)) {
+        return CHANGELOG_REACTIONS[view.reaction];
+    }
+
+    return NO_REACTION;
+};
+
+const viewedLabel = (view: AdminChangelogView): string => {
+    if (filled(view.viewed_at)) {
+        return `Opened ${date.diffForHumans(view.viewed_at)}`;
+    }
+
+    return 'Opened';
+};
+
+const activityCauser = (activity: AdminActivity): string => {
+    if (filled(activity.causer_name)) {
+        return `by ${activity.causer_name}`;
+    }
+
+    return '';
+};
+
+const sessionIp = (ip: string | null): string => {
+    if (filled(ip)) {
+        return ip;
+    }
+
+    return 'Unknown IP';
+};
+
+const sessionDetail = (session: ActiveSession): string =>
+    `${sessionIp(session.ip)} · Last active ${date.diffForHumans(session.last_active)}`;
+</script>
+
+<template>
+    <div class="flex flex-col gap-10" data-testid="admin-user-activity">
+        <SettingsSection
+            title="Admin history"
+            description="What admins did to this user."
+        >
+            <AdminEmptyState v-if="blank(data.history)">No admin has acted on this user yet.</AdminEmptyState>
+            <ul
+                v-else
+                class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
+                data-testid="admin-user-history"
+            >
+                <li
+                    v-for="activity in data.history"
+                    :key="activity.id"
+                    class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-5 py-3.5 sm:px-6"
+                >
+                    <div class="min-w-0">
+                        <p class="flex flex-wrap gap-x-1 text-sm text-foreground">
+                            <span class="font-emphasis">{{ ACTIVITY_LABELS[activity.event] }}</span>
+                            <span class="text-muted-foreground">{{ activityCauser(activity) }}</span>
+                        </p>
+                        <p
+                            v-if="filled(activity.reason)"
+                            class="mt-0.5 text-sm text-muted-foreground"
+                        >
+                            {{ activity.reason }}
+                        </p>
+                    </div>
+                    <span class="shrink-0 text-xs text-muted-foreground tabular-nums">{{
+                        date.formatDateTime(activity.created_at)
+                    }}</span>
+                </li>
+            </ul>
+        </SettingsSection>
+
+        <SettingsSection
+            title="Sessions"
+            description="Where the user is signed in now."
+        >
+            <AdminEmptyState v-if="blank(data.sessions)">No open sessions.</AdminEmptyState>
+            <ul v-else class="flex flex-col gap-2">
+                <SessionRow
+                    v-for="session in data.sessions"
+                    :key="session.id"
+                    :session="session"
+                    :data-testid="`admin-user-session-${session.id}`"
+                >
+                    <p class="-mt-0.5 text-xs leading-4 text-muted-foreground">
+                        {{ sessionDetail(session) }}
+                    </p>
+                </SessionRow>
+            </ul>
+        </SettingsSection>
+
+        <AnalyticsSection title="What's New" flush>
+            <AdminStatGrid :stats="changelogStats" />
+            <AdminEmptyState v-if="blank(data.changelog.entries)" variant="section"
+                >No update opened yet.</AdminEmptyState
+            >
+            <ul v-else class="divide-y divide-border border-t border-border">
+                <li
+                    v-for="view in data.changelog.entries"
+                    :key="view.id"
+                    class="flex items-center gap-3 px-4 py-3 sm:px-5"
+                    :data-testid="`admin-user-changelog-${view.slug}`"
+                >
+                    <span
+                        class="aspect-video w-20 shrink-0 overflow-hidden rounded-md bg-muted"
+                    >
+                        <img
+                            v-if="filled(view.cover_url)"
+                            :src="view.cover_url"
+                            alt=""
+                            class="size-full object-cover"
+                        />
+                    </span>
+                    <span class="grid min-w-0 flex-1">
+                        <span
+                            class="truncate text-sm font-emphasis text-foreground"
+                            >{{ view.title }}</span
+                        >
+                        <span class="truncate text-xs text-muted-foreground">{{
+                            viewedLabel(view)
+                        }}</span>
+                    </span>
+                    <span
+                        class="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
+                        :data-testid="`admin-user-changelog-reaction-${view.slug}`"
+                    >
+                        <span
+                            class="text-base leading-none"
+                            aria-hidden="true"
+                            >{{ reaction(view).emoji }}</span
+                        >
+                        {{ reaction(view).label }}
+                    </span>
+                </li>
+            </ul>
+        </AnalyticsSection>
+    </div>
+</template>

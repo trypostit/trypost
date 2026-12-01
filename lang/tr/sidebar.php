@@ -18,6 +18,7 @@ return [
         'member' => 'Ekip üyesi davet et',
     ],
     'settings' => 'Ayarlar',
+    'admin' => 'Yönetim',
     'plans_billing' => 'Planlar ve faturalandırma',
     'log_out' => 'Çıkış yap',
     'help' => 'Yardım',

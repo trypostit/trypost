@@ -9,6 +9,7 @@ import {
     IconHelpCircle,
     IconLayoutGrid,
     IconLifebuoy,
+    IconLockSquareRounded,
     IconMessageChatbot,
     IconDeviceDesktop,
     IconLanguage,
@@ -45,6 +46,7 @@ import { cn } from '@/lib/utils';
 import posthog from '@/posthog';
 import { applyTheme, type Theme } from '@/preferences';
 import { logout } from '@/routes';
+import { index as adminUsersIndex } from '@/routes/admin/users';
 import { members } from '@/routes/app';
 import { index as billingIndex } from '@/routes/app/billing';
 import { edit as profileEdit } from '@/routes/app/profile';
@@ -345,6 +347,16 @@ const supportLinks = [
             >
                 <IconCoin class="size-4" />
                 {{ $t('sidebar.plans_billing') }}
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="user.can_access_admin" :as-child="true">
+            <Link
+                class="block w-full cursor-pointer"
+                :href="adminUsersIndex.url()"
+                data-testid="sidebar-menu-admin"
+            >
+                <IconLockSquareRounded class="size-4" />
+                {{ $t('sidebar.admin') }}
             </Link>
         </DropdownMenuItem>
     </DropdownMenuGroup>

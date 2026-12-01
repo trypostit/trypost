@@ -26,7 +26,7 @@ import date from '@/date';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { destroy, show } from '@/routes/app/webhooks';
 import { webhookEndpointParts, type Webhook } from '@/types/app/webhook';
-import { webhookStatusDot } from '@/types/app/webhook-status';
+import { webhookStatusDot } from '@/types/webhook-status';
 
 defineProps<{
     webhooks: Webhook[];

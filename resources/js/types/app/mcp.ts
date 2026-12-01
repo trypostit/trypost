@@ -1,5 +1,7 @@
 import type { Component } from 'vue';
 
+import type { BrandLogo } from '@/types/brand-logo';
+
 /** The MCP apps TryPost shows connect steps for; `other` is any other MCP-capable app. */
 export type McpClientId = 'claude' | 'chatgpt' | 'other';
 
@@ -19,9 +21,7 @@ export interface McpClient {
 }
 
 /** A connected app's logo, found by a word of the name the app registered with. */
-export interface McpAppLogo {
+export interface McpAppLogo extends BrandLogo {
     id: string;
     name: string;
-    logo: Component;
-    logoClass?: string;
 }

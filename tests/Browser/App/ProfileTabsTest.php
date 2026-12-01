@@ -70,11 +70,11 @@ test('each session shows its browser and system icons under the log out button',
     $this->actingAs($user);
 
     $page = visit(route('app.profile.edit', ['tab' => 'sessions']));
-    waitFor($page, '@session-browser-icon-firefox-on-windows');
+    waitFor($page, '@session-browser-icon-'.hash('sha256', 'firefox-on-windows'));
 
-    $page->assertAttribute('@session-browser-icon-firefox-on-windows', 'src', '/images/browsers/firefox.svg')
-        ->assertAttribute('@session-os-icon-firefox-on-windows', 'src', '/images/os/windows.png')
-        ->assertSeeIn('@session-last-activity-firefox-on-windows', 'Last activity 1 hour ago');
+    $page->assertAttribute('@session-browser-icon-'.hash('sha256', 'firefox-on-windows'), 'src', '/images/browsers/firefox.svg')
+        ->assertAttribute('@session-os-icon-'.hash('sha256', 'firefox-on-windows'), 'src', '/images/os/windows.png')
+        ->assertSeeIn('@session-last-activity-'.hash('sha256', 'firefox-on-windows'), 'Last activity an hour ago');
 
     expect($page->script(<<<'JS'
         (() => {
@@ -100,9 +100,9 @@ test('the apple logo of a mac session turns light on the dark theme', function (
     $this->actingAs($user);
 
     $page = visit(route('app.profile.edit', ['tab' => 'sessions']));
-    waitFor($page, '@session-os-icon-safari-on-mac');
+    waitFor($page, '@session-os-icon-'.hash('sha256', 'safari-on-mac'));
 
-    expect($page->script('getComputedStyle(document.querySelector(\'[data-testid="session-os-icon-safari-on-mac"]\')).filter'))->toBe('invert(1)');
+    expect($page->script('getComputedStyle(document.querySelector(\'[data-testid="session-os-icon-'.hash('sha256', 'safari-on-mac').'"]\')).filter'))->toBe('invert(1)');
     $page->assertNoJavaScriptErrors();
 });
 
@@ -132,12 +132,12 @@ test('logging out other devices asks for a plain confirmation without a password
     $table = config('session.table', 'sessions');
     DB::table($table)->insert([
         ['id' => 'phone', 'user_id' => $user->id, 'ip_address' => '203.0.113.9', 'user_agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1', 'payload' => '', 'last_activity' => now()->subHour()->timestamp],
-        ['id' => 'laptop', 'user_id' => $user->id, 'ip_address' => '203.0.113.10', 'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:130.0) Gecko/20100101 Firefox/130.0', 'payload' => '', 'last_activity' => now()->subHours(3)->timestamp],
+        ['id' => 'laptop', 'user_id' => $user->id, 'ip_address' => '203.0.113.10', 'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:130.0) Gecko/20100101 Firefox/130.0', 'payload' => '', 'last_activity' => now()->subMinutes(90)->timestamp],
     ]);
     $this->actingAs($user);
 
     $page = visit(route('app.profile.edit', ['tab' => 'sessions']));
-    waitFor($page, '@session-browser-icon-phone');
+    waitFor($page, '@session-browser-icon-'.hash('sha256', 'phone'));
     $page->click('[data-test="log-out-other-sessions-button"]');
     waitFor($page, '@confirm-log-out-other-sessions');
 

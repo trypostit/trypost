@@ -18,6 +18,7 @@ return [
         'member' => 'Teamlid uitnodigen',
     ],
     'settings' => 'Instellingen',
+    'admin' => 'Admin',
     'plans_billing' => 'Abonnementen en facturatie',
     'log_out' => 'Uitloggen',
     'help' => 'Hulp',

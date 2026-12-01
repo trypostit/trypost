@@ -27,7 +27,7 @@ import {
     type WebhookLog,
     type WebhookWithSecret,
 } from '@/types/app/webhook';
-import { webhookStatusDot } from '@/types/app/webhook-status';
+import { webhookStatusDot } from '@/types/webhook-status';
 
 const props = defineProps<{
     webhook: WebhookWithSecret;

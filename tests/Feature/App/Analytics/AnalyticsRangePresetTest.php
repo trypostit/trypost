@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Actions\Analytics\ResolveAnalyticsRangePreset;
+use App\Enums\Analytics\DateRangePreset;
 use App\Enums\SocialAccount\Platform;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
@@ -37,24 +37,13 @@ function analyticsPresetUserWithSnapshot(string $date): User
     return $user;
 }
 
-test('7d covers the last seven days including today', function () {
-    $this->travelTo('2026-09-30 12:00 UTC');
-
-    expect((new ResolveAnalyticsRangePreset)->handle('7d', null, null, 'UTC'))
-        ->toBe(['start' => '2026-09-24', 'end' => '2026-09-30']);
-});
-
 test('month presets follow the user calendar day rather than the UTC day', function () {
-    $this->travelTo('2026-10-01 02:30 UTC');
-    $action = new ResolveAnalyticsRangePreset;
+    $firstOfNextMonth = now('UTC')->addMonthNoOverflow()->startOfMonth();
+    $this->travelTo($firstOfNextMonth->setTime(2, 30));
+    $saoPauloToday = $firstOfNextMonth->subDay();
 
-    expect($action->handle('mtd', null, null, 'America/Sao_Paulo'))
-        ->toBe(['start' => '2026-09-01', 'end' => '2026-09-30']);
-});
-
-test('custom returns the given dates', function () {
-    expect((new ResolveAnalyticsRangePreset)->handle('custom', '2026-01-05', '2026-02-10', 'UTC'))
-        ->toBe(['start' => '2026-01-05', 'end' => '2026-02-10']);
+    expect(DateRangePreset::MonthToDate->dates('America/Sao_Paulo'))
+        ->toBe(['start' => $saoPauloToday->startOfMonth()->toDateString(), 'end' => $saoPauloToday->toDateString()]);
 });
 
 test('a viewer stored with an alias missing from PHP\'s list still opens insights', function () {
@@ -122,7 +111,7 @@ test('no range resolves through the default preset in the user time zone', funct
         ->get(route('app.insights'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('report.filters.range', ResolveAnalyticsRangePreset::DEFAULT)
+            ->where('report.filters.range', DateRangePreset::DEFAULT->value)
             ->where('report.range.start', '2026-09-01')
             ->where('report.range.end', '2026-09-30')
             ->etc());

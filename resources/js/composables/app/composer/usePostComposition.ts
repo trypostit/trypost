@@ -13,10 +13,7 @@ import {
 import { blank, filled } from '@/lib/helpers';
 import type { MediaItem } from '@/types/app/media';
 import { Platform, type PlatformValue } from '@/types/app/platform';
-import {
-    PostStatus,
-    type QueuePositionValue,
-} from '@/types/app/post';
+import { type QueuePositionValue } from '@/types/app/post';
 import type {
     ComposerAccount,
     ComposerInitialDraft,
@@ -26,6 +23,7 @@ import type {
     NetworkGroup,
     PostComposition,
 } from '@/types/app/post-composition';
+import { PostStatus } from '@/types/post-status';
 
 /** Platforms whose settings hold account-owned values (board, channel, creator); they never fan out. */
 export const ACCOUNT_SCOPED_SETTINGS: readonly string[] = [

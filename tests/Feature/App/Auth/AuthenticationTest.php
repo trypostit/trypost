@@ -15,6 +15,16 @@ test('login screen can be rendered', function () {
     $response->assertOk();
 });
 
+test('logging out asks Inertia to clear the browser history', function () {
+    $this->actingAs(User::factory()->create())
+        ->post(route('logout'))
+        ->assertRedirect(route('app.home'));
+
+    $this->assertGuest();
+    $this->get(route('login'))
+        ->assertViewHas('page', fn (array $page): bool => data_get($page, 'clearHistory') === true);
+});
+
 test('login page exposes selfHosted as false when SELF_HOSTED is off', function () {
     config()->set('trypost.self_hosted', false);
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, InfiniteScroll, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, InfiniteScroll, useForm, usePage } from '@inertiajs/vue3';
 import {
     IconCreditCard,
     IconDiscount,
@@ -11,6 +11,7 @@ import { computed, ref } from 'vue';
 
 import PlanPicker from '@/components/app/billing/PlanPicker.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
+import PageTabs from '@/components/PageTabs.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Badge, type BadgeVariants } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,7 +31,7 @@ import {
     TableLoadMore,
     TableRow,
 } from '@/components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabsContent } from '@/components/ui/tabs';
 import date from '@/date';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { cardBrand } from '@/lib/cardBrands';
@@ -41,12 +42,6 @@ import {
     portal,
 } from '@/routes/app/billing';
 import type { AuthPlan, SharedData } from '@/types';
-import type {
-    Invoice,
-    PaymentMethod,
-    Subscription,
-    SubscriptionDiscount,
-} from '@/types/app/billing';
 import {
     DEFAULT_BILLING_INTERVAL,
     deniedPlanIdsFor,
@@ -54,6 +49,12 @@ import {
     type BillingInterval,
     type PlanOption,
 } from '@/types/app/plan';
+import type {
+    Invoice,
+    PaymentMethod,
+    Subscription,
+    SubscriptionDiscount,
+} from '@/types/billing';
 
 interface ScrollInvoices {
     data: Invoice[];
@@ -82,6 +83,7 @@ const props = defineProps<{
     invoices: ScrollInvoices;
     paymentMethods: PaymentMethod[];
     discount: SubscriptionDiscount | null;
+    tab: string;
 }>();
 
 const discountKey = computed((): string => {
@@ -142,26 +144,6 @@ const priceSuffixKey = computed((): string =>
         : 'billing.plans.per_month',
 );
 
-const billingTab = (value: unknown): BillingTab =>
-    BILLING_TABS.find((tab) => tab === value) ?? 'plan';
-
-const tab = ref<BillingTab>(
-    billingTab(
-        new URL(page.url, window.location.origin).searchParams.get('tab'),
-    ),
-);
-
-const selectTab = (value: string | number): void => {
-    tab.value = billingTab(value);
-
-    router.replace({
-        url: index({
-            query: tab.value === 'plan' ? {} : { tab: tab.value },
-        }).url,
-        preserveScroll: true,
-        preserveState: true,
-    });
-};
 
 const planForm = useForm<{
     plan_id: string | null;
@@ -204,21 +186,14 @@ const selectPlan = (planId: string): void => {
     <Head :title="$t('billing.title')" />
 
     <SettingsLayout :title="$t('billing.title')">
-        <Tabs
+        <PageTabs
             :model-value="tab"
+            :tabs="BILLING_TABS"
+            test-id-prefix="billing-tab"
             class="flex flex-col gap-8"
-            @update:model-value="selectTab"
+            :url="index().url"
         >
-            <TabsList variant="line">
-                <TabsTrigger
-                    v-for="value in BILLING_TABS"
-                    :key="value"
-                    :value="value"
-                    :data-testid="`billing-tab-${value}`"
-                >
-                    {{ $t(`billing.tabs.${value}`) }}
-                </TabsTrigger>
-            </TabsList>
+            <template #label="{ tab }">{{ $t(`billing.tabs.${tab}`) }}</template>
 
             <TabsContent value="plan" class="flex flex-col gap-10">
                 <SettingsSection
@@ -416,10 +391,10 @@ const selectPlan = (planId: string): void => {
                                 <p class="text-xs leading-4 text-muted-foreground tabular-nums">
                                     {{
                                         $t('billing.subscription.expires_on', {
-                                            month: paymentMethod.exp_month
-                                                .toString()
-                                                .padStart(2, '0'),
-                                            year: paymentMethod.exp_year.toString(),
+                                            date: date.formatCardExpiry(
+                                                paymentMethod.exp_month,
+                                                paymentMethod.exp_year,
+                                            ),
                                         })
                                     }}
                                 </p>
@@ -531,6 +506,6 @@ const selectPlan = (planId: string): void => {
                     </InfiniteScroll>
                 </div>
             </TabsContent>
-        </Tabs>
+        </PageTabs>
     </SettingsLayout>
 </template>

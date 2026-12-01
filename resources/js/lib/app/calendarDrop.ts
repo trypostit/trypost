@@ -1,6 +1,7 @@
 import dayjs from '@/dayjs';
-import { PostStatus, ScheduleMode } from '@/types/app/post';
+import { ScheduleMode } from '@/types/app/post';
 import type { PostCard } from '@/types/app/publish';
+import { PostStatus } from '@/types/post-status';
 
 export type CalendarDropTarget =
     | { kind: 'hour'; at: string }

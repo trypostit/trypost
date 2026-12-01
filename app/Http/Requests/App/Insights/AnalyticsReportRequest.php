@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\App\Insights;
 
 use App\Actions\Analytics\ResolveAnalyticsRangePreset;
+use App\Enums\Analytics\DateRangePreset;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -25,7 +26,7 @@ class AnalyticsReportRequest extends FormRequest
         $exclude = Rule::excludeIf(ResolveAnalyticsRangePreset::ignoresDates($this->input('range')));
 
         return [
-            'range' => ['sometimes', Rule::in(ResolveAnalyticsRangePreset::PRESETS)],
+            'range' => ['sometimes', Rule::enum(DateRangePreset::class)->only(DateRangePreset::app())],
             'start' => [$exclude, ...$presence, 'date_format:Y-m-d'],
             'end' => [$exclude, ...$presence, 'date_format:Y-m-d', 'after_or_equal:start'],
             'labels' => ['sometimes', 'array'],

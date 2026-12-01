@@ -10,8 +10,9 @@ import {
 } from '@tabler/icons-vue';
 
 import { isDeletedOnNetwork } from '@/lib/app/postNetwork';
-import { PostStatus, PublishStatus, type PostStatusValue } from '@/types/app/post';
+import { PublishStatus } from '@/types/app/post';
 import type { PostCard } from '@/types/app/publish';
+import { PostStatus, type PostStatusValue } from '@/types/post-status';
 
 /**
  * The status a post's badge shows: its lifecycle status, or what the network

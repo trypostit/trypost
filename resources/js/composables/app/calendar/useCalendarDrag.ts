@@ -21,13 +21,14 @@ import {
     type CalendarDropTarget,
 } from '@/lib/app/calendarDrop';
 import { cancelDragOnEscape, edgeScrollDelta } from '@/lib/app/dragPlaceholder';
-import { PostStatus, ScheduleMode } from '@/types/app/post';
+import { ScheduleMode } from '@/types/app/post';
 import type {
     CalendarPost,
     PostCard,
     ScrollUndatedDrafts,
     UndatedDraft,
 } from '@/types/app/publish';
+import { PostStatus } from '@/types/post-status';
 
 const CALENDAR_AUTO_SCROLL_STEP = 20;
 

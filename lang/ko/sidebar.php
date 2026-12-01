@@ -18,6 +18,7 @@ return [
         'member' => '팀원 초대',
     ],
     'settings' => '설정',
+    'admin' => '관리자',
     'plans_billing' => '요금제 및 결제',
     'log_out' => '로그아웃',
     'help' => '도움말',

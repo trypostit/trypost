@@ -1,0 +1,31 @@
+import { filled } from '@/lib/helpers';
+import { formatFullNumber, MISSING_VALUE } from '@/lib/utils';
+
+export const orDash = (value: string | null | undefined): string => {
+    if (filled(value)) {
+        return value;
+    }
+
+    return MISSING_VALUE;
+};
+
+export const humanize = (value: string | null | undefined): string => {
+    if (filled(value)) {
+        const words = value.replaceAll('_', ' ');
+
+        return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+    }
+
+    return MISSING_VALUE;
+};
+
+export const joinFilled = (parts: (string | null | undefined)[]): string =>
+    parts.filter((part) => filled(part)).join(' · ');
+
+export const countLabel = (count: number, singular: string, plural: string): string => {
+    if (count === 1) {
+        return `1 ${singular}`;
+    }
+
+    return `${formatFullNumber(count)} ${plural}`;
+};

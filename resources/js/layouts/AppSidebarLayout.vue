@@ -12,6 +12,7 @@ import AppSidebar from '@/components/app/AppSidebar.vue';
 import ChangelogDialog from '@/components/app/changelog/ChangelogDialog.vue';
 import ConnectChannelDialog from '@/components/app/channels/ConnectChannelDialog.vue';
 import CommandPalette from '@/components/app/command-palette/CommandPalette.vue';
+import ImpersonationBanner from '@/components/app/ImpersonationBanner.vue';
 import GlobalPostComposer from '@/components/app/posts/composer/GlobalPostComposer.vue';
 import ReferralSourceSurvey from '@/components/app/ReferralSourceSurvey.vue';
 import Toast from '@/components/app/Toast.vue';
@@ -70,6 +71,7 @@ watch(isCompactViewport, (isCompact) => {
             class="min-w-0 overflow-hidden max-md:bg-sidebar md:my-2 md:me-2 md:rounded-xl md:border md:border-border md:bg-card"
             data-testid="app-content-shell"
         >
+            <ImpersonationBanner />
             <div
                 class="flex h-14 shrink-0 items-center gap-2 px-4 md:hidden"
                 data-testid="app-mobile-bar"

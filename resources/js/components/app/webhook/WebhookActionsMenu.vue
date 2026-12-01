@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { update } from '@/routes/app/webhooks';
 import type { Webhook } from '@/types/app/webhook';
-import { WebhookStatus } from '@/types/app/webhook-status';
+import { WebhookStatus } from '@/types/webhook-status';
 
 const props = defineProps<{
     webhook: Webhook;
