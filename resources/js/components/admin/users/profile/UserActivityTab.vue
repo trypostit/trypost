@@ -3,7 +3,7 @@ import { computed } from 'vue';
 
 import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
 import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
-import SessionDevice from '@/components/admin/users/profile/SessionDevice.vue';
+import SessionDevice from '@/components/admin/users/SessionDevice.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import SettingsListRow from '@/components/settings/SettingsListRow.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';

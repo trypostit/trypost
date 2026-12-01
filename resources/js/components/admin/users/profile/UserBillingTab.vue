@@ -4,17 +4,17 @@ import { computed } from 'vue';
 
 import AdminDetailList from '@/components/admin/shared/AdminDetailList.vue';
 import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
-import StripeCustomerLink from '@/components/admin/shared/StripeCustomerLink.vue';
+import StripeCustomerLink from '@/components/admin/users/profile/StripeCustomerLink.vue';
 import SettingsListRow from '@/components/settings/SettingsListRow.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import date from '@/date';
 import { humanize, joinFilled, orDash } from '@/lib/admin/format';
-import { subscriptionState, UNPAID_STATES } from '@/lib/admin/subscriptions';
+import { subscriptionState } from '@/lib/admin/subscriptions';
 import { planName } from '@/lib/admin/users';
 import { cardBrand } from '@/lib/cardBrands';
-import { blank, filled } from '@/lib/helpers';
+import { blank, filled, transform } from '@/lib/helpers';
 import { MISSING_VALUE } from '@/lib/utils';
 import type { AdminDetailRow, BadgeVariant } from '@/types/admin/shared';
 import type { AdminAccountBilling } from '@/types/admin/users';
@@ -31,30 +31,20 @@ const subscription = computed(() => props.data.subscription);
 const stripe = computed(() => props.data.stripe);
 const account = computed(() => props.data.account);
 
-const isOverdue = (current: Subscription): boolean => UNPAID_STATES.includes(current.status);
+const INCOMPLETE_MESSAGE = 'Incomplete: the first payment never went through.';
 
 const OVERDUE_MESSAGES: Record<string, string> = {
     past_due: 'Payment overdue: the last invoice failed and Stripe is retrying it. The user keeps app access while it retries.',
     unpaid: 'Unpaid: Stripe stopped retrying the last invoice.',
-};
-
-const overdueReason = (current: Subscription): string | null => {
-    if (!isOverdue(current)) {
-        return null;
-    }
-
-    const message = OVERDUE_MESSAGES[current.status];
-
-    if (filled(message)) {
-        return message;
-    }
-
-    return 'Incomplete: the first payment never went through.';
+    incomplete: INCOMPLETE_MESSAGE,
+    incomplete_expired: INCOMPLETE_MESSAGE,
 };
 
 const overdueMessage = computed((): string | null => {
-    if (filled(subscription.value)) {
-        return overdueReason(subscription.value);
+    const message = transform(subscription.value, (current) => OVERDUE_MESSAGES[current.state]);
+
+    if (filled(message)) {
+        return message;
     }
 
     return null;
@@ -67,22 +57,6 @@ const stripeError = computed((): string | null => {
 
     return null;
 });
-
-const subscriptionBadge = (current: Subscription): { label: string; variant: BadgeVariant } => {
-    if (isOverdue(current)) {
-        return subscriptionState(current.status);
-    }
-
-    if (filled(current.cancels_at)) {
-        return { label: 'Cancels at period end', variant: 'warning' };
-    }
-
-    if (filled(current.ended_at)) {
-        return subscriptionState('canceled');
-    }
-
-    return subscriptionState(current.status);
-};
 
 const subscriptionEndRow = (current: Subscription): AdminDetailRow => {
     if (filled(current.ended_at)) {
@@ -116,29 +90,15 @@ const planRows = computed((): AdminDetailRow[] => [
     { key: 'stripe-id', label: 'Stripe customer' },
 ]);
 
-const discountAmount = (discount: Discount): string => {
-    if (filled(discount.percent_off)) {
-        return `${discount.percent_off}% off`;
-    }
-
-    if (filled(discount.amount_off)) {
-        return `${discount.amount_off} off`;
-    }
-
-    return '';
-};
-
-const discountSummary = (discount: Discount): string => joinFilled([discountAmount(discount), discount.name]);
+const discountSummary = (discount: Discount): string => joinFilled([discount.amount, discount.name]);
 
 const discountRows = (discount: Discount): AdminDetailRow[] => [
     { key: 'coupon', label: 'Coupon', value: orDash(discount.name) },
-    { key: 'amount', label: 'Discount', value: discountAmount(discount) },
+    { key: 'amount', label: 'Discount', value: orDash(discount.amount) },
     { key: 'duration', label: 'Duration', value: humanize(discount.duration) },
     { key: 'ends', label: 'Ends', value: date.formatDateTime(discount.ends_at) },
     { key: 'code', label: 'Promotion code', value: orDash(discount.promotion_code) },
 ];
-
-const hasOffers = computed(() => filled(props.data.offers));
 
 const expiry = (month: number, year: number): string =>
     `Expires ${String(month).padStart(2, '0')}/${year}`;
@@ -199,8 +159,8 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
         <SettingsSection title="Subscription">
             <AdminDetailList :rows="planRows" test-id="admin-user-billing-plan">
                 <template #row-status>
-                    <Badge v-if="filled(subscription)" :variant="subscriptionBadge(subscription).variant">{{
-                        subscriptionBadge(subscription).label
+                    <Badge v-if="filled(subscription)" :variant="subscriptionState(subscription.state).variant">{{
+                        subscriptionState(subscription.state).label
                     }}</Badge>
                     <span v-else>No subscription</span>
                 </template>
@@ -313,7 +273,7 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
         </SettingsSection>
 
         <SettingsSection title="Offers">
-            <AdminEmptyState v-if="!hasOffers">No offers claimed.</AdminEmptyState>
+            <AdminEmptyState v-if="blank(data.offers)">No offers claimed.</AdminEmptyState>
             <ul
                 v-else
                 class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"

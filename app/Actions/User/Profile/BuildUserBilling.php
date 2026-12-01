@@ -13,14 +13,23 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Support\Billing\SubscriptionPlans;
 use Laravel\Cashier\Cashier;
+use Laravel\Cashier\Coupon;
 use Laravel\Cashier\Discount;
 use Laravel\Cashier\Invoice;
 use Laravel\Cashier\PaymentMethod;
+use Stripe\Subscription as StripeSubscription;
 use Throwable;
 
 class BuildUserBilling
 {
     private const int INVOICES = 12;
+
+    private const array UNPAID_STATUSES = [
+        StripeSubscription::STATUS_PAST_DUE,
+        StripeSubscription::STATUS_UNPAID,
+        StripeSubscription::STATUS_INCOMPLETE,
+        StripeSubscription::STATUS_INCOMPLETE_EXPIRED,
+    ];
 
     /** @return array<string, mixed> */
     public static function execute(User $user): array
@@ -35,9 +44,6 @@ class BuildUserBilling
 
         return [
             'account' => [
-                'id' => $account->id,
-                'name' => $account->name,
-                'is_owner' => $account->owner_id === $user->id,
                 'stripe_id' => $account->stripe_id,
                 'stripe_url' => $account->stripeDashboardUrl(),
                 'has_app_access' => $account->hasAppAccess(),
@@ -47,7 +53,6 @@ class BuildUserBilling
             'subscription' => self::subscription($subscription),
             'offers' => $account->offers->map(fn (Offer $offer): array => [
                 'slug' => $offer->slug,
-                'claimed_at' => data_get($offer, 'pivot.claimed_at'),
                 'redeemed_at' => data_get($offer, 'pivot.redeemed_at'),
             ])->values()->all(),
             'stripe' => self::fromStripe($account, $subscription),
@@ -66,13 +71,30 @@ class BuildUserBilling
         $endsAt = $subscription->ends_at?->toIso8601String();
 
         return [
-            'status' => $subscription->stripe_status,
+            'state' => self::state($subscription),
             'interval' => SubscriptionPlans::intervalOf($subscription->stripe_price)?->value,
             'started_at' => $subscription->created_at?->toIso8601String(),
             'trial_ends_at' => $subscription->trial_ends_at?->toIso8601String(),
             'cancels_at' => $subscription->onGracePeriod() ? $endsAt : null,
             'ended_at' => $subscription->ended() ? $endsAt : null,
         ];
+    }
+
+    private static function state(Subscription $subscription): string
+    {
+        if (collect(self::UNPAID_STATUSES)->contains($subscription->stripe_status)) {
+            return $subscription->stripe_status;
+        }
+
+        if ($subscription->onGracePeriod()) {
+            return 'cancelling';
+        }
+
+        if ($subscription->ended()) {
+            return StripeSubscription::STATUS_CANCELED;
+        }
+
+        return $subscription->stripe_status;
     }
 
     /**
@@ -141,7 +163,7 @@ class BuildUserBilling
     }
 
     /**
-     * @return array{name: string|null, percent_off: float|null, amount_off: string|null, duration: string|null, ends_at: string|null, promotion_code: string|null}|null
+     * @return array{name: string|null, amount: string|null, duration: string|null, ends_at: string|null, promotion_code: string|null}|null
      */
     private static function discount(?Discount $discount): ?array
     {
@@ -153,11 +175,23 @@ class BuildUserBilling
 
         return [
             'name' => $coupon->name(),
-            'percent_off' => $coupon->percentOff(),
-            'amount_off' => $coupon->amountOff(),
+            'amount' => self::couponAmount($coupon),
             'duration' => data_get($coupon->asStripeCoupon(), 'duration'),
             'ends_at' => $discount->end()?->toIso8601String(),
             'promotion_code' => $discount->promotionCode()?->code,
         ];
+    }
+
+    private static function couponAmount(Coupon $coupon): ?string
+    {
+        if (filled($coupon->percentOff())) {
+            return "{$coupon->percentOff()}% off";
+        }
+
+        if (filled($coupon->amountOff())) {
+            return "{$coupon->amountOff()} off";
+        }
+
+        return null;
     }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { IconEye, IconLock, IconLockOpen } from '@tabler/icons-vue';
 import { computed, onMounted, ref, watch } from 'vue';
 
@@ -27,7 +27,6 @@ import type { AdminStat } from '@/types/admin/shared';
 import type {
     AdminAccountBilling,
     AdminUser,
-    AdminUserBillingData,
     AdminUserProfileData,
 } from '@/types/admin/users';
 
@@ -69,10 +68,7 @@ const loadTab = (tab: AdminUserTab): void => {
             onSuccess: () => {
                 loadedTab.value = tab;
             },
-            onError: () => restoreTab(tab),
-            onHttpException: () => restoreTab(tab),
-            onNetworkError: () => restoreTab(tab),
-            onCancel: () => restoreTab(tab),
+            onFinish: () => restoreTab(tab),
         },
     );
 };
@@ -105,22 +101,12 @@ const isLoading = computed(
     () => activeTab.value !== loadedTab.value || blank(props[activeTab.value]),
 );
 
-const hasBillingAccount = (
-    billing: AdminUserBillingData,
-): billing is AdminAccountBilling => filled(billing.account);
-
-const billingDetails = computed(() => {
-    const billing = props.billing;
-
-    if (!filled(billing)) {
+const billingDetails = computed((): AdminAccountBilling | null => {
+    if (!filled(props.billing) || props.billing.account === null) {
         return null;
     }
 
-    if (!hasBillingAccount(billing)) {
-        return null;
-    }
-
-    return billing;
+    return props.billing;
 });
 
 const isBlocked = computed(() => filled(props.user.blocked_at));
@@ -172,23 +158,12 @@ const emailLabel = computed((): string => {
     return 'Not verified';
 });
 
-const viewingAs = ref(false);
-const unblocking = ref(false);
+const impersonation = useForm({});
+const unblocking = useForm({});
 const blockDialogOpen = ref(false);
 
 const viewAs = (): void => {
-    router.post(
-        startImpersonation.url(props.user.id),
-        {},
-        {
-            onStart: () => {
-                viewingAs.value = true;
-            },
-            onFinish: () => {
-                viewingAs.value = false;
-            },
-        },
-    );
+    impersonation.post(startImpersonation.url(props.user.id));
 };
 
 const openBlockDialog = (): void => {
@@ -196,15 +171,7 @@ const openBlockDialog = (): void => {
 };
 
 const unblock = (): void => {
-    router.delete(blockDestroy.url(props.user.id), {
-        preserveScroll: true,
-        onStart: () => {
-            unblocking.value = true;
-        },
-        onFinish: () => {
-            unblocking.value = false;
-        },
-    });
+    unblocking.delete(blockDestroy.url(props.user.id), { preserveScroll: true });
 };
 </script>
 
@@ -217,7 +184,7 @@ const unblock = (): void => {
                 v-if="!isBlocked"
                 variant="outline"
                 data-testid="admin-impersonate-user"
-                :loading="viewingAs"
+                :loading="impersonation.processing"
                 @click="viewAs"
             >
                 <IconEye class="size-4" />
@@ -227,7 +194,7 @@ const unblock = (): void => {
                 v-if="isBlocked"
                 variant="outline"
                 data-testid="admin-unblock-user"
-                :loading="unblocking"
+                :loading="unblocking.processing"
                 @click="unblock"
             >
                 <IconLockOpen class="size-4" />

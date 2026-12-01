@@ -13,8 +13,6 @@ const STATES: Record<string, { label: string; variant: BadgeVariant }> = {
     canceled: { label: 'Canceled', variant: 'secondary' },
 };
 
-export const UNPAID_STATES = ['past_due', 'unpaid', 'incomplete', 'incomplete_expired'];
-
 export const subscriptionState = (state: string): { label: string; variant: BadgeVariant } => {
     const known = STATES[state];
 

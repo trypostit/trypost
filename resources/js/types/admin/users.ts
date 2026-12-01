@@ -183,9 +183,6 @@ export interface AdminUserIntegrationsData {
 
 export interface AdminAccountBilling {
     account: {
-        id: string;
-        name: string | null;
-        is_owner: boolean;
         stripe_id: string | null;
         stripe_url: string | null;
         has_app_access: boolean;
@@ -193,7 +190,7 @@ export interface AdminAccountBilling {
     };
     plan: string | null;
     subscription: {
-        status: string;
+        state: string;
         interval: string | null;
         started_at: string | null;
         trial_ends_at: string | null;
@@ -202,7 +199,6 @@ export interface AdminAccountBilling {
     } | null;
     offers: {
         slug: string;
-        claimed_at: string | null;
         redeemed_at: string | null;
     }[];
     stripe: {
@@ -216,8 +212,7 @@ export interface AdminAccountBilling {
         }[];
         discount: {
             name: string | null;
-            percent_off: number | null;
-            amount_off: string | null;
+            amount: string | null;
             duration: string | null;
             ends_at: string | null;
             promotion_code: string | null;

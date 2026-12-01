@@ -292,11 +292,11 @@ test('the billing tab shows the stored subscription and reads cards and discount
         ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
             'billing',
             fn (AssertableInertia $reload) => $reload
-                ->where('billing.subscription.status', 'active')
                 ->whereNot('billing.subscription.cancels_at', null)
+                ->where('billing.subscription.state', 'cancelling')
                 ->where('billing.stripe.error', null)
                 ->where('billing.stripe.discount.name', 'Black Friday')
-                ->where('billing.stripe.discount.percent_off', 50)
+                ->where('billing.stripe.discount.amount', '50% off')
                 ->where('billing.stripe.cards.0.brand', 'visa')
                 ->has('billing.stripe.used_discounts', 1)
                 ->where('billing.stripe.used_discounts.0.name', 'Black Friday')
@@ -465,7 +465,7 @@ test('the billing tab of an account without a current subscription reads the sav
                 ->where('billing.stripe.cards.0.last4', '4444')
                 ->where('billing.stripe.cards.0.is_default', false)
                 ->where('billing.stripe.discount.name', 'Loyalty')
-                ->where('billing.stripe.discount.percent_off', 20),
+                ->where('billing.stripe.discount.amount', '20% off'),
         ));
 });
 
