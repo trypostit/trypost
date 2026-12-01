@@ -35,7 +35,7 @@ class SyncPostHogLifecycleStages extends Command
     private function sync(Account $account): void
     {
         $previousStage = $account->lifecycle_stage;
-        $stage = ResolveLifecycleStage::execute($account, $account->last_published_at, $account->has_social_account);
+        $stage = ResolveLifecycleStage::forAccount($account);
         $activatedNow = blank($account->activated_at) && filled($account->first_published_at);
 
         if ($stage === $previousStage && ! $activatedNow) {

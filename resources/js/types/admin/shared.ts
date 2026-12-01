@@ -69,3 +69,6 @@ export interface CountFilterOption<Value extends string = string> {
     label: string;
     count: string;
 }
+
+/** Mirrors `App\\Enums\\Account\\LifecycleStage`. */
+export type LifecycleStage = 'churned' | 'signed_up' | 'onboarding' | 'connected' | 'active' | 'at_risk' | 'dormant';

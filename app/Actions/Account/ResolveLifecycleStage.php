@@ -14,6 +14,12 @@ class ResolveLifecycleStage
 
     public const AT_RISK_WITHIN_DAYS = 21;
 
+    /** The stage of an account loaded `withLifecycleActivity()`. */
+    public static function forAccount(Account $account): LifecycleStage
+    {
+        return self::execute($account, $account->last_published_at, $account->has_social_account);
+    }
+
     public static function execute(Account $account, ?CarbonInterface $lastPublishedAt, bool $hasSocialAccount): LifecycleStage
     {
         if (! $account->hasAppAccess()) {

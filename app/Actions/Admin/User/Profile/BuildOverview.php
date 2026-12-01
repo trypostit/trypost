@@ -15,10 +15,11 @@ use Illuminate\Support\Arr;
 class BuildOverview
 {
     /** @return array<string, mixed> */
-    public static function execute(User $user): array
+    public static function execute(User $user, string $timezone): array
     {
         $account = $user->account;
         $lastSession = DatabaseSession::listForUser($user)->first();
+        $health = BuildHealth::execute($user, $timezone);
 
         return [
             'sign_in' => [
@@ -49,6 +50,7 @@ class BuildOverview
                 'week_starts_on' => $user->week_starts_on?->value,
                 'default_post_action' => $user->default_post_action?->value,
             ],
+            'health' => $health,
             'lifecycle' => [
                 'activated_at' => $account?->activated_at?->toIso8601String(),
                 'first_paid_at' => $account?->first_paid_at?->toIso8601String(),

@@ -1,3 +1,4 @@
+import date from '@/date';
 import { filled, isNumber } from '@/lib/helpers';
 import { formatFullNumber, MISSING_VALUE } from '@/lib/utils';
 
@@ -7,6 +8,15 @@ export const orDash = (value: string | null | undefined): string => {
     }
 
     return MISSING_VALUE;
+};
+
+/** When an account last posted, or "Never". */
+export const lastPostLabel = (postedAt: string | null): string => {
+    if (filled(postedAt)) {
+        return date.diffForHumans(postedAt);
+    }
+
+    return 'Never';
 };
 
 export const humanize = (value: string | null | undefined): string => {

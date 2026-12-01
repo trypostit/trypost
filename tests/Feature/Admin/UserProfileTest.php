@@ -477,16 +477,15 @@ test('the billing tab names the plan interval and reads nothing from Stripe with
         ));
 });
 
-test('a user without an account has no billing', function () {
+test('a user without an account has no billing and no health', function () {
     $this->user->forceFill(['account_id' => null])->saveQuietly();
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'billing']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
-            'billing',
-            fn (AssertableInertia $reload) => $reload->where('billing.account', null),
-        ));
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('overview.health', null)
+            ->reloadOnly('billing', fn (AssertableInertia $reload) => $reload->where('billing.account', null)));
 });
 
 test('the posts tab counts a draft without a channel apart from the networks', function () {
