@@ -21,6 +21,6 @@ trait PicksNetworks
      */
     public function platforms(): array
     {
-        return Platform::ofNetworks($this->networks());
+        return Platform::forNetworks($this->networks());
     }
 }

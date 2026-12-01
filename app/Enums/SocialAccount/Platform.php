@@ -509,7 +509,7 @@ enum Platform: string
      * @param  list<string>  $networks
      * @return list<self>
      */
-    public static function ofNetworks(array $networks): array
+    public static function forNetworks(array $networks): array
     {
         return collect(self::cases())
             ->filter(fn (self $platform): bool => collect($networks)->contains($platform->network()))

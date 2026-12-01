@@ -491,7 +491,7 @@ test('enabledNetworks lists each network of the enabled platforms once', functio
     expect(Platform::enabledNetworks())->toBe(['linkedin', 'x']);
 });
 
-test('ofNetworks returns every platform of the networks', function () {
-    expect(Platform::ofNetworks(['linkedin', 'instagram']))
+test('forNetworks returns every platform of the networks', function () {
+    expect(Platform::forNetworks(['linkedin', 'instagram']))
         ->toEqualCanonicalizing([Platform::LinkedIn, Platform::LinkedInPage, Platform::Instagram, Platform::InstagramFacebook]);
 });
