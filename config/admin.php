@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Str;
+use App\Support\ConfigEnvironment;
 
 return [
 
@@ -16,13 +16,7 @@ return [
     |
     */
 
-    'emails' => Str::of((string) env('ADMIN_EMAILS'))
-        ->lower()
-        ->explode(',')
-        ->map(fn (string $email): string => Str::trim($email))
-        ->filter()
-        ->values()
-        ->all(),
+    'emails' => ConfigEnvironment::emails('ADMIN_EMAILS'),
 
     /*
     |--------------------------------------------------------------------------
