@@ -117,14 +117,14 @@ export const formatCountChange = withDash(
         }).format(value),
 );
 
-export const formatPercentChange = withDash((value: number): string => {
+export const formatPercentChange = withDash((value: number, digits: number = 2): string => {
     const compact = Math.abs(value) >= 1000;
 
     return new Intl.NumberFormat(activeLocale.value, {
         style: 'percent',
         signDisplay: 'exceptZero',
         notation: compact ? 'compact' : 'standard',
-        maximumFractionDigits: compact ? 1 : 2,
+        maximumFractionDigits: compact ? 1 : digits,
     }).format(value / 100);
 });
 
@@ -133,7 +133,7 @@ export const formatMoney = (cents: number, maximumFractionDigits = 2): string =>
     return dollars.toLocaleString('en-US', {
         style: 'currency',
         currency: 'USD',
-        minimumFractionDigits: 2,
+        minimumFractionDigits: Math.min(2, maximumFractionDigits),
         maximumFractionDigits,
     });
 };

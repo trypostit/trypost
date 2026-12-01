@@ -8,6 +8,9 @@ use App\Models\Account;
 use App\Models\Offer;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
@@ -154,6 +157,16 @@ test('re-claiming refreshes claimed_at', function () {
     ClaimOffer::execute($owner->account, 'black-friday-2026');
 
     expect($owner->account->offers()->first()->pivot->claimed_at)->toEqual($secondClaim->toDateTimeString());
+});
+
+test('a claim reads the offer again under a shared lock, so it waits for an admin deleting it', function () {
+    $owner = offerTestOwner();
+    $statements = collect();
+    DB::listen(fn (QueryExecuted $query) => $statements->push(Str::lower($query->sql)));
+
+    expect(ClaimOffer::execute($owner->account, 'black-friday-2026'))->not->toBeNull()
+        ->and($statements->contains(fn (string $sql): bool => Str::contains($sql, 'offers') && Str::contains($sql, ['for share', 'lock in share mode'])))->toBeTrue()
+        ->and($owner->account->offers()->count())->toBe(1);
 });
 
 test('self-hosted never claims', function () {

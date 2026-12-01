@@ -8,7 +8,6 @@ import {
 } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 
-import ConfirmDeleteModal from '@/components/app/ConfirmDeleteModal.vue';
 import EditWebhookDialog from '@/components/app/webhook/EditWebhookDialog.vue';
 import RotateSecretDialog from '@/components/app/webhook/RotateSecretDialog.vue';
 import {
@@ -18,6 +17,7 @@ import {
 import WebhookActionsMenu from '@/components/app/webhook/WebhookActionsMenu.vue';
 import WebhookLogViewer from '@/components/app/webhook/WebhookLogViewer.vue';
 import WebhookSigningSecret from '@/components/app/webhook/WebhookSigningSecret.vue';
+import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import { Button } from '@/components/ui/button';
 import date from '@/date';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';

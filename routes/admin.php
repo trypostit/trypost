@@ -6,9 +6,13 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FailedPostController;
 use App\Http\Controllers\Admin\ImpersonationController;
 use App\Http\Controllers\Admin\NetworkHealthController;
+use App\Http\Controllers\Admin\OfferController;
+use App\Http\Controllers\Admin\OfferEndController;
 use App\Http\Controllers\Admin\PostRetryController;
 use App\Http\Controllers\Admin\PostStatsController;
 use App\Http\Controllers\Admin\QuotaController;
+use App\Http\Controllers\Admin\SignupInsightsController;
+use App\Http\Controllers\Admin\SubscriptionController;
 use App\Http\Controllers\Admin\UserBlockController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Middleware\Admin\EnsureAdminEnabled;
@@ -30,6 +34,16 @@ Route::prefix('admin')->middleware([EnsureAdminEnabled::class, 'auth', EnsureCan
 
     Route::get('/networks', [NetworkHealthController::class, 'index'])->name('admin.networks.index');
     Route::get('/quotas', [QuotaController::class, 'index'])->name('admin.quotas.index');
+
+    Route::get('/billing/subscriptions', [SubscriptionController::class, 'index'])->name('admin.billing.subscriptions.index');
+
+    Route::get('/billing/insights', [SignupInsightsController::class, 'index'])->name('admin.billing.insights.index');
+
+    Route::get('/billing/offers', [OfferController::class, 'index'])->name('admin.billing.offers.index');
+    Route::post('/billing/offers', [OfferController::class, 'store'])->name('admin.billing.offers.store');
+    Route::put('/billing/offers/{offer}', [OfferController::class, 'update'])->name('admin.billing.offers.update');
+    Route::delete('/billing/offers/{offer}', [OfferController::class, 'destroy'])->name('admin.billing.offers.destroy');
+    Route::post('/billing/offers/{offer}/end', [OfferEndController::class, 'store'])->name('admin.billing.offers.end.store');
 });
 
 Route::prefix('admin')->middleware([EnsureAdminEnabled::class, 'auth'])->group(function (): void {

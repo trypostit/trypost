@@ -1,11 +1,20 @@
+import type { ChartTooltipDetail } from '@/components/ui/chart';
 import type { AnalyticsFilters, AnalyticsRangePreset, DateRange } from '@/types/analytics';
 import type { PlatformValue } from '@/types/platform';
+
+export interface StatChange {
+    value: number;
+    label: string;
+    inverted?: boolean;
+}
 
 export interface AdminStat {
     key: string;
     label: string;
     value: string;
     hint?: string;
+    change?: StatChange | null;
+    loading?: boolean;
 }
 
 export interface StatTab<Key extends string = string> {
@@ -13,6 +22,7 @@ export interface StatTab<Key extends string = string> {
     label: string;
     value: string;
     hint?: string;
+    change?: StatChange | null;
 }
 
 export interface AdminDetailRow {
@@ -44,6 +54,7 @@ export interface AdminChartSeries {
     color: string;
     values: number[];
     format?: (index: number, value: number) => string;
+    details?: (index: number) => ChartTooltipDetail[];
 }
 
 export interface AdminRangeProps {
@@ -51,4 +62,10 @@ export interface AdminRangeProps {
     range: DateRange;
     bounds: { min: string | null; max: string | null };
     filters: AnalyticsFilters;
+}
+
+export interface CountFilterOption<Value extends string = string> {
+    value: Value;
+    label: string;
+    count: string;
 }

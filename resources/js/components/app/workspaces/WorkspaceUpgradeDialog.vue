@@ -13,12 +13,8 @@ import {
 import { changePlan as changePlanRoute } from '@/routes/app/billing';
 import { create as createWorkspaceRoute } from '@/routes/app/workspaces';
 import type { SharedData } from '@/types';
-import {
-    DEFAULT_BILLING_INTERVAL,
-    deniedPlanIdsFor,
-    type BillingInterval,
-    type PlanOption,
-} from '@/types/app/plan';
+import { deniedPlanIdsFor, type PlanOption } from '@/types/app/plan';
+import { DEFAULT_BILLING_INTERVAL, type BillingInterval } from '@/types/billing';
 
 const open = defineModel<boolean>('open', { default: false });
 

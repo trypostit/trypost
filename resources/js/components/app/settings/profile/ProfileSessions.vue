@@ -2,7 +2,7 @@
 import { computed, useTemplateRef } from 'vue';
 
 import SessionController from '@/actions/App/Http/Controllers/App/Settings/SessionController';
-import ConfirmDeleteModal from '@/components/app/ConfirmDeleteModal.vue';
+import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import SessionRow from '@/components/settings/SessionRow.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Badge } from '@/components/ui/badge';

@@ -34,7 +34,6 @@ import {
     update as updatePost,
 } from '@/actions/App/Http/Controllers/App/PostController';
 import AppHeaderActions from '@/components/app/AppHeaderActions.vue';
-import ConfirmDeleteModal from '@/components/app/ConfirmDeleteModal.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import LabelFilter from '@/components/app/labels/LabelFilter.vue';
 import InviteMemberDialog from '@/components/app/members/InviteMemberDialog.vue';
@@ -51,6 +50,7 @@ import PublishFilterMenu from '@/components/app/publish/PublishFilterMenu.vue';
 import PublishHeader from '@/components/app/publish/PublishHeader.vue';
 import PublishTabs from '@/components/app/publish/PublishTabs.vue';
 import QueueTimeline from '@/components/app/publish/QueueTimeline.vue';
+import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import { Button } from '@/components/ui/button';
 import { useWorkspaceEcho } from '@/composables/app/echo/useWorkspaceEcho';
 import { usePublishFilters } from '@/composables/app/publish/usePublishFilters';

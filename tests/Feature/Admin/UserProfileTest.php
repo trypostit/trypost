@@ -53,7 +53,7 @@ test('the overview shows how the user signs in, came in and was last seen', func
         ->get(route('admin.users.show', $this->user))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('user.name', 'Grace')
-            ->where('overview.sign_in.methods', ['password', 'google'])
+            ->where('overview.sign_in.methods', ['google', 'email'])
             ->where('overview.attribution.utm_source', 'google')
             ->where('overview.last_seen.ip', '203.0.113.7')
             ->where('overview.last_seen.at', now()->startOfSecond()->toIso8601String()),

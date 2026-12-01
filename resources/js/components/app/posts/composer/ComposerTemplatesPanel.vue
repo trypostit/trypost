@@ -6,11 +6,11 @@ import { trans } from 'laravel-vue-i18n';
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue';
 import { toast } from 'vue-sonner';
 
-import ConfirmDeleteModal from '@/components/app/ConfirmDeleteModal.vue';
 import DuplicateTemplateDialog from '@/components/app/create/templates/DuplicateTemplateDialog.vue';
 import TemplateCard from '@/components/app/create/templates/TemplateCard.vue';
 import TemplateEditorDialog from '@/components/app/create/templates/TemplateEditorDialog.vue';
 import TemplateFilterPopover from '@/components/app/create/templates/TemplateFilterPopover.vue';
+import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { destroy, picker } from '@/routes/app/create/templates';

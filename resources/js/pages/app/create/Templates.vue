@@ -3,7 +3,6 @@ import { Head, InfiniteScroll, router } from '@inertiajs/vue3';
 import { IconChevronRight, IconPlus, IconTemplate } from '@tabler/icons-vue';
 import { computed, ref, watch } from 'vue';
 
-import ConfirmDeleteModal from '@/components/app/ConfirmDeleteModal.vue';
 import CreateHeader from '@/components/app/create/CreateHeader.vue';
 import CreateTabs from '@/components/app/create/CreateTabs.vue';
 import DuplicateTemplateDialog from '@/components/app/create/templates/DuplicateTemplateDialog.vue';
@@ -14,6 +13,7 @@ import TemplateFilterPopover from '@/components/app/create/templates/TemplateFil
 import TemplateScopeChips from '@/components/app/create/templates/TemplateScopeChips.vue';
 import TemplateSearch from '@/components/app/create/templates/TemplateSearch.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
+import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { destroy, index } from '@/routes/app/create/templates';
