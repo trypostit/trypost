@@ -12,9 +12,10 @@ import UserIntegrationsTab from '@/components/admin/users/profile/UserIntegratio
 import UserOverviewTab from '@/components/admin/users/profile/UserOverviewTab.vue';
 import UserPostsTab from '@/components/admin/users/profile/UserPostsTab.vue';
 import UserWorkspacesTab from '@/components/admin/users/profile/UserWorkspacesTab.vue';
+import PageTabs from '@/components/PageTabs.vue';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabsContent } from '@/components/ui/tabs';
 import { useUrlTab } from '@/composables/useUrlTab';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
@@ -32,14 +33,16 @@ import type {
 
 type AdminUserTab = keyof AdminUserProfileData;
 
-const ALL_TABS: { value: AdminUserTab; label: string }[] = [
-    { value: 'overview', label: 'Overview' },
-    { value: 'workspaces', label: 'Workspaces and channels' },
-    { value: 'posts', label: 'Posts' },
-    { value: 'integrations', label: 'Integrations' },
-    { value: 'billing', label: 'Billing' },
-    { value: 'activity', label: 'Activity' },
-];
+const TAB_LABELS: Record<AdminUserTab, string> = {
+    overview: 'Overview',
+    workspaces: 'Workspaces and channels',
+    posts: 'Posts',
+    integrations: 'Integrations',
+    billing: 'Billing',
+    activity: 'Activity',
+};
+
+const TABS: AdminUserTab[] = ['overview', 'workspaces', 'posts', 'integrations', 'billing', 'activity'];
 
 const props = defineProps<{ user: AdminUser } & AdminUserProfileData>();
 const loadedTab = ref<AdminUserTab>('overview');
@@ -74,7 +77,7 @@ const loadTab = (tab: AdminUserTab): void => {
 };
 
 const { tab: activeTab, selectTab } = useUrlTab({
-    tabs: ALL_TABS.map((tab) => tab.value),
+    tabs: TABS,
     onSelect: loadTab,
 });
 
@@ -238,21 +241,14 @@ const unblock = (): void => {
                 <AdminStatGrid :stats="facts" flush-top />
             </div>
 
-            <Tabs
+            <PageTabs
                 :model-value="activeTab"
+                :tabs="TABS"
+                test-id-prefix="admin-user-tab"
                 class="flex flex-col gap-8"
                 @update:model-value="selectTab"
             >
-                <TabsList variant="line">
-                    <TabsTrigger
-                        v-for="tabOption in ALL_TABS"
-                        :key="tabOption.value"
-                        :value="tabOption.value"
-                        :data-testid="`admin-user-tab-${tabOption.value}`"
-                    >
-                        {{ tabOption.label }}
-                    </TabsTrigger>
-                </TabsList>
+                <template #label="{ tab }">{{ TAB_LABELS[tab] }}</template>
                 <div
                     v-if="isLoading"
                     class="flex flex-col gap-4"
@@ -301,7 +297,7 @@ const unblock = (): void => {
                         />
                     </TabsContent>
                 </template>
-            </Tabs>
+            </PageTabs>
         </div>
     </AdminLayout>
 

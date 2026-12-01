@@ -7,8 +7,8 @@ interface UrlTabOptions<Tab extends string> {
     tabs: readonly Tab[];
     initial?: Tab;
     param?: string;
-    /** The page's URL for a query; the first tab leaves the parameter out. */
-    url?: (query: Record<string, string>) => string;
+    /** The page's URL for a query; the first tab sends the parameter as null, which leaves it out. */
+    url?: (query: Record<string, string | null>) => string;
     onSelect?: (tab: Tab) => void;
 }
 
@@ -41,9 +41,9 @@ export const useUrlTab = <Tab extends string>(
 
     const tab: Ref<Tab> = shallowRef(initialTab());
 
-    const queryFor = (value: Tab): Record<string, string> => {
+    const queryFor = (value: Tab): Record<string, string | null> => {
         if (value === fallback) {
-            return {};
+            return { [param]: null };
         }
 
         return { [param]: value };

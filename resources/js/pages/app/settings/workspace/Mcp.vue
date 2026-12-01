@@ -12,6 +12,7 @@ import ConfirmDeleteModal from '@/components/app/ConfirmDeleteModal.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import McpConnectDialog from '@/components/app/mcp/McpConnectDialog.vue';
 import McpEmptyIllustration from '@/components/app/mcp/McpEmptyIllustration.vue';
+import PageTabs from '@/components/PageTabs.vue';
 import SettingsListRow from '@/components/settings/SettingsListRow.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,7 +21,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabsContent } from '@/components/ui/tabs';
 import date from '@/date';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { fireCelebration } from '@/lib/app/confetti';
@@ -77,6 +78,8 @@ const connectWith = (client: McpClient): void => {
 
 type McpTab = 'connected' | 'connect';
 
+const MCP_TABS: McpTab[] = ['connected', 'connect'];
+
 const tab = ref<McpTab>('connected');
 
 const showConnectTab = (): void => {
@@ -115,15 +118,13 @@ onBeforeUnmount(() => {
         :description="$t('mcp.subtitle')"
         :learn-more-url="docsUrl"
     >
-        <Tabs v-model="tab" class="flex flex-col gap-6">
-            <TabsList variant="line">
-                <TabsTrigger value="connected" data-testid="mcp-tab-connected">
-                    {{ $t('mcp.tabs.connected') }}
-                </TabsTrigger>
-                <TabsTrigger value="connect" data-testid="mcp-tab-connect">
-                    {{ $t('mcp.tabs.connect') }}
-                </TabsTrigger>
-            </TabsList>
+        <PageTabs
+            v-model="tab"
+            :tabs="MCP_TABS"
+            test-id-prefix="mcp-tab"
+            class="flex flex-col gap-6"
+        >
+            <template #label="{ tab: value }">{{ $t(`mcp.tabs.${value}`) }}</template>
 
             <TabsContent value="connected" class="flex flex-col gap-4">
                 <p
@@ -272,7 +273,7 @@ onBeforeUnmount(() => {
                 </ul>
 
             </TabsContent>
-        </Tabs>
+        </PageTabs>
 
         <McpConnectDialog
             v-model:open="dialogOpen"

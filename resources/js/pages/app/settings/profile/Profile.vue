@@ -10,11 +10,12 @@ import ProfileLoginSettings from '@/components/app/settings/profile/ProfileLogin
 import type { ConnectedAccount } from '@/components/app/settings/profile/ProfileLoginSettings.vue';
 import ProfileSessions from '@/components/app/settings/profile/ProfileSessions.vue';
 import SettingsField from '@/components/app/settings/SettingsField.vue';
+import PageTabs from '@/components/PageTabs.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabsContent } from '@/components/ui/tabs';
 import { useUrlTab } from '@/composables/useUrlTab';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { deletePhoto, edit, uploadPhoto } from '@/routes/app/profile';
@@ -48,21 +49,14 @@ const { tab, selectTab } = useUrlTab({
     <Head :title="$t('settings.profile.title')" />
 
     <SettingsLayout :title="$t('settings.profile.title')">
-        <Tabs
+        <PageTabs
             :model-value="tab"
+            :tabs="PROFILE_TABS"
+            test-id-prefix="profile-tab"
             class="flex flex-col gap-8"
             @update:model-value="selectTab"
         >
-            <TabsList variant="line">
-                <TabsTrigger
-                    v-for="value in PROFILE_TABS"
-                    :key="value"
-                    :value="value"
-                    :data-testid="`profile-tab-${value}`"
-                >
-                    {{ $t(`settings.profile.tabs.${value}`) }}
-                </TabsTrigger>
-            </TabsList>
+            <template #label="{ tab }">{{ $t(`settings.profile.tabs.${tab}`) }}</template>
 
             <TabsContent value="profile" class="flex flex-col gap-10">
                 <SettingsSection
@@ -161,6 +155,6 @@ const { tab, selectTab } = useUrlTab({
             <TabsContent value="sessions">
                 <ProfileSessions :sessions="sessions" />
             </TabsContent>
-        </Tabs>
+        </PageTabs>
     </SettingsLayout>
 </template>

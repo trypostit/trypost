@@ -3,6 +3,7 @@ import { Head, InfiniteScroll, Link, router } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
+import PageTabs from '@/components/PageTabs.vue';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -14,7 +15,6 @@ import {
     TableLoadMore,
     TableRow,
 } from '@/components/ui/table';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useUrlTab } from '@/composables/useUrlTab';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
@@ -77,22 +77,15 @@ const planVariant = (user: AdminUser): BadgeVariant => {
         title="Users"
         description="Everyone who signed up, newest first."
     >
-        <Tabs
+        <PageTabs
             :model-value="status"
+            :tabs="STATUSES"
+            test-id-prefix="admin-users-filter"
             class="flex flex-col gap-6"
             @update:model-value="selectStatus"
         >
-            <TabsList variant="line">
-                <TabsTrigger
-                    v-for="value in STATUSES"
-                    :key="value"
-                    :value="value"
-                    :data-testid="`admin-users-filter-${value}`"
-                >
-                    {{ STATUS_COPY[value].label }}
-                </TabsTrigger>
-            </TabsList>
-        </Tabs>
+            <template #label="{ tab }">{{ STATUS_COPY[tab].label }}</template>
+        </PageTabs>
 
         <AdminEmptyState
             v-if="hasNoResults"

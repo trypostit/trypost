@@ -11,6 +11,7 @@ import { computed, ref } from 'vue';
 
 import PlanPicker from '@/components/app/billing/PlanPicker.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
+import PageTabs from '@/components/PageTabs.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Badge, type BadgeVariants } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,7 +31,7 @@ import {
     TableLoadMore,
     TableRow,
 } from '@/components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabsContent } from '@/components/ui/tabs';
 import { useUrlTab } from '@/composables/useUrlTab';
 import date from '@/date';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
@@ -189,21 +190,14 @@ const selectPlan = (planId: string): void => {
     <Head :title="$t('billing.title')" />
 
     <SettingsLayout :title="$t('billing.title')">
-        <Tabs
+        <PageTabs
             :model-value="tab"
+            :tabs="BILLING_TABS"
+            test-id-prefix="billing-tab"
             class="flex flex-col gap-8"
             @update:model-value="selectTab"
         >
-            <TabsList variant="line">
-                <TabsTrigger
-                    v-for="value in BILLING_TABS"
-                    :key="value"
-                    :value="value"
-                    :data-testid="`billing-tab-${value}`"
-                >
-                    {{ $t(`billing.tabs.${value}`) }}
-                </TabsTrigger>
-            </TabsList>
+            <template #label="{ tab }">{{ $t(`billing.tabs.${tab}`) }}</template>
 
             <TabsContent value="plan" class="flex flex-col gap-10">
                 <SettingsSection
@@ -516,6 +510,6 @@ const selectPlan = (planId: string): void => {
                     </InfiniteScroll>
                 </div>
             </TabsContent>
-        </Tabs>
+        </PageTabs>
     </SettingsLayout>
 </template>
