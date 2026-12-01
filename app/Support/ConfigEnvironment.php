@@ -26,11 +26,7 @@ final class ConfigEnvironment
         return OAuthScopes::parse($scopes);
     }
 
-    /**
-     * Email addresses from a comma-separated env value, trimmed and lowercased.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     public static function emails(string $key): array
     {
         return Str::of((string) env($key))

@@ -435,9 +435,8 @@ class Post extends Model
     }
 
     /**
-     * Posts that went out or were refused between the two instants. A sent post
-     * counts at `published_at`, so a later write on its publication never makes
-     * an old post count again.
+     * A sent post counts at `published_at`: a later write on its publication
+     * must not make an old post count again.
      */
     public function scopeSettledBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
@@ -476,7 +475,6 @@ class Post extends Model
             ->orWhereNotIn('posts.error_context->category', $known));
     }
 
-    /** One row per distinct value of the columns, with its number of posts as `total`. */
     public function scopeCountPostsBy(Builder $query, string ...$columns): Builder
     {
         return $query->select($columns)->selectRaw('count(*) as total')->groupBy($columns);

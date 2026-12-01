@@ -15,7 +15,6 @@ const props = withDefaults(
         labelFormatter?: (value: number | Date) => string;
         /** The labelled numbers listed under an entry, such as where it started and what it gained. */
         detailFormatter?: (key: string, value: number) => ChartTooltipDetail[];
-        /** Gets the point's `x`, so a series can format each day its own way. */
         valueFormatter?: (key: string, value: number, x?: number | Date) => string;
         /** A labelled total for the whole point, shown under its heading, such as a day's posts. */
         totalFormatter?: (x: number | Date) => ChartTooltipDetail | null;

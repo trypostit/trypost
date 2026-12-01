@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { IconCheck, IconChevronDown } from '@tabler/icons-vue';
-import { nextTick, ref, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import {
@@ -12,6 +12,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import dayjs from '@/dayjs';
+import { transform } from '@/lib/helpers';
 import type {
     AnalyticsFilters,
     AnalyticsRangePreset,
@@ -45,6 +46,9 @@ const toDates = (start: string, end: string): { start: Date; end: Date } => ({
 });
 const mobileTriggerLabelKey = (): string => `analytics.ranges.${props.filters.range}`;
 const selectedRange = ref(toDates(props.range.start, props.range.end));
+const toBoundDate = (day: string | null): Date | undefined => transform(day, (value) => dayjs(value).toDate(), undefined);
+const minDate = computed((): Date | undefined => toBoundDate(props.bounds.min));
+const maxDate = computed((): Date | undefined => toBoundDate(props.bounds.max));
 const customOpen = ref(false);
 
 watch(
@@ -135,8 +139,8 @@ const changeRange = (range: { start: Date; end: Date }): void => {
                     v-if="custom"
                     v-model:open="customOpen"
                     :model-value="selectedRange"
-                    :min-date="bounds.min ? dayjs(bounds.min).toDate() : undefined"
-                    :max-date="bounds.max ? dayjs(bounds.max).toDate() : undefined"
+                    :min-date="minDate"
+                    :max-date="maxDate"
                     sheet-below-sm
                     without-trigger
                     @update:model-value="changeRange"
@@ -164,8 +168,8 @@ const changeRange = (range: { start: Date; end: Date }): void => {
                 <DateRangePicker
                     v-if="custom"
                     :model-value="selectedRange"
-                    :min-date="bounds.min ? dayjs(bounds.min).toDate() : undefined"
-                    :max-date="bounds.max ? dayjs(bounds.max).toDate() : undefined"
+                    :min-date="minDate"
+                    :max-date="maxDate"
                     :anchor="presetsGroup"
                     @update:model-value="changeRange"
                 >

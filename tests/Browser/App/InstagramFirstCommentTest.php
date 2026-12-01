@@ -201,7 +201,7 @@ test('the instagram first comment reconnect action is shown only to workspace us
 test('the composer applies first comment support separately for the two instagram login variants', function (bool $facebookEnabled) {
     $draft = instagramFirstCommentDraft(Platform::Instagram, ContentType::InstagramFeed);
     $instagram = $draft->socialAccount;
-    $facebookScopes = data_get(trypostConfigWith(['INSTAGRAM_FACEBOOK_SCOPES' => '']), 'platforms.instagram-facebook.scopes');
+    $facebookScopes = data_get(configWith('trypost', ['INSTAGRAM_FACEBOOK_SCOPES' => '']), 'platforms.instagram-facebook.scopes');
     if (! $facebookEnabled) {
         $facebookScopes = collect($facebookScopes)->diff(['instagram_manage_comments'])->values()->all();
     }

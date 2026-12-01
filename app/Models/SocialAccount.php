@@ -601,13 +601,11 @@ class SocialAccount extends Model
         return $query->where('status', Status::Connected);
     }
 
-    /** The accounts `isDisconnected()` is true for. */
     public function scopeDisconnected(Builder $query): Builder
     {
         return $query->whereIn('status', [Status::Disconnected, Status::TokenExpired]);
     }
 
-    /** One row per distinct value of the columns, with its number of channels as `total`. */
     public function scopeCountChannelsBy(Builder $query, string ...$columns): Builder
     {
         return $query->select($columns)->selectRaw('count(*) as total')->groupBy($columns);

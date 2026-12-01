@@ -8,10 +8,6 @@ use App\Enums\Post\PublishStatus;
 use App\Support\Math;
 use Illuminate\Support\Collection;
 
-/**
- * A sent post counts at `published_at`: later writes on its publication move
- * `publication_updated_at` and must not make an old post count as sent today.
- */
 final class PublishOutcomes
 {
     public const float ALARMING_FAILURE_RATE = 10.0;

@@ -476,11 +476,7 @@ enum Platform: string
         };
     }
 
-    /**
-     * The platforms this install turned on (`<NETWORK>_ENABLED`), in declared order.
-     *
-     * @return list<self>
-     */
+    /** @return list<self> */
     public static function enabled(): array
     {
         return collect(self::cases())
@@ -489,11 +485,7 @@ enum Platform: string
             ->all();
     }
 
-    /**
-     * The networks of the enabled platforms, each once.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     public static function enabledNetworks(): array
     {
         return collect(self::enabled())
@@ -504,8 +496,6 @@ enum Platform: string
     }
 
     /**
-     * Every platform of the networks, LinkedIn pages and Instagram via Facebook included.
-     *
      * @param  list<string>  $networks
      * @return list<self>
      */

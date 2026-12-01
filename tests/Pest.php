@@ -1369,15 +1369,6 @@ function recordCanvasDrawing(mixed $page): void
 }
 
 /**
- * @param  array<string, string>  $environment
- * @return array<string, mixed>
- */
-function trypostConfigWith(array $environment): array
-{
-    return configWith('trypost', $environment);
-}
-
-/**
  * Loads a config file again with the given environment, the way the framework
  * reads it at boot and when it builds the config cache, then puts every
  * variable back as it was.

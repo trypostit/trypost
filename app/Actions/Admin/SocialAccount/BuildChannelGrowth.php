@@ -43,8 +43,6 @@ class BuildChannelGrowth
     }
 
     /**
-     * A count for each day of the range, zero on the days without one.
-     *
      * @param  list<string>  $days
      * @param  Collection<string, int>  $countsByDate
      * @return list<int>

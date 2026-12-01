@@ -8,7 +8,6 @@ import type { AdminPublishOutcomes } from '@/types/admin/posts';
 import type { TableColumn } from '@/types/table';
 
 const props = defineProps<{
-    /** The column that names each row, before the counts; its cell is the `name` slot. */
     nameColumn: TableColumn<Key>;
     rows: Row[];
     rowKey: (row: Row) => string;

@@ -41,7 +41,6 @@ enum PublishStatus: string
         return collect(self::cases())->filter(fn (self $status): bool => $status->wentOut())->values()->all();
     }
 
-    /** The network refused the post: it failed or was rejected there. */
     public function isRefused(): bool
     {
         return match ($this) {

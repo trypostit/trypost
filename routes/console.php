@@ -36,7 +36,7 @@ Schedule::command(ReconcileGoogleBusinessPosts::class)->everyFiveMinutes()->with
 Schedule::command(ResolveTikTokVideoIds::class)->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command(PruneWebhookLogs::class)->daily()->withoutOverlapping()->onOneServer();
 Schedule::command(CleanActivitylogCommand::class, ['--force' => true])->daily()->withoutOverlapping()->onOneServer();
-Schedule::command(SyncPlatformQuotas::class)->cron('0 */6 * * *')->withoutOverlapping()->onOneServer();
+Schedule::command(SyncPlatformQuotas::class)->everySixHours()->withoutOverlapping()->onOneServer();
 Schedule::command(RankPostingStreaks::class)->daily()->withoutOverlapping()->onOneServer();
 Schedule::command(PruneExpiredPostHistoryCommand::class)->daily()->withoutOverlapping()->onOneServer();
 Schedule::command(PruneTemporaryUploadsCommand::class)->hourly()->withoutOverlapping()->onOneServer();
