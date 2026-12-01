@@ -21,7 +21,6 @@ import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { planName } from '@/lib/admin/users';
 import { blank, filled } from '@/lib/helpers';
-import { openTab } from '@/lib/tabs';
 import { show as userShow } from '@/routes/admin/users';
 import { destroy as blockDestroy } from '@/routes/admin/users/block';
 import { store as startImpersonation } from '@/routes/admin/users/impersonation';
@@ -47,9 +46,6 @@ const TABS: AdminUserTab[] = ['overview', 'workspaces', 'posts', 'integrations',
 
 const props = defineProps<{ user: AdminUser; tab: AdminUserTab } & AdminUserProfileData>();
 
-const selectTab = (tab: AdminUserTab): void => {
-    openTab(userShow.url(props.user.id), tab, [tab]);
-};
 
 const isLoading = computed((): boolean => blank(props[props.tab]));
 
@@ -181,7 +177,8 @@ const unblock = (): void => {
                 :tabs="TABS"
                 test-id-prefix="admin-user-tab"
                 class="flex flex-col gap-8"
-                @update:model-value="selectTab"
+                :url="userShow.url(user.id)"
+                loads-tab-props
             >
                 <template #label="{ tab }">{{ TAB_LABELS[tab] }}</template>
                 <div

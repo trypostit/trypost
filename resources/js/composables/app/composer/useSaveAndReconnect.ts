@@ -4,11 +4,11 @@ import { toast } from 'vue-sonner';
 import { useNetworkConnect } from '@/composables/app/useNetworkConnect';
 import { connectUrl } from '@/lib/app/connectRoutes';
 import { filled } from '@/lib/helpers';
-import { PostStatus } from '@/types/app/post';
 import type {
     ComposerAccount,
     SubmitPostComposition,
 } from '@/types/app/post-composition';
+import { PostStatus } from '@/types/post-status';
 
 /** The channel to reconnect: its id and the network whose connect flow it uses. */
 type ReconnectedAccount = Pick<ComposerAccount, 'id' | 'platform'>;

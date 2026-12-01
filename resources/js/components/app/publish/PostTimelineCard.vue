@@ -72,18 +72,14 @@ import { recurrenceRuleOf } from '@/lib/app/recurrence';
 import { blank, filled } from '@/lib/helpers';
 import { isImage, isVideo } from '@/lib/mediaType';
 import { Platform } from '@/types/app/platform';
-import {
-    PostOrigin,
-    PostStatus,
-    PublishStatus,
-    ScheduleMode,
-} from '@/types/app/post';
+import { PostOrigin, PublishStatus, ScheduleMode } from '@/types/app/post';
 import type {
     PostCard,
     PostCardMenuAction,
     PostCardMove,
     PublishTab,
 } from '@/types/app/publish';
+import { PostStatus } from '@/types/post-status';
 
 const props = withDefaults(
     defineProps<{

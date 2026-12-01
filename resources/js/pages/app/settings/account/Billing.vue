@@ -35,7 +35,6 @@ import { TabsContent } from '@/components/ui/tabs';
 import date from '@/date';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { cardBrand } from '@/lib/cardBrands';
-import { openTab } from '@/lib/tabs';
 import {
     changePlan as changePlanRoute,
     checkout as checkoutRoute,
@@ -145,9 +144,6 @@ const priceSuffixKey = computed((): string =>
         : 'billing.plans.per_month',
 );
 
-const selectTab = (tab: BillingTab): void => {
-    openTab(index().url, tab);
-};
 
 const planForm = useForm<{
     plan_id: string | null;
@@ -195,7 +191,7 @@ const selectPlan = (planId: string): void => {
             :tabs="BILLING_TABS"
             test-id-prefix="billing-tab"
             class="flex flex-col gap-8"
-            @update:model-value="selectTab"
+            :url="index().url"
         >
             <template #label="{ tab }">{{ $t(`billing.tabs.${tab}`) }}</template>
 

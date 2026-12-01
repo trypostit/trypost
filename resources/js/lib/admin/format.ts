@@ -1,4 +1,4 @@
-import { filled, isNumber } from '@/lib/helpers';
+import { filled } from '@/lib/helpers';
 import { formatFullNumber, MISSING_VALUE } from '@/lib/utils';
 
 export const orDash = (value: string | null | undefined): string => {
@@ -28,14 +28,4 @@ export const countLabel = (count: number, singular: string, plural: string): str
     }
 
     return `${formatFullNumber(count)} ${plural}`;
-};
-
-export const countIn = <Key extends PropertyKey>(counts: Partial<Record<Key, number>>, key: Key): number => {
-    const count = counts[key];
-
-    if (isNumber(count)) {
-        return count;
-    }
-
-    return 0;
 };

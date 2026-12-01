@@ -12,7 +12,7 @@ import {
 } from '@/composables/app/useSortableQueue';
 import dayjs from '@/dayjs';
 import { blank, filled } from '@/lib/helpers';
-import { PostStatus, ScheduleMode } from '@/types/app/post';
+import { ScheduleMode } from '@/types/app/post';
 import type {
     PostCard,
     PostCardMove,
@@ -21,6 +21,7 @@ import type {
     QueueItem,
     QueuePostPosition,
 } from '@/types/app/publish';
+import { PostStatus } from '@/types/post-status';
 
 const props = defineProps<{
     days: QueueDay[];

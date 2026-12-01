@@ -214,11 +214,7 @@ import {
     type PlatformConfigs,
     type PlatformValue,
 } from '@/types/app/platform';
-import {
-    PostStatus,
-    ScheduleMode,
-    type QueuePositionValue,
-} from '@/types/app/post';
+import { ScheduleMode, type QueuePositionValue } from '@/types/app/post';
 import type {
     ComposerAccount,
     ComposerInitialDraft,
@@ -230,6 +226,7 @@ import type {
 import type { ThreadReply } from '@/types/app/thread-reply';
 import type { TikTokPrivacyLevelValue } from '@/types/app/tiktok-privacy';
 import { GatedFeature } from '@/types/channel-permission';
+import { PostStatus } from '@/types/post-status';
 
 const props = withDefaults(
     defineProps<{

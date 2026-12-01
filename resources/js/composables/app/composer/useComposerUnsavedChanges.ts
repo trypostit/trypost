@@ -3,7 +3,7 @@ import { nextTick, ref, watch } from 'vue';
 import type { usePostComposition } from '@/composables/app/composer/usePostComposition';
 import { useUnsavedChanges } from '@/composables/app/composer/useUnsavedChanges';
 import type { InstagramAudio } from '@/types/app/instagram';
-import { PostStatus } from '@/types/app/post';
+import { PostStatus } from '@/types/post-status';
 
 interface ComposerUnsavedChangesOptions {
     /** Only an edit of a saved post can lose work: a new post is autosaved. */

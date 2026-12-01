@@ -2,8 +2,8 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { filled } from '@/lib/helpers';
 import { isImage, isVideo } from '@/lib/mediaType';
 import type { MediaItem } from '@/types/app/media';
-import { PostStatus } from '@/types/app/post';
 import type { PostCard } from '@/types/app/publish';
+import { PostStatus } from '@/types/post-status';
 
 /** The channel a card names: the account's label, else the network's name; none without a channel. */
 export const postChannelLabel = (post: PostCard): string => {

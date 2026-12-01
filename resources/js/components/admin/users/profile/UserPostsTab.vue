@@ -8,17 +8,18 @@ import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
-import { countIn, joinFilled } from '@/lib/admin/format';
+import { joinFilled } from '@/lib/admin/format';
 import { blank, filled } from '@/lib/helpers';
 import { formatFullNumber } from '@/lib/utils';
 import type { AdminStat, AdminTableColumn } from '@/types/admin/shared';
-import type { AdminUserPostsData } from '@/types/admin/users';
+import type { AdminUserPostsData, ContentKind } from '@/types/admin/users';
+import type { PostStatusValue } from '@/types/post-status';
 
 const props = defineProps<{
     data: AdminUserPostsData;
 }>();
 
-const STATUS_LABELS: Record<string, string> = {
+const STATUS_LABELS: Record<PostStatusValue, string> = {
     published: 'Published',
     failed: 'Failed',
     scheduled: 'Scheduled',
@@ -27,7 +28,7 @@ const STATUS_LABELS: Record<string, string> = {
     draft: 'Drafts',
 };
 
-const CONTENT_LABELS: Record<string, string> = {
+const CONTENT_LABELS: Record<ContentKind, string> = {
     labels: 'Labels',
     signatures: 'Signatures',
     templates: 'Templates',
@@ -36,20 +37,24 @@ const CONTENT_LABELS: Record<string, string> = {
     rss_feeds: 'RSS feeds',
 };
 
+const STATUSES: PostStatusValue[] = ['published', 'failed', 'scheduled', 'publishing', 'pending_approval', 'draft'];
+
+const CONTENT_KINDS: ContentKind[] = ['labels', 'signatures', 'templates', 'ideas', 'repurposes', 'rss_feeds'];
+
 const statusStats = computed((): AdminStat[] => [
     { key: 'posts-total', label: 'Posts', value: formatFullNumber(props.data.total) },
-    ...Object.entries(STATUS_LABELS).map(([status, label]) => ({
+    ...STATUSES.map((status) => ({
         key: `posts-${status}`,
-        label,
-        value: formatFullNumber(countIn(props.data.by_status, status)),
+        label: STATUS_LABELS[status],
+        value: formatFullNumber(props.data.by_status[status]),
     })),
 ]);
 
 const contentStats = computed((): AdminStat[] =>
-    Object.entries(CONTENT_LABELS).map(([key, label]) => ({
-        key: `content-${key}`,
-        label,
-        value: formatFullNumber(countIn(props.data.content, key)),
+    CONTENT_KINDS.map((kind) => ({
+        key: `content-${kind}`,
+        label: CONTENT_LABELS[kind],
+        value: formatFullNumber(props.data.content[kind]),
     })),
 );
 

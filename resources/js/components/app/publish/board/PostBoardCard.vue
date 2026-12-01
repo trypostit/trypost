@@ -26,8 +26,8 @@ import {
 import { filled, transform } from '@/lib/helpers';
 import { isImage } from '@/lib/mediaType';
 import { htmlToPlainText } from '@/lib/utils';
-import { PostStatus } from '@/types/app/post';
 import type { PostCard } from '@/types/app/publish';
+import { PostStatus } from '@/types/post-status';
 
 type Translate = (key: string) => string;
 

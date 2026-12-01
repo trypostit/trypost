@@ -28,8 +28,8 @@ import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { postPermalink } from '@/lib/app/postNetwork';
 import { isRecurring } from '@/lib/app/recurrence';
 import { filled } from '@/lib/helpers';
-import { PostStatus } from '@/types/app/post';
 import type { PostCard, PostCardMenuAction } from '@/types/app/publish';
+import { PostStatus } from '@/types/post-status';
 
 const props = withDefaults(
     defineProps<{

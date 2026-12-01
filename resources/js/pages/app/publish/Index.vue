@@ -73,7 +73,7 @@ import { afterHistorySettles, cameFromAppPage } from '@/lib/app/inAppHistory';
 import { postAttemptAt } from '@/lib/app/postCard';
 import { filled } from '@/lib/helpers';
 import { grid, settings } from '@/routes/app/channels';
-import { PostStatus, ScheduleMode } from '@/types/app/post';
+import { ScheduleMode } from '@/types/app/post';
 import type {
     ComposerInitialDraft,
     ComposerInitialPost,
@@ -94,6 +94,7 @@ import type {
     QueueView,
     ScrollPostCards,
 } from '@/types/app/publish';
+import { PostStatus } from '@/types/post-status';
 
 interface Props {
     scope: PublishScope;

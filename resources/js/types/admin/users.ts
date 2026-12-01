@@ -8,6 +8,7 @@ import type { MediaSourceOption } from '@/types';
 import type { Invoice, PaymentMethod, SubscriptionDiscount } from '@/types/billing';
 import type { ChangelogReaction } from '@/types/changelog';
 import type { GatedFeatureValue } from '@/types/channel-permission';
+import type { PostStatusValue } from '@/types/post-status';
 import type { ActiveSession } from '@/types/session';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
 import type { WebhookStatusValue } from '@/types/webhook-status';
@@ -122,13 +123,13 @@ export interface AdminUserWorkspacesData {
     }[];
 }
 
+/** Mirrors the `content` counts of `BuildPosts`. */
+export type ContentKind = 'labels' | 'signatures' | 'templates' | 'ideas' | 'repurposes' | 'rss_feeds';
+
 export interface AdminUserPostsData {
     total: number;
-    by_status: Record<string, number>;
-    by_network: ({ platform: string; total: number } & Record<
-        string,
-        number | string
-    >)[];
+    by_status: Record<PostStatusValue, number>;
+    by_network: ({ platform: string; total: number } & Record<PostStatusValue, number>)[];
     recent_failures: {
         id: string;
         platform: string | null;
@@ -137,7 +138,7 @@ export interface AdminUserPostsData {
         error_message: string | null;
         failed_at: string | null;
     }[];
-    content: Record<string, number>;
+    content: Record<ContentKind, number>;
 }
 
 export interface AdminUserIntegrationsData {
