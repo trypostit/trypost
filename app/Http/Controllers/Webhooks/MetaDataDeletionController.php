@@ -21,14 +21,13 @@ class MetaDataDeletionController extends Controller
      * Meta's Data Deletion Request callback. The channels go in a queued job;
      * Meta gets back the status page and the code it shows the person.
      */
-    public function store(Request $request, string $app): JsonResponse
+    public function store(Request $request, MetaApp $app): JsonResponse
     {
-        $metaApp = MetaApp::from($app);
-        $userId = SignedRequest::userId((string) $request->input('signed_request'), $metaApp->secret());
+        $userId = SignedRequest::userId((string) $request->input('signed_request'), $app->secret());
 
         abort_if($userId === null, SymfonyResponse::HTTP_FORBIDDEN);
 
-        $deletionRequest = DataDeletionRequest::open($metaApp);
+        $deletionRequest = DataDeletionRequest::open($app);
 
         DeleteMetaUserData::dispatch($deletionRequest, $userId);
 

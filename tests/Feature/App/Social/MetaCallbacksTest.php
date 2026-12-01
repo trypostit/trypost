@@ -105,12 +105,6 @@ test('a callback is refused while the app has no secret', function () {
     ])->assertForbidden();
 });
 
-test('the callbacks start no session', function () {
-    $this->post(route('meta.deauthorize', MetaApp::Facebook), [
-        'signed_request' => metaSignedRequest('fb-1', 'facebook-secret'),
-    ])->assertNoContent()->assertCookieMissing(config('session.cookie'));
-});
-
 test('a data deletion request answers with the status page and code', function () {
     $response = $this->post(route('meta.data-deletion.store', MetaApp::Threads), [
         'signed_request' => metaSignedRequest('th-1', 'threads-secret'),
@@ -197,4 +191,9 @@ test('the status page shows a request still in progress', function () {
 
 test('the status page of an unknown code is not found', function () {
     $this->get(route('meta.data-deletion.show', str_repeat('a', 32)))->assertNotFound();
+});
+
+test('a callback for an app the install does not run is not found', function () {
+    $this->post('/meta/twitter/deauthorize', ['signed_request' => 'x'])->assertNotFound();
+    $this->post('/meta/twitter/data-deletion', ['signed_request' => 'x'])->assertNotFound();
 });

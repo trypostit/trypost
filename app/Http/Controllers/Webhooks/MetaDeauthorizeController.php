@@ -21,15 +21,14 @@ class MetaDeauthorizeController extends Controller
      * are flagged for reconnection at once, and each workspace owner is told,
      * instead of waiting for the next publish or the daily check to find out.
      */
-    public function __invoke(Request $request, string $app): Response
+    public function __invoke(Request $request, MetaApp $app): Response
     {
-        $metaApp = MetaApp::from($app);
-        $userId = SignedRequest::userId((string) $request->input('signed_request'), $metaApp->secret());
+        $userId = SignedRequest::userId((string) $request->input('signed_request'), $app->secret());
 
         abort_if($userId === null, SymfonyResponse::HTTP_FORBIDDEN);
 
         ExpireMetaUserChannels::execute(
-            SocialAccount::query()->authorizedByMetaUser($metaApp, $userId)->with('workspace.owner')->get(),
+            SocialAccount::query()->authorizedByMetaUser($app, $userId)->with('workspace.owner')->get(),
             'The app was removed from the account on Meta',
         );
 
