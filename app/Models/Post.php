@@ -441,8 +441,24 @@ class Post extends Model
     public function scopeSettledBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
         return $query->where(fn (Builder $settled): Builder => $settled
-            ->where(fn (Builder $sent): Builder => $sent->wentOut()->whereBetween('posts.published_at', [$from, $until]))
-            ->orWhere(fn (Builder $refused): Builder => $refused->publicationRefused()->whereBetween('posts.publication_updated_at', [$from, $until])));
+            ->where(fn (Builder $sent): Builder => $sent->wentOutBetween($from, $until))
+            ->orWhere(fn (Builder $refused): Builder => $refused->refusedBetween($from, $until)));
+    }
+
+    public function scopeWentOutBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
+    {
+        return $query->wentOut()->whereBetween('posts.published_at', [$from, $until]);
+    }
+
+    /** A refused post counts when the network refused it, its last publication write. */
+    public function scopeRefusedBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
+    {
+        return $query->publicationRefused()->whereBetween('posts.publication_updated_at', [$from, $until]);
+    }
+
+    public function scopeCreatedVia(Builder $query, CreatedVia ...$sources): Builder
+    {
+        return $query->whereIn('posts.created_via', $sources);
     }
 
     /**

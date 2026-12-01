@@ -1,6 +1,7 @@
 import {
     IconAlertTriangle,
     IconChartBar,
+    IconChartDots,
     IconChartFunnel,
     IconCreditCard,
     IconDiscount,
@@ -20,6 +21,7 @@ import { index as adminPostsIndex } from '@/routes/admin/posts';
 import { index as failedPostsIndex } from '@/routes/admin/posts/failed';
 import { index as quotasIndex } from '@/routes/admin/quotas';
 import { index as usersIndex } from '@/routes/admin/users';
+import { index as userInsightsIndex } from '@/routes/admin/users/insights';
 
 interface AdminNavItem {
     name: string;
@@ -27,6 +29,8 @@ interface AdminNavItem {
     href: string;
     icon: Component;
     exact?: boolean;
+    /** Pages under this item's path that are items of their own. */
+    excludeActive?: string[];
 }
 
 interface AdminNavGroup {
@@ -58,6 +62,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
                 title: 'Users',
                 href: usersIndex.url(),
                 icon: IconUsers,
+                excludeActive: [userInsightsIndex.url()],
+            },
+            {
+                name: 'users-insights',
+                title: 'Insights',
+                href: userInsightsIndex.url(),
+                icon: IconChartDots,
             },
         ],
     },

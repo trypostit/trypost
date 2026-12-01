@@ -17,6 +17,7 @@ import { computed, type Component } from 'vue';
 import DetailList from '@/components/admin/shared/DetailList.vue';
 import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import StripeCustomerLink from '@/components/admin/users/profile/StripeCustomerLink.vue';
+import UserHealth from '@/components/admin/users/profile/UserHealth.vue';
 import SessionDevice from '@/components/settings/SessionDevice.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import date from '@/date';
@@ -50,6 +51,7 @@ const account = computed((): AdminDetailRow[] => [
 ]);
 
 const lifecycle = computed((): AdminDetailRow[] => [
+    { key: 'stage', label: 'Lifecycle stage', value: humanize(props.data.lifecycle.stage) },
     { key: 'activated', label: 'Activated', value: date.formatDateTime(props.data.lifecycle.activated_at) },
     { key: 'first-paid', label: 'First paid', value: date.formatDateTime(props.data.lifecycle.first_paid_at) },
     { key: 'onboarding', label: 'Finished onboarding', value: date.formatDateTime(props.data.lifecycle.onboarding_completed_at) },
@@ -118,6 +120,8 @@ const attribution = computed((): AdminDetailRow[] =>
 
 <template>
     <div class="flex flex-col gap-10" data-testid="admin-user-overview">
+        <UserHealth v-if="filled(data.health)" :health="data.health" />
+
         <SettingsSection title="Account">
             <DetailList :rows="account">
                 <template #row-sign-in>

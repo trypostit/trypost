@@ -17,7 +17,7 @@ const { urlIsActive } = useActiveUrl();
 
 const icon = computed((): Component | undefined => {
     const active = ADMIN_NAV_GROUPS.flatMap((group) => group.items).find((item) =>
-        urlIsActive(item.href, { exact: item.exact }),
+        urlIsActive(item.href, { exact: item.exact, exclude: item.excludeActive }),
     );
 
     if (filled(active)) {

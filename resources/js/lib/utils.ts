@@ -101,9 +101,10 @@ export const formatPercent = withDash(
 export const formatSignedNumber = (value: number): string =>
     new Intl.NumberFormat(activeLocale.value, { signDisplay: 'exceptZero' }).format(value);
 
-/** A count in the reader's language, exact: "1,234". */
+/** A count in the reader's language, exact: "1,234"; an average keeps up to `digits` decimals. */
 export const formatFullNumber = withDash(
-    (value: number): string => value.toLocaleString(activeLocale.value),
+    (value: number, digits: number = 3): string =>
+        value.toLocaleString(activeLocale.value, { maximumFractionDigits: digits }),
 );
 
 /** A change in a count, signed and compact, the same in every language: "+1.2K", "-3", "0". */

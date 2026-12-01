@@ -44,6 +44,7 @@ test('every admin page opens without a JavaScript error', function (string $rout
     'quotas' => ['admin.quotas.index', [], 'admin-quotas'],
     'subscriptions' => ['admin.billing.subscriptions.index', [], 'admin-subscriptions'],
     'signup insights' => ['admin.billing.insights.index', [], 'admin-insights'],
+    'people insights' => ['admin.users.insights.index', [], 'admin-user-insights'],
     'offers' => ['admin.billing.offers.index', [], 'admin-offers'],
 ]);
 
@@ -192,6 +193,33 @@ test('the signup insights show the time to subscribe in hours past an hour and u
     $page = visit(route('admin.billing.insights.index'));
 
     waitForText($page, '@admin-stat-insights-time', '25 h');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the people insights load each tab when it opens and keep it in the URL', function () {
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.users.insights.index'));
+    waitFor($page, '@admin-user-insights-overview');
+
+    $page->click('@admin-user-insights-tab-top');
+    waitForQueryParameter($page, 'tab', 'top');
+    waitForText($page, '@admin-user-insights-top-accounts', 'Grace');
+
+    $page->click('@admin-user-insights-tab-churn');
+    waitForQueryParameter($page, 'tab', 'churn');
+    waitFor($page, '@admin-user-insights-churn');
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a user profile shows the account health', function () {
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.users.show', $this->owner));
+
+    waitFor($page, '@admin-user-health');
+    waitForText($page, '@admin-user-health', 'Posts in 30 days');
     $page->assertNoJavaScriptErrors();
 });
 

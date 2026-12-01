@@ -603,7 +603,7 @@ class SocialAccount extends Model
 
     public function scopeDisconnected(Builder $query): Builder
     {
-        return $query->whereIn('status', [Status::Disconnected, Status::TokenExpired]);
+        return $query->whereIn('social_accounts.status', [Status::Disconnected, Status::TokenExpired]);
     }
 
     public function scopeCountChannelsBy(Builder $query, string ...$columns): Builder

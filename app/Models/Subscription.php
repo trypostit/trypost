@@ -46,6 +46,17 @@ class Subscription extends CashierSubscription
     }
 
     /**
+     * Paying now, as `isPaying()` reads one subscription: a live account subscription, active or past due.
+     *
+     * @param  Builder<Subscription>  $query
+     * @return Builder<Subscription>
+     */
+    public function scopePaying(Builder $query): Builder
+    {
+        return $query->billed()->live()->whereIn('subscriptions.stripe_status', self::PAYING_STATUSES);
+    }
+
+    /**
      * A trial abandoned before its first charge: it never paid, so it is not churn.
      *
      * @param  Builder<Subscription>  $query
