@@ -2,8 +2,8 @@ import type { Component } from 'vue';
 
 import type { ContentTypeValue } from '@/types/app/content-type';
 import type { MediaItem } from '@/types/app/media';
-import type { PublishConfig } from '@/types/platform';
 import type { VerifiedBadge } from '@/types/app/social-account';
+import type { PublishConfig } from '@/types/platform';
 
 export interface PreviewAccount {
     id: string;

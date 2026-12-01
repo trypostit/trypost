@@ -209,11 +209,6 @@ import {
 } from '@/types/app/content-type';
 import type { MediaItem } from '@/types/app/media';
 import type { EditorTab } from '@/types/app/media-editor';
-import {
-    Platform,
-    type PlatformConfigs,
-    type PlatformValue,
-} from '@/types/platform';
 import { ScheduleMode, type QueuePositionValue } from '@/types/app/post';
 import type {
     ComposerAccount,
@@ -226,6 +221,11 @@ import type {
 import type { ThreadReply } from '@/types/app/thread-reply';
 import type { TikTokPrivacyLevelValue } from '@/types/app/tiktok-privacy';
 import { GatedFeature } from '@/types/channel-permission';
+import {
+    Platform,
+    type PlatformConfigs,
+    type PlatformValue,
+} from '@/types/platform';
 import { PostStatus } from '@/types/post-status';
 
 const props = withDefaults(

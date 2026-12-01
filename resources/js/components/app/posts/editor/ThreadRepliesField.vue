@@ -13,8 +13,8 @@ import {
     replyDisplayText,
 } from '@/lib/app/threadReplies';
 import { filled } from '@/lib/helpers';
-import type { PlatformValue } from '@/types/platform';
 import type { ThreadReply } from '@/types/app/thread-reply';
+import type { PlatformValue } from '@/types/platform';
 
 const props = withDefaults(
     defineProps<{
