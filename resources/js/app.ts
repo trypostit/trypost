@@ -11,7 +11,6 @@ import { initializeDataLayer } from '@/datalayer';
 import { bootLocale, i18nConfig, syncLocale, textDirection } from '@/language';
 import { syncContentTypeMediaRules } from '@/lib/app/contentTypeMediaRules';
 import { trackInAppPushes } from '@/lib/app/inAppHistory';
-import { syncBrowserSession } from '@/lib/browserSession';
 import {
     capturePageview,
     syncPostHogContext,
@@ -33,8 +32,6 @@ createInertiaApp({
         syncPreferences(props.initialPage.props);
 
         initializeDataLayer(props.initialPage);
-
-        syncBrowserSession(props.initialPage);
 
         // Initial PostHog identify + dual-group context + first pageview.
         // The same hooks fire on every Inertia navigation below so the
