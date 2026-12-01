@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { IconCheck, IconChevronDown } from '@tabler/icons-vue';
-import { nextTick, ref, watch } from 'vue';
+import { nextTick, ref, useTemplateRef, watch } from 'vue';
 
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import {
@@ -17,6 +17,8 @@ import type {
     AnalyticsRangePreset,
     DateRange,
 } from '@/types/analytics';
+
+const presetsGroup = useTemplateRef<HTMLElement>('presetsGroup');
 
 const props = withDefaults(
     defineProps<{
@@ -141,6 +143,7 @@ const changeRange = (range: { start: Date; end: Date }): void => {
                 />
             </div>
             <div
+                ref="presetsGroup"
                 class="hidden max-w-full flex-wrap items-center gap-1 rounded-lg border border-border-strong p-1 sm:inline-flex sm:flex-nowrap"
                 role="group"
                 :aria-label="$t('analytics.ranges.label')"
@@ -162,7 +165,7 @@ const changeRange = (range: { start: Date; end: Date }): void => {
                     :model-value="selectedRange"
                     :min-date="bounds.min ? dayjs(bounds.min).toDate() : undefined"
                     :max-date="bounds.max ? dayjs(bounds.max).toDate() : undefined"
-                    align="start"
+                    :anchor="presetsGroup"
                     @update:model-value="changeRange"
                 >
                     <template #trigger>

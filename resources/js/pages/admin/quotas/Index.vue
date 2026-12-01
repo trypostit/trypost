@@ -3,9 +3,7 @@ import { Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import QuotaBar from '@/components/admin/quotas/QuotaBar.vue';
-import AdminDailyBarChart, {
-    type AdminChartSeries,
-} from '@/components/admin/shared/AdminDailyBarChart.vue';
+import AdminDailyBarChart from '@/components/admin/shared/AdminDailyBarChart.vue';
 import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
 import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
@@ -22,7 +20,7 @@ import { blank, filled, isNumber } from '@/lib/helpers';
 import { formatFullNumber, formatMoney } from '@/lib/utils';
 import { index as quotasIndex } from '@/routes/admin/quotas';
 import type { AdminQuotaCards, AdminUsageDay, AdminXCostDay, AdminXCredits, AdminXUsage, QuotaSource } from '@/types/admin/quotas';
-import type { AdminStat } from '@/types/admin/shared';
+import type { AdminStat, AdminChartSeries } from '@/types/admin/shared';
 import type {
     AnalyticsFilters,
     AnalyticsRangePreset,
@@ -56,8 +54,7 @@ const toCents = (dollars: number): number => dollars * 100;
 
 const money = (dollars: number): string => formatMoney(toCents(dollars));
 
-const unitPrice = (dollars: number): string =>
-    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 3 }).format(dollars);
+const unitPrice = (dollars: number): string => formatMoney(toCents(dollars), 3);
 
 const updatedLabel = (takenAt: string | null): string => {
     if (filled(takenAt)) {
@@ -417,7 +414,7 @@ const projectCap = computed((): number | null => {
                         </div>
                         <template v-else>
                             <AdminStatGrid
-                                v-if="credits"
+                                v-if="filled(creditStats)"
                                 :stats="creditStats"
                                 data-testid="admin-quota-x-credits"
                             />
@@ -443,7 +440,7 @@ const projectCap = computed((): number | null => {
                                 </li>
                             </ul>
                             <div
-                                v-if="usage"
+                                v-if="filled(usage)"
                                 class="flex flex-col gap-2 border-t border-border px-4 py-5 sm:px-5"
                             >
                                 <QuotaBar
@@ -453,7 +450,7 @@ const projectCap = computed((): number | null => {
                                     test-id="admin-quota-x-usage"
                                 />
                                 <p
-                                    v-if="capSubtitle"
+                                    v-if="filled(capSubtitle)"
                                     class="text-xs text-muted-foreground"
                                 >
                                     {{ capSubtitle }}

@@ -4,9 +4,7 @@ import { computed, ref } from 'vue';
 
 import NetworkPermissionsCard from '@/components/admin/networks/NetworkPermissionsCard.vue';
 import AdminBarRows from '@/components/admin/shared/AdminBarRows.vue';
-import AdminDailyBarChart, {
-    type AdminChartSeries,
-} from '@/components/admin/shared/AdminDailyBarChart.vue';
+import AdminDailyBarChart from '@/components/admin/shared/AdminDailyBarChart.vue';
 import AdminDailyLineChart from '@/components/admin/shared/AdminDailyLineChart.vue';
 import AdminMetricTabs from '@/components/admin/shared/AdminMetricTabs.vue';
 import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
@@ -15,8 +13,7 @@ import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.
 import PageTabs from '@/components/PageTabs.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import SortableTable from '@/components/SortableTable.vue';
-import { Badge } from '@/components/ui/badge';
-import type { BadgeVariant } from '@/components/ui/badge';
+import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { TabsContent } from '@/components/ui/tabs';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
@@ -40,6 +37,7 @@ import type {
     AdminBarRow,
     AdminMetricTab,
     AdminStat,
+    AdminChartSeries,
 } from '@/types/admin/shared';
 import type { AnalyticsFilters, AnalyticsRangePreset, DateRange } from '@/types/analytics';
 import type { TableColumn } from '@/types/table';

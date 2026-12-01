@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import AdminDailyBarChart, {
-    type AdminChartSeries,
-} from '@/components/admin/shared/AdminDailyBarChart.vue';
+import AdminDailyBarChart from '@/components/admin/shared/AdminDailyBarChart.vue';
 import type { AdminPublishingDay } from '@/types/admin/posts';
+import type { AdminChartSeries } from '@/types/admin/shared';
 
 const props = defineProps<{
     days: AdminPublishingDay[];

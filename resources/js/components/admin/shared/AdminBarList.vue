@@ -26,7 +26,7 @@ const hasRows = computed(() => filled(props.rows));
     <AnalyticsSection :title="title" :subtitle="subtitle" flush>
         <AdminEmptyState v-if="!hasRows" variant="section">{{ empty }}</AdminEmptyState>
         <AdminBarRows v-else :rows="rows" :label-class="labelClass" :test-id="testId">
-            <template v-if="$slots['value']" #value="{ row }">
+            <template v-if="$slots.value" #value="{ row }">
                 <slot name="value" :row="row" />
             </template>
         </AdminBarRows>

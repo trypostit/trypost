@@ -15,6 +15,7 @@ import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Button } from '@/components/ui/button';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { countLabel } from '@/lib/admin/format';
+import { publishingStats } from '@/lib/admin/publishing';
 import { filled } from '@/lib/helpers';
 import { formatFullNumber, formatPercent } from '@/lib/utils';
 import { index as networksIndex } from '@/routes/admin/networks';
@@ -63,23 +64,7 @@ const stuckLabel = computed(
 const quotaUrl = (alert: QuotaAlert): string =>
     quotasIndex.url({ query: { tab: alert.source } });
 
-const last24h = computed((): AdminStat[] => [
-    {
-        key: 'published-24h',
-        label: 'Published',
-        value: formatFullNumber(props.dashboard.last_24h.published),
-    },
-    {
-        key: 'failed-24h',
-        label: 'Failed',
-        value: formatFullNumber(props.dashboard.last_24h.failed),
-    },
-    {
-        key: 'rate-24h',
-        label: 'Failure rate',
-        value: formatPercent(props.dashboard.last_24h.failure_rate, 1),
-    },
-]);
+const last24h = computed((): AdminStat[] => publishingStats(props.dashboard.last_24h));
 
 const queue = computed((): AdminStat[] => [
     {

@@ -17,9 +17,9 @@ import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { errorCategoryLabel } from '@/lib/admin/errorCategories';
 import { percentOf } from '@/lib/admin/format';
-import { originLabel } from '@/lib/admin/publishing';
+import { originLabel, publishingStats, PUBLISHING_COUNT_COLUMNS } from '@/lib/admin/publishing';
 import { filled } from '@/lib/helpers';
-import { formatFullNumber, formatPercent} from '@/lib/utils';
+import { formatFullNumber, formatPercent } from '@/lib/utils';
 import { index as postsIndex } from '@/routes/admin/posts';
 import { index as failedIndex } from '@/routes/admin/posts/failed';
 import type { AdminPublishingStats } from '@/types/admin/posts';
@@ -60,34 +60,13 @@ watch(
     { deep: true },
 );
 
-const summary = computed((): AdminStat[] => [
-    {
-        key: 'published',
-        label: 'Published',
-        value: formatFullNumber(props.stats.totals.published),
-    },
-    {
-        key: 'failed',
-        label: 'Failed',
-        value: formatFullNumber(props.stats.totals.failed),
-    },
-    {
-        key: 'failure-rate',
-        label: 'Failure rate',
-        value: formatPercent(props.stats.totals.failure_rate, 1),
-    },
-]);
+const summary = computed((): AdminStat[] => publishingStats(props.stats.totals));
 
 const rangeSubtitle = computed((): string =>
     date.formatDayMonthYearRange(props.range),
 );
 
-const NETWORK_COLUMNS: TableColumn[] = [
-    { key: 'network', label: 'Network' },
-    { key: 'published', label: 'Published', numeric: true },
-    { key: 'failed', label: 'Failed', numeric: true },
-    { key: 'failure_rate', label: 'Failure rate', numeric: true },
-];
+const NETWORK_COLUMNS: TableColumn[] = [{ key: 'network', label: 'Network' }, ...PUBLISHING_COUNT_COLUMNS];
 
 const ERROR_COLUMNS: TableColumn[] = [
     { key: 'network_label', label: 'Network' },
@@ -95,12 +74,7 @@ const ERROR_COLUMNS: TableColumn[] = [
     { key: 'count', label: 'Posts', numeric: true },
 ];
 
-const TYPE_COLUMNS: TableColumn[] = [
-    { key: 'type', label: 'Post type' },
-    { key: 'published', label: 'Published', numeric: true },
-    { key: 'failed', label: 'Failed', numeric: true },
-    { key: 'failure_rate', label: 'Failure rate', numeric: true },
-];
+const TYPE_COLUMNS: TableColumn[] = [{ key: 'type', label: 'Post type' }, ...PUBLISHING_COUNT_COLUMNS];
 
 const rateClass = (rate: number): string => {
     if (rate >= props.alarmingFailureRate) {

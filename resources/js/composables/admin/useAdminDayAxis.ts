@@ -11,7 +11,6 @@ export const DAILY_CHART_PADDING = { top: 14, right: 8, bottom: 8, left: 0 };
 export const useAdminDayAxis = (
     days: () => string[],
 ): {
-    labels: ComputedRef<string[]>;
     ticks: ComputedRef<number[]>;
     formatDay: ReturnType<typeof numericTick<string>>;
 } => {
@@ -35,5 +34,5 @@ export const useAdminDayAxis = (
         return '';
     });
 
-    return { labels, ticks, formatDay };
+    return { ticks, formatDay };
 };

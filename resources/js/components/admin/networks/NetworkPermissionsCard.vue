@@ -3,7 +3,7 @@ import { IconCircleCheckFilled, IconCircleX } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import PlatformLogo from '@/components/PlatformLogo.vue';
-import { Badge } from '@/components/ui/badge';
+import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { countLabel } from '@/lib/admin/format';
 import { featureLabel } from '@/lib/admin/permissions';
@@ -18,7 +18,13 @@ const enabledCount = computed(
     () => props.network.features.filter((feature) => feature.enabled).length,
 );
 
-const allEnabled = computed(() => enabledCount.value === props.network.features.length);
+const featuresVariant = computed((): BadgeVariant => {
+    if (enabledCount.value === props.network.features.length) {
+        return 'success';
+    }
+
+    return 'warning';
+});
 
 const featuresSummary = computed(
     (): string => `${enabledCount.value} of ${props.network.features.length} on`,
@@ -88,8 +94,7 @@ const featureTooltip = (feature: AdminFeaturePermission): string => {
                 </h3>
                 <p class="truncate text-xs text-muted-foreground">{{ scopesSummary }}</p>
             </div>
-            <Badge v-if="allEnabled" variant="success">{{ featuresSummary }}</Badge>
-            <Badge v-else variant="warning">{{ featuresSummary }}</Badge>
+            <Badge :variant="featuresVariant">{{ featuresSummary }}</Badge>
         </header>
 
         <p

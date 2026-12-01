@@ -87,7 +87,7 @@ const hidesBackTooltip = computed((): boolean => {
                         <SidebarMenuButton
                             as-child
                             class="ps-2 pe-3 font-medium text-muted-foreground data-[active=true]:text-sidebar-foreground data-[active=true]:[&>svg]:text-sidebar-foreground"
-                            :is-active="urlIsActive(item.href, item)"
+                            :is-active="urlIsActive(item.href, { exact: item.exact })"
                             :tooltip="item.title"
                         >
                             <Link

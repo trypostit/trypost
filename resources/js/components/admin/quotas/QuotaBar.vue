@@ -3,7 +3,7 @@ import { computed } from 'vue';
 
 import { percentOf } from '@/lib/admin/format';
 import { clamp, isNumber } from '@/lib/helpers';
-import { formatFullNumber, formatPercent} from '@/lib/utils';
+import { formatFullNumber, formatPercent } from '@/lib/utils';
 
 const WARNING_SHARE = 70;
 const DANGER_SHARE = 90;

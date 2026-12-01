@@ -34,3 +34,11 @@ export interface AdminBarRow {
     bar?: number;
     barClass?: string;
 }
+
+export interface AdminChartSeries {
+    key: string;
+    label: string;
+    color: string;
+    values: number[];
+    format?: (index: number, value: number) => string;
+}

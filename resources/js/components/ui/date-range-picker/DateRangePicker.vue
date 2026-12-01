@@ -7,12 +7,13 @@ import {
 } from "@internationalized/date"
 import { IconCalendar } from "@tabler/icons-vue"
 import { trans } from "laravel-vue-i18n"
-import { computed, nextTick, ref, watch } from "vue"
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue"
 import { createReusableTemplate, useWindowSize } from "@vueuse/core"
 import BottomSheet from "@/components/app/BottomSheet.vue"
 import { Button } from "@/components/ui/button"
 import {
   Popover,
+  PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
@@ -29,12 +30,15 @@ const props = withDefaults(defineProps<{
   minDate?: Date
   maxDate?: Date
   disabled?: boolean
-  align?: "start" | "center" | "end"
+  /** `auto` lines the calendar up with the side of the button closer to the page's edge, so it opens toward the page. */
+  align?: "auto" | "start" | "center" | "end"
   sheetBelowSm?: boolean
   /** Opened only through `v-model:open`, as from a menu item, with no button of its own. */
   withoutTrigger?: boolean
+  /** The element the calendar lines up with when the button sits inside a larger control (a row of presets); the button itself otherwise. */
+  anchor?: HTMLElement | null
 }>(), {
-  align: "end",
+  align: "auto",
   sheetBelowSm: false,
   withoutTrigger: false,
 })
@@ -82,6 +86,47 @@ const value = ref({
 
 const isUpdating = ref(false)
 const isOpen = defineModel<boolean>("open", { default: false })
+
+const trigger = useTemplateRef<{ $el: HTMLElement }>("trigger")
+const sideOfPage = ref<"start" | "end">("start")
+
+const referenceElement = (): HTMLElement | null => {
+  if (props.anchor) {
+    return props.anchor
+  }
+
+  if (trigger.value) {
+    return trigger.value.$el
+  }
+
+  return null
+}
+
+const sideOf = (rect: DOMRect): "start" | "end" => {
+  if (rect.left + rect.width / 2 > window.innerWidth / 2) {
+    return "end"
+  }
+
+  return "start"
+}
+
+watch(isOpen, (open) => {
+  const reference = referenceElement()
+
+  if (!open || !reference) {
+    return
+  }
+
+  sideOfPage.value = sideOf(reference.getBoundingClientRect())
+})
+
+const resolvedAlign = computed((): "start" | "center" | "end" => {
+  if (props.align === "auto") {
+    return sideOfPage.value
+  }
+
+  return props.align
+})
 const { width } = useWindowSize()
 const numberOfMonths = computed(() => width.value < 640 ? 1 : 2)
 const minimum = computed(() => props.minDate ? toCalendarDate(props.minDate) : undefined)
@@ -206,7 +251,8 @@ watch(
   </DefinePanel>
 
   <Popover v-model:open="isOpen">
-    <PopoverTrigger v-if="!withoutTrigger" as-child>
+    <PopoverAnchor v-if="anchor" :reference="anchor" as-child />
+    <PopoverTrigger v-if="!withoutTrigger" ref="trigger" as-child>
       <slot name="trigger">
         <Button
           variant="outline"
@@ -234,8 +280,7 @@ watch(
         </Button>
       </slot>
     </PopoverTrigger>
-    <!-- Two months are wider than most buttons: slide all the way back on screen instead of staying lined up with the button. -->
-    <PopoverContent v-if="!asSheet" class="w-auto p-0" :align="align" sticky="always" :collision-padding="16">
+    <PopoverContent v-if="!asSheet" class="w-auto p-0" :align="resolvedAlign" sticky="always" :collision-padding="16">
       <ReusePanel />
     </PopoverContent>
   </Popover>

@@ -139,7 +139,7 @@ const rawContext = computed((): string => {
                     <div v-if="hasMedia" class="grid grid-cols-3 gap-2 sm:grid-cols-4">
                         <template v-for="item in mediaItems" :key="item.key">
                             <a
-                                v-if="item.url"
+                                v-if="filled(item.url)"
                                 :href="item.url"
                                 target="_blank"
                                 rel="noopener noreferrer"

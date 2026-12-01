@@ -128,13 +128,13 @@ export const formatPercentChange = withDash((value: number): string => {
     }).format(value / 100);
 });
 
-export const formatMoney = (cents: number): string => {
+export const formatMoney = (cents: number, maximumFractionDigits = 2): string => {
     const dollars = cents / 100;
     return dollars.toLocaleString('en-US', {
         style: 'currency',
         currency: 'USD',
         minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
+        maximumFractionDigits,
     });
 };
 

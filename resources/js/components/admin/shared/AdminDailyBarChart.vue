@@ -5,7 +5,7 @@ import {
     VisStackedBarSelectors,
     VisXYContainer,
 } from '@unovis/vue';
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 
 import { formatCountTick } from '@/components/analytics/workspace/charts/socialAccountChart';
 import {
@@ -20,16 +20,9 @@ import {
 import { DAILY_CHART_PADDING, useAdminDayAxis } from '@/composables/admin/useAdminDayAxis';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
 import { countIn } from '@/lib/admin/format';
-import { filled, transform } from '@/lib/helpers';
+import { filled, isNumber, transform } from '@/lib/helpers';
 import { formatFullNumber, formatMoney } from '@/lib/utils';
-
-export interface AdminChartSeries {
-    key: string;
-    label: string;
-    color: string;
-    values: number[];
-    format?: (index: number, value: number) => string;
-}
+import type { AdminChartSeries } from '@/types/admin/shared';
 
 type ChartPoint = {
     index: number;
@@ -121,13 +114,11 @@ const barColors = computed(() => props.series.map((series) => series.color));
 
 const seriesByKey = computed(() => new Map(props.series.map((series) => [series.key, series])));
 
-const hoveredIndex = ref(0);
-
-const seriesValue = (key: string, value: number): string => {
+const seriesValue = (key: string, value: number, x?: number | Date): string => {
     const format = transform(seriesByKey.value.get(key), (series) => series.format);
 
-    if (filled(format)) {
-        return format(hoveredIndex.value, value);
+    if (filled(format) && isNumber(x)) {
+        return format(x, value);
     }
 
     return formatFullNumber(value);
@@ -149,11 +140,7 @@ const tooltipTemplate = computed(() =>
 const tooltipTriggers = computed(() => ({
     [VisStackedBarSelectors.bar]: (bar: {
         datum: ChartPoint;
-    }): string | undefined => {
-        hoveredIndex.value = bar.datum.index;
-
-        return tooltipTemplate.value?.(bar.datum, bar.datum.index);
-    },
+    }): string | undefined => tooltipTemplate.value?.(bar.datum, bar.datum.index),
 }));
 </script>
 

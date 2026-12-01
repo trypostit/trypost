@@ -10,13 +10,11 @@ import {
     ChartTooltip,
     ChartTooltipContent,
     componentToString,
-    numericTick,
 } from '@/components/ui/chart';
 import { DAILY_CHART_PADDING, useAdminDayAxis } from '@/composables/admin/useAdminDayAxis';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
 import { countIn } from '@/lib/admin/format';
 import { blank } from '@/lib/helpers';
-import { formatFullNumber} from '@/lib/utils';
 
 type ChartPoint = {
     index: number;
@@ -33,9 +31,6 @@ const props = defineProps<{
 
 const { ticks, formatDay } = useAdminDayAxis(() => props.days);
 
-const formatValue = (value: number): string => formatFullNumber(value);
-
-const formatValueTick = numericTick((tick, index, ticks): string => formatCountTick(tick, index, ticks));
 
 const chartConfig = computed(
     (): ChartConfig => ({ value: { label: props.label, color: props.color } }),
@@ -84,7 +79,6 @@ const tooltipTemplate = computed(() =>
         ChartTooltipContent,
         {
             labelFormatter: formatDay,
-            valueFormatter: (_key: string, value: number): string => formatValue(value),
         },
         appContext,
     ),
@@ -104,14 +98,14 @@ const tooltipTemplate = computed(() =>
                 :y="areaHeight"
                 :baseline="areaBaseline"
                 :color="areaFill"
-                :curve-type="'monotoneX'"
+                curve-type="monotoneX"
             />
             <VisLine
                 :x="xAccessor"
                 :y="yAccessor"
                 :color="color"
                 :line-width="2"
-                :curve-type="'monotoneX'"
+                curve-type="monotoneX"
             />
             <VisAxis
                 type="x"
@@ -123,7 +117,7 @@ const tooltipTemplate = computed(() =>
             />
             <VisAxis
                 type="y"
-                :tick-format="formatValueTick"
+                :tick-format="formatCountTick"
                 :num-ticks="5"
                 :grid-line="true"
                 :domain-line="false"

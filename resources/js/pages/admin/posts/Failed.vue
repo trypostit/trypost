@@ -53,7 +53,7 @@ const props = defineProps<{
 const selectedNetworks = ref<string[]>([...props.filters.networks]);
 const selectedCategory = ref<ErrorCategory | null>(props.filters.category);
 
-const filterQuery = (): { networks: string[]; category?: string } => {
+const filterQuery = (): { networks: string[]; category?: ErrorCategory } => {
     if (filled(selectedCategory.value)) {
         return {
             networks: selectedNetworks.value,
@@ -100,13 +100,24 @@ const categoryCounts = computed((): { category: ErrorCategory; count: number }[]
     return [...props.categories, { category, count: 0 }];
 });
 
-const categoryChips = computed(() =>
-    categoryCounts.value.map(({ category, count }) => ({
+type CategoryChip = { category: ErrorCategory | null; label: string; count: string };
+
+const categoryChips = computed((): CategoryChip[] => [
+    { category: null, label: 'All', count: formatFullNumber(totalFailed.value) },
+    ...categoryCounts.value.map(({ category, count }) => ({
         category,
         label: errorCategoryLabel(category),
         count: formatFullNumber(count),
     })),
-);
+]);
+
+const chipTestId = (category: ErrorCategory | null): string => {
+    if (category === null) {
+        return 'admin-failed-category-all';
+    }
+
+    return `admin-failed-category-${category}`;
+};
 
 const isPicked = (category: ErrorCategory | null): boolean =>
     selectedCategory.value === category;
@@ -262,26 +273,13 @@ const isRetryingAny = computed(() => filled(retryingId.value));
             data-testid="admin-failed-categories"
         >
             <button
-                type="button"
-                class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors"
-                :class="chipClass(null)"
-                :aria-pressed="isPicked(null)"
-                data-testid="admin-failed-category-all"
-                @click="selectCategory(null)"
-            >
-                All
-                <span class="tabular-nums" :class="chipCountClass(null)">{{
-                    formatFullNumber(totalFailed)
-                }}</span>
-            </button>
-            <button
                 v-for="chip in categoryChips"
-                :key="chip.category"
+                :key="chipTestId(chip.category)"
                 type="button"
                 class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors"
                 :class="chipClass(chip.category)"
                 :aria-pressed="isPicked(chip.category)"
-                :data-testid="`admin-failed-category-${chip.category}`"
+                :data-testid="chipTestId(chip.category)"
                 @click="selectCategory(chip.category)"
             >
                 {{ chip.label }}
@@ -359,7 +357,7 @@ const isRetryingAny = computed(() => filled(retryingId.value));
                                                 >{{ post.workspace_name }}</span
                                             >
                                             <Link
-                                                v-if="post.owner_id"
+                                                v-if="filled(post.owner_id)"
                                                 :href="
                                                     userShow.url(post.owner_id)
                                                 "
