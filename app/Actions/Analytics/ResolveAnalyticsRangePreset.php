@@ -16,6 +16,7 @@ class ResolveAnalyticsRangePreset
         DateRangePreset::Custom->value,
     ];
 
+    /** Reads the raw request input, before validation, so it may be anything. */
     public static function ignoresDates(mixed $range): bool
     {
         if (! is_string($range) || blank($range)) {

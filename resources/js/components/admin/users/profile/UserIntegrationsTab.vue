@@ -12,6 +12,7 @@ import { countLabel, joinFilled } from '@/lib/admin/format';
 import { blank, filled } from '@/lib/helpers';
 import { mcpAppLogoFor } from '@/lib/mcpClients';
 import { mediaSourceLogos } from '@/lib/mediaSourceLogos';
+import { cn } from '@/lib/utils';
 import type { BadgeVariant } from '@/types/admin/shared';
 import type { AdminUserIntegrationsData } from '@/types/admin/users';
 import type { WebhookStatusValue } from '@/types/webhook-status';
@@ -85,7 +86,7 @@ const mcpApps = computed(() =>
             id: app.id,
             name: orUnnamed(app.client),
             logo,
-            logoClass: ['size-5 text-foreground', logoClass],
+            logoClass: cn('text-foreground', logoClass),
             detail: joinFilled([app.workspace_name, created(app.created_at), lastUsed(app.last_used_at)]),
         };
     }),
@@ -109,7 +110,8 @@ const mediaSources = computed(() =>
         id: source.id,
         testId: `admin-user-media-source-${source.source}`,
         label: source.label,
-        ...mediaSourceLogos[source.source],
+        logo: mediaSourceLogos[source.source].logo,
+        logoClass: cn('text-foreground', mediaSourceLogos[source.source].logoClass),
         connected: created(source.connected_at),
     })),
 );
@@ -144,15 +146,10 @@ const mediaSources = computed(() =>
                 <SettingsListRow
                     v-for="app in mcpApps"
                     :key="app.id"
+                    :icon="app.logo"
+                    :icon-class="app.logoClass"
                     :data-testid="`admin-user-mcp-${app.id}`"
                 >
-                    <template #media>
-                        <span
-                            class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted"
-                        >
-                            <component :is="app.logo" aria-hidden="true" :class="app.logoClass" />
-                        </span>
-                    </template>
                     <p class="truncate text-sm font-emphasis text-foreground">
                         {{ app.name }}
                     </p>
@@ -186,18 +183,13 @@ const mediaSources = computed(() =>
         <SettingsSection title="Media sources">
             <AdminEmptyState v-if="blank(data.media_sources)">No media source connected.</AdminEmptyState>
             <ul v-else class="flex flex-col gap-2">
-                <SettingsListRow v-for="source in mediaSources" :key="source.id" :data-testid="source.testId">
-                    <template #media>
-                        <span
-                            class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted"
-                        >
-                            <component
-                                :is="source.logo"
-                                aria-hidden="true"
-                                :class="['size-5 text-foreground', source.logoClass]"
-                            />
-                        </span>
-                    </template>
+                <SettingsListRow
+                    v-for="source in mediaSources"
+                    :key="source.id"
+                    :icon="source.logo"
+                    :icon-class="source.logoClass"
+                    :data-testid="source.testId"
+                >
                     <p class="truncate text-sm font-emphasis text-foreground">
                         {{ source.label }}
                     </p>

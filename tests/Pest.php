@@ -489,10 +489,6 @@ function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discou
         }
 
         /**
-         * The paid invoices, newest first, paged the way Stripe pages them:
-         * `limit` and `starting_after`, for a request with no `status` or
-         * with `status` `paid`.
-         *
          * @param  array<string, mixed>  $params
          * @return array<string, mixed>
          */

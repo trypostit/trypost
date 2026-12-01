@@ -12,7 +12,6 @@ import type { WebhookStatusValue } from '@/types/webhook-status';
 
 export type UserStatusFilter = 'all' | 'blocked';
 
-/** Mirrors `App\Enums\Webhook\Status`. */
 export interface AdminUser {
     id: string;
     name: string;

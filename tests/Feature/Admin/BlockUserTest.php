@@ -245,9 +245,9 @@ test('a signed-in user sees the suspension screen until unblocked', function (st
 test('a blocked session clears the browser history on the suspension screen', function () {
     $this->actingAs(User::factory()->blocked()->create())
         ->get(route('app.profile.edit'))
-        ->assertRedirect('/login/blocked');
+        ->assertRedirect(route('login.blocked'));
 
-    $this->get('/login/blocked')
+    $this->get(route('login.blocked'))
         ->assertViewHas('page', fn (array $page): bool => data_get($page, 'clearHistory') === true);
 });
 

@@ -61,10 +61,9 @@ test('the posts by network table sorts counts and names', function () {
     $this->actingAs($this->admin);
 
     $page = visit(route('admin.users.show', ['user' => $this->owner, 'tab' => 'posts']));
-    $table = '[data-testid="admin-user-posts-networks"]';
-    $firstNetwork = "{$table} tbody tr:first-child td:first-child";
-    $networkHeading = "{$table} th:first-child";
-    $postsHeading = "{$table} th:nth-child(2)";
+    $firstNetwork = '@admin-user-posts-networks-row-0 @admin-user-posts-networks-cell-network';
+    $networkHeading = '@admin-user-posts-networks-header-network';
+    $postsHeading = '@admin-user-posts-networks-header-total';
 
     waitForText($page, $firstNetwork, 'Instagram');
     $page->assertAttribute($postsHeading, 'aria-sort', 'descending');
@@ -98,11 +97,9 @@ test('the activity tab shows changelog views as read-only rows', function () {
     $this->actingAs($this->admin);
 
     $page = visit(route('admin.users.show', ['user' => $this->owner, 'tab' => 'activity']));
-    $row = 'li[data-testid="admin-user-changelog-reel-covers"]';
-
     waitFor($page, '@admin-user-changelog-reel-covers');
-    $page->assertSeeIn($row, 'Reel covers')
-        ->assertMissing("{$row} button")
+    $page->assertSeeIn('@admin-user-changelog-reel-covers', 'Reel covers')
+        ->assertMissing('@admin-user-changelog-reel-covers button')
         ->assertSeeIn('@admin-user-changelog-reaction-reel-covers', 'Liked')
         ->assertNoJavaScriptErrors();
 });

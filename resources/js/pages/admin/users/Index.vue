@@ -57,7 +57,15 @@ const { tab: status, selectTab: selectStatus } = useUrlTab({
 });
 
 const hasNoResults = computed(() => blank(props.users.data));
-const emptyMessage = computed(() => STATUS_FILTERS.find((filter) => filter.value === props.filters.status)?.empty);
+const emptyMessage = computed((): string => {
+    const filter = STATUS_FILTERS.find((option) => option.value === props.filters.status);
+
+    if (filled(filter)) {
+        return filter.empty;
+    }
+
+    return STATUS_FILTERS[0].empty;
+});
 
 const planVariant = (user: AdminUser): BadgeVariant => {
     if (user.has_app_access) {

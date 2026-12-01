@@ -97,9 +97,13 @@ watch(
     },
 );
 
-const isLoading = computed(
-    () => activeTab.value !== loadedTab.value || blank(props[activeTab.value]),
-);
+const isLoading = computed((): boolean => {
+    if (activeTab.value !== loadedTab.value) {
+        return true;
+    }
+
+    return blank(props[activeTab.value]);
+});
 
 const billingDetails = computed((): AdminAccountBilling | null => {
     if (!filled(props.billing) || props.billing.account === null) {

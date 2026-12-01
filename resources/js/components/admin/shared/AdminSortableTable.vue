@@ -90,6 +90,7 @@ const cellText = (column: AdminTableColumn, row: Row): string => {
                         :key="column.key"
                         class="group/column h-10 border-r-0 px-4 py-2 text-xs font-medium text-muted-foreground sm:first:ps-5"
                         :aria-sort="ariaSort(column.key)"
+                        :data-testid="`${testId}-header-${column.key}`"
                     >
                         <button
                             type="button"
@@ -108,15 +109,17 @@ const cellText = (column: AdminTableColumn, row: Row): string => {
             </TableHeader>
             <TableBody>
                 <TableRow
-                    v-for="row in sorted"
+                    v-for="(row, index) in sorted"
                     :key="rowKey(row)"
                     class="border-border last:border-b-0"
+                    :data-testid="`${testId}-row-${index}`"
                 >
                     <TableCell
                         v-for="column in columns"
                         :key="column.key"
                         class="border-r-0 px-4 py-3 not-first:data-[numeric=true]:tabular-nums sm:first:ps-5"
                         :data-numeric="column.numeric"
+                        :data-testid="`${testId}-cell-${column.key}`"
                     >
                         <slot :name="`cell-${column.key}`" :row="row">
                             <span class="text-sm font-medium text-foreground">{{
