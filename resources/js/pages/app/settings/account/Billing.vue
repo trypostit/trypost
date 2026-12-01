@@ -83,7 +83,7 @@ const props = defineProps<{
     invoices: ScrollInvoices;
     paymentMethods: PaymentMethod[];
     discount: SubscriptionDiscount | null;
-    tab: BillingTab;
+    tab: string;
 }>();
 
 const discountKey = computed((): string => {

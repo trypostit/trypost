@@ -535,6 +535,6 @@ test('a profile link to a tab opens it and loads its data right after the page',
 
     $this->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'nope']))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('tab', 'overview')
-            ->missing('workspaces'));
+            ->missing('workspaces')
+            ->missing('posts'));
 });

@@ -11,7 +11,6 @@ use App\Actions\Admin\User\Profile\BuildIntegrations;
 use App\Actions\Admin\User\Profile\BuildOverview;
 use App\Actions\Admin\User\Profile\BuildPosts;
 use App\Actions\Admin\User\Profile\BuildWorkspaces;
-use App\Enums\Admin\UserProfileTab;
 use App\Enums\Admin\UserStatusFilter;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\User\IndexUserRequest;
@@ -40,17 +39,21 @@ class UserController extends Controller
 
     public function show(Request $request, User $user): Response
     {
-        $tab = $request->enum('tab', UserProfileTab::class) ?? UserProfileTab::Overview;
+        $open = $request->string('tab')->toString();
+
+        $tabs = collect([
+            'workspaces' => fn (): array => BuildWorkspaces::execute($user),
+            'posts' => fn (): array => BuildPosts::execute($user),
+            'integrations' => fn (): array => BuildIntegrations::execute($user),
+            'billing' => fn (): array => BuildBilling::execute($user),
+            'activity' => fn (): array => BuildActivity::execute($user),
+        ]);
 
         return Inertia::render('admin/users/Show', [
-            'tab' => $tab->value,
+            'tab' => $open,
             'user' => fn (): UserResource => UserResource::make($user->loadMissing(['account.plan', 'account.subscriptions'])),
             'overview' => fn (): array => BuildOverview::execute($user),
-            'workspaces' => $this->tabData($tab, UserProfileTab::Workspaces, fn (): array => BuildWorkspaces::execute($user)),
-            'posts' => $this->tabData($tab, UserProfileTab::Posts, fn (): array => BuildPosts::execute($user)),
-            'integrations' => $this->tabData($tab, UserProfileTab::Integrations, fn (): array => BuildIntegrations::execute($user)),
-            'billing' => $this->tabData($tab, UserProfileTab::Billing, fn (): array => BuildBilling::execute($user)),
-            'activity' => $this->tabData($tab, UserProfileTab::Activity, fn (): array => BuildActivity::execute($user)),
+            ...$tabs->map(fn (Closure $build, string $tab): DeferProp|OptionalProp => $this->tabData($open, $tab, $build))->all(),
         ]);
     }
 
@@ -59,7 +62,7 @@ class UserController extends Controller
      *
      * @param  Closure(): array<string, mixed>  $build
      */
-    private function tabData(UserProfileTab $open, UserProfileTab $tab, Closure $build): DeferProp|OptionalProp
+    private function tabData(string $open, string $tab, Closure $build): DeferProp|OptionalProp
     {
         if ($open === $tab) {
             return Inertia::defer($build);

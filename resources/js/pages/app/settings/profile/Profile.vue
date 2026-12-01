@@ -31,7 +31,7 @@ interface Props {
     passwordRequirements: PasswordRequirement[];
     connectedAccounts: ConnectedAccount[];
     sessions: ActiveSession[];
-    tab: ProfileTab;
+    tab: string;
 }
 
 defineProps<Props>();

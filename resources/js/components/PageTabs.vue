@@ -1,10 +1,13 @@
 <script setup lang="ts" generic="Tab extends string">
 import { router } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { filled } from '@/lib/helpers';
 
 const props = defineProps<{
+    /** The open tab as the page has it: a tab, or anything else (an unknown `?tab=`), which opens the first. */
+    modelValue: string | null;
     tabs: readonly Tab[];
     testIdPrefix: string;
     /**
@@ -16,7 +19,19 @@ const props = defineProps<{
     loadsTabProps?: boolean;
 }>();
 
-const model = defineModel<Tab>({ required: true });
+const emit = defineEmits<{
+    'update:modelValue': [tab: Tab];
+}>();
+
+const openTab = computed((): Tab => {
+    const open = props.tabs.find((tab) => tab === props.modelValue);
+
+    if (filled(open)) {
+        return open;
+    }
+
+    return props.tabs[0];
+});
 
 const reloadedProps = (tab: Tab): string[] => {
     if (props.loadsTabProps) {
@@ -54,12 +69,12 @@ const select = (value: string | number): void => {
         return;
     }
 
-    model.value = picked;
+    emit('update:modelValue', picked);
 };
 </script>
 
 <template>
-    <Tabs :model-value="model" @update:model-value="select">
+    <Tabs :model-value="openTab" @update:model-value="select">
         <TabsList variant="line">
             <TabsTrigger
                 v-for="tab in tabs"
@@ -70,6 +85,6 @@ const select = (value: string | number): void => {
                 <slot name="label" :tab="tab" />
             </TabsTrigger>
         </TabsList>
-        <slot />
+        <slot :tab="openTab" />
     </Tabs>
 </template>

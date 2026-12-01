@@ -42,12 +42,20 @@ const TAB_LABELS: Record<AdminUserTab, string> = {
     activity: 'Activity',
 };
 
-const TABS: AdminUserTab[] = ['overview', 'workspaces', 'posts', 'integrations', 'billing', 'activity'];
+const TABS: AdminUserTab[] = [
+    'overview',
+    'workspaces',
+    'posts',
+    'integrations',
+    'billing',
+    'activity',
+];
 
-const props = defineProps<{ user: AdminUser; tab: AdminUserTab } & AdminUserProfileData>();
+const props = defineProps<
+    { user: AdminUser; tab: string } & AdminUserProfileData
+>();
 
-
-const isLoading = computed((): boolean => blank(props[props.tab]));
+const isLoading = (tab: AdminUserTab): boolean => blank(props[tab]);
 
 const billingDetails = computed((): AdminAccountBilling | null => {
     if (!filled(props.billing)) {
@@ -62,7 +70,9 @@ const billingDetails = computed((): AdminAccountBilling | null => {
 });
 
 const isBlocked = computed(() => filled(props.user.blocked_at));
-const blockedSince = computed((): string => `Blocked since ${date.formatDateTime(props.user.blocked_at)}`);
+const blockedSince = computed(
+    (): string => `Blocked since ${date.formatDateTime(props.user.blocked_at)}`,
+);
 const canAct = computed(() => !props.user.can_access_admin);
 
 const facts = computed((): AdminStat[] => [
@@ -124,7 +134,9 @@ const openBlockDialog = (): void => {
 };
 
 const unblock = (): void => {
-    unblocking.delete(blockDestroy.url(props.user.id), { preserveScroll: true });
+    unblocking.delete(blockDestroy.url(props.user.id), {
+        preserveScroll: true,
+    });
 };
 </script>
 
@@ -153,7 +165,11 @@ const unblock = (): void => {
                     <IconEye class="size-4" />
                     View as user
                 </Button>
-                <Button variant="destructive" data-testid="admin-block-user" @click="openBlockDialog">
+                <Button
+                    variant="destructive"
+                    data-testid="admin-block-user"
+                    @click="openBlockDialog"
+                >
                     <IconLock class="size-4" />
                     Block
                 </Button>
@@ -161,7 +177,11 @@ const unblock = (): void => {
         </template>
 
         <div class="flex flex-col gap-8" data-testid="admin-user">
-            <AdminAlert v-if="isBlocked" :title="blockedSince" data-testid="admin-user-blocked">
+            <AdminAlert
+                v-if="isBlocked"
+                :title="blockedSince"
+                data-testid="admin-user-blocked"
+            >
                 {{ user.blocked_reason }}
             </AdminAlert>
 
@@ -181,53 +201,55 @@ const unblock = (): void => {
                 loads-tab-props
             >
                 <template #label="{ tab }">{{ TAB_LABELS[tab] }}</template>
-                <div
-                    v-if="isLoading"
-                    class="flex flex-col gap-4"
-                    aria-busy="true"
-                    data-testid="admin-user-tab-loading"
-                >
-                    <Skeleton class="h-28 w-full rounded-xl" />
-                    <Skeleton class="h-48 w-full rounded-xl" />
-                    <Skeleton class="h-48 w-full rounded-xl" />
-                </div>
-                <template v-else>
-                    <TabsContent value="overview">
-                        <UserOverviewTab :data="overview" />
-                    </TabsContent>
-                    <TabsContent value="workspaces">
-                        <UserWorkspacesTab
-                            v-if="filled(workspaces)"
-                            :data="workspaces"
-                        />
-                    </TabsContent>
-                    <TabsContent value="posts">
-                        <UserPostsTab v-if="filled(posts)" :data="posts" />
-                    </TabsContent>
-                    <TabsContent value="integrations">
-                        <UserIntegrationsTab
-                            v-if="filled(integrations)"
-                            :data="integrations"
-                        />
-                    </TabsContent>
-                    <TabsContent value="billing">
-                        <UserBillingTab
-                            v-if="filled(billingDetails)"
-                            :data="billingDetails"
-                        />
-                        <AdminEmptyState
-                            v-else
-                            test-id="admin-user-billing-no-account"
-                        >
-                            This user has no account.
-                        </AdminEmptyState>
-                    </TabsContent>
-                    <TabsContent value="activity">
-                        <UserActivityTab
-                            v-if="filled(activity)"
-                            :data="activity"
-                        />
-                    </TabsContent>
+                <template #default="{ tab: openTab }">
+                    <div
+                        v-if="isLoading(openTab)"
+                        class="flex flex-col gap-4"
+                        aria-busy="true"
+                        data-testid="admin-user-tab-loading"
+                    >
+                        <Skeleton class="h-28 w-full rounded-xl" />
+                        <Skeleton class="h-48 w-full rounded-xl" />
+                        <Skeleton class="h-48 w-full rounded-xl" />
+                    </div>
+                    <template v-else>
+                        <TabsContent value="overview">
+                            <UserOverviewTab :data="overview" />
+                        </TabsContent>
+                        <TabsContent value="workspaces">
+                            <UserWorkspacesTab
+                                v-if="filled(workspaces)"
+                                :data="workspaces"
+                            />
+                        </TabsContent>
+                        <TabsContent value="posts">
+                            <UserPostsTab v-if="filled(posts)" :data="posts" />
+                        </TabsContent>
+                        <TabsContent value="integrations">
+                            <UserIntegrationsTab
+                                v-if="filled(integrations)"
+                                :data="integrations"
+                            />
+                        </TabsContent>
+                        <TabsContent value="billing">
+                            <UserBillingTab
+                                v-if="filled(billingDetails)"
+                                :data="billingDetails"
+                            />
+                            <AdminEmptyState
+                                v-else
+                                test-id="admin-user-billing-no-account"
+                            >
+                                This user has no account.
+                            </AdminEmptyState>
+                        </TabsContent>
+                        <TabsContent value="activity">
+                            <UserActivityTab
+                                v-if="filled(activity)"
+                                :data="activity"
+                            />
+                        </TabsContent>
+                    </template>
                 </template>
             </PageTabs>
         </div>
