@@ -78,15 +78,7 @@ const duration = (minutes: number | null): string => {
         return MISSING_VALUE;
     }
 
-    if (minutes < 60) {
-        return `${formatFullNumber(Math.round(minutes))} min`;
-    }
-
-    if (minutes < 48 * 60) {
-        return `${formatFullNumber(Math.round(minutes / 60))} h`;
-    }
-
-    return `${formatFullNumber(Math.round(minutes / 1440))} days`;
+    return date.formatElapsedMinutes(minutes);
 };
 
 const summary = computed((): AdminStat[] => [

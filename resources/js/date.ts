@@ -1,5 +1,6 @@
 import dayjs from '@/dayjs';
 import { activeLocale } from '@/language';
+import { formatFullNumber } from '@/lib/utils';
 import { timeFormat, userTimezone } from '@/preferences';
 import type { DateRange } from '@/types/analytics';
 
@@ -535,22 +536,21 @@ export default {
     },
 
     /**
-     * Formata minutos para formato legível
-     * @param minutes - Número de minutos
-     * @returns String formatada (ex: "1h", "1h 41min", "30min")
+     * Format a span of minutes in its largest fitting unit: minutes under an
+     * hour, hours under two days, then days (e.g. "45 min", "26 h", "3 days").
      */
-    formatMinutes(minutes: number): string {
-        const duration = dayjs.duration(minutes, 'minutes');
-        const h = duration.hours();
-        const m = duration.minutes();
+    formatElapsedMinutes(minutes: number): string {
+        const elapsed = dayjs.duration(minutes, 'minutes');
 
-        if (h > 0 && m > 0) {
-            return `${h}h ${m}min`;
+        if (elapsed.asHours() < 1) {
+            return `${formatFullNumber(Math.round(elapsed.asMinutes()))} min`;
         }
-        if (h > 0) {
-            return `${h}h`;
+
+        if (elapsed.asDays() < 2) {
+            return `${formatFullNumber(Math.round(elapsed.asHours()))} h`;
         }
-        return `${m}min`;
+
+        return `${formatFullNumber(Math.round(elapsed.asDays()))} days`;
     },
 
     /**

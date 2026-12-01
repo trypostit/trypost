@@ -181,6 +181,20 @@ test('a scheduled post that never went out sends the dashboard to Horizon as a f
         ->assertNoJavaScriptErrors();
 });
 
+test('the signup insights show the time to subscribe in hours past an hour and under two days', function () {
+    $this->travelTo(now()->subDays(2));
+    $owner = workspaceOwner(['name' => 'Quick Quinn'], ['name' => 'Quinn Co']);
+    $this->travelBack();
+    subscribeAccount($owner->account, ['stripe_price' => 'price_socials_monthly', 'created_at' => $owner->created_at->addHours(25)]);
+    $this->owner->account->subscriptions()->delete();
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.billing.insights.index'));
+
+    waitForText($page, '@admin-stat-insights-time', '25 h');
+    $page->assertNoJavaScriptErrors();
+});
+
 test('the churn tab of the subscriptions opens from its tab and keeps it in the URL', function () {
     $leaver = workspaceOwner(['name' => 'Leaver Lou'], ['name' => 'Lou Co']);
     subscribeAccount($leaver->account, ['stripe_price' => 'price_socials_monthly', 'stripe_status' => StripeSubscription::STATUS_CANCELED, 'created_at' => now()->subDays(40), 'ends_at' => now()->subDays(2)]);
