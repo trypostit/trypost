@@ -7,9 +7,7 @@ import { percentOf } from '@/lib/admin/format';
 import { buildFunnelColumnPaths, funnelShade } from '@/lib/admin/funnelRibbon';
 import { blank, clamp, filled } from '@/lib/helpers';
 import { formatFullNumber, formatPercent, MISSING_VALUE } from '@/lib/utils';
-import type { AdminSignupInsights } from '@/types/admin/billing';
-
-type AdminFunnelStep = AdminSignupInsights['funnel'][number];
+import type { AdminFunnelStep } from '@/types/admin/billing';
 
 const props = defineProps<{
     steps: AdminFunnelStep[];

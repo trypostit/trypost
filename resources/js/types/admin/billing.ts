@@ -1,3 +1,5 @@
+import type { WelcomeOptionArt } from '@/lib/welcomeOptions';
+import type { PlatformValue } from '@/types/platform';
 export type SubscriptionStatusFilter = 'all' | 'active' | 'cancelling' | 'past_due' | 'trialing' | 'canceled';
 
 export type OfferState = 'scheduled' | 'live' | 'full' | 'ended';
@@ -28,7 +30,7 @@ export interface AdminSubscriptionChurn {
     days: string[];
     canceled_by_day: number[];
     churn_rate_by_day: number[];
-    recent: (AdminSubscription & { lifetime_days: number })[];
+    recent: AdminSubscriptionCancellation[];
     lifetimes: { label: string; count: number }[];
     cohorts: { month: string; started: number; alive: number; retention: number }[];
 }
@@ -93,7 +95,7 @@ export interface AdminSignupInsights {
     days: string[];
     signups_by_day: number[];
     subscribed_by_day: number[];
-    funnel: { key: string; label: string; count: number }[];
+    funnel: AdminFunnelStep[];
     personas: AdminBreakdownRow[];
     previous_software: AdminBreakdownRow[];
     goals: AdminBreakdownRow[];
@@ -101,3 +103,13 @@ export interface AdminSignupInsights {
     sign_in_methods: AdminBreakdownRow[];
     answered: { persona: number; previous_software: number; goals: number; referral_source: number };
 }
+
+export type AdminSubscriptionCancellation = AdminSubscription & { lifetime_days: number };
+
+export interface AdminFunnelStep {
+    key: string;
+    label: string;
+    count: number;
+}
+
+export type BreakdownArt = WelcomeOptionArt & { platform?: PlatformValue };

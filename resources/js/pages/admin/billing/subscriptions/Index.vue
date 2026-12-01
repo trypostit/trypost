@@ -5,11 +5,12 @@ import { computed, ref, watch } from 'vue';
 import SubscriptionsChurnTab from '@/components/admin/billing/subscriptions/SubscriptionsChurnTab.vue';
 import SubscriptionsOverviewTab from '@/components/admin/billing/subscriptions/SubscriptionsOverviewTab.vue';
 import SubscriptionsTableTab from '@/components/admin/billing/subscriptions/SubscriptionsTableTab.vue';
+import CountFilterTabs from '@/components/admin/shared/CountFilterTabs.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
 import PageTabs from '@/components/PageTabs.vue';
 import SettingsSearch from '@/components/settings/SettingsSearch.vue';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabsContent } from '@/components/ui/tabs';
 import date from '@/date';
 import debounce from '@/debounce';
 import AdminLayout from '@/layouts/AdminLayout.vue';
@@ -18,8 +19,8 @@ import { filled } from '@/lib/helpers';
 import { formatFullNumber } from '@/lib/utils';
 import { index as subscriptionsIndex } from '@/routes/admin/billing/subscriptions';
 import type { AdminNetMrr, AdminSubscription, AdminSubscriptionChurn, AdminSubscriptionOverview, SubscriptionStatusFilter } from '@/types/admin/billing';
-import type { ScrollPage } from '@/types/admin/shared';
-import type { AnalyticsFilters, AnalyticsRangePreset, DateRange } from '@/types/analytics';
+import type { CountFilterOption, ScrollPage, AdminRangeProps } from '@/types/admin/shared';
+import type { AnalyticsFilters } from '@/types/analytics';
 
 type SubscriptionsTab = 'overview' | 'subscriptions' | 'churn';
 
@@ -40,15 +41,12 @@ const STATUS_FILTERS: { value: SubscriptionStatusFilter; label: string }[] = [
     { value: 'canceled', label: 'Canceled' },
 ];
 
-const props = defineProps<{
+const props = defineProps<AdminRangeProps & {
     tab: string;
     overview: AdminSubscriptionOverview;
     netMrr?: AdminNetMrr;
     churn?: AdminSubscriptionChurn;
     subscriptions: ScrollPage<AdminSubscription>;
-    range: DateRange;
-    ranges: Exclude<AnalyticsRangePreset, 'custom'>[];
-    bounds: { min: string | null; max: string | null };
     filters: AnalyticsFilters & { status: SubscriptionStatusFilter; search: string };
     statusCounts: Partial<Record<SubscriptionStatusFilter, number>>;
 }>();
@@ -88,18 +86,6 @@ const reloadTable = (): void => {
     );
 };
 
-/** Reka's `Tabs` gives back `string | number`; only one of the filters is ever picked. */
-const selectStatus = (value: string | number): void => {
-    const picked = STATUS_FILTERS.find((filter) => filter.value === value);
-
-    if (!filled(picked)) {
-        return;
-    }
-
-    status.value = picked.value;
-    reloadTable();
-};
-
 const search = debounce(reloadTable, 300);
 
 /** A range picked on another tab keeps the table's filter and search, which still show when the table opens again. */
@@ -114,7 +100,11 @@ const keptQuery = (openTab: SubscriptionsTab): Record<string, string> => {
     return kept;
 };
 
-const statusCount = (value: SubscriptionStatusFilter): string => formatFullNumber(countOrZero(props.statusCounts, value));
+const statusOptions = computed((): CountFilterOption<SubscriptionStatusFilter>[] =>
+    STATUS_FILTERS.map((filter) => ({ ...filter, count: formatFullNumber(countOrZero(props.statusCounts, filter.value)) })),
+);
+
+watch(status, reloadTable);
 
 watch(searchQuery, () => search());
 </script>
@@ -158,21 +148,7 @@ watch(searchQuery, () => search());
             </TabsContent>
 
             <TabsContent value="subscriptions" class="flex flex-col gap-4">
-                <Tabs :model-value="status" @update:model-value="selectStatus">
-                    <TabsList>
-                        <TabsTrigger
-                            v-for="filter in STATUS_FILTERS"
-                            :key="filter.value"
-                            :value="filter.value"
-                            :data-testid="`admin-subscriptions-filter-${filter.value}`"
-                        >
-                            {{ filter.label }}
-                            <span class="text-xs text-muted-foreground tabular-nums">{{
-                                statusCount(filter.value)
-                            }}</span>
-                        </TabsTrigger>
-                    </TabsList>
-                </Tabs>
+                <CountFilterTabs v-model="status" :options="statusOptions" test-id-prefix="admin-subscriptions-filter" />
                 <SettingsSearch v-model="searchQuery" placeholder="Search by name or email" />
                 <SubscriptionsTableTab
                     :subscriptions="subscriptions"

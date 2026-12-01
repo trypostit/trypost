@@ -2,10 +2,10 @@
 import { InfiniteScroll } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
+import OfferBadges from '@/components/admin/billing/OfferBadges.vue';
+import SubscriptionStateBadge from '@/components/admin/billing/subscriptions/SubscriptionStateBadge.vue';
 import CustomerCell from '@/components/admin/shared/CustomerCell.vue';
 import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
-import type { BadgeVariant } from '@/components/ui/badge';
-import { Badge } from '@/components/ui/badge';
 import {
     Table,
     TableBody,
@@ -16,7 +16,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import date from '@/date';
-import { subscriptionPlanLabel, subscriptionState } from '@/lib/admin/subscriptions';
+import { subscriptionPlanLabel } from '@/lib/admin/subscriptions';
 import { billingUrl } from '@/lib/admin/users';
 import { blank, filled, transform } from '@/lib/helpers';
 import { MISSING_VALUE } from '@/lib/utils';
@@ -64,14 +64,6 @@ const planDetail = (subscription: AdminSubscription): string => {
     }
 
     return subscriptionPlanLabel(subscription.plan);
-};
-
-const stateBadge = (subscription: AdminSubscription): { label: string; variant: BadgeVariant } => {
-    if (filled(subscription.state)) {
-        return subscriptionState(subscription.state);
-    }
-
-    return subscriptionState(subscription.stripe_status);
 };
 
 const endLabel = (subscription: AdminSubscription, endsAt: string): string => {
@@ -137,9 +129,7 @@ const until = (subscription: AdminSubscription): string => {
                                     {{ planDetail(subscription) }}
                                 </TableCell>
                                 <TableCell class="border-r-0 px-4 py-3">
-                                    <Badge :variant="stateBadge(subscription).variant">{{
-                                        stateBadge(subscription).label
-                                    }}</Badge>
+                                    <SubscriptionStateBadge :subscription="subscription" />
                                 </TableCell>
                                 <TableCell class="border-r-0 px-4 py-3 text-sm whitespace-nowrap text-muted-foreground">
                                     {{ started(subscription) }}
@@ -148,15 +138,7 @@ const until = (subscription: AdminSubscription): string => {
                                     {{ until(subscription) }}
                                 </TableCell>
                                 <TableCell class="border-r-0 px-4 py-3 sm:px-5">
-                                    <span class="flex flex-wrap gap-1">
-                                        <Badge
-                                            v-for="offer in subscription.offers"
-                                            :key="offer"
-                                            variant="secondary"
-                                            class="font-mono"
-                                            >{{ offer }}</Badge
-                                        >
-                                    </span>
+                                    <OfferBadges :offers="subscription.offers" />
                                 </TableCell>
                             </TableRow>
                         </TableBody>

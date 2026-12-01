@@ -63,3 +63,9 @@ export interface AdminRangeProps {
     bounds: { min: string | null; max: string | null };
     filters: AnalyticsFilters;
 }
+
+export interface CountFilterOption<Value extends string = string> {
+    value: Value;
+    label: string;
+    count: string;
+}

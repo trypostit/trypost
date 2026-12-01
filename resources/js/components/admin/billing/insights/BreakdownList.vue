@@ -7,10 +7,8 @@ import PlatformLogo from '@/components/PlatformLogo.vue';
 import { percentOf } from '@/lib/admin/format';
 import { filled } from '@/lib/helpers';
 import { formatFullNumber, formatPercent, MISSING_VALUE } from '@/lib/utils';
-import { type WelcomeOptionArt, welcomeOptionArt } from '@/lib/welcomeOptions';
-import type { AdminBreakdownRow } from '@/types/admin/billing';
-
-export type BreakdownArt = WelcomeOptionArt & { platform?: string };
+import { welcomeOptionArt } from '@/lib/welcomeOptions';
+import type { AdminBreakdownRow, BreakdownArt } from '@/types/admin/billing';
 
 const props = withDefaults(
     defineProps<{
@@ -37,7 +35,7 @@ const shareOf = (count: number): string => {
     return formatPercent(percentOf(count, props.answered), 1);
 };
 
-const barWidth = (count: number): string => `${(count / most.value) * 100}%`;
+const barStyle = (count: number): { width: string } => ({ width: `${(count / most.value) * 100}%` });
 
 const artFor = (value: string): BreakdownArt | null => {
     if (filled(props.art)) {
@@ -103,7 +101,7 @@ const items = computed(() =>
                         <span class="h-1.5 overflow-hidden rounded-full bg-muted">
                             <span
                                 class="block h-full rounded-full bg-primary-text"
-                                :style="{ width: barWidth(row.count) }"
+                                :style="barStyle(row.count)"
                             />
                         </span>
                     </span>

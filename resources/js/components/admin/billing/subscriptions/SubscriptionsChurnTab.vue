@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 
+import OfferBadges from '@/components/admin/billing/OfferBadges.vue';
 import BarListSection from '@/components/admin/shared/BarListSection.vue';
 import CustomerCell from '@/components/admin/shared/CustomerCell.vue';
 import DailyLineChart from '@/components/admin/shared/DailyLineChart.vue';
@@ -8,7 +9,6 @@ import DailyStackedBarChart from '@/components/admin/shared/DailyStackedBarChart
 import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Table,
@@ -25,10 +25,8 @@ import { subscriptionPlanLabel } from '@/lib/admin/subscriptions';
 import { billingUrl } from '@/lib/admin/users';
 import { filled, transform } from '@/lib/helpers';
 import { formatFullNumber, formatPercent } from '@/lib/utils';
-import type { AdminSubscriptionChurn } from '@/types/admin/billing';
+import type { AdminSubscriptionCancellation, AdminSubscriptionChurn } from '@/types/admin/billing';
 import type { BarListRow, AdminStat, AdminChartSeries } from '@/types/admin/shared';
-
-type Cancellation = AdminSubscriptionChurn['recent'][number];
 
 const props = defineProps<{
     churn: AdminSubscriptionChurn;
@@ -107,9 +105,9 @@ const lifetimeRows = computed((): BarListRow[] =>
     })),
 );
 
-const lasted = (cancellation: Cancellation): string => countLabel(cancellation.lifetime_days, 'day', 'days');
+const lasted = (cancellation: AdminSubscriptionCancellation): string => countLabel(cancellation.lifetime_days, 'day', 'days');
 
-const customerUrl = (cancellation: Cancellation): string | null => transform(cancellation.user_id, billingUrl);
+const customerUrl = (cancellation: AdminSubscriptionCancellation): string | null => transform(cancellation.user_id, billingUrl);
 
 const cohortMonth = (month: string): string => {
     const start = dayjs(`${month}-01`);
@@ -225,15 +223,7 @@ const cohortRows = computed((): BarListRow[] =>
                                 {{ subscriptionPlanLabel(cancellation.plan) }}
                             </TableCell>
                             <TableCell class="border-r-0 px-4 py-2">
-                                <span class="flex gap-1">
-                                    <Badge
-                                        v-for="offer in cancellation.offers"
-                                        :key="offer"
-                                        variant="secondary"
-                                        class="font-mono"
-                                        >{{ offer }}</Badge
-                                    >
-                                </span>
+                                <OfferBadges :offers="cancellation.offers" />
                             </TableCell>
                             <TableCell class="border-r-0 px-4 py-2 text-right text-sm whitespace-nowrap text-foreground tabular-nums">
                                 {{ lasted(cancellation) }}

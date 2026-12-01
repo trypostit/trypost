@@ -16,9 +16,7 @@ import Reddit from '@thesvg/vue/reddit';
 import YCombinator from '@thesvg/vue/y-combinator';
 import { computed } from 'vue';
 
-import BreakdownList, {
-    type BreakdownArt,
-} from '@/components/admin/billing/insights/BreakdownList.vue';
+import BreakdownList from '@/components/admin/billing/insights/BreakdownList.vue';
 import FunnelChart from '@/components/admin/billing/insights/FunnelChart.vue';
 import DailyStackedBarChart from '@/components/admin/shared/DailyStackedBarChart.vue';
 import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
@@ -35,15 +33,15 @@ import { isNumber } from '@/lib/helpers';
 import { formatFullNumber, formatPercent, MISSING_VALUE } from '@/lib/utils';
 import { goalArt, personaArt, softwareArt, type WelcomeOptionArt } from '@/lib/welcomeOptions';
 import { index as insightsIndex } from '@/routes/admin/billing/insights';
-import type { AdminSignupInsights } from '@/types/admin/billing';
-import type { StatChange, AdminStat, AdminChartSeries } from '@/types/admin/shared';
-import type { AnalyticsFilters, AnalyticsRangePreset, DateRange } from '@/types/analytics';
+import type { AdminSignupInsights, BreakdownArt } from '@/types/admin/billing';
+import type { StatChange, AdminStat, AdminChartSeries, AdminRangeProps } from '@/types/admin/shared';
+import type { PlatformValue } from '@/types/platform';
 
 const TILE = 'bg-white ring-1 ring-border';
 
 const brand = (component: WelcomeOptionArt['icon']): BreakdownArt => ({ icon: component, tint: TILE });
 
-const network = (platform: string): BreakdownArt => ({ platform, tint: '' });
+const network = (platform: PlatformValue): BreakdownArt => ({ platform, tint: '' });
 
 const SIGNUP_METHOD_ART: Record<string, BreakdownArt> = {
     google: brand(Google),
@@ -71,13 +69,7 @@ const REFERRAL_ART: Record<string, BreakdownArt> = {
     other: brand(IconDots),
 };
 
-const props = defineProps<{
-    insights: AdminSignupInsights;
-    range: DateRange;
-    ranges: Exclude<AnalyticsRangePreset, 'custom'>[];
-    bounds: { min: string | null; max: string | null };
-    filters: AnalyticsFilters;
-}>();
+const props = defineProps<AdminRangeProps & { insights: AdminSignupInsights }>();
 
 const subtitle = computed((): string => date.formatDayMonthYearRange(props.range));
 
