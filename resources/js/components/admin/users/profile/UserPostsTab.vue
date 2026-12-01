@@ -2,18 +2,19 @@
 import { computed } from 'vue';
 
 import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
-import AdminSortableTable from '@/components/admin/shared/AdminSortableTable.vue';
 import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
+import SortableTable from '@/components/SortableTable.vue';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import { joinFilled } from '@/lib/admin/format';
 import { blank, filled } from '@/lib/helpers';
 import { formatFullNumber } from '@/lib/utils';
-import type { AdminStat, AdminTableColumn } from '@/types/admin/shared';
+import type { AdminStat } from '@/types/admin/shared';
 import type { AdminUserPostsData, ContentKind } from '@/types/admin/users';
 import type { PostStatusValue } from '@/types/post-status';
+import type { TableColumn } from '@/types/table';
 
 const props = defineProps<{
     data: AdminUserPostsData;
@@ -58,7 +59,7 @@ const contentStats = computed((): AdminStat[] =>
     })),
 );
 
-const NETWORK_COLUMNS: AdminTableColumn[] = [
+const NETWORK_COLUMNS: TableColumn[] = [
     { key: 'network', label: 'Network' },
     { key: 'total', label: 'Posts', numeric: true },
     { key: 'published', label: 'Published', numeric: true },
@@ -110,7 +111,7 @@ const failures = computed(() =>
 
         <AnalyticsSection title="By network" flush>
             <AdminEmptyState v-if="blank(data.by_network)" variant="section">No posts yet.</AdminEmptyState>
-            <AdminSortableTable
+            <SortableTable
                 v-else
                 :columns="NETWORK_COLUMNS"
                 :rows="networkRows"
@@ -130,7 +131,7 @@ const failures = computed(() =>
                         }}</span>
                     </span>
                 </template>
-            </AdminSortableTable>
+            </SortableTable>
         </AnalyticsSection>
 
         <AnalyticsSection title="Latest failures" flush>

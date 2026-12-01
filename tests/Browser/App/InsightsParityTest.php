@@ -208,25 +208,25 @@ test('the insights dashboard shows channel avatars, explains itself, sorts and c
 
     $page->assertScript('document.querySelector("[data-testid=analytics-performance-columns]").closest("table") === null', true)
         ->click('@analytics-performance-sort-reactions');
-    waitForState($page, '@analytics-performance-column-reactions', "element.getAttribute('aria-sort') === 'descending'");
+    waitForState($page, '@analytics-performance-header-reactions', "element.getAttribute('aria-sort') === 'descending'");
     $descending = $page->script($order);
 
     $page->click('@analytics-performance-sort-reactions');
-    waitForState($page, '@analytics-performance-column-reactions', "element.getAttribute('aria-sort') === 'ascending'");
+    waitForState($page, '@analytics-performance-header-reactions', "element.getAttribute('aria-sort') === 'ascending'");
     $ascending = $page->script($order);
 
     expect($descending)->toContain('Alpha')
         ->and($ascending)->toBe(implode(',', array_reverse(explode(',', $descending))));
 
     $page->click('@analytics-performance-sort-channel');
-    waitForState($page, '@analytics-performance-channel-header', "element.getAttribute('aria-sort') === 'ascending'");
+    waitForState($page, '@analytics-performance-header-channel', "element.getAttribute('aria-sort') === 'ascending'");
 
     expect($page->script($order))->toBe('Alpha,Bravo');
     $page->assertNoJavaScriptErrors();
 
     waitFor($page, '@analytics-performance-columns');
 
-    $headers = 'Array.from(document.querySelectorAll("[data-testid^=analytics-performance-column-]")).map((cell) => cell.dataset.testid.replace("analytics-performance-column-", "")).join(",")';
+    $headers = 'Array.from(document.querySelectorAll("[data-testid^=analytics-performance-header-]")).map((cell) => cell.dataset.testid.replace("analytics-performance-header-", "")).filter((key) => key !== "channel").join(",")';
 
     $page->assertScript($headers, 'posts,reactions,comments,engagement_rate')
         ->click('@analytics-performance-columns');
@@ -253,7 +253,7 @@ test('the insights dashboard shows channel avatars, explains itself, sorts and c
     waitForCondition($page, "{$headers} === 'posts,reactions,engagement_rate,views'");
 
     $page->assertScript($headers, 'posts,reactions,engagement_rate,views')
-        ->assertSeeIn('@analytics-performance-column-views', 'Views');
+        ->assertSeeIn('@analytics-performance-header-views', 'Views');
 
     $page->navigate(route('app.insights'));
     waitFor($page, '@analytics-performance-columns');

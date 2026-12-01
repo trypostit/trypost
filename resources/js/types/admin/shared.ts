@@ -11,12 +11,6 @@ export interface AdminDetailRow {
     value?: string;
 }
 
-export interface AdminTableColumn {
-    key: string;
-    label: string;
-    numeric?: boolean;
-}
-
 export interface ScrollPage<T> {
     data: T[];
     meta: { hasNextPage: boolean };
