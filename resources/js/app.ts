@@ -14,8 +14,8 @@ import { trackInAppPushes } from '@/lib/app/inAppHistory';
 import { syncBrowserSession } from '@/lib/browserSession';
 import {
     capturePageview,
-    syncPostHogAfterVisit,
     syncPostHogContext,
+    syncPostHogTracking,
 } from '@/posthog';
 import { syncPreferences } from '@/preferences';
 
@@ -50,7 +50,11 @@ createInertiaApp({
         router.on('success', (event) => {
             syncLocale(event.detail.page.props);
             syncPreferences(event.detail.page.props);
-            syncPostHogAfterVisit(event.detail.page);
+        });
+
+        // Before Inertia shows a page, so a private one is never sent.
+        router.on('beforeUpdate', (event) => {
+            syncPostHogTracking(event.detail.page);
         });
 
         trackInAppPushes();

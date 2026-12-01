@@ -18,7 +18,7 @@ const props = defineProps<{
     data: AdminUserActivityData;
 }>();
 
-const ACTIVITY_LABELS: Partial<Record<AdminActionEvent, string>> = {
+const ACTIVITY_LABELS: Record<AdminActionEvent, string> = {
     'user.blocked': 'Blocked',
     'user.unblocked': 'Unblocked',
     'impersonation.started': 'Viewed the app as this user',
@@ -55,16 +55,6 @@ const viewedLabel = (view: AdminChangelogView): string => {
     }
 
     return 'Opened';
-};
-
-const activityLabel = (activity: AdminActivity): string => {
-    const label = ACTIVITY_LABELS[activity.event];
-
-    if (filled(label)) {
-        return label;
-    }
-
-    return activity.event;
 };
 
 const activityCauser = (activity: AdminActivity): string => {
@@ -106,7 +96,7 @@ const sessionDetail = (session: ActiveSession): string =>
                 >
                     <div class="min-w-0">
                         <p class="flex flex-wrap gap-x-1 text-sm text-foreground">
-                            <span class="font-emphasis">{{ activityLabel(activity) }}</span>
+                            <span class="font-emphasis">{{ ACTIVITY_LABELS[activity.event] }}</span>
                             <span class="text-muted-foreground">{{ activityCauser(activity) }}</span>
                         </p>
                         <p

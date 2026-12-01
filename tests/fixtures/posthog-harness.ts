@@ -41,13 +41,10 @@ type BeforeSend = (event: CaptureEvent) => CaptureEvent | null;
 let initializations = 0;
 let filter: BeforeSend = (event) => event;
 const recordingDisabled: boolean[] = [];
-const location = { pathname: '/operations/users' };
 
 const postHogStub = {
-    __loaded: false,
     init: (_key: string, config: { before_send?: BeforeSend }) => {
         initializations++;
-        postHogStub.__loaded = true;
         if (config.before_send) {
             filter = config.before_send;
         }
@@ -55,38 +52,33 @@ const postHogStub = {
     set_config: (config: RecordingConfig) => recordingDisabled.push(config.disable_session_recording),
 };
 
-Object.assign(globalThis, { window: { location }, postHogStub });
+Object.assign(globalThis, { postHogStub });
 
-const { syncPostHogAfterVisit, syncPostHogContext } = await import(appFile);
-const normalPage = { props: { tracking: true } };
-const privatePage = { props: { tracking: false } };
+const { syncPostHogContext, syncPostHogTracking } = await import(appFile);
+const trackedPage = { props: { tracking: true, auth: { user: null } } };
+const privatePage = { props: { tracking: false, auth: { user: null } } };
 const eventAllowed = (): boolean => filter({ event: '$snapshot' }) !== null;
 
 syncPostHogContext(privatePage);
 const privateBootInitializations = initializations;
 
-location.pathname = '/calendar';
-syncPostHogContext(normalPage);
-const normalPageInitializations = initializations;
-const normalEventAllowed = eventAllowed();
+syncPostHogContext(trackedPage);
+const trackedPageInitializations = initializations;
+const trackedEventAllowed = eventAllowed();
 
-location.pathname = '/operations/users';
-const eventDuringNavigationAllowed = eventAllowed();
-syncPostHogContext(privatePage);
+syncPostHogTracking(privatePage);
 const privatePageEventAllowed = eventAllowed();
 
-location.pathname = '/operations-guide';
-syncPostHogAfterVisit(normalPage);
-const publicPageEventAllowed = eventAllowed();
+syncPostHogTracking(trackedPage);
+const backOnTrackedPageEventAllowed = eventAllowed();
 
 console.log(
     JSON.stringify({
         privateBootInitializations,
-        normalPageInitializations,
-        normalEventAllowed,
-        eventDuringNavigationAllowed,
+        trackedPageInitializations,
+        trackedEventAllowed,
         privatePageEventAllowed,
-        publicPageEventAllowed,
+        backOnTrackedPageEventAllowed,
         recordingDisabled,
     }),
 );

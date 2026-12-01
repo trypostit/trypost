@@ -5,30 +5,20 @@ import { filled } from '@/lib/helpers';
 
 const apiKey = import.meta.env.VITE_POSTHOG_API_KEY as string | undefined;
 const host = import.meta.env.VITE_POSTHOG_HOST as string | undefined;
-const enabled = import.meta.env.VITE_POSTHOG_ENABLED === 'true';
+const projectKey = import.meta.env.VITE_POSTHOG_ENABLED === 'true' ? apiKey : undefined;
 
-let capturePath: string | null = null;
+/** Whether the server lets PostHog see the current page (`tracking`, from `HandleInertiaRequests`). */
+let tracking = false;
+let initialized = false;
 
-// Inertia can change the address before it finishes applying the next page.
-const canCapture = (): boolean => capturePath === window.location.pathname;
-
-const syncCapture = (allowed: boolean): void => {
-    const wasAllowed = filled(capturePath);
-    capturePath = allowed ? window.location.pathname : null;
-
-    if (posthog.__loaded && wasAllowed !== allowed) {
-        posthog.set_config({ disable_session_recording: !allowed });
-    }
-};
-
-const initializePostHog = (projectKey: string): void => {
-    posthog.init(projectKey, {
+const initialize = (key: string): void => {
+    posthog.init(key, {
         api_host: filled(host) ? host : 'https://us.i.posthog.com',
         ui_host: 'https://us.posthog.com',
         capture_pageview: false,
         capture_pageleave: true,
         before_send: (event) => {
-            if (!canCapture()) {
+            if (!tracking) {
                 return null;
             }
 
@@ -41,27 +31,41 @@ const initializePostHog = (projectKey: string): void => {
             maskTextSelector: '.ph-no-capture',
         },
     });
+
+    initialized = true;
+};
+
+/**
+ * Follow the page's `tracking` flag. Called with each page before Inertia shows
+ * it, so nothing of a page the server keeps private (the admin, the app seen as
+ * someone else) is ever sent, not even the session recording.
+ */
+export const syncPostHogTracking = (page: Page): void => {
+    if (!filled(projectKey)) {
+        return;
+    }
+
+    tracking = page.props.tracking;
+
+    if (tracking && !initialized) {
+        initialize(projectKey);
+    }
+
+    if (initialized) {
+        posthog.set_config({ disable_session_recording: !tracking });
+    }
 };
 
 /** Update the person and account/workspace groups from Inertia's shared props. */
 export const syncPostHogContext = (page: Page): void => {
-    if (!enabled || !filled(apiKey)) {
+    syncPostHogTracking(page);
+
+    if (!tracking) {
         return;
-    }
-
-    const allowed = page.props.tracking === true;
-    syncCapture(allowed);
-
-    if (!allowed) {
-        return;
-    }
-
-    if (!posthog.__loaded) {
-        initializePostHog(apiKey);
     }
 
     const { auth, usage } = page.props;
-    if (!filled(auth?.user)) {
+    if (!filled(auth.user)) {
         return;
     }
 
@@ -89,18 +93,9 @@ export const syncPostHogContext = (page: Page): void => {
     }
 };
 
-/** A visit that replaces the current URL may finish without a navigate event. */
-export const syncPostHogAfterVisit = (page: Page): void => {
-    if (page.props.tracking && canCapture()) {
-        return;
-    }
-
-    syncPostHogContext(page);
-};
-
 /** Report pageviews explicitly because SDK pageview capture is disabled. */
 export const capturePageview = (): void => {
-    if (!canCapture()) {
+    if (!tracking) {
         return;
     }
 

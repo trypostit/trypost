@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Symfony\Component\Process\Process;
 
-test('PostHog skips private pages and leaves the recorded consent alone', function () {
+test('PostHog starts on the first tracked page and sends nothing from a page the server keeps private', function () {
     $process = new Process(['node', base_path('tests/fixtures/posthog-harness.ts'), resource_path('js')]);
     $process->mustRun();
 
@@ -12,11 +12,10 @@ test('PostHog skips private pages and leaves the recorded consent alone', functi
 
     expect($results)->toBe([
         'privateBootInitializations' => 0,
-        'normalPageInitializations' => 1,
-        'normalEventAllowed' => true,
-        'eventDuringNavigationAllowed' => false,
+        'trackedPageInitializations' => 1,
+        'trackedEventAllowed' => true,
         'privatePageEventAllowed' => false,
-        'publicPageEventAllowed' => true,
-        'recordingDisabled' => [true, false],
+        'backOnTrackedPageEventAllowed' => true,
+        'recordingDisabled' => [false, true, false],
     ]);
 });
