@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 
-import AdminBarList from '@/components/admin/shared/AdminBarList.vue';
-import AdminCustomerCell from '@/components/admin/shared/AdminCustomerCell.vue';
-import AdminDailyBarChart, {
-    type AdminChartSeries,
-} from '@/components/admin/shared/AdminDailyBarChart.vue';
-import AdminDailyLineChart from '@/components/admin/shared/AdminDailyLineChart.vue';
-import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
-import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
+import BarListSection from '@/components/admin/shared/BarListSection.vue';
+import CustomerCell from '@/components/admin/shared/CustomerCell.vue';
+import DailyLineChart from '@/components/admin/shared/DailyLineChart.vue';
+import DailyStackedBarChart from '@/components/admin/shared/DailyStackedBarChart.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
+import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -28,7 +26,7 @@ import { billingUrl } from '@/lib/admin/users';
 import { filled, transform } from '@/lib/helpers';
 import { formatFullNumber, formatPercent } from '@/lib/utils';
 import type { AdminSubscriptionChurn } from '@/types/admin/billing';
-import type { AdminBarRow, AdminStat } from '@/types/admin/shared';
+import type { BarListRow, AdminStat, AdminChartSeries } from '@/types/admin/shared';
 
 type Cancellation = AdminSubscriptionChurn['recent'][number];
 
@@ -100,7 +98,7 @@ const canceledSeries = computed((): AdminChartSeries[] => [
     },
 ]);
 
-const lifetimeRows = computed((): AdminBarRow[] =>
+const lifetimeRows = computed((): BarListRow[] =>
     props.churn.lifetimes.map((lifetime) => ({
         key: lifetime.label,
         label: lifetime.label,
@@ -131,7 +129,7 @@ const retentionClass = (retention: number): string => {
     return 'bg-destructive';
 };
 
-const cohortRows = computed((): AdminBarRow[] =>
+const cohortRows = computed((): BarListRow[] =>
     props.churn.cohorts.map((cohort) => ({
         key: cohort.month,
         label: cohortMonth(cohort.month),
@@ -147,12 +145,12 @@ const cohortRows = computed((): AdminBarRow[] =>
 <template>
     <div class="flex flex-col gap-6" data-testid="admin-subscriptions-churn">
         <AnalyticsSection title="Churn" :subtitle="subtitle" flush>
-            <AdminStatGrid :stats="summary" />
+            <StatGrid :stats="summary" />
             <div class="border-t border-border px-4 py-4 sm:px-5">
                 <p class="mb-2 text-xs font-medium text-muted-foreground">
                     Churn rate over the 30 days before each day
                 </p>
-                <AdminDailyLineChart
+                <DailyLineChart
                     :days="churn.days"
                     :values="churn.churn_rate_by_day"
                     label="Churn"
@@ -164,7 +162,7 @@ const cohortRows = computed((): AdminBarRow[] =>
         </AnalyticsSection>
 
         <AnalyticsSection title="Canceled per day" :subtitle="subtitle">
-            <AdminDailyBarChart
+            <DailyStackedBarChart
                 :days="churn.days"
                 :series="canceledSeries"
                 test-id="admin-subscriptions-canceled-per-day"
@@ -172,7 +170,7 @@ const cohortRows = computed((): AdminBarRow[] =>
         </AnalyticsSection>
 
         <div class="grid gap-6 lg:grid-cols-2">
-            <AdminBarList
+            <BarListSection
                 title="How long canceled subscriptions lasted"
                 subtitle="Every subscription that ended"
                 :rows="lifetimeRows"
@@ -181,7 +179,7 @@ const cohortRows = computed((): AdminBarRow[] =>
                 test-id="admin-subscriptions-lifetimes"
             />
 
-            <AdminBarList
+            <BarListSection
                 title="Retention by start month"
                 subtitle="Accounts still paying and not cancelling, by the month they first subscribed"
                 :rows="cohortRows"
@@ -194,11 +192,11 @@ const cohortRows = computed((): AdminBarRow[] =>
                         formatPercent(row.share, 1)
                     }}</span>
                 </template>
-            </AdminBarList>
+            </BarListSection>
         </div>
 
         <AnalyticsSection title="Canceled in the period" :subtitle="subtitle" flush>
-            <AdminEmptyState v-if="!hasRecent" variant="section">Nobody canceled in this period.</AdminEmptyState>
+            <EmptyMessage v-if="!hasRecent" variant="section">Nobody canceled in this period.</EmptyMessage>
             <div v-else class="overflow-x-auto border-t border-border">
                 <Table data-testid="admin-subscriptions-canceled">
                     <TableHeader>
@@ -217,7 +215,7 @@ const cohortRows = computed((): AdminBarRow[] =>
                             class="last:border-b-0"
                         >
                             <TableCell class="max-w-56 border-r-0 px-4 py-2 sm:px-5">
-                                <AdminCustomerCell
+                                <CustomerCell
                                     :name="cancellation.user_name"
                                     :href="customerUrl(cancellation)"
                                     :detail="cancellation.user_email"

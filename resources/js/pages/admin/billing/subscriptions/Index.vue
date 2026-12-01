@@ -6,13 +6,13 @@ import SubscriptionsChurnTab from '@/components/admin/billing/subscriptions/Subs
 import SubscriptionsOverviewTab from '@/components/admin/billing/subscriptions/SubscriptionsOverviewTab.vue';
 import SubscriptionsTableTab from '@/components/admin/billing/subscriptions/SubscriptionsTableTab.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
+import PageTabs from '@/components/PageTabs.vue';
 import SettingsSearch from '@/components/settings/SettingsSearch.vue';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useUrlTab } from '@/composables/admin/useUrlTab';
 import date from '@/date';
 import debounce from '@/debounce';
 import AdminLayout from '@/layouts/AdminLayout.vue';
-import { countIn } from '@/lib/admin/format';
+import { countOrZero } from '@/lib/admin/format';
 import { filled } from '@/lib/helpers';
 import { formatFullNumber } from '@/lib/utils';
 import { index as subscriptionsIndex } from '@/routes/admin/billing/subscriptions';
@@ -22,11 +22,13 @@ import type { AnalyticsFilters, AnalyticsRangePreset, DateRange } from '@/types/
 
 type SubscriptionsTab = 'overview' | 'subscriptions' | 'churn';
 
-const TABS: { value: SubscriptionsTab; label: string }[] = [
-    { value: 'overview', label: 'Overview' },
-    { value: 'subscriptions', label: 'Subscriptions' },
-    { value: 'churn', label: 'Churn' },
-];
+const TABS: SubscriptionsTab[] = ['overview', 'subscriptions', 'churn'];
+
+const TAB_LABELS: Record<SubscriptionsTab, string> = {
+    overview: 'Overview',
+    subscriptions: 'Subscriptions',
+    churn: 'Churn',
+};
 
 const STATUS_FILTERS: { value: SubscriptionStatusFilter; label: string }[] = [
     { value: 'all', label: 'All' },
@@ -38,6 +40,7 @@ const STATUS_FILTERS: { value: SubscriptionStatusFilter; label: string }[] = [
 ];
 
 const props = defineProps<{
+    tab: string;
     overview: AdminSubscriptionOverview;
     netMrr?: AdminNetMrr;
     churn: AdminSubscriptionChurn;
@@ -49,14 +52,9 @@ const props = defineProps<{
     statusCounts: Partial<Record<SubscriptionStatusFilter, number>>;
 }>();
 
-const { tab, selectTab } = useUrlTab({
-    tabs: TABS.map((option) => option.value),
-    url: (mergeQuery) => subscriptionsIndex.url({ mergeQuery }),
-});
+const showsRange = (openTab: SubscriptionsTab): boolean => openTab !== 'subscriptions';
 
-const showsRange = computed(() => tab.value !== 'subscriptions');
-
-const keepTab = computed((): Record<string, string> => ({ tab: tab.value }));
+const keepTab = (openTab: SubscriptionsTab): Record<string, string> => ({ tab: openTab });
 
 const rangeSubtitle = computed(
     (): string => date.formatDayMonthYearRange(props.range),
@@ -71,6 +69,8 @@ const searchParam = (): string | null => {
 
     return null;
 };
+
+const status = ref<SubscriptionStatusFilter>(props.filters.status);
 
 const reloadTable = (): void => {
     router.get(
@@ -88,16 +88,21 @@ const reloadTable = (): void => {
     );
 };
 
-const { tab: status, selectTab: selectStatus } = useUrlTab({
-    tabs: STATUS_FILTERS.map((filter) => filter.value),
-    initial: props.filters.status,
-    param: 'status',
-    onSelect: reloadTable,
-});
+/** Reka's `Tabs` gives back `string | number`; only one of the filters is ever picked. */
+const selectStatus = (value: string | number): void => {
+    const picked = STATUS_FILTERS.find((filter) => filter.value === value);
+
+    if (!filled(picked)) {
+        return;
+    }
+
+    status.value = picked.value;
+    reloadTable();
+};
 
 const search = debounce(reloadTable, 300);
 
-const statusCount = (value: SubscriptionStatusFilter): string => formatFullNumber(countIn(props.statusCounts, value));
+const statusCount = (value: SubscriptionStatusFilter): string => formatFullNumber(countOrZero(props.statusCounts, value));
 
 watch(searchQuery, () => search());
 </script>
@@ -109,33 +114,26 @@ watch(searchQuery, () => search());
         title="Subscriptions"
         description="Who pays, what they pay for, and who leaves."
     >
-        <Tabs
+        <PageTabs
             :model-value="tab"
+            :tabs="TABS"
+            test-id-prefix="admin-subscriptions-tab"
             class="flex flex-col gap-6"
             data-testid="admin-subscriptions"
-            @update:model-value="selectTab"
+            keeps-tab-in-url
         >
-            <div class="flex flex-wrap items-end justify-between gap-3 border-b border-border">
-                <TabsList variant="line" class="border-b-0">
-                    <TabsTrigger
-                        v-for="option in TABS"
-                        :key="option.value"
-                        :value="option.value"
-                        :data-testid="`admin-subscriptions-tab-${option.value}`"
-                    >
-                        {{ option.label }}
-                    </TabsTrigger>
-                </TabsList>
-                <div v-if="showsRange" class="pb-2">
-                    <AnalyticsRangePresets
-                        :filters="filters"
-                        :bounds="bounds"
-                        :url="subscriptionsIndex.url()"
-                        :range="range"
-                        :presets="ranges"
-                        :keep="keepTab"
-                    />
-                </div>
+            <template #label="{ tab: value }">{{ TAB_LABELS[value] }}</template>
+
+            <template #default="{ tab: openTab }">
+            <div v-if="showsRange(openTab)" class="-mt-2">
+                <AnalyticsRangePresets
+                    :filters="filters"
+                    :bounds="bounds"
+                    :url="subscriptionsIndex.url()"
+                    :range="range"
+                    :presets="ranges"
+                    :keep="keepTab(openTab)"
+                />
             </div>
 
             <TabsContent value="overview">
@@ -173,6 +171,7 @@ watch(searchQuery, () => search());
             <TabsContent value="churn">
                 <SubscriptionsChurnTab :churn="churn" :subtitle="rangeSubtitle" />
             </TabsContent>
-        </Tabs>
+            </template>
+        </PageTabs>
     </AdminLayout>
 </template>

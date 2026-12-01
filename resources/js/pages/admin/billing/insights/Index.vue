@@ -16,27 +16,26 @@ import Reddit from '@thesvg/vue/reddit';
 import YCombinator from '@thesvg/vue/y-combinator';
 import { computed } from 'vue';
 
-import AdminBreakdownList, {
+import BreakdownList, {
     type BreakdownArt,
-} from '@/components/admin/billing/insights/AdminBreakdownList.vue';
-import AdminFunnelChart from '@/components/admin/billing/insights/AdminFunnelChart.vue';
-import AdminDailyBarChart, {
-    type AdminChartSeries,
-} from '@/components/admin/shared/AdminDailyBarChart.vue';
-import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
+} from '@/components/admin/billing/insights/BreakdownList.vue';
+import FunnelChart from '@/components/admin/billing/insights/FunnelChart.vue';
+import DailyStackedBarChart from '@/components/admin/shared/DailyStackedBarChart.vue';
+import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { metricChange } from '@/lib/admin/change';
-import { countIn, formatUsd } from '@/lib/admin/format';
+import { countOrZero, percentOf } from '@/lib/admin/format';
+import { formatMoneyRounded } from '@/lib/admin/money';
 import { accountColor } from '@/lib/analyticsColors';
 import { isNumber } from '@/lib/helpers';
-import { formatFullNumber, formatPercent, MISSING_VALUE, percentOf } from '@/lib/utils';
+import { formatFullNumber, formatPercent, MISSING_VALUE } from '@/lib/utils';
 import { goalArt, personaArt, softwareArt, type WelcomeOptionArt } from '@/lib/welcomeOptions';
 import { index as insightsIndex } from '@/routes/admin/billing/insights';
 import type { AdminSignupInsights } from '@/types/admin/billing';
-import type { AdminChange, AdminStat } from '@/types/admin/shared';
+import type { StatChange, AdminStat, AdminChartSeries } from '@/types/admin/shared';
 import type { AnalyticsFilters, AnalyticsRangePreset, DateRange } from '@/types/analytics';
 
 const TILE = 'bg-white ring-1 ring-border';
@@ -97,7 +96,7 @@ const duration = (minutes: number | null): string => {
     return `${formatFullNumber(Math.round(minutes / 1440))} days`;
 };
 
-const durationChange = computed((): AdminChange | null => {
+const durationChange = computed((): StatChange | null => {
     const current = props.insights.totals.minutes_to_subscribe;
     const past = props.insights.previous.minutes_to_subscribe;
 
@@ -130,7 +129,7 @@ const summary = computed((): AdminStat[] => [
     {
         key: 'insights-mrr',
         label: 'New MRR',
-        value: formatUsd(props.insights.totals.new_mrr_cents),
+        value: formatMoneyRounded(props.insights.totals.new_mrr_cents),
         hint: 'Their first subscriptions, at list price',
         change: metricChange(props.insights.totals.new_mrr_cents, props.insights.previous.new_mrr_cents),
     },
@@ -143,7 +142,7 @@ const summary = computed((): AdminStat[] => [
     },
 ]);
 
-const subscribedOn = (index: number): number => countIn(props.insights.subscribed_by_day, index);
+const subscribedOn = (index: number): number => countOrZero(props.insights.subscribed_by_day, index);
 
 const signupSeries = computed((): AdminChartSeries[] => [
     {
@@ -157,10 +156,10 @@ const signupSeries = computed((): AdminChartSeries[] => [
         label: 'Did not subscribe',
         color: 'var(--chart-4)',
         values: props.insights.signups_by_day.map((count, index) => count - subscribedOn(index)),
-        details: (index) => [
+        details: (index: number) => [
             {
                 label: 'Conversion',
-                value: formatPercent(percentOf(subscribedOn(index), countIn(props.insights.signups_by_day, index)), 1),
+                value: formatPercent(percentOf(subscribedOn(index), countOrZero(props.insights.signups_by_day, index)), 1),
             },
         ],
     },
@@ -195,9 +194,9 @@ const referralsSubtitle = computed(
 
         <div class="flex flex-col gap-6" data-testid="admin-insights">
             <AnalyticsSection title="Signups" :subtitle="signupsSubtitle" flush>
-                <AdminStatGrid :stats="summary" />
+                <StatGrid :stats="summary" />
                 <div class="border-t border-border px-4 py-4 sm:px-5">
-                    <AdminDailyBarChart
+                    <DailyStackedBarChart
                         :days="insights.days"
                         :series="signupSeries"
                         show-total
@@ -212,12 +211,12 @@ const referralsSubtitle = computed(
                 flush
             >
                 <div class="border-t border-border px-4 py-5 sm:px-5">
-                    <AdminFunnelChart :steps="insights.funnel" test-id="admin-insights-funnel" />
+                    <FunnelChart :steps="insights.funnel" test-id="admin-insights-funnel" />
                 </div>
             </AnalyticsSection>
 
             <div class="gap-6 lg:columns-2 [&>*]:mb-6 [&>*]:break-inside-avoid">
-                <AdminBreakdownList
+                <BreakdownList
                     title="Who they are"
                     :subtitle="answeredOf(insights.answered.persona)"
                     :rows="insights.personas"
@@ -225,7 +224,7 @@ const referralsSubtitle = computed(
                     :art="personaArt"
                     test-id="admin-insights-personas"
                 />
-                <AdminBreakdownList
+                <BreakdownList
                     title="The tool they use"
                     :subtitle="answeredOf(insights.answered.software)"
                     :rows="insights.software"
@@ -233,7 +232,7 @@ const referralsSubtitle = computed(
                     :art="softwareArt"
                     test-id="admin-insights-software"
                 />
-                <AdminBreakdownList
+                <BreakdownList
                     title="What they want"
                     :subtitle="goalsSubtitle"
                     :rows="insights.goals"
@@ -241,7 +240,7 @@ const referralsSubtitle = computed(
                     :art="goalArt"
                     test-id="admin-insights-goals"
                 />
-                <AdminBreakdownList
+                <BreakdownList
                     title="Sign-in methods"
                     subtitle="Subscribed is the share of each way"
                     :rows="insights.signup_methods"
@@ -249,7 +248,7 @@ const referralsSubtitle = computed(
                     :art="SIGNUP_METHOD_ART"
                     test-id="admin-insights-methods"
                 />
-                <AdminBreakdownList
+                <BreakdownList
                     title="How they found us"
                     :subtitle="referralsSubtitle"
                     :rows="insights.referral_sources"

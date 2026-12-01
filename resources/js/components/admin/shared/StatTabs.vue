@@ -39,6 +39,7 @@ const valueClass = (tab: Tab): string => {
                 :label="metric.label"
                 :value="metric.value"
                 :hint="metric.hint"
+                :change="metric.change"
                 :value-class="valueClass(metric.key)"
             />
             <span

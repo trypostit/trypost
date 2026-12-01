@@ -2,8 +2,9 @@
 import { InfiniteScroll } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-import AdminCustomerCell from '@/components/admin/shared/AdminCustomerCell.vue';
-import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
+import CustomerCell from '@/components/admin/shared/CustomerCell.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
+import type { BadgeVariant } from '@/components/ui/badge';
 import { Badge } from '@/components/ui/badge';
 import {
     Table,
@@ -20,7 +21,7 @@ import { billingUrl } from '@/lib/admin/users';
 import { blank, filled, transform } from '@/lib/helpers';
 import { MISSING_VALUE } from '@/lib/utils';
 import type { AdminSubscription, SubscriptionStatusFilter } from '@/types/admin/billing';
-import type { BadgeVariant, ScrollPage } from '@/types/admin/shared';
+import type { ScrollPage } from '@/types/admin/shared';
 
 const props = defineProps<{
     subscriptions: ScrollPage<AdminSubscription>;
@@ -100,9 +101,9 @@ const until = (subscription: AdminSubscription): string => {
 
 <template>
     <div>
-        <AdminEmptyState v-if="hasNoResults" variant="page" test-id="admin-subscriptions-empty">
+        <EmptyMessage v-if="hasNoResults" variant="page" test-id="admin-subscriptions-empty">
             {{ emptyMessage }}
-        </AdminEmptyState>
+        </EmptyMessage>
 
         <div v-else class="overflow-hidden rounded-xl border border-border bg-card">
             <InfiniteScroll data="subscriptions" items-element="#admin-subscriptions-body" preserve-url>
@@ -126,7 +127,7 @@ const until = (subscription: AdminSubscription): string => {
                                 :data-testid="`admin-subscription-${subscription.id}`"
                             >
                                 <TableCell class="border-r-0 px-4 py-3 sm:px-5">
-                                    <AdminCustomerCell
+                                    <CustomerCell
                                         :name="subscription.user_name"
                                         :href="customerUrl(subscription)"
                                         :detail="subscription.user_email"

@@ -1,23 +1,22 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 
-import AdminBarList from '@/components/admin/shared/AdminBarList.vue';
-import AdminDailyBarChart, {
-    type AdminChartSeries,
-} from '@/components/admin/shared/AdminDailyBarChart.vue';
-import AdminDailyLineChart from '@/components/admin/shared/AdminDailyLineChart.vue';
-import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
-import AdminMetricTabs from '@/components/admin/shared/AdminMetricTabs.vue';
-import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
+import BarListSection from '@/components/admin/shared/BarListSection.vue';
+import DailyLineChart from '@/components/admin/shared/DailyLineChart.vue';
+import DailyStackedBarChart from '@/components/admin/shared/DailyStackedBarChart.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
+import StatGrid from '@/components/admin/shared/StatGrid.vue';
+import StatTabs from '@/components/admin/shared/StatTabs.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import { metricChange } from '@/lib/admin/change';
-import { countIn, countLabel, formatUsd } from '@/lib/admin/format';
+import { countOrZero, countLabel, percentOf } from '@/lib/admin/format';
+import { formatMoneyRounded } from '@/lib/admin/money';
 import { subscriptionPlanLabel } from '@/lib/admin/subscriptions';
 import { accountColor } from '@/lib/analyticsColors';
 import { blank, filled } from '@/lib/helpers';
-import { formatFullNumber, formatPercent, formatSignedNumber, MISSING_VALUE, percentOf } from '@/lib/utils';
+import { formatFullNumber, formatPercent, formatSignedNumber, MISSING_VALUE } from '@/lib/utils';
 import type { AdminNetMrr, AdminSubscriptionOverview } from '@/types/admin/billing';
-import type { AdminBarRow, AdminMetricTab, AdminStat } from '@/types/admin/shared';
+import type { BarListRow, StatTab, AdminStat, AdminChartSeries } from '@/types/admin/shared';
 
 const props = defineProps<{
     overview: AdminSubscriptionOverview;
@@ -34,7 +33,7 @@ const now = computed((): AdminStat[] => [
     {
         key: 'subs-mrr',
         label: 'MRR (list price)',
-        value: formatUsd(props.overview.mrr.cents),
+        value: formatMoneyRounded(props.overview.mrr.cents),
         hint: mrrHint.value,
         change: metricChange(props.overview.mrr.cents, props.overview.previous.mrr_cents),
     },
@@ -48,13 +47,13 @@ const now = computed((): AdminStat[] => [
     {
         key: 'subs-past-due',
         label: 'Past due',
-        value: `${formatUsd(props.overview.at_risk.past_due_cents)}/mo`,
+        value: `${formatMoneyRounded(props.overview.at_risk.past_due_cents)}/mo`,
         hint: countLabel(props.overview.now.past_due, 'subscription unpaid', 'subscriptions unpaid'),
     },
     {
         key: 'subs-cancelling',
         label: 'Cancelling',
-        value: `${formatUsd(props.overview.at_risk.cancelling_cents)}/mo`,
+        value: `${formatMoneyRounded(props.overview.at_risk.cancelling_cents)}/mo`,
         hint: countLabel(props.overview.now.cancelling, 'subscription cancelling', 'subscriptions cancelling'),
     },
 ]);
@@ -64,7 +63,7 @@ const readNetMrr = (netMrr: AdminNetMrr): string => {
         return MISSING_VALUE;
     }
 
-    return formatUsd(netMrr.cents);
+    return formatMoneyRounded(netMrr.cents);
 };
 
 const readNetMrrHint = (netMrr: AdminNetMrr): string => {
@@ -105,34 +104,34 @@ type TrendView = 'alive' | 'new' | 'canceled' | 'net' | 'churn';
 
 const trendView = ref<TrendView>('alive');
 
-const trends = computed((): AdminMetricTab<TrendView>[] => [
+const trends = computed((): StatTab<TrendView>[] => [
     {
-        value: 'alive',
+        key: 'alive',
         label: 'Subscriptions',
-        figure: formatFullNumber(props.overview.now.alive),
+        value: formatFullNumber(props.overview.now.alive),
         change: metricChange(props.overview.now.alive, props.overview.period.alive_at_start),
     },
     {
-        value: 'new',
+        key: 'new',
         label: 'New',
-        figure: formatFullNumber(props.overview.period.new),
+        value: formatFullNumber(props.overview.period.new),
         change: metricChange(props.overview.period.new, props.overview.previous.new),
     },
     {
-        value: 'canceled',
+        key: 'canceled',
         label: 'Canceled',
-        figure: formatFullNumber(props.overview.period.canceled),
+        value: formatFullNumber(props.overview.period.canceled),
         change: metricChange(props.overview.period.canceled, props.overview.previous.canceled, true),
     },
     {
-        value: 'net',
+        key: 'net',
         label: 'Net',
-        figure: formatSignedNumber(props.overview.period.new - props.overview.period.canceled),
+        value: formatSignedNumber(props.overview.period.new - props.overview.period.canceled),
     },
     {
-        value: 'churn',
+        key: 'churn',
         label: 'Churn',
-        figure: formatPercent(props.overview.period.churn_rate, 1),
+        value: formatPercent(props.overview.period.churn_rate, 1),
         change: metricChange(props.overview.period.churn_rate, props.overview.previous.churn_rate, true),
     },
 ]);
@@ -156,7 +155,7 @@ const netByDay = computed((): number[] => {
     let total = 0;
 
     return props.overview.new_by_day.map((count, index) => {
-        total += count - countIn(props.overview.canceled_by_day, index);
+        total += count - countOrZero(props.overview.canceled_by_day, index);
 
         return total;
     });
@@ -170,7 +169,7 @@ const canceledSeries = computed((): AdminChartSeries[] => [
     { key: 'canceled', label: 'Canceled', color: CANCELED_COLOR, values: props.overview.canceled_by_day },
 ]);
 
-const planRows = computed((): AdminBarRow[] =>
+const planRows = computed((): BarListRow[] =>
     props.overview.plans.map((plan) => ({
         key: `${plan.plan}-${plan.interval}`,
         label: subscriptionPlanLabel(plan),
@@ -197,13 +196,13 @@ const offerRows = computed(() =>
             subtitle="MRR change against the start of the period"
             flush
         >
-            <AdminStatGrid :stats="now" />
+            <StatGrid :stats="now" />
         </AnalyticsSection>
 
         <AnalyticsSection title="Subscriptions over time" :subtitle="trendSubtitle" flush>
-            <AdminMetricTabs v-model="trendView" :tabs="trends" test-id="admin-subscriptions-trend" />
+            <StatTabs v-model="trendView" :tabs="trends" test-id="admin-subscriptions-trend" />
             <div class="border-t border-border px-4 py-4 sm:px-5">
-                <AdminDailyLineChart
+                <DailyLineChart
                     v-if="isTrend('alive')"
                     :days="overview.days"
                     :values="overview.alive_by_day"
@@ -211,19 +210,19 @@ const offerRows = computed(() =>
                     :color="LINE_COLOR"
                     test-id="admin-subscriptions-alive"
                 />
-                <AdminDailyBarChart
+                <DailyStackedBarChart
                     v-else-if="isTrend('new')"
                     :days="overview.days"
                     :series="newSeries"
                     test-id="admin-subscriptions-new"
                 />
-                <AdminDailyBarChart
+                <DailyStackedBarChart
                     v-else-if="isTrend('canceled')"
                     :days="overview.days"
                     :series="canceledSeries"
                     test-id="admin-subscriptions-canceled"
                 />
-                <AdminDailyLineChart
+                <DailyLineChart
                     v-else-if="isTrend('net')"
                     :days="overview.days"
                     :values="netByDay"
@@ -231,7 +230,7 @@ const offerRows = computed(() =>
                     :color="NEW_COLOR"
                     test-id="admin-subscriptions-net"
                 />
-                <AdminDailyLineChart
+                <DailyLineChart
                     v-else
                     :days="overview.days"
                     :values="overview.churn_rate_by_day"
@@ -244,7 +243,7 @@ const offerRows = computed(() =>
         </AnalyticsSection>
 
         <div class="grid gap-6 lg:grid-cols-2">
-            <AdminBarList
+            <BarListSection
                 title="By plan"
                 subtitle="Subscriptions alive now"
                 :rows="planRows"
@@ -254,7 +253,7 @@ const offerRows = computed(() =>
             />
 
             <AnalyticsSection title="Offers" subtitle="Redeemed, and still subscribed now" flush>
-                <AdminEmptyState v-if="!hasOffers" variant="section">No offer redeemed yet.</AdminEmptyState>
+                <EmptyMessage v-if="!hasOffers" variant="section">No offer redeemed yet.</EmptyMessage>
                 <ul v-else class="divide-y divide-border border-t border-border" data-testid="admin-subscriptions-offers">
                     <li
                         v-for="offer in offerRows"

@@ -5,8 +5,8 @@ import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
 
 import OfferFormDialog from '@/components/admin/billing/offers/OfferFormDialog.vue';
-import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
-import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
+import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import {
     AlertDialog,
@@ -17,7 +17,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
+import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -35,16 +35,15 @@ import {
 } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useUrlTab } from '@/composables/admin/useUrlTab';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
-import { countLabel, firstError } from '@/lib/admin/format';
+import { countLabel, firstError, percentOf } from '@/lib/admin/format';
 import { filled, isNumber } from '@/lib/helpers';
-import { formatFullNumber, formatPercent, MISSING_VALUE, percentOf } from '@/lib/utils';
-import { destroy as offersDestroy, index as offersIndex } from '@/routes/admin/billing/offers';
+import { formatFullNumber, formatPercent, MISSING_VALUE } from '@/lib/utils';
+import { destroy as offersDestroy } from '@/routes/admin/billing/offers';
 import { store as offerEndStore } from '@/routes/admin/billing/offers/end';
 import type { AdminOffer, OfferState } from '@/types/admin/billing';
-import type { AdminStat, BadgeVariant } from '@/types/admin/shared';
+import type { AdminStat } from '@/types/admin/shared';
 
 const STATES: Record<OfferState, { label: string; variant: BadgeVariant }> = {
     live: { label: 'Live', variant: 'success' },
@@ -70,10 +69,16 @@ const TABS: { value: OffersTab; label: string }[] = [
     { value: 'ended', label: 'Ended' },
 ];
 
-const { tab, selectTab } = useUrlTab({
-    tabs: TABS.map((option) => option.value),
-    url: (mergeQuery) => offersIndex.url({ mergeQuery }),
-});
+const tab = ref<OffersTab>('all');
+
+/** Reka's `Tabs` gives back `string | number`; only one of these states is ever picked. */
+const selectTab = (value: string | number): void => {
+    const picked = TABS.find((option) => option.value === value);
+
+    if (filled(picked)) {
+        tab.value = picked.value;
+    }
+};
 
 const offersIn = (value: OffersTab): AdminOffer[] => {
     if (value === 'all') {
@@ -334,11 +339,11 @@ const confirm = (): void => {
             </Button>
         </template>
 
-        <AdminEmptyState v-if="!hasOffers" variant="page">No offers yet.</AdminEmptyState>
+        <EmptyMessage v-if="!hasOffers" variant="page">No offers yet.</EmptyMessage>
 
         <div v-else class="flex flex-col gap-6">
             <AnalyticsSection title="All offers" flush>
-                <AdminStatGrid :stats="summary" />
+                <StatGrid :stats="summary" />
             </AnalyticsSection>
 
             <Tabs :model-value="tab" @update:model-value="selectTab">
@@ -357,7 +362,7 @@ const confirm = (): void => {
                 </TabsList>
             </Tabs>
 
-            <AdminEmptyState v-if="!hasShownOffers" variant="page">{{ emptyMessage }}</AdminEmptyState>
+            <EmptyMessage v-if="!hasShownOffers" variant="page">{{ emptyMessage }}</EmptyMessage>
 
             <div v-else class="overflow-hidden rounded-xl border border-border bg-card">
                 <div class="overflow-x-auto">

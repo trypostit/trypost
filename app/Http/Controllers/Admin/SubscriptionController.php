@@ -29,6 +29,7 @@ class SubscriptionController extends Controller
         $range = $dateRange->execute($bounds, $selection);
 
         return Inertia::render('admin/billing/subscriptions/Index', [
+            'tab' => $request->string('tab')->toString(),
             'overview' => fn (): array => BuildSubscriptionOverview::execute($range, $this->history()),
             'netMrr' => Inertia::defer(fn (): array => StripeNetMrr::read()),
             'churn' => fn (): array => BuildSubscriptionChurn::execute($range, $this->history()),

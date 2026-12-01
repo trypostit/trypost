@@ -3,9 +3,10 @@ import { IconArrowRight } from '@tabler/icons-vue';
 import { useElementSize } from '@vueuse/core';
 import { computed, ref, useId, useTemplateRef } from 'vue';
 
+import { percentOf } from '@/lib/admin/format';
 import { buildFunnelColumnPaths, funnelShade } from '@/lib/admin/funnelRibbon';
 import { blank, clamp, filled } from '@/lib/helpers';
-import { formatFullNumber, formatPercent, percentOf } from '@/lib/utils';
+import { formatFullNumber, formatPercent } from '@/lib/utils';
 import type { AdminSignupInsights } from '@/types/admin/billing';
 
 type AdminFunnelStep = AdminSignupInsights['funnel'][number];

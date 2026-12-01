@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
+import { percentOf } from '@/lib/admin/format';
 import { filled } from '@/lib/helpers';
-import { formatFullNumber, formatPercent, MISSING_VALUE, percentOf } from '@/lib/utils';
+import { formatFullNumber, formatPercent, MISSING_VALUE } from '@/lib/utils';
 import { type WelcomeOptionArt, welcomeOptionArt } from '@/lib/welcomeOptions';
 import type { AdminBreakdownRow } from '@/types/admin/billing';
 
@@ -67,7 +68,7 @@ const items = computed(() =>
 
 <template>
     <AnalyticsSection :title="title" :subtitle="subtitle" flush>
-        <AdminEmptyState v-if="!hasRows" variant="section">No answers in this period.</AdminEmptyState>
+        <EmptyMessage v-if="!hasRows" variant="section">No answers in this period.</EmptyMessage>
         <template v-else>
             <div
                 class="flex items-center gap-3 border-t border-border px-4 pt-3 pb-1 text-xs text-muted-foreground sm:px-5"
