@@ -20,13 +20,13 @@ import type {
     ChannelTikTokCreatorInfo,
     SidebarChannel,
 } from '@/types/app/channel';
+import type { ComposerAccount } from '@/types/app/post-composition';
+import type { PostingSchedule } from '@/types/app/posting-schedule';
 import {
     Platform,
     type PlatformConfig,
     type PlatformConfigs,
-} from '@/types/app/platform';
-import type { ComposerAccount } from '@/types/app/post-composition';
-import type { PostingSchedule } from '@/types/app/posting-schedule';
+} from '@/types/platform';
 
 interface ComposerSharedData {
     accounts: Record<

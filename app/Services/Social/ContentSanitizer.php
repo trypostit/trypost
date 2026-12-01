@@ -7,6 +7,7 @@ namespace App\Services\Social;
 use App\Enums\SocialAccount\Platform;
 use App\Models\Post;
 use App\Support\LinkTlds;
+use Illuminate\Support\Str;
 
 class ContentSanitizer
 {
@@ -87,6 +88,12 @@ class ContentSanitizer
         return preg_replace(self::TYPED_BRACKET_PATTERN, '&lt;', $content) ?? $content;
     }
 
+    /** Pass the text X receives (`sanitize()`): a defused link no longer matches. */
+    public function containsXLink(string $text): bool
+    {
+        return $this->withLinksDefused($text) !== $text;
+    }
+
     /**
      * Rewrites every URL into a non-clickable form (`example.com` →
      * `example(.)com`), dropping the scheme and any `www.` prefix and breaking
@@ -99,26 +106,39 @@ class ContentSanitizer
      */
     private function defuseLinks(string $content): string
     {
-        if (! config('trypost.platforms.x.defuse_links')) {
+        if (! config()->boolean('trypost.platforms.x.defuse_links')) {
             return $content;
         }
 
-        $defused = preg_replace_callback(
-            self::LINK_PATTERN,
-            function (array $matches): string {
-                [$whole, $boundary, $prefix, $host, $tld] = $matches;
-                $path = $matches[5] ?? '';
+        return $this->withLinksDefused($content);
+    }
 
-                if ($prefix === '' && ! LinkTlds::has($tld)) {
-                    return $whole;
-                }
+    private function withLinksDefused(string $content): string
+    {
+        return Str::replaceMatches(self::LINK_PATTERN, fn (array $match): string => $this->defuse($match), $content) ?? $content;
+    }
 
-                return $boundary.str_replace('.', '(.)', $host).$path;
-            },
-            $content,
-        );
+    /** @param  array<int, string>  $match */
+    private function defuse(array $match): string
+    {
+        [$whole, $boundary, $prefix, $host, $tld, $path] = $match;
 
-        return $defused ?? $content;
+        if (! $this->isLink($prefix, $tld)) {
+            return $whole;
+        }
+
+        $brokenHost = Str::replace('.', '(.)', $host);
+
+        return "{$boundary}{$brokenHost}{$path}";
+    }
+
+    private function isLink(string $prefix, string $tld): bool
+    {
+        if (filled($prefix)) {
+            return true;
+        }
+
+        return LinkTlds::has($tld);
     }
 
     /**

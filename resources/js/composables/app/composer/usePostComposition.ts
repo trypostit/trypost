@@ -12,7 +12,6 @@ import {
 } from '@/lib/app/mediaEdits';
 import { blank, filled } from '@/lib/helpers';
 import type { MediaItem } from '@/types/app/media';
-import { Platform, type PlatformValue } from '@/types/app/platform';
 import { type QueuePositionValue } from '@/types/app/post';
 import type {
     ComposerAccount,
@@ -23,6 +22,7 @@ import type {
     NetworkGroup,
     PostComposition,
 } from '@/types/app/post-composition';
+import { Platform, type PlatformValue } from '@/types/platform';
 import { PostStatus } from '@/types/post-status';
 
 /** Platforms whose settings hold account-owned values (board, channel, creator); they never fan out. */

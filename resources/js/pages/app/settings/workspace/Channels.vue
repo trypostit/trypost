@@ -18,12 +18,12 @@ import debounce from '@/debounce';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { blank } from '@/lib/helpers';
 import { channels as channelsSettings } from '@/routes/app/workspace';
-import { Platform } from '@/types/app/platform';
 import type {
     AvailablePlatform,
     ChannelListRow,
     ConnectedAccount,
 } from '@/types/app/social-account';
+import { Platform } from '@/types/platform';
 
 interface ScrollChannelRows {
     data: ChannelListRow[];

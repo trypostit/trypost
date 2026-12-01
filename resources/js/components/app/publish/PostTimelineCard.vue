@@ -71,7 +71,6 @@ import { compactPublicationMetrics } from '@/lib/app/publicationMetrics';
 import { recurrenceRuleOf } from '@/lib/app/recurrence';
 import { blank, filled } from '@/lib/helpers';
 import { isImage, isVideo } from '@/lib/mediaType';
-import { Platform } from '@/types/app/platform';
 import { PostOrigin, PublishStatus, ScheduleMode } from '@/types/app/post';
 import type {
     PostCard,
@@ -79,6 +78,7 @@ import type {
     PostCardMove,
     PublishTab,
 } from '@/types/app/publish';
+import { Platform } from '@/types/platform';
 import { PostStatus } from '@/types/post-status';
 
 const props = withDefaults(

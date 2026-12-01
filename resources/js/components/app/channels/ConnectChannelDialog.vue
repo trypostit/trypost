@@ -21,8 +21,8 @@ import {
 } from '@/composables/app/useConnectChannelDialog';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { settings as channelSettings } from '@/routes/app/channels';
-import { Platform } from '@/types/app/platform';
 import type { AvailablePlatform } from '@/types/app/social-account';
+import { Platform } from '@/types/platform';
 
 const IN_PROGRESS_NETWORKS: Partial<Record<ConnectChannelStep, string>> = {
     instagram: Platform.Instagram,

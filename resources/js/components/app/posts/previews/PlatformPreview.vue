@@ -29,8 +29,8 @@ import { withCoversFor } from '@/lib/app/videoFrame';
 import { blank, filled } from '@/lib/helpers';
 import type { ContentTypeValue } from '@/types/app/content-type';
 import type { MediaItem } from '@/types/app/media';
-import type { PlatformValue, PublishConfig } from '@/types/app/platform';
 import type { ThreadReply } from '@/types/app/thread-reply';
+import type { PlatformValue, PublishConfig } from '@/types/platform';
 
 interface Props {
     platform: PlatformValue;

@@ -8,7 +8,7 @@ use App\Support\ChannelPermissions;
 use App\Support\OAuthScopes;
 
 test('by default every feature is on', function (Platform $platform) {
-    config(['trypost.platforms' => data_get(trypostConfigWith(['LINKEDIN_SCOPES' => '', 'LINKEDIN_PAGE_SCOPES' => '', 'X_SCOPES' => '', 'TIKTOK_SCOPES' => '', 'YOUTUBE_SCOPES' => '', 'FACEBOOK_SCOPES' => '', 'INSTAGRAM_SCOPES' => '', 'INSTAGRAM_FACEBOOK_SCOPES' => '', 'THREADS_SCOPES' => '', 'PINTEREST_SCOPES' => '', 'MASTODON_SCOPES' => '', 'DISCORD_SCOPES' => '', 'GOOGLE_BUSINESS_SCOPES' => '']), 'platforms')]);
+    config(['trypost.platforms' => data_get(configWith('trypost', ['LINKEDIN_SCOPES' => '', 'LINKEDIN_PAGE_SCOPES' => '', 'X_SCOPES' => '', 'TIKTOK_SCOPES' => '', 'YOUTUBE_SCOPES' => '', 'FACEBOOK_SCOPES' => '', 'INSTAGRAM_SCOPES' => '', 'INSTAGRAM_FACEBOOK_SCOPES' => '', 'THREADS_SCOPES' => '', 'PINTEREST_SCOPES' => '', 'MASTODON_SCOPES' => '', 'DISCORD_SCOPES' => '', 'GOOGLE_BUSINESS_SCOPES' => '']), 'platforms')]);
 
     expect(ChannelPermissions::disabledFeatures($platform))->toBe([]);
 })->with(Platform::cases());
@@ -99,28 +99,28 @@ test('each network needs exactly these scopes for each feature', function () {
 });
 
 test('a network scopes env is read comma or space separated, and a blank one falls back to the default', function () {
-    expect(data_get(trypostConfigWith(['X_SCOPES' => ' tweet.read , tweet.write,,users.read ']), 'platforms.x.scopes'))
+    expect(data_get(configWith('trypost', ['X_SCOPES' => ' tweet.read , tweet.write,,users.read ']), 'platforms.x.scopes'))
         ->toBe(['tweet.read', 'tweet.write', 'users.read'])
-        ->and(data_get(trypostConfigWith(['MASTODON_SCOPES' => 'read:accounts write:statuses']), 'platforms.mastodon.scopes'))
+        ->and(data_get(configWith('trypost', ['MASTODON_SCOPES' => 'read:accounts write:statuses']), 'platforms.mastodon.scopes'))
         ->toBe(['read:accounts', 'write:statuses'])
-        ->and(data_get(trypostConfigWith(['X_SCOPES' => '  ']), 'platforms.x.scopes'))
-        ->toBe(data_get(trypostConfigWith(['X_SCOPES' => '']), 'platforms.x.scopes'))
+        ->and(data_get(configWith('trypost', ['X_SCOPES' => '  ']), 'platforms.x.scopes'))
+        ->toBe(data_get(configWith('trypost', ['X_SCOPES' => '']), 'platforms.x.scopes'))
         ->toContain('tweet.write', 'offline.access');
 });
 
 test('instagram first comments are on by default and can be turned off on each connection path', function (Platform $platform, string $env, string $basic, string $publish, string $comments) {
     $key = "trypost.platforms.{$platform->value}";
-    config([$key => data_get(trypostConfigWith([$env => '']), "platforms.{$platform->value}")]);
+    config([$key => data_get(configWith('trypost', [$env => '']), "platforms.{$platform->value}")]);
 
     expect(ChannelPermissions::requestedScopes($platform))->toContain($basic, $publish)
         ->and(ChannelPermissions::enabled($platform, GatedFeature::ThreadReplies))->toBeTrue()
         ->and(ChannelPermissions::missingFrom([$basic, $publish], $platform, GatedFeature::Publish))->toBe([]);
 
     $commentScopes = OAuthScopes::commaSeparated([$publish, ...ChannelPermissions::missingFrom([], $platform, GatedFeature::ThreadReplies)]);
-    config([$key => data_get(trypostConfigWith([$env => $commentScopes]), "platforms.{$platform->value}")]);
+    config([$key => data_get(configWith('trypost', [$env => $commentScopes]), "platforms.{$platform->value}")]);
     expect(ChannelPermissions::enabled($platform, GatedFeature::ThreadReplies))->toBeTrue();
 
-    config([$key => data_get(trypostConfigWith([$env => "$basic,$publish"]), "platforms.{$platform->value}")]);
+    config([$key => data_get(configWith('trypost', [$env => "$basic,$publish"]), "platforms.{$platform->value}")]);
 
     expect(ChannelPermissions::requestedScopes($platform))->not->toContain($comments)
         ->and(ChannelPermissions::enabled($platform, GatedFeature::ThreadReplies))->toBeFalse()

@@ -5,7 +5,7 @@ import {
     type ContentTypeValue,
     POLL_CONTENT_TYPES,
 } from '@/types/app/content-type';
-import { Platform } from '@/types/app/platform';
+import { Platform } from '@/types/platform';
 
 /** Networks whose editor shows the link preview card under the text. */
 export const LINK_PREVIEW_PLATFORMS: ReadonlySet<string> = new Set([

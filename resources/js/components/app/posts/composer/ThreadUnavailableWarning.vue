@@ -5,7 +5,7 @@ import WarningLine from '@/components/app/WarningLine.vue';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { threadUnavailableKey } from '@/lib/app/threadReplies';
 import type { ContentTypeValue } from '@/types/app/content-type';
-import type { PlatformValue } from '@/types/app/platform';
+import type { PlatformValue } from '@/types/platform';
 
 const props = withDefaults(
     defineProps<{

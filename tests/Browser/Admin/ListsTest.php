@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Enums\SocialAccount\Platform;
+use App\Models\SocialAccount;
 use App\Models\User;
 
 test('an admin can open a user profile from the list', function () {
@@ -17,5 +19,88 @@ test('an admin can open a user profile from the list', function () {
 
     waitForPath($page, route('admin.users.show', $ada, absolute: false));
     waitFor($page, '@admin-user-overview');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the publishing page follows the period picked', function () {
+    $this->actingAs(admin());
+
+    $page = visit(route('admin.posts.index'));
+
+    waitFor($page, '@insights-range-7d');
+    $page->click('@insights-range-7d');
+    waitForCondition($page, "location.search.includes('range=7d')");
+    waitFor($page, '@admin-publishing');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the networks table sorts by the column clicked and flips on a second click', function () {
+    $this->actingAs(admin());
+    SocialAccount::factory()->count(2)->create(['platform' => Platform::X]);
+    SocialAccount::factory()->create(['platform' => Platform::LinkedIn]);
+
+    $page = visit(route('admin.networks.index'));
+
+    waitForState($page, '@admin-networks-table th:has(@admin-networks-table-sort-connected)', "element.getAttribute('aria-sort') === 'descending'");
+
+    $page->click('@admin-networks-table-sort-label');
+    waitForState($page, '@admin-networks-table th:has(@admin-networks-table-sort-label)', "element.getAttribute('aria-sort') !== 'none'");
+    $first = elementsMap($page, '@admin-networks-table th:has(@admin-networks-table-sort-label)', "element.getAttribute('aria-sort')")[0];
+
+    $page->click('@admin-networks-table-sort-label');
+    waitForState($page, '@admin-networks-table th:has(@admin-networks-table-sort-label)', "element.getAttribute('aria-sort') !== ".json_encode($first));
+    $page->assertNoJavaScriptErrors();
+});
+
+test('switching the networks tab keeps the period in the address', function () {
+    $this->actingAs(admin());
+
+    $page = visit(route('admin.networks.index', ['range' => '7d']));
+    waitFor($page, '@admin-networks-tab-permissions');
+    $page->click('@admin-networks-tab-permissions');
+
+    waitForCondition($page, "location.search.includes('tab=permissions')");
+    expect($page->script('location.search'))->toContain('range=7d');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('picking a network narrows the publishing numbers and keeps the period', function () {
+    $this->actingAs(admin());
+    channelPostAt(SocialAccount::factory()->create(['platform' => Platform::X]), now()->subHour());
+    channelPostAt(SocialAccount::factory()->create(['platform' => Platform::LinkedIn]), now()->subHour());
+
+    $page = visit(route('admin.posts.index', ['range' => '7d']));
+    waitFor($page, '@admin-stat-published-value');
+    $page->assertSeeIn('@admin-stat-published-value', '2');
+
+    $page->click('@admin-posts-network-filter');
+    waitFor($page, '@admin-posts-network-option-x');
+    $page->click('@admin-posts-network-option-x');
+
+    waitForCondition($page, "location.search.includes('networks')");
+    waitForText($page, '@admin-stat-published-value', '1');
+    expect($page->script('location.search'))->toContain('range=7d');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the custom range calendar opens from the presets\' side of the page', function () {
+    $this->actingAs(admin());
+
+    $page = visit(route('admin.posts.index'))->resize(1440, 900);
+    waitFor($page, '@insights-range-custom');
+    $page->click('@insights-range-custom');
+    waitFor($page, '[data-slot="popover-content"]');
+
+    $alignment = $page->script(<<<'JS'
+        (() => {
+            const presets = document.querySelector('[data-testid="insights-range-presets-group"]').getBoundingClientRect();
+            const calendar = document.querySelector('[data-slot="popover-content"]').getBoundingClientRect();
+            const onTheRight = presets.left + presets.width / 2 > window.innerWidth / 2;
+
+            return { offset: onTheRight ? Math.abs(calendar.right - presets.right) : Math.abs(calendar.left - presets.left) };
+        })()
+    JS);
+
+    expect($alignment['offset'])->toBeLessThanOrEqual(2);
     $page->assertNoJavaScriptErrors();
 });

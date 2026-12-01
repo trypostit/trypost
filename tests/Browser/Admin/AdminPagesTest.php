@@ -34,7 +34,12 @@ test('every admin page opens without a JavaScript error', function (string $rout
     waitFor($page, "@{$content}");
     $page->assertNoJavaScriptErrors();
 })->with([
+    'dashboard' => ['admin.dashboard', [], 'admin-dashboard'],
     'users' => ['admin.users.index', [], 'admin-users'],
+    'posts' => ['admin.posts.index', [], 'admin-publishing'],
+    'failed posts' => ['admin.posts.failed.index', [], 'admin-failed-posts'],
+    'networks' => ['admin.networks.index', [], 'admin-networks'],
+    'quotas' => ['admin.quotas.index', [], 'admin-quotas'],
 ]);
 
 test('each tab of a user page opens its content', function () {
@@ -141,3 +146,28 @@ test('billing distinguishes an ended subscription from an upcoming cancellation'
     'already ended' => [StripeSubscription::STATUS_CANCELED, -3, 'Canceled'],
     'still in the grace period' => [StripeSubscription::STATUS_ACTIVE, 3, 'Cancelling'],
 ]);
+
+test('the sidebar moves between the admin pages', function () {
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.dashboard'));
+    waitFor($page, '@admin-sidebar');
+
+    $page->click('@admin-nav-networks');
+    waitForPath($page, route('admin.networks.index', absolute: false));
+    waitFor($page, '@admin-networks');
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a scheduled post that never went out sends the dashboard to Horizon as a full page', function () {
+    Post::factory()->forAccount(SocialAccount::factory()->create())->scheduled()->create(['scheduled_at' => now()->subHour()]);
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.dashboard'));
+    waitFor($page, '@admin-attention-overdue');
+
+    $page->assertAttribute('@admin-attention-overdue-link', 'href', route('horizon.index'))
+        ->assertMissing('@admin-attention-clear')
+        ->assertNoJavaScriptErrors();
+});

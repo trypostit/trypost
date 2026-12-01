@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console\Commands;
+
+use App\Actions\Post\RetryFailedPost;
+use App\Enums\Post\RetryOutcome;
+use App\Models\Post;
+use Illuminate\Console\Command;
+
+/** The retry the admin offers, for an install without the admin (self-hosted). */
+class RetryFailedPostCommand extends Command
+{
+    protected $signature = 'posts:retry
+        {post : ID of the failed post to retry}';
+
+    protected $description = 'Retry a failed post, resuming an in-flight remote publish when a checkpoint exists';
+
+    public function handle(RetryFailedPost $retry): int
+    {
+        $post = Post::query()->with('socialAccount')->find((string) $this->argument('post'));
+
+        if (blank($post)) {
+            $this->error('Post not found.');
+
+            return self::FAILURE;
+        }
+
+        $blocker = $retry->blocker($post);
+
+        if (filled($blocker)) {
+            $this->error($blocker->message());
+
+            return self::FAILURE;
+        }
+
+        $this->showSummary($post, $retry->resumesRemotePublish($post));
+        $checksInstagram = $retry->needsInstagramConfirmation($post);
+
+        if (! $this->confirm($this->confirmation($checksInstagram))) {
+            return $this->declined($checksInstagram);
+        }
+
+        $outcome = $retry->execute($post, instagramCommentChecked: $checksInstagram);
+
+        if ($outcome === RetryOutcome::Queued) {
+            $this->info($outcome->message());
+
+            return self::SUCCESS;
+        }
+
+        $this->error($outcome->message());
+
+        return self::FAILURE;
+    }
+
+    private function showSummary(Post $post, bool $resumes): void
+    {
+        $this->table(
+            ['Post ID', 'Platform', 'Account', 'Last error', 'Mode'],
+            [[$post->id, $post->platform?->value, $post->display_username ?? '—', $post->error_message ?? '—', $this->mode($resumes)]],
+        );
+    }
+
+    private function mode(bool $resumes): string
+    {
+        if ($resumes) {
+            return 'Resume';
+        }
+
+        return 'New';
+    }
+
+    /** Not confirming the Instagram comment is missing leaves it unknown, so it fails. */
+    private function declined(bool $checksInstagram): int
+    {
+        if ($checksInstagram) {
+            return self::FAILURE;
+        }
+
+        return self::SUCCESS;
+    }
+
+    private function confirmation(bool $checksInstagram): string
+    {
+        if ($checksInstagram) {
+            return 'Did you check Instagram and confirm the first comment is missing?';
+        }
+
+        return 'Queue a publish attempt for this post?';
+    }
+}

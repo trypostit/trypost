@@ -1,4 +1,4 @@
-import { filled } from '@/lib/helpers';
+import { filled, isNumber } from '@/lib/helpers';
 import { formatFullNumber, MISSING_VALUE } from '@/lib/utils';
 
 export const orDash = (value: string | null | undefined): string => {
@@ -28,4 +28,32 @@ export const countLabel = (count: number, singular: string, plural: string): str
     }
 
     return `${formatFullNumber(count)} ${plural}`;
+};
+
+export const countOrZero = <Key extends PropertyKey>(counts: Partial<Record<Key, number>>, key: Key): number => {
+    const count = counts[key];
+
+    if (isNumber(count)) {
+        return count;
+    }
+
+    return 0;
+};
+
+export const firstError = (errors: Record<string, string>, fallback: string): string => {
+    const [message] = Object.values(errors);
+
+    if (filled(message)) {
+        return message;
+    }
+
+    return fallback;
+};
+
+export const percentOf = (part: number, whole: number): number => {
+    if (whole === 0) {
+        return 0;
+    }
+
+    return (part / whole) * 100;
 };

@@ -54,7 +54,7 @@ import type {
     PublicationPeriod,
     SummaryMetric,
 } from '@/types/analytics';
-import type { PlatformValue } from '@/types/app/platform';
+import type { PlatformValue } from '@/types/platform';
 
 const props = defineProps<{
     report: AnalyticsReport;

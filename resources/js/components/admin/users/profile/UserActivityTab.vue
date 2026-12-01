@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
-import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
+import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import SessionRow from '@/components/settings/SessionRow.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
@@ -83,7 +83,7 @@ const sessionDetail = (session: ActiveSession): string =>
             title="Admin history"
             description="What admins did to this user."
         >
-            <AdminEmptyState v-if="blank(data.history)">No admin has acted on this user yet.</AdminEmptyState>
+            <EmptyMessage v-if="blank(data.history)">No admin has acted on this user yet.</EmptyMessage>
             <ul
                 v-else
                 class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
@@ -117,7 +117,7 @@ const sessionDetail = (session: ActiveSession): string =>
             title="Sessions"
             description="Where the user is signed in now."
         >
-            <AdminEmptyState v-if="blank(data.sessions)">No open sessions.</AdminEmptyState>
+            <EmptyMessage v-if="blank(data.sessions)">No open sessions.</EmptyMessage>
             <ul v-else class="flex flex-col gap-2">
                 <SessionRow
                     v-for="session in data.sessions"
@@ -133,9 +133,9 @@ const sessionDetail = (session: ActiveSession): string =>
         </SettingsSection>
 
         <AnalyticsSection title="What's New" flush>
-            <AdminStatGrid :stats="changelogStats" />
-            <AdminEmptyState v-if="blank(data.changelog.entries)" variant="section"
-                >No update opened yet.</AdminEmptyState
+            <StatGrid :stats="changelogStats" />
+            <EmptyMessage v-if="blank(data.changelog.entries)" variant="section"
+                >No update opened yet.</EmptyMessage
             >
             <ul v-else class="divide-y divide-border border-t border-border">
                 <li

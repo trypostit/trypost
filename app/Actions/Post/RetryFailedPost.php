@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Console\Commands;
+namespace App\Actions\Post;
 
 use App\Enums\Post\PublishStatus;
+use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Exceptions\Social\ErrorCategory;
@@ -13,66 +14,66 @@ use App\Models\Post;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use App\Support\Social\TikTokPhotoDerivativeCleaner;
-use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
-class RetryFailedPost extends Command
+class RetryFailedPost
 {
-    protected $signature = 'posts:retry
-        {post : ID of the failed post to retry}';
-
-    protected $description = 'Retry a failed post, resuming an in-flight remote publish when a checkpoint exists';
-
     public function __construct(
         private readonly TikTokPhotoDerivativeCleaner $tiktokPhotoDerivativeCleaner,
-    ) {
-        parent::__construct();
+    ) {}
+
+    public function isRetryable(Post $post): bool
+    {
+        return $post->status === PostStatus::Failed
+            && $post->publish_status === PublishStatus::Failed
+            && $post->hasChannel();
     }
 
-    public function handle(): int
+    public function needsInstagramConfirmation(Post $post): bool
     {
-        $post = Post::query()->with('socialAccount')->find((string) $this->argument('post'));
+        return PublishCheckpoint::instagramCommentIsUnconfirmed($post->error_context);
+    }
 
-        if (! $post) {
-            $this->error('Post not found.');
-
-            return self::FAILURE;
+    /** What refuses the retry before anyone is asked anything; null when it may run. */
+    public function blocker(Post $post): ?RetryOutcome
+    {
+        if (! $this->isRetryable($post)) {
+            return RetryOutcome::NotRetryable;
         }
 
-        if (! $this->isRetryable($post)) {
-            $this->error('Only failed posts with a channel can be retried.');
+        if ($post->isHeldByBlock()) {
+            return RetryOutcome::HeldByBlock;
+        }
 
-            return self::FAILURE;
+        if ($this->needsInstagramConfirmation($post) && ! ThreadProgress::hasPublishedRoot($post->error_context)) {
+            return RetryOutcome::CommentPendingWithoutPost;
+        }
+
+        return null;
+    }
+
+    public function resumesRemotePublish(Post $post): bool
+    {
+        return filled($this->contextForRetry($post->error_context));
+    }
+
+    public function execute(Post $post, bool $instagramCommentChecked = false): RetryOutcome
+    {
+        $blocker = $this->blocker($post);
+
+        if (filled($blocker)) {
+            return $blocker;
+        }
+
+        if ($this->needsInstagramConfirmation($post) && ! $instagramCommentChecked) {
+            return RetryOutcome::AwaitsCommentCheck;
         }
 
         $previousContext = $post->error_context;
-        $commentUnconfirmed = PublishCheckpoint::instagramCommentIsUnconfirmed($previousContext);
 
-        if ($commentUnconfirmed && ! ThreadProgress::hasPublishedRoot($previousContext)) {
-            $this->error(__('posts.errors.instagram.comment_unconfirmed'));
-
-            return self::FAILURE;
-        }
-
-        $retryContext = $this->contextForRetry($previousContext);
-
-        $this->showRetrySummary($post, resuming: filled($retryContext));
-
-        $confirmation = match ($commentUnconfirmed) {
-            true => 'Did you check Instagram and confirm the first comment is missing?',
-            false => 'Queue a publish attempt for this post?',
-        };
-
-        if (! $this->confirm($confirmation)) {
-            return $commentUnconfirmed ? self::FAILURE : self::SUCCESS;
-        }
-
-        if (! $this->prepareRetry($post, $retryContext)) {
-            $this->warn('The post changed while the command was running; nothing was retried.');
-
-            return self::FAILURE;
+        if (! $this->prepareRetry($post, $this->contextForRetry($previousContext))) {
+            return RetryOutcome::ChangedMeanwhile;
         }
 
         $post->refresh();
@@ -83,30 +84,7 @@ class RetryFailedPost extends Command
 
         PublishToSocialPlatform::dispatch($post);
 
-        Log::info('Failed post queued for manual retry', ['post_id' => $post->id]);
-
-        return self::SUCCESS;
-    }
-
-    private function showRetrySummary(Post $post, bool $resuming): void
-    {
-        $this->table(
-            ['Post ID', 'Platform', 'Account', 'Last error', 'Mode'],
-            [[
-                $post->id,
-                $post->platform->value,
-                $post->display_username ?? '—',
-                $post->error_message ?? '—',
-                $resuming ? 'Resume' : 'New',
-            ]],
-        );
-    }
-
-    private function isRetryable(Post $post): bool
-    {
-        return $post->status === PostStatus::Failed
-            && $post->publish_status === PublishStatus::Failed
-            && $post->hasChannel();
+        return RetryOutcome::Queued;
     }
 
     /**
@@ -117,7 +95,7 @@ class RetryFailedPost extends Command
         return DB::transaction(function () use ($post, $retryContext): bool {
             $locked = Post::query()->lockForUpdate()->find($post->id);
 
-            if (! $locked || ! $this->isRetryable($locked)) {
+            if (blank($locked) || ! $this->isRetryable($locked)) {
                 return false;
             }
 
@@ -153,7 +131,7 @@ class RetryFailedPost extends Command
         $canResumeRemote = ErrorCategory::tryFromContext($context)?->isResumable() === true;
         $tiktokPublishId = $canResumeRemote ? PublishCheckpoint::tiktokPublishId($context) : null;
         $instagramWorkflow = $canResumeRemote ? PublishCheckpoint::instagramWorkflow($context) : null;
-        $tiktokPaths = $tiktokPublishId === null ? [] : PublishCheckpoint::tiktokDerivativePaths($context);
+        $tiktokPaths = transform($tiktokPublishId, fn (): array => PublishCheckpoint::tiktokDerivativePaths($context), []);
 
         $checkpoints = Arr::whereNotNull([
             ThreadProgress::KEY => filled($threadProgress) ? $threadProgress : null,

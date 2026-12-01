@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 test('an admin opens the admin from the user menu and gets its own sidebar', function () {
     $admin = workspaceOwner();
-    config()->set('trypost.admin.emails', [$admin->email]);
+    config()->set('admin.emails', [$admin->email]);
     $admin->account->forceFill(['trial_ends_at' => now()->addWeek()])->save();
     connectAiTo($admin);
     $this->actingAs($admin);
@@ -16,10 +16,11 @@ test('an admin opens the admin from the user menu and gets its own sidebar', fun
     waitFor($page, '@sidebar-menu-admin');
     $page->click('@sidebar-menu-admin');
 
-    waitForPath($page, route('admin.users.index', absolute: false));
+    waitForPath($page, route('admin.dashboard', absolute: false));
     waitFor($page, '@admin-sidebar');
 
-    $page->assertVisible('@admin-nav-users')
+    $page->assertVisible('@admin-nav-dashboard')
+        ->assertVisible('@admin-nav-users')
         ->assertVisible('@admin-back-to-app')
         ->assertMissing('@sidebar-new')
         ->assertNoJavaScriptErrors();

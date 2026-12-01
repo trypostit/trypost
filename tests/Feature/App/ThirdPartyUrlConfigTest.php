@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 test('a third-party URL set with a trailing slash comes back without it', function () {
-    $config = trypostConfigWith([
+    $config = configWith('trypost', [
         'FACEBOOK_GRAPH_API' => 'https://graph.facebook.com/v25.0/',
         'BLUESKY_DEFAULT_SERVICE' => 'https://pds.example.test/',
     ]);
@@ -13,7 +13,7 @@ test('a third-party URL set with a trailing slash comes back without it', functi
 });
 
 test('a third-party URL left unset keeps its default', function () {
-    expect(data_get(trypostConfigWith([]), 'platforms.x.api'))->toBe('https://api.x.com/2');
+    expect(data_get(configWith('trypost', []), 'platforms.x.api'))->toBe('https://api.x.com/2');
 });
 
 test('loading the config with a variable puts the environment back as it was', function () {
@@ -21,7 +21,7 @@ test('loading the config with a variable puts the environment back as it was', f
     $_ENV['TELEGRAM_API'] = $_SERVER['TELEGRAM_API'] = 'https://telegram.example.test';
 
     try {
-        trypostConfigWith(['TELEGRAM_API' => 'https://other.example.test/', 'CANVA_API_URL' => 'https://canva.example.test/']);
+        configWith('trypost', ['TELEGRAM_API' => 'https://other.example.test/', 'CANVA_API_URL' => 'https://canva.example.test/']);
 
         expect(getenv('TELEGRAM_API'))->toBe('https://telegram.example.test')
             ->and($_ENV['TELEGRAM_API'])->toBe('https://telegram.example.test')

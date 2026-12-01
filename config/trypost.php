@@ -6,7 +6,6 @@ use App\Enums\PostPlatform\ContentType;
 use App\Support\Analytics\YouTubeScopes;
 use App\Support\ConfigEnvironment;
 use App\Support\ThreadReplies;
-use Illuminate\Support\Str;
 
 return [
 
@@ -21,26 +20,6 @@ return [
     */
 
     'self_hosted' => env('SELF_HOSTED', true),
-
-    /*
-    |--------------------------------------------------------------------------
-    | Admin
-    |--------------------------------------------------------------------------
-    |
-    | Comma-separated emails who may open /admin and Horizon. Empty closes
-    | both to everyone.
-    |
-    */
-
-    'admin' => [
-        'emails' => Str::of((string) env('ADMIN_EMAILS'))
-            ->lower()
-            ->explode(',')
-            ->map(fn (string $email): string => Str::trim($email))
-            ->filter()
-            ->values()
-            ->all(),
-    ],
 
     /*
     |--------------------------------------------------------------------------

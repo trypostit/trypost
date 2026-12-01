@@ -56,7 +56,7 @@ test('connect asks for required scopes even when the env leaves them out', funct
 ]);
 
 test('google business asks for its configured scopes and the identity and publishing permissions', function (string $configured, array $expected) {
-    config(['trypost.platforms.google_business.scopes' => data_get(trypostConfigWith(['GOOGLE_BUSINESS_SCOPES' => $configured]), 'platforms.google_business.scopes')]);
+    config(['trypost.platforms.google_business.scopes' => data_get(configWith('trypost', ['GOOGLE_BUSINESS_SCOPES' => $configured]), 'platforms.google_business.scopes')]);
 
     $redirect = $this->actingAs($this->user)->get(route('app.social.google-business.connect'));
     $scopes = connectRedirectScopes($redirect->headers->get('Location'));

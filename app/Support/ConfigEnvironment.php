@@ -25,4 +25,15 @@ final class ConfigEnvironment
 
         return OAuthScopes::parse($scopes);
     }
+
+    /** @return list<string> */
+    public static function commaSeparated(string $key): array
+    {
+        return Str::of((string) env($key))
+            ->explode(',')
+            ->map(fn (string $value): string => Str::trim($value))
+            ->filter()
+            ->values()
+            ->all();
+    }
 }

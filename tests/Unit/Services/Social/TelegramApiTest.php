@@ -22,7 +22,7 @@ it('builds a file download url', function () {
 });
 
 it('builds the endpoint from a host configured with a trailing slash', function () {
-    config(['trypost.platforms.telegram.api' => data_get(trypostConfigWith(['TELEGRAM_API' => 'https://api.telegram.org/']), 'platforms.telegram.api')]);
+    config(['trypost.platforms.telegram.api' => data_get(configWith('trypost', ['TELEGRAM_API' => 'https://api.telegram.org/']), 'platforms.telegram.api')]);
 
     expect(TelegramApi::endpoint('getChat'))
         ->toBe('https://api.telegram.org/botTESTTOKEN/getChat');

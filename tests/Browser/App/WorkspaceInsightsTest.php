@@ -596,7 +596,7 @@ test('on a phone the workspace insights range presets collapse into a dropdown',
         ->assertNoJavaScriptErrors();
 });
 
-test('the custom range calendar opens under Custom on desktop and as a bottom sheet on a phone', function () {
+test('the custom range calendar opens under the presets, from their edge, on desktop and as a bottom sheet on a phone', function () {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = workspaceInsightsBrowserUser();
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $user->current_workspace_id]);
@@ -619,10 +619,10 @@ test('the custom range calendar opens under Custom on desktop and as a bottom sh
 
     $alignment = $page->script(<<<'JS'
         (() => {
-            const custom = document.querySelector('[data-testid="insights-range-custom"]').getBoundingClientRect();
+            const presets = document.querySelector('[data-testid="insights-range-presets-group"]').getBoundingClientRect();
             const calendar = document.querySelector('[data-slot="popover-content"]').getBoundingClientRect();
 
-            return { offset: Math.abs(calendar.left - custom.left), below: calendar.top >= custom.bottom };
+            return { offset: Math.abs(calendar.left - presets.left), below: calendar.top >= presets.bottom };
         })()
     JS);
 
