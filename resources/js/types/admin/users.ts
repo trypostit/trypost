@@ -56,7 +56,7 @@ export interface AdminUserProfileData {
     activity?: AdminUserActivityData;
 }
 
-export type SignInMethod = 'password' | 'google' | 'github';
+export type SignInMethod = 'google' | 'github' | 'email';
 
 export interface AdminUserOverview {
     sign_in: {

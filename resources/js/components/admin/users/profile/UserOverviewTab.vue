@@ -33,9 +33,9 @@ const props = defineProps<{
 }>();
 
 const SIGN_IN_METHODS: Record<SignInMethod, { label: string; icon: Component; iconClass?: string }> = {
-    password: { label: 'Email', icon: IconMail, iconClass: 'text-muted-foreground' },
     google: { label: 'Google', icon: Google },
     github: { label: 'GitHub', icon: Github, iconClass: 'text-foreground [&_path]:fill-current' },
+    email: { label: 'Email', icon: IconMail, iconClass: 'text-muted-foreground' },
 };
 
 const account = computed((): AdminDetailRow[] => [

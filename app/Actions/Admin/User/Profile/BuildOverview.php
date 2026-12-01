@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Admin\User\Profile;
 
+use App\Enums\Admin\User\SignInMethod;
 use App\Enums\User\PreviousSoftware;
 use App\Models\User;
 use App\Support\AttributionKeys;
@@ -21,11 +22,7 @@ class BuildOverview
 
         return [
             'sign_in' => [
-                'methods' => collect([
-                    'password' => filled($user->getRawOriginal('password')),
-                    'google' => filled($user->google_id),
-                    'github' => filled($user->github_id),
-                ])->filter()->keys()->all(),
+                'methods' => collect(SignInMethod::forUser($user))->map->value->all(),
                 'email_verified_at' => $user->email_verified_at?->toIso8601String(),
             ],
             'signup' => [
