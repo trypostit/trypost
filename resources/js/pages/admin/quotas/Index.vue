@@ -3,6 +3,7 @@ import { Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import QuotaBar from '@/components/admin/quotas/QuotaBar.vue';
+import QuotaSetupHint from '@/components/admin/quotas/QuotaSetupHint.vue';
 import XCostEstimate from '@/components/admin/quotas/XCostEstimate.vue';
 import XCredits from '@/components/admin/quotas/XCredits.vue';
 import XDailyUsage from '@/components/admin/quotas/XDailyUsage.vue';
@@ -19,7 +20,7 @@ import AdminLayout from '@/layouts/AdminLayout.vue';
 import { filled } from '@/lib/helpers';
 import { index as quotasIndex } from '@/routes/admin/quotas';
 import type { AdminQuotaUsage, QuotaSource } from '@/types/admin/quotas';
-import type { AnalyticsFilters, AnalyticsRangePreset, DateRange } from '@/types/analytics';
+import type { AdminRangeProps } from '@/types/admin/shared';
 
 const YOUTUBE_ENV_LINES = [
     'YOUTUBE_QUOTA_MONITORING_ENABLED=true',
@@ -33,14 +34,12 @@ const QUOTA_TABS: QuotaSource[] = ['x', 'youtube'];
 
 const X_TAB_QUERY = { tab: 'x' };
 
-const props = defineProps<{
-    tab: string;
-    quotas: AdminQuotaUsage;
-    range: DateRange;
-    bounds: { min: string | null; max: string | null };
-    ranges: Exclude<AnalyticsRangePreset, 'custom'>[];
-    filters: AnalyticsFilters;
-}>();
+const props = defineProps<
+    AdminRangeProps & {
+        tab: string;
+        quotas: AdminQuotaUsage;
+    }
+>();
 
 const updatedLabel = (takenAt: string | null): string => {
     if (filled(takenAt)) {
@@ -93,20 +92,15 @@ const hasEstimate = computed(() => filled(props.quotas.x.estimate));
                         :subtitle="youtubeSubtitle"
                         flush
                     >
-                        <div
+                        <QuotaSetupHint
                             v-if="!quotas.youtube.configured"
-                            class="border-t border-border px-4 py-5 sm:px-5"
-                            data-testid="admin-quota-youtube-off"
+                            :env-lines="YOUTUBE_ENV_LINES"
+                            test-id="admin-quota-youtube-off"
                         >
-                            <p class="text-sm text-muted-foreground">
-                                Reads the project quota from Google Cloud Monitoring.
-                                Create a service account with only the Monitoring Viewer
-                                role in the project of the YouTube app, then set:
-                            </p>
-                            <pre
-                                class="mt-3 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-xs text-foreground"
-                            ><code v-for="line in YOUTUBE_ENV_LINES" :key="line" class="block">{{ line }}</code></pre>
-                        </div>
+                            Reads the project quota from Google Cloud Monitoring.
+                            Create a service account with only the Monitoring Viewer
+                            role in the project of the YouTube app, then set:
+                        </QuotaSetupHint>
                         <div
                             v-else
                             class="flex flex-col gap-5 border-t border-border px-4 py-5 sm:px-5"
@@ -147,19 +141,14 @@ const hasEstimate = computed(() => filled(props.quotas.x.estimate));
                     </div>
 
                     <AnalyticsSection title="X API" :subtitle="xSubtitle" flush>
-                        <div
+                        <QuotaSetupHint
                             v-if="!quotas.x.configured"
-                            class="border-t border-border px-4 py-5 sm:px-5"
-                            data-testid="admin-quota-x-off"
+                            :env-lines="X_ENV_LINES"
+                            test-id="admin-quota-x-off"
                         >
-                            <p class="text-sm text-muted-foreground">
-                                Reads the credit balance and the post usage with the
-                                app's bearer token, from the X developer console. Set:
-                            </p>
-                            <pre
-                                class="mt-3 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-xs text-foreground"
-                            ><code v-for="line in X_ENV_LINES" :key="line" class="block">{{ line }}</code></pre>
-                        </div>
+                            Reads the credit balance and the post usage with the
+                            app's bearer token, from the X developer console. Set:
+                        </QuotaSetupHint>
                         <template v-else>
                             <XCredits v-if="filled(quotas.x.credits)" :credits="quotas.x.credits" />
                             <XProjectUsage v-if="filled(quotas.x.usage)" :usage="quotas.x.usage" />

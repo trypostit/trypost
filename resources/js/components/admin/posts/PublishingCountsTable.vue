@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 
 import SortableTable from '@/components/SortableTable.vue';
-import { PUBLISHING_COUNT_COLUMNS } from '@/lib/admin/publishing';
+import { PUBLISHING_COUNT_COLUMNS, failureRateClass } from '@/lib/admin/publishing';
 import { formatFullNumber, formatPercent } from '@/lib/utils';
 import type { AdminPublishOutcomes } from '@/types/admin/posts';
 import type { TableColumn } from '@/types/table';
@@ -21,13 +21,7 @@ defineSlots<{
 
 const columns = computed((): TableColumn<string>[] => [props.nameColumn, ...PUBLISHING_COUNT_COLUMNS]);
 
-const rateClass = (rate: number): string => {
-    if (rate >= props.alarmingFailureRate) {
-        return 'text-destructive';
-    }
-
-    return 'text-foreground';
-};
+const rateClass = (rate: number): string => failureRateClass(rate, props.alarmingFailureRate);
 </script>
 
 <template>

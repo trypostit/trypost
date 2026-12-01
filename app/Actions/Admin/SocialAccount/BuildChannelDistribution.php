@@ -26,7 +26,7 @@ class BuildChannelDistribution
         $groups = SocialAccount::query()
             ->join('workspaces', 'workspaces.id', '=', 'social_accounts.workspace_id')
             ->countChannelsBy('workspaces.account_id', 'social_accounts.platform', 'social_accounts.status')
-            ->selectRaw('min(social_accounts.created_at) as first_created_at')
+            ->withFirstConnectedAt()
             ->toBase()
             ->get()
             ->map(fn (object $group): array => [
@@ -34,14 +34,14 @@ class BuildChannelDistribution
                 'network' => Platform::from((string) $group->platform)->network(),
                 'connected' => $group->status === Status::Connected->value,
                 'total' => (int) $group->total,
-                'first_created_at' => CarbonImmutable::parse($group->first_created_at, 'UTC'),
+                'first_connected_at' => CarbonImmutable::parse($group->first_connected_at, 'UTC'),
             ]);
 
         $connected = $groups->where('connected', true);
         $channelCounts = $connected->groupBy('network')->map(fn (Collection $rows): int => (int) $rows->sum('total'));
         $accountCounts = $connected->groupBy('network')->map(fn (Collection $rows): int => $rows->unique('account_id')->count());
         $accountsWithChannel = $connected->unique('account_id')->count();
-        $firstCounts = $groups->sortBy('first_created_at')->unique('account_id')->countBy('network');
+        $firstCounts = $groups->sortBy('first_connected_at')->unique('account_id')->countBy('network');
 
         return [
             'totals' => [

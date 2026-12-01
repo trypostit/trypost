@@ -56,20 +56,23 @@ class BuildXCostEstimate
 
         return Post::query()
             ->createdInTryPost()
-            ->where('posts.platform', Platform::X)
+            ->onPlatforms([Platform::X])
             ->wentOut()
             ->whereBetween('posts.published_at', [
                 CarbonImmutable::parse($first, 'UTC')->startOfDay(),
                 CarbonImmutable::parse($last, 'UTC')->endOfDay(),
             ])
-            ->get(['id', 'content', 'meta', 'thread_reply_ids', 'published_at', 'platform'])
-            ->groupBy(fn (Post $post): string => $post->published_at->utc()->toDateString())
-            ->map(function (Collection $posts) use ($sanitizer): array {
-                $texts = $posts->flatMap(fn (Post $post): array => self::textsSent($post));
+            ->select(['id', 'content', 'meta', 'thread_reply_ids', 'published_at', 'platform'])
+            ->cursor()
+            ->map(function (Post $post) use ($sanitizer): array {
+                $texts = collect(self::textsSent($post));
                 $withLink = $texts->filter(fn (string $text): bool => $sanitizer->containsXLink($sanitizer->sanitize($text, Platform::X)))->count();
 
-                return ['plain' => $texts->count() - $withLink, 'with_link' => $withLink];
-            });
+                return ['date' => $post->published_at->utc()->toDateString(), 'plain' => $texts->count() - $withLink, 'with_link' => $withLink];
+            })
+            ->groupBy('date')
+            ->map(fn (Collection $posts): array => ['plain' => (int) $posts->sum('plain'), 'with_link' => (int) $posts->sum('with_link')])
+            ->collect();
     }
 
     /** @return list<string> */

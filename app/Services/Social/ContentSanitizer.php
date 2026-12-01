@@ -7,6 +7,7 @@ namespace App\Services\Social;
 use App\Enums\SocialAccount\Platform;
 use App\Models\Post;
 use App\Support\LinkTlds;
+use Illuminate\Support\Str;
 
 class ContentSanitizer
 {
@@ -90,11 +91,7 @@ class ContentSanitizer
     /** Pass the text X receives (`sanitize()`): a defused link no longer matches. */
     public function containsXLink(string $text): bool
     {
-        if (preg_match_all(self::LINK_PATTERN, $text, $matches, PREG_SET_ORDER) === 0) {
-            return false;
-        }
-
-        return collect($matches)->contains(fn (array $match): bool => $this->isLink(data_get($match, 2), data_get($match, 4)));
+        return $this->withLinksDefused($text) !== $text;
     }
 
     /**
@@ -109,21 +106,26 @@ class ContentSanitizer
      */
     private function defuseLinks(string $content): string
     {
-        if (! config('trypost.platforms.x.defuse_links')) {
+        if (! config()->boolean('trypost.platforms.x.defuse_links')) {
             return $content;
         }
 
+        return $this->withLinksDefused($content);
+    }
+
+    private function withLinksDefused(string $content): string
+    {
         $defused = preg_replace_callback(
             self::LINK_PATTERN,
             function (array $matches): string {
                 [$whole, $boundary, $prefix, $host, $tld] = $matches;
-                $path = $matches[5] ?? '';
+                $path = data_get($matches, 5, '');
 
                 if (! $this->isLink($prefix, $tld)) {
                     return $whole;
                 }
 
-                return $boundary.str_replace('.', '(.)', $host).$path;
+                return $boundary.Str::replace('.', '(.)', $host).$path;
             },
             $content,
         );

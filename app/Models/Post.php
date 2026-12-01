@@ -480,6 +480,14 @@ class Post extends Model
         return $query->select($columns)->selectRaw('count(*) as total')->groupBy($columns);
     }
 
+    public function scopeLastRefusalPerPlatform(Builder $query): Builder
+    {
+        return $query->publicationRefused()
+            ->select('posts.platform')
+            ->selectRaw('max(posts.publication_updated_at) as last_failure_at')
+            ->groupBy('posts.platform');
+    }
+
     public function scopeCountPostsByErrorCategory(Builder $query, string ...$columns): Builder
     {
         return $query->countPostsBy(...$columns)

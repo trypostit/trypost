@@ -149,14 +149,9 @@ const channelStats = computed((): AdminStat[] => [
                         v-if="hasStuckPosts"
                         :title="stuckLabel"
                         detail="A queue worker may be down. Check Horizon."
+                        :warning-icon="IconClockExclamation"
                         test-id="admin-attention-stuck"
-                    >
-                        <template #icon>
-                            <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-warning/15 text-warning">
-                                <IconClockExclamation class="size-4" />
-                            </span>
-                        </template>
-                    </AttentionRow>
+                    />
                     <AttentionRow
                         v-for="alert in attention.quotas"
                         :key="`${alert.source}-${alert.label}`"
@@ -164,14 +159,9 @@ const channelStats = computed((): AdminStat[] => [
                         :detail="alert.detail"
                         :href="quotaUrl(alert)"
                         action="Quotas"
+                        :warning-icon="IconGauge"
                         :test-id="`admin-attention-quota-${alert.source}`"
-                    >
-                        <template #icon>
-                            <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-warning/15 text-warning">
-                                <IconGauge class="size-4" />
-                            </span>
-                        </template>
-                    </AttentionRow>
+                    />
                 </ul>
             </AnalyticsSection>
 

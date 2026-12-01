@@ -16,9 +16,11 @@ class XQuotaReader
 {
     private const int USAGE_DAYS = 90;
 
+    private const int TIMEOUT_SECONDS = 20;
+
     public function isConfigured(): bool
     {
-        if (! config('admin.quotas.x.enabled')) {
+        if (! config()->boolean('admin.quotas.x.enabled')) {
             return false;
         }
 
@@ -40,8 +42,8 @@ class XQuotaReader
      */
     public function read(): array
     {
-        $api = (string) config('trypost.platforms.x.api');
-        $client = Http::withToken((string) config('admin.quotas.x.bearer_token'))->acceptJson()->timeout(20);
+        $api = config()->string('trypost.platforms.x.api');
+        $client = Http::withToken(config()->string('admin.quotas.x.bearer_token'))->acceptJson()->timeout(self::TIMEOUT_SECONDS);
 
         $credits = $client->get("{$api}/usage/credits")->throw()->json('data', []);
         $usage = $client->get("{$api}/usage/tweets", [

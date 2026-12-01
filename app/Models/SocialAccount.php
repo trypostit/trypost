@@ -611,6 +611,11 @@ class SocialAccount extends Model
         return $query->select($columns)->selectRaw('count(*) as total')->groupBy($columns);
     }
 
+    public function scopeWithFirstConnectedAt(Builder $query): Builder
+    {
+        return $query->selectRaw('min(social_accounts.created_at) as first_connected_at');
+    }
+
     public function scopeIncludedInAnalytics(Builder $query): Builder
     {
         return $query->whereIn('platform', SocialPlatform::analyticsValues());

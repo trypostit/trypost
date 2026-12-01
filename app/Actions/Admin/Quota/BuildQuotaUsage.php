@@ -14,7 +14,19 @@ use App\Support\Admin\Quota\YouTubeQuota;
 
 class BuildQuotaUsage
 {
-    /** @return array{youtube: array<string, mixed>, x: array<string, mixed>} */
+    /**
+     * @return array{
+     *     youtube: array{configured: bool, taken_at: string|null, since: string|null, quotas: list<array{key: string, label: string, usage: int, daily_limit: ?int}>},
+     *     x: array{
+     *         configured: bool,
+     *         taken_at: string|null,
+     *         credits: array<string, mixed>|null,
+     *         usage: array<string, mixed>|null,
+     *         estimate: list<array<string, mixed>>,
+     *         prices: array{read: float, plain: float, with_link: float}
+     *     }
+     * }
+     */
     public static function execute(DateRange $range): array
     {
         $youtube = QuotaSnapshot::latest(QuotaSource::YouTube);

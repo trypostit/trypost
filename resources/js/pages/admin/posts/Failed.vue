@@ -112,7 +112,7 @@ const categoryChips = computed((): CategoryChip[] => [
 ]);
 
 const chipTestId = (category: ErrorCategory | null): string => {
-    if (category === null) {
+    if (blank(category)) {
         return 'admin-failed-category-all';
     }
 

@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Dto\Analytics;
 
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Carbon\CarbonPeriod;
 use DateTimeInterface;
-use Illuminate\Support\Collection;
 use InvalidArgumentException;
 
 final readonly class DateRange
@@ -56,8 +57,8 @@ final readonly class DateRange
     /** @return list<string> */
     public function calendarDays(): array
     {
-        return Collection::range(0, $this->days() - 1)
-            ->map(fn (int $offset): string => $this->start->addDays($offset)->toDateString())
+        return collect(CarbonPeriod::create($this->start, $this->end))
+            ->map(fn (CarbonInterface $day): string => $day->toDateString())
             ->all();
     }
 

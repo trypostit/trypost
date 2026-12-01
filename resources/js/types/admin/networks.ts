@@ -32,7 +32,7 @@ export interface AdminNetworkPermissions {
 
 export interface AdminChannelGrowth {
     days: string[];
-    by_network: Record<string, number[]>;
+    by_network: Partial<Record<PlatformValue, number[]>>;
     total_by_day: number[];
     new_in_range: number;
     total_now: number;

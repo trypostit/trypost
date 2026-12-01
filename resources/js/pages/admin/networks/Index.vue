@@ -38,24 +38,20 @@ import type {
     AdminBarRow,
     AdminMetricTab,
     AdminStat,
-    AdminChartSeries,
-} from '@/types/admin/shared';
-import type { AnalyticsFilters, AnalyticsRangePreset, DateRange } from '@/types/analytics';
+    AdminChartSeries, AdminRangeProps } from '@/types/admin/shared';
+import type { PlatformValue } from '@/types/platform';
 import type { TableColumn } from '@/types/table';
 
-
-const props = defineProps<{
-    ranges: Exclude<AnalyticsRangePreset, 'custom'>[];
-    tab: string;
-    alarmingFailureRate: number;
-    networks: AdminNetworkHealth[];
-    distribution: AdminChannelDistribution;
-    permissions: AdminNetworkPermissions[];
-    growth: AdminChannelGrowth;
-    range: DateRange;
-    bounds: { min: string | null; max: string | null };
-    filters: AnalyticsFilters;
-}>();
+const props = defineProps<
+    AdminRangeProps & {
+        tab: string;
+        alarmingFailureRate: number;
+        networks: AdminNetworkHealth[];
+        distribution: AdminChannelDistribution;
+        permissions: AdminNetworkPermissions[];
+        growth: AdminChannelGrowth;
+    }
+>();
 
 type NetworksTab = 'health' | 'permissions';
 
@@ -189,7 +185,7 @@ const summary = computed((): AdminStat[] => {
 });
 
 type NetworkRow = {
-    platform: string;
+    platform: PlatformValue;
     label: string;
     connected: number;
     reconnect: number;
@@ -197,7 +193,7 @@ type NetworkRow = {
     failed: number;
     failure_rate: number;
     failure_rate_7d: number;
-    last_failure_at: string;
+    last_failure_at: string | null;
 };
 
 const COLUMNS: TableColumn[] = [
@@ -211,14 +207,6 @@ const COLUMNS: TableColumn[] = [
     { key: 'last_failure_at', label: 'Last failure' },
 ];
 
-const lastFailureAt = (network: AdminNetworkHealth): string => {
-    if (filled(network.last_failure_at)) {
-        return network.last_failure_at;
-    }
-
-    return '';
-};
-
 const rows = computed((): NetworkRow[] =>
     props.networks.map((network) => ({
         platform: network.platform,
@@ -229,7 +217,7 @@ const rows = computed((): NetworkRow[] =>
         failed: network.last_24h.failed,
         failure_rate: network.last_24h.failure_rate,
         failure_rate_7d: network.last_7d.failure_rate,
-        last_failure_at: lastFailureAt(network),
+        last_failure_at: network.last_failure_at,
     })),
 );
 

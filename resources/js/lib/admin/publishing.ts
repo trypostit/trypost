@@ -23,3 +23,11 @@ export const PUBLISHING_COUNT_COLUMNS: TableColumn[] = [
     { key: 'failed', label: 'Failed', numeric: true },
     { key: 'failure_rate', label: 'Failure rate', numeric: true },
 ];
+
+export const failureRateClass = (rate: number, alarmingRate: number): string => {
+    if (rate >= alarmingRate) {
+        return 'text-destructive';
+    }
+
+    return 'text-foreground';
+};

@@ -57,6 +57,22 @@ const channels = computed<SidebarChannel[]>(() =>
     orderChannels((page.props.channels as SidebarChannel[]) ?? []),
 );
 const { canManageAccounts, canCreatePost } = useWorkspaceAbilities();
+
+const showsLostHint = (channel: SidebarChannel): boolean => {
+    if (canManageAccounts.value) {
+        return false;
+    }
+
+    return isConnectionLost(channel.status);
+};
+
+const showsReconnectTooltip = (channel: SidebarChannel): boolean => {
+    if (!canManageAccounts.value) {
+        return false;
+    }
+
+    return isConnectionLost(channel.status);
+};
 const { vSortableChannel, vSortableChannelList, onHandleKeydown, dragPreview } =
     useChannelOrder({
         list: 'sidebar',
@@ -422,7 +438,7 @@ const reconnect = (channel: SidebarChannel): void => {
                                 {{ channelName(channel) }}
                             </p>
                             <p
-                                v-if="isConnectionLost(channel.status) && !canManageAccounts"
+                                v-if="showsLostHint(channel)"
                                 class="px-2 pb-1.5 text-xs text-destructive"
                             >
                                 {{ $t('channels.connection_lost_hint') }}
@@ -446,7 +462,7 @@ const reconnect = (channel: SidebarChannel): void => {
                         </HoverCardContent>
                     </HoverCard>
                     <TooltipProvider
-                        v-if="isConnectionLost(channel.status) && canManageAccounts"
+                        v-if="showsReconnectTooltip(channel)"
                         :delay-duration="200"
                     >
                         <Tooltip>

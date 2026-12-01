@@ -42,7 +42,7 @@ class FailedPostDetailResource extends JsonResource
                 'mime_type' => data_get($item, 'mime_type'),
             ])->values()->all(),
             'error_message' => $this->error_message,
-            'error_category' => ErrorCategory::fromValueOrUnknown(data_get($this->error_context, 'category'))->value,
+            'error_category' => (ErrorCategory::tryFromContext($this->error_context) ?? ErrorCategory::Unknown)->value,
             'error_context' => $this->error_context,
             'scheduled_at' => $this->scheduled_at?->toIso8601String(),
             'failed_at' => $this->publication_updated_at?->toIso8601String(),

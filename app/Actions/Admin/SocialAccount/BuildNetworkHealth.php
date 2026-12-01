@@ -39,11 +39,8 @@ class BuildNetworkHealth
 
         $lastFailures = Post::query()
             ->createdInTryPost()
-            ->publicationRefused()
             ->where('posts.publication_updated_at', '>=', $now->subDays(7))
-            ->select('posts.platform')
-            ->selectRaw('max(posts.publication_updated_at) as last_failure_at')
-            ->groupBy('posts.platform')
+            ->lastRefusalPerPlatform()
             ->toBase()
             ->pluck('last_failure_at', 'platform');
 
@@ -58,7 +55,7 @@ class BuildNetworkHealth
                 ],
                 'last_24h' => PublishOutcomes::tally($lastDay->get($platform->value, collect())),
                 'last_7d' => PublishOutcomes::tally($lastWeek->get($platform->value, collect())),
-                'last_failure_at' => self::toIso8601OrNull($lastFailures->get($platform->value)),
+                'last_failure_at' => transform($lastFailures->get($platform->value), fn (string $failedAt): string => CarbonImmutable::parse($failedAt, 'UTC')->toIso8601String()),
             ])
             ->sortByDesc(fn (array $network): array => [data_get($network, 'last_24h.failure_rate'), data_get($network, 'last_24h.failed')])
             ->values()
@@ -88,14 +85,5 @@ class BuildNetworkHealth
     private static function channelCount(Collection $channels, Platform $platform, Status $status): int
     {
         return (int) $channels->get("{$platform->value}|{$status->value}", 0);
-    }
-
-    private static function toIso8601OrNull(?string $timestamp): ?string
-    {
-        if (blank($timestamp)) {
-            return null;
-        }
-
-        return CarbonImmutable::parse($timestamp, 'UTC')->toIso8601String();
     }
 }

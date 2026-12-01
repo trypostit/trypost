@@ -80,7 +80,7 @@ class RetryFailedPost
         return DB::transaction(function () use ($post, $retryContext): bool {
             $locked = Post::query()->lockForUpdate()->find($post->id);
 
-            if (! $locked || ! $this->isRetryable($locked)) {
+            if (blank($locked) || ! $this->isRetryable($locked)) {
                 return false;
             }
 

@@ -17,31 +17,30 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { errorCategoryLabel } from '@/lib/admin/errorCategories';
-import { percentOf } from '@/lib/admin/format';
-import { createdViaLabel, publishingStats } from '@/lib/admin/publishing';
+import { countOrZero, percentOf } from '@/lib/admin/format';
+import { createdViaLabel, publishingStats, failureRateClass } from '@/lib/admin/publishing';
 import { filled } from '@/lib/helpers';
 import { formatFullNumber, formatPercent } from '@/lib/utils';
 import { index as postsIndex } from '@/routes/admin/posts';
 import { index as failedIndex } from '@/routes/admin/posts/failed';
-import type { AdminPublishingStats } from '@/types/admin/posts';
+import type { AdminPublishingStats, ErrorCategory } from '@/types/admin/posts';
 import type {
     AdminBarRow,
-    AdminStat,
-} from '@/types/admin/shared';
-import type { AnalyticsFilters, AnalyticsRangePreset, DateRange } from '@/types/analytics';
+    AdminStat, AdminRangeProps } from '@/types/admin/shared';
+import type { AnalyticsFilters } from '@/types/analytics';
+import type { PlatformValue } from '@/types/platform';
 import type { TableColumn } from '@/types/table';
 
-const props = defineProps<{
-    ranges: Exclude<AnalyticsRangePreset, 'custom'>[];
-    alarmingFailureRate: number;
-    stats: AdminPublishingStats;
-    networks: string[];
-    range: DateRange;
-    bounds: { min: string | null; max: string | null };
-    filters: AnalyticsFilters & { networks: string[] };
-}>();
+const props = defineProps<
+    AdminRangeProps & {
+        alarmingFailureRate: number;
+        stats: AdminPublishingStats;
+        networks: PlatformValue[];
+        filters: AnalyticsFilters & { networks: PlatformValue[] };
+    }
+>();
 
-const selectedNetworks = ref<string[]>([...props.filters.networks]);
+const selectedNetworks = ref<PlatformValue[]>([...props.filters.networks]);
 
 const networkQuery = computed(
     (): Record<string, string[]> => ({
@@ -49,17 +48,11 @@ const networkQuery = computed(
     }),
 );
 
-watch(
-    selectedNetworks,
-    () => {
-        router.get(
-            postsIndex.url({ mergeQuery: networkQuery.value }),
-            {},
-            { preserveState: true, preserveScroll: true, replace: true },
-        );
-    },
-    { deep: true },
-);
+const reloadStats = (): void => {
+    router.reload({ data: networkQuery.value, only: ['stats', 'filters'], replace: true });
+};
+
+watch(selectedNetworks, reloadStats, { deep: true });
 
 const summary = computed((): AdminStat[] => publishingStats(props.stats.totals));
 
@@ -77,13 +70,7 @@ const ERROR_COLUMNS: TableColumn[] = [
 
 const TYPE_COLUMN: TableColumn = { key: 'type', label: 'Post type' };
 
-const rateClass = (rate: number): string => {
-    if (rate >= props.alarmingFailureRate) {
-        return 'text-destructive';
-    }
-
-    return 'text-foreground';
-};
+const rateClass = (rate: number): string => failureRateClass(rate, props.alarmingFailureRate);
 
 const totalSent = computed(() =>
     props.stats.created_via.reduce(
@@ -101,17 +88,11 @@ const createdViaRows = computed((): AdminBarRow[] =>
     })),
 );
 
-const createdViaFailureRate = (row: AdminBarRow): number => {
-    const counts = props.stats.created_via.find(
-        (candidate) => candidate.created_via === row.key,
-    );
+const failureRateByCreatedVia = computed(
+    (): Record<string, number> => Object.fromEntries(props.stats.created_via.map((row) => [row.created_via, row.failure_rate])),
+);
 
-    if (filled(counts)) {
-        return counts.failure_rate;
-    }
-
-    return 0;
-};
+const createdViaFailureRate = (row: AdminBarRow): number => countOrZero(failureRateByCreatedVia.value, row.key);
 
 const typeRows = computed(() =>
     props.stats.content_types.map((type) => ({
@@ -120,16 +101,16 @@ const typeRows = computed(() =>
     })),
 );
 
-const typeKey = (row: { platform: string; content_type: string }): string =>
+const typeKey = (row: { platform: PlatformValue; content_type: string }): string =>
     `${row.platform}-${row.content_type}`;
 
 const failedUrl = (query: Record<string, string | string[]>): string =>
     failedIndex.url({ query });
 
-const categoryUrl = (category: string): string =>
+const categoryUrl = (category: ErrorCategory): string =>
     failedUrl({ ...networkQuery.value, category });
 
-const errorUrl = (row: { network: string; category: string }): string =>
+const errorUrl = (row: { network: PlatformValue; category: ErrorCategory }): string =>
     failedUrl({ networks: [row.network], category: row.category });
 
 const categoryRows = computed((): AdminBarRow[] =>
@@ -158,8 +139,8 @@ const errorRows = computed(() =>
     })),
 );
 
-const networkKey = (row: { network: string }): string => row.network;
-const errorKey = (row: { platform: string; message: string }): string =>
+const networkKey = (row: { network: PlatformValue }): string => row.network;
+const errorKey = (row: { platform: PlatformValue; message: string }): string =>
     `${row.platform}-${row.message}`;
 
 const hasNetworks = computed(() => filled(props.stats.networks));

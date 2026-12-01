@@ -1,4 +1,6 @@
+import type { AnalyticsFilters, AnalyticsRangePreset, DateRange } from '@/types/analytics';
 import type { PlatformValue } from '@/types/platform';
+
 export interface AdminStat {
     key: string;
     label: string;
@@ -42,4 +44,11 @@ export interface AdminChartSeries {
     color: string;
     values: number[];
     format?: (index: number, value: number) => string;
+}
+
+export interface AdminRangeProps {
+    ranges: Exclude<AnalyticsRangePreset, 'custom'>[];
+    range: DateRange;
+    bounds: { min: string | null; max: string | null };
+    filters: AnalyticsFilters;
 }

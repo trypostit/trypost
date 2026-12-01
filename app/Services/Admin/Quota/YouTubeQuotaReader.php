@@ -25,7 +25,7 @@ class YouTubeQuotaReader
 
     public function isConfigured(): bool
     {
-        if (! config('admin.quotas.youtube.enabled')) {
+        if (! config()->boolean('admin.quotas.youtube.enabled')) {
             return false;
         }
 

@@ -456,8 +456,7 @@ enum Platform: string
      */
     public static function enabledQueues(): array
     {
-        return collect(self::cases())
-            ->filter(fn (self $platform): bool => $platform->isEnabled())
+        return collect(self::enabled())
             ->map(fn (self $platform): string => $platform->queue())
             ->values()
             ->all();
