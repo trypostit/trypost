@@ -72,7 +72,7 @@ class Subscription extends CashierSubscription
      * @param  Builder<Subscription>  $query
      * @return Builder<Subscription>
      */
-    public function scopeCancellingAfter(Builder $query, CarbonInterface $now): Builder
+    public function scopeEndingAfter(Builder $query, CarbonInterface $now): Builder
     {
         return $query->where('subscriptions.ends_at', '>', $now);
     }
@@ -81,7 +81,7 @@ class Subscription extends CashierSubscription
      * @param  Builder<Subscription>  $query
      * @return Builder<Subscription>
      */
-    public function scopeCanceledBy(Builder $query, CarbonInterface $now): Builder
+    public function scopeEndedAsOf(Builder $query, CarbonInterface $now): Builder
     {
         return $query->where('subscriptions.ends_at', '<=', $now);
     }
@@ -96,7 +96,7 @@ class Subscription extends CashierSubscription
             return false;
         }
 
-        return ! $this->endedBy(now());
+        return ! $this->hasEndedAsOf(now());
     }
 
     public function isAliveAt(CarbonInterface $moment): bool
@@ -105,10 +105,10 @@ class Subscription extends CashierSubscription
             return false;
         }
 
-        return ! $this->endedBy($moment);
+        return ! $this->hasEndedAsOf($moment);
     }
 
-    public function endedBy(CarbonInterface $moment): bool
+    public function hasEndedAsOf(CarbonInterface $moment): bool
     {
         if (blank($this->ends_at)) {
             return false;

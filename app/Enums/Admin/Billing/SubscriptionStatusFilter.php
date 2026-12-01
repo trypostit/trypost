@@ -32,10 +32,10 @@ enum SubscriptionStatusFilter: string
         return match ($this) {
             self::All => $query,
             self::Active => $query->standingIn(StripeSubscription::STATUS_ACTIVE),
-            self::Cancelling => $query->cancellingAfter($now),
+            self::Cancelling => $query->endingAfter($now),
             self::PastDue => $query->standingIn(StripeSubscription::STATUS_PAST_DUE),
             self::Trialing => $query->standingIn(StripeSubscription::STATUS_TRIALING),
-            self::Canceled => $query->canceledBy($now),
+            self::Canceled => $query->endedAsOf($now),
         };
     }
 
@@ -55,7 +55,7 @@ enum SubscriptionStatusFilter: string
 
     public static function forSubscription(Subscription $subscription, CarbonInterface $now): ?self
     {
-        if ($subscription->endedBy($now)) {
+        if ($subscription->hasEndedAsOf($now)) {
             return self::Canceled;
         }
 

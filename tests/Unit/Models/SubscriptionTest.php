@@ -52,14 +52,14 @@ test('a subscription is alive from its start until its end', function () {
         ->and($subscription->isAliveAt($this->now->subDays(10)))->toBeTrue()
         ->and($subscription->isAliveAt($this->now->addDays(10)->subSecond()))->toBeTrue()
         ->and($subscription->isAliveAt($this->now->addDays(10)))->toBeFalse()
-        ->and($subscription->endedBy($this->now->addDays(10)->subSecond()))->toBeFalse()
-        ->and($subscription->endedBy($this->now->addDays(10)))->toBeTrue();
+        ->and($subscription->hasEndedAsOf($this->now->addDays(10)->subSecond()))->toBeFalse()
+        ->and($subscription->hasEndedAsOf($this->now->addDays(10)))->toBeTrue();
 });
 
 test('a subscription without an end never ends', function () {
     $subscription = subscribeAccount(Account::factory()->create());
 
-    expect($subscription->endedBy($this->now->addYears(5)))->toBeFalse()
+    expect($subscription->hasEndedAsOf($this->now->addYears(5)))->toBeFalse()
         ->and($subscription->isAliveAt($this->now->addYears(5)))->toBeTrue();
 });
 

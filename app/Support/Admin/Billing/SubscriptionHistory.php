@@ -33,7 +33,7 @@ final readonly class SubscriptionHistory
      */
     public function __construct(public Collection $subscriptions, public CarbonImmutable $now)
     {
-        $this->ended = $subscriptions->filter(fn (Subscription $subscription): bool => $subscription->endedBy($now));
+        $this->ended = $subscriptions->filter(fn (Subscription $subscription): bool => $subscription->hasEndedAsOf($now));
         $this->starts = $subscriptions->map(fn (Subscription $subscription): int => $subscription->created_at->getTimestamp())->sort()->values()->all();
         $this->ends = $subscriptions
             ->filter(fn (Subscription $subscription): bool => filled($subscription->ends_at))
