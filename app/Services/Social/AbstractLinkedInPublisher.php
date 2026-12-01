@@ -796,7 +796,7 @@ abstract class AbstractLinkedInPublisher
 
     private function downloadToTempFile(string $url, string $tempFile): void
     {
-        $response = Http::withOptions(['sink' => $tempFile])->timeout(600)->get($url);
+        $response = $this->downloadMediaTo($url, $tempFile);
 
         if ($response->failed()) {
             throw new LinkedInPublishException(

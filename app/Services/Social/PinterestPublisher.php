@@ -166,7 +166,7 @@ class PinterestPublisher
         $tempFile = tempnam(sys_get_temp_dir(), 'pin_image_');
 
         try {
-            $downloadResponse = Http::withOptions(['sink' => $tempFile])->timeout(600)->get($media->url);
+            $downloadResponse = $this->downloadMediaTo($media->url, $tempFile);
 
             if ($downloadResponse->failed()) {
                 throw new PinterestPublishException(
@@ -266,7 +266,7 @@ class PinterestPublisher
         $videoStream = null;
 
         try {
-            $downloadResponse = Http::withOptions(['sink' => $tempFile])->timeout(600)->get($media->url);
+            $downloadResponse = $this->downloadMediaTo($media->url, $tempFile);
 
             if ($downloadResponse->failed()) {
                 throw new PinterestPublishException(

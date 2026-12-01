@@ -28,7 +28,6 @@ use Google\Service\YouTube\VideoSnippet;
 use Google\Service\YouTube\VideoStatus;
 use Google_Http_MediaFileUpload;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class YouTubePublisher
@@ -235,9 +234,7 @@ class YouTubePublisher
 
     private function downloadVideo(MediaItem $media, string $path): void
     {
-        $response = Http::withOptions(['sink' => $path])
-            ->timeout(600)
-            ->get($media->url);
+        $response = $this->downloadMediaTo($media->url, $path);
 
         if ($response->failed()) {
             throw new YouTubePublishException(

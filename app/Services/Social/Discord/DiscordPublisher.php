@@ -17,7 +17,6 @@ use App\Support\Social\PublishContentValidator;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Http;
 use Throwable;
 
 class DiscordPublisher
@@ -153,7 +152,7 @@ class DiscordPublisher
     {
         $tempFile = tempnam(sys_get_temp_dir(), 'discord_media_');
 
-        $response = Http::withOptions(['sink' => $tempFile])->timeout(120)->get($item->url);
+        $response = $this->downloadMediaTo($item->url, $tempFile, 120);
 
         if ($response->failed() || (filesize($tempFile) ?: 0) === 0) {
             @unlink($tempFile);

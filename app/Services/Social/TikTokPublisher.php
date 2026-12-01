@@ -25,7 +25,6 @@ use Carbon\CarbonInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
@@ -382,7 +381,7 @@ class TikTokPublisher
         $tempInput = tempnam(sys_get_temp_dir(), 'tiktok_photo_');
 
         try {
-            $download = Http::sink($tempInput)->timeout(120)->get($image->url);
+            $download = $this->downloadMediaTo($image->url, $tempInput, 120);
 
             if ($download->failed()) {
                 throw new TikTokPublishException(

@@ -25,7 +25,6 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Throwable;
@@ -293,7 +292,7 @@ class XPublisher
         $tempFile = tempnam(sys_get_temp_dir(), 'x_media_');
 
         try {
-            $downloadResponse = Http::withOptions(['sink' => $tempFile])->timeout(600)->get($mediaItem->url);
+            $downloadResponse = $this->downloadMediaTo($mediaItem->url, $tempFile);
 
             if ($downloadResponse->failed()) {
                 throw new XPublishException(

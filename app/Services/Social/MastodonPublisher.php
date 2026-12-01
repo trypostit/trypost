@@ -24,7 +24,6 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -199,7 +198,7 @@ class MastodonPublisher
         $tempFile = tempnam(sys_get_temp_dir(), 'masto_media_');
 
         try {
-            $downloadResponse = Http::withOptions(['sink' => $tempFile])->timeout(600)->get($url);
+            $downloadResponse = $this->downloadMediaTo($url, $tempFile);
 
             if ($downloadResponse->failed() || filesize($tempFile) === 0) {
                 Log::error('Mastodon failed to download media', ['url' => $url, 'status' => $downloadResponse->status()]);

@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Social\Concerns;
 
 use App\Enums\SocialAccount\Platform;
+use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\SocialPublishException;
 use App\Services\Media\MediaOptimizer;
 use Closure;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -21,6 +20,8 @@ use Throwable;
  */
 trait HostsProcessedImages
 {
+    use HasSocialHttpClient;
+
     public const CROP_DIRECTORY = 'social-crops';
 
     /**
@@ -28,6 +29,8 @@ trait HostsProcessedImages
      * result that is not a JPEG was not converted.
      */
     private const string JPEG_MIME_TYPE = 'image/jpeg';
+
+    private const int IMAGE_DOWNLOAD_TIMEOUT_SECONDS = 120;
 
     /**
      * Fit the image inside a width×height canvas with a blurred-background
@@ -147,8 +150,8 @@ trait HostsProcessedImages
         $path = tempnam(sys_get_temp_dir(), 'image_in_');
 
         try {
-            $failed = Http::sink($path)->timeout(120)->get($imageUrl)->failed();
-        } catch (ConnectionException) {
+            $failed = $this->downloadMediaTo($imageUrl, $path, self::IMAGE_DOWNLOAD_TIMEOUT_SECONDS)->failed();
+        } catch (PlatformUnavailableException) {
             $failed = true;
         }
 

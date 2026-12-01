@@ -24,7 +24,6 @@ use Carbon\CarbonInterface;
 use Exception;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Throwable;
@@ -452,7 +451,7 @@ class BlueskyPublisher
         try {
             $response = $untrusted
                 ? $this->safeHttp()->limitTransfer($this->safeHttp()->guardedRequest($url, followRedirects: false), MediaType::Image->maxSizeInBytes(), timeoutSeconds: $timeoutSeconds)->sink($tempFile)->get($url)
-                : Http::withOptions(['sink' => $tempFile])->timeout($timeoutSeconds)->get($url);
+                : $this->downloadMediaTo($url, $tempFile, $timeoutSeconds);
 
             if ($response->failed()) {
                 throw new Exception('HTTP '.$response->status());
