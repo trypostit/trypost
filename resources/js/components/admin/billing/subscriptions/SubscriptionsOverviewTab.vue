@@ -9,11 +9,11 @@ import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import StatTabs from '@/components/admin/shared/StatTabs.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import { metricChange } from '@/lib/admin/change';
-import { countOrZero, countLabel, percentOf } from '@/lib/admin/format';
+import { countLabel, percentOf } from '@/lib/admin/format';
 import { formatMoneyRounded } from '@/lib/admin/money';
 import { subscriptionPlanLabel } from '@/lib/admin/subscriptions';
 import { accountColor } from '@/lib/analyticsColors';
-import { blank, filled } from '@/lib/helpers';
+import { filled } from '@/lib/helpers';
 import { formatFullNumber, formatPercent, formatSignedNumber, MISSING_VALUE } from '@/lib/utils';
 import type { AdminNetMrr, AdminSubscriptionOverview } from '@/types/admin/billing';
 import type { BarListRow, StatTab, AdminStat, AdminChartSeries } from '@/types/admin/shared';
@@ -29,69 +29,6 @@ const LINE_COLOR = accountColor(0);
 const NEW_COLOR = 'var(--success)';
 const CANCELED_COLOR = 'var(--destructive)';
 
-const now = computed((): AdminStat[] => [
-    {
-        key: 'subs-mrr',
-        label: 'MRR (list price)',
-        value: formatMoneyRounded(props.overview.mrr.cents),
-        hint: mrrHint.value,
-        change: metricChange(props.overview.changes.mrr),
-    },
-    {
-        key: 'subs-mrr-net',
-        label: 'MRR (after coupons)',
-        value: netMrrValue.value,
-        hint: netMrrHint.value,
-        loading: isReadingNetMrr.value,
-    },
-    {
-        key: 'subs-past-due',
-        label: 'Past due',
-        value: `${formatMoneyRounded(props.overview.at_risk.past_due_cents)}/mo`,
-        hint: countLabel(props.overview.now.past_due, 'subscription unpaid', 'subscriptions unpaid'),
-    },
-    {
-        key: 'subs-cancelling',
-        label: 'Cancelling',
-        value: `${formatMoneyRounded(props.overview.at_risk.cancelling_cents)}/mo`,
-        hint: countLabel(props.overview.now.cancelling, 'subscription cancelling', 'subscriptions cancelling'),
-    },
-]);
-
-const readNetMrr = (netMrr: AdminNetMrr): string => {
-    if ('error' in netMrr) {
-        return MISSING_VALUE;
-    }
-
-    return formatMoneyRounded(netMrr.cents);
-};
-
-const readNetMrrHint = (netMrr: AdminNetMrr): string => {
-    if ('error' in netMrr) {
-        return "Couldn't read Stripe";
-    }
-
-    return 'Coupons taken off';
-};
-
-const isReadingNetMrr = computed(() => blank(props.netMrr));
-
-const netMrrValue = computed((): string => {
-    if (filled(props.netMrr)) {
-        return readNetMrr(props.netMrr);
-    }
-
-    return '';
-});
-
-const netMrrHint = computed((): string => {
-    if (filled(props.netMrr)) {
-        return readNetMrrHint(props.netMrr);
-    }
-
-    return 'Reading Stripe…';
-});
-
 const mrrHint = computed((): string => {
     if (props.overview.mrr.unpriced > 0) {
         return `Coupons not taken off; ${props.overview.mrr.unpriced} without a known price`;
@@ -100,18 +37,53 @@ const mrrHint = computed((): string => {
     return 'Coupons not taken off';
 });
 
+const netMrrStat = computed((): AdminStat => {
+    const stat = { key: 'subs-mrr-net', label: 'MRR (after coupons)' };
+    const netMrr = props.netMrr;
+
+    if (!filled(netMrr)) {
+        return { ...stat, value: '', hint: 'Reading Stripe…', loading: true };
+    }
+
+    if ('error' in netMrr) {
+        return { ...stat, value: MISSING_VALUE, hint: "Couldn't read Stripe" };
+    }
+
+    return { ...stat, value: formatMoneyRounded(netMrr.cents), hint: 'Coupons taken off' };
+});
+
+const now = computed((): AdminStat[] => [
+    {
+        key: 'subs-mrr',
+        label: 'MRR (list price)',
+        value: formatMoneyRounded(props.overview.mrr.cents),
+        hint: mrrHint.value,
+        change: metricChange(props.overview.changes.mrr),
+    },
+    netMrrStat.value,
+    {
+        key: 'subs-past-due',
+        label: 'Past due',
+        value: `${formatMoneyRounded(props.overview.at_risk.past_due_cents)}/mo`,
+        hint: countLabel(props.overview.at_risk.past_due, 'subscription unpaid', 'subscriptions unpaid'),
+    },
+    {
+        key: 'subs-cancelling',
+        label: 'Cancelling',
+        value: `${formatMoneyRounded(props.overview.at_risk.cancelling_cents)}/mo`,
+        hint: countLabel(props.overview.at_risk.cancelling, 'subscription cancelling', 'subscriptions cancelling'),
+    },
+]);
+
 type TrendView = 'alive' | 'new' | 'canceled' | 'net' | 'churn';
 
 const trendView = ref<TrendView>('alive');
-
-/** The chart beside the tab ends on the period's last day, which is not today for a past range. */
-const aliveAtEnd = computed((): number => countOrZero(props.overview.alive_by_day, props.overview.alive_by_day.length - 1));
 
 const trends = computed((): StatTab<TrendView>[] => [
     {
         key: 'alive',
         label: 'Subscriptions',
-        value: formatFullNumber(aliveAtEnd.value),
+        value: formatFullNumber(props.overview.period.alive_at_end),
         change: metricChange(props.overview.changes.alive),
     },
     {
@@ -153,16 +125,6 @@ const trendSubtitle = computed(
     (): string =>
         `${props.subtitle} · ${TREND_NOTES[trendView.value]} · changes against the period before`,
 );
-
-const netByDay = computed((): number[] => {
-    let total = 0;
-
-    return props.overview.new_by_day.map((count, index) => {
-        total += count - countOrZero(props.overview.canceled_by_day, index);
-
-        return total;
-    });
-});
 
 const newSeries = computed((): AdminChartSeries[] => [
     { key: 'new', label: 'New', color: NEW_COLOR, values: props.overview.new_by_day },
@@ -228,7 +190,7 @@ const offerRows = computed(() =>
                 <DailyLineChart
                     v-else-if="isTrend('net')"
                     :days="overview.days"
-                    :values="netByDay"
+                    :values="overview.net_by_day"
                     label="Net"
                     :color="NEW_COLOR"
                     test-id="admin-subscriptions-net"

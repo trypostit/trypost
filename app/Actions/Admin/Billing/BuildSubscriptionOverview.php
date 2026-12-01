@@ -29,7 +29,11 @@ class BuildSubscriptionOverview
         $standing = SubscriptionStatusFilter::counts($alive, $history->now);
         $newPerDay = $subscriptions->countBy(fn (Subscription $subscription): string => $range->localDate($subscription->created_at));
         $aliveByDay = $history->aliveByDay($range);
+        $newByDay = $range->countsPerDay($newPerDay);
+        $canceledByDay = $history->canceledByDay($range);
         $mrr = self::mrr($alive);
+        $pastDue = $alive->where('stripe_status', StripeSubscription::STATUS_PAST_DUE)->whereNull('ends_at');
+        $cancelling = $alive->whereNotNull('ends_at')->whereIn('stripe_status', Subscription::PAYING_STATUSES);
         $before = [
             'new' => self::startedIn($subscriptions, $previous)->count(),
             'canceled' => $history->canceledIn($previous)->count(),
@@ -40,6 +44,7 @@ class BuildSubscriptionOverview
             'new' => self::startedIn($subscriptions, $range)->count(),
             'canceled' => $history->canceledIn($range)->count(),
             'alive_at_start' => $history->aliveAt($first)->count(),
+            'alive_at_end' => collect($aliveByDay)->last(),
             'churn_rate' => $history->churnRate($range),
         ];
 
@@ -47,7 +52,7 @@ class BuildSubscriptionOverview
             'previous' => $before,
             'changes' => [
                 'mrr' => MetricComparison::change(data_get($mrr, 'cents'), data_get($before, 'mrr_cents')),
-                'alive' => MetricComparison::change(collect($aliveByDay)->last(), data_get($period, 'alive_at_start')),
+                'alive' => MetricComparison::change(data_get($period, 'alive_at_end'), data_get($period, 'alive_at_start')),
                 'new' => MetricComparison::change(data_get($period, 'new'), data_get($before, 'new')),
                 'canceled' => MetricComparison::change(data_get($period, 'canceled'), data_get($before, 'canceled')),
                 'churn_rate' => MetricComparison::change(data_get($period, 'churn_rate'), data_get($before, 'churn_rate')),
@@ -62,8 +67,9 @@ class BuildSubscriptionOverview
             'period' => $period,
             'days' => $range->calendarDays(),
             'alive_by_day' => $aliveByDay,
-            'new_by_day' => $range->countsPerDay($newPerDay),
-            'canceled_by_day' => $history->canceledByDay($range),
+            'new_by_day' => $newByDay,
+            'canceled_by_day' => $canceledByDay,
+            'net_by_day' => self::runningNet($newByDay, $canceledByDay),
             'churn_rate_by_day' => $history->churnRateByDay($range),
             'plans' => $alive
                 ->groupBy(fn (Subscription $subscription): string => self::planKey($subscription))
@@ -76,11 +82,27 @@ class BuildSubscriptionOverview
                 ->all(),
             'mrr' => $mrr,
             'at_risk' => [
-                'past_due_cents' => StripePriceAmounts::totalMonthlyCents($alive->where('stripe_status', StripeSubscription::STATUS_PAST_DUE)->whereNull('ends_at')),
-                'cancelling_cents' => StripePriceAmounts::totalMonthlyCents($alive->whereNotNull('ends_at')->whereIn('stripe_status', Subscription::PAYING_STATUSES)),
+                'past_due' => $pastDue->count(),
+                'past_due_cents' => StripePriceAmounts::totalMonthlyCents($pastDue),
+                'cancelling' => $cancelling->count(),
+                'cancelling_cents' => StripePriceAmounts::totalMonthlyCents($cancelling),
             ],
             'offers' => self::offers(),
         ];
+    }
+
+    /**
+     * New minus canceled, added up day by day since the period's first day.
+     *
+     * @param  list<int>  $newByDay
+     * @param  list<int>  $canceledByDay
+     * @return list<int>
+     */
+    private static function runningNet(array $newByDay, array $canceledByDay): array
+    {
+        $netByDay = collect($newByDay)->map(fn (int $new, int $day): int => $new - data_get($canceledByDay, $day, 0));
+
+        return $netByDay->map(fn (int $net, int $day): int => $netByDay->take($day + 1)->sum())->all();
     }
 
     /**

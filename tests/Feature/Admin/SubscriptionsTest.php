@@ -53,7 +53,9 @@ test('counts subscriptions alive per day, new and canceled ones, churn and list-
         ->and($overview['alive_by_day'][6])->toBe(3)
         ->and(array_sum($overview['canceled_by_day']))->toBe(1)
         ->and($overview['mrr'])->toBe(['cents' => 5000, 'unpriced' => 0])
-        ->and($overview['at_risk'])->toBe(['past_due_cents' => 1200, 'cancelling_cents' => 1900])
+        ->and($overview['at_risk'])->toBe(['past_due' => 1, 'past_due_cents' => 1200, 'cancelling' => 1, 'cancelling_cents' => 1900])
+        ->and($overview['period']['alive_at_end'])->toBe(3)
+        ->and($overview['net_by_day'][6])->toBe(1)
         ->and(collect($overview['plans'])->pluck('interval', 'name')->all())->toMatchArray(['Socials' => 'monthly', 'Unknown price' => null]);
 });
 
@@ -207,6 +209,17 @@ test('the overview carries the period before, to compare with', function () {
     $previous = BuildSubscriptionOverview::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read())['previous'];
 
     expect($previous)->toMatchArray(['new' => 1, 'canceled' => 1, 'churn_rate' => 50.0, 'mrr_cents' => 1900]);
+});
+
+test('an unpaid subscription that is cancelling counts in neither the money nor the subscriptions at risk', function () {
+    adminSubscriptionFor('Paying cancelling', ['ends_at' => $this->now->addDays(5), 'created_at' => $this->now->subDays(20)]);
+    adminSubscriptionFor('Unpaid cancelling', ['stripe_status' => 'unpaid', 'ends_at' => $this->now->addDays(5), 'created_at' => $this->now->subDays(20)]);
+    fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
+
+    $overview = BuildSubscriptionOverview::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
+
+    expect($overview['at_risk'])->toMatchArray(['cancelling' => 1, 'cancelling_cents' => 1900])
+        ->and($overview['now']['cancelling'])->toBe(2);
 });
 
 test('the overview compares each figure with the period before, with no change against a past of zero', function () {

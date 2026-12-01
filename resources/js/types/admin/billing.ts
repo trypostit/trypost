@@ -15,15 +15,16 @@ export interface AdminSubscriptionOverview {
     previous: { new: number; canceled: number; churn_rate: number; mrr_cents: number };
     changes: Record<'mrr' | 'alive' | 'new' | 'canceled' | 'churn_rate', number | null>;
     now: { alive: number; active: number; past_due: number; trialing: number; cancelling: number };
-    period: { new: number; canceled: number; alive_at_start: number; churn_rate: number };
+    period: { new: number; canceled: number; alive_at_start: number; alive_at_end: number; churn_rate: number };
     days: string[];
     alive_by_day: number[];
     new_by_day: number[];
     canceled_by_day: number[];
+    net_by_day: number[];
     churn_rate_by_day: number[];
     plans: (AdminSubscriptionPlan & { count: number })[];
     mrr: { cents: number; unpriced: number };
-    at_risk: { past_due_cents: number; cancelling_cents: number };
+    at_risk: { past_due: number; past_due_cents: number; cancelling: number; cancelling_cents: number };
     offers: { slug: string; redeemed: number; still_subscribed: number }[];
 }
 
