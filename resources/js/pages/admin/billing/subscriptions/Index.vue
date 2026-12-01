@@ -7,8 +7,8 @@ import SubscriptionsOverviewTab from '@/components/admin/billing/subscriptions/S
 import SubscriptionsTableTab from '@/components/admin/billing/subscriptions/SubscriptionsTableTab.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
 import PageTabs from '@/components/PageTabs.vue';
-import { Skeleton } from '@/components/ui/skeleton';
 import SettingsSearch from '@/components/settings/SettingsSearch.vue';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import date from '@/date';
 import debounce from '@/debounce';

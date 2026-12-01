@@ -20,8 +20,8 @@ import BreakdownList, {
     type BreakdownArt,
 } from '@/components/admin/billing/insights/BreakdownList.vue';
 import FunnelChart from '@/components/admin/billing/insights/FunnelChart.vue';
-import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import DailyStackedBarChart from '@/components/admin/shared/DailyStackedBarChart.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
