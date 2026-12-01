@@ -14,8 +14,6 @@ use Illuminate\Support\Collection;
 
 class BuildSubscriptionChurn
 {
-    private const int RECENT = 50;
-
     private const array LIFETIMES = [
         'Under 1 month' => [0, 30],
         '1 to 3 months' => [30, 90],
@@ -30,9 +28,8 @@ class BuildSubscriptionChurn
         $now = $history->now;
         $canceled = $history->canceledIn($range);
 
-        $recent = $canceled
+        $cancellations = $canceled
             ->sortByDesc('ends_at')
-            ->take(self::RECENT)
             ->values()
             ->load(['owner.owner', 'owner.redeemedOffers']);
 
@@ -43,17 +40,14 @@ class BuildSubscriptionChurn
                 'average_lifetime_days' => (int) round((float) $canceled->avg(fn (Subscription $subscription): int => self::lifetimeDays($subscription))),
                 'cancelling' => $subscriptions->filter(fn (Subscription $subscription): bool => SubscriptionStatusFilter::forSubscription($subscription, $now) === SubscriptionStatusFilter::Cancelling)->count(),
             ],
-            'days' => $range->calendarDays(),
-            'canceled_by_day' => $history->canceledByDay($range),
-            'churn_rate_by_day' => $history->churnRateByDay($range),
-            'recent' => $recent->map(fn (Subscription $subscription): array => [
+            'cancellations' => $cancellations->map(fn (Subscription $subscription): array => [
                 ...SubscriptionResource::make($subscription)->resolve(),
                 'lifetime_days' => self::lifetimeDays($subscription),
             ])->values()->all(),
             'lifetimes' => collect(self::LIFETIMES)
                 ->map(fn (array $bounds, string $label): array => [
                     'label' => $label,
-                    'count' => $history->ended->filter(fn (Subscription $subscription): bool => self::lastedWithin($subscription, $bounds))->count(),
+                    'count' => $canceled->filter(fn (Subscription $subscription): bool => self::lastedWithin($subscription, $bounds))->count(),
                 ])
                 ->values()
                 ->all(),

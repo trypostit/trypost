@@ -4,8 +4,6 @@ import { computed, ref } from 'vue';
 import OfferBadges from '@/components/admin/billing/OfferBadges.vue';
 import BarListSection from '@/components/admin/shared/BarListSection.vue';
 import CustomerCell from '@/components/admin/shared/CustomerCell.vue';
-import DailyLineChart from '@/components/admin/shared/DailyLineChart.vue';
-import DailyStackedBarChart from '@/components/admin/shared/DailyStackedBarChart.vue';
 import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
@@ -26,7 +24,7 @@ import { billingUrl } from '@/lib/admin/users';
 import { filled, transform } from '@/lib/helpers';
 import { formatFullNumber, formatPercent } from '@/lib/utils';
 import type { AdminSubscriptionCancellation, AdminSubscriptionChurn } from '@/types/admin/billing';
-import type { BarListRow, AdminStat, AdminChartSeries } from '@/types/admin/shared';
+import type { AdminStat, BarListRow } from '@/types/admin/shared';
 
 const props = defineProps<{
     churn: AdminSubscriptionChurn;
@@ -34,32 +32,22 @@ const props = defineProps<{
 }>();
 
 const COLLAPSED_ROWS = 8;
+const HEALTHY_RETENTION = 50;
+const WEAK_RETENTION = 25;
 
-const hasRecent = computed(() => filled(props.churn.recent));
+const hasCancellations = computed(() => filled(props.churn.cancellations));
 
-const showsAll = ref(false);
+const shownRows = ref(COLLAPSED_ROWS);
 
-const visibleRecent = computed(() => {
-    if (showsAll.value) {
-        return props.churn.recent;
-    }
+const visibleCancellations = computed(() => props.churn.cancellations.slice(0, shownRows.value));
 
-    return props.churn.recent.slice(0, COLLAPSED_ROWS);
-});
-
-const hasMore = computed((): boolean => {
-    if (showsAll.value) {
-        return false;
-    }
-
-    return props.churn.recent.length > COLLAPSED_ROWS;
-});
+const hasMore = computed((): boolean => props.churn.cancellations.length > shownRows.value);
 
 const showAll = (): void => {
-    showsAll.value = true;
+    shownRows.value = props.churn.cancellations.length;
 };
 
-const showAllLabel = computed((): string => `Show all ${formatFullNumber(props.churn.recent.length)}`);
+const showAllLabel = computed((): string => `Show all ${formatFullNumber(props.churn.cancellations.length)}`);
 
 const summary = computed((): AdminStat[] => [
     {
@@ -87,15 +75,6 @@ const summary = computed((): AdminStat[] => [
     },
 ]);
 
-const canceledSeries = computed((): AdminChartSeries[] => [
-    {
-        key: 'canceled',
-        label: 'Canceled',
-        color: 'var(--destructive)',
-        values: props.churn.canceled_by_day,
-    },
-]);
-
 const lifetimeRows = computed((): BarListRow[] =>
     props.churn.lifetimes.map((lifetime) => ({
         key: lifetime.label,
@@ -116,11 +95,11 @@ const cohortMonth = (month: string): string => {
 };
 
 const retentionClass = (retention: number): string => {
-    if (retention >= 50) {
+    if (retention >= HEALTHY_RETENTION) {
         return 'bg-success';
     }
 
-    if (retention >= 25) {
+    if (retention >= WEAK_RETENTION) {
         return 'bg-warning';
     }
 
@@ -144,36 +123,15 @@ const cohortRows = computed((): BarListRow[] =>
     <div class="flex flex-col gap-6" data-testid="admin-subscriptions-churn">
         <AnalyticsSection title="Churn" :subtitle="subtitle" flush>
             <StatGrid :stats="summary" />
-            <div class="border-t border-border px-4 py-4 sm:px-5">
-                <p class="mb-2 text-xs font-medium text-muted-foreground">
-                    Churn rate over the 30 days before each day
-                </p>
-                <DailyLineChart
-                    :days="churn.days"
-                    :values="churn.churn_rate_by_day"
-                    label="Churn"
-                    color="var(--destructive)"
-                    percent
-                    test-id="admin-subscriptions-churn-rate"
-                />
-            </div>
-        </AnalyticsSection>
-
-        <AnalyticsSection title="Canceled per day" :subtitle="subtitle">
-            <DailyStackedBarChart
-                :days="churn.days"
-                :series="canceledSeries"
-                test-id="admin-subscriptions-canceled-per-day"
-            />
         </AnalyticsSection>
 
         <div class="grid gap-6 lg:grid-cols-2">
             <BarListSection
                 title="How long canceled subscriptions lasted"
-                subtitle="Every subscription that ended"
+                subtitle="Subscriptions that ended in the period"
                 :rows="lifetimeRows"
                 label-class="w-32"
-                empty="No subscription ended yet."
+                empty="No subscription ended in this period."
                 test-id="admin-subscriptions-lifetimes"
             />
 
@@ -194,7 +152,7 @@ const cohortRows = computed((): BarListRow[] =>
         </div>
 
         <AnalyticsSection title="Canceled in the period" :subtitle="subtitle" flush>
-            <EmptyMessage v-if="!hasRecent" variant="section">Nobody canceled in this period.</EmptyMessage>
+            <EmptyMessage v-if="!hasCancellations" variant="section">Nobody canceled in this period.</EmptyMessage>
             <div v-else class="overflow-x-auto border-t border-border">
                 <Table data-testid="admin-subscriptions-canceled">
                     <TableHeader>
@@ -208,7 +166,7 @@ const cohortRows = computed((): BarListRow[] =>
                     </TableHeader>
                     <TableBody>
                         <TableRow
-                            v-for="cancellation in visibleRecent"
+                            v-for="cancellation in visibleCancellations"
                             :key="cancellation.id"
                             class="last:border-b-0"
                         >

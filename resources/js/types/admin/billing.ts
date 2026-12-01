@@ -30,10 +30,7 @@ export interface AdminSubscriptionOverview {
 
 export interface AdminSubscriptionChurn {
     summary: { canceled: number; churn_rate: number; average_lifetime_days: number; cancelling: number };
-    days: string[];
-    canceled_by_day: number[];
-    churn_rate_by_day: number[];
-    recent: AdminSubscriptionCancellation[];
+    cancellations: AdminSubscriptionCancellation[];
     lifetimes: { label: string; count: number }[];
     cohorts: { month: string; started: number; alive: number; retention: number }[];
 }

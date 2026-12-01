@@ -77,8 +77,8 @@ test('churn lists who left in the period, how long subscriptions lasted and rete
 
     $churn = BuildSubscriptionChurn::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
 
-    expect($churn['recent'])->toHaveCount(1)
-        ->and($churn['recent'][0])->toMatchArray(['user_name' => 'Leaver', 'lifetime_days' => 38])
+    expect($churn['cancellations'])->toHaveCount(1)
+        ->and($churn['cancellations'][0])->toMatchArray(['user_name' => 'Leaver', 'lifetime_days' => 38])
         ->and(collect($churn['lifetimes'])->pluck('count', 'label')->all())->toMatchArray(['1 to 3 months' => 1])
         ->and(collect($churn['cohorts'])->sum('started'))->toBe(2);
 });
@@ -160,15 +160,29 @@ test('a subscription is in All and at most one other group; an unpaid one withou
         );
 });
 
-test('churn sums up the period and draws the daily cancellations and the rolling rate', function () {
+test('churn sums up the period, and the overview draws its daily cancellations and rolling rate', function () {
     $leaver = adminSubscriptionFor('Leaver', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDays(2), 'created_at' => $this->now->subDays(40)]);
     $stayer = adminSubscriptionFor('Stayer', ['created_at' => $this->now->subDays(40)]);
 
-    $churn = BuildSubscriptionChurn::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
+    $range = new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC');
+    $churn = BuildSubscriptionChurn::execute($range, SubscriptionHistory::read());
+    $overview = BuildSubscriptionOverview::execute($range, SubscriptionHistory::read());
 
     expect($churn['summary'])->toMatchArray(['canceled' => 1, 'churn_rate' => 50.0, 'average_lifetime_days' => 38])
-        ->and(array_sum($churn['canceled_by_day']))->toBe(1)
-        ->and(end($churn['churn_rate_by_day']))->toBe(50.0);
+        ->and(array_sum($overview['canceled_by_day']))->toBe(1)
+        ->and(end($overview['churn_rate_by_day']))->toBe(50.0);
+});
+
+test('churn lists every cancellation of the period, and counts how long only those lasted', function () {
+    foreach (range(1, 55) as $number) {
+        adminSubscriptionFor("Leaver {$number}", ['stripe_status' => 'canceled', 'created_at' => $this->now->subDays(40), 'ends_at' => $this->now->subDays(2)]);
+    }
+    adminSubscriptionFor('Left long ago', ['stripe_status' => 'canceled', 'created_at' => $this->now->subDays(400), 'ends_at' => $this->now->subDays(200)]);
+
+    $churn = BuildSubscriptionChurn::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
+
+    expect($churn['cancellations'])->toHaveCount(55)
+        ->and(collect($churn['lifetimes'])->sum('count'))->toBe(55);
 });
 
 test('churn counts a subscription that started and ended in the period on both sides, so it never passes 100%', function () {
@@ -177,10 +191,10 @@ test('churn counts a subscription that started and ended in the period on both s
         adminSubscriptionFor($name, ['stripe_status' => 'canceled', 'created_at' => $this->now->subDays(5), 'ends_at' => $this->now->subDays(2)]);
     }
 
-    $churn = BuildSubscriptionChurn::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
+    $range = new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC');
 
-    expect($churn['summary'])->toMatchArray(['canceled' => 3, 'churn_rate' => 75.0])
-        ->and(end($churn['churn_rate_by_day']))->toBe(75.0);
+    expect(BuildSubscriptionChurn::execute($range, SubscriptionHistory::read())['summary'])->toMatchArray(['canceled' => 3, 'churn_rate' => 75.0])
+        ->and(end(BuildSubscriptionOverview::execute($range, SubscriptionHistory::read())['churn_rate_by_day']))->toBe(75.0);
 });
 
 test('churn loads right after the page when its tab is open, and only when asked for otherwise', function (array $query, array $deferred) {
@@ -299,7 +313,7 @@ test('a subscription lists only the offers its account redeemed, not those it on
 
     $churn = BuildSubscriptionChurn::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
 
-    expect($churn['recent'][0]['offers'])->toBe(['fm1']);
+    expect($churn['cancellations'][0]['offers'])->toBe(['fm1']);
 
     $this->actingAs($this->admin)
         ->get(route('admin.billing.subscriptions.index'))
@@ -309,7 +323,7 @@ test('a subscription lists only the offers its account redeemed, not those it on
 test('a canceled subscription in the churn list reads like a row of the subscriptions table, with how long it lasted', function () {
     $leaver = adminSubscriptionFor('Leaver', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDays(2), 'created_at' => $this->now->subDays(40)]);
 
-    $row = BuildSubscriptionChurn::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read())['recent'][0];
+    $row = BuildSubscriptionChurn::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read())['cancellations'][0];
 
     expect($row)->toMatchArray([
         ...SubscriptionResource::make($leaver->fresh())->resolve(),
