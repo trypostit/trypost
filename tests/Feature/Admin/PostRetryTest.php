@@ -165,7 +165,7 @@ test('an instagram post whose first comment may be live while the post is not ca
 
     $this->actingAs($this->admin)
         ->post(route('admin.posts.retry.store', $post), ['instagram_comment_checked' => true])
-        ->assertSessionHasErrors(['post' => __('posts.errors.instagram.comment_unconfirmed')]);
+        ->assertSessionHasErrors(['post' => "Instagram didn't confirm the first comment. Check the post on Instagram before trying again."]);
 
     Queue::assertNotPushed(PublishToSocialPlatform::class);
     expect($post->fresh()->status)->toBe(PostStatus::Failed)
