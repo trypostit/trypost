@@ -2,20 +2,10 @@ import { isNumber } from '@/lib/helpers';
 import { formatPercentChange } from '@/lib/utils';
 import type { StatChange } from '@/types/admin/shared';
 
-/** Mirrors the app's period comparison: no change can be told against a past of zero. */
-export const percentChange = (current: number, past: number): number | null => {
-    if (past === 0) {
-        return null;
-    }
-
-    return ((current - past) / past) * 100;
-};
-
-export const metricChange = (current: number, past: number, inverted = false): StatChange | null => {
-    const value = percentChange(current, past);
-
-    if (isNumber(value)) {
-        return { value, label: formatPercentChange(value, 1), inverted };
+/** The server compares the periods (`MetricComparison`); a null change has no past to compare with. */
+export const metricChange = (change: number | null, inverted = false): StatChange | null => {
+    if (isNumber(change)) {
+        return { value: change, label: formatPercentChange(change, 1), inverted };
     }
 
     return null;

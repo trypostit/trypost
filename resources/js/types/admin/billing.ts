@@ -13,6 +13,7 @@ export interface AdminSubscriptionPlan {
 
 export interface AdminSubscriptionOverview {
     previous: { new: number; canceled: number; churn_rate: number; mrr_cents: number };
+    changes: Record<'mrr' | 'alive' | 'new' | 'canceled' | 'churn_rate', number | null>;
     now: { alive: number; active: number; past_due: number; trialing: number; cancelling: number };
     period: { new: number; canceled: number; alive_at_start: number; churn_rate: number };
     days: string[];
@@ -93,6 +94,7 @@ export interface AdminSignupTotals {
 export interface AdminSignupInsights {
     totals: AdminSignupTotals;
     previous: AdminSignupTotals;
+    changes: Record<'signups' | 'subscribed_rate' | 'new_mrr_cents' | 'minutes_to_subscribe', number | null>;
     days: string[];
     signups_by_day: number[];
     subscribed_by_day: number[];

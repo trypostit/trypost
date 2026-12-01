@@ -13,6 +13,7 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Admin\Billing\StripePriceAmounts;
+use App\Support\Analytics\MetricComparison;
 use App\Support\Math;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,9 +41,15 @@ class BuildSignupInsights
             ->filter(fn (User $user): bool => $subscribed->has($user->account_id))
             ->countBy(fn (User $user): string => $range->localDate($user->created_at));
 
+        $totals = self::totals($owners, $subscribed);
+        $before = self::totals($previousOwners, $previousSubscribed);
+
         return [
-            'totals' => self::totals($owners, $subscribed),
-            'previous' => self::totals($previousOwners, $previousSubscribed),
+            'totals' => $totals,
+            'previous' => $before,
+            'changes' => collect(['signups', 'subscribed_rate', 'new_mrr_cents', 'minutes_to_subscribe'])
+                ->mapWithKeys(fn (string $metric): array => [$metric => MetricComparison::change(data_get($totals, $metric), data_get($before, $metric))])
+                ->all(),
             'days' => $range->calendarDays(),
             'signups_by_day' => $range->countsPerDay($signupsPerDay),
             'subscribed_by_day' => $range->countsPerDay($subscribedPerDay),

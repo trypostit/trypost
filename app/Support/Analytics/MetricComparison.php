@@ -12,8 +12,21 @@ class MetricComparison
         return [
             'value' => $current,
             'previous' => $previous,
-            'change' => $current !== null && $previous !== null && $previous != 0
-                ? round(($current - $previous) / $previous * 100, 2) : null,
+            'change' => self::change($current, $previous),
         ];
+    }
+
+    /** The change in percent, or null when either side is missing or the past is zero. */
+    public static function change(?float $current, ?float $previous): ?float
+    {
+        if ($current === null || $previous === null) {
+            return null;
+        }
+
+        if ($previous == 0) {
+            return null;
+        }
+
+        return round(($current - $previous) / $previous * 100, 2);
     }
 }

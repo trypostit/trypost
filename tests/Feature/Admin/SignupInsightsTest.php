@@ -111,7 +111,8 @@ test('the period before counts its own signups', function () {
     $insights = BuildSignupInsights::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'));
 
     expect($insights['totals']['signups'])->toBe(1)
-        ->and($insights['previous'])->toMatchArray(['signups' => 2, 'subscribed' => 0, 'subscribed_rate' => 0.0]);
+        ->and($insights['previous'])->toMatchArray(['signups' => 2, 'subscribed' => 0, 'subscribed_rate' => 0.0])
+        ->and($insights['changes'])->toBe(['signups' => -50.0, 'subscribed_rate' => null, 'new_mrr_cents' => null, 'minutes_to_subscribe' => null]);
 });
 
 test('the funnel counts neither an imported nor a failed post as sent', function () {

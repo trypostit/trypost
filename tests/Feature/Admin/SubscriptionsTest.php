@@ -209,6 +209,16 @@ test('the overview carries the period before, to compare with', function () {
     expect($previous)->toMatchArray(['new' => 1, 'canceled' => 1, 'churn_rate' => 50.0, 'mrr_cents' => 1900]);
 });
 
+test('the overview compares each figure with the period before, with no change against a past of zero', function () {
+    adminSubscriptionFor('Before', ['created_at' => $this->now->subDays(10)]);
+    adminSubscriptionFor('New', ['created_at' => $this->now->subDays(2)]);
+    fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
+
+    $changes = BuildSubscriptionOverview::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read())['changes'];
+
+    expect($changes)->toBe(['mrr' => 100.0, 'alive' => 100.0, 'new' => 0.0, 'canceled' => null, 'churn_rate' => null]);
+});
+
 test('the MRR after coupons takes a fixed amount off once per invoice, however many items it has', function () {
     $now = CarbonImmutable::now('UTC');
     $subscription = StripeSubscription::constructFrom([

@@ -11,6 +11,7 @@ use App\Models\Subscription;
 use App\Support\Admin\Billing\StripePriceAmounts;
 use App\Support\Admin\Billing\SubscriptionHistory;
 use App\Support\Admin\Billing\SubscriptionPlans;
+use App\Support\Analytics\MetricComparison;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -27,13 +28,29 @@ class BuildSubscriptionOverview
         $alive = $history->aliveAt($history->now);
         $standing = SubscriptionStatusFilter::counts($alive, $history->now);
         $newPerDay = $subscriptions->countBy(fn (Subscription $subscription): string => $range->localDate($subscription->created_at));
+        $aliveByDay = $history->aliveByDay($range);
+        $mrr = self::mrr($alive);
+        $before = [
+            'new' => self::startedIn($subscriptions, $previous)->count(),
+            'canceled' => $history->canceledIn($previous)->count(),
+            'churn_rate' => $history->churnRate($previous),
+            'mrr_cents' => StripePriceAmounts::totalMonthlyCents($subscriptions->filter(fn (Subscription $subscription): bool => self::paidAt($subscription, $first))),
+        ];
+        $period = [
+            'new' => self::startedIn($subscriptions, $range)->count(),
+            'canceled' => $history->canceledIn($range)->count(),
+            'alive_at_start' => $history->aliveAt($first)->count(),
+            'churn_rate' => $history->churnRate($range),
+        ];
 
         return [
-            'previous' => [
-                'new' => self::startedIn($subscriptions, $previous)->count(),
-                'canceled' => $history->canceledIn($previous)->count(),
-                'churn_rate' => $history->churnRate($previous),
-                'mrr_cents' => StripePriceAmounts::totalMonthlyCents($subscriptions->filter(fn (Subscription $subscription): bool => self::paidAt($subscription, $first))),
+            'previous' => $before,
+            'changes' => [
+                'mrr' => MetricComparison::change(data_get($mrr, 'cents'), data_get($before, 'mrr_cents')),
+                'alive' => MetricComparison::change(collect($aliveByDay)->last(), data_get($period, 'alive_at_start')),
+                'new' => MetricComparison::change(data_get($period, 'new'), data_get($before, 'new')),
+                'canceled' => MetricComparison::change(data_get($period, 'canceled'), data_get($before, 'canceled')),
+                'churn_rate' => MetricComparison::change(data_get($period, 'churn_rate'), data_get($before, 'churn_rate')),
             ],
             'now' => [
                 'alive' => data_get($standing, SubscriptionStatusFilter::All->value),
@@ -42,14 +59,9 @@ class BuildSubscriptionOverview
                 'trialing' => data_get($standing, SubscriptionStatusFilter::Trialing->value),
                 'cancelling' => data_get($standing, SubscriptionStatusFilter::Cancelling->value),
             ],
-            'period' => [
-                'new' => self::startedIn($subscriptions, $range)->count(),
-                'canceled' => $history->canceledIn($range)->count(),
-                'alive_at_start' => $history->aliveAt($first)->count(),
-                'churn_rate' => $history->churnRate($range),
-            ],
+            'period' => $period,
             'days' => $range->calendarDays(),
-            'alive_by_day' => $history->aliveByDay($range),
+            'alive_by_day' => $aliveByDay,
             'new_by_day' => $range->countsPerDay($newPerDay),
             'canceled_by_day' => $history->canceledByDay($range),
             'churn_rate_by_day' => $history->churnRateByDay($range),
@@ -62,7 +74,7 @@ class BuildSubscriptionOverview
                 ->sortByDesc('count')
                 ->values()
                 ->all(),
-            'mrr' => self::mrr($alive),
+            'mrr' => $mrr,
             'at_risk' => [
                 'past_due_cents' => StripePriceAmounts::totalMonthlyCents($alive->where('stripe_status', StripeSubscription::STATUS_PAST_DUE)->whereNull('ends_at')),
                 'cancelling_cents' => StripePriceAmounts::totalMonthlyCents($alive->whereNotNull('ends_at')->whereIn('stripe_status', Subscription::PAYING_STATUSES)),

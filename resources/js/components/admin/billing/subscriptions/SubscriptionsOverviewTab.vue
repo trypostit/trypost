@@ -35,7 +35,7 @@ const now = computed((): AdminStat[] => [
         label: 'MRR (list price)',
         value: formatMoneyRounded(props.overview.mrr.cents),
         hint: mrrHint.value,
-        change: metricChange(props.overview.mrr.cents, props.overview.previous.mrr_cents),
+        change: metricChange(props.overview.changes.mrr),
     },
     {
         key: 'subs-mrr-net',
@@ -112,19 +112,19 @@ const trends = computed((): StatTab<TrendView>[] => [
         key: 'alive',
         label: 'Subscriptions',
         value: formatFullNumber(aliveAtEnd.value),
-        change: metricChange(aliveAtEnd.value, props.overview.period.alive_at_start),
+        change: metricChange(props.overview.changes.alive),
     },
     {
         key: 'new',
         label: 'New',
         value: formatFullNumber(props.overview.period.new),
-        change: metricChange(props.overview.period.new, props.overview.previous.new),
+        change: metricChange(props.overview.changes.new),
     },
     {
         key: 'canceled',
         label: 'Canceled',
         value: formatFullNumber(props.overview.period.canceled),
-        change: metricChange(props.overview.period.canceled, props.overview.previous.canceled, true),
+        change: metricChange(props.overview.changes.canceled, true),
     },
     {
         key: 'net',
@@ -135,7 +135,7 @@ const trends = computed((): StatTab<TrendView>[] => [
         key: 'churn',
         label: 'Churn',
         value: formatPercent(props.overview.period.churn_rate, 1),
-        change: metricChange(props.overview.period.churn_rate, props.overview.previous.churn_rate, true),
+        change: metricChange(props.overview.changes.churn_rate, true),
     },
 ]);
 

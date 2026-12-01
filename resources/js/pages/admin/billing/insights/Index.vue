@@ -34,7 +34,7 @@ import { formatFullNumber, formatPercent, MISSING_VALUE } from '@/lib/utils';
 import { goalArt, personaArt, softwareArt, type WelcomeOptionArt } from '@/lib/welcomeOptions';
 import { index as insightsIndex } from '@/routes/admin/billing/insights';
 import type { AdminSignupInsights, BreakdownArt } from '@/types/admin/billing';
-import type { StatChange, AdminStat, AdminChartSeries, AdminRangeProps } from '@/types/admin/shared';
+import type { AdminChartSeries, AdminRangeProps, AdminStat } from '@/types/admin/shared';
 import type { PlatformValue } from '@/types/platform';
 
 const TILE = 'bg-white ring-1 ring-border';
@@ -89,49 +89,34 @@ const duration = (minutes: number | null): string => {
     return `${formatFullNumber(Math.round(minutes / 1440))} days`;
 };
 
-const durationChange = computed((): StatChange | null => {
-    const current = props.insights.totals.minutes_to_subscribe;
-    const past = props.insights.previous.minutes_to_subscribe;
-
-    if (!isNumber(current)) {
-        return null;
-    }
-
-    if (!isNumber(past)) {
-        return null;
-    }
-
-    return metricChange(current, past, true);
-});
-
 const summary = computed((): AdminStat[] => [
     {
         key: 'insights-signups',
         label: 'Signups',
         value: formatFullNumber(props.insights.totals.signups),
         hint: 'Account owners; invited members left out',
-        change: metricChange(props.insights.totals.signups, props.insights.previous.signups),
+        change: metricChange(props.insights.changes.signups),
     },
     {
         key: 'insights-conversion',
         label: 'Conversion',
         value: formatPercent(props.insights.totals.subscribed_rate, 1),
         hint: `${formatFullNumber(props.insights.totals.subscribed)} of them subscribed`,
-        change: metricChange(props.insights.totals.subscribed_rate, props.insights.previous.subscribed_rate),
+        change: metricChange(props.insights.changes.subscribed_rate),
     },
     {
         key: 'insights-mrr',
         label: 'New MRR',
         value: formatMoneyRounded(props.insights.totals.new_mrr_cents),
         hint: 'Their first subscriptions, at list price',
-        change: metricChange(props.insights.totals.new_mrr_cents, props.insights.previous.new_mrr_cents),
+        change: metricChange(props.insights.changes.new_mrr_cents),
     },
     {
         key: 'insights-time',
         label: 'Time to subscribe',
         value: duration(props.insights.totals.minutes_to_subscribe),
         hint: 'Median, from signing up',
-        change: durationChange.value,
+        change: metricChange(props.insights.changes.minutes_to_subscribe, true),
     },
 ]);
 
