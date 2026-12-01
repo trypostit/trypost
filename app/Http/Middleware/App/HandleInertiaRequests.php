@@ -48,7 +48,7 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        $user = $this->userForSharedProps($request);
+        $user = $this->sharedUser($request);
         $account = $user?->account;
         $isSelfHosted = (bool) config('trypost.self_hosted');
         $impersonating = filled($user) && Impersonation::isActive();
@@ -95,7 +95,7 @@ class HandleInertiaRequests extends Middleware
      */
     public function shareOnce(Request $request): array
     {
-        $user = $this->userForSharedProps($request);
+        $user = $this->sharedUser($request);
         $workspace = $user?->currentWorkspace;
 
         return [
@@ -153,13 +153,16 @@ class HandleInertiaRequests extends Middleware
         return "mcp-connected.{$user->id}.{$workspace->id}";
     }
 
-    private function userForSharedProps(Request $request): ?User
+    /** A suspended account only ever sees the suspension screen, which shows nothing of theirs. */
+    private function sharedUser(Request $request): ?User
     {
-        if ($request->routeIs('login.blocked')) {
+        $user = $request->user();
+
+        if ($user?->isBlocked() === true) {
             return null;
         }
 
-        return $request->user();
+        return $user;
     }
 
     /**
