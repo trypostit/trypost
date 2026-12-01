@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\User;
+namespace App\Actions\Admin\User;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
-class ListUsersForAdmin
+class ListUsers
 {
     /** @return Builder<User> */
     public static function execute(bool $onlyBlocked): Builder

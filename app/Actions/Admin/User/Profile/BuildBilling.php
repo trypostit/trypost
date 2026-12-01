@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\User\Profile;
+namespace App\Actions\Admin\User\Profile;
 
 use App\Actions\Billing\ListAccountCards;
 use App\Http\Resources\App\InvoiceResource;
@@ -20,7 +20,7 @@ use Laravel\Cashier\PaymentMethod;
 use Stripe\Subscription as StripeSubscription;
 use Throwable;
 
-class BuildUserBilling
+class BuildBilling
 {
     private const int INVOICES = 12;
 

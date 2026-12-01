@@ -29,17 +29,12 @@ export interface AdminUser {
     created_at: string;
 }
 
-/** Mirrors `App\Enums\Activity\AdminActionType`. */
+/** Mirrors `App\Enums\Admin\ActionType`. */
 export type AdminActionEvent =
     | 'user.blocked'
     | 'user.unblocked'
     | 'impersonation.started'
-    | 'impersonation.stopped'
-    | 'post.retried'
-    | 'offer.created'
-    | 'offer.updated'
-    | 'offer.ended'
-    | 'offer.deleted';
+    | 'impersonation.stopped';
 
 export interface AdminActivity {
     id: string;

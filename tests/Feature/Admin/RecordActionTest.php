@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Actions\Activity\RecordAdminAction;
-use App\Enums\Activity\AdminActionType;
-use App\Enums\Activity\LogName;
+use App\Actions\Admin\RecordAction;
+use App\Enums\Admin\ActionType;
 use App\Models\Activity;
 use App\Models\User;
 
@@ -12,9 +11,9 @@ test('it records who did what to whom', function () {
     $admin = User::factory()->create();
     $user = User::factory()->create();
 
-    app(RecordAdminAction::class)->execute($admin, AdminActionType::BlockUser, $user, ['reason' => 'Spam']);
+    app(RecordAction::class)->execute($admin, ActionType::BlockUser, $user, ['reason' => 'Spam']);
 
-    $activity = Activity::query()->inLog(LogName::Admin)->sole();
+    $activity = Activity::query()->inLog(RecordAction::LOG)->sole();
 
     expect($activity->event)->toBe('user.blocked')
         ->and($activity->causer->is($admin))->toBeTrue()
@@ -30,7 +29,7 @@ test('the admin stays the causer while another user is signed in', function () {
 
     $this->actingAs($impersonated);
 
-    app(RecordAdminAction::class)->execute($admin, AdminActionType::StopImpersonation, $impersonated);
+    app(RecordAction::class)->execute($admin, ActionType::StopImpersonation, $impersonated);
 
     expect(Activity::query()->sole()->causer->is($admin))->toBeTrue();
 });
@@ -38,12 +37,12 @@ test('the admin stays the causer while another user is signed in', function () {
 test('activities are listed for a subject, newest first', function () {
     $admin = User::factory()->create();
     $user = User::factory()->create();
-    $action = app(RecordAdminAction::class);
+    $action = app(RecordAction::class);
 
-    $action->execute($admin, AdminActionType::BlockUser, $user);
+    $action->execute($admin, ActionType::BlockUser, $user);
     $this->travel(1)->minute();
-    $action->execute($admin, AdminActionType::UnblockUser, $user);
+    $action->execute($admin, ActionType::UnblockUser, $user);
 
-    expect(Activity::query()->inLog(LogName::Admin)->forSubject($user)->latest()->pluck('event')->all())
+    expect(Activity::query()->inLog(RecordAction::LOG)->forSubject($user)->latest()->pluck('event')->all())
         ->toBe(['user.unblocked', 'user.blocked']);
 });

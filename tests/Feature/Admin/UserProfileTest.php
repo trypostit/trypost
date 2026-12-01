@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Actions\Activity\RecordAdminAction;
-use App\Actions\User\Profile\BuildUserActivity;
-use App\Actions\User\Profile\BuildUserPosts;
-use App\Actions\User\Profile\BuildUserWorkspaces;
-use App\Enums\Activity\AdminActionType;
+use App\Actions\Admin\RecordAction;
+use App\Actions\Admin\User\Profile\BuildActivity;
+use App\Actions\Admin\User\Profile\BuildPosts;
+use App\Actions\Admin\User\Profile\BuildWorkspaces;
+use App\Enums\Admin\ActionType;
 use App\Enums\Billing\Interval;
 use App\Enums\Changelog\Reaction;
 use App\Enums\Plan\Slug;
@@ -104,7 +104,7 @@ test('the posts tab leaves imported posts out and lists the latest failures firs
     $channel = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X]);
     Post::factory()->forAccount($channel)->published()->imported()->count(3)->create(['user_id' => $this->user->id]);
     $undated = Post::factory()->forAccount($channel)->failed()->create(['user_id' => $this->user->id, 'publication_updated_at' => null]);
-    $failures = collect(range(1, BuildUserPosts::RECENT_FAILURES))->map(fn (int $daysAgo): Post => Post::factory()->forAccount($channel)->failed()->create([
+    $failures = collect(range(1, BuildPosts::RECENT_FAILURES))->map(fn (int $daysAgo): Post => Post::factory()->forAccount($channel)->failed()->create([
         'user_id' => $this->user->id,
         'publication_updated_at' => now()->subDays($daysAgo),
     ]));
@@ -114,9 +114,9 @@ test('the posts tab leaves imported posts out and lists the latest failures firs
         ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
             'posts',
             fn (AssertableInertia $reload) => $reload
-                ->where('posts.total', BuildUserPosts::RECENT_FAILURES + 1)
+                ->where('posts.total', BuildPosts::RECENT_FAILURES + 1)
                 ->where('posts.by_status.published', 0)
-                ->has('posts.recent_failures', BuildUserPosts::RECENT_FAILURES)
+                ->has('posts.recent_failures', BuildPosts::RECENT_FAILURES)
                 ->where('posts.recent_failures.0.id', $failures->first()->id)
                 ->where('posts.recent_failures', fn ($recent): bool => collect($recent)->pluck('id')->doesntContain($undated->id)),
         ));
@@ -149,7 +149,7 @@ test('loading workspaces by itself does not query account ownership for each wor
         DB::enableQueryLog();
 
         try {
-            BuildUserWorkspaces::execute($user);
+            BuildWorkspaces::execute($user);
 
             return collect(DB::getQueryLog())
                 ->filter(fn (array $query): bool => Str::contains(data_get($query, 'query'), "from {$accountsTable}"))
@@ -328,7 +328,7 @@ test('the billing tab keeps the stored part and every Stripe key when Stripe fai
 });
 
 test('the activity tab shows admin history and sessions', function () {
-    app(RecordAdminAction::class)->execute($this->admin, AdminActionType::BlockUser, $this->user, ['reason' => 'Spam']);
+    app(RecordAction::class)->execute($this->admin, ActionType::BlockUser, $this->user, ['reason' => 'Spam']);
     $this->freezeSecond();
     config(['session.driver' => 'database', 'session.lifetime' => 120]);
     $lastActivity = now()->subHour();
@@ -499,18 +499,18 @@ test('the posts tab counts a draft without a channel apart from the networks', f
             fn (AssertableInertia $reload) => $reload
                 ->where('posts.total', 1)
                 ->where('posts.by_status.draft', 1)
-                ->where('posts.by_network.0.platform', BuildUserPosts::NO_PLATFORM),
+                ->where('posts.by_network.0.platform', BuildPosts::NO_PLATFORM),
         ));
 });
 
 test('the activity tab keeps only the latest admin actions', function () {
-    $record = app(RecordAdminAction::class);
+    $record = app(RecordAction::class);
 
-    $actions = BuildUserActivity::HISTORY_LIMIT + 1;
+    $actions = BuildActivity::HISTORY_LIMIT + 1;
 
     foreach (range(1, $actions) as $action) {
         $this->travelTo(now()->addMinute());
-        $record->execute($this->admin, AdminActionType::BlockUser, $this->user, ['reason' => "Reason {$action}"]);
+        $record->execute($this->admin, ActionType::BlockUser, $this->user, ['reason' => "Reason {$action}"]);
     }
 
     $this->actingAs($this->admin)
@@ -518,7 +518,7 @@ test('the activity tab keeps only the latest admin actions', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
             'activity',
             fn (AssertableInertia $reload) => $reload
-                ->has('activity.history', BuildUserActivity::HISTORY_LIMIT)
+                ->has('activity.history', BuildActivity::HISTORY_LIMIT)
                 ->where('activity.history.0.reason', "Reason {$actions}"),
         ));
 });

@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\User;
+namespace App\Actions\Admin\User;
 
-use App\Actions\Activity\RecordAdminAction;
+use App\Actions\Admin\RecordAction;
 use App\Actions\Auth\LogoutAndInvalidateSession;
-use App\Enums\Activity\AdminActionType;
+use App\Enums\Admin\ActionType;
 use App\Models\User;
-use App\Support\Auth\Impersonation;
+use App\Support\Admin\Impersonation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
 class StopImpersonation
 {
-    public function __construct(private readonly RecordAdminAction $recordAdminAction) {}
+    public function __construct(private readonly RecordAction $recordAction) {}
 
     /**
      * Works even if the admin left `ADMIN_EMAILS` meanwhile; when the admin's
@@ -35,7 +35,7 @@ class StopImpersonation
         Auth::guard('web')->login($admin);
         Inertia::clearHistory();
 
-        $this->recordAdminAction->execute($admin, AdminActionType::StopImpersonation, $impersonated);
+        $this->recordAction->execute($admin, ActionType::StopImpersonation, $impersonated);
 
         return $admin;
     }

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\User\Profile;
+namespace App\Actions\Admin\User\Profile;
 
 use App\Models\Invite;
 use App\Models\SocialAccount;
@@ -12,7 +12,7 @@ use App\Support\ChannelPermissions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
-class BuildUserWorkspaces
+class BuildWorkspaces
 {
     /** @return array{workspaces: list<array<string, mixed>>, channels_total: int, channels_by_network: array<string, int>, pending_invites: list<array<string, mixed>>} */
     public static function execute(User $user): array

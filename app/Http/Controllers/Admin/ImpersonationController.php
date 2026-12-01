@@ -4,22 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\User\StartImpersonation;
-use App\Actions\User\StopImpersonation;
+use App\Actions\Admin\User\StartImpersonation;
+use App\Actions\Admin\User\StopImpersonation;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\User\StartImpersonationRequest;
 use App\Models\User;
-use App\Support\Auth\Impersonation;
+use App\Support\Admin\Impersonation;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 class ImpersonationController extends Controller
 {
-    public function store(Request $request, User $user, StartImpersonation $startImpersonation): Response
+    public function store(StartImpersonationRequest $request, User $user, StartImpersonation $startImpersonation): Response
     {
-        Gate::authorize('impersonate', $user);
-
         $startImpersonation->execute($request, $request->user(), $user);
 
         return Inertia::location(route('app.calendar'));

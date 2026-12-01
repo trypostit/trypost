@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Enums\Activity\LogName;
+use App\Actions\Admin\RecordAction;
 use App\Jobs\PostHog\CaptureAccountEvent;
 use App\Models\Activity;
 use App\Models\User;
-use App\Support\Auth\Impersonation;
+use App\Support\Admin\Impersonation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Support\Header;
@@ -27,7 +27,7 @@ test('an admin impersonates a user and lands in the app as them', function () {
 
     $this->assertAuthenticatedAs($user);
     expect(session(Impersonation::SESSION_KEY))->toBe($this->admin->id)
-        ->and(Activity::query()->inLog(LogName::Admin)->sole())
+        ->and(Activity::query()->inLog(RecordAction::LOG)->sole())
         ->event->toBe('impersonation.started');
 });
 

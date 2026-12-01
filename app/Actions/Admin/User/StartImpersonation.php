@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\User;
+namespace App\Actions\Admin\User;
 
-use App\Actions\Activity\RecordAdminAction;
-use App\Enums\Activity\AdminActionType;
+use App\Actions\Admin\RecordAction;
+use App\Enums\Admin\ActionType;
 use App\Models\User;
-use App\Support\Auth\Impersonation;
+use App\Support\Admin\Impersonation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -15,7 +15,7 @@ use Inertia\Inertia;
 
 class StartImpersonation
 {
-    public function __construct(private readonly RecordAdminAction $recordAdminAction) {}
+    public function __construct(private readonly RecordAction $recordAction) {}
 
     public function execute(Request $request, User $admin, User $user): void
     {
@@ -25,7 +25,7 @@ class StartImpersonation
             ]);
         }
 
-        $this->recordAdminAction->execute($admin, AdminActionType::StartImpersonation, $user);
+        $this->recordAction->execute($admin, ActionType::StartImpersonation, $user);
 
         $request->session()->invalidate();
         Auth::guard('web')->login($user);

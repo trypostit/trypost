@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\User\Profile;
+namespace App\Actions\Admin\User\Profile;
 
 use App\Actions\Auth\ListActiveSessions;
-use App\Enums\Activity\LogName;
 use App\Enums\Changelog\Reaction;
+use App\Actions\Admin\RecordAction;
 use App\Http\Resources\Admin\AdminActivityResource;
 use App\Models\Activity;
 use App\Models\ChangelogEntryView;
 use App\Models\User;
 
-class BuildUserActivity
+class BuildActivity
 {
     public const int HISTORY_LIMIT = 50;
 
@@ -20,7 +20,7 @@ class BuildUserActivity
     public static function execute(User $user): array
     {
         $history = Activity::query()
-            ->inLog(LogName::Admin)
+            ->inLog(RecordAction::LOG)
             ->forSubject($user)
             ->with('causer')
             ->latest()

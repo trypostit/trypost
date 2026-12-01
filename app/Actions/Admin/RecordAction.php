@@ -2,24 +2,25 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Activity;
+namespace App\Actions\Admin;
 
-use App\Enums\Activity\AdminActionType;
-use App\Enums\Activity\LogName;
+use App\Enums\Admin\ActionType;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
-class RecordAdminAction
+class RecordAction
 {
+    public const string LOG = 'admin';
+
     /**
      * The admin is passed in, never read from the session: while
      * impersonating, the signed-in user is the impersonated one.
      *
      * @param  array<string, mixed>  $properties
      */
-    public function execute(User $admin, AdminActionType $type, Model $subject, array $properties = []): void
+    public function execute(User $admin, ActionType $type, Model $subject, array $properties = []): void
     {
-        activity(LogName::Admin->value)
+        activity(self::LOG)
             ->causedBy($admin)
             ->performedOn($subject)
             ->event($type->value)

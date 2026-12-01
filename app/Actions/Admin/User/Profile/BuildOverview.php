@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\User\Profile;
+namespace App\Actions\Admin\User\Profile;
 
 use App\Models\User;
 use App\Support\AttributionKeys;
@@ -10,7 +10,7 @@ use App\Support\Auth\DatabaseSession;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 
-class BuildUserOverview
+class BuildOverview
 {
     /** @return array<string, mixed> */
     public static function execute(User $user): array

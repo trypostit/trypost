@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\User;
+namespace App\Actions\Admin\User;
 
-use App\Actions\Activity\RecordAdminAction;
-use App\Enums\Activity\AdminActionType;
+use App\Actions\Admin\RecordAction;
+use App\Enums\Admin\ActionType;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 class BlockUser
 {
-    public function __construct(private readonly RecordAdminAction $recordAdminAction) {}
+    public function __construct(private readonly RecordAction $recordAction) {}
 
     public function execute(User $admin, User $user, string $reason): void
     {
@@ -27,7 +27,7 @@ class BlockUser
                 'blocked_reason' => $reason,
             ])->save();
 
-            $this->recordAdminAction->execute($admin, AdminActionType::BlockUser, $user, ['reason' => $reason]);
+            $this->recordAction->execute($admin, ActionType::BlockUser, $user, ['reason' => $reason]);
         });
     }
 }

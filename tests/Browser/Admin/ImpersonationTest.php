@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Support\Auth\Impersonation;
+use App\Support\Admin\Impersonation;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;

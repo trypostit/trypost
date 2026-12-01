@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\User\ListUsersForAdmin;
-use App\Actions\User\Profile\BuildUserActivity;
-use App\Actions\User\Profile\BuildUserBilling;
-use App\Actions\User\Profile\BuildUserIntegrations;
-use App\Actions\User\Profile\BuildUserOverview;
-use App\Actions\User\Profile\BuildUserPosts;
-use App\Actions\User\Profile\BuildUserWorkspaces;
+use App\Actions\Admin\User\ListUsers;
+use App\Actions\Admin\User\Profile\BuildActivity;
+use App\Actions\Admin\User\Profile\BuildBilling;
+use App\Actions\Admin\User\Profile\BuildIntegrations;
+use App\Actions\Admin\User\Profile\BuildOverview;
+use App\Actions\Admin\User\Profile\BuildPosts;
+use App\Actions\Admin\User\Profile\BuildWorkspaces;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\User\IndexUserRequest;
 use App\Http\Resources\Admin\AdminUserResource;
@@ -24,7 +24,7 @@ class UserController extends Controller
     {
         return Inertia::render('admin/users/Index', [
             'users' => Inertia::scroll(fn () => AdminUserResource::collection(
-                ListUsersForAdmin::execute($request->status() === 'blocked')->paginate((int) config('app.pagination.default')),
+                ListUsers::execute($request->status() === 'blocked')->paginate((int) config('app.pagination.default')),
             )),
             'filters' => [
                 'status' => $request->status(),
@@ -36,12 +36,12 @@ class UserController extends Controller
     {
         return Inertia::render('admin/users/Show', [
             'user' => fn (): AdminUserResource => AdminUserResource::make($user->loadMissing(['account.plan', 'account.subscriptions'])->loadCount('workspaces')),
-            'overview' => fn (): array => BuildUserOverview::execute($user),
-            'workspaces' => Inertia::optional(fn (): array => BuildUserWorkspaces::execute($user)),
-            'posts' => Inertia::optional(fn (): array => BuildUserPosts::execute($user)),
-            'integrations' => Inertia::optional(fn (): array => BuildUserIntegrations::execute($user)),
-            'billing' => Inertia::optional(fn (): array => BuildUserBilling::execute($user)),
-            'activity' => Inertia::optional(fn (): array => BuildUserActivity::execute($user)),
+            'overview' => fn (): array => BuildOverview::execute($user),
+            'workspaces' => Inertia::optional(fn (): array => BuildWorkspaces::execute($user)),
+            'posts' => Inertia::optional(fn (): array => BuildPosts::execute($user)),
+            'integrations' => Inertia::optional(fn (): array => BuildIntegrations::execute($user)),
+            'billing' => Inertia::optional(fn (): array => BuildBilling::execute($user)),
+            'activity' => Inertia::optional(fn (): array => BuildActivity::execute($user)),
         ]);
     }
 }

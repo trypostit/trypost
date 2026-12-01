@@ -1,4 +1,4 @@
-@use('App\Support\Auth\Impersonation')
+@use('App\Support\Admin\Impersonation')
 @php($theme = data_get($page, 'props.auth.user.theme', 'light'))
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ $htmlDir ?? 'ltr' }}" data-theme="{{ $theme }}" @class(['dark' => $theme === 'dark'])>

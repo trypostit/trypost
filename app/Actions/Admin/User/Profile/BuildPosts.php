@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\User\Profile;
+namespace App\Actions\Admin\User\Profile;
 
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform;
@@ -16,7 +16,7 @@ use App\Models\WorkspaceLabel;
 use App\Models\WorkspaceSignature;
 use Illuminate\Support\Collection;
 
-class BuildUserPosts
+class BuildPosts
 {
     public const int RECENT_FAILURES = 10;
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Actions\User\BlockUser;
-use App\Actions\User\UnblockUser;
+use App\Actions\Admin\RecordAction;
+use App\Actions\Admin\User\BlockUser;
+use App\Actions\Admin\User\UnblockUser;
 use App\Console\Commands\ProcessScheduledPosts;
-use App\Enums\Activity\LogName;
 use App\Enums\Post\Status as PostStatus;
 use App\Jobs\PublishPost;
 use App\Models\Activity;
@@ -54,7 +54,7 @@ test('blocking a user stores the reason, keeps their sessions and records it', f
     expect($user->isBlocked())->toBeTrue()
         ->and($user->blocked_reason)->toBe('Spam')
         ->and(DB::table('sessions')->where('user_id', $user->id)->exists())->toBeTrue()
-        ->and(Activity::query()->inLog(LogName::Admin)->forSubject($user)->sole()->event)->toBe('user.blocked');
+        ->and(Activity::query()->inLog(RecordAction::LOG)->forSubject($user)->sole()->event)->toBe('user.blocked');
 });
 
 test('blocking under another session driver leaves the sessions table alone and still blocks', function () {

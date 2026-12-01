@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\User\Profile;
+namespace App\Actions\Admin\User\Profile;
 
 use App\Actions\AccessToken\ListConnectedMcpClients;
 use App\Models\AccessToken;
@@ -12,7 +12,7 @@ use App\Models\Webhook;
 use App\Models\Workspace;
 use Illuminate\Support\Uri;
 
-class BuildUserIntegrations
+class BuildIntegrations
 {
     /** @return array<string, mixed> */
     public static function execute(User $user): array
