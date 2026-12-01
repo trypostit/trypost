@@ -12,13 +12,13 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
-    config()->set('trypost.admin.quotas.youtube', [
+    config()->set('admin.quotas.youtube', [
         'enabled' => true,
         'project_id' => 'trypost-test',
         'credentials' => base64_encode('{"type":"service_account"}'),
         'timezone' => 'America/Los_Angeles',
     ]);
-    config()->set('trypost.admin.quotas.x', ['enabled' => true, 'bearer_token' => 'x-bearer']);
+    config()->set('admin.quotas.x', ['enabled' => true, 'bearer_token' => 'x-bearer']);
 });
 
 function adminXUsageDay(): string
@@ -96,7 +96,7 @@ test('writes a youtube snapshot summed per quota metric since midnight Pacific',
 });
 
 test('writes an x snapshot with every field of the credits and usage endpoints', function () {
-    config()->set('trypost.admin.quotas.youtube.enabled', false);
+    config()->set('admin.quotas.youtube.enabled', false);
     adminFakeXUsage();
 
     $this->artisan(SyncPlatformQuotas::class)->assertSuccessful();
@@ -125,7 +125,7 @@ test('writes an x snapshot with every field of the credits and usage endpoints',
 });
 
 test('keeps the x reading when x fails the per-app usage', function () {
-    config()->set('trypost.admin.quotas.youtube.enabled', false);
+    config()->set('admin.quotas.youtube.enabled', false);
     $api = config('trypost.platforms.x.api');
 
     Http::fake([
@@ -144,8 +144,8 @@ test('keeps the x reading when x fails the per-app usage', function () {
 
 test('skips a source that is off or has no credentials', function () {
     Http::fake();
-    config()->set('trypost.admin.quotas.youtube.enabled', false);
-    config()->set('trypost.admin.quotas.x.bearer_token', null);
+    config()->set('admin.quotas.youtube.enabled', false);
+    config()->set('admin.quotas.x.bearer_token', null);
 
     $this->artisan(SyncPlatformQuotas::class)->assertSuccessful();
 

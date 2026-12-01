@@ -11,13 +11,13 @@ use App\Support\Admin\Quota\YouTubeQuota;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    config()->set('trypost.admin.quotas.youtube', [
+    config()->set('admin.quotas.youtube', [
         'enabled' => true,
         'project_id' => 'trypost-test',
         'credentials' => 'secret',
         'timezone' => 'America/Los_Angeles',
     ]);
-    config()->set('trypost.admin.quotas.x', ['enabled' => true, 'bearer_token' => 'x-bearer']);
+    config()->set('admin.quotas.x', ['enabled' => true, 'bearer_token' => 'x-bearer']);
 });
 
 test('the cards show the latest readings, each YouTube quota with its daily limit and label', function () {
@@ -86,8 +86,8 @@ test('the quotas page shows 7, 30, 60 or 90 days of X, 30 by default', function 
 });
 
 test('a source that is off reads as not configured', function () {
-    config()->set('trypost.admin.quotas.youtube.enabled', false);
-    config()->set('trypost.admin.quotas.x.bearer_token', null);
+    config()->set('admin.quotas.youtube.enabled', false);
+    config()->set('admin.quotas.x.bearer_token', null);
 
     $cards = BuildQuotaCards::execute(DateRange::fromDates(now('UTC')->subDays(29)->toDateString(), now('UTC')->toDateString(), 'UTC'));
 

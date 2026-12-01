@@ -25,12 +25,12 @@ class YouTubeQuotaReader
 
     public function isConfigured(): bool
     {
-        if (! config('trypost.admin.quotas.youtube.enabled')) {
+        if (! config('admin.quotas.youtube.enabled')) {
             return false;
         }
 
-        return filled(config('trypost.admin.quotas.youtube.project_id'))
-            && filled(config('trypost.admin.quotas.youtube.credentials'));
+        return filled(config('admin.quotas.youtube.project_id'))
+            && filled(config('admin.quotas.youtube.credentials'));
     }
 
     /**
@@ -39,7 +39,7 @@ class YouTubeQuotaReader
     public function read(): array
     {
         $now = CarbonImmutable::now('UTC');
-        $since = $now->setTimezone((string) config('trypost.admin.quotas.youtube.timezone'))->startOfDay()->utc();
+        $since = $now->setTimezone((string) config('admin.quotas.youtube.timezone'))->startOfDay()->utc();
         $alignmentPeriod = max(self::MIN_ALIGNMENT_SECONDS, (int) $now->diffInSeconds($since, true));
         $interval = [
             'interval.startTime' => $since->toIso8601ZuluString(),
@@ -90,7 +90,7 @@ class YouTubeQuotaReader
      */
     public function fetchTimeSeries(array $query): array
     {
-        $projectId = (string) config('trypost.admin.quotas.youtube.project_id');
+        $projectId = (string) config('admin.quotas.youtube.project_id');
 
         $response = (new Monitoring($this->client()))
             ->projects_timeSeries
@@ -134,7 +134,7 @@ class YouTubeQuotaReader
     private function client(): GoogleClient
     {
         $client = app(GoogleClient::class);
-        $client->setAuthConfig(Collection::fromJson(Str::fromBase64(config()->string('trypost.admin.quotas.youtube.credentials')))->all());
+        $client->setAuthConfig(Collection::fromJson(Str::fromBase64(config()->string('admin.quotas.youtube.credentials')))->all());
         $client->setScopes([Monitoring::MONITORING_READ]);
 
         return $client;

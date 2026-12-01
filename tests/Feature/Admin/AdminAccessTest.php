@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    config()->set('trypost.admin.emails', ['admin@trypost.test']);
+    config()->set('admin.emails', ['admin@trypost.test']);
 });
 
 test('a guest is sent to login from the admin', function () {
@@ -27,7 +27,7 @@ test('an email in ADMIN_EMAILS opens the admin, verified or not, in any case', f
 })->with(['admin@trypost.test', 'Admin@TryPost.test']);
 
 test('an email outside ADMIN_EMAILS is forbidden', function (array $adminEmails) {
-    config()->set('trypost.admin.emails', $adminEmails);
+    config()->set('admin.emails', $adminEmails);
     $user = User::factory()->create(['email' => 'someone@trypost.test']);
 
     $this->actingAs($user)

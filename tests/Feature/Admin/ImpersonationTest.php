@@ -74,7 +74,7 @@ test('stopping signs the admin back in and returns to the user page', function (
 
 test('stopping works after the admin left ADMIN_EMAILS and gives no admin access', function () {
     $user = workspaceOwner(['name' => 'Grace']);
-    config()->set('trypost.admin.emails', []);
+    config()->set('admin.emails', []);
 
     $this->actingAs($user)
         ->withSession([Impersonation::SESSION_KEY => $this->admin->id])
@@ -86,7 +86,7 @@ test('stopping works after the admin left ADMIN_EMAILS and gives no admin access
 });
 
 test('an admin cannot impersonate another admin or themselves', function (Closure $target) {
-    config()->set('trypost.admin.emails', [$this->admin->email, 'other@trypost.test']);
+    config()->set('admin.emails', [$this->admin->email, 'other@trypost.test']);
 
     $this->actingAs($this->admin)
         ->withHeader(Header::INERTIA, 'true')

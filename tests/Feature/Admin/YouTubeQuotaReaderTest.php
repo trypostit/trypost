@@ -15,7 +15,7 @@ use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
-    config()->set('trypost.admin.quotas.youtube', [
+    config()->set('admin.quotas.youtube', [
         'enabled' => true,
         'project_id' => 'trypost-test',
         'credentials' => base64_encode(json_encode(['client_id' => 'quota-reader.apps.googleusercontent.com', 'client_secret' => 'secret'])),
@@ -68,7 +68,7 @@ test('reads no series when Google reports none', function () {
 });
 
 test('keeps the YouTube reading when X fails', function () {
-    config()->set('trypost.admin.quotas.x', ['enabled' => true, 'bearer_token' => 'x-bearer']);
+    config()->set('admin.quotas.x', ['enabled' => true, 'bearer_token' => 'x-bearer']);
     Http::fake(['*' => Http::response(['title' => 'Service Unavailable'], 503)]);
     adminFakeGoogleMonitoring([
         ['timeSeries' => [['metric' => ['labels' => ['quota_metric' => 'youtube.googleapis.com/default']], 'points' => [['value' => ['int64Value' => '3200']]]]]],

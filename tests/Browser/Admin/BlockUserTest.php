@@ -73,7 +73,7 @@ test('a blocked user offers Unblock but never View as', function () {
 test('another admin\'s page offers no action', function () {
     $admin = admin();
     $otherAdmin = User::factory()->create();
-    config()->set('trypost.admin.emails', [$admin->email, $otherAdmin->email]);
+    config()->set('admin.emails', [$admin->email, $otherAdmin->email]);
     $this->actingAs($admin);
 
     $page = visit(route('admin.users.show', $otherAdmin));

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 test('an admin opens the admin from the user menu and gets its own sidebar', function () {
     $admin = workspaceOwner();
-    config()->set('trypost.admin.emails', [$admin->email]);
+    config()->set('admin.emails', [$admin->email]);
     $admin->account->forceFill(['trial_ends_at' => now()->addWeek()])->save();
     connectAiTo($admin);
     $this->actingAs($admin);

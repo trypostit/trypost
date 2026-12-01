@@ -33,7 +33,7 @@ test('an admin views the app as a user and stops from the banner', function () {
 test('browser history reloads the calendar as the restored admin after impersonation ends', function () {
     $admin = workspaceOwner([], ['name' => 'Admin Studio']);
     $user = workspaceOwner([], ['name' => 'Customer Studio']);
-    config(['trypost.admin.emails' => [$admin->email]]);
+    config(['admin.emails' => [$admin->email]]);
 
     foreach ([$admin, $user] as $owner) {
         subscribeAccount($owner->account);

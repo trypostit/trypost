@@ -18,11 +18,11 @@ class XUsageReader
 
     public function isConfigured(): bool
     {
-        if (! config('trypost.admin.quotas.x.enabled')) {
+        if (! config('admin.quotas.x.enabled')) {
             return false;
         }
 
-        return filled(config('trypost.admin.quotas.x.bearer_token'));
+        return filled(config('admin.quotas.x.bearer_token'));
     }
 
     /**
@@ -41,7 +41,7 @@ class XUsageReader
     public function read(): array
     {
         $api = (string) config('trypost.platforms.x.api');
-        $client = Http::withToken((string) config('trypost.admin.quotas.x.bearer_token'))->acceptJson()->timeout(20);
+        $client = Http::withToken((string) config('admin.quotas.x.bearer_token'))->acceptJson()->timeout(20);
 
         $credits = $client->get("{$api}/usage/credits")->throw()->json('data', []);
         $usage = $client->get("{$api}/usage/tweets", [
