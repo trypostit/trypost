@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Admin\Quota\BuildXCostEstimate;
 use App\Enums\SocialAccount\Platform;
+use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Support\Admin\Quota\XPricing;
 use Carbon\CarbonImmutable;
@@ -56,4 +57,16 @@ test('every live reply of a thread is a post of its own', function () {
 
     expect(collect(BuildXCostEstimate::execute([$day->toDateString()], []))->sole())
         ->toMatchArray(['plain' => 2, 'with_link' => 1]);
+});
+
+test('imported posts and posts that never went out cost nothing to TryPost', function () {
+    config()->set('trypost.platforms.x.defuse_links', false);
+    $day = CarbonImmutable::now('UTC')->startOfDay();
+    $x = SocialAccount::factory()->create(['platform' => Platform::X]);
+
+    Post::factory()->forAccount($x)->imported()->create(['content' => '<p>From X</p>', 'published_at' => $day->addHour()]);
+    channelPostAt($x, $day->addHours(2), 'failed', ['content' => '<p>Refused https://example.com</p>']);
+
+    expect(collect(BuildXCostEstimate::execute([$day->toDateString()], []))->sole())
+        ->toMatchArray(['plain' => 0, 'with_link' => 0]);
 });

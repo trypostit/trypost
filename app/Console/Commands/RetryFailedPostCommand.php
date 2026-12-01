@@ -27,16 +27,19 @@ class RetryFailedPostCommand extends Command
             return self::FAILURE;
         }
 
-        if (! $retry->isRetryable($post)) {
-            $this->error(RetryOutcome::NotRetryable->message());
+        $blocker = $retry->blocker($post);
+
+        if (filled($blocker)) {
+            $this->error($blocker->message());
 
             return self::FAILURE;
         }
 
+        $this->showSummary($post, $retry->resumesRemotePublish($post));
         $checksInstagram = $retry->needsInstagramConfirmation($post);
 
         if (! $this->confirm($this->confirmation($checksInstagram))) {
-            return self::SUCCESS;
+            return $this->declined($checksInstagram);
         }
 
         $outcome = $retry->execute($post, instagramCommentChecked: $checksInstagram);
@@ -50,6 +53,33 @@ class RetryFailedPostCommand extends Command
         $this->error($outcome->message());
 
         return self::FAILURE;
+    }
+
+    private function showSummary(Post $post, bool $resumes): void
+    {
+        $this->table(
+            ['Post ID', 'Platform', 'Account', 'Last error', 'Mode'],
+            [[$post->id, $post->platform?->value, $post->display_username ?? '—', $post->error_message ?? '—', $this->mode($resumes)]],
+        );
+    }
+
+    private function mode(bool $resumes): string
+    {
+        if ($resumes) {
+            return 'Resume';
+        }
+
+        return 'New';
+    }
+
+    /** Not confirming the Instagram comment is missing leaves it unknown, so it fails. */
+    private function declined(bool $checksInstagram): int
+    {
+        if ($checksInstagram) {
+            return self::FAILURE;
+        }
+
+        return self::SUCCESS;
     }
 
     private function confirmation(bool $checksInstagram): string

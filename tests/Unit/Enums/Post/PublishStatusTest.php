@@ -39,3 +39,8 @@ test('a pending, publishing or retrying publication is in flight', function (Pub
     [PublishStatus::Failed, false],
     [PublishStatus::Rejected, false],
 ]);
+
+test('only a failed or rejected publication is refused by the network', function () {
+    expect(PublishStatus::refusedCases())->toBe([PublishStatus::Failed, PublishStatus::Rejected])
+        ->and(collect(PublishStatus::cases())->filter->isRefused()->values()->all())->toBe(PublishStatus::refusedCases());
+});

@@ -195,7 +195,7 @@ class BuildDashboard
     /** @return list<array{source: string, label: string, detail: string}> */
     private static function quotaAlerts(): array
     {
-        $alerts = collect(data_get(QuotaSnapshot::latest(QuotaSource::YouTube), 'data.quotas', []))
+        $alerts = collect(self::youtubeQuotasOfToday())
             ->map(fn (array $quota): array => YouTubeQuota::present($quota))
             ->filter(fn (array $quota): bool => data_get($quota, 'daily_limit') > 0)
             ->map(fn (array $quota): array => [...$quota, 'percent' => Math::percentage(data_get($quota, 'usage'), data_get($quota, 'daily_limit'))])
@@ -220,6 +220,28 @@ class BuildDashboard
         }
 
         return $alerts->values()->all();
+    }
+
+    /**
+     * The snapshot is read every six hours, so after midnight Pacific it can
+     * still hold yesterday's quota day: that one says nothing about today.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function youtubeQuotasOfToday(): array
+    {
+        $snapshot = QuotaSnapshot::latest(QuotaSource::YouTube);
+        $since = data_get($snapshot, 'data.since');
+
+        if (blank($since)) {
+            return [];
+        }
+
+        if (CarbonImmutable::parse($since)->lessThan(now(config()->string('admin.quotas.youtube.timezone'))->startOfDay())) {
+            return [];
+        }
+
+        return data_get($snapshot, 'data.quotas', []);
     }
 
     /** @param  array<string, mixed>  $quota */

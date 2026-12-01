@@ -49,7 +49,12 @@ const networkQuery = computed(
 );
 
 const reloadStats = (): void => {
-    router.reload({ data: networkQuery.value, only: ['stats', 'filters'], replace: true });
+    router.get(postsIndex.url({ mergeQuery: networkQuery.value }), {}, {
+        only: ['stats', 'filters'],
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
 };
 
 watch(selectedNetworks, reloadStats, { deep: true });

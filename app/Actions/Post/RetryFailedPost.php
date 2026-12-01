@@ -35,7 +35,8 @@ class RetryFailedPost
         return PublishCheckpoint::instagramCommentIsUnconfirmed($post->error_context);
     }
 
-    public function execute(Post $post, bool $instagramCommentChecked = false): RetryOutcome
+    /** What refuses the retry before anyone is asked anything; null when it may run. */
+    public function blocker(Post $post): ?RetryOutcome
     {
         if (! $this->isRetryable($post)) {
             return RetryOutcome::NotRetryable;
@@ -45,17 +46,31 @@ class RetryFailedPost
             return RetryOutcome::HeldByBlock;
         }
 
-        $previousContext = $post->error_context;
-
-        if ($this->needsInstagramConfirmation($post)) {
-            if (! ThreadProgress::hasPublishedRoot($previousContext)) {
-                return RetryOutcome::CommentPendingWithoutPost;
-            }
-
-            if (! $instagramCommentChecked) {
-                return RetryOutcome::AwaitsCommentCheck;
-            }
+        if ($this->needsInstagramConfirmation($post) && ! ThreadProgress::hasPublishedRoot($post->error_context)) {
+            return RetryOutcome::CommentPendingWithoutPost;
         }
+
+        return null;
+    }
+
+    public function resumesRemotePublish(Post $post): bool
+    {
+        return filled($this->contextForRetry($post->error_context));
+    }
+
+    public function execute(Post $post, bool $instagramCommentChecked = false): RetryOutcome
+    {
+        $blocker = $this->blocker($post);
+
+        if (filled($blocker)) {
+            return $blocker;
+        }
+
+        if ($this->needsInstagramConfirmation($post) && ! $instagramCommentChecked) {
+            return RetryOutcome::AwaitsCommentCheck;
+        }
+
+        $previousContext = $post->error_context;
 
         if (! $this->prepareRetry($post, $this->contextForRetry($previousContext))) {
             return RetryOutcome::ChangedMeanwhile;

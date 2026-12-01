@@ -22,7 +22,7 @@ final class PublishOutcomes
 
     public static function countingTimestamp(object $post): string
     {
-        if (PublishStatus::tryFrom((string) data_get($post, 'publish_status'))?->isRefused() === true) {
+        if (self::isRefused(data_get($post, 'publish_status'))) {
             return (string) data_get($post, 'publication_updated_at');
         }
 
@@ -35,7 +35,7 @@ final class PublishOutcomes
      */
     public static function tally(Collection $tallies): array
     {
-        $failed = (int) $tallies->filter(fn (array $tally): bool => PublishStatus::tryFrom((string) data_get($tally, 'publish_status'))?->isRefused() === true)->sum('total');
+        $failed = (int) $tallies->filter(fn (array $tally): bool => self::isRefused(data_get($tally, 'publish_status')))->sum('total');
         $total = (int) $tallies->sum('total');
 
         return [
@@ -43,5 +43,10 @@ final class PublishOutcomes
             'failed' => $failed,
             'failure_rate' => Math::percentage($failed, $total),
         ];
+    }
+
+    private static function isRefused(?string $publishStatus): bool
+    {
+        return PublishStatus::tryFrom((string) $publishStatus)?->isRefused() === true;
     }
 }

@@ -8,17 +8,15 @@ import FailedPostDialog from '@/components/admin/posts/FailedPostDialog.vue';
 import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import NetworkFilter from '@/components/NetworkFilter.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
-import {
-    AlertDialog,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import {
     Table,
     TableBody,
@@ -41,19 +39,20 @@ import { store as retryStore } from '@/routes/admin/posts/retry';
 import { show as userShow } from '@/routes/admin/users';
 import type { AdminFailedPost, ErrorCategory } from '@/types/admin/posts';
 import type { ScrollPage } from '@/types/admin/shared';
+import type { PlatformValue } from '@/types/platform';
 import { isConnectionLost } from '@/types/social-account-status';
 
 const props = defineProps<{
     posts: ScrollPage<AdminFailedPost>;
-    networks: string[];
+    networks: PlatformValue[];
     categories: { category: ErrorCategory; count: number }[];
-    filters: { networks: string[]; category: ErrorCategory | null };
+    filters: { networks: PlatformValue[]; category: ErrorCategory | null };
 }>();
 
-const selectedNetworks = ref<string[]>([...props.filters.networks]);
+const selectedNetworks = ref<PlatformValue[]>([...props.filters.networks]);
 const selectedCategory = ref<ErrorCategory | null>(props.filters.category);
 
-const filterQuery = (): { networks: string[]; category?: ErrorCategory } => {
+const filterQuery = (): { networks: PlatformValue[]; category?: ErrorCategory } => {
     if (filled(selectedCategory.value)) {
         return {
             networks: selectedNetworks.value,
@@ -237,6 +236,10 @@ const retry = (post: AdminFailedPost): void => {
     }
 
     sendRetry(post, false);
+};
+
+const closeConfirmDialog = (): void => {
+    confirmingPost.value = null;
 };
 
 const confirmRetry = (): void => {
@@ -450,22 +453,26 @@ const isRetryingAny = computed(() => filled(retryingId.value));
 
     <FailedPostDialog v-model:open="isPostDialogOpen" :post="viewedPost" />
 
-    <AlertDialog v-model:open="isConfirmDialogOpen">
-        <AlertDialogContent data-testid="admin-retry-instagram-dialog">
-            <AlertDialogHeader>
-                <AlertDialogTitle
-                    >Check the first comment on Instagram</AlertDialogTitle
-                >
-                <AlertDialogDescription>
+    <Dialog v-model:open="isConfirmDialogOpen">
+        <DialogContent data-testid="admin-retry-instagram-dialog" class="gap-0 p-0 sm:max-w-lg">
+            <div class="flex flex-col gap-1.5 px-8 pt-7 pb-5">
+                <DialogTitle class="font-sans text-base font-emphasis">
+                    Check the first comment on Instagram
+                </DialogTitle>
+                <DialogDescription class="text-sm text-muted-foreground">
                     The post is live on Instagram and its first comment may be
                     too. Retry only after checking that the comment is missing,
                     or it will be posted twice.
-                </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-                <AlertDialogCancel data-testid="admin-retry-instagram-cancel">
+                </DialogDescription>
+            </div>
+            <DialogFooter class="mx-2 mb-2">
+                <Button
+                    variant="ghost"
+                    data-testid="admin-retry-instagram-cancel"
+                    @click="closeConfirmDialog"
+                >
                     Cancel
-                </AlertDialogCancel>
+                </Button>
                 <Button
                     data-testid="admin-retry-instagram-confirm"
                     :loading="isRetryingAny"
@@ -473,7 +480,7 @@ const isRetryingAny = computed(() => filled(retryingId.value));
                 >
                     The comment is missing, retry
                 </Button>
-            </AlertDialogFooter>
-        </AlertDialogContent>
-    </AlertDialog>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
 </template>

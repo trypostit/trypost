@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Jobs\PublishToSocialPlatform;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use App\Support\Social\PublishCheckpoint;
+use App\Support\Social\ThreadProgress;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Queue;
 
@@ -49,4 +52,53 @@ test('posts:retry refuses a post that is not a failure, and one that does not ex
     $this->artisan('posts:retry', ['post' => '019ff9ae-068b-72bf-9f2e-0314ce7dc0e2'])
         ->expectsOutput('Post not found.')
         ->assertFailed();
+});
+
+test('posts:retry asks about the Instagram first comment and retries once it is confirmed missing', function () {
+    $owner = workspaceOwner();
+    $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $owner->current_workspace_id]);
+    $post = Post::factory()->forAccount($instagram)->failed()->create(['user_id' => $owner->id]);
+    $post->forceFill(['error_context' => [
+        ThreadProgress::KEY => [['hash' => 'root', 'id' => 'published-media']],
+        PublishCheckpoint::INSTAGRAM_COMMENT_PENDING => true,
+    ]])->save();
+
+    $this->artisan('posts:retry', ['post' => $post->id])
+        ->expectsConfirmation('Did you check Instagram and confirm the first comment is missing?', 'yes')
+        ->expectsOutput('A publish attempt was queued.')
+        ->assertSuccessful();
+
+    Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 1);
+});
+
+test('posts:retry refuses a post held by a block before asking anything', function () {
+    $this->post->user->forceFill(['blocked_at' => now()])->save();
+
+    $this->artisan('posts:retry', ['post' => $this->post->id])
+        ->expectsOutput(RetryOutcome::HeldByBlock->message())
+        ->assertFailed();
+
+    Bus::assertNotDispatched(PublishToSocialPlatform::class);
+});
+
+test('posts:retry refuses an Instagram comment pending on a post that never went live, before asking', function () {
+    $this->post->forceFill(['error_context' => [PublishCheckpoint::INSTAGRAM_COMMENT_PENDING => true]])->save();
+
+    $this->artisan('posts:retry', ['post' => $this->post->id])
+        ->expectsOutput(RetryOutcome::CommentPendingWithoutPost->message())
+        ->assertFailed();
+});
+
+test('posts:retry shows what it will retry, and fails when the Instagram comment is not confirmed missing', function () {
+    $this->post->forceFill(['error_message' => 'Rate limited', 'error_context' => [
+        ThreadProgress::KEY => [['hash' => 'root', 'id' => 'published-media']],
+        PublishCheckpoint::INSTAGRAM_COMMENT_PENDING => true,
+    ]])->save();
+
+    $this->artisan('posts:retry', ['post' => $this->post->id])
+        ->expectsTable(['Post ID', 'Platform', 'Account', 'Last error', 'Mode'], [[$this->post->id, $this->post->platform->value, $this->post->display_username ?? '—', 'Rate limited', 'Resume']])
+        ->expectsConfirmation('Did you check Instagram and confirm the first comment is missing?', 'no')
+        ->assertFailed();
+
+    Bus::assertNotDispatched(PublishToSocialPlatform::class);
 });

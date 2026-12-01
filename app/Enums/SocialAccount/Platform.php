@@ -458,7 +458,6 @@ enum Platform: string
     {
         return collect(self::enabled())
             ->map(fn (self $platform): string => $platform->queue())
-            ->values()
             ->all();
     }
 

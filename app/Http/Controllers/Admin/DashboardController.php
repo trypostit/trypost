@@ -15,7 +15,7 @@ class DashboardController extends Controller
     public function index(Request $request): Response
     {
         return Inertia::render('admin/Index', [
-            'dashboard' => BuildDashboard::execute((string) $request->user()->timezone),
+            'dashboard' => BuildDashboard::execute($request->user()->timezone),
         ]);
     }
 }

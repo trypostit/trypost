@@ -31,7 +31,7 @@ final class ConfigEnvironment
     {
         return Str::of((string) env($key))
             ->explode(',')
-            ->map(fn (string $email): string => Str::trim($email))
+            ->map(fn (string $value): string => Str::trim($value))
             ->filter()
             ->values()
             ->all();

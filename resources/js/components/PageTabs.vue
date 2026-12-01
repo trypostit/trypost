@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Tab extends string">
-import { router } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -37,10 +37,14 @@ const reloadedProps = (tab: Tab): string[] => {
     return ['tab'];
 };
 
+const page = usePage();
+
+/** A plain visit, not `router.reload()`: a reload always runs async, so a slow tab answering after a faster one would win. */
 const visit = (tab: Tab): void => {
-    router.reload({
-        data: { tab },
+    router.get(page.url, { tab }, {
         only: reloadedProps(tab),
+        preserveState: true,
+        preserveScroll: true,
         replace: true,
         optimistic: () => ({ tab }),
     });

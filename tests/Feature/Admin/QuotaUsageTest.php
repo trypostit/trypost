@@ -63,11 +63,14 @@ test('the x daily usage is cut to the chosen range', function () {
     QuotaSnapshot::put(QuotaSource::X, ['usage' => ['project_usage' => 1, 'daily_project_usage' => [
         ['date' => $old, 'usage' => 999],
         ['date' => $today, 'usage' => 100],
+    ], 'daily_client_app_usage' => [
+        ['client_app_id' => 'app-1', 'usage' => [['date' => $old, 'usage' => 999], ['date' => $today, 'usage' => 60]]],
     ]]]);
 
     $cards = BuildQuotaUsage::execute(new DateRange(CarbonImmutable::parse(now('UTC')->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($today, 'UTC'), timezone: 'UTC'));
 
     expect($cards['x']['usage']['daily_project_usage'])->toBe([['date' => $today, 'usage' => 100]])
+        ->and($cards['x']['usage']['daily_client_app_usage'])->toBe([['client_app_id' => 'app-1', 'usage' => [['date' => $today, 'usage' => 60]]]])
         ->and($cards['x']['estimate'])->toHaveCount(7);
 });
 

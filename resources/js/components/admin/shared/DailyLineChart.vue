@@ -16,8 +16,10 @@ import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
 import { countOrZero } from '@/lib/admin/format';
 import { blank } from '@/lib/helpers';
 
+/** `day` keeps the tooltip's cache apart for two periods that have the same value at the same index. */
 type ChartPoint = {
     index: number;
+    day: string;
     value: number;
 };
 
@@ -31,13 +33,12 @@ const props = defineProps<{
 
 const { ticks, formatDay } = useDayAxis(() => props.days);
 
-
 const chartConfig = computed(
     (): ChartConfig => ({ value: { label: props.label, color: props.color } }),
 );
 
 const chartData = computed<ChartPoint[]>(() =>
-    props.days.map((_, index) => ({ index, value: countOrZero(props.values, index) })),
+    props.days.map((day, index) => ({ index, day, value: countOrZero(props.values, index) })),
 );
 
 const yDomain = computed((): [number, number] => {

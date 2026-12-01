@@ -9,6 +9,7 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/compon
 import { RangeCalendar } from "@/components/ui/range-calendar"
 import { useBelowBreakpoint } from "@/composables/app/useBreakpoint"
 import { useCalendarLocale } from "@/composables/app/useCalendarLocale"
+import date from "@/date"
 import dayjs from "@/dayjs"
 import { filled, transform } from "@/lib/helpers"
 
@@ -92,7 +93,7 @@ const minimum = computed((): CalendarDate | undefined => transform(props.minDate
 const maximum = computed((): CalendarDate | undefined => transform(props.maxDate, toCalendarDate, undefined))
 
 const latestDay = computed((): dayjs.Dayjs => {
-  const today = dayjs().startOf("day")
+  const today = date.userNow().startOf("day")
 
   if (!filled(props.maxDate)) {
     return today
@@ -112,15 +113,21 @@ const lastDays = (days: number): CalendarDays => between(latestDay.value.subtrac
 const lastMonths = (months: number): CalendarDays => between(latestDay.value.subtract(months, "month"), latestDay.value)
 
 const dayAgo = (days: number): CalendarDays => {
-  const day = dayjs().subtract(days, "day")
+  const day = date.userNow().subtract(days, "day")
 
   return between(day, day)
 }
 
 const wholeMonth = (monthsAgo: number): CalendarDays => {
-  const month = dayjs().subtract(monthsAgo, "month")
+  const month = date.userNow().subtract(monthsAgo, "month")
 
   return between(month.startOf("month"), month.endOf("month"))
+}
+
+const wholeYear = (yearsAgo: number): CalendarDays => {
+  const year = date.userNow().subtract(yearsAgo, "year")
+
+  return between(year.startOf("year"), year.endOf("year"))
 }
 
 const PRESET_GROUPS: Preset[][] = [
@@ -138,8 +145,8 @@ const PRESET_GROUPS: Preset[][] = [
   [
     { key: "this_month", days: () => wholeMonth(0) },
     { key: "last_month", days: () => wholeMonth(1) },
-    { key: "year_to_date", days: () => between(dayjs().startOf("year"), dayjs()) },
-    { key: "last_year", days: () => between(dayjs().subtract(1, "year").startOf("year"), dayjs().subtract(1, "year").endOf("year")) },
+    { key: "year_to_date", days: () => between(date.userNow().startOf("year"), date.userNow()) },
+    { key: "last_year", days: () => wholeYear(1) },
   ],
 ]
 

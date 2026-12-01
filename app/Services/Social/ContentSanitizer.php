@@ -121,14 +121,13 @@ class ContentSanitizer
     /** @param  array<int, string>  $match */
     private function defuse(array $match): string
     {
-        [$whole, $boundary, $prefix, $host, $tld] = $match;
+        [$whole, $boundary, $prefix, $host, $tld, $path] = $match;
 
         if (! $this->isLink($prefix, $tld)) {
             return $whole;
         }
 
         $brokenHost = Str::replace('.', '(.)', $host);
-        $path = data_get($match, 5, '');
 
         return "{$boundary}{$brokenHost}{$path}";
     }
