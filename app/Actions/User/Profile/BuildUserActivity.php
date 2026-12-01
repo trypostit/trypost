@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Actions\User\Profile;
 
+use App\Actions\Auth\ListActiveSessions;
 use App\Enums\Activity\LogName;
 use App\Enums\Changelog\Reaction;
 use App\Http\Resources\Admin\AdminActivityResource;
 use App\Models\Activity;
 use App\Models\ChangelogEntryView;
 use App\Models\User;
-use App\Support\Auth\DatabaseSession;
-use Carbon\CarbonImmutable;
 
 class BuildUserActivity
 {
@@ -36,7 +35,7 @@ class BuildUserActivity
 
         return [
             'history' => AdminActivityResource::collection($history)->resolve(),
-            'sessions' => self::sessions($user),
+            'sessions' => ListActiveSessions::execute($user),
             'changelog' => [
                 'opened' => $views->count(),
                 'liked' => $views->where('reaction', Reaction::Like)->count(),
@@ -51,24 +50,5 @@ class BuildUserActivity
                 ])->values()->all(),
             ],
         ];
-    }
-
-    /**
-     * @return list<array{id: string, user_agent: ?string, ip: ?string, last_activity: string}>
-     */
-    public static function sessions(User $user): array
-    {
-        $activeSince = now()->subMinutes(config()->integer('session.lifetime'))->timestamp;
-
-        return DatabaseSession::listForUser($user)
-            ->filter(fn (object $session): bool => $session->last_activity >= $activeSince)
-            ->map(fn (object $session): array => [
-                'id' => hash('sha256', $session->id),
-                'user_agent' => $session->user_agent,
-                'ip' => $session->ip_address,
-                'last_activity' => CarbonImmutable::createFromTimestampUTC($session->last_activity)->toIso8601String(),
-            ])
-            ->values()
-            ->all();
     }
 }

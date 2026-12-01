@@ -14,8 +14,9 @@ const props = withDefaults(
     defineProps<{
         userAgent: string | null;
         showBrowserIcon?: boolean;
+        osIconTestId?: string;
     }>(),
-    { showBrowserIcon: true },
+    { showBrowserIcon: true, osIconTestId: undefined },
 );
 
 const browserName = computed(() => parseBrowserName(props.userAgent));
@@ -42,8 +43,8 @@ const osIconClass = computed((): string => {
         />
         <span class="truncate font-emphasis">{{ browserName }}</span>
         <template v-if="filled(osName)">
-            <span class="text-muted-foreground">on</span>
-            <img :src="osIcon" alt="" :class="osIconClass" />
+            <span class="text-muted-foreground">{{ $t('settings.profile.sessions.on') }}</span>
+            <img :src="osIcon" alt="" :class="osIconClass" :data-testid="osIconTestId" />
             <span class="truncate text-muted-foreground">{{ osName }}</span>
         </template>
     </span>

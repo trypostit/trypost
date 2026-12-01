@@ -9,7 +9,6 @@ import PhotoUpload from '@/components/app/PhotoUpload.vue';
 import ProfileLoginSettings from '@/components/app/settings/profile/ProfileLoginSettings.vue';
 import type { ConnectedAccount } from '@/components/app/settings/profile/ProfileLoginSettings.vue';
 import ProfileSessions from '@/components/app/settings/profile/ProfileSessions.vue';
-import type { Session } from '@/components/app/settings/profile/ProfileSessions.vue';
 import SettingsField from '@/components/app/settings/SettingsField.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Button } from '@/components/ui/button';
@@ -19,6 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { deletePhoto, edit, uploadPhoto } from '@/routes/app/profile';
 import { send } from '@/routes/verification';
+import type { ActiveSession } from '@/types/session';
 
 type ProfileTab = 'profile' | 'login' | 'sessions';
 
@@ -29,7 +29,7 @@ interface Props {
     hasPassword: boolean;
     passwordRequirements: PasswordRequirement[];
     connectedAccounts: ConnectedAccount[];
-    sessions: Session[];
+    sessions: ActiveSession[];
 }
 
 defineProps<Props>();

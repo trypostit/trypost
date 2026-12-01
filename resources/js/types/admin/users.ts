@@ -7,6 +7,7 @@ import type {
 import type { MediaSourceOption } from '@/types';
 import type { ChangelogReaction } from '@/types/changelog';
 import type { GatedFeatureValue } from '@/types/channel-permission';
+import type { ActiveSession } from '@/types/session';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
 import type { WebhookStatusValue } from '@/types/webhook-status';
 
@@ -230,12 +231,7 @@ export type AdminUserBillingData = AdminAccountBilling | { account: null };
 
 export interface AdminUserActivityData {
     history: AdminActivity[];
-    sessions: {
-        id: string;
-        user_agent: string | null;
-        ip: string | null;
-        last_activity: string;
-    }[];
+    sessions: ActiveSession[];
     changelog: {
         opened: number;
         liked: number;

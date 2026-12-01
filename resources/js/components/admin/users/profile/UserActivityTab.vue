@@ -3,17 +3,16 @@ import { computed } from 'vue';
 
 import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
 import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
-import SessionDevice from '@/components/admin/users/SessionDevice.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
-import SettingsListRow from '@/components/settings/SettingsListRow.vue';
+import SessionRow from '@/components/settings/SessionRow.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import date from '@/date';
 import { blank, filled } from '@/lib/helpers';
-import { browserIconUrl } from '@/lib/userAgent';
 import { formatFullNumber } from '@/lib/utils';
 import type { AdminStat } from '@/types/admin/shared';
 import type { AdminActionEvent, AdminActivity, AdminChangelogView, AdminUserActivityData } from '@/types/admin/users';
 import type { ChangelogReaction } from '@/types/changelog';
+import type { ActiveSession } from '@/types/session';
 
 const props = defineProps<{
     data: AdminUserActivityData;
@@ -85,8 +84,8 @@ const sessionIp = (ip: string | null): string => {
     return 'Unknown IP';
 };
 
-const sessionDetail = (session: AdminUserActivityData['sessions'][number]): string =>
-    `${sessionIp(session.ip)} · Last active ${date.diffForHumans(session.last_activity)}`;
+const sessionDetail = (session: ActiveSession): string =>
+    `${sessionIp(session.ip)} · Last active ${date.diffForHumans(session.last_active)}`;
 </script>
 
 <template>
@@ -131,23 +130,16 @@ const sessionDetail = (session: AdminUserActivityData['sessions'][number]): stri
         >
             <AdminEmptyState v-if="blank(data.sessions)">No open sessions.</AdminEmptyState>
             <ul v-else class="flex flex-col gap-2">
-                <SettingsListRow
+                <SessionRow
                     v-for="session in data.sessions"
                     :key="session.id"
+                    :session="session"
                     :data-testid="`admin-user-session-${session.id}`"
                 >
-                    <template #media>
-                        <img
-                            :src="browserIconUrl(session.user_agent)"
-                            alt=""
-                            class="size-9 shrink-0 object-contain"
-                        />
-                    </template>
-                    <SessionDevice :user-agent="session.user_agent" :show-browser-icon="false" />
                     <p class="-mt-0.5 text-xs leading-4 text-muted-foreground">
                         {{ sessionDetail(session) }}
                     </p>
-                </SettingsListRow>
+                </SessionRow>
             </ul>
         </SettingsSection>
 

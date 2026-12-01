@@ -17,7 +17,7 @@ import { computed, type Component } from 'vue';
 import AdminDetailList from '@/components/admin/shared/AdminDetailList.vue';
 import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
 import StripeCustomerLink from '@/components/admin/users/profile/StripeCustomerLink.vue';
-import SessionDevice from '@/components/admin/users/SessionDevice.vue';
+import SessionDevice from '@/components/settings/SessionDevice.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import date from '@/date';
 import { humanize, orDash } from '@/lib/admin/format';

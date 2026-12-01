@@ -344,8 +344,7 @@ test('the activity tab shows admin history and sessions', function () {
                 ->where('activity.history.0.reason', 'Spam')
                 ->where('activity.sessions.0.ip', '198.51.100.2')
                 ->where('activity.sessions.0.id', hash('sha256', 'sess-2'))
-                ->where('activity.sessions.0.last_activity', $lastActivity->toIso8601String())
-                ->missing('activity.sessions.0.last_active'),
+                ->where('activity.sessions.0.last_active', $lastActivity->toIso8601String()),
         ));
 });
 
