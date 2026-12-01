@@ -46,6 +46,8 @@ class BuildDashboard
             ->count();
 
         return [
+            'stuck_minutes' => self::STUCK_MINUTES,
+            'chart_days' => self::CHART_DAYS,
             'attention' => [
                 'networks' => $networks
                     ->filter(fn (array $network): bool => self::isAlarming($network))

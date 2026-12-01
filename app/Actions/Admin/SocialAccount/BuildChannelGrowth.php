@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
 class BuildChannelGrowth
 {
     /**
-     * @return array{days: list<string>, by_network: array<string, list<int>>, total_by_day: list<int>, new_in_range: int, connected_now: int}
+     * @return array{days: list<string>, by_network: array<string, list<int>>, total_by_day: list<int>, new_in_range: int, total_now: int}
      */
     public static function execute(DateRange $range): array
     {
@@ -45,7 +45,7 @@ class BuildChannelGrowth
                 ->sortByDesc(fn (array $perDay): int => (int) collect($perDay)->sum())
                 ->all(),
             'new_in_range' => $connections->count(),
-            'connected_now' => SocialAccount::query()->count(),
+            'total_now' => SocialAccount::query()->count(),
         ];
     }
 }

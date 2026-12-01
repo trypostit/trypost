@@ -35,7 +35,7 @@ export interface AdminChannelGrowth {
     by_network: Record<string, number[]>;
     total_by_day: number[];
     new_in_range: number;
-    connected_now: number;
+    total_now: number;
 }
 
 export interface AdminChannelDistribution {

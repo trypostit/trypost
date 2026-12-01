@@ -2,6 +2,8 @@ import type { AdminPublishingCounts, AdminPublishingDay } from '@/types/admin/po
 import type { QuotaSource } from '@/types/admin/quotas';
 
 export interface AdminDashboard {
+    stuck_minutes: number;
+    chart_days: number;
     attention: {
         networks: {
             platform: string;

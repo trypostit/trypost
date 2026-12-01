@@ -84,8 +84,8 @@ const growthViews = computed((): AdminMetricTab<GrowthView>[] => [
     {
         value: 'total',
         label: 'Total channels now',
-        figure: formatFullNumber(props.growth.connected_now),
-        hint: 'Day by day, from the channels still connected',
+        figure: formatFullNumber(props.growth.total_now),
+        hint: 'Every channel, connected or waiting to reconnect',
     },
     {
         value: 'new',

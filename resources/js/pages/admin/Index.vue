@@ -33,6 +33,8 @@ const props = defineProps<{
 
 const attention = computed(() => props.dashboard.attention);
 
+const chartSubtitle = computed((): string => `Last ${props.dashboard.chart_days} days`);
+
 const isStuck = computed(() => attention.value.stuck_publishing > 0);
 
 const needsAttention = computed((): boolean => {
@@ -55,7 +57,7 @@ const failedPostsUrl = (network: FailingNetwork): string =>
 
 const stuckLabel = computed(
     (): string =>
-        `${countLabel(attention.value.stuck_publishing, 'post', 'posts')} stuck publishing for over 30 minutes`,
+        `${countLabel(attention.value.stuck_publishing, 'post', 'posts')} stuck publishing for over ${props.dashboard.stuck_minutes} minutes`,
 );
 
 const quotaUrl = (alert: QuotaAlert): string =>
@@ -236,7 +238,7 @@ const channels = computed((): AdminStat[] => [
 
             <AnalyticsSection
                 title="Posts per day"
-                subtitle="Last 14 days"
+                :subtitle="chartSubtitle"
             >
                 <template #actions>
                     <Button variant="ghost" size="sm" as-child>

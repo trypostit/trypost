@@ -23,7 +23,7 @@ test('counts the channels connected per day and network', function () {
         ->and($growth['new_in_range'])->toBe(3)
         ->and($growth['by_network']['linkedin'][6])->toBe(2)
         ->and($growth['by_network']['x'][5])->toBe(1)
-        ->and($growth['connected_now'])->toBe(4)
+        ->and($growth['total_now'])->toBe(4)
         ->and($growth['total_by_day'])->toBe([1, 1, 1, 1, 1, 2, 4]);
 });
 
