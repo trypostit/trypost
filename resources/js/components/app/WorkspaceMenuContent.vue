@@ -166,13 +166,19 @@ const showChatSupport = computed(() => page.props.selfHosted === false);
 const showChangelog = computed(() => Boolean(page.props.changelog));
 const { openList: openChangelog } = useChangelogDialog();
 
-const statusTheme = computed(() =>
-    currentTheme.value === 'dark' ||
-    (currentTheme.value === 'system' &&
-        window.matchMedia('(prefers-color-scheme: dark)').matches)
-        ? 'dark'
-        : 'light',
-);
+const statusTheme = computed((): 'light' | 'dark' => {
+    if (currentTheme.value === 'dark') {
+        return 'dark';
+    }
+
+    if (currentTheme.value === 'system') {
+        return window.matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light';
+    }
+
+    return 'light';
+});
 
 const supportLinks = [
     {
@@ -517,7 +523,7 @@ const supportLinks = [
                                     scrolling="no"
                                     tabindex="-1"
                                     class="pointer-events-none"
-                                    style="color-scheme: normal"
+                                    :style="{ colorScheme: statusTheme }"
                                 />
                             </a>
                         </DropdownMenuItem>
