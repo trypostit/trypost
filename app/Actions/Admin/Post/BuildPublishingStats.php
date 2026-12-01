@@ -12,7 +12,6 @@ use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
 use App\Support\Admin\PublishOutcomes;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class BuildPublishingStats
@@ -35,7 +34,10 @@ class BuildPublishingStats
      */
     public static function execute(DateRange $range, array $platforms = []): array
     {
-        $groups = self::counted($range, $platforms)
+        $groups = Post::query()
+            ->createdInTryPost()
+            ->settledBetween($range->startsAt(), $range->endsAt())
+            ->onPlatforms($platforms)
             ->countPostsBy('posts.platform', 'posts.publish_status', 'posts.created_via', 'posts.content_type')
             ->toBase()
             ->get()
@@ -105,7 +107,10 @@ class BuildPublishingStats
      */
     public static function dailyCounts(DateRange $range, array $platforms = []): array
     {
-        $counts = self::counted($range, $platforms)
+        $counts = Post::query()
+            ->createdInTryPost()
+            ->settledBetween($range->startsAt(), $range->endsAt())
+            ->onPlatforms($platforms)
             ->toBase()
             ->select(['posts.publish_status', 'posts.published_at', 'posts.publication_updated_at'])
             ->cursor()
@@ -126,23 +131,14 @@ class BuildPublishingStats
 
     /**
      * @param  list<Platform>  $platforms
-     * @return Builder<Post>
-     */
-    private static function counted(DateRange $range, array $platforms): Builder
-    {
-        return Post::query()
-            ->createdInTryPost()
-            ->settledBetween($range->startsAt(), $range->endsAt())
-            ->onPlatforms($platforms);
-    }
-
-    /**
-     * @param  list<Platform>  $platforms
      * @return Collection<int, array{platform: string, message: string, category: string, total: int}>
      */
     private static function failures(DateRange $range, array $platforms): Collection
     {
-        return self::counted($range, $platforms)
+        return Post::query()
+            ->createdInTryPost()
+            ->settledBetween($range->startsAt(), $range->endsAt())
+            ->onPlatforms($platforms)
             ->publicationRefused()
             ->countPostsByErrorCategory('posts.platform', 'posts.error_message')
             ->toBase()

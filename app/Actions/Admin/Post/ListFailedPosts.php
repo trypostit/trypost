@@ -18,7 +18,10 @@ class ListFailedPosts
      */
     public static function execute(array $platforms = [], ?ErrorCategory $category = null): Builder
     {
-        return self::failed($platforms)
+        return Post::query()
+            ->failed()
+            ->publicationRefused()
+            ->onPlatforms($platforms)
             ->with(['socialAccount', 'user', 'workspace.account.owner'])
             ->when($category, fn (Builder $query, ErrorCategory $category): Builder => $query->inErrorCategory($category))
             ->latestFailureFirst();
@@ -30,7 +33,10 @@ class ListFailedPosts
      */
     public static function categoryCounts(array $platforms = []): array
     {
-        return self::failed($platforms)
+        return Post::query()
+            ->failed()
+            ->publicationRefused()
+            ->onPlatforms($platforms)
             ->countPostsByErrorCategory()
             ->toBase()
             ->get()
@@ -39,17 +45,5 @@ class ListFailedPosts
             ->sortByDesc('count')
             ->values()
             ->all();
-    }
-
-    /**
-     * @param  list<Platform>  $platforms
-     * @return Builder<Post>
-     */
-    private static function failed(array $platforms): Builder
-    {
-        return Post::query()
-            ->failed()
-            ->publicationRefused()
-            ->onPlatforms($platforms);
     }
 }
