@@ -26,25 +26,17 @@ import { MISSING_VALUE } from '@/lib/utils';
 import type { Theme } from '@/preferences';
 import type { Language, SharedData } from '@/types';
 import type { AdminDetailRow } from '@/types/admin/shared';
-import type { AdminUserOverview } from '@/types/admin/users';
+import type { AdminUserOverview, SignInMethod } from '@/types/admin/users';
 
 const props = defineProps<{
     data: AdminUserOverview;
 }>();
 
-const hasSignInMethod = computed((): boolean => {
-    if (props.data.sign_in.password) {
-        return true;
-    }
-
-    if (props.data.sign_in.google) {
-        return true;
-    }
-
-    return props.data.sign_in.github;
-});
-
-const hasLastSession = computed(() => filled(props.data.last_seen.user_agent));
+const SIGN_IN_METHODS: Record<SignInMethod, { label: string; icon: Component; iconClass?: string }> = {
+    password: { label: 'Email', icon: IconMail, iconClass: 'text-muted-foreground' },
+    google: { label: 'Google', icon: Google },
+    github: { label: 'GitHub', icon: Github, iconClass: 'text-foreground [&_path]:fill-current' },
+};
 
 const account = computed((): AdminDetailRow[] => [
     { key: 'sign-in', label: 'Signs in with' },
@@ -78,15 +70,6 @@ const goalsLabel = computed((): string => {
     return props.data.welcome.goals.map(humanize).join(', ');
 });
 
-const preferences: AdminDetailRow[] = [
-    { key: 'locale', label: 'Language' },
-    { key: 'timezone', label: 'Time zone' },
-    { key: 'theme', label: 'Theme' },
-    { key: 'time-format', label: 'Time format' },
-    { key: 'week', label: 'Week starts on' },
-    { key: 'post-action', label: 'Default posting action' },
-];
-
 const page = usePage<SharedData>();
 
 const language = computed((): Language | undefined => {
@@ -113,13 +96,15 @@ const themeIcon = (theme: Theme | null): Component => {
     return IconDeviceDesktop;
 };
 
-const preferenceIcons = computed((): { key: string; icon: Component; value: string }[] => [
-    { key: 'timezone', icon: IconWorld, value: orDash(props.data.preferences.timezone) },
-    { key: 'theme', icon: themeIcon(props.data.preferences.theme), value: humanize(props.data.preferences.theme) },
-    { key: 'time-format', icon: IconClock, value: orDash(props.data.preferences.time_format) },
-    { key: 'week', icon: IconCalendarWeek, value: humanize(props.data.preferences.week_starts_on) },
-    { key: 'post-action', icon: IconSend, value: humanize(props.data.preferences.default_post_action) },
+const preferenceRows = computed((): (AdminDetailRow & { icon: Component; value: string })[] => [
+    { key: 'timezone', label: 'Time zone', icon: IconWorld, value: orDash(props.data.preferences.timezone) },
+    { key: 'theme', label: 'Theme', icon: themeIcon(props.data.preferences.theme), value: humanize(props.data.preferences.theme) },
+    { key: 'time-format', label: 'Time format', icon: IconClock, value: orDash(props.data.preferences.time_format) },
+    { key: 'week', label: 'Week starts on', icon: IconCalendarWeek, value: humanize(props.data.preferences.week_starts_on) },
+    { key: 'post-action', label: 'Default posting action', icon: IconSend, value: humanize(props.data.preferences.default_post_action) },
 ]);
+
+const preferences = computed((): AdminDetailRow[] => [{ key: 'locale', label: 'Language' }, ...preferenceRows.value]);
 
 const attribution = computed((): AdminDetailRow[] =>
     Object.entries(props.data.attribution).map(([key, value]) => ({
@@ -129,7 +114,6 @@ const attribution = computed((): AdminDetailRow[] =>
     })),
 );
 
-const hasAttribution = computed(() => filled(attribution.value));
 </script>
 
 <template>
@@ -142,38 +126,24 @@ const hasAttribution = computed(() => filled(attribution.value));
                         data-testid="admin-user-sign-in"
                     >
                         <span
-                            v-if="data.sign_in.password"
+                            v-for="method in data.sign_in.methods"
+                            :key="method"
                             class="inline-flex items-center gap-1.5"
-                            data-testid="admin-user-sign-in-password"
+                            :data-testid="`admin-user-sign-in-${method}`"
                         >
-                            <IconMail class="size-4 text-muted-foreground" />
-                            Email
-                        </span>
-                        <span
-                            v-if="data.sign_in.google"
-                            class="inline-flex items-center gap-1.5"
-                            data-testid="admin-user-sign-in-google"
-                        >
-                            <Google aria-hidden="true" class="size-4 shrink-0" />
-                            Google
-                        </span>
-                        <span
-                            v-if="data.sign_in.github"
-                            class="inline-flex items-center gap-1.5"
-                            data-testid="admin-user-sign-in-github"
-                        >
-                            <Github
+                            <component
+                                :is="SIGN_IN_METHODS[method].icon"
                                 aria-hidden="true"
-                                class="size-4 shrink-0 text-foreground [&_path]:fill-current"
+                                :class="['size-4 shrink-0', SIGN_IN_METHODS[method].iconClass]"
                             />
-                            GitHub
+                            {{ SIGN_IN_METHODS[method].label }}
                         </span>
-                        <span v-if="!hasSignInMethod">{{ MISSING_VALUE }}</span>
+                        <span v-if="blank(data.sign_in.methods)">{{ MISSING_VALUE }}</span>
                     </span>
                 </template>
                 <template #row-device>
                     <SessionDevice
-                        v-if="hasLastSession"
+                        v-if="filled(data.last_seen.user_agent)"
                         :user-agent="data.last_seen.user_agent"
                         data-testid="admin-user-last-device"
                     />
@@ -201,7 +171,7 @@ const hasAttribution = computed(() => filled(attribution.value));
             title="Attribution"
             description="Where the signup came from (UTM and ad click ids)."
         >
-            <AdminDetailList v-if="hasAttribution" :rows="attribution" />
+            <AdminDetailList v-if="filled(attribution)" :rows="attribution" />
             <AdminEmptyState v-else>No attribution recorded.</AdminEmptyState>
         </SettingsSection>
 
@@ -222,7 +192,7 @@ const hasAttribution = computed(() => filled(attribution.value));
                     </span>
                     <span v-else>{{ MISSING_VALUE }}</span>
                 </template>
-                <template v-for="row in preferenceIcons" :key="row.key" #[`row-${row.key}`]>
+                <template v-for="row in preferenceRows" :key="row.key" #[`row-${row.key}`]>
                     <span class="inline-flex items-center gap-1.5">
                         <component :is="row.icon" class="size-4 text-muted-foreground" aria-hidden="true" />
                         {{ row.value }}

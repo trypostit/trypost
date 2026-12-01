@@ -1,4 +1,4 @@
-import type { WebhookStatusValue } from '@/types/app/webhook-status';
+import type { WebhookStatusValue } from '@/types/webhook-status';
 
 export interface Webhook {
     id: string;

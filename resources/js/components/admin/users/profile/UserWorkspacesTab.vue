@@ -12,17 +12,13 @@ import date from '@/date';
 import { channelDisplayName, channelStatus } from '@/lib/admin/channels';
 import { countLabel } from '@/lib/admin/format';
 import { featureLabel } from '@/lib/admin/permissions';
-import { filled } from '@/lib/helpers';
+import { blank, filled } from '@/lib/helpers';
 import { formatFullNumber } from '@/lib/utils';
 import type { AdminUserChannel, AdminUserWorkspaceDetail, AdminUserWorkspacesData } from '@/types/admin/users';
 
 const props = defineProps<{
     data: AdminUserWorkspacesData;
 }>();
-
-const channelCount = computed(() =>
-    Object.values(props.data.channels_by_network).reduce((sum, count) => sum + count, 0),
-);
 
 const networkChips = computed(() =>
     Object.entries(props.data.channels_by_network).map(([network, count]) => ({
@@ -32,12 +28,7 @@ const networkChips = computed(() =>
     })),
 );
 
-const hasChannelsConnected = computed(() => filled(networkChips.value));
-
-const channelsTotal = computed((): string => countLabel(channelCount.value, 'channel', 'channels'));
-
-const hasWorkspaces = computed(() => filled(props.data.workspaces));
-const hasInvites = computed(() => filled(props.data.pending_invites));
+const channelsTotal = computed((): string => countLabel(props.data.channels_total, 'channel', 'channels'));
 
 const role = (workspace: AdminUserWorkspaceDetail): string => {
     if (workspace.is_owner) {
@@ -54,8 +45,6 @@ const role = (workspace: AdminUserWorkspaceDetail): string => {
 
     return 'Member';
 };
-
-const channelName = (channel: AdminUserChannel): string => channelDisplayName(channel.name, channel.platform);
 
 const lastChecked = (channel: AdminUserChannel): string => {
     if (filled(channel.last_verified_at)) {
@@ -84,7 +73,7 @@ const workspaceRows = computed(() =>
         channels: workspace.channels.map((channel) => ({
             id: channel.id,
             platform: channel.platform,
-            name: channelName(channel),
+            name: channelDisplayName(channel.name, channel.platform),
             lastChecked: lastChecked(channel),
             missingPermissions: missingPermissionsLabel(channel),
             badge: channelStatus(channel.status),
@@ -96,7 +85,7 @@ const workspaceRows = computed(() =>
 <template>
     <div class="flex flex-col gap-10" data-testid="admin-user-workspaces">
         <SettingsSection title="Connected channels" :description="channelsTotal">
-            <AdminEmptyState v-if="!hasChannelsConnected">No channels connected.</AdminEmptyState>
+            <AdminEmptyState v-if="blank(networkChips)">No channels connected.</AdminEmptyState>
             <ul
                 v-else
                 class="flex flex-wrap gap-2"
@@ -117,7 +106,7 @@ const workspaceRows = computed(() =>
             </ul>
         </SettingsSection>
 
-        <AdminEmptyState v-if="!hasWorkspaces">This user is not in any workspace.</AdminEmptyState>
+        <AdminEmptyState v-if="blank(data.workspaces)">This user is not in any workspace.</AdminEmptyState>
 
         <SettingsSection
             v-for="workspace in workspaceRows"
@@ -191,7 +180,7 @@ const workspaceRows = computed(() =>
         </SettingsSection>
 
         <SettingsSection
-            v-if="hasInvites"
+            v-if="filled(data.pending_invites)"
             title="Pending invitations"
             description="Sent from the account they own, not accepted yet."
         >

@@ -22,18 +22,13 @@ import { planName } from '@/lib/admin/users';
 import { blank, filled } from '@/lib/helpers';
 import { formatFullNumber } from '@/lib/utils';
 import { show as userShow, index as usersIndex } from '@/routes/admin/users';
-import type { ScrollPage } from '@/types/admin/shared';
+import type { BadgeVariant, ScrollPage } from '@/types/admin/shared';
 import type { AdminUser, UserStatusFilter } from '@/types/admin/users';
 
-const STATUS_FILTERS: { value: UserStatusFilter; label: string }[] = [
-    { value: 'all', label: 'All users' },
-    { value: 'blocked', label: 'Blocked' },
+const STATUS_FILTERS: { value: UserStatusFilter; label: string; empty: string }[] = [
+    { value: 'all', label: 'All users', empty: 'No users yet.' },
+    { value: 'blocked', label: 'Blocked', empty: 'No blocked users.' },
 ];
-
-const EMPTY_MESSAGES: Record<UserStatusFilter, string> = {
-    all: 'No users yet.',
-    blocked: 'No blocked users.',
-};
 
 const props = defineProps<{
     users: ScrollPage<AdminUser>;
@@ -62,7 +57,15 @@ const { tab: status, selectTab: selectStatus } = useUrlTab({
 });
 
 const hasNoResults = computed(() => blank(props.users.data));
-const emptyMessage = computed(() => EMPTY_MESSAGES[props.filters.status]);
+const emptyMessage = computed(() => STATUS_FILTERS.find((filter) => filter.value === props.filters.status)?.empty);
+
+const planVariant = (user: AdminUser): BadgeVariant => {
+    if (user.has_app_access) {
+        return 'success';
+    }
+
+    return 'secondary';
+};
 </script>
 
 <template>
@@ -162,16 +165,9 @@ const emptyMessage = computed(() => EMPTY_MESSAGES[props.filters.status]);
                                         :data-testid="`admin-user-blocked-${user.id}`"
                                         >Blocked</Badge
                                     >
-                                    <template v-else>
-                                        <Badge
-                                            v-if="user.has_app_access"
-                                            variant="success"
-                                            >{{ planName(user.plan) }}</Badge
-                                        >
-                                        <Badge v-else variant="secondary">{{
-                                            planName(user.plan)
-                                        }}</Badge>
-                                    </template>
+                                    <Badge v-else :variant="planVariant(user)">{{
+                                        planName(user.plan)
+                                    }}</Badge>
                                 </TableCell>
                                 <TableCell
                                     class="border-r-0 px-4 py-3 tabular-nums"

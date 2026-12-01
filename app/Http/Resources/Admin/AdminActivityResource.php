@@ -22,8 +22,7 @@ class AdminActivityResource extends JsonResource
             'id' => $this->id,
             'event' => $this->event,
             'causer_name' => data_get($this->causer, 'name'),
-            'causer_email' => data_get($this->causer, 'email'),
-            'properties' => collect($this->properties)->except('user_agent')->all(),
+            'reason' => data_get($this->properties, 'reason'),
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

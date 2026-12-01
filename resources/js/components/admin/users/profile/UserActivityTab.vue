@@ -8,7 +8,7 @@ import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.
 import SettingsListRow from '@/components/settings/SettingsListRow.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import date from '@/date';
-import { filled } from '@/lib/helpers';
+import { blank, filled } from '@/lib/helpers';
 import { browserIconUrl } from '@/lib/userAgent';
 import { formatFullNumber } from '@/lib/utils';
 import type { AdminStat } from '@/types/admin/shared';
@@ -35,31 +35,20 @@ const CHANGELOG_REACTIONS: Record<
     dislike: { emoji: '👎', label: 'Disliked' },
 };
 
-const hasHistory = computed(() => filled(props.data.history));
-const hasSessions = computed(() => filled(props.data.sessions));
-
 const changelogStats = computed((): AdminStat[] => [
     { key: 'changelog-opened', label: 'Updates opened', value: formatFullNumber(props.data.changelog.opened) },
     { key: 'changelog-liked', label: 'Liked', value: formatFullNumber(props.data.changelog.liked) },
     { key: 'changelog-disliked', label: 'Disliked', value: formatFullNumber(props.data.changelog.disliked) },
 ]);
 
-const hasChangelogViews = computed(() => filled(props.data.changelog.entries));
+const NO_REACTION = { emoji: '', label: 'No reaction' };
 
-const reactionEmoji = (view: AdminChangelogView): string => {
+const reaction = (view: AdminChangelogView): { emoji: string; label: string } => {
     if (filled(view.reaction)) {
-        return CHANGELOG_REACTIONS[view.reaction].emoji;
+        return CHANGELOG_REACTIONS[view.reaction];
     }
 
-    return '';
-};
-
-const reactionLabel = (view: AdminChangelogView): string => {
-    if (filled(view.reaction)) {
-        return CHANGELOG_REACTIONS[view.reaction].label;
-    }
-
-    return 'No reaction';
+    return NO_REACTION;
 };
 
 const viewedLabel = (view: AdminChangelogView): string => {
@@ -88,16 +77,6 @@ const activityCauser = (activity: AdminActivity): string => {
     return '';
 };
 
-const activityReason = (activity: AdminActivity): string => {
-    const reason = activity.properties['reason'];
-
-    if (filled(reason)) {
-        return String(reason);
-    }
-
-    return '';
-};
-
 const sessionIp = (ip: string | null): string => {
     if (filled(ip)) {
         return ip;
@@ -116,7 +95,7 @@ const sessionDetail = (session: AdminUserActivityData['sessions'][number]): stri
             title="Admin history"
             description="What admins did to this user."
         >
-            <AdminEmptyState v-if="!hasHistory">No admin has acted on this user yet.</AdminEmptyState>
+            <AdminEmptyState v-if="blank(data.history)">No admin has acted on this user yet.</AdminEmptyState>
             <ul
                 v-else
                 class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
@@ -133,10 +112,10 @@ const sessionDetail = (session: AdminUserActivityData['sessions'][number]): stri
                             <span class="text-muted-foreground">{{ activityCauser(activity) }}</span>
                         </p>
                         <p
-                            v-if="activityReason(activity)"
+                            v-if="filled(activity.reason)"
                             class="mt-0.5 text-sm text-muted-foreground"
                         >
-                            {{ activityReason(activity) }}
+                            {{ activity.reason }}
                         </p>
                     </div>
                     <span class="shrink-0 text-xs text-muted-foreground tabular-nums">{{
@@ -150,7 +129,7 @@ const sessionDetail = (session: AdminUserActivityData['sessions'][number]): stri
             title="Sessions"
             description="Where the user is signed in now."
         >
-            <AdminEmptyState v-if="!hasSessions">No open sessions.</AdminEmptyState>
+            <AdminEmptyState v-if="blank(data.sessions)">No open sessions.</AdminEmptyState>
             <ul v-else class="flex flex-col gap-2">
                 <SettingsListRow
                     v-for="session in data.sessions"
@@ -174,7 +153,7 @@ const sessionDetail = (session: AdminUserActivityData['sessions'][number]): stri
 
         <AnalyticsSection title="What's New" flush>
             <AdminStatGrid :stats="changelogStats" />
-            <AdminEmptyState v-if="!hasChangelogViews" variant="section"
+            <AdminEmptyState v-if="blank(data.changelog.entries)" variant="section"
                 >No update opened yet.</AdminEmptyState
             >
             <ul v-else class="divide-y divide-border border-t border-border">
@@ -210,9 +189,9 @@ const sessionDetail = (session: AdminUserActivityData['sessions'][number]): stri
                         <span
                             class="text-base leading-none"
                             aria-hidden="true"
-                            >{{ reactionEmoji(view) }}</span
+                            >{{ reaction(view).emoji }}</span
                         >
-                        {{ reactionLabel(view) }}
+                        {{ reaction(view).label }}
                     </span>
                 </li>
             </ul>

@@ -30,7 +30,6 @@ class BuildUserIntegrations
                     'revoked' => $token->revoked,
                     'created_at' => $token->created_at?->toIso8601String(),
                     'last_used_at' => $token->last_used_at?->toIso8601String(),
-                    'expires_at' => $token->expires_at?->toIso8601String(),
                 ])
                 ->values()
                 ->all(),
@@ -63,10 +62,9 @@ class BuildUserIntegrations
                     'id' => $webhook->id,
                     'host' => Uri::of($webhook->endpoint)->host(),
                     'events' => collect($webhook->events)->values()->all(),
-                    'status' => $webhook->status?->value,
+                    'status' => $webhook->status->value,
                     'workspace_name' => $webhook->workspace?->name,
                     'consecutive_failures' => (int) $webhook->consecutive_failures,
-                    'last_sent_at' => $webhook->last_sent_at?->toIso8601String(),
                 ])
                 ->values()
                 ->all(),
@@ -75,7 +73,8 @@ class BuildUserIntegrations
                 ->get()
                 ->map(fn (MediaSourceConnection $connection): array => [
                     'id' => $connection->id,
-                    'source' => $connection->source?->value,
+                    'source' => $connection->source->value,
+                    'label' => $connection->source->label(),
                     'connected_at' => $connection->created_at?->toIso8601String(),
                 ])
                 ->values()

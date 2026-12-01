@@ -1,19 +1,18 @@
-import type { MediaSourceKey } from '@/lib/mediaSourceLogos';
 import type {
     DefaultPostAction,
     Theme,
     TimeFormat,
     WeekStart,
 } from '@/preferences';
+import type { MediaSourceOption } from '@/types';
 import type { ChangelogReaction } from '@/types/changelog';
 import type { GatedFeatureValue } from '@/types/channel-permission';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
+import type { WebhookStatusValue } from '@/types/webhook-status';
 
 export type UserStatusFilter = 'all' | 'blocked';
 
 /** Mirrors `App\Enums\Webhook\Status`. */
-export type WebhookStatus = 'enabled' | 'disabled' | 'paused';
-
 export interface AdminUser {
     id: string;
     name: string;
@@ -46,8 +45,7 @@ export interface AdminActivity {
     id: string;
     event: AdminActionEvent;
     causer_name: string | null;
-    causer_email: string | null;
-    properties: Record<string, unknown>;
+    reason: string | null;
     created_at: string | null;
 }
 
@@ -60,11 +58,11 @@ export interface AdminUserProfileData {
     activity?: AdminUserActivityData;
 }
 
+export type SignInMethod = 'password' | 'google' | 'github';
+
 export interface AdminUserOverview {
     sign_in: {
-        password: boolean;
-        google: boolean;
-        github: boolean;
+        methods: SignInMethod[];
         email_verified_at: string | null;
     };
     signup: { at: string; ip: string | null };
@@ -100,10 +98,7 @@ export interface AdminUserChannel {
     id: string;
     platform: string;
     name: string | null;
-    username: string | null;
-    avatar_url: string | null;
     status: SocialAccountStatusValue;
-    connected_at: string | null;
     last_verified_at: string | null;
     missing_permissions: GatedFeatureValue[];
 }
@@ -121,12 +116,12 @@ export interface AdminUserWorkspaceDetail {
 
 export interface AdminUserWorkspacesData {
     workspaces: AdminUserWorkspaceDetail[];
+    channels_total: number;
     channels_by_network: Record<string, number>;
     pending_invites: {
         id: string;
         email: string;
         is_admin: boolean;
-        created_at: string | null;
     }[];
 }
 
@@ -156,7 +151,6 @@ export interface AdminUserIntegrationsData {
         revoked: boolean;
         created_at: string | null;
         last_used_at: string | null;
-        expires_at: string | null;
     }[];
     mcp_apps: {
         id: string;
@@ -169,14 +163,14 @@ export interface AdminUserIntegrationsData {
         id: string;
         host: string;
         events: string[];
-        status: WebhookStatus | null;
+        status: WebhookStatusValue;
         workspace_name: string | null;
         consecutive_failures: number;
-        last_sent_at: string | null;
     }[];
     media_sources: {
         id: string;
-        source: MediaSourceKey | null;
+        source: MediaSourceOption['source'];
+        label: string;
         connected_at: string | null;
     }[];
 }

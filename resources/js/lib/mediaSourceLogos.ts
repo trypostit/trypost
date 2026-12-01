@@ -7,10 +7,8 @@ import type { Component } from 'vue';
 
 import type { MediaSourceOption } from '@/types';
 
-export type MediaSourceKey = MediaSourceOption['source'];
-
 /** Unsplash's one-color mark is drawn in the text color, so it follows the theme. */
-export const mediaSourceLogos: Record<MediaSourceKey, { logo: Component; logoClass?: string }> = {
+export const mediaSourceLogos: Record<MediaSourceOption['source'], { logo: Component; logoClass?: string }> = {
     canva: { logo: Canva },
     giphy: { logo: Giphy },
     google_drive: { logo: GoogleDrive },

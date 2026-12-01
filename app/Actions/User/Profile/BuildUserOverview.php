@@ -20,9 +20,11 @@ class BuildUserOverview
 
         return [
             'sign_in' => [
-                'password' => filled($user->getRawOriginal('password')),
-                'google' => filled($user->google_id),
-                'github' => filled($user->github_id),
+                'methods' => collect([
+                    'password' => filled($user->getRawOriginal('password')),
+                    'google' => filled($user->google_id),
+                    'github' => filled($user->github_id),
+                ])->filter()->keys()->all(),
                 'email_verified_at' => $user->email_verified_at?->toIso8601String(),
             ],
             'signup' => [

@@ -9,7 +9,7 @@ import PlatformLogo from '@/components/PlatformLogo.vue';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import { countIn, joinFilled } from '@/lib/admin/format';
-import { filled } from '@/lib/helpers';
+import { blank, filled } from '@/lib/helpers';
 import { formatFullNumber } from '@/lib/utils';
 import type { AdminStat, AdminTableColumn } from '@/types/admin/shared';
 import type { AdminUserPostsData } from '@/types/admin/users';
@@ -83,8 +83,6 @@ const networkRows = computed(() =>
 
 const networkKey = (row: { platform: string }): string => row.platform;
 
-const hasNetworks = computed(() => filled(props.data.by_network));
-const hasFailures = computed(() => filled(props.data.recent_failures));
 
 const failures = computed(() =>
     props.data.recent_failures.map((failure) => ({
@@ -106,7 +104,7 @@ const failures = computed(() =>
         </AnalyticsSection>
 
         <AnalyticsSection title="By network" flush>
-            <AdminEmptyState v-if="!hasNetworks" variant="section">No posts yet.</AdminEmptyState>
+            <AdminEmptyState v-if="blank(data.by_network)" variant="section">No posts yet.</AdminEmptyState>
             <AdminSortableTable
                 v-else
                 :columns="NETWORK_COLUMNS"
@@ -131,7 +129,7 @@ const failures = computed(() =>
         </AnalyticsSection>
 
         <AnalyticsSection title="Latest failures" flush>
-            <AdminEmptyState v-if="!hasFailures" variant="section">No failed posts.</AdminEmptyState>
+            <AdminEmptyState v-if="blank(data.recent_failures)" variant="section">No failed posts.</AdminEmptyState>
             <ul v-else class="divide-y divide-border border-t border-border">
                 <li
                     v-for="failure in failures"

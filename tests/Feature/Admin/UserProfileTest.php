@@ -53,9 +53,7 @@ test('the overview shows how the user signs in, came in and was last seen', func
         ->get(route('admin.users.show', $this->user))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('user.name', 'Grace')
-            ->where('overview.sign_in.password', true)
-            ->where('overview.sign_in.google', true)
-            ->where('overview.sign_in.github', false)
+            ->where('overview.sign_in.methods', ['password', 'google'])
             ->where('overview.attribution.utm_source', 'google')
             ->where('overview.last_seen.ip', '203.0.113.7')
             ->where('overview.last_seen.at', now()->startOfSecond()->toIso8601String()),
@@ -84,8 +82,7 @@ test('the overview of a user who only signs in with GitHub and has no account sh
         ->get(route('admin.users.show', $user))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('overview.sign_in.password', false)
-            ->where('overview.sign_in.github', true),
+            ->where('overview.sign_in.methods', ['github']),
         );
 });
 
@@ -344,9 +341,7 @@ test('the activity tab shows admin history and sessions', function () {
             fn (AssertableInertia $reload) => $reload
                 ->where('activity.history.0.event', 'user.blocked')
                 ->where('activity.history.0.causer_name', 'Admin')
-                ->where('activity.history.0.properties.reason', 'Spam')
-                ->has('activity.history.0.properties.ip')
-                ->missing('activity.history.0.properties.user_agent')
+                ->where('activity.history.0.reason', 'Spam')
                 ->where('activity.sessions.0.ip', '198.51.100.2')
                 ->where('activity.sessions.0.id', hash('sha256', 'sess-2'))
                 ->where('activity.sessions.0.last_activity', $lastActivity->toIso8601String())
@@ -525,6 +520,6 @@ test('the activity tab keeps only the latest admin actions', function () {
             'activity',
             fn (AssertableInertia $reload) => $reload
                 ->has('activity.history', BuildUserActivity::HISTORY_LIMIT)
-                ->where('activity.history.0.properties.reason', "Reason {$actions}"),
+                ->where('activity.history.0.reason', "Reason {$actions}"),
         ));
 });

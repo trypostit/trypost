@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Collection;
 
 class BuildUserWorkspaces
 {
-    /** @return array{workspaces: list<array<string, mixed>>, channels_by_network: array<string, int>, pending_invites: list<array<string, mixed>>} */
+    /** @return array{workspaces: list<array<string, mixed>>, channels_total: int, channels_by_network: array<string, int>, pending_invites: list<array<string, mixed>>} */
     public static function execute(User $user): array
     {
         $user->loadMissing('account');
@@ -31,7 +31,7 @@ class BuildUserWorkspaces
             ->whereHas('account', fn (Builder $account): Builder => $account->where('owner_id', $user->id))
             ->pending()
             ->latest()
-            ->get(['id', 'email', 'is_admin', 'created_at']);
+            ->get(['id', 'email', 'is_admin']);
 
         return [
             'workspaces' => $workspaces->map(fn (Workspace $workspace): array => [
@@ -51,14 +51,12 @@ class BuildUserWorkspaces
                     'id' => $channel->id,
                     'platform' => $channel->platform->value,
                     'name' => $channel->display_name,
-                    'username' => $channel->username,
-                    'avatar_url' => $channel->avatar_url,
                     'status' => $channel->status->value,
-                    'connected_at' => $channel->created_at?->toIso8601String(),
                     'last_verified_at' => $channel->last_verified_at?->toIso8601String(),
                     'missing_permissions' => collect(ChannelPermissions::missing($channel))->keys()->all(),
                 ])->values()->all(),
             ])->values()->all(),
+            'channels_total' => $channels->count(),
             'channels_by_network' => $channels
                 ->countBy(fn (SocialAccount $channel): string => $channel->platform->network())
                 ->sortDesc()
@@ -67,7 +65,6 @@ class BuildUserWorkspaces
                 'id' => $invite->id,
                 'email' => $invite->email,
                 'is_admin' => $invite->is_admin,
-                'created_at' => $invite->created_at?->toIso8601String(),
             ])->values()->all(),
         ];
     }

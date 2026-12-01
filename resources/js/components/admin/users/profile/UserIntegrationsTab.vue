@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { IconKey, IconPhoto, IconWebhook } from '@tabler/icons-vue';
+import { IconKey, IconWebhook } from '@tabler/icons-vue';
 import McpModelContextProtocol from '@thesvg/vue/mcp-model-context-protocol';
 import { computed, type Component } from 'vue';
 
@@ -8,22 +8,15 @@ import SettingsListRow from '@/components/settings/SettingsListRow.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Badge } from '@/components/ui/badge';
 import date from '@/date';
-import { countLabel, humanize, joinFilled } from '@/lib/admin/format';
-import { filled } from '@/lib/helpers';
+import { countLabel, joinFilled } from '@/lib/admin/format';
+import { blank, filled } from '@/lib/helpers';
 import { mcpAppLogoFor } from '@/lib/mcpClients';
-import { type MediaSourceKey, mediaSourceLogos } from '@/lib/mediaSourceLogos';
+import { mediaSourceLogos } from '@/lib/mediaSourceLogos';
 import type { BadgeVariant } from '@/types/admin/shared';
-import type { AdminUserIntegrationsData, WebhookStatus } from '@/types/admin/users';
+import type { AdminUserIntegrationsData } from '@/types/admin/users';
+import type { WebhookStatusValue } from '@/types/webhook-status';
 
-const MEDIA_SOURCE_LABELS: Record<MediaSourceKey, string> = {
-    canva: 'Canva',
-    google_drive: 'Google Drive',
-    google_photos: 'Google Photos',
-    unsplash: 'Unsplash',
-    giphy: 'Giphy',
-};
-
-const WEBHOOK_STATUS_BADGES: Record<WebhookStatus, { label: string; variant: BadgeVariant }> = {
+const WEBHOOK_STATUS_BADGES: Record<WebhookStatusValue, { label: string; variant: BadgeVariant }> = {
     enabled: { label: 'Enabled', variant: 'success' },
     paused: { label: 'Paused', variant: 'warning' },
     disabled: { label: 'Disabled', variant: 'destructive' },
@@ -32,11 +25,6 @@ const WEBHOOK_STATUS_BADGES: Record<WebhookStatus, { label: string; variant: Bad
 const props = defineProps<{
     data: AdminUserIntegrationsData;
 }>();
-
-const hasApiKeys = computed(() => filled(props.data.api_keys));
-const hasMcpApps = computed(() => filled(props.data.mcp_apps));
-const hasWebhooks = computed(() => filled(props.data.webhooks));
-const hasMediaSources = computed(() => filled(props.data.media_sources));
 
 const lastUsed = (value: string | null): string => {
     if (filled(value)) {
@@ -70,22 +58,6 @@ const mcpLogo = (client: string | null): { logo: Component; logoClass?: string }
     }
 
     return { logo: McpModelContextProtocol };
-};
-
-const mediaSource = (source: MediaSourceKey | null): { label: string; logo: Component | null; logoClass?: string } => {
-    if (filled(source)) {
-        return { label: MEDIA_SOURCE_LABELS[source], ...mediaSourceLogos[source] };
-    }
-
-    return { label: humanize(source), logo: null };
-};
-
-const webhookBadge = (status: WebhookStatus | null): { label: string; variant: BadgeVariant } => {
-    if (filled(status)) {
-        return WEBHOOK_STATUS_BADGES[status];
-    }
-
-    return { label: humanize(status), variant: 'secondary' };
 };
 
 const failuresLabel = (failures: number): string => {
@@ -128,7 +100,7 @@ const webhooks = computed(() =>
             countLabel(webhook.events.length, 'event', 'events'),
             failuresLabel(webhook.consecutive_failures),
         ]),
-        badge: webhookBadge(webhook.status),
+        badge: WEBHOOK_STATUS_BADGES[webhook.status],
     })),
 );
 
@@ -136,7 +108,8 @@ const mediaSources = computed(() =>
     props.data.media_sources.map((source) => ({
         id: source.id,
         testId: `admin-user-media-source-${source.source}`,
-        ...mediaSource(source.source),
+        label: source.label,
+        ...mediaSourceLogos[source.source],
         connected: created(source.connected_at),
     })),
 );
@@ -145,7 +118,7 @@ const mediaSources = computed(() =>
 <template>
     <div class="flex flex-col gap-10" data-testid="admin-user-integrations">
         <SettingsSection title="API keys">
-            <AdminEmptyState v-if="!hasApiKeys">No API keys.</AdminEmptyState>
+            <AdminEmptyState v-if="blank(data.api_keys)">No API keys.</AdminEmptyState>
             <ul v-else class="flex flex-col gap-2">
                 <SettingsListRow v-for="key in apiKeys" :key="key.id" :icon="IconKey">
                     <p class="truncate text-sm font-emphasis text-foreground">
@@ -166,7 +139,7 @@ const mediaSources = computed(() =>
             title="AI apps (MCP)"
             description="The AI apps connected to TryPost with this user's account."
         >
-            <AdminEmptyState v-if="!hasMcpApps">No AI app connected.</AdminEmptyState>
+            <AdminEmptyState v-if="blank(data.mcp_apps)">No AI app connected.</AdminEmptyState>
             <ul v-else class="flex flex-col gap-2">
                 <SettingsListRow
                     v-for="app in mcpApps"
@@ -194,7 +167,7 @@ const mediaSources = computed(() =>
             title="Webhooks"
             description="In the workspaces this user is in."
         >
-            <AdminEmptyState v-if="!hasWebhooks">No webhooks.</AdminEmptyState>
+            <AdminEmptyState v-if="blank(data.webhooks)">No webhooks.</AdminEmptyState>
             <ul v-else class="flex flex-col gap-2">
                 <SettingsListRow v-for="webhook in webhooks" :key="webhook.id" :icon="IconWebhook">
                     <p class="truncate text-sm font-emphasis text-foreground">
@@ -211,7 +184,7 @@ const mediaSources = computed(() =>
         </SettingsSection>
 
         <SettingsSection title="Media sources">
-            <AdminEmptyState v-if="!hasMediaSources">No media source connected.</AdminEmptyState>
+            <AdminEmptyState v-if="blank(data.media_sources)">No media source connected.</AdminEmptyState>
             <ul v-else class="flex flex-col gap-2">
                 <SettingsListRow v-for="source in mediaSources" :key="source.id" :data-testid="source.testId">
                     <template #media>
@@ -220,11 +193,9 @@ const mediaSources = computed(() =>
                         >
                             <component
                                 :is="source.logo"
-                                v-if="filled(source.logo)"
                                 aria-hidden="true"
                                 :class="['size-5 text-foreground', source.logoClass]"
                             />
-                            <IconPhoto v-else class="size-5 text-muted-foreground" />
                         </span>
                     </template>
                     <p class="truncate text-sm font-emphasis text-foreground">
