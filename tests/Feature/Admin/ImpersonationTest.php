@@ -201,3 +201,12 @@ test('the page omits the GTM container while impersonating', function () {
         ->assertOk()
         ->assertDontSee('googletagmanager.com', escape: false);
 });
+
+test('an admin page omits the GTM container', function () {
+    config(['services.gtm.id' => 'GTM-TEST']);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.index'))
+        ->assertOk()
+        ->assertDontSee('googletagmanager.com', escape: false);
+});

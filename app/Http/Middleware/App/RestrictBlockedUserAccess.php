@@ -25,11 +25,11 @@ class RestrictBlockedUserAccess
         $onBlockedPage = $request->routeIs('login.blocked');
 
         if ($user->isBlocked()) {
-            Inertia::clearHistory();
-
             if ($onBlockedPage) {
                 return $next($request);
             }
+
+            Inertia::clearHistory();
 
             return redirect()->route('login.blocked', status: Response::HTTP_SEE_OTHER);
         }
