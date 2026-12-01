@@ -3,6 +3,7 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import { IconEye, IconLock, IconLockOpen } from '@tabler/icons-vue';
 import { computed, onMounted, ref, watch } from 'vue';
 
+import AdminAlert from '@/components/admin/shared/AdminAlert.vue';
 import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
 import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
 import BlockUserDialog from '@/components/admin/users/BlockUserDialog.vue';
@@ -94,9 +95,15 @@ onMounted(() => {
 watch(
     () => props[loadedTab.value],
     (data) => {
-        if (blank(data) && activeTab.value === loadedTab.value) {
-            loadTab(loadedTab.value);
+        if (filled(data)) {
+            return;
         }
+
+        if (activeTab.value !== loadedTab.value) {
+            return;
+        }
+
+        loadTab(loadedTab.value);
     },
 );
 
@@ -109,7 +116,11 @@ const isLoading = computed((): boolean => {
 });
 
 const billingDetails = computed((): AdminAccountBilling | null => {
-    if (!filled(props.billing) || props.billing.account === null) {
+    if (!filled(props.billing)) {
+        return null;
+    }
+
+    if (props.billing.account === null) {
         return null;
     }
 
@@ -117,6 +128,7 @@ const billingDetails = computed((): AdminAccountBilling | null => {
 });
 
 const isBlocked = computed(() => filled(props.user.blocked_at));
+const blockedSince = computed((): string => `Blocked since ${date.formatDateTime(props.user.blocked_at)}`);
 const canAct = computed(() => !props.user.can_access_admin);
 
 const facts = computed((): AdminStat[] => [
@@ -188,16 +200,6 @@ const unblock = (): void => {
     <AdminLayout :title="user.name" :description="user.email">
         <template v-if="canAct" #actions>
             <Button
-                v-if="!isBlocked"
-                variant="outline"
-                data-testid="admin-impersonate-user"
-                :loading="impersonation.processing"
-                @click="viewAs"
-            >
-                <IconEye class="size-4" />
-                View as user
-            </Button>
-            <Button
                 v-if="isBlocked"
                 variant="outline"
                 data-testid="admin-unblock-user"
@@ -207,32 +209,27 @@ const unblock = (): void => {
                 <IconLockOpen class="size-4" />
                 Unblock
             </Button>
-            <Button
-                v-else
-                variant="destructive"
-                data-testid="admin-block-user"
-                @click="openBlockDialog"
-            >
-                <IconLock class="size-4" />
-                Block
-            </Button>
+            <template v-else>
+                <Button
+                    variant="outline"
+                    data-testid="admin-impersonate-user"
+                    :loading="impersonation.processing"
+                    @click="viewAs"
+                >
+                    <IconEye class="size-4" />
+                    View as user
+                </Button>
+                <Button variant="destructive" data-testid="admin-block-user" @click="openBlockDialog">
+                    <IconLock class="size-4" />
+                    Block
+                </Button>
+            </template>
         </template>
 
         <div class="flex flex-col gap-8" data-testid="admin-user">
-            <div
-                v-if="isBlocked"
-                class="overflow-hidden rounded-xl border border-destructive/40 bg-destructive/5"
-                data-testid="admin-user-blocked"
-            >
-                <p
-                    class="px-5 pt-4 text-sm font-emphasis text-destructive sm:px-6"
-                >
-                    Blocked since {{ date.formatDateTime(user.blocked_at) }}
-                </p>
-                <p class="px-5 pt-1 pb-4 text-sm text-muted-foreground sm:px-6">
-                    {{ user.blocked_reason }}
-                </p>
-            </div>
+            <AdminAlert v-if="isBlocked" :title="blockedSince" data-testid="admin-user-blocked">
+                {{ user.blocked_reason }}
+            </AdminAlert>
 
             <div
                 class="overflow-hidden rounded-xl border border-border bg-card"

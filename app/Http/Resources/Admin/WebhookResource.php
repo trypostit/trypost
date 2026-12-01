@@ -22,7 +22,7 @@ class WebhookResource extends JsonResource
         return [
             'id' => $this->id,
             'host' => Uri::of($this->endpoint)->host(),
-            'events' => collect($this->events)->values()->all(),
+            'events_count' => collect($this->events)->count(),
             'status' => $this->status->value,
             'workspace_name' => $this->workspace?->name,
             'consecutive_failures' => (int) $this->consecutive_failures,

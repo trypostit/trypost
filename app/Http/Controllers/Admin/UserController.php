@@ -36,7 +36,7 @@ class UserController extends Controller
     public function show(User $user): Response
     {
         return Inertia::render('admin/users/Show', [
-            'user' => fn (): UserResource => UserResource::make($user->loadMissing(['account.plan', 'account.subscriptions'])->loadCount('workspaces')),
+            'user' => fn (): UserResource => UserResource::make($user->loadMissing(['account.plan', 'account.subscriptions'])),
             'overview' => fn (): array => BuildOverview::execute($user),
             'workspaces' => Inertia::optional(fn (): array => BuildWorkspaces::execute($user)),
             'posts' => Inertia::optional(fn (): array => BuildPosts::execute($user)),

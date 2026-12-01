@@ -3,23 +3,28 @@ import { type Ref, shallowRef } from 'vue';
 
 import { filled } from '@/lib/helpers';
 
-interface UrlTabOptions<Tab extends string> {
+interface UrlTabBase<Tab extends string> {
     tabs: readonly Tab[];
-    initial?: Tab;
     param?: string;
-    /** The page's URL for a query; the first tab sends the parameter as null, which leaves it out. */
-    url?: (query: Record<string, string | null>) => string;
-    onSelect?: (tab: Tab) => void;
 }
+
+/**
+ * A tab kept in the URL. `url` gives the page's own address for a query (the
+ * first tab sends the parameter as null, which leaves it out); `onSelect` is for
+ * a tab that reloads data and builds its own visit.
+ */
+type UrlTabOptions<Tab extends string> = UrlTabBase<Tab> &
+    ({ url: (query: Record<string, string | null>) => string } | { onSelect: (tab: Tab) => void });
 
 export const useUrlTab = <Tab extends string>(
     options: UrlTabOptions<Tab>,
-): { tab: Ref<Tab>; selectTab: (value: string | number) => void } => {
-    const { tabs, initial, param = 'tab', url, onSelect } = options;
+): { tab: Ref<Tab>; selectTab: (value: Tab) => void } => {
+    const { tabs, param = 'tab' } = options;
     const [fallback] = tabs;
     const page = usePage();
 
-    const toTab = (value: string | null): Tab => {
+    const fromUrl = (): Tab => {
+        const value = new URL(page.url, window.location.origin).searchParams.get(param);
         const known = tabs.find((tab) => tab === value);
 
         if (filled(known)) {
@@ -29,17 +34,7 @@ export const useUrlTab = <Tab extends string>(
         return fallback;
     };
 
-    const fromUrl = (): Tab => toTab(new URL(page.url, window.location.origin).searchParams.get(param));
-
-    const initialTab = (): Tab => {
-        if (filled(initial)) {
-            return toTab(initial);
-        }
-
-        return fromUrl();
-    };
-
-    const tab: Ref<Tab> = shallowRef(initialTab());
+    const tab: Ref<Tab> = shallowRef(fromUrl());
 
     const queryFor = (value: Tab): Record<string, string | null> => {
         if (value === fallback) {
@@ -49,23 +44,20 @@ export const useUrlTab = <Tab extends string>(
         return { [param]: value };
     };
 
-    /** Reka's `Tabs` emits `string | number`; ours are always text, so a number names no tab. */
-    const selectTab = (value: string | number): void => {
-        tab.value = toTab(String(value));
+    const selectTab = (value: Tab): void => {
+        tab.value = value;
 
-        if (filled(onSelect)) {
-            onSelect(tab.value);
+        if ('onSelect' in options) {
+            options.onSelect(value);
 
             return;
         }
 
-        if (filled(url)) {
-            router.replace({
-                url: url(queryFor(tab.value)),
-                preserveScroll: true,
-                preserveState: true,
-            });
-        }
+        router.replace({
+            url: options.url(queryFor(value)),
+            preserveScroll: true,
+            preserveState: true,
+        });
     };
 
     return { tab, selectTab };

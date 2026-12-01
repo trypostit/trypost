@@ -10,6 +10,7 @@ import LanguageSelect from '@/components/app/LanguageSelect.vue';
 import ThemeToggle from '@/components/app/ThemeToggle.vue';
 import Toast from '@/components/app/Toast.vue';
 import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
+import { filled } from '@/lib/helpers';
 import {
     goals as goalsRoute,
     persona as personaRoute,
@@ -47,9 +48,13 @@ const props = withDefaults(
 
 const page = usePage<SharedData>();
 
-const languages = computed<Language[]>(
-    () => (page.props.languages as Language[] | undefined) ?? [],
-);
+const languages = computed((): Language[] => {
+    if (filled(page.props.languages)) {
+        return page.props.languages;
+    }
+
+    return [];
+});
 
 const changeLanguage = (locale: string): void => {
     router.put(

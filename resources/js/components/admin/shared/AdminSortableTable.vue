@@ -50,15 +50,30 @@ const sorted = computed((): Row[] => {
     return rows;
 });
 
-const sortOn = (column: AdminTableColumn): void => {
-    if (sortKey.value === column.key) {
-        sortDirection.value = sortDirection.value === 'ascending' ? 'descending' : 'ascending';
-
-        return;
+/** A new column starts with its largest numbers or its first names. */
+const firstDirection = (column: AdminTableColumn): SortDirection => {
+    if (column.numeric) {
+        return 'descending';
     }
 
+    return 'ascending';
+};
+
+const nextDirection = (column: AdminTableColumn): SortDirection => {
+    if (sortKey.value !== column.key) {
+        return firstDirection(column);
+    }
+
+    if (sortDirection.value === 'ascending') {
+        return 'descending';
+    }
+
+    return 'ascending';
+};
+
+const sortOn = (column: AdminTableColumn): void => {
+    sortDirection.value = nextDirection(column);
     sortKey.value = column.key;
-    sortDirection.value = column.numeric ? 'descending' : 'ascending';
 };
 
 const ariaSort = (key: string): SortDirection | 'none' => {

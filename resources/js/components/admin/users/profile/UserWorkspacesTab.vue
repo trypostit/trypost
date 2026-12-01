@@ -69,7 +69,6 @@ const workspaceRows = computed(() =>
     props.data.workspaces.map((workspace) => ({
         ...workspace,
         description: workspaceDescription(workspace),
-        hasChannels: filled(workspace.channels),
         channels: workspace.channels.map((channel) => ({
             id: channel.id,
             platform: channel.platform,
@@ -123,10 +122,10 @@ const workspaceRows = computed(() =>
                 >
                     Channels
                 </p>
-                <AdminEmptyState v-if="!workspace.hasChannels" variant="inset">
+                <AdminEmptyState v-if="blank(workspace.channels)" variant="inset">
                     No channels connected.
                 </AdminEmptyState>
-                <ul class="divide-y divide-border">
+                <ul v-else class="divide-y divide-border">
                     <li
                         v-for="channel in workspace.channels"
                         :key="channel.id"

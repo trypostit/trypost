@@ -3,27 +3,24 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { filled } from '@/lib/helpers';
 
 const props = defineProps<{
-    modelValue: Tab;
     tabs: readonly Tab[];
     testIdPrefix: string;
 }>();
 
-const emit = defineEmits<{
-    'update:modelValue': [value: Tab];
-}>();
+const model = defineModel<Tab>({ required: true });
 
-/** Reka's `Tabs` emits `string | number`; only one of these tabs is ever picked. */
+/** Reka's `Tabs` gives back `string | number`; only one of these tabs is ever picked. */
 const select = (value: string | number): void => {
     const picked = props.tabs.find((tab) => tab === value);
 
     if (filled(picked)) {
-        emit('update:modelValue', picked);
+        model.value = picked;
     }
 };
 </script>
 
 <template>
-    <Tabs :model-value="modelValue" @update:model-value="select">
+    <Tabs :model-value="model" @update:model-value="select">
         <TabsList variant="line">
             <TabsTrigger
                 v-for="tab in tabs"

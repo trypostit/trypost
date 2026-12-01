@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
+import { watch } from 'vue';
 
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,15 @@ const open = defineModel<boolean>('open', { default: false });
 
 const form = useForm({ reason: '' });
 
+watch(open, (isOpen) => {
+    if (isOpen) {
+        return;
+    }
+
+    form.reset();
+    form.clearErrors();
+});
+
 const closeDialog = (): void => {
     open.value = false;
 };
@@ -30,10 +40,7 @@ const closeDialog = (): void => {
 const submit = (): void => {
     form.post(blockStore.url(props.userId), {
         preserveScroll: true,
-        onSuccess: () => {
-            form.reset();
-            closeDialog();
-        },
+        onSuccess: closeDialog,
     });
 };
 </script>

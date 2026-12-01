@@ -43,12 +43,6 @@ import {
     portal,
 } from '@/routes/app/billing';
 import type { AuthPlan, SharedData } from '@/types';
-import type {
-    Invoice,
-    PaymentMethod,
-    Subscription,
-    SubscriptionDiscount,
-} from '@/types/app/billing';
 import {
     DEFAULT_BILLING_INTERVAL,
     deniedPlanIdsFor,
@@ -56,6 +50,12 @@ import {
     type BillingInterval,
     type PlanOption,
 } from '@/types/app/plan';
+import type {
+    Invoice,
+    PaymentMethod,
+    Subscription,
+    SubscriptionDiscount,
+} from '@/types/billing';
 
 interface ScrollInvoices {
     data: Invoice[];
@@ -395,9 +395,9 @@ const selectPlan = (planId: string): void => {
                                 <p class="text-xs leading-4 text-muted-foreground tabular-nums">
                                     {{
                                         $t('billing.subscription.expires_on', {
-                                            month: paymentMethod.exp_month
-                                                .toString()
-                                                .padStart(2, '0'),
+                                            month: date.cardExpiryMonth(
+                                                paymentMethod.exp_month,
+                                            ),
                                             year: paymentMethod.exp_year.toString(),
                                         })
                                     }}

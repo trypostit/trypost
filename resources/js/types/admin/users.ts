@@ -5,6 +5,7 @@ import type {
     WeekStart,
 } from '@/preferences';
 import type { MediaSourceOption } from '@/types';
+import type { Invoice, PaymentMethod, SubscriptionDiscount } from '@/types/billing';
 import type { ChangelogReaction } from '@/types/changelog';
 import type { GatedFeatureValue } from '@/types/channel-permission';
 import type { ActiveSession } from '@/types/session';
@@ -157,7 +158,7 @@ export interface AdminUserIntegrationsData {
     webhooks: {
         id: string;
         host: string;
-        events: string[];
+        events_count: number;
         status: WebhookStatusValue;
         workspace_name: string | null;
         consecutive_failures: number;
@@ -190,33 +191,14 @@ export interface AdminAccountBilling {
         redeemed_at: string | null;
     }[];
     stripe: {
-        cards: {
-            id: string;
-            brand: string;
-            last4: string;
-            exp_month: number;
-            exp_year: number;
-            is_default: boolean;
-        }[];
-        discount: {
-            value: string;
-            duration: string;
-            name: string | null;
-            ends_at: string | null;
-            promotion_code: string | null;
-        } | null;
+        cards: PaymentMethod[];
+        discount: (SubscriptionDiscount & { name: string | null; promotion_code: string | null }) | null;
         used_discounts: {
             name: string | null;
             amount_off: string;
             invoice_date: string;
         }[];
-        invoices: {
-            id: string;
-            date: string;
-            total: string;
-            status: string;
-            invoice_pdf: string | null;
-        }[];
+        invoices: Invoice[];
         error: string | null;
     } | null;
 }

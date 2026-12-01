@@ -3,12 +3,11 @@ import Giphy from '@thesvg/vue/giphy';
 import GoogleDrive from '@thesvg/vue/google-drive-2026';
 import GooglePhotos from '@thesvg/vue/google-photos';
 import Unsplash from '@thesvg/vue/unsplash';
-import type { Component } from 'vue';
 
 import type { MediaSourceOption } from '@/types';
+import type { BrandLogo } from '@/types/brand-logo';
 
-/** Unsplash's one-color mark is drawn in the text color, so it follows the theme. */
-export const mediaSourceLogos: Record<MediaSourceOption['source'], { logo: Component; logoClass?: string }> = {
+export const mediaSourceLogos: Record<MediaSourceOption['source'], BrandLogo> = {
     canva: { logo: Canva },
     giphy: { logo: Giphy },
     google_drive: { logo: GoogleDrive },

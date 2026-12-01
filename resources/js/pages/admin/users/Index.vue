@@ -53,7 +53,6 @@ const reload = (): void => {
 
 const { tab: status, selectTab: selectStatus } = useUrlTab({
     tabs: STATUSES,
-    initial: props.filters.status,
     param: 'status',
     onSelect: reload,
 });

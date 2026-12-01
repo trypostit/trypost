@@ -8,8 +8,6 @@ interface AdminNavItem {
     title: string;
     href: string;
     icon: Component;
-    exact?: boolean;
-    exclude?: string[];
 }
 
 interface AdminNavGroup {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { IconKey, IconWebhook } from '@tabler/icons-vue';
 import McpModelContextProtocol from '@thesvg/vue/mcp-model-context-protocol';
-import { computed, type Component } from 'vue';
+import { computed } from 'vue';
 
 import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
 import SettingsListRow from '@/components/settings/SettingsListRow.vue';
@@ -15,6 +15,7 @@ import { mediaSourceLogos } from '@/lib/mediaSourceLogos';
 import { cn } from '@/lib/utils';
 import type { BadgeVariant } from '@/types/admin/shared';
 import type { AdminUserIntegrationsData } from '@/types/admin/users';
+import type { BrandLogo } from '@/types/brand-logo';
 import type { WebhookStatusValue } from '@/types/webhook-status';
 
 const WEBHOOK_STATUS_BADGES: Record<WebhookStatusValue, { label: string; variant: BadgeVariant }> = {
@@ -43,6 +44,14 @@ const created = (value: string | null): string | null => {
     return null;
 };
 
+const connectedOn = (value: string | null): string | null => {
+    if (filled(value)) {
+        return `Connected ${date.formatDate(value)}`;
+    }
+
+    return null;
+};
+
 const orUnnamed = (value: string | null): string => {
     if (filled(value)) {
         return value;
@@ -51,7 +60,7 @@ const orUnnamed = (value: string | null): string => {
     return 'Unnamed';
 };
 
-const mcpLogo = (client: string | null): { logo: Component; logoClass?: string } => {
+const mcpLogo = (client: string | null): BrandLogo => {
     const brand = mcpAppLogoFor(client);
 
     if (filled(brand)) {
@@ -98,7 +107,7 @@ const webhooks = computed(() =>
         host: webhook.host,
         detail: joinFilled([
             webhook.workspace_name,
-            countLabel(webhook.events.length, 'event', 'events'),
+            countLabel(webhook.events_count, 'event', 'events'),
             failuresLabel(webhook.consecutive_failures),
         ]),
         badge: WEBHOOK_STATUS_BADGES[webhook.status],
@@ -112,7 +121,7 @@ const mediaSources = computed(() =>
         label: source.label,
         logo: mediaSourceLogos[source.source].logo,
         logoClass: cn('text-foreground', mediaSourceLogos[source.source].logoClass),
-        connected: created(source.connected_at),
+        connected: connectedOn(source.connected_at),
     })),
 );
 </script>

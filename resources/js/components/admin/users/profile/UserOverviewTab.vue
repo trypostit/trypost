@@ -134,7 +134,8 @@ const attribution = computed((): AdminDetailRow[] =>
                             <component
                                 :is="SIGN_IN_METHODS[method].icon"
                                 aria-hidden="true"
-                                :class="['size-4 shrink-0', SIGN_IN_METHODS[method].iconClass]"
+                                class="size-4 shrink-0"
+                                :class="SIGN_IN_METHODS[method].iconClass"
                             />
                             {{ SIGN_IN_METHODS[method].label }}
                         </span>
