@@ -267,6 +267,21 @@ test('a coupon cannot be checked while Stripe is unreachable', function () {
         ->assertSessionHasErrors(['stripe_coupon_id' => "Couldn't reach Stripe to check this coupon. Try again."]);
 });
 
+test('an offer whose coupon Stripe has since turned off can still be edited, but cannot switch to another turned-off coupon', function () {
+    $offer = Offer::factory()->create(['slug' => 'aging', 'stripe_coupon_id' => 'EXPIRED', 'trial_days' => null]);
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.billing.offers.update', $offer), adminOfferForm(['stripe_coupon_id' => 'EXPIRED', 'starts_at' => $offer->starts_at->toDateString(), 'max_redemptions' => 10]))
+        ->assertSessionHasNoErrors();
+
+    expect($offer->refresh()->max_redemptions)->toBe(10);
+
+    $other = Offer::factory()->create(['slug' => 'switching', 'stripe_coupon_id' => 'REAL', 'trial_days' => null]);
+
+    $this->put(route('admin.billing.offers.update', $other), adminOfferForm(['stripe_coupon_id' => 'EXPIRED', 'starts_at' => $other->starts_at->toDateString()]))
+        ->assertSessionHasErrors('stripe_coupon_id');
+});
+
 test('editing an offer records what changed', function () {
     $offer = Offer::factory()->create(['slug' => 'kept', 'stripe_coupon_id' => 'REAL', 'max_redemptions' => null]);
 

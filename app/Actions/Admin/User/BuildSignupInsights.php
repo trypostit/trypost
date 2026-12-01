@@ -110,6 +110,7 @@ class BuildSignupInsights
     {
         return Subscription::query()
             ->billed()
+            ->whereNot(fn (Builder $trial): Builder => $trial->endedInTrial())
             ->whereIn('account_id', $owners->pluck('account_id'))
             ->orderBy('created_at')
             ->orderBy('id')

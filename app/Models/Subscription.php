@@ -55,6 +55,7 @@ class Subscription extends CashierSubscription
     {
         return $query
             ->whereNotNull('subscriptions.trial_ends_at')
+            ->whereNotNull('subscriptions.ends_at')
             ->whereColumn('subscriptions.ends_at', '<=', 'subscriptions.trial_ends_at');
     }
 

@@ -99,6 +99,19 @@ test('a checkout that never billed does not count as subscribed', function (stri
         ->and(collect($insights['funnel'])->firstWhere('key', 'subscribed')['count'])->toBe(0);
 })->with(['incomplete', 'incomplete_expired']);
 
+test('a trial abandoned before its first charge does not count as subscribed, and a later paid subscription does', function () {
+    fakeStripeReads(['price_123' => [1900, 'month']]);
+    $abandoned = adminSignup();
+    subscribeAccount($abandoned->account, ['stripe_status' => 'canceled', 'trial_ends_at' => $abandoned->created_at->addDays(7), 'ends_at' => $abandoned->created_at->addDays(7)]);
+    $returned = adminSignup();
+    subscribeAccount($returned->account, ['stripe_status' => 'canceled', 'created_at' => $returned->created_at->addMinutes(5), 'trial_ends_at' => $returned->created_at->addDays(7), 'ends_at' => $returned->created_at->addDays(7)]);
+    subscribeAccount($returned->account, ['created_at' => $returned->created_at->addMinutes(30)]);
+
+    $insights = BuildSignupInsights::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'));
+
+    expect($insights['totals'])->toMatchArray(['signups' => 2, 'subscribed' => 1, 'minutes_to_subscribe' => 30.0]);
+});
+
 test('the funnel loses everyone at a step nobody reached, and has nothing to lose after it', function () {
     adminSignup();
 

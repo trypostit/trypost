@@ -388,6 +388,19 @@ test('a subscription in no status group sends no state, and its Stripe status ap
         );
 });
 
+test('a subscription that converted after its trial, and one still trialing, stay in the history', function () {
+    adminSubscriptionFor('Converted', ['created_at' => $this->now->subDays(20), 'trial_ends_at' => $this->now->subDays(13)]);
+    adminSubscriptionFor('Trialing', ['stripe_status' => 'trialing', 'trial_ends_at' => $this->now->addDays(3)]);
+    adminSubscriptionFor('Abandoned trial', ['stripe_status' => 'canceled', 'created_at' => $this->now->subDays(20), 'trial_ends_at' => $this->now->subDays(13), 'ends_at' => $this->now->subDays(13)]);
+    fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
+
+    $overview = BuildSubscriptionOverview::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
+
+    expect($overview['now'])->toMatchArray(['alive' => 2, 'active' => 1, 'trialing' => 1])
+        ->and($overview['mrr']['cents'])->toBe(1900)
+        ->and($overview['period']['canceled'])->toBe(0);
+});
+
 test('the MRR before the period leaves out a subscription still trialing at the period start', function () {
     adminSubscriptionFor('Paying', ['created_at' => $this->now->subDays(20)]);
     adminSubscriptionFor('Trialing then', ['created_at' => $this->now->subDays(20), 'trial_ends_at' => $this->now->subDays(3)]);
