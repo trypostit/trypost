@@ -274,10 +274,6 @@ A function that decides between several outcomes is a list of early returns, one
 - Keep it off. With it on, every test rendering an Inertia page issues a real HTTP request to the SSR endpoint, which fails silently and falls back to client rendering — slow, and it hides missing `Http::fake()` stubs.
 - There is no SSR entry or build (owner decision November 2026): `resources/js/ssr.ts`, the `ssr` input in `vite.config.ts` and `npm run build:ssr` were removed. Turning SSR on means adding them back and running `inertia:start-ssr` alongside the app, not just flipping the env.
 
-## Frontend assets on deploy
-
-- Keep Laravel's Inertia asset versioning enabled. When a deploy changes the asset version, the Laravel adapter makes Inertia perform a full page reload on the next user-initiated Inertia GET visit that detects the change. Use this built-in behavior for deploy reloads.
-
 ## Dialog and slide-over actions
 
 In dialogs and slide-overs with Cancel and a primary action, render **Cancel first, primary action last** in the DOM and visually. On desktop, Cancel belongs to the left of the primary action; on mobile, the primary action remains last. Apply this to destructive confirmations as well. Do not reverse the order only with CSS, because keyboard and screen-reader order must match what users see. If there are other secondary actions, place them between Cancel and the primary action.
@@ -538,9 +534,11 @@ One rule for both ends (owner decision November 2026): **entry layers split by w
 
 The in-app admin lives at `/admin` (`routes/admin.php`, pages under `resources/js/pages/admin`, controllers under `app/Http/Controllers/Admin`; see "Where code lives" for the rest). It is TryPost Cloud's only.
 
-- **Off on self-hosted** (owner decision November 2026): every admin route sits behind `EnsureAdminEnabled`, which answers 404 when `trypost.self_hosted` is on, before the admin check, and the app menu never offers it there (`auth.user.can_access_admin` is false). So nothing inside the admin checks `self_hosted` or `selfHosted`: no page, tab, sidebar group, action or Stripe read hides or skips anything for self-hosted. Do not add such a check; a new admin page needs nothing for it. Its tests run as Cloud (`tests/Pest.php` sets `trypost.self_hosted` off for `Feature/Admin` and `Browser/Admin`).
+- **Off on self-hosted** (owner decision November 2026): every admin route sits behind `EnsureAdminEnabled` (404 when `trypost.self_hosted` is on) and the app menu never offers it there (`auth.user.can_access_admin`). Nothing inside the admin checks `self_hosted` again. Its tests run as Cloud (`tests/Pest.php` turns `trypost.self_hosted` off for `Feature/Admin` and `Browser/Admin`).
 - **Who gets in:** only the accounts whose email is in `ADMIN_EMAILS`, verified or not (owner decision November 2026: list only emails that already have an account, since the first signup with a listed email gets in) (`User::canAccessAdmin()`, through `EnsureCanAccessAdmin`); anyone else gets a 403. Horizon uses the same check, self-hosted included. The list is empty by default.
 - **Stopping an impersonation** (`DELETE /admin/impersonation`, `admin.impersonation.destroy`) is the one admin route without `EnsureCanAccessAdmin`: the signed-in user is then the impersonated one. It keeps `EnsureAdminEnabled` and `auth`, and `AdminGuardsTest` holds it to exactly that.
+- **Nothing is tracked on an admin page or while impersonating** (owner decision December 2026): the shared `tracking` prop (`HandleInertiaRequests`) is the one rule, read by PostHog (`syncPostHogTracking()`, before each page shows), the data layer (`initializeDataLayer()`) and the GTM partials in `app.blade.php`. The server's PostHog events stop through `PostHogService` while impersonating. Never add a second check.
+- **An admin's history is encrypted** (`EncryptAdminHistory`, on every web request of a user who can access the admin or is impersonating), and a suspended account's tabs clear theirs once, on the way to the suspension screen, which shares nothing of theirs (`HandleInertiaRequests::sharedUser()`).
 - **Every admin action is in the activity log** (`RecordAction`, log `admin`): blocking and unblocking a user, starting and stopping impersonation. The log keeps 365 days: the daily `activitylog:clean` deletes older entries (`clean_after_days` in `config/activitylog.php`), the admin's included.
 
 ## Multiple social accounts per network
