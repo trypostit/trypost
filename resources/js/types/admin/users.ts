@@ -5,7 +5,8 @@ import type {
     WeekStart,
 } from '@/preferences';
 import type { MediaSourceOption } from '@/types';
-import type { ChurnSignal, LifecycleStage, RiskLevel } from '@/types/admin/userInsights';
+import type { LifecycleStage } from '@/types/admin/shared';
+import type { ChurnSignal, RiskLevel } from '@/types/admin/userInsights';
 import type { Invoice, PaymentMethod, SubscriptionDiscount } from '@/types/billing';
 import type { ChangelogReaction } from '@/types/changelog';
 import type { GatedFeatureValue } from '@/types/channel-permission';
@@ -231,7 +232,7 @@ export interface AdminChangelogView {
 
 export interface AdminUserHealth {
     stage: LifecycleStage;
-    last_posted_at: string | null;
+    last_published_at: string | null;
     posts: {
         sent: number;
         change: number | null;
@@ -239,7 +240,7 @@ export interface AdminUserHealth {
         failed: number;
         failure_rate: number;
     };
-    channels: { total: number; broken: number };
+    channels: { total: number; disconnected: number };
     /** Null for an account that pays nothing now. */
     risk: { signals: ChurnSignal[]; level: RiskLevel | null; mrr_cents: number } | null;
 }

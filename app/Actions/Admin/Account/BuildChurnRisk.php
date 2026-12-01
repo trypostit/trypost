@@ -33,10 +33,10 @@ class BuildChurnRisk
 
     private const float FAILURE_RATE = 20.0;
 
-    private const float BROKEN_CHANNELS_SHARE = 50.0;
+    private const float DISCONNECTED_CHANNELS_SHARE = 50.0;
 
     /**
-     * @return array{base: int, active: int, active_share: float, at_risk: int, at_risk_share: float, mrr_at_risk_cents: int, levels: array<string, int>, signals: list<array{signal: string, count: int, share: float}>, accounts: list<array{account_id: string, user_id: ?string, name: ?string, email: ?string, plan: ?string, posts: int, previous_posts: int, stage: string, last_posted_at: ?string, signals: list<string>, level: ?string, mrr_cents: int}>}
+     * @return array{subscribed: int, active_subscribers: int, active_subscribers_share: float, at_risk: int, at_risk_share: float, mrr_at_risk_cents: int, levels: array<string, int>, signals: list<array{signal: string, count: int, share: float}>, accounts: list<array{account_id: string, user_id: ?string, name: ?string, email: ?string, plan: ?string, posts: int, previous_posts: int, stage: string, last_published_at: ?string, signals: list<string>, level: ?string, mrr_cents: int}>}
      */
     public static function execute(AccountActivity $activity): array
     {
@@ -57,9 +57,9 @@ class BuildChurnRisk
         $active = $accounts->filter(fn (Account $account): bool => $activity->sentBy($account->id) > 0)->count();
 
         return [
-            'base' => $accounts->count(),
-            'active' => $active,
-            'active_share' => Math::percentage($active, $accounts->count()),
+            'subscribed' => $accounts->count(),
+            'active_subscribers' => $active,
+            'active_subscribers_share' => Math::percentage($active, $accounts->count()),
             'at_risk' => $atRisk->count(),
             'at_risk_share' => Math::percentage($atRisk->count(), $accounts->count()),
             'mrr_at_risk_cents' => $atRisk->sum('mrr_cents'),
@@ -88,7 +88,7 @@ class BuildChurnRisk
         ];
     }
 
-    /** @return array{account_id: string, user_id: ?string, name: ?string, email: ?string, plan: ?string, posts: int, previous_posts: int, stage: string, last_posted_at: ?string, signals: list<string>, level: ?string, mrr_cents: int} */
+    /** @return array{account_id: string, user_id: ?string, name: ?string, email: ?string, plan: ?string, posts: int, previous_posts: int, stage: string, last_published_at: ?string, signals: list<string>, level: ?string, mrr_cents: int} */
     private static function row(Account $account, AccountActivity $activity): array
     {
         $stage = ResolveLifecycleStage::forAccount($account);
@@ -98,7 +98,7 @@ class BuildChurnRisk
             'posts' => $activity->sentBy($account->id),
             'previous_posts' => $activity->previousSentBy($account->id),
             'stage' => $stage->value,
-            'last_posted_at' => $account->last_published_at?->toIso8601String(),
+            'last_published_at' => $account->last_published_at?->toIso8601String(),
             ...self::assess($account, $stage, $activity),
         ];
     }
@@ -110,7 +110,7 @@ class BuildChurnRisk
     }
 
     /**
-     * @param  Collection<int, array{account_id: string, user_id: ?string, name: ?string, email: ?string, plan: ?string, posts: int, previous_posts: int, stage: string, last_posted_at: ?string, signals: list<string>, level: ?string, mrr_cents: int}>  $atRisk
+     * @param  Collection<int, array{account_id: string, user_id: ?string, name: ?string, email: ?string, plan: ?string, posts: int, previous_posts: int, stage: string, last_published_at: ?string, signals: list<string>, level: ?string, mrr_cents: int}>  $atRisk
      * @return list<array{signal: string, count: int, share: float}>
      */
     private static function signalRows(Collection $atRisk): array
@@ -131,29 +131,32 @@ class BuildChurnRisk
     /** @return list<string> */
     private static function signals(Account $account, LifecycleStage $stage, ?Subscription $subscription, AccountActivity $activity): array
     {
-        $settled = self::customerSince($account, $subscription)->lte(now()->subDays(self::SETTLING_DAYS));
+        $settled = self::customerSince($account)->lte(now()->subDays(self::SETTLING_DAYS));
         $channels = $activity->channelsOf($account->id);
         $sent = $activity->sentBy($account->id);
         $previousSent = $activity->previousSentBy($account->id);
-        $failed = $activity->failedFor($account->id);
+        $failed = $activity->failedBy($account->id);
 
         return collect([
             ChurnSignal::Cancelling->value => $subscription?->onGracePeriod() === true,
             ChurnSignal::PastDue->value => $subscription?->pastDue() === true,
             ChurnSignal::Dormant->value => $stage === LifecycleStage::Dormant,
-            ChurnSignal::AtRisk->value => $stage === LifecycleStage::AtRisk,
+            ChurnSignal::PostingPaused->value => $stage === LifecycleStage::AtRisk,
             ChurnSignal::NeverPosted->value => $settled && $stage === LifecycleStage::Connected,
             ChurnSignal::NoChannels->value => $settled && blank($channels),
-            ChurnSignal::ChannelsBroken->value => filled($channels) && Math::percentage(data_get($channels, 'broken'), data_get($channels, 'total')) >= self::BROKEN_CHANNELS_SHARE,
+            ChurnSignal::ChannelsDisconnected->value => filled($channels) && Math::percentage(data_get($channels, 'disconnected'), data_get($channels, 'total')) >= self::DISCONNECTED_CHANNELS_SHARE,
             ChurnSignal::PostingDropped->value => $previousSent >= self::DROP_MIN_POSTS && Math::percentage($sent, $previousSent) <= self::DROP_SHARE,
-            ChurnSignal::Failing->value => $failed >= self::FAILURE_MIN_POSTS && Math::percentage($failed, $failed + $sent) >= self::FAILURE_RATE,
+            ChurnSignal::PostsFailing->value => $failed >= self::FAILURE_MIN_POSTS && Math::percentage($failed, $failed + $sent) >= self::FAILURE_RATE,
         ])->filter()->keys()->all();
     }
 
-    private static function customerSince(Account $account, ?Subscription $subscription): CarbonInterface
+    /** Since the account's first subscription: a customer who resubscribes is not new again. */
+    private static function customerSince(Account $account): CarbonInterface
     {
-        if (filled($subscription)) {
-            return $subscription->created_at;
+        $first = $account->subscriptions->sortBy('created_at')->first();
+
+        if (filled($first)) {
+            return $first->created_at;
         }
 
         return $account->created_at;

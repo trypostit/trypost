@@ -31,14 +31,14 @@ const statsOf = (churn: AdminChurnRisk): AdminStat[] => [
     {
         key: 'churn-base',
         label: 'Subscribed accounts',
-        value: formatFullNumber(churn.base),
+        value: formatFullNumber(churn.subscribed),
         hint: 'Paying now, past due included',
     },
     {
         key: 'churn-active',
         label: 'Active subscribers',
-        value: formatFullNumber(churn.active),
-        hint: `${formatPercent(churn.active_share, 1)} sent a post in the period`,
+        value: formatFullNumber(churn.active_subscribers),
+        hint: `${formatPercent(churn.active_subscribers_share, 1)} sent a post in the period`,
     },
     {
         key: 'churn-at-risk',
@@ -123,7 +123,7 @@ const postsClass = (account: AdminAccountAtRisk): string => {
                                 </span>
                             </TableCell>
                             <TableCell class="border-r-0 px-4 py-3 align-top text-sm whitespace-nowrap text-muted-foreground">
-                                {{ lastPostLabel(account.last_posted_at) }}
+                                {{ lastPostLabel(account.last_published_at) }}
                             </TableCell>
                             <TableCell class="border-r-0 px-4 py-3 text-right align-top whitespace-nowrap">
                                 <span class="inline-flex items-center gap-1 text-sm tabular-nums">

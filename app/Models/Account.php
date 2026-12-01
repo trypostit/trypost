@@ -124,7 +124,7 @@ class Account extends Model
      * The query twin of `hasAppAccess()`, wide on purpose: a live subscription
      * of any status or a generic trial; `hasAppAccess()` decides per account.
      */
-    public function scopeWithAppAccess(Builder $query): Builder
+    public function scopeSubscribedOrOnTrial(Builder $query): Builder
     {
         if (config('trypost.self_hosted')) {
             return $query;

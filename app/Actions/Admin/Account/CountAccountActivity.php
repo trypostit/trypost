@@ -20,7 +20,7 @@ class CountAccountActivity
         $sentIn = fn (DateRange $period): Builder => Post::query()
             ->createdInTryPost()
             ->wentOutBetween($period->startsAt(), $period->endsAt())
-            ->byAccount($accountId);
+            ->perAccount($accountId);
 
         return new AccountActivity(
             sent: self::totals($sentIn($range)->countPostsBy('workspaces.account_id')),
@@ -28,11 +28,11 @@ class CountAccountActivity
             automated: self::totals($sentIn($range)->createdVia(CreatedVia::Api, CreatedVia::Mcp)->countPostsBy('workspaces.account_id')),
             failed: self::totals(Post::query()
                 ->createdInTryPost()
-                ->refusedBetween($range->startsAt(), $range->endsAt())
-                ->byAccount($accountId)
+                ->publicationRefusedBetween($range->startsAt(), $range->endsAt())
+                ->perAccount($accountId)
                 ->countPostsBy('workspaces.account_id')),
             channels: self::channels(SocialAccount::query()
-                ->byAccount($accountId)
+                ->perAccount($accountId)
                 ->countChannelsBy('workspaces.account_id', 'social_accounts.status')),
         );
     }
@@ -50,13 +50,13 @@ class CountAccountActivity
 
     /**
      * @param  Builder<SocialAccount>  $counts
-     * @return Collection<string, array{total: int, broken: int}>
+     * @return Collection<string, array{total: int, disconnected: int}>
      */
     private static function channels(Builder $counts): Collection
     {
         return $counts->toBase()->get()->groupBy('account_id')->map(fn (Collection $statuses): array => [
             'total' => (int) $statuses->sum('total'),
-            'broken' => (int) $statuses->whereIn('status', collect(SocialAccount::DISCONNECTED_STATUSES)->map->value)->sum('total'),
+            'disconnected' => (int) $statuses->whereIn('status', collect(SocialAccount::DISCONNECTED_STATUSES)->map->value)->sum('total'),
         ]);
     }
 }

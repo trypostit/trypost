@@ -8,7 +8,7 @@ const props = defineProps<{
     signal: ChurnSignal;
 }>();
 
-const shown = computed(() => CHURN_SIGNALS[props.signal]);
+const signalDisplay = computed(() => CHURN_SIGNALS[props.signal]);
 </script>
 
 <template>
@@ -16,7 +16,7 @@ const shown = computed(() => CHURN_SIGNALS[props.signal]);
         class="inline-flex items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-xs whitespace-nowrap text-muted-foreground"
         :data-testid="`churn-signal-${signal}`"
     >
-        <component :is="shown.icon" class="size-3.5 shrink-0" aria-hidden="true" />
-        {{ shown.label }}
+        <component :is="signalDisplay.icon" class="size-3.5 shrink-0" aria-hidden="true" />
+        {{ signalDisplay.label }}
     </span>
 </template>

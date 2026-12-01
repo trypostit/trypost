@@ -14,6 +14,7 @@ use App\Models\Account;
 use App\Models\User;
 use App\Support\Analytics\MetricComparison;
 use App\Support\Math;
+use Carbon\CarbonImmutable;
 
 class BuildHealth
 {
@@ -22,7 +23,7 @@ class BuildHealth
     /**
      * The account's last 30 days in the viewer's zone, against the 30 before; null for a user without an account.
      *
-     * @return array{stage: string, last_posted_at: ?string, posts: array{sent: int, change: ?float, automated: int, failed: int, failure_rate: float}, channels: array{total: int, broken: int}, risk: array{signals: list<string>, level: ?string, mrr_cents: int}|null}|null
+     * @return array{stage: string, last_published_at: ?string, posts: array{sent: int, change: ?float, automated: int, failed: int, failure_rate: float}, channels: array{total: int, disconnected: int}, risk: array{signals: list<string>, level: ?string, mrr_cents: int}|null}|null
      */
     public static function execute(User $user, string $timezone): ?array
     {
@@ -36,16 +37,16 @@ class BuildHealth
             return null;
         }
 
-        $today = now($timezone);
+        $today = CarbonImmutable::parse(now($timezone)->toDateString(), 'UTC');
         $activity = CountAccountActivity::execute(new DateRange($today->subDays(self::WINDOW_DAYS - 1), $today, timezone: $timezone), $account->id);
         $sent = $activity->sentBy($account->id);
-        $failed = $activity->failedFor($account->id);
+        $failed = $activity->failedBy($account->id);
         $channels = $activity->channelsOf($account->id);
         $stage = ResolveLifecycleStage::forAccount($account);
 
         return [
             'stage' => $stage->value,
-            'last_posted_at' => $account->last_published_at?->toIso8601String(),
+            'last_published_at' => $account->last_published_at?->toIso8601String(),
             'posts' => [
                 'sent' => $sent,
                 'change' => MetricComparison::change($sent, $activity->previousSentBy($account->id)),
@@ -55,7 +56,7 @@ class BuildHealth
             ],
             'channels' => [
                 'total' => (int) data_get($channels, 'total', 0),
-                'broken' => (int) data_get($channels, 'broken', 0),
+                'disconnected' => (int) data_get($channels, 'disconnected', 0),
             ],
             'risk' => self::risk($account, $stage, $activity),
         ];

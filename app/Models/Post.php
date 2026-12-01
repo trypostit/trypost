@@ -438,7 +438,7 @@ class Post extends Model
     {
         return $query->where(fn (Builder $settled): Builder => $settled
             ->where(fn (Builder $sent): Builder => $sent->wentOutBetween($from, $until))
-            ->orWhere(fn (Builder $refused): Builder => $refused->refusedBetween($from, $until)));
+            ->orWhere(fn (Builder $refused): Builder => $refused->publicationRefusedBetween($from, $until)));
     }
 
     /** A sent post counts at `published_at`: a later write on its publication must not make an old post count again. */
@@ -448,13 +448,13 @@ class Post extends Model
     }
 
     /** A refused post counts when the network refused it, its last publication write. */
-    public function scopeRefusedBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
+    public function scopePublicationRefusedBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
         return $query->publicationRefused()->whereBetween('posts.publication_updated_at', [$from, $until]);
     }
 
     /** Joins each post's workspace, so posts count per account; only that account's when one is given. */
-    public function scopeByAccount(Builder $query, ?string $accountId): Builder
+    public function scopePerAccount(Builder $query, ?string $accountId): Builder
     {
         return $query
             ->join('workspaces', 'workspaces.id', '=', 'posts.workspace_id')

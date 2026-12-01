@@ -25,8 +25,8 @@ class BuildUsageOverview
     public static function execute(AccountActivity $activity): array
     {
         $channels = $activity->channels->map(fn (array $health): int => data_get($health, 'total'));
-        $totals = [...self::sending($activity->sent), 'channels_per_account' => round((float) $channels->avg(), 1)];
-        $previous = self::sending($activity->previousSent);
+        $totals = [...self::sendingTotals($activity->sent), 'channels_per_account' => round((float) $channels->avg(), 1)];
+        $previous = self::sendingTotals($activity->previousSent);
 
         return [
             'totals' => $totals,
@@ -43,7 +43,7 @@ class BuildUsageOverview
      * @param  Collection<string, int>  $sent
      * @return array{active_accounts: int, posts: int, posts_per_active: float}
      */
-    private static function sending(Collection $sent): array
+    private static function sendingTotals(Collection $sent): array
     {
         return [
             'active_accounts' => $sent->count(),
@@ -61,16 +61,16 @@ class BuildUsageOverview
     private static function lifecycle(): array
     {
         $counts = Account::query()
-            ->withAppAccess()
+            ->subscribedOrOnTrial()
             ->with('subscriptions')
             ->withLifecycleActivity()
             ->get()
             ->countBy(fn (Account $account): string => ResolveLifecycleStage::forAccount($account)->value);
-        $customers = (int) $counts->only(collect(LifecycleStage::withAppAccess())->map->value)->sum();
+        $customers = (int) $counts->only(collect(LifecycleStage::appAccessStages())->map->value)->sum();
 
         return [
             'customers' => $customers,
-            'stages' => collect(LifecycleStage::withAppAccess())
+            'stages' => collect(LifecycleStage::appAccessStages())
                 ->map(function (LifecycleStage $stage) use ($counts, $customers): array {
                     $count = (int) $counts->get($stage->value, 0);
 

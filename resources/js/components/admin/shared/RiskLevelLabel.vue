@@ -8,12 +8,12 @@ const props = defineProps<{
     level: RiskLevel;
 }>();
 
-const shown = computed(() => RISK_LEVELS[props.level]);
+const levelDisplay = computed(() => RISK_LEVELS[props.level]);
 </script>
 
 <template>
     <span class="inline-flex items-center gap-1.5 text-sm text-foreground">
-        <span class="size-2 rounded-full" :class="shown.dot" aria-hidden="true" />
-        {{ shown.label }}
+        <span class="size-2 rounded-full" :class="levelDisplay.dot" aria-hidden="true" />
+        {{ levelDisplay.label }}
     </span>
 </template>

@@ -610,7 +610,7 @@ class SocialAccount extends Model
     }
 
     /** Joins each channel's workspace, so channels count per account; only that account's when one is given. */
-    public function scopeByAccount(Builder $query, ?string $accountId): Builder
+    public function scopePerAccount(Builder $query, ?string $accountId): Builder
     {
         return $query
             ->join('workspaces', 'workspaces.id', '=', 'social_accounts.workspace_id')

@@ -33,7 +33,7 @@ class ListTopAccounts
                 'posts' => $activity->sentBy($accountId),
                 'automated' => $activity->automatedBy($accountId),
                 'channels' => (int) $channels->get($accountId, 0),
-                'failed' => $activity->failedFor($accountId),
+                'failed' => $activity->failedBy($accountId),
             ])
             ->sortByDesc('posts')
             ->values()

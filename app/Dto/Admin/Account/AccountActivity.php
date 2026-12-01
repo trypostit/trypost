@@ -14,7 +14,7 @@ final readonly class AccountActivity
      * @param  Collection<string, int>  $previousSent
      * @param  Collection<string, int>  $automated
      * @param  Collection<string, int>  $failed
-     * @param  Collection<string, array{total: int, broken: int}>  $channels
+     * @param  Collection<string, array{total: int, disconnected: int}>  $channels
      */
     public function __construct(
         public Collection $sent,
@@ -39,12 +39,12 @@ final readonly class AccountActivity
         return (int) $this->automated->get($accountId, 0);
     }
 
-    public function failedFor(string $accountId): int
+    public function failedBy(string $accountId): int
     {
         return (int) $this->failed->get($accountId, 0);
     }
 
-    /** @return array{total: int, broken: int}|null */
+    /** @return array{total: int, disconnected: int}|null */
     public function channelsOf(string $accountId): ?array
     {
         return $this->channels->get($accountId);

@@ -1,24 +1,20 @@
-import type { BarListRow } from '@/types/admin/shared';
+import type { BarListRow, LifecycleStage } from '@/types/admin/shared';
 
 export type ChurnSignal =
     | 'cancelling'
     | 'past_due'
     | 'dormant'
-    | 'at_risk'
+    | 'posting_paused'
     | 'never_posted'
     | 'no_channels'
-    | 'channels_broken'
+    | 'channels_disconnected'
     | 'posting_dropped'
-    | 'failing';
+    | 'posts_failing';
 
 export type RiskLevel = 'high' | 'medium' | 'low';
 
-/** Mirrors `App\\Enums\\Account\\LifecycleStage`. */
-export type LifecycleStage = 'churned' | 'signed_up' | 'onboarding' | 'connected' | 'active' | 'at_risk' | 'dormant';
 
-export type UserInsightsTab = 'overview' | 'top' | 'churn';
-
-export interface AdminAccountRow {
+export interface AdminAccountSummary {
     account_id: string;
     user_id: string | null;
     name: string | null;
@@ -39,27 +35,27 @@ export interface AdminUsageOverview {
     post_buckets: BarListRow[];
 }
 
-export type AdminTopAccount = AdminAccountRow & {
+export type AdminTopAccount = AdminAccountSummary & {
     posts: number;
     automated: number;
     channels: number;
     failed: number;
 };
 
-export type AdminAccountAtRisk = AdminAccountRow & {
+export type AdminAccountAtRisk = AdminAccountSummary & {
     mrr_cents: number;
     posts: number;
     previous_posts: number;
     stage: LifecycleStage;
-    last_posted_at: string | null;
+    last_published_at: string | null;
     signals: ChurnSignal[];
     level: RiskLevel;
 };
 
 export interface AdminChurnRisk {
-    base: number;
-    active: number;
-    active_share: number;
+    subscribed: number;
+    active_subscribers: number;
+    active_subscribers_share: number;
     at_risk: number;
     at_risk_share: number;
     mrr_at_risk_cents: number;

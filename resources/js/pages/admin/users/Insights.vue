@@ -12,7 +12,9 @@ import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { index as insightsIndex } from '@/routes/admin/users/insights';
 import type { AdminRangeProps } from '@/types/admin/shared';
-import type { AdminChurnRisk, AdminTopAccount, AdminUsageOverview, UserInsightsTab } from '@/types/admin/userInsights';
+import type { AdminChurnRisk, AdminTopAccount, AdminUsageOverview } from '@/types/admin/userInsights';
+
+type UserInsightsTab = 'overview' | 'top' | 'churn';
 
 const TABS: UserInsightsTab[] = ['overview', 'top', 'churn'];
 

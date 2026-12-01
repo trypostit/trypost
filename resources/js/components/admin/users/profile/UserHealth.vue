@@ -21,7 +21,7 @@ const activityStats = computed((): AdminStat[] => [
     {
         key: 'health-last-post',
         label: 'Last post',
-        value: lastPostLabel(props.health.last_posted_at),
+        value: lastPostLabel(props.health.last_published_at),
         hint: humanize(props.health.stage),
     },
     {
@@ -41,7 +41,7 @@ const activityStats = computed((): AdminStat[] => [
         key: 'health-channels',
         label: 'Channels',
         value: formatFullNumber(props.health.channels.total),
-        hint: `${formatFullNumber(props.health.channels.broken)} need reconnecting`,
+        hint: `${formatFullNumber(props.health.channels.disconnected)} need reconnecting`,
     },
 ]);
 

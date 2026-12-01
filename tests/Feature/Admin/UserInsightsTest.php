@@ -68,7 +68,7 @@ test('usage ranks the accounts by posts, channels, automation and failures, agai
         ->and($top[0])->toMatchArray(['name' => 'Busy', 'posts' => 3, 'automated' => 3, 'channels' => 1, 'failed' => 0])
         ->and(collect($top)->firstWhere('name', 'Quiet'))->toMatchArray(['posts' => 1, 'failed' => 1])
         ->and(collect($usage['lifecycle']['stages'])->pluck('key')->all())
-        ->toBe(collect(LifecycleStage::withAppAccess())->map->value->all());
+        ->toBe(collect(LifecycleStage::appAccessStages())->map->value->all());
 });
 
 test('churn risk flags the paying accounts that stopped, cancel, owe or lost their channels', function () {
@@ -85,9 +85,9 @@ test('churn risk flags the paying accounts that stopped, cancel, owe or lost the
 
     $churn = BuildChurnRisk::execute(CountAccountActivity::execute(insightsRange($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC')));
 
-    expect($churn)->toMatchArray(['base' => 2, 'active' => 1, 'at_risk' => 1, 'mrr_at_risk_cents' => 1900])
+    expect($churn)->toMatchArray(['subscribed' => 2, 'active_subscribers' => 1, 'at_risk' => 1, 'mrr_at_risk_cents' => 1900])
         ->and($churn['accounts'][0]['name'])->toBe('Leaving')
-        ->and($churn['accounts'][0]['signals'])->toEqualCanonicalizing(['dormant', 'cancelling', 'channels_broken'])
+        ->and($churn['accounts'][0]['signals'])->toEqualCanonicalizing(['dormant', 'cancelling', 'channels_disconnected'])
         ->and($churn['accounts'][0]['stage'])->toBe(LifecycleStage::Dormant->value);
 });
 
@@ -129,9 +129,9 @@ test('a user profile reads the account health and churn risk the way the insight
 
     expect($health['stage'])->toBe(LifecycleStage::Dormant->value)
         ->and($health['posts'])->toMatchArray(['sent' => 1, 'change' => -50.0, 'automated' => 0, 'failed' => 1, 'failure_rate' => 50.0])
-        ->and($health['channels'])->toBe(['total' => 1, 'broken' => 1])
+        ->and($health['channels'])->toBe(['total' => 1, 'disconnected' => 1])
         ->and($health['risk'])->toMatchArray(['level' => 'high', 'mrr_cents' => 1900])
-        ->and($health['risk']['signals'])->toEqualCanonicalizing(['dormant', 'cancelling', 'channels_broken']);
+        ->and($health['risk']['signals'])->toEqualCanonicalizing(['dormant', 'cancelling', 'channels_disconnected']);
 });
 
 test('a user profile shows no churn risk for an account that pays nothing', function () {
@@ -166,8 +166,27 @@ test('usage and churn count a post on the day it went out in the viewer\'s zone'
 
     expect(BuildUsageOverview::execute(CountAccountActivity::execute($saoPaulo))['totals']['posts'])->toBe(1)
         ->and(BuildUsageOverview::execute(CountAccountActivity::execute($utc))['totals']['posts'])->toBe(0)
-        ->and(BuildChurnRisk::execute(CountAccountActivity::execute($saoPaulo))['active'])->toBe(1)
-        ->and(BuildChurnRisk::execute(CountAccountActivity::execute($utc))['active'])->toBe(0);
+        ->and(BuildChurnRisk::execute(CountAccountActivity::execute($saoPaulo))['active_subscribers'])->toBe(1)
+        ->and(BuildChurnRisk::execute(CountAccountActivity::execute($utc))['active_subscribers'])->toBe(0);
+});
+
+test('the profile health counts the last 30 days of the viewer\'s own calendar, east of UTC too', function () {
+    $this->travelTo($this->now->startOfDay()->addHours(23));
+    [$owner, $channel] = adminOwnerWithChannel('Early riser');
+    channelPostAt($channel, now()->subHour());
+
+    expect(BuildHealth::execute($owner, 'Asia/Tokyo')['posts']['sent'])->toBe(1)
+        ->and(BuildHealth::execute($owner, 'UTC')['posts']['sent'])->toBe(1);
+});
+
+test('a customer who subscribed again is not new again: the settling days run from their first subscription', function () {
+    fakeStripeReads(['price_123' => [1900, 'month']]);
+    $owner = workspaceOwner(['name' => 'Returning']);
+    subscribeAccount($owner->account, ['stripe_status' => 'canceled', 'created_at' => $this->now->subDays(400), 'ends_at' => $this->now->subDays(30)]);
+    subscribeAccount($owner->account, ['created_at' => $this->now->subDays(3)]);
+    $activity = new AccountActivity(sent: collect(), previousSent: collect(), automated: collect(), failed: collect(), channels: collect());
+
+    expect(BuildChurnRisk::assess($owner->account->fresh(), LifecycleStage::Onboarding, $activity)['signals'])->toContain('no_channels');
 });
 
 test('each churn signal weighs into the risk level', function (array $subscription, LifecycleStage $stage, ?array $channels, array $posts, array $signals, ?string $level) {
@@ -189,20 +208,20 @@ test('each churn signal weighs into the risk level', function (array $subscripti
         ->and($risk['level'])->toBe($level)
         ->and($risk['mrr_cents'])->toBe(1900);
 })->with([
-    'past due' => [['stripe_status' => 'past_due'], LifecycleStage::Active, ['total' => 1, 'broken' => 0], [5, 5, 0], ['past_due'], 'medium'],
-    'cancelling' => [fn (): array => ['ends_at' => now()->addDays(5)], LifecycleStage::Active, ['total' => 1, 'broken' => 0], [5, 5, 0], ['cancelling'], 'medium'],
-    'dormant' => [[], LifecycleStage::Dormant, ['total' => 1, 'broken' => 0], [0, 0, 0], ['dormant'], 'medium'],
-    'never posted' => [[], LifecycleStage::Connected, ['total' => 1, 'broken' => 0], [0, 0, 0], ['never_posted'], 'medium'],
+    'past due' => [['stripe_status' => 'past_due'], LifecycleStage::Active, ['total' => 1, 'disconnected' => 0], [5, 5, 0], ['past_due'], 'medium'],
+    'cancelling' => [fn (): array => ['ends_at' => now()->addDays(5)], LifecycleStage::Active, ['total' => 1, 'disconnected' => 0], [5, 5, 0], ['cancelling'], 'medium'],
+    'dormant' => [[], LifecycleStage::Dormant, ['total' => 1, 'disconnected' => 0], [0, 0, 0], ['dormant'], 'medium'],
+    'never posted' => [[], LifecycleStage::Connected, ['total' => 1, 'disconnected' => 0], [0, 0, 0], ['never_posted'], 'medium'],
     'no channels' => [[], LifecycleStage::Onboarding, null, [0, 0, 0], ['no_channels'], 'medium'],
-    'channels broken' => [[], LifecycleStage::Active, ['total' => 2, 'broken' => 1], [5, 5, 0], ['channels_broken'], 'medium'],
-    'at risk' => [[], LifecycleStage::AtRisk, ['total' => 1, 'broken' => 0], [0, 0, 0], ['at_risk'], 'low'],
-    'posting dropped' => [[], LifecycleStage::Active, ['total' => 1, 'broken' => 0], [5, 10, 0], ['posting_dropped'], 'low'],
-    'failing' => [[], LifecycleStage::Active, ['total' => 1, 'broken' => 0], [5, 5, 5], ['failing'], 'low'],
-    'several at once' => [['stripe_status' => 'past_due'], LifecycleStage::Dormant, ['total' => 1, 'broken' => 0], [0, 0, 0], ['past_due', 'dormant'], 'high'],
-    'none' => [[], LifecycleStage::Active, ['total' => 1, 'broken' => 0], [5, 5, 0], [], null],
-    'posting stopped, but too little before to say' => [[], LifecycleStage::Active, ['total' => 1, 'broken' => 0], [0, 4, 0], [], null],
-    'failing, but too few failures to say' => [[], LifecycleStage::Active, ['total' => 1, 'broken' => 0], [0, 0, 4], [], null],
-    'one of three channels broken' => [[], LifecycleStage::Active, ['total' => 3, 'broken' => 1], [5, 5, 0], [], null],
+    'channels broken' => [[], LifecycleStage::Active, ['total' => 2, 'disconnected' => 1], [5, 5, 0], ['channels_disconnected'], 'medium'],
+    'posting paused' => [[], LifecycleStage::AtRisk, ['total' => 1, 'disconnected' => 0], [0, 0, 0], ['posting_paused'], 'low'],
+    'posting dropped' => [[], LifecycleStage::Active, ['total' => 1, 'disconnected' => 0], [5, 10, 0], ['posting_dropped'], 'low'],
+    'posts failing' => [[], LifecycleStage::Active, ['total' => 1, 'disconnected' => 0], [5, 5, 5], ['posts_failing'], 'low'],
+    'several at once' => [['stripe_status' => 'past_due'], LifecycleStage::Dormant, ['total' => 1, 'disconnected' => 0], [0, 0, 0], ['past_due', 'dormant'], 'high'],
+    'none' => [[], LifecycleStage::Active, ['total' => 1, 'disconnected' => 0], [5, 5, 0], [], null],
+    'posting stopped, but too little before to say' => [[], LifecycleStage::Active, ['total' => 1, 'disconnected' => 0], [0, 4, 0], [], null],
+    'failing, but too few failures to say' => [[], LifecycleStage::Active, ['total' => 1, 'disconnected' => 0], [0, 0, 4], [], null],
+    'one of three channels broken' => [[], LifecycleStage::Active, ['total' => 3, 'disconnected' => 1], [5, 5, 0], [], null],
 ]);
 
 test('churn risk lists the heaviest risk first, then the account paying most, and counts the levels and signals', function () {
@@ -224,7 +243,7 @@ test('churn risk lists the heaviest risk first, then the account paying most, an
         ->and(collect($churn['accounts'])->pluck('mrr_cents')->all())->toBe([1900, 5000, 1900])
         ->and($churn['accounts'][0])->not->toHaveKey('score')
         ->and($churn['levels'])->toEqual([RiskLevel::High->value => 1, RiskLevel::Medium->value => 2, RiskLevel::Low->value => 0])
-        ->and(collect($churn['signals'])->pluck('count', 'signal')->all())->toEqual(['cancelling' => 3, 'dormant' => 1, 'channels_broken' => 1]);
+        ->and(collect($churn['signals'])->pluck('count', 'signal')->all())->toEqual(['cancelling' => 3, 'dormant' => 1, 'channels_disconnected' => 1]);
 });
 
 test('usage spreads the accounts by how many channels they have and how many posts they sent', function () {
@@ -253,7 +272,7 @@ test('an account that renewed after cancelling is read through the subscription 
 
     $churn = BuildChurnRisk::execute(CountAccountActivity::execute(insightsRange($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC')));
 
-    expect($churn)->toMatchArray(['base' => 1, 'at_risk' => 0, 'mrr_at_risk_cents' => 0])
+    expect($churn)->toMatchArray(['subscribed' => 1, 'at_risk' => 0, 'mrr_at_risk_cents' => 0])
         ->and(BuildHealth::execute($owner, 'UTC')['risk'])->toBe(['signals' => [], 'level' => null, 'mrr_cents' => 1900]);
 });
 
@@ -265,7 +284,7 @@ test('a customer who subscribed less than the settling days ago is not flagged f
     $churn = BuildChurnRisk::execute(CountAccountActivity::execute(insightsRange($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC')));
     $risk = BuildHealth::execute($owner, 'UTC')['risk'];
 
-    expect($churn)->toMatchArray(['base' => 1, 'at_risk' => 0])
+    expect($churn)->toMatchArray(['subscribed' => 1, 'at_risk' => 0])
         ->and($risk['signals'])->toBe([])
         ->and($risk['level'])->toBeNull();
 });
