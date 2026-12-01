@@ -125,6 +125,24 @@ test('an owner still in a trial counts as trialing, not subscribed, and a conver
         ->and(collect($insights['funnel'])->firstWhere('key', 'subscribed')['count'])->toBe(1);
 });
 
+test('a signup counts as subscribed only when it paid within the conversion window, in this period and the one before', function () {
+    fakeStripeReads(['price_123' => [1900, 'month']]);
+    $this->travelTo($this->now->subDays(40));
+    $late = adminSignup();
+    $quickBefore = adminSignup();
+    $this->travelTo($this->now);
+    subscribeAccount($late->account, ['created_at' => $late->created_at->addDays(BuildSignupInsights::CONVERSION_DAYS + 6)]);
+    subscribeAccount($quickBefore->account, ['created_at' => $quickBefore->created_at->addDays(3)]);
+    $quick = adminSignup();
+    subscribeAccount($quick->account, ['created_at' => $quick->created_at->addHour()]);
+
+    $insights = BuildSignupInsights::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(29)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'));
+
+    expect($insights['totals'])->toMatchArray(['signups' => 1, 'subscribed' => 1])
+        ->and($insights['previous'])->toMatchArray(['signups' => 3, 'subscribed' => 1])
+        ->and($insights['conversion_days'])->toBe(BuildSignupInsights::CONVERSION_DAYS);
+});
+
 test('the funnel loses everyone at a step nobody reached, and has nothing to lose after it', function () {
     adminSignup();
 

@@ -23,6 +23,9 @@ use Stripe\Subscription as StripeSubscription;
 
 class BuildSignupInsights
 {
+    /** Every cohort gets the same days to pay, so a recent one compares fairly with an older one. */
+    public const int CONVERSION_DAYS = 14;
+
     private const array OWNER_COLUMNS = ['users.id', 'users.account_id', 'users.created_at', 'users.persona', 'users.goals', 'users.previous_software', 'users.referral_source', 'users.google_id', 'users.github_id', 'users.password'];
 
     /**
@@ -37,10 +40,10 @@ class BuildSignupInsights
 
         $signedUp = self::ownersSignedUp($range->startsAt(), $range->endsAt());
         $owners = $signedUp->clone()->get(self::OWNER_COLUMNS);
-        $subscribed = self::subscribedAccounts($signedUp);
+        $subscribed = self::subscribedAccounts($signedUp, $owners);
         $previousSignedUp = self::ownersSignedUp($previous->startsAt(), $previous->endsAt());
         $previousOwners = $previousSignedUp->clone()->get(self::OWNER_COLUMNS);
-        $previousSubscribed = self::subscribedAccounts($previousSignedUp);
+        $previousSubscribed = self::subscribedAccounts($previousSignedUp, $previousOwners);
         $answered = self::answered($owners);
         $signupsPerDay = $owners->countBy(fn (User $user): string => $range->localDate($user->created_at));
         $subscribedPerDay = $owners
@@ -51,6 +54,7 @@ class BuildSignupInsights
         $before = self::totals($previousOwners, $previousSubscribed, self::trialingAccounts($previousSignedUp));
 
         return [
+            'conversion_days' => self::CONVERSION_DAYS,
             'totals' => $totals,
             'previous' => $before,
             'changes' => collect(['signups', 'subscribed_rate', 'new_mrr_cents', 'minutes_to_subscribe'])
@@ -109,11 +113,17 @@ class BuildSignupInsights
     }
 
     /**
+     * The first paid subscription of each owner, when it was charged within
+     * CONVERSION_DAYS of signing up.
+     *
      * @param  Builder<User>  $signedUp
+     * @param  Collection<int, User>  $owners
      * @return Collection<string, Subscription>
      */
-    private static function subscribedAccounts(Builder $signedUp): Collection
+    private static function subscribedAccounts(Builder $signedUp, Collection $owners): Collection
     {
+        $signedUpAt = $owners->pluck('created_at', 'account_id');
+
         return Subscription::query()
             ->billed()
             ->whereNot(fn (Builder $trial): Builder => $trial->endedInTrial())
@@ -123,6 +133,7 @@ class BuildSignupInsights
             ->orderBy('id')
             ->get(['id', 'account_id', 'stripe_price', 'quantity', 'trial_ends_at', 'created_at'])
             ->unique('account_id')
+            ->filter(fn (Subscription $subscription): bool => self::firstChargeAt($subscription)->lte($signedUpAt->get($subscription->account_id)->addDays(self::CONVERSION_DAYS)))
             ->keyBy('account_id');
     }
 
@@ -178,13 +189,14 @@ class BuildSignupInsights
     private static function funnel(Collection $owners, Builder $signedUp, Collection $subscribed, array $answered): array
     {
         $workspaces = Workspace::query()->whereIn('account_id', $signedUp->clone()->select('users.account_id'));
+        $conversionDays = self::CONVERSION_DAYS;
 
         $steps = [
             ['key' => 'signed_up', 'label' => 'Signed up', 'count' => $owners->count()],
             ['key' => 'persona', 'label' => 'Said who they are', 'count' => data_get($answered, 'persona')],
             ['key' => 'goals', 'label' => 'Picked their goals', 'count' => data_get($answered, 'goals')],
             ['key' => 'software', 'label' => 'Named their tool', 'count' => data_get($answered, 'previous_software')],
-            ['key' => 'subscribed', 'label' => 'Subscribed', 'count' => $subscribed->count()],
+            ['key' => 'subscribed', 'label' => "Paid within {$conversionDays} days", 'count' => $subscribed->count()],
             ['key' => 'connected', 'label' => 'Connected a channel', 'count' => $workspaces->clone()
                 ->whereHas('socialAccounts')
                 ->distinct()

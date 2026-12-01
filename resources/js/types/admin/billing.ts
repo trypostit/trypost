@@ -108,6 +108,7 @@ export interface AdminSignupTotals {
 }
 
 export interface AdminSignupInsights {
+    conversion_days: number;
     totals: AdminSignupTotals;
     previous: AdminSignupTotals;
     changes: Record<'signups' | 'subscribed_rate' | 'new_mrr_cents' | 'minutes_to_subscribe', number | null>;

@@ -82,7 +82,7 @@ const duration = (minutes: number | null): string => {
 };
 
 const conversionHint = computed((): string => {
-    const subscribed = `${formatFullNumber(props.insights.totals.subscribed)} of them subscribed`;
+    const subscribed = `${formatFullNumber(props.insights.totals.subscribed)} paid within ${props.insights.conversion_days} days`;
 
     if (props.insights.totals.trialing === 0) {
         return subscribed;
