@@ -39,7 +39,7 @@ class YouTubeQuotaReader
     public function read(): array
     {
         $now = CarbonImmutable::now('UTC');
-        $since = $now->setTimezone((string) config('admin.quotas.youtube.timezone'))->startOfDay()->utc();
+        $since = $now->setTimezone(config()->string('admin.quotas.youtube.timezone'))->startOfDay()->utc();
         $alignmentPeriod = max(self::MIN_ALIGNMENT_SECONDS, (int) $now->diffInSeconds($since, true));
         $interval = [
             'interval.startTime' => $since->toIso8601ZuluString(),
@@ -90,7 +90,7 @@ class YouTubeQuotaReader
      */
     public function fetchTimeSeries(array $query): array
     {
-        $projectId = (string) config('admin.quotas.youtube.project_id');
+        $projectId = config()->string('admin.quotas.youtube.project_id');
 
         $response = (new Monitoring($this->client()))
             ->projects_timeSeries
@@ -110,7 +110,7 @@ class YouTubeQuotaReader
 
     private function latestValue(TimeSeries $series): int
     {
-        $point = Collection::make($series->getPoints())->first();
+        $point = collect($series->getPoints())->first();
         $value = $point?->getValue();
 
         if (blank($value)) {

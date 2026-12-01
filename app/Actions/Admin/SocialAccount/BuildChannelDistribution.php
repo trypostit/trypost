@@ -25,10 +25,8 @@ class BuildChannelDistribution
     {
         $groups = SocialAccount::query()
             ->join('workspaces', 'workspaces.id', '=', 'social_accounts.workspace_id')
-            ->select('workspaces.account_id', 'social_accounts.platform', 'social_accounts.status')
-            ->selectRaw('count(*) as total')
+            ->countedBy('workspaces.account_id', 'social_accounts.platform', 'social_accounts.status')
             ->selectRaw('min(social_accounts.created_at) as first_created_at')
-            ->groupBy('workspaces.account_id', 'social_accounts.platform', 'social_accounts.status')
             ->toBase()
             ->get()
             ->map(fn (object $group): array => [

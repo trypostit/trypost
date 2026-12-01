@@ -28,7 +28,7 @@ final class QuotaSnapshots
     {
         $snapshot = Cache::get(self::key($source));
 
-        if (! is_array($snapshot)) {
+        if (blank($snapshot)) {
             return null;
         }
 

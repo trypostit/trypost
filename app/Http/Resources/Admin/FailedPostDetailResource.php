@@ -7,7 +7,6 @@ namespace App\Http\Resources\Admin;
 use App\Actions\Post\RetryFailedPost;
 use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
-use App\Models\User;
 use App\Services\Social\ContentSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -43,25 +42,12 @@ class FailedPostDetailResource extends JsonResource
                 'mime_type' => data_get($item, 'mime_type'),
             ])->values()->all(),
             'error_message' => $this->error_message,
-            'error_category' => ErrorCategory::tryFromContext($this->error_context)?->value ?? ErrorCategory::Unknown->value,
+            'error_category' => ErrorCategory::fromStored(data_get($this->error_context, 'category'))->value,
             'error_context' => $this->error_context,
             'scheduled_at' => $this->scheduled_at?->toIso8601String(),
             'failed_at' => $this->publication_updated_at?->toIso8601String(),
-            'retryable' => $this->retryable($retry, $owner),
+            'retryable' => ! $this->resource->isHeldByLoadedBlock() && $retry->isRetryable($this->resource),
             'needs_instagram_confirmation' => $retry->needsInstagramConfirmation($this->resource),
         ];
-    }
-
-    private function retryable(RetryFailedPost $retry, ?User $owner): bool
-    {
-        if ($this->user?->isBlocked() === true) {
-            return false;
-        }
-
-        if ($owner?->isBlocked() === true) {
-            return false;
-        }
-
-        return $retry->isRetryable($this->resource);
     }
 }

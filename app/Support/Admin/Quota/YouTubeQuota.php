@@ -7,7 +7,6 @@ namespace App\Support\Admin\Quota;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
-/** One YouTube quota as the admin shows it, from a quota the reader stored. */
 final class YouTubeQuota
 {
     private const string METRIC_PREFIX = 'youtube.googleapis.com/';

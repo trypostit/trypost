@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Http;
  */
 class XUsageReader
 {
-    public const int USAGE_DAYS = 90;
+    private const int USAGE_DAYS = 90;
 
     public function isConfigured(): bool
     {
@@ -109,7 +109,7 @@ class XUsageReader
     {
         return collect($entries)
             ->map(fn (array $day): array => [
-                'date' => CarbonImmutable::parse((string) data_get($day, 'date'), 'UTC')->utc()->toDateString(),
+                'date' => CarbonImmutable::parse((string) data_get($day, 'date'), 'UTC')->toDateString(),
                 'usage' => (int) data_get($day, 'usage', 0),
             ])
             ->sortBy('date')

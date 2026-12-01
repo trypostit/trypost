@@ -25,15 +25,29 @@ class BuildDashboard
 
     public const int ALARMING_FAILURES = 3;
 
-    public const int STUCK_MINUTES = 30;
+    private const int STUCK_MINUTES = 30;
 
-    public const int NEW_CHANNEL_DAYS = 7;
+    private const int NEW_CHANNEL_DAYS = 7;
 
-    public const float QUOTA_WARNING_PERCENT = 80.0;
+    private const float QUOTA_WARNING_PERCENT = 80.0;
 
     public const float X_LOW_BALANCE = 10.0;
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array{
+     *     stuck_minutes: int,
+     *     chart_days: int,
+     *     attention: array{
+     *         networks: list<array{platform: string, label: string, network: string, failed: int, failure_rate: float}>,
+     *         stuck_publishing: int,
+     *         quotas: list<array{source: string, label: string, detail: string}>
+     *     },
+     *     last_24h: array{published: int, failed: int, failure_rate: float},
+     *     queue: array{scheduled: int, publishing: int, retrying: int, pending_review: int},
+     *     publishing_days: list<array{date: string, published: int, failed: int}>,
+     *     channels: array{total: int, last_7_days: int, connected: int, to_reconnect: int}
+     * }
+     */
     public static function execute(string $timezone): array
     {
         $now = CarbonImmutable::now('UTC');
@@ -41,8 +55,8 @@ class BuildDashboard
         $published = $networks->sum('last_24h.published');
         $failed = $networks->sum('last_24h.failed');
         $stuck = Post::query()
-            ->where('publish_status', PublishStatus::Publishing)
-            ->where('publication_updated_at', '<', $now->subMinutes(self::STUCK_MINUTES))
+            ->publicationIn(PublishStatus::Publishing)
+            ->where('posts.publication_updated_at', '<', $now->subMinutes(self::STUCK_MINUTES))
             ->count();
 
         return [
@@ -70,9 +84,9 @@ class BuildDashboard
             ],
             'queue' => [
                 'scheduled' => Post::query()->scheduled()->count(),
-                'publishing' => Post::query()->where('publish_status', PublishStatus::Publishing)->count(),
-                'retrying' => Post::query()->where('publish_status', PublishStatus::Retrying)->count(),
-                'pending_review' => Post::query()->where('publish_status', PublishStatus::PendingReview)->count(),
+                'publishing' => Post::query()->publicationIn(PublishStatus::Publishing)->count(),
+                'retrying' => Post::query()->publicationIn(PublishStatus::Retrying)->count(),
+                'pending_review' => Post::query()->publicationIn(PublishStatus::PendingReview)->count(),
             ],
             'publishing_days' => BuildPublishingStats::days(DateRange::fromDates(
                 $now->setTimezone($timezone)->subDays(self::CHART_DAYS - 1)->toDateString(),
@@ -109,14 +123,14 @@ class BuildDashboard
             ->map(fn (array $quota): array => [
                 'source' => QuotaSource::YouTube->value,
                 'label' => data_get($quota, 'label'),
-                'detail' => "{$quota['percent']}% of today's quota used",
+                'detail' => self::quotaDetail($quota),
             ])
             ->values();
 
         $balance = data_get(QuotaSnapshots::latest(QuotaSource::X), 'data.credits.total_balance');
 
-        if (is_numeric($balance) && (float) $balance < self::X_LOW_BALANCE) {
-            $formattedBalance = Number::currency((float) $balance, 'USD', 'en');
+        if (self::isLowBalance($balance)) {
+            $formattedBalance = Number::currency($balance, 'USD', 'en');
 
             $alerts->push([
                 'source' => QuotaSource::X->value,
@@ -126,5 +140,22 @@ class BuildDashboard
         }
 
         return $alerts->values()->all();
+    }
+
+    /** @param  array<string, mixed>  $quota */
+    private static function quotaDetail(array $quota): string
+    {
+        $percent = data_get($quota, 'percent');
+
+        return "{$percent}% of today's quota used";
+    }
+
+    private static function isLowBalance(?float $balance): bool
+    {
+        if (blank($balance)) {
+            return false;
+        }
+
+        return $balance < self::X_LOW_BALANCE;
     }
 }

@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 use App\Enums\Post\PublishStatus;
-use App\Models\Post;
-use Carbon\CarbonInterface;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -23,27 +20,12 @@ final class PublishingCounts
      */
     public static function countedStatuses(): array
     {
-        return [...PublishStatus::wentOutCases(), ...self::failedStatuses()];
-    }
-
-    /**
-     * @param  Builder<Post>  $query
-     * @return Builder<Post>
-     */
-    public static function countedBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
-    {
-        return $query->where(fn (Builder $counted): Builder => $counted
-            ->where(fn (Builder $sent): Builder => $sent
-                ->whereIn('posts.publish_status', PublishStatus::wentOutCases())
-                ->whereBetween('posts.published_at', [$from, $until]))
-            ->orWhere(fn (Builder $refused): Builder => $refused
-                ->whereIn('posts.publish_status', self::failedStatuses())
-                ->whereBetween('posts.publication_updated_at', [$from, $until])));
+        return [...PublishStatus::wentOutCases(), ...PublishStatus::refusedCases()];
     }
 
     public static function countedAt(object $post): string
     {
-        if (self::isFailed(PublishStatus::tryFrom((string) data_get($post, 'publish_status')))) {
+        if (PublishStatus::tryFrom((string) data_get($post, 'publish_status'))?->isRefused() === true) {
             return (string) data_get($post, 'publication_updated_at');
         }
 
@@ -56,7 +38,7 @@ final class PublishingCounts
      */
     public static function of(Collection $tallies): array
     {
-        $failed = (int) $tallies->filter(fn (array $tally): bool => self::isFailed(PublishStatus::tryFrom((string) data_get($tally, 'publish_status'))))->sum('total');
+        $failed = (int) $tallies->filter(fn (array $tally): bool => PublishStatus::tryFrom((string) data_get($tally, 'publish_status'))?->isRefused() === true)->sum('total');
         $total = (int) $tallies->sum('total');
 
         return [
@@ -64,16 +46,5 @@ final class PublishingCounts
             'failed' => $failed,
             'failure_rate' => Percent::of($failed, $total),
         ];
-    }
-
-    /** @return list<PublishStatus> */
-    public static function failedStatuses(): array
-    {
-        return [PublishStatus::Failed, PublishStatus::Rejected];
-    }
-
-    private static function isFailed(?PublishStatus $publishStatus): bool
-    {
-        return collect(self::failedStatuses())->containsStrict($publishStatus);
     }
 }

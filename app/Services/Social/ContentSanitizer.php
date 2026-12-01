@@ -94,7 +94,7 @@ class ContentSanitizer
             return false;
         }
 
-        return collect($matches)->contains(fn (array $match): bool => $this->isLink($match[2], $match[4]));
+        return collect($matches)->contains(fn (array $match): bool => $this->isLink(data_get($match, 2), data_get($match, 4)));
     }
 
     /**

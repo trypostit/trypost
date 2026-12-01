@@ -17,7 +17,7 @@ trait PicksDateRange
 
     public function picksCustomRange(): bool
     {
-        return $this->enum('range', DateRangePreset::class) === DateRangePreset::Custom;
+        return $this->range() === DateRangePreset::Custom;
     }
 
     /**

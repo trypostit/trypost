@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Requests\Admin\Post;
 
 use App\Enums\Analytics\DateRangePreset;
-use App\Enums\SocialAccount\Platform;
 use App\Http\Requests\Admin\Concerns\PicksDateRange;
+use App\Http\Requests\Admin\Concerns\PicksNetworks;
 use App\Support\Admin\NetworkFilter;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class IndexPostStatsRequest extends FormRequest
 {
-    use PicksDateRange;
+    use PicksDateRange, PicksNetworks;
 
     public const int MAX_DAYS_BACK = 365;
 
@@ -34,21 +34,5 @@ class IndexPostStatsRequest extends FormRequest
             'networks' => ['nullable', 'array'],
             'networks.*' => ['string', Rule::in(NetworkFilter::options())],
         ];
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function networks(): array
-    {
-        return collect($this->validated('networks', []))->values()->all();
-    }
-
-    /**
-     * @return list<Platform>
-     */
-    public function platforms(): array
-    {
-        return NetworkFilter::platformsFor($this->networks());
     }
 }

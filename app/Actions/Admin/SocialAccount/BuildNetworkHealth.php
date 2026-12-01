@@ -29,9 +29,7 @@ class BuildNetworkHealth
         $now = CarbonImmutable::now('UTC');
 
         $channels = SocialAccount::query()
-            ->select('platform', 'status')
-            ->selectRaw('count(*) as total')
-            ->groupBy('platform', 'status')
+            ->countedBy('platform', 'status')
             ->toBase()
             ->get()
             ->mapWithKeys(fn (object $group): array => ["{$group->platform}|{$group->status}" => (int) $group->total]);
@@ -41,7 +39,7 @@ class BuildNetworkHealth
 
         $lastFailures = Post::query()
             ->createdInTryPost()
-            ->whereIn('posts.publish_status', PublishingCounts::failedStatuses())
+            ->publicationRefused()
             ->where('posts.publication_updated_at', '>=', $now->subDays(7))
             ->select('posts.platform')
             ->selectRaw('max(posts.publication_updated_at) as last_failure_at')
@@ -70,10 +68,10 @@ class BuildNetworkHealth
     /** @return Collection<string, Collection<int, array{publish_status: string, total: int}>> */
     private static function sentSince(CarbonImmutable $since, CarbonImmutable $now): Collection
     {
-        return PublishingCounts::countedBetween(Post::query()->createdInTryPost(), $since, $now)
-            ->select('posts.platform', 'posts.publish_status')
-            ->selectRaw('count(*) as total')
-            ->groupBy('posts.platform', 'posts.publish_status')
+        return Post::query()
+            ->createdInTryPost()
+            ->settledBetween($since, $now)
+            ->countedBy('posts.platform', 'posts.publish_status')
             ->toBase()
             ->get()
             ->map(fn (object $group): array => [

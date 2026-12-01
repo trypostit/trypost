@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Admin\Quota;
 
-use App\Enums\Post\PublishStatus;
 use App\Enums\SocialAccount\Platform;
 use App\Models\Post;
 use App\Services\Social\ContentSanitizer;
@@ -58,13 +57,13 @@ class BuildXCostEstimate
         return Post::query()
             ->createdInTryPost()
             ->where('posts.platform', Platform::X)
-            ->whereIn('posts.publish_status', PublishStatus::wentOutCases())
+            ->wentOut()
             ->whereBetween('posts.published_at', [
                 CarbonImmutable::parse($first, 'UTC')->startOfDay(),
                 CarbonImmutable::parse($last, 'UTC')->endOfDay(),
             ])
             ->get(['id', 'content', 'meta', 'thread_reply_ids', 'published_at', 'platform'])
-            ->groupBy(fn (Post $post): string => $post->published_at->clone()->utc()->toDateString())
+            ->groupBy(fn (Post $post): string => $post->published_at->utc()->toDateString())
             ->map(function (Collection $posts) use ($sanitizer): array {
                 $texts = $posts->flatMap(fn (Post $post): array => self::textsSent($post));
                 $withLink = $texts->filter(fn (string $text): bool => $sanitizer->containsXLink($sanitizer->sanitize($text, Platform::X)))->count();

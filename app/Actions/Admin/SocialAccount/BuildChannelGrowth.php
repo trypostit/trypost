@@ -27,18 +27,11 @@ class BuildChannelGrowth
                 'date' => $range->localDate($channel->created_at),
             ]);
 
-        $newPerDay = $connections->countBy('date');
-        $total = SocialAccount::query()->where('created_at', '<', $range->startsAt())->count();
+        $totalBefore = SocialAccount::query()->where('created_at', '<', $range->startsAt())->count();
 
         return [
             'days' => $days,
-            'total_by_day' => collect($days)
-                ->map(function (string $day) use (&$total, $newPerDay): int {
-                    $total += (int) $newPerDay->get($day, 0);
-
-                    return $total;
-                })
-                ->all(),
+            'total_by_day' => self::runningTotal($totalBefore, $range->perDay($connections->countBy('date'))),
             'by_network' => $connections
                 ->groupBy('network')
                 ->map(fn (Collection $networkConnections): array => $range->perDay($networkConnections->countBy('date')))
@@ -47,5 +40,20 @@ class BuildChannelGrowth
             'new_in_range' => $connections->count(),
             'total_now' => SocialAccount::query()->count(),
         ];
+    }
+
+    /**
+     * @param  list<int>  $counts
+     * @return list<int>
+     */
+    private static function runningTotal(int $total, array $counts): array
+    {
+        return collect($counts)
+            ->map(function (int $count) use (&$total): int {
+                $total += $count;
+
+                return $total;
+            })
+            ->all();
     }
 }

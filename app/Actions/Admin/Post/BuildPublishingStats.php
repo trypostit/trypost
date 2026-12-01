@@ -17,9 +17,9 @@ use Illuminate\Support\Collection;
 
 class BuildPublishingStats
 {
-    public const int TOP_ERRORS = 10;
+    private const int TOP_ERRORS = 10;
 
-    public const int TOP_CONTENT_TYPES = 12;
+    private const int TOP_CONTENT_TYPES = 12;
 
     /**
      * @param  list<Platform>  $platforms
@@ -36,15 +36,13 @@ class BuildPublishingStats
     public static function execute(DateRange $range, array $platforms = []): array
     {
         $groups = self::counted($range, $platforms)
-            ->select('posts.platform', 'posts.publish_status', 'posts.created_via', 'posts.content_type')
-            ->selectRaw('count(*) as total')
-            ->groupBy('posts.platform', 'posts.publish_status', 'posts.created_via', 'posts.content_type')
+            ->countedBy('posts.platform', 'posts.publish_status', 'posts.created_via', 'posts.content_type')
             ->toBase()
             ->get()
             ->map(fn (object $group): array => [
                 'platform' => (string) $group->platform,
                 'publish_status' => (string) $group->publish_status,
-                'origin' => (string) ($group->created_via ?? CreatedVia::Web->value),
+                'origin' => (string) data_get($group, 'created_via', CreatedVia::Web->value),
                 'content_type' => (string) $group->content_type,
                 'total' => (int) $group->total,
             ]);
@@ -132,8 +130,10 @@ class BuildPublishingStats
      */
     private static function counted(DateRange $range, array $platforms): Builder
     {
-        return PublishingCounts::countedBetween(Post::query()->createdInTryPost(), $range->startsAt(), $range->endsAt())
-            ->when(filled($platforms), fn (Builder $query): Builder => $query->whereIn('posts.platform', $platforms));
+        return Post::query()
+            ->createdInTryPost()
+            ->settledBetween($range->startsAt(), $range->endsAt())
+            ->onPlatforms($platforms);
     }
 
     /**
@@ -143,10 +143,8 @@ class BuildPublishingStats
     private static function failures(DateRange $range, array $platforms): Collection
     {
         return self::counted($range, $platforms)
-            ->whereIn('posts.publish_status', PublishingCounts::failedStatuses())
-            ->select('posts.platform', 'posts.error_message', 'posts.error_context->category as category')
-            ->selectRaw('count(*) as total')
-            ->groupBy('posts.platform', 'posts.error_message', 'posts.error_context->category')
+            ->publicationRefused()
+            ->countedByErrorCategory('posts.platform', 'posts.error_message')
             ->toBase()
             ->get()
             ->map(fn (object $failure): array => [
