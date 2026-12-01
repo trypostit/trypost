@@ -27,7 +27,7 @@ class ListFailedPosts
 
     /**
      * @param  list<Platform>  $platforms
-     * @return array<string, int>
+     * @return list<array{category: string, count: int}>
      */
     public static function categoryCounts(array $platforms = []): array
     {
@@ -37,9 +37,10 @@ class ListFailedPosts
             ->groupBy('posts.error_context->category')
             ->toBase()
             ->get()
-            ->groupBy(fn (object $group): string => ErrorCategory::tryFrom((string) $group->category)?->value ?? ErrorCategory::Unknown->value)
-            ->map(fn (Collection $groups): int => (int) $groups->sum('total'))
-            ->sortDesc()
+            ->groupBy(fn (object $group): string => ErrorCategory::fromStored($group->category)->value)
+            ->map(fn (Collection $groups, string $category): array => ['category' => $category, 'count' => (int) $groups->sum('total')])
+            ->sortByDesc('count')
+            ->values()
             ->all();
     }
 

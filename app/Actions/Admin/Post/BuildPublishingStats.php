@@ -132,7 +132,7 @@ class BuildPublishingStats
      */
     private static function counted(DateRange $range, array $platforms): Builder
     {
-        return PublishingCounts::countedBetween(Post::query()->createdInTryPost(), $range->startsAt(), $range->endsAt(), PublishingCounts::countedStatuses())
+        return PublishingCounts::countedBetween(Post::query()->createdInTryPost(), $range->startsAt(), $range->endsAt())
             ->when(filled($platforms), fn (Builder $query): Builder => $query->whereIn('posts.platform', $platforms));
     }
 
@@ -152,7 +152,7 @@ class BuildPublishingStats
             ->map(fn (object $failure): array => [
                 'platform' => (string) $failure->platform,
                 'message' => (string) $failure->error_message,
-                'category' => ErrorCategory::tryFrom((string) $failure->category)?->value ?? ErrorCategory::Unknown->value,
+                'category' => ErrorCategory::fromStored($failure->category)->value,
                 'total' => (int) $failure->total,
             ]);
     }

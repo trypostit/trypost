@@ -20,7 +20,7 @@ import {
 import { DAILY_CHART_PADDING, useAdminDayAxis } from '@/composables/admin/useAdminDayAxis';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
 import { countIn } from '@/lib/admin/format';
-import { filled } from '@/lib/helpers';
+import { filled, transform } from '@/lib/helpers';
 import { formatFullNumber, formatMoney } from '@/lib/utils';
 
 export interface AdminChartSeries {
@@ -29,7 +29,6 @@ export interface AdminChartSeries {
     color: string;
     values: number[];
     format?: (index: number, value: number) => string;
-    details?: (index: number, value: number) => ChartTooltipDetail[];
 }
 
 type ChartPoint = {
@@ -125,23 +124,13 @@ const seriesByKey = computed(() => new Map(props.series.map((series) => [series.
 const hoveredIndex = ref(0);
 
 const seriesValue = (key: string, value: number): string => {
-    const format = seriesByKey.value.get(key)?.format;
+    const format = transform(seriesByKey.value.get(key), (series) => series.format);
 
     if (filled(format)) {
         return format(hoveredIndex.value, value);
     }
 
     return formatFullNumber(value);
-};
-
-const seriesDetails = (key: string, value: number): ChartTooltipDetail[] => {
-    const details = seriesByKey.value.get(key)?.details;
-
-    if (filled(details)) {
-        return details(hoveredIndex.value, value);
-    }
-
-    return [];
 };
 
 const appContext = useChartAppContext();
@@ -153,7 +142,6 @@ const tooltipTemplate = computed(() =>
             labelFormatter: formatDay,
             totalFormatter: dayTotal,
             valueFormatter: seriesValue,
-            detailFormatter: seriesDetails,
         },
         appContext,
     ),

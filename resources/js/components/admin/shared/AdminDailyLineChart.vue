@@ -16,7 +16,7 @@ import { DAILY_CHART_PADDING, useAdminDayAxis } from '@/composables/admin/useAdm
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
 import { countIn } from '@/lib/admin/format';
 import { blank } from '@/lib/helpers';
-import { formatFullNumber, formatPercent } from '@/lib/utils';
+import { formatFullNumber} from '@/lib/utils';
 
 type ChartPoint = {
     index: number;
@@ -29,26 +29,13 @@ const props = defineProps<{
     label: string;
     color: string;
     testId?: string;
-    percent?: boolean;
 }>();
 
 const { ticks, formatDay } = useAdminDayAxis(() => props.days);
 
-const formatValue = (value: number): string => {
-    if (props.percent) {
-        return formatPercent(value, 1);
-    }
+const formatValue = (value: number): string => formatFullNumber(value);
 
-    return formatFullNumber(value);
-};
-
-const formatValueTick = numericTick((tick, index, ticks): string => {
-    if (props.percent) {
-        return formatValue(tick);
-    }
-
-    return formatCountTick(tick, index, ticks);
-});
+const formatValueTick = numericTick((tick, index, ticks): string => formatCountTick(tick, index, ticks));
 
 const chartConfig = computed(
     (): ChartConfig => ({ value: { label: props.label, color: props.color } }),

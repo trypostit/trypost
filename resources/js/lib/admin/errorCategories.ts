@@ -1,6 +1,6 @@
-import { filled } from '@/lib/helpers';
+import type { ErrorCategory } from '@/types/admin/posts';
 
-const ERROR_CATEGORY_LABELS: Record<string, string> = {
+const ERROR_CATEGORY_LABELS: Record<ErrorCategory, string> = {
     unknown: 'Unknown',
     server_error: 'Server error',
     content_policy: 'Content policy',
@@ -14,12 +14,4 @@ const ERROR_CATEGORY_LABELS: Record<string, string> = {
     refused: 'Refused',
 };
 
-export const errorCategoryLabel = (category: string): string => {
-    const label = ERROR_CATEGORY_LABELS[category];
-
-    if (filled(label)) {
-        return label;
-    }
-
-    return category;
-};
+export const errorCategoryLabel = (category: ErrorCategory): string => ERROR_CATEGORY_LABELS[category];

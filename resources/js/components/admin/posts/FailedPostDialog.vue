@@ -16,7 +16,7 @@ import { channelDisplayName, channelStatusLabel } from '@/lib/admin/channels';
 import { errorCategoryLabel } from '@/lib/admin/errorCategories';
 import { joinFilled, orDash } from '@/lib/admin/format';
 import { originLabel } from '@/lib/admin/publishing';
-import { filled } from '@/lib/helpers';
+import { filled, transform } from '@/lib/helpers';
 import { isVideo } from '@/lib/mediaType';
 import { MISSING_VALUE } from '@/lib/utils';
 import type { AdminFailedPost } from '@/types/admin/posts';
@@ -44,10 +44,10 @@ const channelLabel = computed((): string => {
     return '';
 });
 
-const subtitle = computed((): string => joinFilled([platformLabel.value, props.post?.workspace_name]));
+const subtitle = computed((): string => joinFilled([platformLabel.value, transform(props.post, (post) => post.workspace_name)]));
 
-const hasContent = computed(() => filled(props.post?.content));
-const hasMedia = computed(() => filled(props.post?.media));
+const hasContent = computed(() => filled(transform(props.post, (post) => post.content)));
+const hasMedia = computed(() => filled(transform(props.post, (post) => post.media)));
 
 const mediaItems = computed(() => {
     if (filled(props.post)) {
@@ -88,7 +88,7 @@ const detailRows = computed((): AdminDetailRow[] => {
 });
 
 const rawContext = computed((): string => {
-    const context = props.post?.error_context;
+    const context = transform(props.post, (post) => post.error_context);
 
     if (filled(context)) {
         return JSON.stringify(context, null, 2);

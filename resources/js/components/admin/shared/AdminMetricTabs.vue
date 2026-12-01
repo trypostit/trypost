@@ -39,7 +39,6 @@ const figureClass = (value: Value): string => {
                 :label="tab.label"
                 :value="tab.figure"
                 :hint="tab.hint"
-                :change="tab.change"
                 :value-class="figureClass(tab.value)"
             />
             <span

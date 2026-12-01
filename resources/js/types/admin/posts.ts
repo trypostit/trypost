@@ -4,6 +4,20 @@ import type { SocialAccountStatusValue } from '@/types/social-account-status';
 /** Mirrors `App\Enums\Post\CreatedVia`. */
 export type PostCreatedVia = 'web' | 'api' | 'mcp' | 'repurpose';
 
+/** Mirrors `App\Exceptions\Social\ErrorCategory`. */
+export type ErrorCategory =
+    | 'unknown'
+    | 'server_error'
+    | 'content_policy'
+    | 'timeout'
+    | 'rate_limit'
+    | 'media_format'
+    | 'token_expired'
+    | 'permission'
+    | 'platform_unavailable'
+    | 'job_failed'
+    | 'refused';
+
 export interface AdminPublishingDay {
     date: string;
     published: number;
@@ -23,12 +37,12 @@ export interface AdminPublishingStats {
     top_errors: {
         platform: string;
         network: string;
-        category: string;
+        category: ErrorCategory;
         message: string;
         count: number;
     }[];
-    categories: { category: string; count: number }[];
-    origins: (AdminPublishingCounts & { origin: string })[];
+    categories: { category: ErrorCategory; count: number }[];
+    origins: (AdminPublishingCounts & { origin: PostCreatedVia })[];
     content_types: (AdminPublishingCounts & {
         platform: string;
         platform_label: string;
@@ -51,7 +65,7 @@ export interface AdminFailedPost {
     content: string;
     media: { url: string | null; type: MediaType | null; mime_type: string | null }[];
     error_message: string | null;
-    error_category: string;
+    error_category: ErrorCategory;
     error_context: Record<string, unknown> | null;
     scheduled_at: string | null;
     failed_at: string | null;

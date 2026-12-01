@@ -79,7 +79,7 @@ test('filters failed posts by error category and counts each, an uncategorized o
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('posts.data', 2)
             ->where('posts.data.0.error_category', 'rate_limit')
-            ->where('categories', ['unknown' => 3, 'rate_limit' => 2])
+            ->where('categories', [['category' => 'unknown', 'count' => 3], ['category' => 'rate_limit', 'count' => 2]])
             ->where('filters.category', 'rate_limit'),
         );
 

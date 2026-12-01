@@ -1,16 +1,8 @@
-export interface AdminChange {
-    value: number;
-    label: string;
-    inverted?: boolean;
-}
-
 export interface AdminStat {
     key: string;
     label: string;
     value: string;
     hint?: string;
-    change?: AdminChange | null;
-    loading?: boolean;
 }
 
 export interface AdminMetricTab<Value extends string = string> {
@@ -18,7 +10,6 @@ export interface AdminMetricTab<Value extends string = string> {
     label: string;
     figure: string;
     hint?: string;
-    change?: AdminChange | null;
 }
 
 export interface AdminDetailRow {

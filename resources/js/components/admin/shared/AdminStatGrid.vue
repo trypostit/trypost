@@ -33,8 +33,6 @@ const gridClass = computed((): string => {
                 :label="stat.label"
                 :value="stat.value"
                 :hint="stat.hint"
-                :change="stat.change"
-                :loading="stat.loading"
                 value-class="text-foreground"
                 :value-test-id="`admin-stat-${stat.key}-value`"
             />

@@ -70,7 +70,7 @@ class BuildNetworkHealth
     /** @return Collection<string, Collection<int, array{publish_status: string, total: int}>> */
     private static function sentSince(CarbonImmutable $since, CarbonImmutable $now): Collection
     {
-        return PublishingCounts::countedBetween(Post::query()->createdInTryPost(), $since, $now, PublishingCounts::countedStatuses())
+        return PublishingCounts::countedBetween(Post::query()->createdInTryPost(), $since, $now)
             ->select('posts.platform', 'posts.publish_status')
             ->selectRaw('count(*) as total')
             ->groupBy('posts.platform', 'posts.publish_status')

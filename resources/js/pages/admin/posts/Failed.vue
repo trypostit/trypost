@@ -30,28 +30,28 @@ import {
 } from '@/components/ui/table';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
-import { channelDisplayName, channelStatusLabel } from '@/lib/admin/channels';
+import { channelDisplayName } from '@/lib/admin/channels';
 import { errorCategoryLabel } from '@/lib/admin/errorCategories';
-import { countIn, firstError, joinFilled } from '@/lib/admin/format';
+import { firstError, joinFilled } from '@/lib/admin/format';
 import { originLabel } from '@/lib/admin/publishing';
 import { blank, filled, transform } from '@/lib/helpers';
 import { formatFullNumber, MISSING_VALUE } from '@/lib/utils';
 import { index as failedIndex } from '@/routes/admin/posts/failed';
 import { store as retryStore } from '@/routes/admin/posts/retry';
 import { show as userShow } from '@/routes/admin/users';
-import type { AdminFailedPost } from '@/types/admin/posts';
+import type { AdminFailedPost, ErrorCategory } from '@/types/admin/posts';
 import type { ScrollPage } from '@/types/admin/shared';
 import { isConnectionLost } from '@/types/social-account-status';
 
 const props = defineProps<{
     posts: ScrollPage<AdminFailedPost>;
     networks: string[];
-    categories: Record<string, number>;
-    filters: { networks: string[]; category: string | null };
+    categories: { category: ErrorCategory; count: number }[];
+    filters: { networks: string[]; category: ErrorCategory | null };
 }>();
 
 const selectedNetworks = ref<string[]>([...props.filters.networks]);
-const selectedCategory = ref<string | null>(props.filters.category);
+const selectedCategory = ref<ErrorCategory | null>(props.filters.category);
 
 const filterQuery = (): { networks: string[]; category?: string } => {
     if (filled(selectedCategory.value)) {
@@ -76,41 +76,42 @@ const reload = (): void => {
 
 watch(selectedNetworks, reload, { deep: true });
 
-const selectCategory = (category: string | null): void => {
+const selectCategory = (category: ErrorCategory | null): void => {
     selectedCategory.value = category;
     reload();
 };
 
 const totalFailed = computed(() =>
-    Object.values(props.categories).reduce((sum, count) => sum + count, 0),
+    props.categories.reduce((sum, category) => sum + category.count, 0),
 );
 
 /** The picked category stays at 0 when a network filter empties it, so a chip is always lit for what the list shows. */
-const categoryCounts = computed((): Record<string, number> => {
+const categoryCounts = computed((): { category: ErrorCategory; count: number }[] => {
     const category = selectedCategory.value;
 
-    if (filled(category)) {
-        return {
-            ...props.categories,
-            [category]: countIn(props.categories, category),
-        };
+    if (!filled(category)) {
+        return props.categories;
     }
 
-    return props.categories;
+    if (props.categories.some((counted) => counted.category === category)) {
+        return props.categories;
+    }
+
+    return [...props.categories, { category, count: 0 }];
 });
 
 const categoryChips = computed(() =>
-    Object.entries(categoryCounts.value).map(([category, count]) => ({
+    categoryCounts.value.map(({ category, count }) => ({
         category,
         label: errorCategoryLabel(category),
         count: formatFullNumber(count),
     })),
 );
 
-const isPicked = (category: string | null): boolean =>
+const isPicked = (category: ErrorCategory | null): boolean =>
     selectedCategory.value === category;
 
-const chipClass = (category: string | null): string => {
+const chipClass = (category: ErrorCategory | null): string => {
     if (isPicked(category)) {
         return 'border-foreground bg-foreground text-background';
     }
@@ -118,7 +119,7 @@ const chipClass = (category: string | null): string => {
     return 'border-border bg-card text-foreground hover:bg-muted';
 };
 
-const chipCountClass = (category: string | null): string => {
+const chipCountClass = (category: ErrorCategory | null): string => {
     if (isPicked(category)) {
         return 'text-background/70';
     }
@@ -129,13 +130,7 @@ const chipCountClass = (category: string | null): string => {
 const channelMissing = (post: AdminFailedPost): boolean =>
     blank(post.channel_status);
 
-const mustReconnect = (post: AdminFailedPost): boolean => {
-    if (filled(post.channel_status)) {
-        return isConnectionLost(post.channel_status);
-    }
-
-    return false;
-};
+const mustReconnect = (post: AdminFailedPost): boolean => isConnectionLost(post.channel_status);
 
 const postMeta = (post: AdminFailedPost): string =>
     joinFilled([
@@ -422,11 +417,7 @@ const isRetryingAny = computed(() => filled(retryingId.value));
                                             v-if="channelMissing(post)"
                                             variant="secondary"
                                             title="The channel was disconnected and deleted."
-                                            >{{
-                                                channelStatusLabel(
-                                                    post.channel_status,
-                                                )
-                                            }}</Badge
+                                            >Channel gone</Badge
                                         >
                                         <Badge
                                             v-else-if="mustReconnect(post)"

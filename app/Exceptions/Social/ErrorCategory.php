@@ -34,6 +34,12 @@ enum ErrorCategory: string
         };
     }
 
+    /** A category read back from storage; anything it does not know is `Unknown`. */
+    public static function fromStored(?string $category): self
+    {
+        return self::tryFrom((string) $category) ?? self::Unknown;
+    }
+
     /**
      * @param  array<string, mixed>|null  $context
      */

@@ -21,7 +21,7 @@ test('a post the network rejected in review is listed and counted with the faile
     Post::query()->whereKey($rejected->id)->toBase()->update(['publish_status' => PublishStatus::Rejected->value]);
 
     expect(ListFailedPosts::execute()->pluck('id')->all())->toEqualCanonicalizing([$failed->id, $rejected->id])
-        ->and(ListFailedPosts::categoryCounts())->toBe([ErrorCategory::Unknown->value => 2]);
+        ->and(ListFailedPosts::categoryCounts())->toBe([['category' => ErrorCategory::Unknown->value, 'count' => 2]]);
 
     $this->actingAs(admin())
         ->get(route('admin.posts.failed.index'))

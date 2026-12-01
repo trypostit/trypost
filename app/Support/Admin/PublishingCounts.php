@@ -28,30 +28,26 @@ final class PublishingCounts
 
     /**
      * @param  Builder<Post>  $query
-     * @param  list<PublishStatus>  $statuses
      * @return Builder<Post>
      */
-    public static function countedBetween(Builder $query, CarbonInterface $from, CarbonInterface $until, array $statuses): Builder
+    public static function countedBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
-        $wentOut = collect($statuses)->filter(fn (PublishStatus $status): bool => $status->wentOut())->values()->all();
-        $failed = collect($statuses)->filter(fn (PublishStatus $status): bool => collect(self::failedStatuses())->contains($status))->values()->all();
-
         return $query->where(fn (Builder $counted): Builder => $counted
             ->where(fn (Builder $sent): Builder => $sent
-                ->whereIn('posts.publish_status', $wentOut)
+                ->whereIn('posts.publish_status', PublishStatus::wentOutCases())
                 ->whereBetween('posts.published_at', [$from, $until]))
             ->orWhere(fn (Builder $refused): Builder => $refused
-                ->whereIn('posts.publish_status', $failed)
+                ->whereIn('posts.publish_status', self::failedStatuses())
                 ->whereBetween('posts.publication_updated_at', [$from, $until])));
     }
 
-    public static function countedAt(object $post): ?string
+    public static function countedAt(object $post): string
     {
         if (self::isFailed(PublishStatus::tryFrom((string) data_get($post, 'publish_status')))) {
-            return data_get($post, 'publication_updated_at');
+            return (string) data_get($post, 'publication_updated_at');
         }
 
-        return data_get($post, 'published_at');
+        return (string) data_get($post, 'published_at');
     }
 
     /**
