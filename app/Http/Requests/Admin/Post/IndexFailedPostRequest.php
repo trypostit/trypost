@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin\Post;
 
+use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
 use App\Http\Requests\Admin\Concerns\PicksNetworks;
-use App\Support\Admin\NetworkFilter;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -26,7 +26,7 @@ class IndexFailedPostRequest extends FormRequest
     {
         return [
             'networks' => ['nullable', 'array'],
-            'networks.*' => ['string', Rule::in(NetworkFilter::options())],
+            'networks.*' => ['string', Rule::in(Platform::enabledNetworks())],
             'category' => ['nullable', Rule::enum(ErrorCategory::class)],
         ];
     }

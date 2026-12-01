@@ -16,7 +16,7 @@ import { videoFrameUrl } from '@/lib/app/videoFrame';
 import { isImage, isVideo } from '@/lib/mediaType';
 import { formatNumberCompact } from '@/lib/utils';
 import type { TopPost, WorkspaceAnalyticsReport } from '@/types/analytics';
-import { Platform } from '@/types/app/platform';
+import { Platform } from '@/types/platform';
 
 
 const props = defineProps<{

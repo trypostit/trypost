@@ -313,7 +313,7 @@ test('manual retry refuses an unconfirmed instagram comment after an interrupted
 
     $failed = $this->post->fresh();
     expect($failed->status)->toBe(PostStatus::Failed);
-    expect(app(RetryFailedPost::class)->execute($failed->fresh()))->toBe(RetryOutcome::NeedsInstagramConfirmation);
+    expect(app(RetryFailedPost::class)->execute($failed->fresh()))->toBe(RetryOutcome::AwaitsCommentCheck);
 
     expect($failed->fresh()->error_message)->toContain(__('posts.errors.instagram.comment_unconfirmed'))
         ->and($failed->fresh()->error_context)->toHaveKey(PublishCheckpoint::INSTAGRAM_COMMENT_PENDING, true);
@@ -348,7 +348,7 @@ test('manual retry refuses an unconfirmed instagram comment whose post was never
         'error_context' => [PublishCheckpoint::INSTAGRAM_COMMENT_PENDING => true],
     ])->save();
 
-    expect(app(RetryFailedPost::class)->execute($this->post->fresh(), instagramCommentChecked: true))->toBe(RetryOutcome::CommentUnconfirmed);
+    expect(app(RetryFailedPost::class)->execute($this->post->fresh(), instagramCommentChecked: true))->toBe(RetryOutcome::CommentPendingWithoutPost);
 
     expect($this->post->fresh()->status)->toBe(PostStatus::Failed);
     Queue::assertNotPushed(PublishToSocialPlatform::class);
@@ -420,7 +420,7 @@ test('manual retry leaves a newer instagram checkpoint intact when the failure c
         }
     });
 
-    expect(app(RetryFailedPost::class)->execute($this->post->fresh()))->toBe(RetryOutcome::Changed);
+    expect(app(RetryFailedPost::class)->execute($this->post->fresh()))->toBe(RetryOutcome::ChangedMeanwhile);
 
     $post = $this->post->fresh();
     expect($post->status)->toBe(PostStatus::Failed)

@@ -11,7 +11,7 @@ use App\Enums\Post\RetryOutcome;
 use App\Models\Post;
 use App\Models\User;
 
-class RetryPost
+class RetryFailedPostAndRecord
 {
     public function __construct(
         private readonly RetryFailedPost $retryFailedPost,

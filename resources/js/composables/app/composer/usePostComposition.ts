@@ -12,7 +12,7 @@ import {
 } from '@/lib/app/mediaEdits';
 import { blank, filled } from '@/lib/helpers';
 import type { MediaItem } from '@/types/app/media';
-import { Platform, type PlatformValue } from '@/types/app/platform';
+import { Platform, type PlatformValue } from '@/types/platform';
 import { type QueuePositionValue } from '@/types/app/post';
 import type {
     ComposerAccount,

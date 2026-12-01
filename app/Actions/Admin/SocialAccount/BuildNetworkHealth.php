@@ -8,7 +8,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
 use App\Models\Post;
 use App\Models\SocialAccount;
-use App\Support\Admin\PublishingCounts;
+use App\Support\Admin\PublishOutcomes;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -34,8 +34,8 @@ class BuildNetworkHealth
             ->get()
             ->mapWithKeys(fn (object $group): array => ["{$group->platform}|{$group->status}" => (int) $group->total]);
 
-        $lastDay = self::sentSince($now->subDay(), $now);
-        $lastWeek = self::sentSince($now->subDays(7), $now);
+        $lastDay = self::outcomesSince($now->subDay(), $now);
+        $lastWeek = self::outcomesSince($now->subDays(7), $now);
 
         $lastFailures = Post::query()
             ->createdInTryPost()
@@ -47,7 +47,7 @@ class BuildNetworkHealth
             ->toBase()
             ->pluck('last_failure_at', 'platform');
 
-        return collect(Platform::enabledCases())
+        return collect(Platform::enabled())
             ->map(fn (Platform $platform): array => [
                 'platform' => $platform->value,
                 'label' => $platform->label(),
@@ -56,9 +56,9 @@ class BuildNetworkHealth
                     'token_expired' => self::channelCount($channels, $platform, Status::TokenExpired),
                     'disconnected' => self::channelCount($channels, $platform, Status::Disconnected),
                 ],
-                'last_24h' => PublishingCounts::of($lastDay->get($platform->value, collect())),
-                'last_7d' => PublishingCounts::of($lastWeek->get($platform->value, collect())),
-                'last_failure_at' => self::instant($lastFailures->get($platform->value)),
+                'last_24h' => PublishOutcomes::tally($lastDay->get($platform->value, collect())),
+                'last_7d' => PublishOutcomes::tally($lastWeek->get($platform->value, collect())),
+                'last_failure_at' => self::toIso8601OrNull($lastFailures->get($platform->value)),
             ])
             ->sortByDesc(fn (array $network): array => [data_get($network, 'last_24h.failure_rate'), data_get($network, 'last_24h.failed')])
             ->values()
@@ -66,7 +66,7 @@ class BuildNetworkHealth
     }
 
     /** @return Collection<string, Collection<int, array{publish_status: string, total: int}>> */
-    private static function sentSince(CarbonImmutable $since, CarbonImmutable $now): Collection
+    private static function outcomesSince(CarbonImmutable $since, CarbonImmutable $now): Collection
     {
         return Post::query()
             ->createdInTryPost()
@@ -90,7 +90,7 @@ class BuildNetworkHealth
         return (int) $channels->get("{$platform->value}|{$status->value}", 0);
     }
 
-    private static function instant(?string $timestamp): ?string
+    private static function toIso8601OrNull(?string $timestamp): ?string
     {
         if (blank($timestamp)) {
             return null;

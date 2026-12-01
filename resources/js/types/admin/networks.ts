@@ -1,19 +1,19 @@
-import type { AdminPublishingCounts } from '@/types/admin/posts';
-import type { AdminBarRow } from '@/types/admin/shared';
+import type { AdminPublishOutcomes } from '@/types/admin/posts';
 import type { GatedFeatureValue } from '@/types/channel-permission';
+import type { PlatformValue } from '@/types/platform';
 
 export interface AdminNetworkHealth {
-    platform: string;
+    platform: PlatformValue;
     label: string;
     channels: { connected: number; token_expired: number; disconnected: number };
-    last_24h: AdminPublishingCounts;
-    last_7d: AdminPublishingCounts;
+    last_24h: AdminPublishOutcomes;
+    last_7d: AdminPublishOutcomes;
     last_failure_at: string | null;
 }
 
 export interface AdminScopePermission {
     scope: string;
-    required: boolean;
+    needed_to_connect: boolean;
     features: GatedFeatureValue[];
 }
 
@@ -24,7 +24,7 @@ export interface AdminFeaturePermission {
 }
 
 export interface AdminNetworkPermissions {
-    platform: string;
+    platform: PlatformValue;
     label: string;
     scopes: AdminScopePermission[];
     features: AdminFeaturePermission[];
@@ -38,9 +38,16 @@ export interface AdminChannelGrowth {
     total_now: number;
 }
 
+export interface AdminNetworkShare {
+    network: PlatformValue;
+    label: string;
+    count: number;
+    share: number;
+}
+
 export interface AdminChannelDistribution {
     totals: { channels: number; accounts: number; first: number };
-    channels: AdminBarRow[];
-    accounts: (AdminBarRow & { per_account: number })[];
-    first: AdminBarRow[];
+    channels: AdminNetworkShare[];
+    accounts: (AdminNetworkShare & { per_account: number })[];
+    first: AdminNetworkShare[];
 }

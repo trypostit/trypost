@@ -11,9 +11,9 @@ import {
     ChartTooltipContent,
     componentToString,
 } from '@/components/ui/chart';
-import { DAILY_CHART_PADDING, useAdminDayAxis } from '@/composables/admin/useAdminDayAxis';
+import { DAILY_CHART_PADDING, useDayAxis } from '@/composables/admin/useDayAxis';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
-import { countIn } from '@/lib/admin/format';
+import { countOrZero } from '@/lib/admin/format';
 import { blank } from '@/lib/helpers';
 
 type ChartPoint = {
@@ -29,7 +29,7 @@ const props = defineProps<{
     testId?: string;
 }>();
 
-const { ticks, formatDay } = useAdminDayAxis(() => props.days);
+const { ticks, formatDay } = useDayAxis(() => props.days);
 
 
 const chartConfig = computed(
@@ -37,7 +37,7 @@ const chartConfig = computed(
 );
 
 const chartData = computed<ChartPoint[]>(() =>
-    props.days.map((_, index) => ({ index, value: countIn(props.values, index) })),
+    props.days.map((_, index) => ({ index, value: countOrZero(props.values, index) })),
 );
 
 const yDomain = computed((): [number, number] => {

@@ -15,7 +15,7 @@ import type { Component } from 'vue';
 import PlanFeatureInfo from '@/components/app/billing/PlanFeatureInfo.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
-import { Platform } from '@/types/app/platform';
+import { Platform } from '@/types/platform';
 
 interface PlanFeature {
     key: string;

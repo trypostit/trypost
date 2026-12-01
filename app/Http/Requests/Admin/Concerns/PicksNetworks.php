@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Requests\Admin\Concerns;
 
 use App\Enums\SocialAccount\Platform;
-use App\Support\Admin\NetworkFilter;
 
 trait PicksNetworks
 {
@@ -22,6 +21,6 @@ trait PicksNetworks
      */
     public function platforms(): array
     {
-        return NetworkFilter::platformsFor($this->networks());
+        return Platform::ofNetworks($this->networks());
     }
 }

@@ -190,7 +190,7 @@ const selectPlan = (planId: string): void => {
             :tabs="BILLING_TABS"
             test-id-prefix="billing-tab"
             class="flex flex-col gap-8"
-            keeps-in-url
+            keeps-tab-in-url
         >
             <template #label="{ tab }">{{ $t(`billing.tabs.${tab}`) }}</template>
 

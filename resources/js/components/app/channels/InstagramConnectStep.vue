@@ -17,7 +17,7 @@ import {
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { Platform } from '@/types/app/platform';
+import { Platform } from '@/types/platform';
 
 const props = defineProps<{
     methods: string[];

@@ -8,7 +8,7 @@ const MAX_TICKS = 8;
 
 export const DAILY_CHART_PADDING = { top: 14, right: 8, bottom: 8, left: 0 };
 
-export const useAdminDayAxis = (
+export const useDayAxis = (
     days: () => string[],
 ): {
     ticks: ComputedRef<number[]>;

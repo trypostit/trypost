@@ -71,7 +71,7 @@ import { compactPublicationMetrics } from '@/lib/app/publicationMetrics';
 import { recurrenceRuleOf } from '@/lib/app/recurrence';
 import { blank, filled } from '@/lib/helpers';
 import { isImage, isVideo } from '@/lib/mediaType';
-import { Platform } from '@/types/app/platform';
+import { Platform } from '@/types/platform';
 import { PostOrigin, PublishStatus, ScheduleMode } from '@/types/app/post';
 import type {
     PostCard,

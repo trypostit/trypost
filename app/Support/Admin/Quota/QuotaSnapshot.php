@@ -8,7 +8,7 @@ use App\Enums\Admin\QuotaSource;
 use Illuminate\Support\Facades\Cache;
 
 /** Raw arrays only: `cache.serializable_classes` is off. */
-final class QuotaSnapshots
+final class QuotaSnapshot
 {
     /**
      * @param  array<string, mixed>  $data

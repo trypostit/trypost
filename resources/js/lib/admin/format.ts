@@ -30,7 +30,7 @@ export const countLabel = (count: number, singular: string, plural: string): str
     return `${formatFullNumber(count)} ${plural}`;
 };
 
-export const countIn = <Key extends PropertyKey>(counts: Partial<Record<Key, number>>, key: Key): number => {
+export const countOrZero = <Key extends PropertyKey>(counts: Partial<Record<Key, number>>, key: Key): number => {
     const count = counts[key];
 
     if (isNumber(count)) {

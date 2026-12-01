@@ -9,8 +9,8 @@ use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
 use App\Models\Post;
 use App\Models\SocialAccount;
-use App\Support\Admin\PublishingCounts;
-use App\Support\Admin\Quota\QuotaSnapshots;
+use App\Support\Admin\PublishOutcomes;
+use App\Support\Admin\Quota\QuotaSnapshot;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 
@@ -50,8 +50,8 @@ test('flags a network failing often, posts stuck publishing and quotas running o
     $fresh = Post::factory()->forAccount($failing)->create();
     Post::query()->whereKey($fresh->id)->toBase()->update(['publish_status' => PublishStatus::Publishing, 'publication_updated_at' => $now->subMinutes(5)]);
 
-    QuotaSnapshots::put(QuotaSource::YouTube, ['quotas' => [['metric' => 'youtube.googleapis.com/default', 'usage' => 9000, 'limits' => [['name' => 'defaultPerDayPerProject', 'value' => 10000]]]]]);
-    QuotaSnapshots::put(QuotaSource::X, ['credits' => ['total_balance' => 4.5]]);
+    QuotaSnapshot::put(QuotaSource::YouTube, ['quotas' => [['metric' => 'youtube.googleapis.com/default', 'usage' => 9000, 'limits' => [['name' => 'defaultPerDayPerProject', 'value' => 10000]]]]]);
+    QuotaSnapshot::put(QuotaSource::X, ['credits' => ['total_balance' => 4.5]]);
 
     $attention = BuildDashboard::execute('UTC')['attention'];
 
@@ -75,8 +75,8 @@ test('the admin dashboard renders the summary', function () {
 });
 
 test('raises no quota alert while YouTube is under the warning share and X credits are not low', function () {
-    QuotaSnapshots::put(QuotaSource::YouTube, ['quotas' => [['metric' => 'youtube.googleapis.com/default', 'usage' => 7900, 'limits' => [['name' => 'defaultPerDayPerProject', 'value' => 10000]]]]]);
-    QuotaSnapshots::put(QuotaSource::X, ['credits' => ['total_balance' => BuildDashboard::X_LOW_BALANCE]]);
+    QuotaSnapshot::put(QuotaSource::YouTube, ['quotas' => [['metric' => 'youtube.googleapis.com/default', 'usage' => 7900, 'limits' => [['name' => 'defaultPerDayPerProject', 'value' => 10000]]]]]);
+    QuotaSnapshot::put(QuotaSource::X, ['credits' => ['total_balance' => BuildDashboard::X_LOW_BALANCE_USD]]);
 
     expect(BuildDashboard::execute('UTC')['attention']['quotas'])->toBe([]);
 });
@@ -85,14 +85,14 @@ test('a network with a few failures among many posts does not need attention', f
     $now = CarbonImmutable::now('UTC');
     $busy = SocialAccount::factory()->create(['platform' => Platform::X]);
 
-    foreach ([...array_fill(0, BuildDashboard::ALARMING_FAILURES, 'failed'), ...array_fill(0, 30, 'published')] as $state) {
+    foreach ([...array_fill(0, BuildDashboard::ALARMING_FAILED_POSTS, 'failed'), ...array_fill(0, 30, 'published')] as $state) {
         channelPostAt($busy, $now->subHour(), $state);
     }
 
     $dashboard = BuildDashboard::execute('UTC');
 
-    expect($dashboard['last_24h']['failure_rate'])->toBeLessThan(PublishingCounts::ALARMING_FAILURE_RATE)
-        ->and($dashboard['last_24h']['failed'])->toBe(BuildDashboard::ALARMING_FAILURES)
+    expect($dashboard['last_24h']['failure_rate'])->toBeLessThan(PublishOutcomes::ALARMING_FAILURE_RATE)
+        ->and($dashboard['last_24h']['failed'])->toBe(BuildDashboard::ALARMING_FAILED_POSTS)
         ->and($dashboard['attention']['networks'])->toBe([]);
 });
 
@@ -120,14 +120,14 @@ test('counts the queue, draws each day\'s publishing and leaves a failure older 
 test('a network failing exactly at the alarming share with enough failures needs attention', function () {
     $now = CarbonImmutable::now('UTC');
     $channel = SocialAccount::factory()->create(['platform' => Platform::X]);
-    $published = (int) (BuildDashboard::ALARMING_FAILURES * (100 / PublishingCounts::ALARMING_FAILURE_RATE - 1));
+    $published = (int) (BuildDashboard::ALARMING_FAILED_POSTS * (100 / PublishOutcomes::ALARMING_FAILURE_RATE - 1));
 
-    foreach ([...array_fill(0, BuildDashboard::ALARMING_FAILURES, 'failed'), ...array_fill(0, $published, 'published')] as $state) {
+    foreach ([...array_fill(0, BuildDashboard::ALARMING_FAILED_POSTS, 'failed'), ...array_fill(0, $published, 'published')] as $state) {
         channelPostAt($channel, $now->subHour(), $state);
     }
 
     $dashboard = BuildDashboard::execute('UTC');
 
-    expect($dashboard['last_24h']['failure_rate'])->toBe(PublishingCounts::ALARMING_FAILURE_RATE)
+    expect($dashboard['last_24h']['failure_rate'])->toBe(PublishOutcomes::ALARMING_FAILURE_RATE)
         ->and(collect($dashboard['attention']['networks'])->pluck('platform')->all())->toBe(['x']);
 });

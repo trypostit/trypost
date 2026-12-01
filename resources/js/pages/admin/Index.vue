@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
 import {
-    IconArrowRight,
     IconCircleCheckFilled,
     IconClockExclamation,
     IconGauge,
 } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
+import AttentionRow from '@/components/admin/dashboard/AttentionRow.vue';
+import AdminPublishingBarChart from '@/components/admin/shared/AdminPublishingBarChart.vue';
+import AdminSectionLink from '@/components/admin/shared/AdminSectionLink.vue';
 import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
-import PublishingBarChart from '@/components/admin/shared/PublishingBarChart.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
-import { Button } from '@/components/ui/button';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { countLabel } from '@/lib/admin/format';
 import { publishingStats } from '@/lib/admin/publishing';
@@ -36,7 +36,7 @@ const attention = computed(() => props.dashboard.attention);
 
 const chartSubtitle = computed((): string => `Last ${props.dashboard.chart_days} days`);
 
-const isStuck = computed(() => attention.value.stuck_publishing > 0);
+const hasStuckPosts = computed(() => attention.value.stuck_publishing > 0);
 
 const needsAttention = computed((): boolean => {
     if (filled(attention.value.networks)) {
@@ -47,7 +47,7 @@ const needsAttention = computed((): boolean => {
         return true;
     }
 
-    return isStuck.value;
+    return hasStuckPosts.value;
 });
 
 const networkDetail = (network: FailingNetwork): string =>
@@ -64,9 +64,9 @@ const stuckLabel = computed(
 const quotaUrl = (alert: QuotaAlert): string =>
     quotasIndex.url({ query: { tab: alert.source } });
 
-const last24h = computed((): AdminStat[] => publishingStats(props.dashboard.last_24h));
+const last24hStats = computed((): AdminStat[] => publishingStats(props.dashboard.last_24h));
 
-const queue = computed((): AdminStat[] => [
+const queueStats = computed((): AdminStat[] => [
     {
         key: 'queue-scheduled',
         label: 'Scheduled',
@@ -89,7 +89,7 @@ const queue = computed((): AdminStat[] => [
     },
 ]);
 
-const channels = computed((): AdminStat[] => [
+const channelStats = computed((): AdminStat[] => [
     {
         key: 'channels-total',
         label: 'Channels',
@@ -98,7 +98,7 @@ const channels = computed((): AdminStat[] => [
     {
         key: 'channels-week',
         label: 'New in 7 days',
-        value: formatFullNumber(props.dashboard.channels.last_7_days),
+        value: formatFullNumber(props.dashboard.channels.new_last_7d),
     },
     {
         key: 'channels-connected',
@@ -131,86 +131,55 @@ const channels = computed((): AdminStat[] => [
                     Nothing needs attention right now.
                 </p>
                 <ul v-else class="divide-y divide-border border-t border-border">
-                    <li
+                    <AttentionRow
                         v-for="network in attention.networks"
                         :key="network.platform"
-                        class="flex items-center gap-3 px-4 py-3 sm:px-5"
-                        :data-testid="`admin-attention-network-${network.platform}`"
+                        :title="network.label"
+                        :detail="networkDetail(network)"
+                        detail-class="text-destructive"
+                        :href="failedPostsUrl(network)"
+                        action="Failed posts"
+                        :test-id="`admin-attention-network-${network.platform}`"
                     >
-                        <PlatformLogo :platform="network.platform" size="xs" />
-                        <div class="grid min-w-0 flex-1">
-                            <span class="truncate text-sm font-emphasis text-foreground">{{
-                                network.label
-                            }}</span>
-                            <span class="truncate text-xs text-destructive">{{
-                                networkDetail(network)
-                            }}</span>
-                        </div>
-                        <Button variant="outline" size="sm" as-child>
-                            <Link :href="failedPostsUrl(network)">
-                                Failed posts
-                                <IconArrowRight class="size-4" />
-                            </Link>
-                        </Button>
-                    </li>
-                    <li
-                        v-if="isStuck"
-                        class="flex items-center gap-3 px-4 py-3 sm:px-5"
-                        data-testid="admin-attention-stuck"
+                        <template #icon>
+                            <PlatformLogo :platform="network.platform" size="xs" />
+                        </template>
+                    </AttentionRow>
+                    <AttentionRow
+                        v-if="hasStuckPosts"
+                        :title="stuckLabel"
+                        detail="A queue worker may be down. Check Horizon."
+                        test-id="admin-attention-stuck"
                     >
-                        <span
-                            class="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-warning/15 text-warning"
-                        >
-                            <IconClockExclamation class="size-4" />
-                        </span>
-                        <div class="grid min-w-0 flex-1">
-                            <span class="truncate text-sm font-emphasis text-foreground">{{
-                                stuckLabel
-                            }}</span>
-                            <span class="truncate text-xs text-muted-foreground"
-                                >A queue worker may be down. Check Horizon.</span
-                            >
-                        </div>
-                    </li>
-                    <li
+                        <template #icon>
+                            <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-warning/15 text-warning">
+                                <IconClockExclamation class="size-4" />
+                            </span>
+                        </template>
+                    </AttentionRow>
+                    <AttentionRow
                         v-for="alert in attention.quotas"
                         :key="`${alert.source}-${alert.label}`"
-                        class="flex items-center gap-3 px-4 py-3 sm:px-5"
-                        :data-testid="`admin-attention-quota-${alert.source}`"
+                        :title="alert.label"
+                        :detail="alert.detail"
+                        :href="quotaUrl(alert)"
+                        action="Quotas"
+                        :test-id="`admin-attention-quota-${alert.source}`"
                     >
-                        <span
-                            class="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-warning/15 text-warning"
-                        >
-                            <IconGauge class="size-4" />
-                        </span>
-                        <div class="grid min-w-0 flex-1">
-                            <span class="truncate text-sm font-emphasis text-foreground">{{
-                                alert.label
-                            }}</span>
-                            <span class="truncate text-xs text-muted-foreground">{{
-                                alert.detail
-                            }}</span>
-                        </div>
-                        <Button variant="outline" size="sm" as-child>
-                            <Link :href="quotaUrl(alert)">
-                                Quotas
-                                <IconArrowRight class="size-4" />
-                            </Link>
-                        </Button>
-                    </li>
+                        <template #icon>
+                            <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-warning/15 text-warning">
+                                <IconGauge class="size-4" />
+                            </span>
+                        </template>
+                    </AttentionRow>
                 </ul>
             </AnalyticsSection>
 
             <AnalyticsSection title="Last 24 hours" flush>
                 <template #actions>
-                    <Button variant="ghost" size="sm" as-child>
-                        <Link :href="networksIndex.url()">
-                            Networks
-                            <IconArrowRight class="size-4" />
-                        </Link>
-                    </Button>
+                    <AdminSectionLink :href="networksIndex.url()" label="Networks" />
                 </template>
-                <AdminStatGrid :stats="last24h" />
+                <AdminStatGrid :stats="last24hStats" />
             </AnalyticsSection>
 
             <AnalyticsSection
@@ -218,7 +187,7 @@ const channels = computed((): AdminStat[] => [
                 subtitle="Posts waiting to go out, right now"
                 flush
             >
-                <AdminStatGrid :stats="queue" />
+                <AdminStatGrid :stats="queueStats" />
             </AnalyticsSection>
 
             <AnalyticsSection
@@ -226,26 +195,16 @@ const channels = computed((): AdminStat[] => [
                 :subtitle="chartSubtitle"
             >
                 <template #actions>
-                    <Button variant="ghost" size="sm" as-child>
-                        <Link :href="postsIndex.url()">
-                            Publishing
-                            <IconArrowRight class="size-4" />
-                        </Link>
-                    </Button>
+                    <AdminSectionLink :href="postsIndex.url()" label="Publishing" />
                 </template>
-                <PublishingBarChart :days="dashboard.publishing_days" />
+                <AdminPublishingBarChart :days="dashboard.publishing_days" />
             </AnalyticsSection>
 
             <AnalyticsSection title="Channels" flush>
                 <template #actions>
-                    <Button variant="ghost" size="sm" as-child>
-                        <Link :href="networksIndex.url()">
-                            Networks
-                            <IconArrowRight class="size-4" />
-                        </Link>
-                    </Button>
+                    <AdminSectionLink :href="networksIndex.url()" label="Networks" />
                 </template>
-                <AdminStatGrid :stats="channels" />
+                <AdminStatGrid :stats="channelStats" />
             </AnalyticsSection>
         </div>
     </AdminLayout>

@@ -459,7 +459,7 @@ class Post extends Model
 
     /**
      * Unknown also matches a category the enum does not know (Google Business
-     * writes `review_unconfirmed`), as `ErrorCategory::fromStored()` reads it.
+     * writes `review_unconfirmed`), as `ErrorCategory::fromValueOrUnknown()` reads it.
      */
     public function scopeInErrorCategory(Builder $query, ErrorCategory $category): Builder
     {

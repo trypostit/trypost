@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Console\Commands\Admin\SyncPlatformQuotas;
 use App\Enums\Admin\QuotaSource;
 use App\Services\Admin\Quota\YouTubeQuotaReader;
-use App\Support\Admin\Quota\QuotaSnapshots;
+use App\Support\Admin\Quota\QuotaSnapshot;
 use Google\Client as GoogleClient;
 use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\Handler\MockHandler;
@@ -77,10 +77,10 @@ test('keeps the YouTube reading when X fails', function () {
 
     $this->artisan(SyncPlatformQuotas::class)->assertSuccessful();
 
-    expect(data_get(QuotaSnapshots::latest(QuotaSource::YouTube), 'data.quotas.0'))->toBe([
+    expect(data_get(QuotaSnapshot::latest(QuotaSource::YouTube), 'data.quotas.0'))->toBe([
         'metric' => 'youtube.googleapis.com/default',
         'usage' => 3200,
         'limits' => [['name' => 'defaultPerDayPerProject', 'value' => 10000]],
     ])
-        ->and(QuotaSnapshots::latest(QuotaSource::X))->toBeNull();
+        ->and(QuotaSnapshot::latest(QuotaSource::X))->toBeNull();
 });

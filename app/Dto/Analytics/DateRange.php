@@ -70,7 +70,7 @@ final readonly class DateRange
      * @param  Collection<string, int>  $countsByDate
      * @return list<int>
      */
-    public function perDay(Collection $countsByDate): array
+    public function countsPerDay(Collection $countsByDate): array
     {
         return collect($this->calendarDays())
             ->map(fn (string $day): int => (int) $countsByDate->get($day, 0))

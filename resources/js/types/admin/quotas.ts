@@ -33,7 +33,13 @@ export interface AdminXCredits {
     free_grants: { amount: number; expires_at: string | null }[];
 }
 
-export interface AdminQuotaCards {
+export interface AdminXPrices {
+    read: number;
+    plain: number;
+    with_link: number;
+}
+
+export interface AdminQuotaUsage {
     youtube: {
         configured: boolean;
         taken_at: string | null;
@@ -46,16 +52,16 @@ export interface AdminQuotaCards {
         credits: AdminXCredits | null;
         usage: AdminXUsage | null;
         estimate: AdminXCostDay[];
-        prices: { read: number; create: number; create_with_link: number };
+        prices: AdminXPrices;
     };
 }
 
 export interface AdminXCostDay {
     date: string;
     reads: number;
-    created: number;
-    created_with_link: number;
+    plain: number;
+    with_link: number;
     cost_reads: number;
-    cost_created: number;
-    cost_created_with_link: number;
+    cost_plain: number;
+    cost_with_link: number;
 }

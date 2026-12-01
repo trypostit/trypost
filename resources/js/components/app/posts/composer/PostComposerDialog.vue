@@ -213,7 +213,7 @@ import {
     Platform,
     type PlatformConfigs,
     type PlatformValue,
-} from '@/types/app/platform';
+} from '@/types/platform';
 import { ScheduleMode, type QueuePositionValue } from '@/types/app/post';
 import type {
     ComposerAccount,

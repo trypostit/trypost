@@ -6,10 +6,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\Admin\Post\BuildPublishingStats;
 use App\Enums\Analytics\DateRangePreset;
+use App\Enums\SocialAccount\Platform;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Post\IndexPostStatsRequest;
-use App\Support\Admin\NetworkFilter;
-use App\Support\Admin\PublishingCounts;
+use App\Support\Admin\PublishOutcomes;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,8 +19,8 @@ class PostStatsController extends Controller
     {
         return Inertia::render('admin/posts/Index', [
             'stats' => BuildPublishingStats::execute($request->dateRange(), $request->platforms()),
-            'networks' => NetworkFilter::options(),
-            'alarmingFailureRate' => PublishingCounts::ALARMING_FAILURE_RATE,
+            'networks' => Platform::enabledNetworks(),
+            'alarmingFailureRate' => PublishOutcomes::ALARMING_FAILURE_RATE,
             'ranges' => DateRangePreset::admin(),
             ...$request->rangeProps(),
             'filters' => [

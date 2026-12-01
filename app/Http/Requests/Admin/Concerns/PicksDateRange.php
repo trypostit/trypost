@@ -10,27 +10,27 @@ use App\Enums\Analytics\DateRangePreset;
 /** The request using it declares `MAX_DAYS_BACK`. */
 trait PicksDateRange
 {
-    public function range(): DateRangePreset
+    public function rangePreset(): DateRangePreset
     {
         return $this->enum('range', DateRangePreset::class) ?? DateRangePreset::DEFAULT;
     }
 
     public function picksCustomRange(): bool
     {
-        return $this->range() === DateRangePreset::Custom;
+        return $this->rangePreset() === DateRangePreset::Custom;
     }
 
     /**
      * @return array{start: string, end: string}
      */
-    public function dates(): array
+    public function rangeDates(): array
     {
-        return $this->range()->dates($this->timezone(), $this->validated('start'), $this->validated('end'));
+        return $this->rangePreset()->dates($this->timezone(), $this->validated('start'), $this->validated('end'));
     }
 
     public function dateRange(): DateRange
     {
-        $dates = $this->dates();
+        $dates = $this->rangeDates();
 
         return DateRange::fromDates(data_get($dates, 'start'), data_get($dates, 'end'), $this->timezone());
     }
@@ -56,7 +56,7 @@ trait PicksDateRange
     public function rangeProps(): array
     {
         return [
-            'range' => $this->dates(),
+            'range' => $this->rangeDates(),
             'bounds' => [
                 'min' => $this->earliestDay(),
                 'max' => $this->today(),
@@ -69,10 +69,10 @@ trait PicksDateRange
      */
     public function rangeFilters(): array
     {
-        $dates = $this->dates();
+        $dates = $this->rangeDates();
 
         return [
-            'range' => $this->range()->value,
+            'range' => $this->rangePreset()->value,
             'start' => data_get($dates, 'start'),
             'end' => data_get($dates, 'end'),
         ];

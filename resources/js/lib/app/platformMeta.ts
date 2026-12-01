@@ -11,7 +11,7 @@ import {
     resolveGoogleBusinessTopicType,
 } from '@/lib/app/googleBusiness';
 import { getYouTubeDescriptionIssue } from '@/lib/app/youtubeDescription';
-import { Platform } from '@/types/app/platform';
+import { Platform } from '@/types/platform';
 import { isTikTokPrivacyLevel, TikTokPrivacyLevel } from '@/types/app/tiktok-privacy';
 
 type MetaRule = (

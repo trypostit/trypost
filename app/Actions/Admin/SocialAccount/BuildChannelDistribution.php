@@ -16,9 +16,9 @@ class BuildChannelDistribution
     /**
      * @return array{
      *     totals: array{channels: int, accounts: int, first: int},
-     *     channels: list<array{key: string, label: string, platform: string, count: int, share: float}>,
-     *     accounts: list<array{key: string, label: string, platform: string, count: int, share: float, per_account: float}>,
-     *     first: list<array{key: string, label: string, platform: string, count: int, share: float}>
+     *     channels: list<array{network: string, label: string, count: int, share: float}>,
+     *     accounts: list<array{network: string, label: string, count: int, share: float, per_account: float}>,
+     *     first: list<array{network: string, label: string, count: int, share: float}>
      * }
      */
     public static function execute(): array
@@ -53,7 +53,7 @@ class BuildChannelDistribution
             'accounts' => collect(self::rows($accountCounts, $accountsWithChannel))
                 ->map(fn (array $row): array => [
                     ...$row,
-                    'per_account' => round((int) $channelCounts->get(data_get($row, 'key'), 0) / data_get($row, 'count'), 1),
+                    'per_account' => round((int) $channelCounts->get(data_get($row, 'network'), 0) / data_get($row, 'count'), 1),
                 ])
                 ->all(),
             'first' => self::rows($firstCounts, $firstCounts->sum()),
@@ -62,16 +62,15 @@ class BuildChannelDistribution
 
     /**
      * @param  Collection<string, int>  $counts
-     * @return list<array{key: string, label: string, platform: string, count: int, share: float}>
+     * @return list<array{network: string, label: string, count: int, share: float}>
      */
     private static function rows(Collection $counts, int $whole): array
     {
         return $counts
             ->sortDesc()
             ->map(fn (int $count, string $network): array => [
-                'key' => $network,
+                'network' => $network,
                 'label' => Platform::from($network)->label(),
-                'platform' => $network,
                 'count' => $count,
                 'share' => Percent::of($count, $whole),
             ])

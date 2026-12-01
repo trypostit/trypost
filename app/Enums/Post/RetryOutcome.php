@@ -10,23 +10,23 @@ enum RetryOutcome: string
 
     case NotRetryable = 'not_retryable';
 
-    case CommentUnconfirmed = 'comment_unconfirmed';
+    case CommentPendingWithoutPost = 'comment_pending_without_post';
 
-    case NeedsInstagramConfirmation = 'needs_instagram_confirmation';
+    case AwaitsCommentCheck = 'awaits_comment_check';
 
     case HeldByBlock = 'held_by_block';
 
-    case Changed = 'changed';
+    case ChangedMeanwhile = 'changed_meanwhile';
 
     public function errorField(): string
     {
         return match ($this) {
-            self::NeedsInstagramConfirmation => 'instagram_comment_checked',
+            self::AwaitsCommentCheck => 'instagram_comment_checked',
             self::Queued,
             self::NotRetryable,
-            self::CommentUnconfirmed,
+            self::CommentPendingWithoutPost,
             self::HeldByBlock,
-            self::Changed => 'post',
+            self::ChangedMeanwhile => 'post',
         };
     }
 
@@ -35,10 +35,10 @@ enum RetryOutcome: string
         return match ($this) {
             self::Queued => 'A publish attempt was queued.',
             self::NotRetryable => 'Only a failed post with a channel can be retried.',
-            self::CommentUnconfirmed => "Instagram didn't confirm the first comment. Check the post on Instagram before trying again.",
-            self::NeedsInstagramConfirmation => 'Check on Instagram that the first comment is missing, then confirm.',
+            self::CommentPendingWithoutPost => "Instagram didn't confirm the first comment. Check the post on Instagram before trying again.",
+            self::AwaitsCommentCheck => 'Check on Instagram that the first comment is missing, then confirm.',
             self::HeldByBlock => 'The author or the account owner is blocked: unblock them to retry this post.',
-            self::Changed => 'The post changed meanwhile; nothing was retried.',
+            self::ChangedMeanwhile => 'The post changed meanwhile; nothing was retried.',
         };
     }
 }

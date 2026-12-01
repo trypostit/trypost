@@ -17,9 +17,9 @@ import {
     componentToString,
     numericTick,
 } from '@/components/ui/chart';
-import { DAILY_CHART_PADDING, useAdminDayAxis } from '@/composables/admin/useAdminDayAxis';
+import { DAILY_CHART_PADDING, useDayAxis } from '@/composables/admin/useDayAxis';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
-import { countIn } from '@/lib/admin/format';
+import { countOrZero } from '@/lib/admin/format';
 import { filled, isNumber, transform } from '@/lib/helpers';
 import { formatFullNumber, formatMoney } from '@/lib/utils';
 import type { AdminChartSeries } from '@/types/admin/shared';
@@ -34,22 +34,22 @@ const props = defineProps<{
     series: AdminChartSeries[];
     testId?: string;
     /** The values are cents of a US dollar: the axis and the tooltip total show them as money. */
-    currency?: boolean;
+    formatsAsMoney?: boolean;
     showTotal?: boolean;
 }>();
 
-const { ticks, formatDay } = useAdminDayAxis(() => props.days);
+const { ticks, formatDay } = useDayAxis(() => props.days);
 
 const formatValueTick = numericTick((tick, index, ticks): string => {
-    if (props.currency) {
+    if (props.formatsAsMoney) {
         return formatMoney(tick);
     }
 
     return formatCountTick(tick, index, ticks);
 });
 
-const wantsTotal = computed((): boolean => {
-    if (props.currency) {
+const includesTotal = computed((): boolean => {
+    if (props.formatsAsMoney) {
         return true;
     }
 
@@ -57,22 +57,22 @@ const wantsTotal = computed((): boolean => {
 });
 
 const formatTotal = (total: number): string => {
-    if (props.currency) {
+    if (props.formatsAsMoney) {
         return formatMoney(total);
     }
 
     return formatFullNumber(total);
 };
 
-const dayTotal = numericTick((tick): ChartTooltipDetail | null => {
-    if (!wantsTotal.value) {
+const formatDayTotal = numericTick((tick): ChartTooltipDetail | null => {
+    if (!includesTotal.value) {
         return null;
     }
 
     const point = chartData.value[Math.round(tick)];
 
     if (filled(point)) {
-        const total = props.series.reduce((sum, series) => sum + countIn(point, series.key), 0);
+        const total = props.series.reduce((sum, series) => sum + countOrZero(point, series.key), 0);
 
         return { label: 'Total', value: formatTotal(total) };
     }
@@ -95,7 +95,7 @@ const chartData = computed<ChartPoint[]>(() =>
         const point: ChartPoint = { index };
 
         props.series.forEach((series) => {
-            point[series.key] = countIn(series.values, index);
+            point[series.key] = countOrZero(series.values, index);
         });
 
         return point;
@@ -107,14 +107,14 @@ const yAccessors = computed(() =>
     props.series.map(
         (series) =>
             (point: ChartPoint): number =>
-                countIn(point, series.key),
+                countOrZero(point, series.key),
     ),
 );
 const barColors = computed(() => props.series.map((series) => series.color));
 
 const seriesByKey = computed(() => new Map(props.series.map((series) => [series.key, series])));
 
-const seriesValue = (key: string, value: number, x?: number | Date): string => {
+const formatSeriesValue = (key: string, value: number, x?: number | Date): string => {
     const format = transform(seriesByKey.value.get(key), (series) => series.format);
 
     if (filled(format) && isNumber(x)) {
@@ -131,8 +131,8 @@ const tooltipTemplate = computed(() =>
         ChartTooltipContent,
         {
             labelFormatter: formatDay,
-            totalFormatter: dayTotal,
-            valueFormatter: seriesValue,
+            totalFormatter: formatDayTotal,
+            valueFormatter: formatSeriesValue,
         },
         appContext,
     ),

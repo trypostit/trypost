@@ -17,7 +17,7 @@ class BuildXCostEstimate
     /**
      * @param  list<string>  $days  UTC calendar days, `Y-m-d`
      * @param  array<string, int>  $readsByDay
-     * @return list<array{date: string, reads: int, created: int, created_with_link: int, cost_reads: float, cost_created: float, cost_created_with_link: float}>
+     * @return list<array{date: string, reads: int, plain: int, with_link: int, cost_reads: float, cost_plain: float, cost_with_link: float}>
      */
     public static function execute(array $days, array $readsByDay): array
     {
@@ -36,11 +36,11 @@ class BuildXCostEstimate
                 return [
                     'date' => $day,
                     'reads' => $reads,
-                    'created' => $plain,
-                    'created_with_link' => $withLink,
+                    'plain' => $plain,
+                    'with_link' => $withLink,
                     'cost_reads' => round($reads * XPricing::POST_READ, 3),
-                    'cost_created' => round($plain * XPricing::POST_CREATE, 3),
-                    'cost_created_with_link' => round($withLink * XPricing::POST_CREATE_WITH_URL, 3),
+                    'cost_plain' => round($plain * XPricing::POST_CREATE_PLAIN, 3),
+                    'cost_with_link' => round($withLink * XPricing::POST_CREATE_WITH_LINK, 3),
                 ];
             })
             ->values()

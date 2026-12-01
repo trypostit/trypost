@@ -1,3 +1,4 @@
+import type { PlatformValue } from '@/types/platform';
 export interface AdminStat {
     key: string;
     label: string;
@@ -5,10 +6,10 @@ export interface AdminStat {
     hint?: string;
 }
 
-export interface AdminMetricTab<Value extends string = string> {
-    value: Value;
+export interface AdminMetricTab<Tab extends string = string> {
+    tab: Tab;
     label: string;
-    figure: string;
+    value: string;
     hint?: string;
 }
 
@@ -28,10 +29,10 @@ export interface AdminBarRow {
     label: string;
     count: number;
     share?: number;
-    platform?: string;
+    platform?: PlatformValue;
     hint?: string;
     href?: string;
-    bar?: number;
+    barPercent?: number;
     barClass?: string;
 }
 

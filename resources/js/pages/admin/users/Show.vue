@@ -196,7 +196,7 @@ const unblock = (): void => {
                 :tabs="TABS"
                 test-id-prefix="admin-user-tab"
                 class="flex flex-col gap-8"
-                keeps-in-url
+                keeps-tab-in-url
                 loads-tab-props
             >
                 <template #label="{ tab }">{{ TAB_LABELS[tab] }}</template>

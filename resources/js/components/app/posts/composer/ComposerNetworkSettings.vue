@@ -18,7 +18,7 @@ import type { PinterestBoardsPayload } from '@/types';
 import type { ChannelTikTokCreatorInfo } from '@/types/app/channel';
 import { ContentType } from '@/types/app/content-type';
 import type { MediaItem } from '@/types/app/media';
-import { Platform, type PlatformConfig } from '@/types/app/platform';
+import { Platform, type PlatformConfig } from '@/types/platform';
 import type {
     ComposerAccount,
     DestinationDraft,

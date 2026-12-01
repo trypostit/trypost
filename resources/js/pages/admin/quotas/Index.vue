@@ -3,9 +3,11 @@ import { Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import QuotaBar from '@/components/admin/quotas/QuotaBar.vue';
-import AdminDailyBarChart from '@/components/admin/shared/AdminDailyBarChart.vue';
+import XCostEstimate from '@/components/admin/quotas/XCostEstimate.vue';
+import XCredits from '@/components/admin/quotas/XCredits.vue';
+import XDailyUsage from '@/components/admin/quotas/XDailyUsage.vue';
+import XProjectUsage from '@/components/admin/quotas/XProjectUsage.vue';
 import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
-import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import PageTabs from '@/components/PageTabs.vue';
@@ -14,47 +16,31 @@ import { TabsContent } from '@/components/ui/tabs';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
-import { countIn, joinFilled } from '@/lib/admin/format';
-import { accountColor } from '@/lib/analyticsColors';
-import { blank, filled, isNumber } from '@/lib/helpers';
-import { formatFullNumber, formatMoney } from '@/lib/utils';
+import { filled } from '@/lib/helpers';
 import { index as quotasIndex } from '@/routes/admin/quotas';
-import type { AdminQuotaCards, AdminUsageDay, AdminXCostDay, AdminXCredits, AdminXUsage, QuotaSource } from '@/types/admin/quotas';
-import type { AdminStat, AdminChartSeries } from '@/types/admin/shared';
-import type {
-    AnalyticsFilters,
-    AnalyticsRangePreset,
-    DateRange,
-} from '@/types/analytics';
+import type { AdminQuotaUsage, QuotaSource } from '@/types/admin/quotas';
+import type { AnalyticsFilters, AnalyticsRangePreset, DateRange } from '@/types/analytics';
 
-
-const YOUTUBE_ENV = [
+const YOUTUBE_ENV_LINES = [
     'YOUTUBE_QUOTA_MONITORING_ENABLED=true',
     'YOUTUBE_QUOTA_GCP_PROJECT_ID=',
     'YOUTUBE_QUOTA_GCP_CREDENTIALS=',
 ];
 
-const X_ENV = ['X_USAGE_MONITORING_ENABLED=true', 'X_BEARER_TOKEN='];
+const X_ENV_LINES = ['X_USAGE_MONITORING_ENABLED=true', 'X_BEARER_TOKEN='];
 
 const QUOTA_TABS: QuotaSource[] = ['x', 'youtube'];
 
+const X_TAB_QUERY = { tab: 'x' };
+
 const props = defineProps<{
     tab: string;
-    cards: AdminQuotaCards;
+    quotas: AdminQuotaUsage;
     range: DateRange;
     bounds: { min: string | null; max: string | null };
     ranges: Exclude<AnalyticsRangePreset, 'custom'>[];
     filters: AnalyticsFilters;
 }>();
-
-const X_TAB_QUERY = { tab: 'x' };
-
-/** X reports its credits and prices in dollars; the money formatter takes cents. */
-const toCents = (dollars: number): number => dollars * 100;
-
-const money = (dollars: number): string => formatMoney(toCents(dollars));
-
-const unitPrice = (dollars: number): string => formatMoney(toCents(dollars), 3);
 
 const updatedLabel = (takenAt: string | null): string => {
     if (filled(takenAt)) {
@@ -64,259 +50,21 @@ const updatedLabel = (takenAt: string | null): string => {
     return 'Not read yet: it runs every 6 hours';
 };
 
-const hasYouTubeQuotas = computed(() => filled(props.cards.youtube.quotas));
+const hasYouTubeQuotas = computed(() => filled(props.quotas.youtube.quotas));
 
 const youtubeSubtitle = computed((): string => {
-    const updated = updatedLabel(props.cards.youtube.taken_at);
+    const updated = updatedLabel(props.quotas.youtube.taken_at);
 
-    if (filled(props.cards.youtube.since)) {
-        return `${updated} · Today since ${date.formatDateTime(props.cards.youtube.since)}`;
+    if (filled(props.quotas.youtube.since)) {
+        return `${updated} · Today since ${date.formatDateTime(props.quotas.youtube.since)}`;
     }
 
     return updated;
 });
 
-const credits = computed(() => props.cards.x.credits);
-const usage = computed(() => props.cards.x.usage);
+const xSubtitle = computed((): string => updatedLabel(props.quotas.x.taken_at));
 
-const creditStats = computed((): AdminStat[] => {
-    const current = credits.value;
-
-    if (filled(current)) {
-        return [
-            {
-                key: 'x-total-balance',
-                label: 'Credit balance',
-                value: money(current.total_balance),
-                hint: 'Prepaid plus free, never below zero',
-            },
-            {
-                key: 'x-prepaid-balance',
-                label: 'Prepaid',
-                value: money(current.prepaid_balance),
-                hint: 'Below zero when paid usage overdrew it',
-            },
-            {
-                key: 'x-free-balance',
-                label: 'Free credits',
-                value: money(current.free_balance),
-                hint: 'Left across unexpired free grants',
-            },
-        ];
-    }
-
-    return [];
-});
-
-const freeGrants = computed((): AdminXCredits['free_grants'] => {
-    if (filled(credits.value)) {
-        return credits.value.free_grants;
-    }
-
-    return [];
-});
-
-const hasFreeGrants = computed(() => filled(freeGrants.value));
-
-const grantExpiry = (expiresAt: string | null): string => {
-    if (filled(expiresAt)) {
-        return `Expires ${date.formatDate(expiresAt)}`;
-    }
-
-    return 'No expiry';
-};
-
-const capSubtitle = computed((): string => {
-    const current = usage.value;
-
-    if (filled(current)) {
-        return joinFilled([capResetLabel(current.cap_reset_day), projectLabel(current.project_id)]);
-    }
-
-    return '';
-});
-
-const capResetLabel = (day: number | null): string | null => {
-    if (isNumber(day)) {
-        return `Resets on day ${day} of the month`;
-    }
-
-    return null;
-};
-
-const projectLabel = (projectId: string | null): string | null => {
-    if (filled(projectId)) {
-        return `Project ${projectId}`;
-    }
-
-    return null;
-};
-
-const xSubtitle = computed((): string => updatedLabel(props.cards.x.taken_at));
-
-const projectDays = computed((): AdminUsageDay[] => {
-    if (filled(usage.value)) {
-        return usage.value.daily_project_usage;
-    }
-
-    return [];
-});
-
-const usageDays = computed((): string[] => projectDays.value.map((day) => day.date));
-
-const valuesFor = (entries: AdminUsageDay[]): number[] => {
-    const byDate: Record<string, number> = Object.fromEntries(entries.map((entry) => [entry.date, entry.usage]));
-
-    return usageDays.value.map((day) => countIn(byDate, day));
-};
-
-const appLabel = (clientAppId: string | null, index: number): string => {
-    if (filled(clientAppId)) {
-        return `App ${clientAppId}`;
-    }
-
-    return `App ${index + 1}`;
-};
-
-const clientApps = computed((): NonNullable<AdminXUsage['daily_client_app_usage']> => {
-    if (!filled(usage.value)) {
-        return [];
-    }
-
-    const apps = usage.value.daily_client_app_usage;
-
-    if (filled(apps)) {
-        return apps;
-    }
-
-    return [];
-});
-
-const usageSeries = computed((): AdminChartSeries[] => {
-    if (filled(clientApps.value)) {
-        return clientApps.value.map((app, index) => ({
-            key: `app_${index}`,
-            label: appLabel(app.client_app_id, index),
-            color: accountColor(index),
-            values: valuesFor(app.usage),
-        }));
-    }
-
-    return [
-        {
-            key: 'project',
-            label: 'Posts read',
-            color: 'var(--chart-3)',
-            values: valuesFor(projectDays.value),
-        },
-    ];
-});
-
-const hasDailyUsage = computed(() => filled(usageDays.value));
-
-const showsDailyUsage = computed((): boolean => {
-    if (!props.cards.x.configured) {
-        return false;
-    }
-
-    return hasDailyUsage.value;
-});
-
-const estimate = computed(() => props.cards.x.estimate);
-const prices = computed(() => props.cards.x.prices);
-const hasEstimate = computed(() => filled(estimate.value));
-const estimateDays = computed(() => estimate.value.map((day) => day.date));
-
-const costLine = (pickCount: (day: AdminXCostDay) => number) => (index: number, cents: number): string => {
-    const day = estimate.value[index];
-
-    if (filled(day)) {
-        return `${formatFullNumber(pickCount(day))} posts · ${formatMoney(cents)}`;
-    }
-
-    return formatMoney(cents);
-};
-
-const costSeries = computed((): AdminChartSeries[] => [
-    {
-        key: 'cost_reads',
-        label: `Posts read (${unitPrice(prices.value.read)} each)`,
-        color: 'var(--chart-1)',
-        values: estimate.value.map((day) => toCents(day.cost_reads)),
-        format: costLine((day) => day.reads),
-    },
-    {
-        key: 'cost_created',
-        label: `Posts created (${unitPrice(prices.value.create)} each)`,
-        color: 'var(--chart-3)',
-        values: estimate.value.map((day) => toCents(day.cost_created)),
-        format: costLine((day) => day.created),
-    },
-    {
-        key: 'cost_created_with_link',
-        label: `Posts with a link (${unitPrice(prices.value.create_with_link)} each)`,
-        color: 'var(--chart-5)',
-        values: estimate.value.map((day) => toCents(day.cost_created_with_link)),
-        format: costLine((day) => day.created_with_link),
-    },
-]);
-
-const dayCost = (day: AdminXCostDay): number =>
-    day.cost_reads + day.cost_created + day.cost_created_with_link;
-
-const sumOf = (pick: (day: AdminXCostDay) => number): number =>
-    estimate.value.reduce((total, day) => total + pick(day), 0);
-
-const averagePerDay = (total: number): number => {
-    if (blank(estimate.value)) {
-        return 0;
-    }
-
-    return total / estimate.value.length;
-};
-
-const estimateStats = computed((): AdminStat[] => {
-    const total = sumOf(dayCost);
-
-    return [
-        {
-            key: 'x-estimate-total',
-            label: `Estimated, last ${estimate.value.length} days`,
-            value: money(total),
-        },
-        {
-            key: 'x-estimate-daily',
-            label: 'Estimated per day',
-            value: money(averagePerDay(total)),
-        },
-        {
-            key: 'x-estimate-reads',
-            label: 'From reads',
-            value: money(sumOf((day) => day.cost_reads)),
-        },
-        {
-            key: 'x-estimate-links',
-            label: 'From posts with a link',
-            value: money(sumOf((day) => day.cost_created_with_link)),
-        },
-    ];
-});
-
-const projectUsage = computed((): number => {
-    if (filled(usage.value)) {
-        return usage.value.project_usage;
-    }
-
-    return 0;
-});
-
-const projectCap = computed((): number | null => {
-    if (filled(usage.value)) {
-        return usage.value.project_cap;
-    }
-
-    return null;
-});
+const hasEstimate = computed(() => filled(props.quotas.x.estimate));
 </script>
 
 <template>
@@ -332,7 +80,7 @@ const projectCap = computed((): number | null => {
                 :tabs="QUOTA_TABS"
                 test-id-prefix="admin-quota-tab"
                 class="flex flex-col gap-6"
-                keeps-in-url
+                keeps-tab-in-url
             >
                 <template #label="{ tab: value }">
                     <PlatformBrandIcon :platform="value" colored class="size-4" />
@@ -346,7 +94,7 @@ const projectCap = computed((): number | null => {
                         flush
                     >
                         <div
-                            v-if="!cards.youtube.configured"
+                            v-if="!quotas.youtube.configured"
                             class="border-t border-border px-4 py-5 sm:px-5"
                             data-testid="admin-quota-youtube-off"
                         >
@@ -357,7 +105,7 @@ const projectCap = computed((): number | null => {
                             </p>
                             <pre
                                 class="mt-3 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-xs text-foreground"
-                            ><code v-for="line in YOUTUBE_ENV" :key="line" class="block">{{ line }}</code></pre>
+                            ><code v-for="line in YOUTUBE_ENV_LINES" :key="line" class="block">{{ line }}</code></pre>
                         </div>
                         <div
                             v-else
@@ -368,7 +116,7 @@ const projectCap = computed((): number | null => {
                                 No usage reported by Google yet.
                             </AdminEmptyState>
                             <QuotaBar
-                                v-for="quota in cards.youtube.quotas"
+                                v-for="quota in quotas.youtube.quotas"
                                 :key="quota.key"
                                 :label="quota.label"
                                 :used="quota.usage"
@@ -400,7 +148,7 @@ const projectCap = computed((): number | null => {
 
                     <AnalyticsSection title="X API" :subtitle="xSubtitle" flush>
                         <div
-                            v-if="!cards.x.configured"
+                            v-if="!quotas.x.configured"
                             class="border-t border-border px-4 py-5 sm:px-5"
                             data-testid="admin-quota-x-off"
                         >
@@ -410,83 +158,19 @@ const projectCap = computed((): number | null => {
                             </p>
                             <pre
                                 class="mt-3 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-xs text-foreground"
-                            ><code v-for="line in X_ENV" :key="line" class="block">{{ line }}</code></pre>
+                            ><code v-for="line in X_ENV_LINES" :key="line" class="block">{{ line }}</code></pre>
                         </div>
                         <template v-else>
-                            <AdminStatGrid
-                                v-if="filled(creditStats)"
-                                :stats="creditStats"
-                                data-testid="admin-quota-x-credits"
-                            />
-                            <ul
-                                v-if="hasFreeGrants"
-                                class="divide-y divide-border border-t border-border"
-                                data-testid="admin-quota-x-grants"
-                            >
-                                <li
-                                    v-for="(grant, index) in freeGrants"
-                                    :key="index"
-                                    class="flex items-center justify-between px-4 py-2.5 text-sm sm:px-5"
-                                >
-                                    <span class="text-foreground">Free grant</span>
-                                    <span class="flex items-center gap-3 tabular-nums">
-                                        <span class="text-muted-foreground">{{
-                                            grantExpiry(grant.expires_at)
-                                        }}</span>
-                                        <span class="text-foreground">{{
-                                            money(grant.amount)
-                                        }}</span>
-                                    </span>
-                                </li>
-                            </ul>
-                            <div
-                                v-if="filled(usage)"
-                                class="flex flex-col gap-2 border-t border-border px-4 py-5 sm:px-5"
-                            >
-                                <QuotaBar
-                                    label="Posts read this billing cycle"
-                                    :used="projectUsage"
-                                    :limit="projectCap"
-                                    test-id="admin-quota-x-usage"
-                                />
-                                <p
-                                    v-if="filled(capSubtitle)"
-                                    class="text-xs text-muted-foreground"
-                                >
-                                    {{ capSubtitle }}
-                                </p>
-                            </div>
+                            <XCredits v-if="filled(quotas.x.credits)" :credits="quotas.x.credits" />
+                            <XProjectUsage v-if="filled(quotas.x.usage)" :usage="quotas.x.usage" />
                         </template>
                     </AnalyticsSection>
 
-                    <AnalyticsSection
-                        v-if="hasEstimate"
-                        title="Estimated cost per day"
-                        subtitle="An estimate from X's public prices, not what X billed: the X developer console has that"
-                        flush
-                    >
-                        <AdminStatGrid :stats="estimateStats" />
-                        <div class="border-t border-border px-4 py-4 sm:px-5">
-                            <AdminDailyBarChart
-                                :days="estimateDays"
-                                :series="costSeries"
-                                currency
-                                test-id="admin-quota-x-cost"
-                            />
-                        </div>
-                    </AnalyticsSection>
+                    <XCostEstimate v-if="hasEstimate" :estimate="quotas.x.estimate" :prices="quotas.x.prices" />
 
-                    <AnalyticsSection
-                        v-if="showsDailyUsage"
-                        title="X posts read per day"
-                        subtitle="Deduplicated per UTC day, as X bills them"
-                    >
-                        <AdminDailyBarChart
-                            :days="usageDays"
-                            :series="usageSeries"
-                            test-id="admin-quota-x-daily"
-                        />
-                    </AnalyticsSection>
+                    <template v-if="quotas.x.configured">
+                        <XDailyUsage v-if="filled(quotas.x.usage)" :usage="quotas.x.usage" />
+                    </template>
                 </TabsContent>
             </PageTabs>
         </div>

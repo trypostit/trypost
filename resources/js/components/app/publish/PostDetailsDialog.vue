@@ -53,7 +53,7 @@ import { compactPublicationMetrics } from '@/lib/app/publicationMetrics';
 import { isRecurring } from '@/lib/app/recurrence';
 import { filled } from '@/lib/helpers';
 import type { MediaItem } from '@/types/app/media';
-import { Platform } from '@/types/app/platform';
+import { Platform } from '@/types/platform';
 import { PostOrigin } from '@/types/app/post';
 import type { PostCard, PostCardMenuAction } from '@/types/app/publish';
 import { PostStatus } from '@/types/post-status';

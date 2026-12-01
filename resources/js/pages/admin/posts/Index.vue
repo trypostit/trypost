@@ -2,10 +2,11 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 
+import PublishingCountsTable from '@/components/admin/posts/PublishingCountsTable.vue';
 import AdminBarList from '@/components/admin/shared/AdminBarList.vue';
 import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
+import AdminPublishingBarChart from '@/components/admin/shared/AdminPublishingBarChart.vue';
 import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
-import PublishingBarChart from '@/components/admin/shared/PublishingBarChart.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import NetworkFilter from '@/components/NetworkFilter.vue';
@@ -17,7 +18,7 @@ import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { errorCategoryLabel } from '@/lib/admin/errorCategories';
 import { percentOf } from '@/lib/admin/format';
-import { originLabel, publishingStats, PUBLISHING_COUNT_COLUMNS } from '@/lib/admin/publishing';
+import { createdViaLabel, publishingStats } from '@/lib/admin/publishing';
 import { filled } from '@/lib/helpers';
 import { formatFullNumber, formatPercent } from '@/lib/utils';
 import { index as postsIndex } from '@/routes/admin/posts';
@@ -66,7 +67,7 @@ const rangeSubtitle = computed((): string =>
     date.formatDayMonthYearRange(props.range),
 );
 
-const NETWORK_COLUMNS: TableColumn[] = [{ key: 'network', label: 'Network' }, ...PUBLISHING_COUNT_COLUMNS];
+const NETWORK_COLUMN: TableColumn = { key: 'label', label: 'Network' };
 
 const ERROR_COLUMNS: TableColumn[] = [
     { key: 'network_label', label: 'Network' },
@@ -74,7 +75,7 @@ const ERROR_COLUMNS: TableColumn[] = [
     { key: 'count', label: 'Posts', numeric: true },
 ];
 
-const TYPE_COLUMNS: TableColumn[] = [{ key: 'type', label: 'Post type' }, ...PUBLISHING_COUNT_COLUMNS];
+const TYPE_COLUMN: TableColumn = { key: 'type', label: 'Post type' };
 
 const rateClass = (rate: number): string => {
     if (rate >= props.alarmingFailureRate) {
@@ -85,28 +86,28 @@ const rateClass = (rate: number): string => {
 };
 
 const totalSent = computed(() =>
-    props.stats.origins.reduce(
-        (sum, origin) => sum + origin.published + origin.failed,
+    props.stats.created_via.reduce(
+        (sum, row) => sum + row.published + row.failed,
         0,
     ),
 );
 
-const originRows = computed((): AdminBarRow[] =>
-    props.stats.origins.map((origin) => ({
-        key: origin.origin,
-        label: originLabel(origin.origin),
-        count: origin.published,
-        bar: percentOf(origin.published + origin.failed, totalSent.value),
+const createdViaRows = computed((): AdminBarRow[] =>
+    props.stats.created_via.map((row) => ({
+        key: row.created_via,
+        label: createdViaLabel(row.created_via),
+        count: row.published,
+        barPercent: percentOf(row.published + row.failed, totalSent.value),
     })),
 );
 
-const originFailureRate = (row: AdminBarRow): number => {
-    const origin = props.stats.origins.find(
-        (candidate) => candidate.origin === row.key,
+const createdViaFailureRate = (row: AdminBarRow): number => {
+    const counts = props.stats.created_via.find(
+        (candidate) => candidate.created_via === row.key,
     );
 
-    if (filled(origin)) {
-        return origin.failure_rate;
+    if (filled(counts)) {
+        return counts.failure_rate;
     }
 
     return 0;
@@ -146,7 +147,7 @@ const hasTypes = computed(() => filled(props.stats.content_types));
 const networkRows = computed(() =>
     props.stats.networks.map((network) => ({
         ...network,
-        network: getPlatformLabel(network.platform),
+        label: getPlatformLabel(network.network),
     })),
 );
 
@@ -157,7 +158,7 @@ const errorRows = computed(() =>
     })),
 );
 
-const networkKey = (row: { platform: string }): string => row.platform;
+const networkKey = (row: { network: string }): string => row.network;
 const errorKey = (row: { platform: string; message: string }): string =>
     `${row.platform}-${row.message}`;
 
@@ -197,7 +198,7 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
             </AnalyticsSection>
 
             <AnalyticsSection title="Posts per day" :subtitle="rangeSubtitle">
-                <PublishingBarChart v-if="hasNetworks" :days="stats.days" />
+                <AdminPublishingBarChart v-if="hasNetworks" :days="stats.days" />
                 <AdminEmptyState
                     v-else
                     variant="chart"
@@ -215,40 +216,23 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                 <AdminEmptyState v-if="!hasNetworks" variant="section"
                     >No posts in this period.</AdminEmptyState
                 >
-                <SortableTable
+                <PublishingCountsTable
                     v-else
-                    :columns="NETWORK_COLUMNS"
+                    :name-column="NETWORK_COLUMN"
                     :rows="networkRows"
                     :row-key="networkKey"
-                    default-sort="published"
+                    :alarming-failure-rate="alarmingFailureRate"
                     test-id="admin-publishing-networks"
                 >
-                    <template #cell-network="{ row }">
+                    <template #name="{ row }">
                         <span class="flex items-center gap-2.5">
-                            <PlatformLogo :platform="row.platform" size="xs" />
+                            <PlatformLogo :platform="row.network" size="xs" />
                             <span class="text-sm font-medium text-foreground">{{
-                                row.network
+                                row.label
                             }}</span>
                         </span>
                     </template>
-                    <template #cell-published="{ row }">
-                        <span class="text-sm font-medium text-foreground">{{
-                            formatFullNumber(row.published)
-                        }}</span>
-                    </template>
-                    <template #cell-failed="{ row }">
-                        <span class="text-sm font-medium text-foreground">{{
-                            formatFullNumber(row.failed)
-                        }}</span>
-                    </template>
-                    <template #cell-failure_rate="{ row }">
-                        <span
-                            class="text-sm font-medium"
-                            :class="rateClass(row.failure_rate)"
-                            >{{ formatPercent(row.failure_rate, 1) }}</span
-                        >
-                    </template>
-                </SortableTable>
+                </PublishingCountsTable>
             </AnalyticsSection>
 
             <div class="grid gap-6 lg:grid-cols-2">
@@ -264,7 +248,7 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                 <AdminBarList
                     title="By origin"
                     subtitle="Where the posts were made: share of posts, published, failure rate"
-                    :rows="originRows"
+                    :rows="createdViaRows"
                     label-class="w-28"
                     empty="No posts in this period."
                     test-id="admin-publishing-origins"
@@ -276,10 +260,10 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                         >
                         <span
                             class="w-12 shrink-0 text-right text-xs tabular-nums"
-                            :class="rateClass(originFailureRate(row))"
+                            :class="rateClass(createdViaFailureRate(row))"
                             title="Failure rate"
                             >{{
-                                formatPercent(originFailureRate(row), 1)
+                                formatPercent(createdViaFailureRate(row), 1)
                             }}</span
                         >
                     </template>
@@ -294,15 +278,15 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                 <AdminEmptyState v-if="!hasTypes" variant="section"
                     >No posts in this period.</AdminEmptyState
                 >
-                <SortableTable
+                <PublishingCountsTable
                     v-else
-                    :columns="TYPE_COLUMNS"
+                    :name-column="TYPE_COLUMN"
                     :rows="typeRows"
                     :row-key="typeKey"
-                    default-sort="published"
+                    :alarming-failure-rate="alarmingFailureRate"
                     test-id="admin-publishing-types"
                 >
-                    <template #cell-type="{ row }">
+                    <template #name="{ row }">
                         <span class="flex items-center gap-2.5">
                             <PlatformLogo :platform="row.platform" size="xs" />
                             <span class="text-sm font-medium text-foreground">{{
@@ -310,24 +294,7 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                             }}</span>
                         </span>
                     </template>
-                    <template #cell-published="{ row }">
-                        <span class="text-sm font-medium text-foreground">{{
-                            formatFullNumber(row.published)
-                        }}</span>
-                    </template>
-                    <template #cell-failed="{ row }">
-                        <span class="text-sm font-medium text-foreground">{{
-                            formatFullNumber(row.failed)
-                        }}</span>
-                    </template>
-                    <template #cell-failure_rate="{ row }">
-                        <span
-                            class="text-sm font-medium"
-                            :class="rateClass(row.failure_rate)"
-                            >{{ formatPercent(row.failure_rate, 1) }}</span
-                        >
-                    </template>
-                </SortableTable>
+                </PublishingCountsTable>
             </AnalyticsSection>
 
             <AnalyticsSection

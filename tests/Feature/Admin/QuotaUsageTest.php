@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Actions\Admin\Quota\BuildQuotaCards;
+use App\Actions\Admin\Quota\BuildQuotaUsage;
 use App\Dto\Analytics\DateRange;
 use App\Enums\Admin\QuotaSource;
-use App\Support\Admin\Quota\QuotaSnapshots;
+use App\Support\Admin\Quota\QuotaSnapshot;
 use App\Support\Admin\Quota\XPricing;
 use App\Support\Admin\Quota\YouTubeQuota;
 use Inertia\Testing\AssertableInertia;
@@ -23,10 +23,10 @@ beforeEach(function () {
 test('the cards show the latest readings, each YouTube quota with its daily limit and label', function () {
     $youtube = ['quotas' => [['metric' => 'youtube.googleapis.com/video_insert', 'usage' => 25, 'limits' => [['name' => 'defaultVideoInsertPerDayPerProject', 'value' => 100]]]], 'since' => now('America/Los_Angeles')->startOfDay()->utc()->toIso8601String()];
     $x = ['credits' => ['total_balance' => 54.2], 'usage' => ['project_usage' => 12254]];
-    QuotaSnapshots::put(QuotaSource::YouTube, $youtube);
-    QuotaSnapshots::put(QuotaSource::X, $x);
+    QuotaSnapshot::put(QuotaSource::YouTube, $youtube);
+    QuotaSnapshot::put(QuotaSource::X, $x);
 
-    $cards = BuildQuotaCards::execute(DateRange::fromDates(now('UTC')->subDays(29)->toDateString(), now('UTC')->toDateString(), 'UTC'));
+    $cards = BuildQuotaUsage::execute(DateRange::fromDates(now('UTC')->subDays(29)->toDateString(), now('UTC')->toDateString(), 'UTC'));
 
     expect($cards['youtube'])->toMatchArray(['configured' => true, 'since' => $youtube['since']])
         ->and($cards['youtube']['quotas'])->toBe([['key' => 'video_insert', 'label' => 'Video uploads', 'usage' => 25, 'daily_limit' => 100]])
@@ -39,32 +39,32 @@ test('the cards show the latest readings, each YouTube quota with its daily limi
 test('the x card estimates the cost of every day of the range', function () {
     $today = now('UTC')->toDateString();
     $yesterday = now('UTC')->subDay()->toDateString();
-    QuotaSnapshots::put(QuotaSource::X, ['usage' => ['daily_project_usage' => [
+    QuotaSnapshot::put(QuotaSource::X, ['usage' => ['daily_project_usage' => [
         ['date' => $yesterday, 'usage' => 200],
         ['date' => $today, 'usage' => 100],
     ]]]);
 
-    $x = BuildQuotaCards::execute(DateRange::fromDates(now('UTC')->subDays(29)->toDateString(), $today, 'UTC'))['x'];
+    $x = BuildQuotaUsage::execute(DateRange::fromDates(now('UTC')->subDays(29)->toDateString(), $today, 'UTC'))['x'];
 
     expect($x['estimate'])->toHaveCount(30)
         ->and(collect($x['estimate'])->last()['date'])->toBe($today)
         ->and(collect($x['estimate'])->firstWhere('date', $yesterday)['reads'])->toBe(200)
         ->and($x['prices'])->toBe([
             'read' => XPricing::POST_READ,
-            'create' => XPricing::POST_CREATE,
-            'create_with_link' => XPricing::POST_CREATE_WITH_URL,
+            'plain' => XPricing::POST_CREATE_PLAIN,
+            'with_link' => XPricing::POST_CREATE_WITH_LINK,
         ]);
 });
 
 test('the x daily usage is cut to the chosen range', function () {
     $today = now('UTC')->toDateString();
     $old = now('UTC')->subDays(40)->toDateString();
-    QuotaSnapshots::put(QuotaSource::X, ['usage' => ['project_usage' => 1, 'daily_project_usage' => [
+    QuotaSnapshot::put(QuotaSource::X, ['usage' => ['project_usage' => 1, 'daily_project_usage' => [
         ['date' => $old, 'usage' => 999],
         ['date' => $today, 'usage' => 100],
     ]]]);
 
-    $cards = BuildQuotaCards::execute(DateRange::fromDates(now('UTC')->subDays(6)->toDateString(), $today, 'UTC'));
+    $cards = BuildQuotaUsage::execute(DateRange::fromDates(now('UTC')->subDays(6)->toDateString(), $today, 'UTC'));
 
     expect($cards['x']['usage']['daily_project_usage'])->toBe([['date' => $today, 'usage' => 100]])
         ->and($cards['x']['estimate'])->toHaveCount(7);
@@ -79,7 +79,7 @@ test('the quotas page shows 7, 30, 60 or 90 days of X, 30 by default', function 
             ->where('ranges', ['7d', '30d', '60d', '90d']));
 
     $this->get(route('admin.quotas.index', ['range' => '90d']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('filters.range', '90d')->has('cards.x.estimate', 90));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('filters.range', '90d')->has('quotas.x.estimate', 90));
 
     $this->get(route('admin.quotas.index', ['range' => 'custom']))
         ->assertSessionHasErrors('range');
@@ -89,7 +89,7 @@ test('a source that is off reads as not configured', function () {
     config()->set('admin.quotas.youtube.enabled', false);
     config()->set('admin.quotas.x.bearer_token', null);
 
-    $cards = BuildQuotaCards::execute(DateRange::fromDates(now('UTC')->subDays(29)->toDateString(), now('UTC')->toDateString(), 'UTC'));
+    $cards = BuildQuotaUsage::execute(DateRange::fromDates(now('UTC')->subDays(29)->toDateString(), now('UTC')->toDateString(), 'UTC'));
 
     expect($cards['youtube']['configured'])->toBeFalse()
         ->and($cards['x']['configured'])->toBeFalse();
@@ -101,8 +101,8 @@ test('the admin quotas page renders both cards', function () {
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/quotas/Index')
-            ->has('cards.youtube')
-            ->has('cards.x'),
+            ->has('quotas.youtube')
+            ->has('quotas.x'),
         );
 });
 

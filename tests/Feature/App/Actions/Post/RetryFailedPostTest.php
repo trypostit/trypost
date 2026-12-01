@@ -196,7 +196,7 @@ test('it queues nothing when the post changed after it was read', function () {
     $stale = $post->fresh();
     Post::query()->whereKey($post->id)->toBase()->update(['error_context' => json_encode(['category' => 'server_error'])]);
 
-    expect(app(RetryFailedPost::class)->execute($stale))->toBe(RetryOutcome::Changed)
+    expect(app(RetryFailedPost::class)->execute($stale))->toBe(RetryOutcome::ChangedMeanwhile)
         ->and($post->fresh()->status)->toBe(PostStatus::Failed)
         ->and($post->fresh()->error_context)->toEqual(['category' => 'server_error']);
     Bus::assertNotDispatched(PublishToSocialPlatform::class);

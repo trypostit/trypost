@@ -1,8 +1,8 @@
 import type { AutosaveSnapshot } from '@/composables/app/useComposerAutosave';
 import type { PerformanceMetric, SummaryMetric } from '@/types/analytics';
-import type { PlatformValue } from '@/types/app/platform';
 import type { PublishView } from '@/types/app/publish';
 import type { TourName, TourProgress } from '@/types/app/tour';
+import type { PlatformValue } from '@/types/platform';
 
 /** The columns picked for each network's per-post table on the channel insights. */
 type ChannelColumns = {

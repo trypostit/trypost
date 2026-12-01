@@ -476,11 +476,43 @@ enum Platform: string
         };
     }
 
-    /** @return list<self> */
-    public static function enabledCases(): array
+    /**
+     * The platforms this install turned on (`<NETWORK>_ENABLED`), in declared order.
+     *
+     * @return list<self>
+     */
+    public static function enabled(): array
     {
         return collect(self::cases())
             ->filter(fn (self $platform): bool => $platform->isEnabled())
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The networks of the enabled platforms, each once.
+     *
+     * @return list<string>
+     */
+    public static function enabledNetworks(): array
+    {
+        return collect(self::enabled())
+            ->map(fn (self $platform): string => $platform->network())
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Every platform of the networks, LinkedIn pages and Instagram via Facebook included.
+     *
+     * @param  list<string>  $networks
+     * @return list<self>
+     */
+    public static function ofNetworks(array $networks): array
+    {
+        return collect(self::cases())
+            ->filter(fn (self $platform): bool => collect($networks)->contains($platform->network()))
             ->values()
             ->all();
     }

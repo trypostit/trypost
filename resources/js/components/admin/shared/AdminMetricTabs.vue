@@ -1,22 +1,22 @@
-<script setup lang="ts" generic="Value extends string">
+<script setup lang="ts" generic="Tab extends string">
 import AdminStatTile from '@/components/admin/shared/AdminStatTile.vue';
 import type { AdminMetricTab } from '@/types/admin/shared';
 
 defineProps<{
-    tabs: AdminMetricTab<Value>[];
+    tabs: AdminMetricTab<Tab>[];
     testId: string;
 }>();
 
-const model = defineModel<Value>({ required: true });
+const model = defineModel<Tab>({ required: true });
 
-const isOpen = (value: Value): boolean => model.value === value;
+const isOpen = (tab: Tab): boolean => model.value === tab;
 
-const select = (value: Value): void => {
-    model.value = value;
+const select = (tab: Tab): void => {
+    model.value = tab;
 };
 
-const figureClass = (value: Value): string => {
-    if (isOpen(value)) {
+const valueClass = (tab: Tab): string => {
+    if (isOpen(tab)) {
         return 'text-foreground';
     }
 
@@ -27,22 +27,22 @@ const figureClass = (value: Value): string => {
 <template>
     <div class="grid grid-cols-2 border-t border-border md:grid-cols-[repeat(auto-fit,minmax(0,1fr))]">
         <button
-            v-for="tab in tabs"
-            :key="tab.value"
+            v-for="metric in tabs"
+            :key="metric.tab"
             type="button"
-            :aria-pressed="isOpen(tab.value)"
+            :aria-pressed="isOpen(metric.tab)"
             class="group relative flex min-w-0 cursor-pointer flex-col gap-2 px-4 py-4 text-start shadow-[1px_0_0_var(--border),0_1px_0_var(--border)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5"
-            :data-testid="`${testId}-${tab.value}`"
-            @click="select(tab.value)"
+            :data-testid="`${testId}-${metric.tab}`"
+            @click="select(metric.tab)"
         >
             <AdminStatTile
-                :label="tab.label"
-                :value="tab.figure"
-                :hint="tab.hint"
-                :value-class="figureClass(tab.value)"
+                :label="metric.label"
+                :value="metric.value"
+                :hint="metric.hint"
+                :value-class="valueClass(metric.tab)"
             />
             <span
-                v-if="isOpen(tab.value)"
+                v-if="isOpen(metric.tab)"
                 class="absolute inset-x-0 bottom-0 h-0.5 bg-primary-text"
                 aria-hidden="true"
             />

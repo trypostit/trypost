@@ -2,6 +2,7 @@
 import { IconCircleCheckFilled, IconCircleX } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
+import PermissionsHeading from '@/components/admin/networks/PermissionsHeading.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -37,7 +38,7 @@ const scopesSummary = computed((): string =>
 const scopePurpose = (scope: AdminScopePermission): string => {
     const purposes = scope.features.map(featureLabel);
 
-    if (scope.required) {
+    if (scope.needed_to_connect) {
         purposes.unshift('Needed to connect');
     }
 
@@ -49,7 +50,7 @@ const scopePurpose = (scope: AdminScopePermission): string => {
 };
 
 const isUnused = (scope: AdminScopePermission): boolean => {
-    if (scope.required) {
+    if (scope.needed_to_connect) {
         return false;
     }
 
@@ -97,11 +98,7 @@ const featureTooltip = (feature: AdminFeaturePermission): string => {
             <Badge :variant="featuresVariant">{{ featuresSummary }}</Badge>
         </header>
 
-        <p
-            class="border-y border-border bg-muted/60 px-4 py-2 text-xs font-medium text-muted-foreground sm:px-5"
-        >
-            Features
-        </p>
+        <PermissionsHeading>Features</PermissionsHeading>
         <ul class="flex flex-wrap gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
             <li v-for="feature in network.features" :key="feature.feature">
                 <Tooltip>
@@ -128,11 +125,7 @@ const featureTooltip = (feature: AdminFeaturePermission): string => {
             </li>
         </ul>
 
-        <p
-            class="border-y border-border bg-muted/60 px-4 py-2 text-xs font-medium text-muted-foreground sm:px-5"
-        >
-            Scopes
-        </p>
+        <PermissionsHeading>Scopes</PermissionsHeading>
         <ul class="divide-y divide-border">
             <li
                 v-for="scope in network.scopes"

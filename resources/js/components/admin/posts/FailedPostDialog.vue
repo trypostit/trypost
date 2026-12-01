@@ -15,7 +15,7 @@ import date from '@/date';
 import { channelDisplayName, channelStatusLabel } from '@/lib/admin/channels';
 import { errorCategoryLabel } from '@/lib/admin/errorCategories';
 import { joinFilled, orDash } from '@/lib/admin/format';
-import { originLabel } from '@/lib/admin/publishing';
+import { createdViaLabel } from '@/lib/admin/publishing';
 import { filled, transform } from '@/lib/helpers';
 import { isVideo } from '@/lib/mediaType';
 import { MISSING_VALUE } from '@/lib/utils';
@@ -63,9 +63,9 @@ const mediaItems = computed(() => {
     return [];
 });
 
-const viaLabel = (post: AdminFailedPost): string => {
+const postCreatedVia = (post: AdminFailedPost): string => {
     if (filled(post.created_via)) {
-        return originLabel(post.created_via);
+        return createdViaLabel(post.created_via);
     }
 
     return MISSING_VALUE;
@@ -73,7 +73,7 @@ const viaLabel = (post: AdminFailedPost): string => {
 
 const postDetails = (post: AdminFailedPost): AdminDetailRow[] => [
     { key: 'type', label: 'Post type', value: orDash(post.content_type_label) },
-    { key: 'via', label: 'Created via', value: viaLabel(post) },
+    { key: 'via', label: 'Created via', value: postCreatedVia(post) },
     { key: 'scheduled', label: 'Scheduled for', value: date.formatDateTime(post.scheduled_at) },
     { key: 'failed', label: 'Failed', value: date.formatDateTime(post.failed_at) },
     { key: 'channel', label: 'Channel status', value: channelStatusLabel(post.channel_status) },

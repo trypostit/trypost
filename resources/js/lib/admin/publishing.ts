@@ -1,18 +1,18 @@
 import { formatFullNumber, formatPercent } from '@/lib/utils';
-import type { AdminPublishingCounts, PostCreatedVia } from '@/types/admin/posts';
+import type { AdminPublishOutcomes, PostCreatedVia } from '@/types/admin/posts';
 import type { AdminStat } from '@/types/admin/shared';
 import type { TableColumn } from '@/types/table';
 
-const ORIGIN_LABELS: Record<PostCreatedVia, string> = {
+const CREATED_VIA_LABELS: Record<PostCreatedVia, string> = {
     web: 'Web app',
     api: 'REST API',
     mcp: 'AI apps (MCP)',
     repurpose: 'Repurpose',
 };
 
-export const originLabel = (origin: PostCreatedVia): string => ORIGIN_LABELS[origin];
+export const createdViaLabel = (createdVia: PostCreatedVia): string => CREATED_VIA_LABELS[createdVia];
 
-export const publishingStats = (counts: AdminPublishingCounts): AdminStat[] => [
+export const publishingStats = (counts: AdminPublishOutcomes): AdminStat[] => [
     { key: 'published', label: 'Published', value: formatFullNumber(counts.published) },
     { key: 'failed', label: 'Failed', value: formatFullNumber(counts.failed) },
     { key: 'failure-rate', label: 'Failure rate', value: formatPercent(counts.failure_rate, 1) },

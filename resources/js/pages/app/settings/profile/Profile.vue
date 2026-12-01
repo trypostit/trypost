@@ -50,7 +50,7 @@ const user = computed(() => page.props.auth.user);
             :tabs="PROFILE_TABS"
             test-id-prefix="profile-tab"
             class="flex flex-col gap-8"
-            keeps-in-url
+            keeps-tab-in-url
         >
             <template #label="{ tab }">{{ $t(`settings.profile.tabs.${tab}`) }}</template>
 

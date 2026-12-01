@@ -11,7 +11,7 @@ use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
-use App\Support\Admin\PublishingCounts;
+use App\Support\Admin\PublishOutcomes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -26,10 +26,10 @@ class BuildPublishingStats
      * @return array{
      *     days: list<array{date: string, published: int, failed: int}>,
      *     totals: array{published: int, failed: int, failure_rate: float},
-     *     networks: list<array{platform: string, published: int, failed: int, failure_rate: float}>,
+     *     networks: list<array{network: string, published: int, failed: int, failure_rate: float}>,
      *     top_errors: list<array{platform: string, network: string, category: string, message: string, count: int}>,
      *     categories: list<array{category: string, count: int}>,
-     *     origins: list<array{origin: string, published: int, failed: int, failure_rate: float}>,
+     *     created_via: list<array{created_via: string, published: int, failed: int, failure_rate: float}>,
      *     content_types: list<array{platform: string, platform_label: string, content_type: string, label: string, published: int, failed: int, failure_rate: float}>
      * }
      */
@@ -42,7 +42,7 @@ class BuildPublishingStats
             ->map(fn (object $group): array => [
                 'platform' => (string) $group->platform,
                 'publish_status' => (string) $group->publish_status,
-                'origin' => (string) data_get($group, 'created_via', CreatedVia::Web->value),
+                'created_via' => (string) data_get($group, 'created_via', CreatedVia::Web->value),
                 'content_type' => (string) $group->content_type,
                 'total' => (int) $group->total,
             ]);
@@ -50,10 +50,10 @@ class BuildPublishingStats
         $failures = self::failures($range, $platforms);
 
         return [
-            'days' => self::days($range, $platforms),
-            'totals' => PublishingCounts::of($groups),
-            'networks' => self::countedBy($groups, fn (array $group): string => Platform::from(data_get($group, 'platform'))->network())
-                ->map(fn (Collection $networkGroups, string $network): array => ['platform' => $network, ...PublishingCounts::of($networkGroups)])
+            'days' => self::dailyCounts($range, $platforms),
+            'totals' => PublishOutcomes::tally($groups),
+            'networks' => self::groupedByTotal($groups, fn (array $group): string => Platform::from(data_get($group, 'platform'))->network())
+                ->map(fn (Collection $networkGroups, string $network): array => ['network' => $network, ...PublishOutcomes::tally($networkGroups)])
                 ->values()
                 ->all(),
             'top_errors' => $failures
@@ -76,11 +76,11 @@ class BuildPublishingStats
                 ->map(fn (int $count, string $category): array => ['category' => $category, 'count' => $count])
                 ->values()
                 ->all(),
-            'origins' => self::countedBy($groups, fn (array $group): string => data_get($group, 'origin'))
-                ->map(fn (Collection $originGroups, string $origin): array => ['origin' => $origin, ...PublishingCounts::of($originGroups)])
+            'created_via' => self::groupedByTotal($groups, fn (array $group): string => data_get($group, 'created_via'))
+                ->map(fn (Collection $createdViaGroups, string $createdVia): array => ['created_via' => $createdVia, ...PublishOutcomes::tally($createdViaGroups)])
                 ->values()
                 ->all(),
-            'content_types' => self::countedBy(
+            'content_types' => self::groupedByTotal(
                 $groups->filter(fn (array $group): bool => filled(data_get($group, 'content_type'))),
                 fn (array $group): string => collect([data_get($group, 'platform'), data_get($group, 'content_type')])->implode('|'),
             )
@@ -89,7 +89,7 @@ class BuildPublishingStats
                     'platform_label' => Platform::from(data_get($typeGroups->first(), 'platform'))->label(),
                     'content_type' => data_get($typeGroups->first(), 'content_type'),
                     'label' => self::contentTypeLabel(data_get($typeGroups->first(), 'content_type')),
-                    ...PublishingCounts::of($typeGroups),
+                    ...PublishOutcomes::tally($typeGroups),
                 ])
                 ->take(self::TOP_CONTENT_TYPES)
                 ->values()
@@ -103,18 +103,18 @@ class BuildPublishingStats
      * @param  list<Platform>  $platforms
      * @return list<array{date: string, published: int, failed: int}>
      */
-    public static function days(DateRange $range, array $platforms = []): array
+    public static function dailyCounts(DateRange $range, array $platforms = []): array
     {
         $counts = self::counted($range, $platforms)
             ->toBase()
             ->select(['posts.publish_status', 'posts.published_at', 'posts.publication_updated_at'])
             ->cursor()
-            ->countBy(fn (object $post): string => "{$range->localDate(PublishingCounts::countedAt($post))}|{$post->publish_status}")
+            ->countBy(fn (object $post): string => "{$range->localDate(PublishOutcomes::countingTimestamp($post))}|{$post->publish_status}")
             ->collect();
 
         return collect($range->calendarDays())
             ->map(function (string $date) use ($counts): array {
-                $dayCounts = PublishingCounts::of(collect(PublishingCounts::countedStatuses())->map(fn (PublishStatus $status): array => [
+                $dayCounts = PublishOutcomes::tally(collect(PublishOutcomes::settledStatuses())->map(fn (PublishStatus $status): array => [
                     'publish_status' => $status->value,
                     'total' => (int) $counts->get("{$date}|{$status->value}", 0),
                 ]));
@@ -150,7 +150,7 @@ class BuildPublishingStats
             ->map(fn (object $failure): array => [
                 'platform' => (string) $failure->platform,
                 'message' => (string) $failure->error_message,
-                'category' => ErrorCategory::fromStored($failure->category)->value,
+                'category' => ErrorCategory::fromValueOrUnknown($failure->category)->value,
                 'total' => (int) $failure->total,
             ]);
     }
@@ -160,7 +160,7 @@ class BuildPublishingStats
      * @param  callable(array<string, mixed>): string  $key
      * @return Collection<string, Collection<int, array<string, mixed>>>
      */
-    private static function countedBy(Collection $groups, callable $key): Collection
+    private static function groupedByTotal(Collection $groups, callable $key): Collection
     {
         return $groups
             ->groupBy($key)

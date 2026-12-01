@@ -34,7 +34,7 @@ class ListFailedPosts
             ->countedByErrorCategory()
             ->toBase()
             ->get()
-            ->groupBy(fn (object $group): string => ErrorCategory::fromStored($group->category)->value)
+            ->groupBy(fn (object $group): string => ErrorCategory::fromValueOrUnknown($group->category)->value)
             ->map(fn (Collection $groups, string $category): array => ['category' => $category, 'count' => (int) $groups->sum('total')])
             ->sortByDesc('count')
             ->values()

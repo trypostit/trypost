@@ -14,7 +14,7 @@ import {
     THREAD_REPLY_CONTENT_TYPES,
     THREAD_REPLY_POLL_CONTENT_TYPES,
 } from '@/types/app/network-options';
-import type { PlatformValue } from '@/types/app/platform';
+import type { PlatformValue } from '@/types/platform';
 import type { Poll } from '@/types/app/poll';
 import type { ThreadReply } from '@/types/app/thread-reply';
 

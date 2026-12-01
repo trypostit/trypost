@@ -32,6 +32,7 @@ import type {
     AdminChannelGrowth,
     AdminNetworkHealth,
     AdminNetworkPermissions,
+    AdminNetworkShare,
 } from '@/types/admin/networks';
 import type {
     AdminBarRow,
@@ -80,15 +81,15 @@ const growthView = ref<GrowthView>('total');
 
 const growthViews = computed((): AdminMetricTab<GrowthView>[] => [
     {
-        value: 'total',
+        tab: 'total',
         label: 'Total channels now',
-        figure: formatFullNumber(props.growth.total_now),
+        value: formatFullNumber(props.growth.total_now),
         hint: 'Every channel, connected or waiting to reconnect',
     },
     {
-        value: 'new',
+        tab: 'new',
         label: 'New channels in the period',
-        figure: formatFullNumber(props.growth.new_in_range),
+        value: formatFullNumber(props.growth.new_in_range),
         hint: 'Per day, by first connection',
     },
 ]);
@@ -105,21 +106,21 @@ const distributionView = ref<DistributionView>('channels');
 
 const distributionViews = computed((): AdminMetricTab<DistributionView>[] => [
     {
-        value: 'channels',
+        tab: 'channels',
         label: 'Connected channels',
-        figure: formatFullNumber(props.distribution.totals.channels),
+        value: formatFullNumber(props.distribution.totals.channels),
         hint: 'Every channel counted',
     },
     {
-        value: 'accounts',
+        tab: 'accounts',
         label: 'Accounts using it',
-        figure: formatFullNumber(props.distribution.totals.accounts),
+        value: formatFullNumber(props.distribution.totals.accounts),
         hint: 'An account counts on each network it uses',
     },
     {
-        value: 'first',
+        tab: 'first',
         label: 'Network they started with',
-        figure: formatFullNumber(props.distribution.totals.first),
+        value: formatFullNumber(props.distribution.totals.first),
         hint: 'Accounts, each counted once',
     },
 ]);
@@ -127,19 +128,27 @@ const distributionViews = computed((): AdminMetricTab<DistributionView>[] => [
 const perAccountHint = (perAccount: number): string =>
     `${formatFullNumber(perAccount)} per account`;
 
+const shareRow = (row: AdminNetworkShare): AdminBarRow => ({
+    key: row.network,
+    label: row.label,
+    platform: row.network,
+    count: row.count,
+    share: row.share,
+});
+
 const distributionRows = computed((): AdminBarRow[] => {
     if (distributionView.value === 'accounts') {
         return props.distribution.accounts.map((row) => ({
-            ...row,
+            ...shareRow(row),
             hint: perAccountHint(row.per_account),
         }));
     }
 
     if (distributionView.value === 'first') {
-        return props.distribution.first;
+        return props.distribution.first.map(shareRow);
     }
 
-    return props.distribution.channels;
+    return props.distribution.channels.map(shareRow);
 });
 
 const sum = (pick: (network: AdminNetworkHealth) => number): number =>
@@ -272,7 +281,7 @@ const lastFailure = (row: NetworkRow): string => {
             test-id-prefix="admin-networks-tab"
             class="flex flex-col gap-6"
             data-testid="admin-networks"
-            keeps-in-url
+            keeps-tab-in-url
         >
             <template #label="{ tab: value }">{{ TAB_LABELS[value] }}</template>
 

@@ -24,7 +24,7 @@ import {
     Platform,
     type PlatformConfig,
     type PlatformConfigs,
-} from '@/types/app/platform';
+} from '@/types/platform';
 import type { ComposerAccount } from '@/types/app/post-composition';
 import type { PostingSchedule } from '@/types/app/posting-schedule';
 

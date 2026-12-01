@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Console\Commands\Admin\SyncPlatformQuotas;
 use App\Enums\Admin\QuotaSource;
 use App\Services\Admin\Quota\YouTubeQuotaReader;
-use App\Support\Admin\Quota\QuotaSnapshots;
+use App\Support\Admin\Quota\QuotaSnapshot;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -83,7 +83,7 @@ test('writes a youtube snapshot summed per quota metric since midnight Pacific',
 
     $this->artisan(SyncPlatformQuotas::class)->assertSuccessful();
 
-    $snapshot = QuotaSnapshots::latest(QuotaSource::YouTube);
+    $snapshot = QuotaSnapshot::latest(QuotaSource::YouTube);
     $midnightPacific = CarbonImmutable::now('America/Los_Angeles')->startOfDay()->utc();
 
     expect(data_get($snapshot, 'data.quotas.0'))->toBe([
@@ -101,7 +101,7 @@ test('writes an x snapshot with every field of the credits and usage endpoints',
 
     $this->artisan(SyncPlatformQuotas::class)->assertSuccessful();
 
-    $snapshot = QuotaSnapshots::latest(QuotaSource::X);
+    $snapshot = QuotaSnapshot::latest(QuotaSource::X);
 
     expect(data_get($snapshot, 'data.credits'))->toBe([
         'total_balance' => 42.5,
@@ -136,7 +136,7 @@ test('keeps the x reading when x fails the per-app usage', function () {
 
     $this->artisan(SyncPlatformQuotas::class)->assertSuccessful();
 
-    $snapshot = QuotaSnapshots::latest(QuotaSource::X);
+    $snapshot = QuotaSnapshot::latest(QuotaSource::X);
 
     expect(data_get($snapshot, 'data.usage.project_usage'))->toBe(5)
         ->and(data_get($snapshot, 'data.usage.daily_client_app_usage'))->toBeNull();
@@ -150,28 +150,28 @@ test('skips a source that is off or has no credentials', function () {
     $this->artisan(SyncPlatformQuotas::class)->assertSuccessful();
 
     Http::assertNothingSent();
-    expect(QuotaSnapshots::latest(QuotaSource::YouTube))->toBeNull()
-        ->and(QuotaSnapshots::latest(QuotaSource::X))->toBeNull();
+    expect(QuotaSnapshot::latest(QuotaSource::YouTube))->toBeNull()
+        ->and(QuotaSnapshot::latest(QuotaSource::X))->toBeNull();
 });
 
 test('keeps going when one source fails and keeps the last good snapshot', function () {
     adminFakeXUsage();
-    QuotaSnapshots::put(QuotaSource::YouTube, ['quotas' => [], 'since' => 'before']);
+    QuotaSnapshot::put(QuotaSource::YouTube, ['quotas' => [], 'since' => 'before']);
 
     $this->partialMock(YouTubeQuotaReader::class, fn ($mock) => $mock
         ->shouldReceive('fetchTimeSeries')->andThrow(new RuntimeException('Google is down')));
 
     $this->artisan(SyncPlatformQuotas::class)->assertSuccessful();
 
-    expect(data_get(QuotaSnapshots::latest(QuotaSource::YouTube), 'data.since'))->toBe('before')
-        ->and(QuotaSnapshots::latest(QuotaSource::X))->not->toBeNull();
+    expect(data_get(QuotaSnapshot::latest(QuotaSource::YouTube), 'data.since'))->toBe('before')
+        ->and(QuotaSnapshot::latest(QuotaSource::X))->not->toBeNull();
 });
 
 test('keeps only the latest reading, no history', function () {
-    QuotaSnapshots::put(QuotaSource::X, ['index' => 1]);
-    QuotaSnapshots::put(QuotaSource::X, ['index' => 2]);
+    QuotaSnapshot::put(QuotaSource::X, ['index' => 1]);
+    QuotaSnapshot::put(QuotaSource::X, ['index' => 2]);
 
-    expect(data_get(QuotaSnapshots::latest(QuotaSource::X), 'data'))->toBe(['index' => 2]);
+    expect(data_get(QuotaSnapshot::latest(QuotaSource::X), 'data'))->toBe(['index' => 2]);
 });
 
 test('runs four times a day', function () {

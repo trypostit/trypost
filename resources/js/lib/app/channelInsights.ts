@@ -1,4 +1,4 @@
-import { Platform } from '@/types/app/platform';
+import { Platform } from '@/types/platform';
 
 /** Whether the channel insights offer the post type filter. */
 export const showsPostTypeFilter = (platform: string): boolean => {

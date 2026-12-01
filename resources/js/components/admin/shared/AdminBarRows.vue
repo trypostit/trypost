@@ -16,14 +16,14 @@ const props = withDefaults(
     { labelClass: 'w-52' },
 );
 
-const most = computed((): number => Math.max(1, ...props.rows.map((row) => row.count)));
+const largestCount = computed((): number => Math.max(1, ...props.rows.map((row) => row.count)));
 
 const barStyle = (row: AdminBarRow): { width: string } => {
-    if (isNumber(row.bar)) {
-        return { width: `${row.bar}%` };
+    if (isNumber(row.barPercent)) {
+        return { width: `${row.barPercent}%` };
     }
 
-    return { width: `${(row.count / most.value) * 100}%` };
+    return { width: `${(row.count / largestCount.value) * 100}%` };
 };
 
 const barClass = (row: AdminBarRow): string => {

@@ -1,7 +1,7 @@
 import type { MediaType } from '@/lib/mediaType';
-import { Platform, type PlatformValue } from '@/types/app/platform';
 import type { TimezoneOption } from '@/types/app/posting-schedule';
 import type { MissingPermissions } from '@/types/channel-permission';
+import { Platform, type PlatformValue } from '@/types/platform';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
 
 export interface AvailablePlatform {

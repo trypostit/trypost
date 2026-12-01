@@ -24,12 +24,12 @@ test('counts the posts TryPost created on X per UTC day, with and without a link
     expect($estimate)->toMatchArray([
         'date' => $day->toDateString(),
         'reads' => 100,
-        'created' => 2,
-        'created_with_link' => 2,
+        'plain' => 2,
+        'with_link' => 2,
     ])
         ->and($estimate['cost_reads'])->toBe(round(100 * XPricing::POST_READ, 3))
-        ->and($estimate['cost_created'])->toBe(round(2 * XPricing::POST_CREATE, 3))
-        ->and($estimate['cost_created_with_link'])->toBe(round(2 * XPricing::POST_CREATE_WITH_URL, 3));
+        ->and($estimate['cost_plain'])->toBe(round(2 * XPricing::POST_CREATE_PLAIN, 3))
+        ->and($estimate['cost_with_link'])->toBe(round(2 * XPricing::POST_CREATE_WITH_LINK, 3));
 });
 
 test('a defused link is billed as a plain post', function () {
@@ -40,7 +40,7 @@ test('a defused link is billed as a plain post', function () {
     channelPostAt($x, $day->addHour(), 'published', ['content' => '<p>Read https://example.com/post</p>']);
 
     expect(collect(BuildXCostEstimate::execute([$day->toDateString()], []))->sole())
-        ->toMatchArray(['created' => 1, 'created_with_link' => 0, 'reads' => 0]);
+        ->toMatchArray(['plain' => 1, 'with_link' => 0, 'reads' => 0]);
 });
 
 test('every live reply of a thread is a post of its own', function () {
@@ -55,5 +55,5 @@ test('every live reply of a thread is a post of its own', function () {
     ]);
 
     expect(collect(BuildXCostEstimate::execute([$day->toDateString()], []))->sole())
-        ->toMatchArray(['created' => 2, 'created_with_link' => 1]);
+        ->toMatchArray(['plain' => 2, 'with_link' => 1]);
 });

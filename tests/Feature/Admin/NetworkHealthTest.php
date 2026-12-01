@@ -65,8 +65,8 @@ test('reads the networks by channels, by accounts and by the first network each 
     $distribution = BuildChannelDistribution::execute();
 
     expect($distribution['totals'])->toBe(['channels' => 5, 'accounts' => 2, 'first' => 2])
-        ->and(collect($distribution['channels'])->pluck('count', 'key')->all())->toBe(['instagram' => 4, 'x' => 1])
-        ->and($distribution['accounts'][0])->toMatchArray(['key' => 'instagram', 'count' => 2, 'share' => 100.0, 'per_account' => 2.0])
-        ->and($distribution['accounts'][1])->toMatchArray(['key' => 'x', 'count' => 1, 'share' => 50.0])
-        ->and(collect($distribution['first'])->pluck('count', 'key')->sortKeys()->all())->toBe(['instagram' => 1, 'x' => 1]);
+        ->and(collect($distribution['channels'])->pluck('count', 'network')->all())->toBe(['instagram' => 4, 'x' => 1])
+        ->and($distribution['accounts'][0])->toMatchArray(['network' => 'instagram', 'count' => 2, 'share' => 100.0, 'per_account' => 2.0])
+        ->and($distribution['accounts'][1])->toMatchArray(['network' => 'x', 'count' => 1, 'share' => 50.0])
+        ->and(collect($distribution['first'])->pluck('count', 'network')->sortKeys()->all())->toBe(['instagram' => 1, 'x' => 1]);
 });

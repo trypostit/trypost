@@ -1,4 +1,5 @@
 import type { MediaType } from '@/lib/mediaType';
+import type { PlatformValue } from '@/types/platform';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
 
 /** Mirrors `App\Enums\Post\CreatedVia`. */
@@ -24,7 +25,7 @@ export interface AdminPublishingDay {
     failed: number;
 }
 
-export interface AdminPublishingCounts {
+export interface AdminPublishOutcomes {
     published: number;
     failed: number;
     failure_rate: number;
@@ -32,19 +33,19 @@ export interface AdminPublishingCounts {
 
 export interface AdminPublishingStats {
     days: AdminPublishingDay[];
-    totals: AdminPublishingCounts;
-    networks: (AdminPublishingCounts & { platform: string })[];
+    totals: AdminPublishOutcomes;
+    networks: (AdminPublishOutcomes & { network: PlatformValue })[];
     top_errors: {
-        platform: string;
-        network: string;
+        platform: PlatformValue;
+        network: PlatformValue;
         category: ErrorCategory;
         message: string;
         count: number;
     }[];
     categories: { category: ErrorCategory; count: number }[];
-    origins: (AdminPublishingCounts & { origin: PostCreatedVia })[];
-    content_types: (AdminPublishingCounts & {
-        platform: string;
+    created_via: (AdminPublishOutcomes & { created_via: PostCreatedVia })[];
+    content_types: (AdminPublishOutcomes & {
+        platform: PlatformValue;
         platform_label: string;
         content_type: string;
         label: string;
@@ -53,7 +54,7 @@ export interface AdminPublishingStats {
 
 export interface AdminFailedPost {
     id: string;
-    platform: string;
+    platform: PlatformValue;
     channel_name: string | null;
     workspace_name: string | null;
     owner_id: string | null;

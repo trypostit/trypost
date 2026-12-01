@@ -1,4 +1,4 @@
-import { Platform, type PlatformValue } from '@/types/app/platform';
+import { Platform, type PlatformValue } from '@/types/platform';
 
 export const DOCS_URL = 'https://docs.trypost.it';
 

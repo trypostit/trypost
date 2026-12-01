@@ -14,7 +14,7 @@ const props = defineProps<{
      * The open tab is the page's `tab` prop, read from `?tab=`: picking a tab
      * reloads the page with it, keeping the rest of the query, and shows at once.
      */
-    keepsInUrl?: boolean;
+    keepsTabInUrl?: boolean;
     /** Each tab is also a prop of the page, named like it and loaded when it opens. */
     loadsTabProps?: boolean;
 }>();
@@ -58,7 +58,7 @@ const select = (value: string | number): void => {
         return;
     }
 
-    if (props.keepsInUrl) {
+    if (props.keepsTabInUrl) {
         visit(picked);
 
         return;

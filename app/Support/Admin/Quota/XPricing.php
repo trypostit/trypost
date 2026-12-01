@@ -9,7 +9,7 @@ final class XPricing
 {
     public const float POST_READ = 0.005;
 
-    public const float POST_CREATE = 0.015;
+    public const float POST_CREATE_PLAIN = 0.015;
 
-    public const float POST_CREATE_WITH_URL = 0.20;
+    public const float POST_CREATE_WITH_LINK = 0.20;
 }

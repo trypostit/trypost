@@ -35,8 +35,8 @@ test('counts published and failed posts per day and network', function () {
         ->and($days[$today->toDateString()])->toMatchArray(['published' => 1, 'failed' => 1])
         ->and($days[$yesterday->toDateString()])->toMatchArray(['published' => 2, 'failed' => 0])
         ->and($stats['totals'])->toMatchArray(['published' => 3, 'failed' => 1])
-        ->and(collect($stats['networks'])->firstWhere('platform', 'x'))->toMatchArray(['published' => 1, 'failed' => 1, 'failure_rate' => 50.0])
-        ->and(collect($stats['networks'])->firstWhere('platform', 'linkedin'))->toMatchArray(['published' => 2, 'failed' => 0]);
+        ->and(collect($stats['networks'])->firstWhere('network', 'x'))->toMatchArray(['published' => 1, 'failed' => 1, 'failure_rate' => 50.0])
+        ->and(collect($stats['networks'])->firstWhere('network', 'linkedin'))->toMatchArray(['published' => 2, 'failed' => 0]);
 });
 
 test('ignores posts outside the range, imported posts and posts that did not finish', function () {
@@ -117,7 +117,7 @@ test('the by-network table puts every way of connecting a network together', fun
     $networks = collect(BuildPublishingStats::execute(DateRange::fromDates($now->toDateString(), $now->toDateString(), 'UTC'))['networks']);
 
     expect($networks)->toHaveCount(1)
-        ->and($networks->sole())->toMatchArray(['platform' => 'instagram', 'published' => 2]);
+        ->and($networks->sole())->toMatchArray(['network' => 'instagram', 'published' => 2]);
 });
 
 test('breaks failures down by cause, posts by origin and by post type', function () {
@@ -133,7 +133,7 @@ test('breaks failures down by cause, posts by origin and by post type', function
     $stats = BuildPublishingStats::execute(DateRange::fromDates($today->toDateString(), $today->toDateString(), 'UTC'));
 
     expect(collect($stats['categories'])->pluck('count', 'category')->all())->toEqual(['rate_limit' => 1, 'unknown' => 1])
-        ->and(collect($stats['origins'])->pluck('published', 'origin')->all())->toEqual(['api' => 0, 'mcp' => 1, 'web' => 0])
+        ->and(collect($stats['created_via'])->pluck('published', 'created_via')->all())->toEqual(['api' => 0, 'mcp' => 1, 'web' => 0])
         ->and(collect($stats['top_errors'])->firstWhere('message', 'Too many'))->toMatchArray(['category' => 'rate_limit', 'network' => 'x'])
         ->and($stats['content_types'][0])->toMatchArray(['platform' => 'x', 'platform_label' => 'X', 'published' => 1, 'failed' => 2]);
 });

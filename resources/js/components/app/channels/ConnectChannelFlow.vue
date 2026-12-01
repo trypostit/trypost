@@ -16,7 +16,7 @@ import {
     type ConnectChannelState,
 } from '@/composables/app/useConnectChannelDialog';
 import { useNetworkConnect } from '@/composables/app/useNetworkConnect';
-import { Platform } from '@/types/app/platform';
+import { Platform } from '@/types/platform';
 import type { AvailablePlatform } from '@/types/app/social-account';
 
 const props = defineProps<{

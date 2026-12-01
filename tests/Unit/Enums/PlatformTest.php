@@ -471,12 +471,27 @@ test('youtube publish config exposes only the fixed categories and the default',
         ->and($config['defaultCategoryId'])->toBe('22');
 });
 
-test('enabledCases lists the enabled platforms in their declared order', function () {
+test('enabled lists the enabled platforms in their declared order', function () {
     foreach (Platform::cases() as $platform) {
         config(["trypost.platforms.{$platform->value}.enabled" => true]);
     }
 
     config(['trypost.platforms.x.enabled' => false, 'trypost.platforms.threads.enabled' => false]);
 
-    expect(Platform::enabledCases())->toBe(collect(Platform::cases())->reject(fn (Platform $platform): bool => collect([Platform::X, Platform::Threads])->contains($platform))->values()->all());
+    expect(Platform::enabled())->toBe(collect(Platform::cases())->reject(fn (Platform $platform): bool => collect([Platform::X, Platform::Threads])->contains($platform))->values()->all());
+});
+
+test('enabledNetworks lists each network of the enabled platforms once', function () {
+    foreach (Platform::cases() as $platform) {
+        config(["trypost.platforms.{$platform->value}.enabled" => false]);
+    }
+
+    config(['trypost.platforms.linkedin.enabled' => true, 'trypost.platforms.linkedin-page.enabled' => true, 'trypost.platforms.x.enabled' => true]);
+
+    expect(Platform::enabledNetworks())->toBe(['linkedin', 'x']);
+});
+
+test('ofNetworks returns every platform of the networks', function () {
+    expect(Platform::ofNetworks(['linkedin', 'instagram']))
+        ->toEqualCanonicalizing([Platform::LinkedIn, Platform::LinkedInPage, Platform::Instagram, Platform::InstagramFacebook]);
 });

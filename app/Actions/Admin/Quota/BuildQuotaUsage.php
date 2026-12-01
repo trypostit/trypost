@@ -6,19 +6,19 @@ namespace App\Actions\Admin\Quota;
 
 use App\Dto\Analytics\DateRange;
 use App\Enums\Admin\QuotaSource;
-use App\Services\Admin\Quota\XUsageReader;
+use App\Services\Admin\Quota\XQuotaReader;
 use App\Services\Admin\Quota\YouTubeQuotaReader;
-use App\Support\Admin\Quota\QuotaSnapshots;
+use App\Support\Admin\Quota\QuotaSnapshot;
 use App\Support\Admin\Quota\XPricing;
 use App\Support\Admin\Quota\YouTubeQuota;
 
-class BuildQuotaCards
+class BuildQuotaUsage
 {
     /** @return array{youtube: array<string, mixed>, x: array<string, mixed>} */
     public static function execute(DateRange $range): array
     {
-        $youtube = QuotaSnapshots::latest(QuotaSource::YouTube);
-        $x = QuotaSnapshots::latest(QuotaSource::X);
+        $youtube = QuotaSnapshot::latest(QuotaSource::YouTube);
+        $x = QuotaSnapshot::latest(QuotaSource::X);
 
         return [
             'youtube' => [
@@ -28,15 +28,15 @@ class BuildQuotaCards
                 'quotas' => collect(data_get($youtube, 'data.quotas', []))->map(fn (array $quota): array => YouTubeQuota::present($quota))->all(),
             ],
             'x' => [
-                'configured' => app(XUsageReader::class)->isConfigured(),
+                'configured' => app(XQuotaReader::class)->isConfigured(),
                 'taken_at' => data_get($x, 'taken_at'),
                 'credits' => data_get($x, 'data.credits'),
                 'usage' => self::xUsageBetween(data_get($x, 'data.usage'), $range),
                 'estimate' => self::xEstimate(data_get($x, 'data.usage.daily_project_usage', []), $range),
                 'prices' => [
                     'read' => XPricing::POST_READ,
-                    'create' => XPricing::POST_CREATE,
-                    'create_with_link' => XPricing::POST_CREATE_WITH_URL,
+                    'plain' => XPricing::POST_CREATE_PLAIN,
+                    'with_link' => XPricing::POST_CREATE_WITH_LINK,
                 ],
             ],
         ];

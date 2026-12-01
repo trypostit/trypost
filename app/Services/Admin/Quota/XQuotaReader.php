@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Http;
  * @see https://docs.x.com/x-api/usage/get-usage-credits
  * @see https://docs.x.com/x-api/usage/get-usage
  */
-class XUsageReader
+class XQuotaReader
 {
     private const int USAGE_DAYS = 90;
 

@@ -33,7 +33,7 @@ import AdminLayout from '@/layouts/AdminLayout.vue';
 import { channelDisplayName } from '@/lib/admin/channels';
 import { errorCategoryLabel } from '@/lib/admin/errorCategories';
 import { firstError, joinFilled } from '@/lib/admin/format';
-import { originLabel } from '@/lib/admin/publishing';
+import { createdViaLabel } from '@/lib/admin/publishing';
 import { blank, filled, transform } from '@/lib/helpers';
 import { formatFullNumber, MISSING_VALUE } from '@/lib/utils';
 import { index as failedIndex } from '@/routes/admin/posts/failed';
@@ -138,12 +138,12 @@ const chipCountClass = (category: ErrorCategory | null): string => {
     return 'text-muted-foreground';
 };
 
-const channelMissing = (post: AdminFailedPost): boolean =>
+const isChannelGone = (post: AdminFailedPost): boolean =>
     blank(post.channel_status);
 
 const mustReconnect = (post: AdminFailedPost): boolean => isConnectionLost(post.channel_status);
 
-const postMeta = (post: AdminFailedPost): string =>
+const postSummaryLine = (post: AdminFailedPost): string =>
     joinFilled([
         post.content_type_label,
         transform(
@@ -152,7 +152,7 @@ const postMeta = (post: AdminFailedPost): string =>
         ),
         transform(
             post.created_via,
-            (createdVia) => `via ${originLabel(createdVia)}`,
+            (createdVia) => `via ${createdViaLabel(createdVia)}`,
         ),
     ]);
 
@@ -166,11 +166,11 @@ const failedAgo = (post: AdminFailedPost): string => {
 
 /** Kept after the dialog closes, so the post holds while it animates out. */
 const viewedPost = ref<AdminFailedPost | null>(null);
-const postOpen = ref(false);
+const isPostDialogOpen = ref(false);
 
 const viewPost = (post: AdminFailedPost): void => {
     viewedPost.value = post;
-    postOpen.value = true;
+    isPostDialogOpen.value = true;
 };
 
 const hasPosts = computed(() => filled(props.posts.data));
@@ -194,7 +194,7 @@ const emptyMessage = computed((): string => {
 const retryingId = ref<string | null>(null);
 const confirmingPost = ref<AdminFailedPost | null>(null);
 
-const confirmOpen = computed({
+const isConfirmDialogOpen = computed({
     get: (): boolean => filled(confirmingPost.value),
     set: (open: boolean): void => {
         if (!open) {
@@ -386,7 +386,7 @@ const isRetryingAny = computed(() => filled(retryingId.value));
                                         <p
                                             class="text-xs text-muted-foreground"
                                         >
-                                            {{ postMeta(post) }}
+                                            {{ postSummaryLine(post) }}
                                         </p>
                                     </div>
                                 </TableCell>
@@ -412,7 +412,7 @@ const isRetryingAny = computed(() => filled(retryingId.value));
                                             View
                                         </Button>
                                         <Badge
-                                            v-if="channelMissing(post)"
+                                            v-if="isChannelGone(post)"
                                             variant="secondary"
                                             title="The channel was disconnected and deleted."
                                             >Channel gone</Badge
@@ -448,9 +448,9 @@ const isRetryingAny = computed(() => filled(retryingId.value));
         </div>
     </AdminLayout>
 
-    <FailedPostDialog v-model:open="postOpen" :post="viewedPost" />
+    <FailedPostDialog v-model:open="isPostDialogOpen" :post="viewedPost" />
 
-    <AlertDialog v-model:open="confirmOpen">
+    <AlertDialog v-model:open="isConfirmDialogOpen">
         <AlertDialogContent data-testid="admin-retry-instagram-dialog">
             <AlertDialogHeader>
                 <AlertDialogTitle

@@ -11,7 +11,7 @@ use App\Actions\Admin\SocialAccount\BuildNetworkPermissions;
 use App\Enums\Analytics\DateRangePreset;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Network\IndexNetworkHealthRequest;
-use App\Support\Admin\PublishingCounts;
+use App\Support\Admin\PublishOutcomes;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -25,7 +25,7 @@ class NetworkHealthController extends Controller
             'distribution' => BuildChannelDistribution::execute(),
             'permissions' => BuildNetworkPermissions::execute(),
             'growth' => BuildChannelGrowth::execute($request->dateRange()),
-            'alarmingFailureRate' => PublishingCounts::ALARMING_FAILURE_RATE,
+            'alarmingFailureRate' => PublishOutcomes::ALARMING_FAILURE_RATE,
             'ranges' => DateRangePreset::admin(),
             ...$request->rangeProps(),
             'filters' => $request->rangeFilters(),

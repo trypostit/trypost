@@ -24,7 +24,7 @@ import {
 } from '@/composables/usePlatformLogo';
 import { DOCS_URL, mediaLimitsDocsUrl, platformGuideDocsUrl } from '@/lib/app/docs';
 import { MediaType } from '@/lib/mediaType';
-import { Platform, type PlatformValue } from '@/types/app/platform';
+import { Platform, type PlatformValue } from '@/types/platform';
 import type { AvailablePlatform } from '@/types/app/social-account';
 
 const props = defineProps<{

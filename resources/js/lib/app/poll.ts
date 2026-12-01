@@ -7,7 +7,7 @@ import type {
     PublicationThreadPoll,
 } from '@/types/analytics';
 import { type ContentTypeValue, POLL_CONTENT_TYPES } from '@/types/app/content-type';
-import type { PublishConfig } from '@/types/app/platform';
+import type { PublishConfig } from '@/types/platform';
 import type { Poll, PollDuration, PollLimits } from '@/types/app/poll';
 import type { PostCard } from '@/types/app/publish';
 

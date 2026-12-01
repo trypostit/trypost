@@ -11,7 +11,7 @@ import { filled } from '@/lib/helpers';
 import { channelName } from '@/types/app/channel';
 import type { ContentTypeValue } from '@/types/app/content-type';
 import type { MediaItem } from '@/types/app/media';
-import type { PlatformConfigs } from '@/types/app/platform';
+import type { PlatformConfigs } from '@/types/platform';
 import type { ComposerAccount } from '@/types/app/post-composition';
 
 /**

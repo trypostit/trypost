@@ -144,6 +144,7 @@ const changeRange = (range: { start: Date; end: Date }): void => {
             </div>
             <div
                 ref="presetsGroup"
+                data-testid="insights-range-presets-group"
                 class="hidden max-w-full flex-wrap items-center gap-1 rounded-lg border border-border-strong p-1 sm:inline-flex sm:flex-nowrap"
                 role="group"
                 :aria-label="$t('analytics.ranges.label')"

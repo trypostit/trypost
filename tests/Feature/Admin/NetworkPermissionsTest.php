@@ -23,10 +23,10 @@ test('lists each requested scope with the features that use it', function () {
 
     $scopes = collect(adminNetworkPermissions(Platform::Threads)['scopes'])->keyBy('scope');
 
-    expect($scopes->get('threads_basic'))->toMatchArray(['required' => true, 'features' => []])
+    expect($scopes->get('threads_basic'))->toMatchArray(['needed_to_connect' => true, 'features' => []])
         ->and($scopes->get('threads_content_publish')['features'])->toBe(['publish'])
         ->and($scopes->get('threads_manage_replies')['features'])->toBe(['thread_replies'])
-        ->and($scopes->get('extra_scope'))->toMatchArray(['required' => false, 'features' => []]);
+        ->and($scopes->get('extra_scope'))->toMatchArray(['needed_to_connect' => false, 'features' => []]);
 });
 
 test('a feature whose scope the connect does not ask for is off and names the scope', function () {
@@ -48,8 +48,8 @@ test('a scope the connect always asks for is required, alone or as one of a requ
         'trypost.platforms.x.enabled' => true,
     ]);
 
-    $mastodon = collect(adminNetworkPermissions(Platform::Mastodon)['scopes'])->pluck('required', 'scope');
-    $x = collect(adminNetworkPermissions(Platform::X)['scopes'])->pluck('required', 'scope');
+    $mastodon = collect(adminNetworkPermissions(Platform::Mastodon)['scopes'])->pluck('needed_to_connect', 'scope');
+    $x = collect(adminNetworkPermissions(Platform::X)['scopes'])->pluck('needed_to_connect', 'scope');
 
     expect($mastodon->all())->toEqual(['read:accounts' => true, 'read:statuses' => false, 'write:statuses' => true, 'write:media' => true])
         ->and($x->get('tweet.write'))->toBeTrue()

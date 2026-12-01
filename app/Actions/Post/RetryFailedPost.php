@@ -49,16 +49,16 @@ class RetryFailedPost
 
         if ($this->needsInstagramConfirmation($post)) {
             if (! ThreadProgress::hasPublishedRoot($previousContext)) {
-                return RetryOutcome::CommentUnconfirmed;
+                return RetryOutcome::CommentPendingWithoutPost;
             }
 
             if (! $instagramCommentChecked) {
-                return RetryOutcome::NeedsInstagramConfirmation;
+                return RetryOutcome::AwaitsCommentCheck;
             }
         }
 
         if (! $this->prepareRetry($post, $this->contextForRetry($previousContext))) {
-            return RetryOutcome::Changed;
+            return RetryOutcome::ChangedMeanwhile;
         }
 
         $post->refresh();

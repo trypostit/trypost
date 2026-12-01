@@ -16,14 +16,14 @@ class BuildNetworkPermissions
      * @return list<array{
      *     platform: string,
      *     label: string,
-     *     scopes: list<array{scope: string, required: bool, features: list<string>}>,
+     *     scopes: list<array{scope: string, needed_to_connect: bool, features: list<string>}>,
      *     features: list<array{feature: string, enabled: bool, missing: list<string>}>
      * }>
      */
     public static function execute(): array
     {
-        return collect(Platform::enabledCases())
-            ->map(fn (Platform $platform): array => self::platform($platform))
+        return collect(Platform::enabled())
+            ->map(fn (Platform $platform): array => self::platformPermissions($platform))
             ->values()
             ->all();
     }
@@ -31,10 +31,10 @@ class BuildNetworkPermissions
     /**
      * @return array<string, mixed>
      */
-    private static function platform(Platform $platform): array
+    private static function platformPermissions(Platform $platform): array
     {
         $requested = ChannelPermissions::requestedScopes($platform);
-        $required = self::scopesNeededToConnect($platform);
+        $neededToConnect = self::scopesNeededToConnect($platform);
         $features = collect(GatedFeature::cases())
             ->filter(fn (GatedFeature $feature): bool => filled(ChannelPermissions::scopes($platform, $feature)));
 
@@ -44,9 +44,9 @@ class BuildNetworkPermissions
             'scopes' => collect($requested)
                 ->map(fn (string $scope): array => [
                     'scope' => $scope,
-                    'required' => $required->contains($scope),
+                    'needed_to_connect' => $neededToConnect->contains($scope),
                     'features' => $features
-                        ->filter(fn (GatedFeature $feature): bool => self::uses($platform, $feature, $scope))
+                        ->filter(fn (GatedFeature $feature): bool => self::featureUsesScope($platform, $feature, $scope))
                         ->map->value
                         ->values()
                         ->all(),
@@ -78,7 +78,7 @@ class BuildNetworkPermissions
             ->values();
     }
 
-    private static function uses(Platform $platform, GatedFeature $feature, string $scope): bool
+    private static function featureUsesScope(Platform $platform, GatedFeature $feature, string $scope): bool
     {
         return collect(ChannelPermissions::scopes($platform, $feature))
             ->map(Arr::wrap(...))
