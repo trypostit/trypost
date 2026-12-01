@@ -453,14 +453,6 @@ class Post extends Model
         return $query->publicationRefused()->whereBetween('posts.publication_updated_at', [$from, $until]);
     }
 
-    /** Joins each post's workspace, so posts count per account; only that account's when one is given. */
-    public function scopePerAccount(Builder $query, ?string $accountId): Builder
-    {
-        return $query
-            ->join('workspaces', 'workspaces.id', '=', 'posts.workspace_id')
-            ->when($accountId, fn (Builder $one, string $id): Builder => $one->where('workspaces.account_id', $id));
-    }
-
     public function scopeCreatedVia(Builder $query, CreatedVia ...$sources): Builder
     {
         return $query->whereIn('posts.created_via', $sources);

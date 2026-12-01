@@ -609,14 +609,6 @@ class SocialAccount extends Model
         return $query->whereIn('social_accounts.status', self::DISCONNECTED_STATUSES);
     }
 
-    /** Joins each channel's workspace, so channels count per account; only that account's when one is given. */
-    public function scopePerAccount(Builder $query, ?string $accountId): Builder
-    {
-        return $query
-            ->join('workspaces', 'workspaces.id', '=', 'social_accounts.workspace_id')
-            ->when($accountId, fn (Builder $one, string $id): Builder => $one->where('workspaces.account_id', $id));
-    }
-
     public function scopeCountChannelsBy(Builder $query, string ...$columns): Builder
     {
         return $query->select($columns)->selectRaw('count(*) as total')->groupBy($columns);
