@@ -1,9 +1,4 @@
-import type { Auth } from '@/types';
-
-interface FlashData {
-    conversion_event?: string;
-    [key: string]: unknown;
-}
+import type { Page } from '@inertiajs/core';
 
 /**
  * Push app + identity context to GTM's dataLayer on every page load. The
@@ -14,12 +9,13 @@ interface FlashData {
  * Billing is account-scoped (not workspace-scoped) in trypost, so the
  * plan/subscription fields are emitted under `account_*` keys.
  */
-export const initializeDataLayer = (
-    auth: Auth | undefined,
-    flash: FlashData | undefined,
-    applicationUrl: string,
-    env: string,
-): void => {
+export const initializeDataLayer = (page: Page): void => {
+    if (!page.props.tracking) {
+        return;
+    }
+
+    const { auth, flash, applicationUrl, env } = page.props;
+
     window.dataLayer = window.dataLayer || [];
 
     window.dataLayer.push({

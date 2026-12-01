@@ -58,6 +58,7 @@ export interface FlashData {
     warning?: string;
     info?: string;
     plainToken?: string;
+    conversion_event?: string;
     createdLabel?: { id: string; name: string; color: string };
     [key: string]: unknown;
 }
@@ -121,6 +122,8 @@ export interface SharedData {
     mediaUploadLimits?: MediaUploadLimits | null;
     toursEnabled?: boolean;
     languages?: Language[];
+    applicationUrl: string;
+    env: string;
     impersonating: boolean;
     tracking: boolean;
     [key: string]: unknown;

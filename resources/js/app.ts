@@ -18,7 +18,6 @@ import {
     syncPostHogContext,
 } from '@/posthog';
 import { syncPreferences } from '@/preferences';
-import type { Auth } from '@/types';
 
 const appName = import.meta.env.VITE_APP_NAME || 'TryPost.it';
 
@@ -33,19 +32,7 @@ createInertiaApp({
         const locale = bootLocale(props.initialPage.props);
         syncPreferences(props.initialPage.props);
 
-        const auth = props.initialPage.props.auth as Auth | undefined;
-        const flash = props.initialPage.props.flash as
-            | { conversion_event?: string; [key: string]: unknown }
-            | undefined;
-
-        if (props.initialPage.props.tracking === true) {
-            initializeDataLayer(
-                auth,
-                flash,
-                props.initialPage.props.applicationUrl as string,
-                props.initialPage.props.env as string,
-            );
-        }
+        initializeDataLayer(props.initialPage);
 
         syncBrowserSession(props.initialPage);
 
