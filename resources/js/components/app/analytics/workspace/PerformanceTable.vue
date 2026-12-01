@@ -40,6 +40,8 @@ const { columns, toggleColumn } = usePerformanceColumns();
 type ColumnKey = PerformanceMetric | 'channel';
 type Translate = (key: string) => string;
 
+const isMetric = (key: ColumnKey): key is PerformanceMetric => PERFORMANCE_METRICS.some((metric) => metric === key);
+
 const tableColumns = computed((): TableColumn<ColumnKey>[] => [
     { key: 'channel' },
     ...columns.value.map((metric): TableColumn<ColumnKey> => ({ key: metric, numeric: true })),
@@ -48,19 +50,19 @@ const tableColumns = computed((): TableColumn<ColumnKey>[] => [
 const rowKey = (row: PerformanceRow): string => row.social_account_key;
 
 const sortValue = (row: PerformanceRow, key: ColumnKey): SortValue => {
-    if (key === 'channel') {
-        return accountLabel(row);
+    if (isMetric(key)) {
+        return row[key].value;
     }
 
-    return row[key].value;
+    return accountLabel(row);
 };
 
 const headerLabel = (translate: Translate, key: ColumnKey): string => {
-    if (key === 'channel') {
-        return translate('analytics.dashboard.channel');
+    if (isMetric(key)) {
+        return translate(`analytics.channel.metrics.${key}.label`);
     }
 
-    return translate(`analytics.channel.metrics.${key}.label`);
+    return translate('analytics.dashboard.channel');
 };
 
 const display = (row: PerformanceRow, key: PerformanceMetric): string => {
@@ -71,15 +73,11 @@ const display = (row: PerformanceRow, key: PerformanceMetric): string => {
     return formatNumberCompact(row[key].value);
 };
 
-const NO_METRIC = { value: '', change: null, changeLabel: '' };
-
-const metricCell = (row: PerformanceRow, key: ColumnKey): { value: string; change: number | null; changeLabel: string } => {
-    if (key === 'channel') {
-        return NO_METRIC;
-    }
-
-    return { value: display(row, key), change: row[key].change, changeLabel: formatPercentChange(row[key].change) };
-};
+const metricCell = (row: PerformanceRow, key: PerformanceMetric): { value: string; change: number | null; changeLabel: string } => ({
+    value: display(row, key),
+    change: row[key].change,
+    changeLabel: formatPercentChange(row[key].change),
+});
 </script>
 
 <template>
@@ -170,7 +168,7 @@ const metricCell = (row: PerformanceRow, key: ColumnKey): { value: string; chang
                 <AccountIdentity :account="row" with-avatar />
             </template>
             <template #cell="{ row, column }">
-                <PerformanceMetricCell v-bind="metricCell(row, column.key)" />
+                <PerformanceMetricCell v-if="isMetric(column.key)" v-bind="metricCell(row, column.key)" />
             </template>
         </SortableTable>
     </AnalyticsSection>
