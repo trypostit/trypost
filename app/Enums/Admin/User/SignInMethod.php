@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Enums\User;
+namespace App\Enums\Admin\User;
 
 use App\Models\User;
 

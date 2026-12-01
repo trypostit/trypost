@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Billing;
+namespace App\Actions\Admin\Billing;
 
 use App\Dto\Analytics\DateRange;
-use App\Enums\Billing\SubscriptionStatusFilter;
+use App\Enums\Admin\Billing\SubscriptionStatusFilter;
 use App\Models\Offer;
 use App\Models\Subscription;
-use App\Support\Billing\StripePriceAmounts;
-use App\Support\Billing\SubscriptionHistory;
-use App\Support\Billing\SubscriptionPlans;
+use App\Support\Admin\Billing\StripePriceAmounts;
+use App\Support\Admin\Billing\SubscriptionHistory;
+use App\Support\Admin\Billing\SubscriptionPlans;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -50,7 +50,7 @@ class BuildSubscriptionOverview
             ],
             'days' => $range->calendarDays(),
             'alive_by_day' => $history->aliveByDay($range),
-            'new_by_day' => $range->perDay($newPerDay),
+            'new_by_day' => $range->countsPerDay($newPerDay),
             'canceled_by_day' => $history->canceledByDay($range),
             'churn_rate_by_day' => $history->churnRateByDay($range),
             'plans' => $alive

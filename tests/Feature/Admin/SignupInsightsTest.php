@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Actions\User\BuildSignupInsights;
+use App\Actions\Admin\User\BuildSignupInsights;
 use App\Dto\Analytics\DateRange;
 use App\Enums\SocialAccount\Platform;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Math;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 use Stripe\ApiRequestor;
@@ -42,11 +43,11 @@ test('follows the owners who signed up through Welcome, a subscription, a channe
     $member->account->forceFill(['owner_id' => $paid->id])->save();
     $member->forceFill(['account_id' => $paid->account_id])->save();
 
-    $insights = BuildSignupInsights::execute(DateRange::fromDates($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC'));
+    $insights = BuildSignupInsights::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'));
     $funnel = collect($insights['funnel'])->pluck('count', 'key');
     $personas = collect($insights['personas'])->keyBy('value');
 
-    expect($insights['totals'])->toMatchArray(['signups' => 3, 'subscribed' => 1, 'subscribed_rate' => 33.3, 'new_mrr_cents' => 1900, 'minutes_to_subscribe' => 4.0])
+    expect($insights['totals'])->toMatchArray(['signups' => 3, 'subscribed' => 1, 'subscribed_rate' => Math::percentage(1, 3), 'new_mrr_cents' => 1900, 'minutes_to_subscribe' => 4.0])
         ->and($funnel->all())->toMatchArray(['signed_up' => 3, 'persona' => 3, 'goals' => 2, 'software' => 2, 'subscribed' => 1, 'connected' => 1, 'published' => 1])
         ->and($personas['agency'])->toMatchArray(['count' => 2, 'subscribed' => 1, 'subscribed_rate' => 50.0])
         ->and(collect($insights['goals'])->pluck('count', 'value')->all())->toMatchArray(['save_time' => 2, 'use_mcp' => 1])
@@ -62,8 +63,8 @@ test('counts a signup on the day it happened in the viewer\'s zone', function ()
     subscribeAccount($owner->account, ['created_at' => $owner->created_at]);
     $this->travelTo($this->now);
 
-    $saoPaulo = BuildSignupInsights::execute(DateRange::fromDates($today->subDay()->toDateString(), $today->toDateString(), 'America/Sao_Paulo'));
-    $utc = BuildSignupInsights::execute(DateRange::fromDates($today->subDay()->toDateString(), $today->toDateString(), 'UTC'));
+    $saoPaulo = BuildSignupInsights::execute(new DateRange(CarbonImmutable::parse($today->subDay()->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'America/Sao_Paulo'));
+    $utc = BuildSignupInsights::execute(new DateRange(CarbonImmutable::parse($today->subDay()->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'UTC'));
 
     expect($saoPaulo['signups_by_day'])->toBe([1, 0])
         ->and($saoPaulo['subscribed_by_day'])->toBe([1, 0])
@@ -83,7 +84,7 @@ test('a checkout that never billed does not count as subscribed', function (stri
     $owner = adminSignup();
     subscribeAccount($owner->account, ['stripe_status' => $status]);
 
-    $insights = BuildSignupInsights::execute(DateRange::fromDates($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC'));
+    $insights = BuildSignupInsights::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'));
 
     expect($insights['totals'])->toMatchArray(['signups' => 1, 'subscribed' => 0, 'new_mrr_cents' => 0, 'minutes_to_subscribe' => null])
         ->and(collect($insights['funnel'])->firstWhere('key', 'subscribed')['count'])->toBe(0);
@@ -95,7 +96,7 @@ test('an owner\'s first subscription decides when they subscribed and what it br
     $later = subscribeAccount($owner->account, ['stripe_price' => 'price_yearly', 'created_at' => $owner->created_at->addMinutes(90)]);
     $first = subscribeAccount($owner->account, ['stripe_status' => 'canceled', 'ends_at' => $this->now->subHour(), 'created_at' => $owner->created_at->addMinutes(10)]);
 
-    $totals = BuildSignupInsights::execute(DateRange::fromDates($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC'))['totals'];
+    $totals = BuildSignupInsights::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'))['totals'];
 
     expect($totals)->toMatchArray(['subscribed' => 1, 'minutes_to_subscribe' => 10.0, 'new_mrr_cents' => 1900]);
 });
@@ -107,7 +108,7 @@ test('the period before counts its own signups', function () {
     $this->travelTo($this->now);
     adminSignup();
 
-    $insights = BuildSignupInsights::execute(DateRange::fromDates($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC'));
+    $insights = BuildSignupInsights::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'));
 
     expect($insights['totals']['signups'])->toBe(1)
         ->and($insights['previous'])->toMatchArray(['signups' => 2, 'subscribed' => 0, 'subscribed_rate' => 0.0]);

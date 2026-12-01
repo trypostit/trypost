@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Support\Billing;
+namespace App\Support\Admin\Billing;
 
 use App\Dto\Analytics\DateRange;
 use App\Models\Subscription;
-use App\Support\Percent;
+use App\Support\Math;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -56,7 +56,7 @@ final readonly class SubscriptionHistory
      */
     public function churnRate(DateRange $range): float
     {
-        return Percent::of($this->canceledIn($range)->count(), $this->aliveBetween($range->startsAt(), $range->endsAt())->count());
+        return Math::percentage($this->canceledIn($range)->count(), $this->aliveBetween($range->startsAt(), $range->endsAt())->count());
     }
 
     /** @return Collection<int, Subscription> */
@@ -77,7 +77,7 @@ final readonly class SubscriptionHistory
     /** @return list<int> */
     public function canceledByDay(DateRange $range): array
     {
-        return $range->perDay($this->canceledIn($range)->countBy(fn (Subscription $subscription): string => $range->localDate($subscription->ends_at)));
+        return $range->countsPerDay($this->canceledIn($range)->countBy(fn (Subscription $subscription): string => $range->localDate($subscription->ends_at)));
     }
 
     /** @return list<float> */
@@ -93,11 +93,11 @@ final readonly class SubscriptionHistory
         $from = $moment->subDays(self::ROLLING_DAYS);
         $left = $this->ended->filter(fn (Subscription $subscription): bool => $subscription->ends_at->gt($from) && $subscription->ends_at->lte($moment));
 
-        return Percent::of($left->count(), $this->aliveBetween($from, $moment)->count());
+        return Math::percentage($left->count(), $this->aliveBetween($from, $moment)->count());
     }
 
     private static function endOfDay(DateRange $range, string $day): CarbonImmutable
     {
-        return DateRange::fromDates($day, $day, $range->timezone)->endsAt();
+        return CarbonImmutable::parse($day, $range->timezone)->endOfDay()->utc();
     }
 }

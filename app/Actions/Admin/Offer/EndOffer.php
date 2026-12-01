@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Offer;
+namespace App\Actions\Admin\Offer;
 
-use App\Actions\Activity\RecordAdminAction;
-use App\Enums\Activity\AdminActionType;
-use App\Enums\Offer\OfferState;
+use App\Actions\Admin\RecordAction;
+use App\Enums\Admin\ActionType;
+use App\Enums\Admin\Offer\OfferState;
 use App\Models\Offer;
 use App\Models\User;
 use Carbon\CarbonInterface;
 
 class EndOffer
 {
-    public function __construct(private readonly RecordAdminAction $recordAdminAction) {}
+    public function __construct(private readonly RecordAction $recordAction) {}
 
     public function execute(User $admin, Offer $offer): void
     {
@@ -22,7 +22,7 @@ class EndOffer
         }
 
         $offer->update(self::endingNow($offer));
-        $this->recordAdminAction->execute($admin, AdminActionType::EndOffer, $offer, ['slug' => $offer->slug]);
+        $this->recordAction->execute($admin, ActionType::EndOffer, $offer, ['slug' => $offer->slug]);
     }
 
     /** @return array{starts_at?: CarbonInterface, ends_at: CarbonInterface} */

@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\Admin;
 
 use App\Models\Offer;
-use App\Support\Billing\OfferCopy;
+use App\Support\Admin\Billing\OfferCopy;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * @mixin Offer
  */
-class AdminOfferResource extends JsonResource
+class OfferResource extends JsonResource
 {
     /**
      * @return array<string, mixed>

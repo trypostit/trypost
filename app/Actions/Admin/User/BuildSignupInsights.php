@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\User;
+namespace App\Actions\Admin\User;
 
 use App\Dto\Analytics\DateRange;
 use App\Enums\Post\PublishStatus;
 use App\Enums\User\Goal;
 use App\Enums\User\PreviousSoftware;
-use App\Enums\User\SignInMethod;
+use App\Enums\Admin\User\SignInMethod;
 use App\Models\Account;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Support\Billing\StripePriceAmounts;
-use App\Support\Percent;
+use App\Support\Admin\Billing\StripePriceAmounts;
+use App\Support\Math;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -45,8 +45,8 @@ class BuildSignupInsights
             'totals' => self::totals($owners, $subscribed),
             'previous' => self::totals($previousOwners, $previousSubscribed),
             'days' => $range->calendarDays(),
-            'signups_by_day' => $range->perDay($signupsPerDay),
-            'subscribed_by_day' => $range->perDay($subscribedPerDay),
+            'signups_by_day' => $range->countsPerDay($signupsPerDay),
+            'subscribed_by_day' => $range->countsPerDay($subscribedPerDay),
             'funnel' => self::funnel($owners, $subscribed, $answered),
             'personas' => self::breakdown($owners, $subscribed, fn (User $user): array => [$user->persona?->value], fn (string $value): string => (string) __("welcome.personas.{$value}", [], 'en')),
             'software' => self::breakdown($owners, $subscribed, fn (User $user): array => [$user->previous_software?->value], fn (string $value): string => PreviousSoftware::from($value)->label()),
@@ -69,7 +69,7 @@ class BuildSignupInsights
             'subscribed' => $subscribed->count(),
             'new_mrr_cents' => StripePriceAmounts::monthlyCentsOf($subscribed),
             'minutes_to_subscribe' => self::medianMinutesToSubscribe($owners, $subscribed),
-            'subscribed_rate' => Percent::of($subscribed->count(), $owners->count()),
+            'subscribed_rate' => Math::percentage($subscribed->count(), $owners->count()),
         ];
     }
 
@@ -179,7 +179,7 @@ class BuildSignupInsights
                     'label' => $label($value),
                     'count' => $group->count(),
                     'subscribed' => $subscribedCount,
-                    'subscribed_rate' => Percent::of($subscribedCount, $group->count()),
+                    'subscribed_rate' => Math::percentage($subscribedCount, $group->count()),
                 ];
             })
             ->sortByDesc('count')

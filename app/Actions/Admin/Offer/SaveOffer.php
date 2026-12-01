@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Offer;
+namespace App\Actions\Admin\Offer;
 
-use App\Actions\Activity\RecordAdminAction;
-use App\Enums\Activity\AdminActionType;
+use App\Actions\Admin\RecordAction;
+use App\Enums\Admin\ActionType;
 use App\Models\Offer;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -13,7 +13,7 @@ use Carbon\CarbonInterface;
 
 class SaveOffer
 {
-    public function __construct(private readonly RecordAdminAction $recordAdminAction) {}
+    public function __construct(private readonly RecordAction $recordAction) {}
 
     /** @param  array{slug?: string, stripe_coupon_id: ?string, trial_days: ?int, starts_at: string, ends_at: ?string, max_redemptions: ?int, allow_promotion_codes: bool, first_subscription_only: bool, show_banner: bool, requires_card: bool}  $data */
     public function execute(User $admin, array $data, ?Offer $offer = null): Offer
@@ -27,7 +27,7 @@ class SaveOffer
 
         if (blank($offer)) {
             $offer = Offer::query()->create([...$attributes, 'slug' => (string) data_get($data, 'slug')]);
-            $this->recordAdminAction->execute($admin, AdminActionType::CreateOffer, $offer, ['slug' => $offer->slug]);
+            $this->recordAction->execute($admin, ActionType::CreateOffer, $offer, ['slug' => $offer->slug]);
 
             return $offer;
         }
@@ -37,7 +37,7 @@ class SaveOffer
             'starts_at' => self::keepIfSameDay($offer->starts_at, data_get($attributes, 'starts_at'), $timezone),
             'ends_at' => self::keepIfSameDay($offer->ends_at, data_get($attributes, 'ends_at'), $timezone),
         ]);
-        $this->recordAdminAction->execute($admin, AdminActionType::UpdateOffer, $offer, ['slug' => $offer->slug, 'changes' => $offer->getChanges()]);
+        $this->recordAction->execute($admin, ActionType::UpdateOffer, $offer, ['slug' => $offer->slug, 'changes' => $offer->getChanges()]);
 
         return $offer;
     }

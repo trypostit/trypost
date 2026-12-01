@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Carbon\CarbonPeriod;
 use DateTimeInterface;
+use Illuminate\Support\Collection;
 use InvalidArgumentException;
 
 final readonly class DateRange
@@ -59,6 +60,17 @@ final readonly class DateRange
     {
         return collect(CarbonPeriod::create($this->start, $this->end))
             ->map(fn (CarbonInterface $day): string => $day->toDateString())
+            ->all();
+    }
+
+    /**
+     * @param  Collection<string, int>  $countsByDate
+     * @return list<int>
+     */
+    public function countsPerDay(Collection $countsByDate): array
+    {
+        return collect($this->calendarDays())
+            ->map(fn (string $day): int => (int) $countsByDate->get($day, 0))
             ->all();
     }
 

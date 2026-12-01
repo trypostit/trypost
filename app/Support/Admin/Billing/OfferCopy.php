@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Support\Billing;
+namespace App\Support\Admin\Billing;
 
 use App\Enums\User\Locale;
 use App\Models\Offer;

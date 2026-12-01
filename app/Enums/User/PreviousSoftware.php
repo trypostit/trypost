@@ -39,4 +39,15 @@ enum PreviousSoftware: string
             self::None, self::Other => null,
         };
     }
+
+    /** The admin's name for the answer, in English like the rest of the admin. */
+    public function label(): string
+    {
+        return match ($this) {
+            self::None => 'None yet',
+            self::Other => 'Other',
+            self::Buffer, self::Hootsuite, self::Later, self::Metricool, self::Typefully,
+            self::Hypefury, self::Publer, self::Postiz, self::SproutSocial, self::SocialBee => (string) $this->brandName(),
+        };
+    }
 }

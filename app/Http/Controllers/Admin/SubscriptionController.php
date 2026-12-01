@@ -4,37 +4,44 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\Billing\BuildSubscriptionChurn;
-use App\Actions\Billing\BuildSubscriptionOverview;
-use App\Actions\Billing\ListSubscriptions;
+use App\Actions\Admin\Billing\BuildSubscriptionChurn;
+use App\Actions\Admin\Billing\BuildSubscriptionOverview;
+use App\Actions\Admin\Billing\ListSubscriptions;
+use App\Actions\Analytics\ResolveAnalyticsDateRange;
+use App\Actions\Analytics\ResolveAnalyticsRangePreset;
 use App\Enums\Analytics\DateRangePreset;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Subscription\IndexSubscriptionRequest;
-use App\Http\Resources\Admin\AdminSubscriptionResource;
-use App\Support\Billing\StripeNetMrr;
-use App\Support\Billing\SubscriptionHistory;
+use App\Http\Resources\Admin\SubscriptionResource;
+use App\Support\Admin\Billing\StripeNetMrr;
+use App\Support\Admin\Billing\SubscriptionHistory;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class SubscriptionController extends Controller
 {
-    public function index(IndexSubscriptionRequest $request): Response
+    public function index(IndexSubscriptionRequest $request, ResolveAnalyticsRangePreset $presets, ResolveAnalyticsDateRange $dateRange): Response
     {
-        $range = $request->dateRange();
+        $timezone = $request->user()->timezone;
+        ['range' => $preset, 'selection' => $selection] = $presets->selection($request->validated(), $timezone);
+        $bounds = ['min' => now($timezone)->subDays(IndexSubscriptionRequest::MAX_DAYS_BACK)->toDateString(), 'max' => now($timezone)->toDateString()];
+        $range = $dateRange->execute($bounds, $selection);
 
         return Inertia::render('admin/billing/subscriptions/Index', [
             'overview' => fn (): array => BuildSubscriptionOverview::execute($range, $this->history()),
             'netMrr' => Inertia::defer(fn (): array => StripeNetMrr::read()),
             'churn' => fn (): array => BuildSubscriptionChurn::execute($range, $this->history()),
-            'subscriptions' => Inertia::scroll(fn (): AnonymousResourceCollection => AdminSubscriptionResource::collection(
+            'subscriptions' => Inertia::scroll(fn (): AnonymousResourceCollection => SubscriptionResource::collection(
                 ListSubscriptions::execute($request->status(), $request->search())->paginate((int) config('app.pagination.default')),
             )),
             'statusCounts' => fn (): array => ListSubscriptions::statusCounts($request->search()),
             'ranges' => DateRangePreset::admin(),
-            ...$request->rangeProps(),
+            'range' => $range->toArray(),
+            'bounds' => $bounds,
             'filters' => [
-                ...$request->rangeFilters(),
+                'range' => $preset,
+                ...$range->toArray(),
                 'status' => $request->status()->value,
                 'search' => (string) $request->search(),
             ],

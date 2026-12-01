@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin\Offer;
 
-use App\Rules\StripeCouponExists;
+use App\Rules\Admin\StripeCouponExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 

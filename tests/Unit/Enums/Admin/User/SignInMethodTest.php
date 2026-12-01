@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Enums\User\SignInMethod;
+use App\Enums\Admin\User\SignInMethod;
 use App\Models\User;
 
 test('a user can sign in with every method they have', function (array $attributes, array $methods) {

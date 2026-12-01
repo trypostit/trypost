@@ -22,6 +22,7 @@ use App\Support\Timezone;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -139,6 +140,13 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function canAccessAdmin(): bool
     {
         return collect(config()->array('admin.emails', []))->contains(fn (string $email): bool => Str::lower($email) === Str::lower($this->email));
+    }
+
+    public function scopeMatching(Builder $query, string $term): Builder
+    {
+        return $query->where(fn (Builder $match): Builder => $match
+            ->whereLike('users.name', "%{$term}%")
+            ->orWhereLike('users.email', "%{$term}%"));
     }
 
     protected function casts(): array

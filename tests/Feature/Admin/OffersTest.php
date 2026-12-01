@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-use App\Actions\Offer\DeleteOffer;
-use App\Actions\Offer\ListOffers;
-use App\Enums\Activity\LogName;
-use App\Enums\Offer\OfferState;
+use App\Actions\Admin\Offer\DeleteOffer;
+use App\Actions\Admin\Offer\ListOffers;
+use App\Actions\Admin\RecordAction;
+use App\Enums\Admin\Offer\OfferState;
 use App\Enums\User\Locale;
 use App\Models\Activity;
 use App\Models\Offer;
 use App\Models\User;
-use App\Rules\StripeCouponExists;
-use App\Support\Billing\OfferCopy;
+use App\Rules\Admin\StripeCouponExists;
+use App\Support\Admin\Billing\OfferCopy;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -119,7 +119,7 @@ test('an admin creates an offer whose coupon exists in Stripe, and it is recorde
     expect($offer->stripe_coupon_id)->toBe('REAL')
         ->and($offer->first_subscription_only)->toBeTrue()
         ->and($offer->starts_at->toDateString())->toBe(CarbonImmutable::now('UTC')->toDateString())
-        ->and(Activity::query()->inLog(LogName::Admin)->where('event', 'offer.created')->exists())->toBeTrue();
+        ->and(Activity::query()->inLog(RecordAction::LOG)->where('event', 'offer.created')->exists())->toBeTrue();
 });
 
 test('every offer action goes back to the tab it was sent from', function (string $action) {
@@ -262,7 +262,7 @@ test('editing an offer records what changed', function () {
     $this->actingAs($this->admin)
         ->put(route('admin.billing.offers.update', $offer), adminOfferForm(['starts_at' => $offer->starts_at->toDateString(), 'max_redemptions' => 10]));
 
-    $activity = Activity::query()->inLog(LogName::Admin)->forSubject($offer)->where('event', 'offer.updated')->sole();
+    $activity = Activity::query()->inLog(RecordAction::LOG)->forSubject($offer)->where('event', 'offer.updated')->sole();
 
     expect($activity->getProperty('changes'))->toHaveKey('max_redemptions', 10);
 });
@@ -275,7 +275,7 @@ test('ending an offer records it and nobody can find it any more', function () {
     $this->actingAs($this->admin)->post(route('admin.billing.offers.end.store', $offer))->assertRedirect();
 
     expect(Offer::findAvailable('ending'))->toBeNull()
-        ->and(Activity::query()->inLog(LogName::Admin)->forSubject($offer)->where('event', 'offer.ended')->exists())->toBeTrue();
+        ->and(Activity::query()->inLog(RecordAction::LOG)->forSubject($offer)->where('event', 'offer.ended')->exists())->toBeTrue();
 });
 
 test('ending an offer that already ended keeps its end', function () {
@@ -297,7 +297,7 @@ test('deleting an offer nobody redeemed drops its claims and records it', functi
     $this->actingAs($this->admin)->delete(route('admin.billing.offers.destroy', $offer))->assertRedirect();
 
     expect($user->account->offers()->count())->toBe(0)
-        ->and(Activity::query()->inLog(LogName::Admin)->where('event', 'offer.deleted')->sole()->getProperty('slug'))->toBe('claimed');
+        ->and(Activity::query()->inLog(RecordAction::LOG)->where('event', 'offer.deleted')->sole()->getProperty('slug'))->toBe('claimed');
 });
 
 test('an offer whose parts do not go together is refused, created or edited', function (string $action, array $overrides, string $field, string $message) {
@@ -332,7 +332,7 @@ test('ending a scheduled offer starts and ends it now, so it never ran', functio
         ->and($offer->ends_at->equalTo(now()))->toBeTrue()
         ->and($offer->state())->toBe(OfferState::Ended)
         ->and(Offer::findAvailable('later'))->toBeNull()
-        ->and(Activity::query()->inLog(LogName::Admin)->forSubject($offer)->where('event', 'offer.ended')->exists())->toBeTrue();
+        ->and(Activity::query()->inLog(RecordAction::LOG)->forSubject($offer)->where('event', 'offer.ended')->exists())->toBeTrue();
 });
 
 test('an offer is scheduled, live, full or ended, and the list sends its state', function (Closure $makeOffer, OfferState $state) {

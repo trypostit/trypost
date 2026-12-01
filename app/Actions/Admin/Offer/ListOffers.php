@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Offer;
+namespace App\Actions\Admin\Offer;
 
 use App\Models\Offer;
 use Illuminate\Database\Eloquent\Collection;

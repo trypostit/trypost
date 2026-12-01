@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Admin;
 
-use App\Enums\Billing\SubscriptionStatusFilter;
+use App\Enums\Admin\Billing\SubscriptionStatusFilter;
 use App\Models\Offer;
 use App\Models\Subscription;
-use App\Support\Billing\SubscriptionPlans;
+use App\Support\Admin\Billing\SubscriptionPlans;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * @mixin Subscription
  */
-class AdminSubscriptionResource extends JsonResource
+class SubscriptionResource extends JsonResource
 {
     /**
      * @return array<string, mixed>

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Enums\Billing;
+namespace App\Enums\Admin\Billing;
 
 use App\Models\Subscription;
 use Carbon\CarbonInterface;

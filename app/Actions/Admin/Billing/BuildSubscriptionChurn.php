@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Billing;
+namespace App\Actions\Admin\Billing;
 
 use App\Dto\Analytics\DateRange;
-use App\Enums\Billing\SubscriptionStatusFilter;
-use App\Http\Resources\Admin\AdminSubscriptionResource;
+use App\Enums\Admin\Billing\SubscriptionStatusFilter;
+use App\Http\Resources\Admin\SubscriptionResource;
 use App\Models\Subscription;
-use App\Support\Billing\SubscriptionHistory;
-use App\Support\Percent;
+use App\Support\Math;
+use App\Support\Admin\Billing\SubscriptionHistory;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -48,7 +48,7 @@ class BuildSubscriptionChurn
             'canceled_by_day' => $history->canceledByDay($range),
             'churn_rate_by_day' => $history->churnRateByDay($range),
             'recent' => $recent->map(fn (Subscription $subscription): array => [
-                ...AdminSubscriptionResource::make($subscription)->resolve(),
+                ...SubscriptionResource::make($subscription)->resolve(),
                 'lifetime_days' => self::lifetimeDays($subscription),
             ])->values()->all(),
             'lifetimes' => collect(self::LIFETIMES)
@@ -70,7 +70,7 @@ class BuildSubscriptionChurn
                     'month' => $month,
                     'started' => $cohort->count(),
                     'alive' => $cohort->where('stays', true)->count(),
-                    'retention' => Percent::of($cohort->where('stays', true)->count(), $cohort->count()),
+                    'retention' => Math::percentage($cohort->where('stays', true)->count(), $cohort->count()),
                 ])
                 ->values()
                 ->all(),

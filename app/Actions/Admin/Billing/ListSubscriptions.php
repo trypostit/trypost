@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Billing;
+namespace App\Actions\Admin\Billing;
 
-use App\Enums\Billing\SubscriptionStatusFilter;
+use App\Enums\Admin\Billing\SubscriptionStatusFilter;
 use App\Models\Subscription;
 use Illuminate\Database\Eloquent\Builder;
 

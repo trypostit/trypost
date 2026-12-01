@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\User\BuildSignupInsights;
+use App\Actions\Admin\User\BuildSignupInsights;
+use App\Actions\Analytics\ResolveAnalyticsDateRange;
+use App\Actions\Analytics\ResolveAnalyticsRangePreset;
 use App\Enums\Analytics\DateRangePreset;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Insights\IndexSignupInsightsRequest;
@@ -13,13 +15,19 @@ use Inertia\Response;
 
 class SignupInsightsController extends Controller
 {
-    public function index(IndexSignupInsightsRequest $request): Response
+    public function index(IndexSignupInsightsRequest $request, ResolveAnalyticsRangePreset $presets, ResolveAnalyticsDateRange $dateRange): Response
     {
+        $timezone = $request->user()->timezone;
+        ['range' => $preset, 'selection' => $selection] = $presets->selection($request->validated(), $timezone);
+        $bounds = ['min' => now($timezone)->subDays(IndexSignupInsightsRequest::MAX_DAYS_BACK)->toDateString(), 'max' => now($timezone)->toDateString()];
+        $range = $dateRange->execute($bounds, $selection);
+
         return Inertia::render('admin/billing/insights/Index', [
-            'insights' => BuildSignupInsights::execute($request->dateRange()),
+            'insights' => BuildSignupInsights::execute($range),
             'ranges' => DateRangePreset::admin(),
-            ...$request->rangeProps(),
-            'filters' => $request->rangeFilters(),
+            'range' => $range->toArray(),
+            'bounds' => $bounds,
+            'filters' => ['range' => $preset, ...$range->toArray()],
         ]);
     }
 }

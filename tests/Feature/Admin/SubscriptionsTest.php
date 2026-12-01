@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-use App\Actions\Billing\BuildSubscriptionChurn;
-use App\Actions\Billing\BuildSubscriptionOverview;
-use App\Actions\Billing\ListSubscriptions;
+use App\Actions\Admin\Billing\BuildSubscriptionChurn;
+use App\Actions\Admin\Billing\BuildSubscriptionOverview;
+use App\Actions\Admin\Billing\ListSubscriptions;
 use App\Dto\Analytics\DateRange;
 use App\Enums\Plan\Slug;
-use App\Http\Resources\Admin\AdminSubscriptionResource;
+use App\Http\Resources\Admin\SubscriptionResource;
 use App\Models\Offer;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
-use App\Support\Billing\StripeNetMrr;
-use App\Support\Billing\SubscriptionHistory;
+use App\Support\Admin\Billing\StripeNetMrr;
+use App\Support\Admin\Billing\SubscriptionHistory;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia;
@@ -45,7 +45,7 @@ test('counts subscriptions alive per day, new and canceled ones, churn and list-
     adminSubscriptionFor('Never paid', ['stripe_status' => 'incomplete']);
     fakeStripeReads(['price_socials_monthly' => [1900, 'month'], 'price_gone' => [1200, 'month']]);
 
-    $overview = BuildSubscriptionOverview::execute(DateRange::fromDates($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC'), SubscriptionHistory::read());
+    $overview = BuildSubscriptionOverview::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
 
     expect($overview['now'])->toMatchArray(['alive' => 3, 'active' => 1, 'past_due' => 1, 'cancelling' => 1])
         ->and($overview['period'])->toMatchArray(['new' => 2, 'canceled' => 1, 'alive_at_start' => 2, 'churn_rate' => 25.0])
@@ -64,7 +64,7 @@ test('an offer counts its redemptions and the accounts still subscribed', functi
     $stayed->owner->offers()->attach($offer->id, ['claimed_at' => $this->now, 'redeemed_at' => $this->now]);
     $left->owner->offers()->attach($offer->id, ['claimed_at' => $this->now, 'redeemed_at' => $this->now]);
 
-    $overview = BuildSubscriptionOverview::execute(DateRange::fromDates($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC'), SubscriptionHistory::read());
+    $overview = BuildSubscriptionOverview::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
 
     expect($overview['offers'])->toBe([['slug' => 'fm1', 'redeemed' => 2, 'still_subscribed' => 1]]);
 });
@@ -73,7 +73,7 @@ test('churn lists who left in the period, how long subscriptions lasted and rete
     $leaver = adminSubscriptionFor('Leaver', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDays(2), 'created_at' => $this->now->subDays(40)]);
     adminSubscriptionFor('Stayer');
 
-    $churn = BuildSubscriptionChurn::execute(DateRange::fromDates($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC'), SubscriptionHistory::read());
+    $churn = BuildSubscriptionChurn::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
 
     expect($churn['recent'])->toHaveCount(1)
         ->and($churn['recent'][0])->toMatchArray(['user_name' => 'Leaver', 'lifetime_days' => 38])
@@ -88,7 +88,7 @@ test('retention counts accounts by their first month, and one cancelling at its 
     subscribeAccount($switcher, ['stripe_price' => 'price_socials_yearly']);
     adminSubscriptionFor('Leaving', ['ends_at' => $this->now->addDays(4)]);
 
-    $churn = BuildSubscriptionChurn::execute(DateRange::fromDates($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC'), SubscriptionHistory::read());
+    $churn = BuildSubscriptionChurn::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
     $cohorts = collect($churn['cohorts']);
 
     expect($cohorts->sum('started'))->toBe(3)
@@ -146,7 +146,7 @@ test('a subscription is in All and at most one other group; an unpaid one withou
     adminSubscriptionFor('Late Lia', ['stripe_status' => 'past_due']);
     adminSubscriptionFor('Gone Gina', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDay()]);
 
-    $now = BuildSubscriptionOverview::execute(DateRange::fromDates($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC'), SubscriptionHistory::read())['now'];
+    $now = BuildSubscriptionOverview::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read())['now'];
 
     expect($now)->toMatchArray(['alive' => 4, 'active' => 1, 'past_due' => 1, 'cancelling' => 1])
         ->and($now['active'] + $now['past_due'] + $now['trialing'] + $now['cancelling'])->toBe($now['alive'] - 1);
@@ -162,7 +162,7 @@ test('churn sums up the period and draws the daily cancellations and the rolling
     $leaver = adminSubscriptionFor('Leaver', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDays(2), 'created_at' => $this->now->subDays(40)]);
     $stayer = adminSubscriptionFor('Stayer', ['created_at' => $this->now->subDays(40)]);
 
-    $churn = BuildSubscriptionChurn::execute(DateRange::fromDates($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC'), SubscriptionHistory::read());
+    $churn = BuildSubscriptionChurn::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
 
     expect($churn['summary'])->toMatchArray(['canceled' => 1, 'churn_rate' => 50.0, 'average_lifetime_days' => 38])
         ->and(array_sum($churn['canceled_by_day']))->toBe(1)
@@ -175,7 +175,7 @@ test('churn counts a subscription that started and ended in the period on both s
         adminSubscriptionFor($name, ['stripe_status' => 'canceled', 'created_at' => $this->now->subDays(5), 'ends_at' => $this->now->subDays(2)]);
     }
 
-    $churn = BuildSubscriptionChurn::execute(DateRange::fromDates($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC'), SubscriptionHistory::read());
+    $churn = BuildSubscriptionChurn::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
 
     expect($churn['summary'])->toMatchArray(['canceled' => 3, 'churn_rate' => 75.0])
         ->and(end($churn['churn_rate_by_day']))->toBe(75.0);
@@ -192,7 +192,7 @@ test('the overview carries the period before, to compare with', function () {
     $leftBefore = adminSubscriptionFor('Left before', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDays(9), 'created_at' => $this->now->subDays(20)]);
     fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
 
-    $previous = BuildSubscriptionOverview::execute(DateRange::fromDates($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC'), SubscriptionHistory::read())['previous'];
+    $previous = BuildSubscriptionOverview::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read())['previous'];
 
     expect($previous)->toMatchArray(['new' => 1, 'canceled' => 1, 'churn_rate' => 50.0, 'mrr_cents' => 1900]);
 });
@@ -248,8 +248,8 @@ test('the overview counts a subscription on the day it started in the viewer\'s 
     $today = $this->now->startOfDay();
     adminSubscriptionFor('Night owl', ['created_at' => $today->addHour()]);
 
-    $saoPaulo = BuildSubscriptionOverview::execute(DateRange::fromDates($today->subDay()->toDateString(), $today->toDateString(), 'America/Sao_Paulo'), SubscriptionHistory::read());
-    $utc = BuildSubscriptionOverview::execute(DateRange::fromDates($today->subDay()->toDateString(), $today->toDateString(), 'UTC'), SubscriptionHistory::read());
+    $saoPaulo = BuildSubscriptionOverview::execute(new DateRange(CarbonImmutable::parse($today->subDay()->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'America/Sao_Paulo'), SubscriptionHistory::read());
+    $utc = BuildSubscriptionOverview::execute(new DateRange(CarbonImmutable::parse($today->subDay()->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
 
     expect($saoPaulo['new_by_day'])->toBe([1, 0])
         ->and($utc['new_by_day'])->toBe([0, 1]);
@@ -262,7 +262,7 @@ test('a subscription lists only the offers its account redeemed, not those it on
     $left->owner->offers()->attach($redeemed->id, ['claimed_at' => $this->now->subMonth(), 'redeemed_at' => $this->now->subMonth()]);
     $left->owner->offers()->attach($claimed->id, ['claimed_at' => $this->now->subWeek(), 'redeemed_at' => null]);
 
-    $churn = BuildSubscriptionChurn::execute(DateRange::fromDates($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC'), SubscriptionHistory::read());
+    $churn = BuildSubscriptionChurn::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
 
     expect($churn['recent'][0]['offers'])->toBe(['fm1']);
 
@@ -274,10 +274,10 @@ test('a subscription lists only the offers its account redeemed, not those it on
 test('a canceled subscription in the churn list reads like a row of the subscriptions table, with how long it lasted', function () {
     $leaver = adminSubscriptionFor('Leaver', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDays(2), 'created_at' => $this->now->subDays(40)]);
 
-    $row = BuildSubscriptionChurn::execute(DateRange::fromDates($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC'), SubscriptionHistory::read())['recent'][0];
+    $row = BuildSubscriptionChurn::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read())['recent'][0];
 
     expect($row)->toMatchArray([
-        ...AdminSubscriptionResource::make($leaver->fresh())->resolve(),
+        ...SubscriptionResource::make($leaver->fresh())->resolve(),
         'state' => 'canceled',
         'ends_at' => $this->now->subDays(2)->toIso8601String(),
         'lifetime_days' => 38,

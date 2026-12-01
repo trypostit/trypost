@@ -40,7 +40,7 @@ class BuildOverview
             'welcome' => [
                 'persona' => $user->persona?->value,
                 'goals' => collect($user->goals)->values()->all(),
-                'previous_software' => transform($user->previous_software, fn (PreviousSoftware $software): string => self::softwareName($software)),
+                'previous_software' => transform($user->previous_software, fn (PreviousSoftware $software): string => $software->label()),
                 'referral_source' => $user->referral_source?->value,
             ],
             'attribution' => collect(Arr::only($user->getAttributes(), AttributionKeys::all()))->filter()->all(),
@@ -61,15 +61,5 @@ class BuildOverview
                 'stripe_id' => $account?->stripe_id,
             ],
         ];
-    }
-
-    private static function softwareName(PreviousSoftware $software): string
-    {
-        return match ($software) {
-            PreviousSoftware::None => 'None yet',
-            PreviousSoftware::Other => 'Other',
-            PreviousSoftware::Buffer, PreviousSoftware::Hootsuite, PreviousSoftware::Later, PreviousSoftware::Metricool, PreviousSoftware::Typefully,
-            PreviousSoftware::Hypefury, PreviousSoftware::Publer, PreviousSoftware::Postiz, PreviousSoftware::SproutSocial, PreviousSoftware::SocialBee => (string) $software->brandName(),
-        };
     }
 }

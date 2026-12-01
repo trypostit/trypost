@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Offer;
+namespace App\Actions\Admin\Offer;
 
-use App\Actions\Activity\RecordAdminAction;
-use App\Enums\Activity\AdminActionType;
+use App\Actions\Admin\RecordAction;
+use App\Enums\Admin\ActionType;
 use App\Models\Offer;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +15,7 @@ class DeleteOffer
 {
     public const string REDEEMED_MESSAGE = 'This offer was redeemed, so it can only end.';
 
-    public function __construct(private readonly RecordAdminAction $recordAdminAction) {}
+    public function __construct(private readonly RecordAction $recordAction) {}
 
     /**
      * The claims are locked before the redemptions are counted again, so a
@@ -32,7 +32,7 @@ class DeleteOffer
                 throw ValidationException::withMessages(['offer' => self::REDEEMED_MESSAGE]);
             }
 
-            $this->recordAdminAction->execute($admin, AdminActionType::DeleteOffer, $locked, ['slug' => $locked->slug]);
+            $this->recordAction->execute($admin, ActionType::DeleteOffer, $locked, ['slug' => $locked->slug]);
             $locked->accounts()->detach();
             $locked->delete();
         });
