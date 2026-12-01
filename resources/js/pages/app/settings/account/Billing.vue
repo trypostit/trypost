@@ -395,10 +395,10 @@ const selectPlan = (planId: string): void => {
                                 <p class="text-xs leading-4 text-muted-foreground tabular-nums">
                                     {{
                                         $t('billing.subscription.expires_on', {
-                                            month: date.cardExpiryMonth(
+                                            date: date.formatCardExpiry(
                                                 paymentMethod.exp_month,
+                                                paymentMethod.exp_year,
                                             ),
-                                            year: paymentMethod.exp_year.toString(),
                                         })
                                     }}
                                 </p>

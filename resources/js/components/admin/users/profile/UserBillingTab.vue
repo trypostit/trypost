@@ -58,7 +58,7 @@ const cards = computed(() =>
         id: card.id,
         logo: cardBrand(card.brand).logo,
         label: `${cardBrand(card.brand).name} •••• ${card.last4}`,
-        expiry: `Expires ${date.cardExpiryMonth(card.exp_month)}/${card.exp_year}`,
+        expiry: `Expires ${date.formatCardExpiry(card.exp_month, card.exp_year)}`,
         isDefault: card.is_default,
     })),
 );

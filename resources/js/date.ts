@@ -144,9 +144,9 @@ export default {
         return dayjs.utc(date).format('LL');
     },
 
-    /** A card's expiry month as Stripe prints it: two digits. */
-    cardExpiryMonth(month: number): string {
-        return String(month).padStart(2, '0');
+    /** A card's expiry as cards print it: `MM/YYYY`. */
+    formatCardExpiry(month: number, year: number): string {
+        return dayjs.utc().date(1).year(year).month(month - 1).format('MM/YYYY');
     },
 
     formatDateTime(date: string | null | undefined) {

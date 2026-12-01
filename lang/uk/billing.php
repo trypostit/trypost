@@ -82,7 +82,7 @@ return [
         'default' => 'Основна',
         'description' => 'Оновіть картку або платіжні дані в Stripe.',
         'no_payment_method' => 'Спосіб оплати ще не додано.',
-        'expires_on' => 'Діє до :month/:year',
+        'expires_on' => 'Діє до :date',
         'manage_stripe' => 'Керувати в Stripe',
     ],
 
