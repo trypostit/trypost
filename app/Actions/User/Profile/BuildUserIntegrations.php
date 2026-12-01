@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions\User\Profile;
 
+use App\Actions\AccessToken\ListConnectedMcpClients;
 use App\Models\AccessToken;
 use App\Models\MediaSourceConnection;
 use App\Models\User;
 use App\Models\Webhook;
-use Illuminate\Support\Collection;
+use App\Models\Workspace;
 use Illuminate\Support\Uri;
 
 class BuildUserIntegrations
@@ -33,24 +34,17 @@ class BuildUserIntegrations
                 ])
                 ->values()
                 ->all(),
-            'mcp_apps' => AccessToken::query()
-                ->where('user_id', $user->id)
-                ->connectedMcpOAuth()
-                ->with(['client', 'workspace'])
-                ->latest()
+            'mcp_apps' => $user->workspaces()
                 ->get()
-                ->groupBy(fn (AccessToken $token): string => "{$token->workspace_id}:{$token->client_id}")
-                ->map(function (Collection $tokens): array {
-                    $token = $tokens->first();
-
-                    return [
-                        'id' => $token->id,
-                        'client' => $token->client?->name,
-                        'workspace_name' => $token->workspace?->name,
-                        'created_at' => $token->created_at?->toIso8601String(),
-                        'last_used_at' => $tokens->max('last_used_at')?->toIso8601String(),
-                    ];
-                })
+                ->flatMap(fn (Workspace $workspace): array => collect(ListConnectedMcpClients::forUser($user, $workspace))
+                    ->map(fn (array $client): array => [
+                        'id' => "{$workspace->id}:{$client['client_id']}",
+                        'client' => $client['name'],
+                        'workspace_name' => $workspace->name,
+                        'last_used_at' => $client['last_used_at']?->toIso8601String(),
+                    ])
+                    ->all())
+                ->sortByDesc('last_used_at')
                 ->values()
                 ->all(),
             'webhooks' => Webhook::query()

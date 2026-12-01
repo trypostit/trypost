@@ -18,21 +18,19 @@ import type {
     DateRange,
 } from '@/types/analytics';
 
-const props = withDefaults(
-    defineProps<{
-        filters: AnalyticsFilters;
-        bounds: { min: string | null; max: string | null };
-        url: string;
-        range: DateRange;
-        keep?: Record<string, string | string[]>;
-        presets?: Exclude<AnalyticsRangePreset, 'custom'>[];
-        custom?: boolean;
-    }>(),
-    {
-        presets: () => ['7d', '30d', 'mtd'],
-        custom: true,
-    },
-);
+const props = defineProps<{
+    filters: AnalyticsFilters;
+    bounds: { min: string | null; max: string | null };
+    url: string;
+    range: DateRange;
+    keep?: Record<string, string | string[]>;
+}>();
+
+const presets: Exclude<AnalyticsRangePreset, 'custom'>[] = [
+    '7d',
+    '30d',
+    'mtd',
+];
 const buttonClass = (preset: AnalyticsRangePreset): string =>
     props.filters.range === preset
         ? 'bg-primary-selected text-primary-text'
@@ -113,9 +111,8 @@ const changeRange = (range: { start: Date; end: Date }): void => {
                                 class="ms-auto size-4 text-primary-text"
                             />
                         </DropdownMenuItem>
-                        <DropdownMenuSeparator v-if="custom" />
+                        <DropdownMenuSeparator />
                         <DropdownMenuItem
-                            v-if="custom"
                             data-testid="insights-range-mobile-custom"
                             :aria-checked="filters.range === 'custom'"
                             :disabled="!bounds.min"
@@ -130,7 +127,6 @@ const changeRange = (range: { start: Date; end: Date }): void => {
                     </DropdownMenuContent>
                 </DropdownMenu>
                 <DateRangePicker
-                    v-if="custom"
                     v-model:open="customOpen"
                     :model-value="selectedRange"
                     :min-date="bounds.min ? dayjs(bounds.min).toDate() : undefined"
@@ -158,7 +154,6 @@ const changeRange = (range: { start: Date; end: Date }): void => {
                     {{ $t(`analytics.ranges.${preset}`) }}
                 </button>
                 <DateRangePicker
-                    v-if="custom"
                     :model-value="selectedRange"
                     :min-date="bounds.min ? dayjs(bounds.min).toDate() : undefined"
                     :max-date="bounds.max ? dayjs(bounds.max).toDate() : undefined"

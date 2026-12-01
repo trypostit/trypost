@@ -87,7 +87,7 @@ const mcpApps = computed(() =>
             name: orUnnamed(app.client),
             logo,
             logoClass: cn('text-foreground', logoClass),
-            detail: joinFilled([app.workspace_name, created(app.created_at), lastUsed(app.last_used_at)]),
+            detail: joinFilled([app.workspace_name, lastUsed(app.last_used_at)]),
         };
     }),
 );

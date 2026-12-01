@@ -155,8 +155,7 @@ export interface AdminUserIntegrationsData {
     mcp_apps: {
         id: string;
         client: string | null;
-        workspace_name: string | null;
-        created_at: string | null;
+        workspace_name: string;
         last_used_at: string | null;
     }[];
     webhooks: {
@@ -205,9 +204,9 @@ export interface AdminAccountBilling {
             is_default: boolean;
         }[];
         discount: {
+            value: string;
+            duration: string;
             name: string | null;
-            amount: string | null;
-            duration: string | null;
             ends_at: string | null;
             promotion_code: string | null;
         } | null;

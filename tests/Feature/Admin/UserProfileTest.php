@@ -235,7 +235,7 @@ test('the integrations tab lists api keys, AI apps, webhooks by host and media s
                 ->where('integrations.api_keys.1.id', $revoked->id)
                 ->where('integrations.api_keys.1.revoked', true)
                 ->has('integrations.mcp_apps', 1)
-                ->where('integrations.mcp_apps.0.id', $claude->id)
+                ->where('integrations.mcp_apps.0.id', "{$this->workspace->id}:{$claude->client_id}")
                 ->where('integrations.mcp_apps.0.client', 'Claude')
                 ->has('integrations.webhooks', 1)
                 ->where('integrations.webhooks.0.host', 'hooks.example.test')
@@ -275,7 +275,7 @@ test('the integrations tab shows an MCP app with a renewable access token once p
                 ->has('integrations.mcp_apps', 2)
                 ->where('integrations.mcp_apps.0.workspace_name', 'Second workspace')
                 ->where('integrations.mcp_apps.0.last_used_at', now()->subMinute()->toIso8601String())
-                ->where('integrations.mcp_apps.1.id', $recoverable->id),
+                ->where('integrations.mcp_apps.1.id', "{$this->workspace->id}:{$clientId}"),
         ));
 });
 
@@ -293,7 +293,7 @@ test('the billing tab shows the stored subscription and reads cards and discount
                 ->where('billing.subscription.state', 'cancelling')
                 ->where('billing.stripe.error', null)
                 ->where('billing.stripe.discount.name', 'Black Friday')
-                ->where('billing.stripe.discount.amount', '50% off')
+                ->where('billing.stripe.discount.value', '50%')
                 ->where('billing.stripe.cards.0.brand', 'visa')
                 ->has('billing.stripe.used_discounts', 1)
                 ->where('billing.stripe.used_discounts.0.name', 'Black Friday')
@@ -459,7 +459,7 @@ test('the billing tab of an account without a current subscription reads the sav
                 ->where('billing.stripe.cards.0.last4', '4444')
                 ->where('billing.stripe.cards.0.is_default', false)
                 ->where('billing.stripe.discount.name', 'Loyalty')
-                ->where('billing.stripe.discount.amount', '20% off'),
+                ->where('billing.stripe.discount.value', '20%'),
         ));
 });
 

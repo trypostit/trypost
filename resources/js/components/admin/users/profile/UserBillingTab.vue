@@ -90,11 +90,11 @@ const planRows = computed((): AdminDetailRow[] => [
     { key: 'stripe-id', label: 'Stripe customer' },
 ]);
 
-const discountSummary = (discount: Discount): string => joinFilled([discount.amount, discount.name]);
+const discountSummary = (discount: Discount): string => joinFilled([discount.value, discount.name]);
 
 const discountRows = (discount: Discount): AdminDetailRow[] => [
     { key: 'coupon', label: 'Coupon', value: orDash(discount.name) },
-    { key: 'amount', label: 'Discount', value: orDash(discount.amount) },
+    { key: 'amount', label: 'Discount', value: discount.value },
     { key: 'duration', label: 'Duration', value: humanize(discount.duration) },
     { key: 'ends', label: 'Ends', value: date.formatDateTime(discount.ends_at) },
     { key: 'code', label: 'Promotion code', value: orDash(discount.promotion_code) },

@@ -26,13 +26,3 @@ export const channelDisplayName = (
 
     return getPlatformLabel(platform);
 };
-
-export const channelStatusLabel = (
-    status: SocialAccountStatusValue | null,
-): string => {
-    if (filled(status)) {
-        return channelStatus(status).label;
-    }
-
-    return 'Channel gone';
-};

@@ -12,8 +12,6 @@ test('each fixed preset ends on the zone\'s today and covers its days', function
 })->with([
     '7d' => [DateRangePreset::SevenDays, 7],
     '30d' => [DateRangePreset::ThirtyDays, 30],
-    '60d' => [DateRangePreset::SixtyDays, 60],
-    '90d' => [DateRangePreset::NinetyDays, 90],
 ]);
 
 test('the month so far starts on the first of the zone\'s month', function () {
@@ -31,7 +29,7 @@ test('a custom range keeps the days it is given', function () {
 });
 
 test('the values stay the ones the pages send', function () {
-    expect(collect(DateRangePreset::cases())->map->value->all())->toBe(['7d', '30d', '60d', '90d', 'mtd', 'custom'])
-        ->and(collect(DateRangePreset::admin())->map->value->all())->toBe(['7d', '30d', '60d', '90d'])
+    expect(collect(DateRangePreset::cases())->map->value->all())->toBe(['7d', '30d', 'mtd', 'custom'])
+        ->and(collect(DateRangePreset::app())->map->value->all())->toBe(['7d', '30d', 'mtd', 'custom'])
         ->and(DateRangePreset::DEFAULT)->toBe(DateRangePreset::ThirtyDays);
 });

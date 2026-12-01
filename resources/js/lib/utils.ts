@@ -117,25 +117,16 @@ export const formatCountChange = withDash(
         }).format(value),
 );
 
-export const formatPercentChange = withDash((value: number, digits: number = 2): string => {
+export const formatPercentChange = withDash((value: number): string => {
     const compact = Math.abs(value) >= 1000;
 
     return new Intl.NumberFormat(activeLocale.value, {
         style: 'percent',
         signDisplay: 'exceptZero',
         notation: compact ? 'compact' : 'standard',
-        maximumFractionDigits: compact ? 1 : digits,
+        maximumFractionDigits: compact ? 1 : 2,
     }).format(value / 100);
 });
-
-/** Mirrors `App\Support\Math::percentage()`. */
-export const percentOf = (part: number, whole: number): number => {
-    if (whole === 0) {
-        return 0;
-    }
-
-    return (part / whole) * 100;
-};
 
 export const formatMoney = (cents: number): string => {
     const dollars = cents / 100;

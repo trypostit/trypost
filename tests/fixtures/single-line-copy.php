@@ -52,8 +52,6 @@ return [
     'analytics.posting_streak.rank_tooltip' => 51,
     'analytics.posting_streak.schedule' => 21,
     'analytics.posting_streak.top' => 16,
-    'analytics.ranges.60d' => 9,
-    'analytics.ranges.90d' => 9,
     'analytics.ranges.versus' => 13,
     'analytics.share.copy' => 19,
     'analytics.share.create_post' => 17,

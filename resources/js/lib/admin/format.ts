@@ -39,20 +39,3 @@ export const countIn = <Key extends PropertyKey>(counts: Partial<Record<Key, num
 
     return 0;
 };
-
-export const formatUsd = (cents: number): string =>
-    new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'USD',
-        maximumFractionDigits: 0,
-    }).format(cents / 100);
-
-export const firstError = (errors: Record<string, string>, fallback: string): string => {
-    const [message] = Object.values(errors);
-
-    if (filled(message)) {
-        return message;
-    }
-
-    return fallback;
-};

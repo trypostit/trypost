@@ -7,13 +7,13 @@ namespace App\Actions\User\Profile;
 use App\Actions\Billing\ListAccountCards;
 use App\Http\Resources\App\InvoiceResource;
 use App\Http\Resources\App\PaymentMethodResource;
+use App\Http\Resources\App\SubscriptionDiscountResource;
 use App\Models\Account;
 use App\Models\Offer;
+use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
-use App\Support\Billing\SubscriptionPlans;
 use Laravel\Cashier\Cashier;
-use Laravel\Cashier\Coupon;
 use Laravel\Cashier\Discount;
 use Laravel\Cashier\Invoice;
 use Laravel\Cashier\PaymentMethod;
@@ -72,7 +72,7 @@ class BuildUserBilling
 
         return [
             'state' => self::state($subscription),
-            'interval' => SubscriptionPlans::intervalOf($subscription->stripe_price)?->value,
+            'interval' => Plan::intervalOfPrice($subscription->stripe_price)?->value,
             'started_at' => $subscription->created_at?->toIso8601String(),
             'trial_ends_at' => $subscription->trial_ends_at?->toIso8601String(),
             'cancels_at' => $subscription->onGracePeriod() ? $endsAt : null,
@@ -163,7 +163,7 @@ class BuildUserBilling
     }
 
     /**
-     * @return array{name: string|null, amount: string|null, duration: string|null, ends_at: string|null, promotion_code: string|null}|null
+     * @return array{value: string, duration: string, ends_at: string|null, name: string|null, promotion_code: string|null}|null
      */
     private static function discount(?Discount $discount): ?array
     {
@@ -171,27 +171,10 @@ class BuildUserBilling
             return null;
         }
 
-        $coupon = $discount->coupon();
-
         return [
-            'name' => $coupon->name(),
-            'amount' => self::couponAmount($coupon),
-            'duration' => data_get($coupon->asStripeCoupon(), 'duration'),
-            'ends_at' => $discount->end()?->toIso8601String(),
+            ...SubscriptionDiscountResource::make($discount)->resolve(),
+            'name' => $discount->coupon()->name(),
             'promotion_code' => $discount->promotionCode()?->code,
         ];
-    }
-
-    private static function couponAmount(Coupon $coupon): ?string
-    {
-        if (filled($coupon->percentOff())) {
-            return "{$coupon->percentOff()}% off";
-        }
-
-        if (filled($coupon->amountOff())) {
-            return "{$coupon->amountOff()} off";
-        }
-
-        return null;
     }
 }

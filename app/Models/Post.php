@@ -347,11 +347,6 @@ class Post extends Model
         return $query->where('status', PostStatus::Failed);
     }
 
-    public function scopeFailedPublication(Builder $query): Builder
-    {
-        return $query->whereIn('posts.publish_status', PublishStatus::failedCases());
-    }
-
     /**
      * Newest attempt first: when the post went out, else when it was due to go
      * out, else when it was written. Never updated_at, which any later write

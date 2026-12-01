@@ -7,25 +7,16 @@ const props = withDefaults(
         change: number;
         label: string;
         compact?: boolean;
-        inverted?: boolean;
     }>(),
-    { compact: false, inverted: false },
+    { compact: false },
 );
 
-const goodChange = computed((): number => {
-    if (props.inverted) {
-        return -props.change;
-    }
-
-    return props.change;
-});
-
 const tone = computed((): string => {
-    if (goodChange.value > 0) {
+    if (props.change > 0) {
         return 'text-success-text';
     }
 
-    if (goodChange.value < 0) {
+    if (props.change < 0) {
         return 'text-destructive-text';
     }
 
