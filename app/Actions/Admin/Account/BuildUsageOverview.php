@@ -10,6 +10,7 @@ use App\Enums\Account\LifecycleStage;
 use App\Models\Account;
 use App\Support\Analytics\MetricComparison;
 use App\Support\Math;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class BuildUsageOverview
@@ -24,7 +25,15 @@ class BuildUsageOverview
      */
     public static function execute(AccountActivity $activity): array
     {
-        $channels = $activity->channels->map(fn (array $health): int => data_get($health, 'total'));
+        $stages = Account::query()
+            ->subscribedOrOnTrial()
+            ->with('subscriptions')
+            ->withLifecycleActivity()
+            ->get()
+            ->mapWithKeys(fn (Account $account): array => [$account->id => ResolveLifecycleStage::forAccount($account)])
+            ->filter(fn (LifecycleStage $stage): bool => collect(LifecycleStage::appAccessStages())->contains($stage));
+        $paying = Account::query()->whereHas('subscriptions', fn (Builder $subscriptions): Builder => $subscriptions->paying())->pluck('id');
+        $channels = $activity->channels->only($paying)->map(fn (array $customer): int => data_get($customer, 'total'));
         $totals = [...self::sendingTotals($activity->sent), 'channels_per_account' => round((float) $channels->avg(), 1)];
         $previous = self::sendingTotals($activity->previousSent);
 
@@ -33,7 +42,7 @@ class BuildUsageOverview
             'changes' => collect(['active_accounts', 'posts', 'posts_per_active'])
                 ->mapWithKeys(fn (string $metric): array => [$metric => MetricComparison::change(data_get($totals, $metric), data_get($previous, $metric))])
                 ->all(),
-            'lifecycle' => self::lifecycle(),
+            'lifecycle' => self::lifecycle($stages),
             'channel_buckets' => self::buckets($channels, self::CHANNEL_BUCKETS),
             'post_buckets' => self::buckets($activity->sent, self::POST_BUCKETS),
         ];
@@ -56,25 +65,20 @@ class BuildUsageOverview
      * The stage stored on the account is refreshed only by the PostHog sync,
      * which self-hosted never runs, so it is worked out here.
      *
+     * @param  Collection<string, LifecycleStage>  $stages
      * @return array{customers: int, stages: list<array{key: string, count: int, share: float}>}
      */
-    private static function lifecycle(): array
+    private static function lifecycle(Collection $stages): array
     {
-        $counts = Account::query()
-            ->subscribedOrOnTrial()
-            ->with('subscriptions')
-            ->withLifecycleActivity()
-            ->get()
-            ->countBy(fn (Account $account): string => ResolveLifecycleStage::forAccount($account)->value);
-        $customers = (int) $counts->only(collect(LifecycleStage::appAccessStages())->map->value)->sum();
+        $counts = $stages->countBy(fn (LifecycleStage $stage): string => $stage->value);
 
         return [
-            'customers' => $customers,
+            'customers' => $stages->count(),
             'stages' => collect(LifecycleStage::appAccessStages())
-                ->map(function (LifecycleStage $stage) use ($counts, $customers): array {
+                ->map(function (LifecycleStage $stage) use ($counts, $stages): array {
                     $count = (int) $counts->get($stage->value, 0);
 
-                    return ['key' => $stage->value, 'count' => $count, 'share' => Math::percentage($count, $customers)];
+                    return ['key' => $stage->value, 'count' => $count, 'share' => Math::percentage($count, $stages->count())];
                 })
                 ->all(),
         ];

@@ -38,7 +38,7 @@ const statsOf = (churn: AdminChurnRisk): AdminStat[] => [
         key: 'churn-active',
         label: 'Active subscribers',
         value: formatFullNumber(churn.active_subscribers),
-        hint: `${formatPercent(churn.active_subscribers_share, 1)} sent a post in the period`,
+        hint: `${formatPercent(churn.active_subscribers_share, 1)} sent a post in the last 30 days`,
     },
     {
         key: 'churn-at-risk',
@@ -77,7 +77,7 @@ const postsClass = (account: AdminAccountAtRisk): string => {
     <div v-if="filled(churn)" class="flex flex-col gap-6" data-testid="admin-user-insights-churn">
         <AnalyticsSection
             title="Churn risk"
-            subtitle="Paying accounts with a sign they may leave · posting is measured in the period, against the period before"
+            subtitle="Paying accounts with a sign they may leave · posting is the last 30 days, against the 30 before"
             flush
         >
             <StatGrid :stats="statsOf(churn)" />
@@ -93,7 +93,7 @@ const postsClass = (account: AdminAccountAtRisk): string => {
 
         <AnalyticsSection
             title="Accounts at risk"
-            subtitle="Highest risk first, then what they pay · posts are the period before → this period"
+            subtitle="Highest risk first, then what they pay · posts are the 30 days before → the last 30"
             flush
         >
             <EmptyMessage v-if="blank(churn.accounts)" variant="section">Nobody looks at risk.</EmptyMessage>

@@ -35,6 +35,9 @@ const rangeLabel = computed((): string => date.formatDayMonthYearRange(props.ran
 
 const overviewSubtitle = computed((): string => `${rangeLabel.value} · against the period before`);
 
+/** Churn risk always reads the last 30 days, so it has no period to pick. */
+const showsRange = (openTab: UserInsightsTab): boolean => openTab !== 'churn';
+
 const keptQuery = (openTab: UserInsightsTab): Record<string, string> => ({ tab: openTab });
 </script>
 
@@ -54,7 +57,7 @@ const keptQuery = (openTab: UserInsightsTab): Record<string, string> => ({ tab: 
             <template #label="{ tab: value }">{{ TAB_LABELS[value] }}</template>
 
             <template #default="{ tab: openTab }">
-                <div class="-mt-2">
+                <div v-if="showsRange(openTab)" class="-mt-2">
                     <AnalyticsRangePresets
                         :filters="filters"
                         :bounds="bounds"

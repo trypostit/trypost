@@ -42,7 +42,7 @@ const rows = computed((): AdminTopAccount[] => {
 });
 
 const sectionSubtitle = computed(
-    (): string => `${props.subtitle} · posts are counted in the period, channels as they are now · click a column to sort`,
+    (): string => `${props.subtitle} · posts are counted in the period, connected channels as they are now · click a column to sort`,
 );
 
 const rowKey = (account: AdminTopAccount): string => account.account_id;

@@ -44,6 +44,12 @@ final readonly class AccountActivity
         return (int) $this->failed->get($accountId, 0);
     }
 
+    /** @return Collection<string, int> Each account's channels that still publish, disconnected ones left out. */
+    public function connectedChannels(): Collection
+    {
+        return $this->channels->map(fn (array $channels): int => data_get($channels, 'total') - data_get($channels, 'disconnected'));
+    }
+
     /** @return array{total: int, disconnected: int}|null */
     public function channelsOf(string $accountId): ?array
     {

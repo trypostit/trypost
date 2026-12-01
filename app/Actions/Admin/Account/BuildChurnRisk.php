@@ -6,6 +6,7 @@ namespace App\Actions\Admin\Account;
 
 use App\Actions\Account\ResolveLifecycleStage;
 use App\Dto\Admin\Account\AccountActivity;
+use App\Dto\Analytics\DateRange;
 use App\Enums\Account\LifecycleStage;
 use App\Enums\Admin\Account\ChurnSignal;
 use App\Enums\Admin\Account\RiskLevel;
@@ -14,6 +15,7 @@ use App\Models\Subscription;
 use App\Support\Admin\Account\AccountSummary;
 use App\Support\Admin\Billing\StripePriceAmounts;
 use App\Support\Math;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -21,6 +23,9 @@ use Illuminate\Support\Collection;
 class BuildChurnRisk
 {
     public const int LIST_SIZE = 100;
+
+    /** Risk reads recent behaviour: the last 30 days against the 30 before, whatever period a page shows. */
+    public const int WINDOW_DAYS = 30;
 
     /** A signal about setting up waits this long after subscribing: a new customer is still getting started. */
     public const int SETTLING_DAYS = 7;
@@ -38,8 +43,9 @@ class BuildChurnRisk
     /**
      * @return array{subscribed: int, active_subscribers: int, active_subscribers_share: float, at_risk: int, at_risk_share: float, mrr_at_risk_cents: int, levels: array<string, int>, signals: list<array{signal: string, count: int, share: float}>, accounts: list<array{account_id: string, user_id: ?string, name: ?string, email: ?string, plan: ?string, posts: int, previous_posts: int, stage: string, last_published_at: ?string, signals: list<string>, level: ?string, mrr_cents: int}>}
      */
-    public static function execute(AccountActivity $activity): array
+    public static function execute(string $timezone): array
     {
+        $activity = CountAccountActivity::execute(self::window($timezone));
         $accounts = Account::query()
             ->whereHas('subscriptions', fn (Builder $subscriptions): Builder => $subscriptions->paying())
             ->with(['owner', 'plan', 'subscriptions'])
@@ -69,6 +75,14 @@ class BuildChurnRisk
             'signals' => self::signalRows($atRisk),
             'accounts' => $atRisk->take(self::LIST_SIZE)->all(),
         ];
+    }
+
+    /** The last 30 calendar days in the viewer's zone, today included. */
+    public static function window(string $timezone): DateRange
+    {
+        $today = CarbonImmutable::parse(now($timezone)->toDateString(), 'UTC');
+
+        return new DateRange($today->subDays(self::WINDOW_DAYS - 1), $today, timezone: $timezone);
     }
 
     /**

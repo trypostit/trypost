@@ -8,18 +8,14 @@ use App\Actions\Account\ResolveLifecycleStage;
 use App\Actions\Admin\Account\BuildChurnRisk;
 use App\Actions\Admin\Account\CountAccountActivity;
 use App\Dto\Admin\Account\AccountActivity;
-use App\Dto\Analytics\DateRange;
 use App\Enums\Account\LifecycleStage;
 use App\Models\Account;
 use App\Models\User;
 use App\Support\Analytics\MetricComparison;
 use App\Support\Math;
-use Carbon\CarbonImmutable;
 
 class BuildHealth
 {
-    public const int WINDOW_DAYS = 30;
-
     /**
      * The account's last 30 days in the viewer's zone, against the 30 before; null for a user without an account.
      *
@@ -37,8 +33,7 @@ class BuildHealth
             return null;
         }
 
-        $today = CarbonImmutable::parse(now($timezone)->toDateString(), 'UTC');
-        $activity = CountAccountActivity::execute(new DateRange($today->subDays(self::WINDOW_DAYS - 1), $today, timezone: $timezone), $account->id);
+        $activity = CountAccountActivity::execute(BuildChurnRisk::window($timezone), $account->id);
         $sent = $activity->sentBy($account->id);
         $failed = $activity->failedBy($account->id);
         $channels = $activity->channelsOf($account->id);

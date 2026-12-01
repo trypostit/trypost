@@ -50,6 +50,10 @@ function adminOwnerWithChannel(string $name, Status $status = Status::Connected)
 test('usage ranks the accounts by posts, channels, automation and failures, against the period before', function () {
     [$busy, $busyChannel] = adminOwnerWithChannel('Busy');
     [$quiet, $quietChannel] = adminOwnerWithChannel('Quiet');
+    subscribeAccount($busy->account);
+    subscribeAccount($quiet->account);
+    [$free] = adminOwnerWithChannel('Never paid');
+    SocialAccount::factory()->count(4)->create(['workspace_id' => $free->current_workspace_id, 'platform' => Platform::X]);
 
     foreach (range(1, 3) as $index) {
         channelPostAt($busyChannel, $this->now->subHours($index), 'published', ['created_via' => 'api']);
@@ -83,7 +87,7 @@ test('churn risk flags the paying accounts that stopped, cancel, owe or lost the
     channelPostAt($fineChannel, $this->now->subHour());
     $leaving->account->subscription()->update(['ends_at' => $this->now->addDays(5)]);
 
-    $churn = BuildChurnRisk::execute(CountAccountActivity::execute(insightsRange($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC')));
+    $churn = BuildChurnRisk::execute('UTC');
 
     expect($churn)->toMatchArray(['subscribed' => 2, 'active_subscribers' => 1, 'at_risk' => 1, 'mrr_at_risk_cents' => 1900])
         ->and($churn['accounts'][0]['name'])->toBe('Leaving')
@@ -153,7 +157,7 @@ test('a post the network rejected in review counts as failed, as everywhere in t
         ->and(BuildHealth::execute($owner, 'UTC')['posts']['failed'])->toBe(1);
 });
 
-test('usage and churn count a post on the day it went out in the viewer\'s zone', function () {
+test('usage counts a post on the day it went out in the viewer\'s zone', function () {
     fakeStripeReads(['price_123' => [1900, 'month']]);
     [$owner, $channel] = adminOwnerWithChannel('Night owl');
     subscribeAccount($owner->account, ['created_at' => $this->now->subDays(30)]);
@@ -165,9 +169,7 @@ test('usage and churn count a post on the day it went out in the viewer\'s zone'
     $utc = insightsRange($yesterday, $yesterday, 'UTC');
 
     expect(BuildUsageOverview::execute(CountAccountActivity::execute($saoPaulo))['totals']['posts'])->toBe(1)
-        ->and(BuildUsageOverview::execute(CountAccountActivity::execute($utc))['totals']['posts'])->toBe(0)
-        ->and(BuildChurnRisk::execute(CountAccountActivity::execute($saoPaulo))['active_subscribers'])->toBe(1)
-        ->and(BuildChurnRisk::execute(CountAccountActivity::execute($utc))['active_subscribers'])->toBe(0);
+        ->and(BuildUsageOverview::execute(CountAccountActivity::execute($utc))['totals']['posts'])->toBe(0);
 });
 
 test('the profile health counts the last 30 days of the viewer\'s own calendar, east of UTC too', function () {
@@ -237,7 +239,7 @@ test('churn risk lists the heaviest risk first, then the account paying most, an
         subscribeAccount($owner->account, ['stripe_price' => $price, 'ends_at' => $this->now->addDays(5), 'created_at' => $this->now->subDays(30)]);
     }
 
-    $churn = BuildChurnRisk::execute(CountAccountActivity::execute(insightsRange($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC')));
+    $churn = BuildChurnRisk::execute('UTC');
 
     expect(collect($churn['accounts'])->pluck('name')->all())->toBe(['Worst', 'Big', 'Small'])
         ->and(collect($churn['accounts'])->pluck('mrr_cents')->all())->toBe([1900, 5000, 1900])
@@ -246,11 +248,24 @@ test('churn risk lists the heaviest risk first, then the account paying most, an
         ->and(collect($churn['signals'])->pluck('count', 'signal')->all())->toEqual(['cancelling' => 3, 'dormant' => 1, 'channels_disconnected' => 1]);
 });
 
-test('usage spreads the accounts by how many channels they have and how many posts they sent', function () {
+test('top accounts count the channels that still publish, not the disconnected ones', function () {
+    [$owner, $channel] = adminOwnerWithChannel('Half connected');
+    SocialAccount::factory()->create(['workspace_id' => $owner->current_workspace_id, 'platform' => Platform::X, 'status' => Status::TokenExpired]);
+    channelPostAt($channel, $this->now->subHour());
+
+    $top = ListTopAccounts::execute(CountAccountActivity::execute(insightsRange($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC')));
+
+    expect(collect($top)->firstWhere('user_id', $owner->id)['channels'])->toBe(1);
+});
+
+test('usage spreads the paying accounts by how many channels they have, and every account by how many posts it sent', function () {
     [$one, $oneChannel] = adminOwnerWithChannel('One');
     channelPostAt($oneChannel, $this->now->subHour());
     [$two, $twoChannel] = adminOwnerWithChannel('Two');
     SocialAccount::factory()->create(['workspace_id' => $two->current_workspace_id, 'platform' => Platform::X]);
+    subscribeAccount($one->account);
+    subscribeAccount($two->account);
+    adminOwnerWithChannel('Trial ended');
 
     foreach (range(1, 6) as $hours) {
         channelPostAt($twoChannel, $this->now->subHours($hours));
@@ -270,7 +285,7 @@ test('an account that renewed after cancelling is read through the subscription 
     $renewed = subscribeAccount($owner->account, ['created_at' => $this->now->subDays(30)]);
     $cancelling = subscribeAccount($owner->account, ['stripe_price' => 'price_old', 'ends_at' => $this->now->addDays(5), 'created_at' => $this->now->subDays(60)]);
 
-    $churn = BuildChurnRisk::execute(CountAccountActivity::execute(insightsRange($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC')));
+    $churn = BuildChurnRisk::execute('UTC');
 
     expect($churn)->toMatchArray(['subscribed' => 1, 'at_risk' => 0, 'mrr_at_risk_cents' => 0])
         ->and(BuildHealth::execute($owner, 'UTC')['risk'])->toBe(['signals' => [], 'level' => null, 'mrr_cents' => 1900]);
@@ -281,7 +296,7 @@ test('a customer who subscribed less than the settling days ago is not flagged f
     $owner = workspaceOwner(['name' => 'Newcomer']);
     subscribeAccount($owner->account, ['created_at' => $this->now->subDays(BuildChurnRisk::SETTLING_DAYS - 4)]);
 
-    $churn = BuildChurnRisk::execute(CountAccountActivity::execute(insightsRange($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC')));
+    $churn = BuildChurnRisk::execute('UTC');
     $risk = BuildHealth::execute($owner, 'UTC')['risk'];
 
     expect($churn)->toMatchArray(['subscribed' => 1, 'at_risk' => 0])

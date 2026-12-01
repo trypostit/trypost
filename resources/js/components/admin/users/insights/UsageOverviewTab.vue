@@ -39,7 +39,7 @@ const stats = computed((): AdminStat[] => [
         key: 'usage-channels',
         label: 'Channels per account',
         value: formatFullNumber(props.overview.totals.channels_per_account),
-        hint: 'Accounts with a channel',
+        hint: 'Paying accounts with a channel',
     },
 ]);
 
@@ -69,7 +69,7 @@ const stagesSubtitle = computed(
         <div class="grid items-start gap-6 lg:grid-cols-2">
             <BarListSection
                 title="Channels per account"
-                subtitle="Accounts with a channel"
+                subtitle="Paying accounts with a channel"
                 :rows="overview.channel_buckets"
                 test-id="admin-user-insights-channel-buckets"
             />
