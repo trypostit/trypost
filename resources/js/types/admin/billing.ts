@@ -101,6 +101,7 @@ export interface AdminBreakdownRow {
 export interface AdminSignupTotals {
     signups: number;
     subscribed: number;
+    trialing: number;
     subscribed_rate: number;
     new_mrr_cents: number;
     minutes_to_subscribe: number | null;

@@ -126,10 +126,19 @@ class Offer extends Model
         return $this->state() !== OfferState::Ended;
     }
 
-    /** An offer someone redeemed stays on record: it can only end. */
+    /** An offer someone claimed may still be redeemed by a checkout already open, so it can only end. */
     public function canDelete(): bool
     {
-        return $this->redemptionsCount() === 0;
+        return $this->claimsCount() === 0;
+    }
+
+    private function claimsCount(): int
+    {
+        if ($this->hasAttribute('accounts_count')) {
+            return (int) $this->accounts_count;
+        }
+
+        return $this->accounts()->count();
     }
 
     private function redemptionsCount(): int

@@ -171,7 +171,7 @@ const deleteTitle = computed((): string => `Delete ${confirmingSlug.value}?`);
     <ConfirmDeleteModal
         ref="deleteModal"
         :title="deleteTitle"
-        description="Nobody redeemed it. Its claims go with it, and its links stop giving anything."
+        description="Nobody claimed it, so its links just stop giving anything."
         action="Delete offer"
         action-test-id="admin-offer-confirm-submit"
     />

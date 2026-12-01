@@ -13,27 +13,21 @@ use Illuminate\Validation\ValidationException;
 
 class DeleteOffer
 {
-    public const string REDEEMED_MESSAGE = 'This offer was redeemed, so it can only end.';
+    public const string CLAIMED_MESSAGE = 'Somebody claimed this offer, so it can only end.';
 
     public function __construct(private readonly RecordAction $recordAction) {}
 
-    /**
-     * The claims are locked before the redemptions are counted again, so a
-     * racing redemption either lands first and stops the delete, or waits
-     * and finds its claim gone.
-     */
+    /** The claims are counted again under the offer's lock, so one made since the page loaded stops the delete. */
     public function execute(User $admin, Offer $offer): void
     {
         DB::transaction(function () use ($admin, $offer): void {
             $locked = Offer::query()->lockForUpdate()->findOrFail($offer->id);
-            $locked->accounts()->newPivotStatement()->where('offer_id', $locked->id)->lockForUpdate()->get(['account_id']);
 
-            if ($locked->redemptions()->exists()) {
-                throw ValidationException::withMessages(['offer' => self::REDEEMED_MESSAGE]);
+            if (! $locked->canDelete()) {
+                throw ValidationException::withMessages(['offer' => self::CLAIMED_MESSAGE]);
             }
 
             $this->recordAction->execute($admin, ActionType::DeleteOffer, $locked, ['slug' => $locked->slug]);
-            $locked->accounts()->detach();
             $locked->delete();
         });
     }

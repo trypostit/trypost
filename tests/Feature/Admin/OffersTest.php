@@ -175,18 +175,21 @@ test('saving an offer without touching its dates keeps their exact moment', func
         ->and($offer->slug)->toBe('kept');
 });
 
-test('an admin ends an offer now, and deletes only one nobody redeemed', function () {
+test('an admin ends an offer now, and deletes only one nobody claimed', function () {
     $this->freezeSecond();
     $redeemed = Offer::factory()->create(['slug' => 'used']);
     $user = User::factory()->create();
     $user->account->offers()->attach($redeemed->id, ['claimed_at' => now(), 'redeemed_at' => now()]);
+    $claimed = Offer::factory()->create(['slug' => 'claimed']);
+    User::factory()->create()->account->offers()->attach($claimed->id, ['claimed_at' => now()]);
     $unused = Offer::factory()->create(['slug' => 'unused']);
 
     $this->actingAs($this->admin)->post(route('admin.billing.offers.end.store', $redeemed))->assertRedirect();
     expect($redeemed->refresh()->ends_at->equalTo(now()))->toBeTrue();
 
     $this->actingAs($this->admin)->delete(route('admin.billing.offers.destroy', $redeemed))->assertSessionHasErrors('offer');
-    expect(Offer::query()->whereKey($redeemed->id)->exists())->toBeTrue();
+    $this->actingAs($this->admin)->delete(route('admin.billing.offers.destroy', $claimed))->assertSessionHasErrors(['offer' => DeleteOffer::CLAIMED_MESSAGE]);
+    expect(Offer::query()->whereKey([$redeemed->id, $claimed->id])->count())->toBe(2);
 
     $this->actingAs($this->admin)->delete(route('admin.billing.offers.destroy', $unused))->assertRedirect();
     expect(Offer::query()->whereKey($unused->id)->exists())->toBeFalse();
@@ -315,15 +318,13 @@ test('ending an offer that already ended keeps its end', function () {
         ->and(Activity::query()->forSubject($offer)->exists())->toBeFalse();
 });
 
-test('deleting an offer nobody redeemed drops its claims and records it', function () {
-    $offer = Offer::factory()->create(['slug' => 'claimed']);
-    $user = User::factory()->create();
-    $user->account->offers()->attach($offer->id, ['claimed_at' => now()]);
+test('deleting an offer nobody claimed records it', function () {
+    $offer = Offer::factory()->create(['slug' => 'unclaimed']);
 
     $this->actingAs($this->admin)->delete(route('admin.billing.offers.destroy', $offer))->assertRedirect();
 
-    expect($user->account->offers()->count())->toBe(0)
-        ->and(Activity::query()->inLog(RecordAction::LOG)->where('event', 'offer.deleted')->sole()->getProperty('slug'))->toBe('claimed');
+    expect(Offer::query()->whereKey($offer->id)->exists())->toBeFalse()
+        ->and(Activity::query()->inLog(RecordAction::LOG)->where('event', 'offer.deleted')->sole()->getProperty('slug'))->toBe('unclaimed');
 });
 
 test('an offer whose parts do not go together is refused, created or edited', function (string $action, array $overrides, string $field, string $message) {
@@ -392,6 +393,12 @@ test('the list says which offers can still end or be deleted, and which give a t
             ->where('offers.0.has_trial', $expected['has_trial']));
 })->with([
     'live, never redeemed, with a trial' => [fn (): Offer => Offer::factory()->create(['starts_at' => now()->subDay(), 'trial_days' => 7]), ['can_end' => true, 'can_delete' => true, 'has_trial' => true]],
+    'live and only claimed' => [function (): Offer {
+        $offer = Offer::factory()->create(['starts_at' => now()->subDay(), 'trial_days' => 0]);
+        User::factory()->create()->account->offers()->attach($offer->id, ['claimed_at' => now()]);
+
+        return $offer;
+    }, ['can_end' => true, 'can_delete' => false, 'has_trial' => false]],
     'live and redeemed' => [fn (): Offer => adminOfferRedeemedBy(Offer::factory()->create(['starts_at' => now()->subDay(), 'trial_days' => 0]), 1), ['can_end' => true, 'can_delete' => false, 'has_trial' => false]],
     'ended' => [fn (): Offer => Offer::factory()->create(['starts_at' => now()->subDays(2), 'ends_at' => now()->subDay()]), ['can_end' => false, 'can_delete' => true, 'has_trial' => false]],
 ]);
@@ -446,26 +453,25 @@ test('editing keeps the end\'s exact moment on the same day and moves it to the 
     expect($offer->refresh()->ends_at->equalTo($otherDay->endOfDay()->startOfSecond()))->toBeTrue();
 });
 
-test('deleting re-checks the redemptions itself, so an offer redeemed since the request stays', function () {
+test('deleting re-checks the claims itself, so an offer claimed since the request stays', function () {
     $offer = Offer::factory()->create(['slug' => 'raced']);
-    adminOfferRedeemedBy($offer, 1);
+    User::factory()->create()->account->offers()->attach($offer->id, ['claimed_at' => now()]);
 
     expect(fn () => app(DeleteOffer::class)->execute($this->admin, $offer))
-        ->toThrow(ValidationException::class, DeleteOffer::REDEEMED_MESSAGE);
+        ->toThrow(ValidationException::class, DeleteOffer::CLAIMED_MESSAGE);
 
     expect(Offer::query()->whereKey($offer->id)->exists())->toBeTrue()
         ->and(Activity::query()->forSubject($offer)->exists())->toBeFalse();
 });
 
-test('deleting locks the offer\'s claims, the rows a redemption writes, before re-checking them', function () {
+test('deleting locks the offer before re-checking its claims', function () {
     $offer = Offer::factory()->create(['slug' => 'locked']);
-    User::factory()->create()->account->offers()->attach($offer->id, ['claimed_at' => now()]);
     $statements = collect();
     DB::listen(fn (QueryExecuted $query) => $statements->push(Str::lower($query->sql)));
 
     app(DeleteOffer::class)->execute($this->admin, $offer);
 
-    expect($statements->contains(fn (string $sql): bool => Str::contains($sql, 'account_offer') && Str::endsWith($sql, 'for update')))->toBeTrue()
+    expect($statements->contains(fn (string $sql): bool => Str::contains($sql, 'offers') && Str::endsWith($sql, 'for update')))->toBeTrue()
         ->and(Offer::query()->whereKey($offer->id)->exists())->toBeFalse();
 });
 

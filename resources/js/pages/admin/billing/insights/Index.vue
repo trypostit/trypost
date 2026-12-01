@@ -81,6 +81,16 @@ const duration = (minutes: number | null): string => {
     return date.formatElapsedMinutes(minutes);
 };
 
+const conversionHint = computed((): string => {
+    const subscribed = `${formatFullNumber(props.insights.totals.subscribed)} of them subscribed`;
+
+    if (props.insights.totals.trialing === 0) {
+        return subscribed;
+    }
+
+    return `${subscribed}, ${formatFullNumber(props.insights.totals.trialing)} on a trial`;
+});
+
 const summary = computed((): AdminStat[] => [
     {
         key: 'insights-signups',
@@ -93,7 +103,7 @@ const summary = computed((): AdminStat[] => [
         key: 'insights-conversion',
         label: 'Conversion',
         value: formatPercent(props.insights.totals.subscribed_rate, 1),
-        hint: `${formatFullNumber(props.insights.totals.subscribed)} of them subscribed`,
+        hint: conversionHint.value,
         change: metricChange(props.insights.changes.subscribed_rate),
     },
     {

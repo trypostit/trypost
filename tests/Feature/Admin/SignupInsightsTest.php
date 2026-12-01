@@ -112,6 +112,19 @@ test('a trial abandoned before its first charge does not count as subscribed, an
     expect($insights['totals'])->toMatchArray(['signups' => 2, 'subscribed' => 1, 'minutes_to_subscribe' => 30.0]);
 });
 
+test('an owner still in a trial counts as trialing, not subscribed, and a converted trial counts from its first charge', function () {
+    fakeStripeReads(['price_123' => [1900, 'month']]);
+    $trialing = adminSignup();
+    subscribeAccount($trialing->account, ['stripe_status' => 'trialing', 'created_at' => $trialing->created_at->addMinutes(5), 'trial_ends_at' => $this->now->addDays(5)]);
+    $converted = adminSignup();
+    subscribeAccount($converted->account, ['created_at' => $converted->created_at->addMinutes(5), 'trial_ends_at' => $converted->created_at->addHours(2)]);
+
+    $insights = BuildSignupInsights::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'));
+
+    expect($insights['totals'])->toMatchArray(['signups' => 2, 'subscribed' => 1, 'trialing' => 1, 'minutes_to_subscribe' => 120.0])
+        ->and(collect($insights['funnel'])->firstWhere('key', 'subscribed')['count'])->toBe(1);
+});
+
 test('the funnel loses everyone at a step nobody reached, and has nothing to lose after it', function () {
     adminSignup();
 

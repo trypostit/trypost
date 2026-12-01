@@ -16,11 +16,15 @@ use App\Support\Admin\Billing\StripePriceAmounts;
 use App\Support\Analytics\MetricComparison;
 use App\Support\Math;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Stripe\Subscription as StripeSubscription;
 
 class BuildSignupInsights
 {
+    private const array OWNER_COLUMNS = ['users.id', 'users.account_id', 'users.created_at', 'users.persona', 'users.goals', 'users.previous_software', 'users.referral_source', 'users.google_id', 'users.github_id', 'users.password'];
+
     /**
      * `sign_in_methods` holds the ways each owner can sign in now, not how
      * they signed up, so an owner may count under several.
@@ -31,18 +35,20 @@ class BuildSignupInsights
     {
         $previous = $range->previous();
 
-        $owners = self::owners($range->startsAt(), $range->endsAt());
-        $subscribed = self::subscribedAccounts($owners);
-        $previousOwners = self::owners($previous->startsAt(), $previous->endsAt());
-        $previousSubscribed = self::subscribedAccounts($previousOwners);
+        $signedUp = self::ownersSignedUp($range->startsAt(), $range->endsAt());
+        $owners = $signedUp->clone()->get(self::OWNER_COLUMNS);
+        $subscribed = self::subscribedAccounts($signedUp);
+        $previousSignedUp = self::ownersSignedUp($previous->startsAt(), $previous->endsAt());
+        $previousOwners = $previousSignedUp->clone()->get(self::OWNER_COLUMNS);
+        $previousSubscribed = self::subscribedAccounts($previousSignedUp);
         $answered = self::answered($owners);
         $signupsPerDay = $owners->countBy(fn (User $user): string => $range->localDate($user->created_at));
         $subscribedPerDay = $owners
             ->filter(fn (User $user): bool => $subscribed->has($user->account_id))
             ->countBy(fn (User $user): string => $range->localDate($user->created_at));
 
-        $totals = self::totals($owners, $subscribed);
-        $before = self::totals($previousOwners, $previousSubscribed);
+        $totals = self::totals($owners, $subscribed, self::trialingAccounts($signedUp));
+        $before = self::totals($previousOwners, $previousSubscribed, self::trialingAccounts($previousSignedUp));
 
         return [
             'totals' => $totals,
@@ -53,7 +59,7 @@ class BuildSignupInsights
             'days' => $range->calendarDays(),
             'signups_by_day' => $range->countsPerDay($signupsPerDay),
             'subscribed_by_day' => $range->countsPerDay($subscribedPerDay),
-            'funnel' => self::funnel($owners, $subscribed, $answered),
+            'funnel' => self::funnel($owners, $signedUp, $subscribed, $answered),
             'personas' => self::breakdown($owners, $subscribed, data_get($answered, 'persona'), fn (User $user): array => [$user->persona?->value], fn (string $value): string => (string) __("welcome.personas.{$value}", [], 'en')),
             'previous_software' => self::breakdown($owners, $subscribed, data_get($answered, 'previous_software'), fn (User $user): array => [$user->previous_software?->value], fn (string $value): string => PreviousSoftware::from($value)->label()),
             'goals' => self::breakdown($owners, $subscribed, data_get($answered, 'goals'), fn (User $user): array => collect($user->goals)->filter(fn (mixed $goal): bool => is_string($goal) && filled(Goal::tryFrom($goal)))->values()->all(), fn (string $value): string => (string) __("welcome.goals.{$value}", [], 'en')),
@@ -66,13 +72,14 @@ class BuildSignupInsights
     /**
      * @param  Collection<int, User>  $owners
      * @param  Collection<string, Subscription>  $subscribed
-     * @return array{signups: int, subscribed: int, new_mrr_cents: int, minutes_to_subscribe: ?float, subscribed_rate: float}
+     * @return array{signups: int, subscribed: int, trialing: int, new_mrr_cents: int, minutes_to_subscribe: ?float, subscribed_rate: float}
      */
-    private static function totals(Collection $owners, Collection $subscribed): array
+    private static function totals(Collection $owners, Collection $subscribed, int $trialing): array
     {
         return [
             'signups' => $owners->count(),
             'subscribed' => $subscribed->count(),
+            'trialing' => $trialing,
             'new_mrr_cents' => StripePriceAmounts::totalMonthlyCents($subscribed),
             'minutes_to_subscribe' => self::medianMinutesToSubscribe($owners, $subscribed),
             'subscribed_rate' => Math::percentage($subscribed->count(), $owners->count()),
@@ -93,30 +100,45 @@ class BuildSignupInsights
         ];
     }
 
-    /** @return Collection<int, User> */
-    private static function owners(CarbonImmutable $from, CarbonImmutable $until): Collection
+    /** @return Builder<User> */
+    private static function ownersSignedUp(CarbonImmutable $from, CarbonImmutable $until): Builder
     {
         return User::query()
             ->whereBetween('users.created_at', [$from, $until])
-            ->whereIn('users.id', Account::query()->select('owner_id'))
-            ->get(['users.id', 'users.account_id', 'users.created_at', 'users.persona', 'users.goals', 'users.previous_software', 'users.referral_source', 'users.google_id', 'users.github_id', 'users.password']);
+            ->whereIn('users.id', Account::query()->select('owner_id'));
     }
 
     /**
-     * @param  Collection<int, User>  $owners
+     * @param  Builder<User>  $signedUp
      * @return Collection<string, Subscription>
      */
-    private static function subscribedAccounts(Collection $owners): Collection
+    private static function subscribedAccounts(Builder $signedUp): Collection
     {
         return Subscription::query()
             ->billed()
             ->whereNot(fn (Builder $trial): Builder => $trial->endedInTrial())
-            ->whereIn('account_id', $owners->pluck('account_id'))
+            ->whereNot('subscriptions.stripe_status', StripeSubscription::STATUS_TRIALING)
+            ->whereIn('account_id', $signedUp->clone()->select('users.account_id'))
             ->orderBy('created_at')
             ->orderBy('id')
-            ->get(['id', 'account_id', 'stripe_price', 'quantity', 'created_at'])
+            ->get(['id', 'account_id', 'stripe_price', 'quantity', 'trial_ends_at', 'created_at'])
             ->unique('account_id')
             ->keyBy('account_id');
+    }
+
+    /**
+     * Owners still in a trial: they have not paid yet, so they are not subscribed.
+     *
+     * @param  Builder<User>  $signedUp
+     */
+    private static function trialingAccounts(Builder $signedUp): int
+    {
+        return Subscription::query()
+            ->billed()
+            ->where('subscriptions.stripe_status', StripeSubscription::STATUS_TRIALING)
+            ->whereIn('account_id', $signedUp->clone()->select('users.account_id'))
+            ->distinct()
+            ->count('account_id');
     }
 
     /**
@@ -127,7 +149,7 @@ class BuildSignupInsights
     {
         $minutes = $owners
             ->filter(fn (User $user): bool => $subscriptions->has($user->account_id))
-            ->map(fn (User $user): float => max(0.0, $user->created_at->diffInMinutes($subscriptions->get($user->account_id)->created_at)));
+            ->map(fn (User $user): float => max(0.0, $user->created_at->diffInMinutes(self::firstChargeAt($subscriptions->get($user->account_id)))));
 
         if ($minutes->isEmpty()) {
             return null;
@@ -136,15 +158,26 @@ class BuildSignupInsights
         return round((float) $minutes->median(), 1);
     }
 
+    /** A subscription that began with a trial was first charged when the trial ended. */
+    private static function firstChargeAt(Subscription $subscription): CarbonInterface
+    {
+        if (filled($subscription->trial_ends_at)) {
+            return $subscription->trial_ends_at;
+        }
+
+        return $subscription->created_at;
+    }
+
     /**
      * @param  Collection<int, User>  $owners
+     * @param  Builder<User>  $signedUp
      * @param  Collection<string, Subscription>  $subscribed
      * @param  array{persona: int, previous_software: int, goals: int, referral_source: int}  $answered
      * @return list<array{key: string, label: string, count: int, share: float, lost: float|null}>
      */
-    private static function funnel(Collection $owners, Collection $subscribed, array $answered): array
+    private static function funnel(Collection $owners, Builder $signedUp, Collection $subscribed, array $answered): array
     {
-        $workspaces = Workspace::query()->whereIn('account_id', $owners->pluck('account_id'));
+        $workspaces = Workspace::query()->whereIn('account_id', $signedUp->clone()->select('users.account_id'));
 
         $steps = [
             ['key' => 'signed_up', 'label' => 'Signed up', 'count' => $owners->count()],

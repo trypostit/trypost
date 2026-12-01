@@ -22,12 +22,25 @@ final readonly class SubscriptionHistory
     /** @var Collection<int, Subscription> */
     public Collection $ended;
 
+    /** @var list<int> Every start, as a sorted Unix timestamp, so a day's count is a binary search. */
+    private array $starts;
+
+    /** @var list<int> Every end, past or to come, sorted the same way. */
+    private array $ends;
+
     /**
      * @param  Collection<int, Subscription>  $subscriptions
      */
     public function __construct(public Collection $subscriptions, public CarbonImmutable $now)
     {
         $this->ended = $subscriptions->filter(fn (Subscription $subscription): bool => $subscription->endedBy($now));
+        $this->starts = $subscriptions->map(fn (Subscription $subscription): int => $subscription->created_at->getTimestamp())->sort()->values()->all();
+        $this->ends = $subscriptions
+            ->filter(fn (Subscription $subscription): bool => filled($subscription->ends_at))
+            ->map(fn (Subscription $subscription): int => $subscription->ends_at->getTimestamp())
+            ->sort()
+            ->values()
+            ->all();
     }
 
     public static function read(): self
@@ -75,7 +88,11 @@ final readonly class SubscriptionHistory
     public function aliveByDay(DateRange $range): array
     {
         return collect($range->calendarDays())
-            ->map(fn (string $day): int => $this->aliveAt(self::endOfDay($range, $day))->count())
+            ->map(function (string $day) use ($range): int {
+                $moment = $this->closeOf($range, $day)->getTimestamp();
+
+                return self::countUpTo($this->starts, $moment) - self::countUpTo($this->ends, $moment);
+            })
             ->all();
     }
 
@@ -89,20 +106,55 @@ final readonly class SubscriptionHistory
     public function churnRateByDay(DateRange $range): array
     {
         return collect($range->calendarDays())
-            ->map(fn (string $day): float => $this->rollingChurn(self::endOfDay($range, $day)))
+            ->map(fn (string $day): float => $this->rollingChurn($this->closeOf($range, $day)))
             ->all();
     }
 
+    /** Those that ended in the 30 days up to the moment, of those alive at any point in them. */
     private function rollingChurn(CarbonImmutable $moment): float
     {
-        $from = $moment->subDays(self::ROLLING_DAYS);
-        $left = $this->ended->filter(fn (Subscription $subscription): bool => $subscription->ends_at->gt($from) && $subscription->ends_at->lte($moment));
+        $until = $moment->getTimestamp();
+        $from = $moment->subDays(self::ROLLING_DAYS)->getTimestamp();
+        $left = self::countUpTo($this->ends, $until) - self::countUpTo($this->ends, $from);
+        $alive = self::countUpTo($this->starts, $until) - self::countUpTo($this->ends, $from - 1);
 
-        return Math::percentage($left->count(), $this->aliveBetween($from, $moment)->count());
+        return Math::percentage($left, $alive);
     }
 
-    private static function endOfDay(DateRange $range, string $day): CarbonImmutable
+    /** A day is counted at its end, or now for a day still running. */
+    private function closeOf(DateRange $range, string $day): CarbonImmutable
     {
-        return CarbonImmutable::parse($day, $range->timezone)->endOfDay()->utc();
+        $end = CarbonImmutable::parse($day, $range->timezone)->endOfDay()->utc();
+
+        if ($end->isAfter($this->now)) {
+            return $this->now;
+        }
+
+        return $end;
+    }
+
+    /**
+     * How many of the sorted timestamps are at or before the moment.
+     *
+     * @param  list<int>  $sorted
+     */
+    private static function countUpTo(array $sorted, int $moment): int
+    {
+        $low = 0;
+        $high = count($sorted);
+
+        while ($low < $high) {
+            $middle = intdiv($low + $high, 2);
+
+            if ($sorted[$middle] <= $moment) {
+                $low = $middle + 1;
+
+                continue;
+            }
+
+            $high = $middle;
+        }
+
+        return $low;
     }
 }

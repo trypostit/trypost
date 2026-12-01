@@ -14,6 +14,7 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Support\Admin\Billing\StripeNetMrr;
 use App\Support\Admin\Billing\SubscriptionHistory;
+use App\Support\Math;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia;
@@ -399,6 +400,46 @@ test('a subscription that converted after its trial, and one still trialing, sta
     expect($overview['now'])->toMatchArray(['alive' => 2, 'active' => 1, 'trialing' => 1])
         ->and($overview['mrr']['cents'])->toBe(1900)
         ->and($overview['period']['canceled'])->toBe(0);
+});
+
+test('the daily series count every day like checking each subscription one by one, over a long range', function () {
+    $subscriptions = collect(range(0, 59))->map(function (int $index): Subscription {
+        $createdAt = $this->now->subDays(200 - ($index * 3))->subHours($index % 7);
+
+        return (new Subscription)->forceFill([
+            'created_at' => $createdAt,
+            'ends_at' => match ($index % 3) {
+                0 => null,
+                1 => $createdAt->addDays(10 + $index)->addHours($index % 5),
+                2 => $this->now->addDays($index),
+            },
+        ]);
+    });
+    $history = new SubscriptionHistory($subscriptions, $this->now);
+    $range = new DateRange(CarbonImmutable::parse($this->now->subDays(180)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC');
+    $closes = collect($range->calendarDays())->map(fn (string $day): CarbonImmutable => CarbonImmutable::parse($day, 'UTC')->endOfDay()->min($this->now));
+
+    $alive = $closes->map(fn (CarbonImmutable $moment): int => $subscriptions->filter(fn (Subscription $subscription): bool => $subscription->isAliveAt($moment))->count())->all();
+    $churn = $closes->map(function (CarbonImmutable $moment) use ($subscriptions): float {
+        $from = $moment->subDays(SubscriptionHistory::ROLLING_DAYS);
+        $left = $subscriptions->filter(fn (Subscription $subscription): bool => filled($subscription->ends_at) && $subscription->ends_at->gt($from) && $subscription->ends_at->lte($moment))->count();
+        $alive = $subscriptions->filter(fn (Subscription $subscription): bool => $subscription->created_at->lte($moment) && (blank($subscription->ends_at) || $subscription->ends_at->gte($from)))->count();
+
+        return Math::percentage($left, $alive);
+    })->all();
+
+    expect($history->aliveByDay($range))->toBe($alive)
+        ->and($history->churnRateByDay($range))->toBe($churn);
+});
+
+test('today counts a subscription ending later today as still alive, as Right now does', function () {
+    adminSubscriptionFor('Leaving tonight', ['created_at' => $this->now->subDays(20), 'ends_at' => $this->now->addHours(3)]);
+    fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
+
+    $overview = BuildSubscriptionOverview::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
+
+    expect($overview['period']['alive_at_end'])->toBe(1)
+        ->and($overview['now']['alive'])->toBe(1);
 });
 
 test('the MRR before the period leaves out a subscription still trialing at the period start', function () {
