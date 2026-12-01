@@ -122,7 +122,7 @@ export interface SharedData {
     toursEnabled?: boolean;
     languages?: Language[];
     impersonating: boolean;
-    postHogCapture: boolean;
+    tracking: boolean;
     [key: string]: unknown;
 }
 

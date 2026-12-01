@@ -58,8 +58,8 @@ const postHogStub = {
 Object.assign(globalThis, { window: { location }, postHogStub });
 
 const { syncPostHogAfterVisit, syncPostHogContext } = await import(appFile);
-const normalPage = { props: { postHogCapture: true } };
-const privatePage = { props: { postHogCapture: false } };
+const normalPage = { props: { tracking: true } };
+const privatePage = { props: { tracking: false } };
 const eventAllowed = (): boolean => filter({ event: '$snapshot' }) !== null;
 
 syncPostHogContext(privatePage);

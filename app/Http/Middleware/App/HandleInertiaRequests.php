@@ -78,7 +78,7 @@ class HandleInertiaRequests extends Middleware
                     : null,
             'mcpPrompt' => fn (): ?array => $this->mcpPrompt($user),
             'impersonating' => $impersonating,
-            'postHogCapture' => Inertia::always(! $impersonating && ! $request->routeIs('admin.*')),
+            'tracking' => Inertia::always(! $impersonating && ! $request->routeIs('admin.*')),
             'usage' => fn (): ?array => $account && ! $isSelfHosted ? $account->usage() : null,
             'features' => fn (): ?array => $account && ! $isSelfHosted ? $account->featureLimits() : null,
             ...($user ? BuildChangelogProps::execute($user) : []),

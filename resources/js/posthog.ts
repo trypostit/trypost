@@ -49,7 +49,7 @@ export const syncPostHogContext = (page: Page): void => {
         return;
     }
 
-    const allowed = page.props.postHogCapture === true;
+    const allowed = page.props.tracking === true;
     syncCapture(allowed);
 
     if (!allowed) {
@@ -91,7 +91,7 @@ export const syncPostHogContext = (page: Page): void => {
 
 /** A visit that replaces the current URL may finish without a navigate event. */
 export const syncPostHogAfterVisit = (page: Page): void => {
-    if (page.props.postHogCapture && canCapture()) {
+    if (page.props.tracking && canCapture()) {
         return;
     }
 

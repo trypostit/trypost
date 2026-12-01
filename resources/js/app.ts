@@ -38,7 +38,7 @@ createInertiaApp({
             | { conversion_event?: string; [key: string]: unknown }
             | undefined;
 
-        if (props.initialPage.props.impersonating !== true) {
+        if (props.initialPage.props.tracking === true) {
             initializeDataLayer(
                 auth,
                 flash,

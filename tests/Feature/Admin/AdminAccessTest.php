@@ -23,7 +23,7 @@ test('an email in ADMIN_EMAILS opens the admin, verified or not, in any case', f
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/users/Index')
-            ->where('postHogCapture', false));
+            ->where('tracking', false));
 })->with(['admin@trypost.test', 'Admin@TryPost.test']);
 
 test('an email outside ADMIN_EMAILS is forbidden', function (array $adminEmails) {
