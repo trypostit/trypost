@@ -143,6 +143,17 @@ test('a signup counts as subscribed only when it paid within the conversion wind
         ->and($insights['conversion_days'])->toBe(BuildSignupInsights::CONVERSION_DAYS);
 });
 
+test('an owner who paid and is trialing again counts once, as subscribed', function () {
+    fakeStripeReads(['price_123' => [1900, 'month']]);
+    $owner = adminSignup();
+    subscribeAccount($owner->account, ['stripe_status' => 'canceled', 'created_at' => $owner->created_at->addHour(), 'ends_at' => $owner->created_at->addDays(2)]);
+    subscribeAccount($owner->account, ['stripe_status' => 'trialing', 'created_at' => $owner->created_at->addDays(3), 'trial_ends_at' => $this->now->addDays(5)]);
+
+    $insights = BuildSignupInsights::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'));
+
+    expect($insights['totals'])->toMatchArray(['signups' => 1, 'subscribed' => 1, 'trialing' => 0]);
+});
+
 test('the funnel loses everyone at a step nobody reached, and has nothing to lose after it', function () {
     adminSignup();
 

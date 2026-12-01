@@ -22,7 +22,7 @@ final readonly class SubscriptionHistory
     /** @var Collection<int, Subscription> */
     public Collection $ended;
 
-    /** @var list<int> Every start, as a sorted Unix timestamp, so a day's count is a binary search. */
+    /** @var list<int> Every start, as a sorted Unix timestamp, so a day's count is a binary search. A row recorded after its end (a late webhook) starts at its end. */
     private array $starts;
 
     /** @var list<int> Every end, past or to come, sorted the same way. */
@@ -34,7 +34,7 @@ final readonly class SubscriptionHistory
     public function __construct(public Collection $subscriptions, public CarbonImmutable $now)
     {
         $this->ended = $subscriptions->filter(fn (Subscription $subscription): bool => $subscription->hasEndedAsOf($now));
-        $this->starts = $subscriptions->map(fn (Subscription $subscription): int => $subscription->created_at->getTimestamp())->sort()->values()->all();
+        $this->starts = $subscriptions->map(fn (Subscription $subscription): int => self::startOf($subscription)->getTimestamp())->sort()->values()->all();
         $this->ends = $subscriptions
             ->filter(fn (Subscription $subscription): bool => filled($subscription->ends_at))
             ->map(fn (Subscription $subscription): int => $subscription->ends_at->getTimestamp())
@@ -113,12 +113,31 @@ final readonly class SubscriptionHistory
     /** Those that ended in the 30 days up to the moment, of those alive at any point in them. */
     private function rollingChurn(CarbonImmutable $moment): float
     {
-        $until = $moment->getTimestamp();
-        $from = $moment->subDays(self::ROLLING_DAYS)->getTimestamp();
-        $left = self::countUpTo($this->ends, $until) - self::countUpTo($this->ends, $from);
-        $alive = self::countUpTo($this->starts, $until) - self::countUpTo($this->ends, $from - 1);
+        $from = $moment->subDays(self::ROLLING_DAYS);
+        $endedBeforeWindow = self::countUpTo($this->ends, self::lastSecondBefore($from));
+        $left = self::countUpTo($this->ends, $moment->getTimestamp()) - self::countUpTo($this->ends, $from->getTimestamp());
+        $alive = self::countUpTo($this->starts, $moment->getTimestamp()) - $endedBeforeWindow;
 
         return Math::percentage($left, $alive);
+    }
+
+    private static function startOf(Subscription $subscription): CarbonImmutable
+    {
+        if (filled($subscription->ends_at) && $subscription->ends_at->isBefore($subscription->created_at)) {
+            return $subscription->ends_at->toImmutable();
+        }
+
+        return $subscription->created_at->toImmutable();
+    }
+
+    /** The last whole second strictly before the moment: a moment with a fraction of a second keeps its own second. */
+    private static function lastSecondBefore(CarbonImmutable $moment): int
+    {
+        if ($moment->micro > 0) {
+            return $moment->getTimestamp();
+        }
+
+        return $moment->getTimestamp() - 1;
     }
 
     /** A day is counted at its end, or now for a day still running. */

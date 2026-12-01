@@ -402,7 +402,7 @@ test('a subscription that converted after its trial, and one still trialing, sta
         ->and($overview['period']['canceled'])->toBe(0);
 });
 
-test('the daily series count every day like checking each subscription one by one, over a long range', function () {
+test('the daily series count every day like checking each subscription one by one, over a long range', function (string $timezone) {
     $subscriptions = collect(range(0, 59))->map(function (int $index): Subscription {
         $createdAt = $this->now->subDays(200 - ($index * 3))->subHours($index % 7);
 
@@ -414,23 +414,28 @@ test('the daily series count every day like checking each subscription one by on
                 2 => $this->now->addDays($index),
             },
         ]);
-    });
+    })->push(
+        (new Subscription)->forceFill(['created_at' => $this->now->subDays(2), 'ends_at' => $this->now->subDays(5)]),
+        (new Subscription)->forceFill(['created_at' => $this->now->subDays(40), 'ends_at' => $this->now->subDays(SubscriptionHistory::ROLLING_DAYS)]),
+        (new Subscription)->forceFill(['created_at' => $this->now->subDays(90), 'ends_at' => CarbonImmutable::parse($this->now->subDays(70)->toDateString(), $timezone)->endOfDay()->startOfSecond()->utc()]),
+    );
     $history = new SubscriptionHistory($subscriptions, $this->now);
-    $range = new DateRange(CarbonImmutable::parse($this->now->subDays(180)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC');
-    $closes = collect($range->calendarDays())->map(fn (string $day): CarbonImmutable => CarbonImmutable::parse($day, 'UTC')->endOfDay()->min($this->now));
+    $range = new DateRange(CarbonImmutable::parse($this->now->subDays(180)->toDateString(), $timezone), CarbonImmutable::parse($this->now->toDateString(), $timezone), timezone: $timezone);
+    $closes = collect($range->calendarDays())->map(fn (string $day): CarbonImmutable => CarbonImmutable::parse($day, $timezone)->endOfDay()->utc()->min($this->now));
+    $startOf = fn (Subscription $subscription): CarbonImmutable => $subscription->created_at->min($subscription->ends_at ?? $subscription->created_at);
 
     $alive = $closes->map(fn (CarbonImmutable $moment): int => $subscriptions->filter(fn (Subscription $subscription): bool => $subscription->isAliveAt($moment))->count())->all();
-    $churn = $closes->map(function (CarbonImmutable $moment) use ($subscriptions): float {
+    $churn = $closes->map(function (CarbonImmutable $moment) use ($subscriptions, $startOf): float {
         $from = $moment->subDays(SubscriptionHistory::ROLLING_DAYS);
         $left = $subscriptions->filter(fn (Subscription $subscription): bool => filled($subscription->ends_at) && $subscription->ends_at->gt($from) && $subscription->ends_at->lte($moment))->count();
-        $alive = $subscriptions->filter(fn (Subscription $subscription): bool => $subscription->created_at->lte($moment) && (blank($subscription->ends_at) || $subscription->ends_at->gte($from)))->count();
+        $alive = $subscriptions->filter(fn (Subscription $subscription): bool => $startOf($subscription)->lte($moment) && (blank($subscription->ends_at) || $subscription->ends_at->gte($from)))->count();
 
         return Math::percentage($left, $alive);
     })->all();
 
     expect($history->aliveByDay($range))->toBe($alive)
         ->and($history->churnRateByDay($range))->toBe($churn);
-});
+})->with(['UTC', 'America/New_York']);
 
 test('today counts a subscription ending later today as still alive, as Right now does', function () {
     adminSubscriptionFor('Leaving tonight', ['created_at' => $this->now->subDays(20), 'ends_at' => $this->now->addHours(3)]);

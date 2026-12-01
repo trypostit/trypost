@@ -50,8 +50,8 @@ class BuildSignupInsights
             ->filter(fn (User $user): bool => $subscribed->has($user->account_id))
             ->countBy(fn (User $user): string => $range->localDate($user->created_at));
 
-        $totals = self::totals($owners, $subscribed, self::trialingAccounts($signedUp));
-        $before = self::totals($previousOwners, $previousSubscribed, self::trialingAccounts($previousSignedUp));
+        $totals = self::totals($owners, $subscribed, self::trialingAccounts($signedUp, $subscribed));
+        $before = self::totals($previousOwners, $previousSubscribed, self::trialingAccounts($previousSignedUp, $previousSubscribed));
 
         return [
             'conversion_days' => self::CONVERSION_DAYS,
@@ -138,18 +138,21 @@ class BuildSignupInsights
     }
 
     /**
-     * Owners still in a trial: they have not paid yet, so they are not subscribed.
+     * Owners in a trial who have not paid yet; one who paid before and is trialing again already counts as subscribed.
      *
      * @param  Builder<User>  $signedUp
+     * @param  Collection<string, Subscription>  $subscribed
      */
-    private static function trialingAccounts(Builder $signedUp): int
+    private static function trialingAccounts(Builder $signedUp, Collection $subscribed): int
     {
         return Subscription::query()
             ->billed()
             ->where('subscriptions.stripe_status', StripeSubscription::STATUS_TRIALING)
             ->whereIn('account_id', $signedUp->clone()->select('users.account_id'))
             ->distinct()
-            ->count('account_id');
+            ->pluck('account_id')
+            ->reject(fn (string $accountId): bool => $subscribed->has($accountId))
+            ->count();
     }
 
     /**
