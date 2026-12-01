@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, InfiniteScroll, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, InfiniteScroll, useForm, usePage } from '@inertiajs/vue3';
 import {
     IconCreditCard,
     IconDiscount,
@@ -31,6 +31,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useUrlTab } from '@/composables/useUrlTab';
 import date from '@/date';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { cardBrand } from '@/lib/cardBrands';
@@ -142,26 +143,10 @@ const priceSuffixKey = computed((): string =>
         : 'billing.plans.per_month',
 );
 
-const billingTab = (value: unknown): BillingTab =>
-    BILLING_TABS.find((tab) => tab === value) ?? 'plan';
-
-const tab = ref<BillingTab>(
-    billingTab(
-        new URL(page.url, window.location.origin).searchParams.get('tab'),
-    ),
-);
-
-const selectTab = (value: string | number): void => {
-    tab.value = billingTab(value);
-
-    router.replace({
-        url: index({
-            query: tab.value === 'plan' ? {} : { tab: tab.value },
-        }).url,
-        preserveScroll: true,
-        preserveState: true,
-    });
-};
+const { tab, selectTab } = useUrlTab({
+    tabs: BILLING_TABS,
+    url: (query) => index({ query }).url,
+});
 
 const planForm = useForm<{
     plan_id: string | null;

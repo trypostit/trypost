@@ -11,7 +11,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * @mixin Activity
  */
-class AdminActivityResource extends JsonResource
+class ActivityResource extends JsonResource
 {
     /**
      * @return array<string, mixed>

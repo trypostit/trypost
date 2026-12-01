@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Actions\Admin\User\Profile;
 
+use App\Actions\Admin\RecordAction;
 use App\Actions\Auth\ListActiveSessions;
 use App\Enums\Changelog\Reaction;
-use App\Actions\Admin\RecordAction;
-use App\Http\Resources\Admin\AdminActivityResource;
+use App\Http\Resources\Admin\ActivityResource;
 use App\Models\Activity;
 use App\Models\ChangelogEntryView;
 use App\Models\User;
@@ -34,7 +34,7 @@ class BuildActivity
             ->get();
 
         return [
-            'history' => AdminActivityResource::collection($history)->resolve(),
+            'history' => ActivityResource::collection($history)->resolve(),
             'sessions' => ListActiveSessions::execute($user),
             'changelog' => [
                 'opened' => $views->count(),

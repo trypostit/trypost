@@ -15,7 +15,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useUrlTab } from '@/composables/admin/useUrlTab';
+import { useUrlTab } from '@/composables/useUrlTab';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { planName } from '@/lib/admin/users';

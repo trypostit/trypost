@@ -13,7 +13,7 @@ use App\Actions\Admin\User\Profile\BuildPosts;
 use App\Actions\Admin\User\Profile\BuildWorkspaces;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\User\IndexUserRequest;
-use App\Http\Resources\Admin\AdminUserResource;
+use App\Http\Resources\Admin\UserResource;
 use App\Models\User;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,7 +23,7 @@ class UserController extends Controller
     public function index(IndexUserRequest $request): Response
     {
         return Inertia::render('admin/users/Index', [
-            'users' => Inertia::scroll(fn () => AdminUserResource::collection(
+            'users' => Inertia::scroll(fn () => UserResource::collection(
                 ListUsers::execute($request->status() === 'blocked')->paginate((int) config('app.pagination.default')),
             )),
             'filters' => [
@@ -35,7 +35,7 @@ class UserController extends Controller
     public function show(User $user): Response
     {
         return Inertia::render('admin/users/Show', [
-            'user' => fn (): AdminUserResource => AdminUserResource::make($user->loadMissing(['account.plan', 'account.subscriptions'])->loadCount('workspaces')),
+            'user' => fn (): UserResource => UserResource::make($user->loadMissing(['account.plan', 'account.subscriptions'])->loadCount('workspaces')),
             'overview' => fn (): array => BuildOverview::execute($user),
             'workspaces' => Inertia::optional(fn (): array => BuildWorkspaces::execute($user)),
             'posts' => Inertia::optional(fn (): array => BuildPosts::execute($user)),

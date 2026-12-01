@@ -104,6 +104,18 @@ test('the activity tab shows changelog views as read-only rows', function () {
         ->assertNoJavaScriptErrors();
 });
 
+test('the overview links the Stripe customer to its dashboard', function () {
+    $this->owner->account->forceFill(['stripe_id' => 'cus_admin_link'])->saveQuietly();
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.users.show', $this->owner));
+    waitFor($page, '@admin-user-stripe-link');
+
+    $page->assertAttribute('@admin-user-stripe-link', 'href', 'https://dashboard.stripe.com/customers/cus_admin_link')
+        ->assertSeeIn('@admin-user-stripe-link', 'cus_admin_link')
+        ->assertNoJavaScriptErrors();
+});
+
 test('an unknown profile tab opens the overview', function () {
     $this->actingAs($this->admin);
 

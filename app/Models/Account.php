@@ -55,15 +55,6 @@ class Account extends Model
         return $this->belongsTo(User::class, 'owner_id');
     }
 
-    public function stripeDashboardUrl(): ?string
-    {
-        if (blank($this->stripe_id)) {
-            return null;
-        }
-
-        return "https://dashboard.stripe.com/customers/{$this->stripe_id}";
-    }
-
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Cashier::$subscriptionModel, $this->getForeignKey())

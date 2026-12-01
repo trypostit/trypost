@@ -59,15 +59,15 @@ class Plan extends Model
         });
     }
 
-    public static function intervalOfPrice(?string $priceId): ?Interval
+    public static function intervalForStripePrice(?string $stripePriceId): ?Interval
     {
-        if (blank($priceId)) {
+        if (blank($stripePriceId)) {
             return null;
         }
 
         return transform(
-            self::forStripePrices([$priceId])->first(),
-            fn (Plan $plan): Interval => Interval::forPrice($plan, $priceId),
+            self::forStripePrices([$stripePriceId])->first(),
+            fn (Plan $plan): Interval => Interval::forPrice($plan, $stripePriceId),
         );
     }
 }

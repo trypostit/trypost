@@ -7,7 +7,8 @@ interface UrlTabOptions<Tab extends string> {
     tabs: readonly Tab[];
     initial?: Tab;
     param?: string;
-    url?: (mergeQuery: Record<string, string>) => string;
+    /** The page's URL for a query; the first tab leaves the parameter out. */
+    url?: (query: Record<string, string>) => string;
     onSelect?: (tab: Tab) => void;
 }
 
@@ -40,6 +41,14 @@ export const useUrlTab = <Tab extends string>(
 
     const tab: Ref<Tab> = shallowRef(initialTab());
 
+    const queryFor = (value: Tab): Record<string, string> => {
+        if (value === fallback) {
+            return {};
+        }
+
+        return { [param]: value };
+    };
+
     /** Reka's `Tabs` emits `string | number`; ours are always text, so a number names no tab. */
     const selectTab = (value: string | number): void => {
         tab.value = toTab(String(value));
@@ -52,7 +61,7 @@ export const useUrlTab = <Tab extends string>(
 
         if (filled(url)) {
             router.replace({
-                url: url({ [param]: tab.value }),
+                url: url(queryFor(tab.value)),
                 preserveScroll: true,
                 preserveState: true,
             });

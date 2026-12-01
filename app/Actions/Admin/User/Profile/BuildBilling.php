@@ -45,7 +45,6 @@ class BuildBilling
         return [
             'account' => [
                 'stripe_id' => $account->stripe_id,
-                'stripe_url' => $account->stripeDashboardUrl(),
                 'has_app_access' => $account->hasAppAccess(),
                 'generic_trial_ends_at' => $account->trial_ends_at?->toIso8601String(),
             ],
@@ -72,7 +71,7 @@ class BuildBilling
 
         return [
             'state' => self::state($subscription),
-            'interval' => Plan::intervalOfPrice($subscription->stripe_price)?->value,
+            'interval' => Plan::intervalForStripePrice($subscription->stripe_price)?->value,
             'started_at' => $subscription->created_at?->toIso8601String(),
             'trial_ends_at' => $subscription->trial_ends_at?->toIso8601String(),
             'cancels_at' => $subscription->onGracePeriod() ? $endsAt : null,

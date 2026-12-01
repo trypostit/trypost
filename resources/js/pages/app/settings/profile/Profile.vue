@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { Form, Head, Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 import ProfileController from '@/actions/App/Http/Controllers/App/Settings/ProfileController';
 import type { PasswordRequirement } from '@/components/app/auth/PasswordRequirements.vue';
@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useUrlTab } from '@/composables/useUrlTab';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { deletePhoto, edit, uploadPhoto } from '@/routes/app/profile';
 import { send } from '@/routes/verification';
@@ -37,26 +38,10 @@ defineProps<Props>();
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 
-const profileTab = (value: unknown): ProfileTab =>
-    PROFILE_TABS.find((tab) => tab === value) ?? 'profile';
-
-const tab = ref<ProfileTab>(
-    profileTab(
-        new URL(page.url, window.location.origin).searchParams.get('tab'),
-    ),
-);
-
-const selectTab = (value: string | number): void => {
-    tab.value = profileTab(value);
-
-    router.replace({
-        url: edit({
-            query: tab.value === 'profile' ? {} : { tab: tab.value },
-        }).url,
-        preserveScroll: true,
-        preserveState: true,
-    });
-};
+const { tab, selectTab } = useUrlTab({
+    tabs: PROFILE_TABS,
+    url: (query) => edit({ query }).url,
+});
 </script>
 
 <template>

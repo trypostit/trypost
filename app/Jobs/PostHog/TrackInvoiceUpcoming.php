@@ -28,7 +28,7 @@ class TrackInvoiceUpcoming extends AbstractTrackStripeEvent
         $line = $this->subscriptionLine($invoice);
 
         $chargeAt = StripeValue::timestamp(data_get($invoice, 'next_payment_attempt') ?? data_get($line, 'period.start'));
-        $interval = Plan::intervalOfPrice(data_get($line, 'pricing.price_details.price') ?? $subscription?->stripe_price);
+        $interval = Plan::intervalForStripePrice(data_get($line, 'pricing.price_details.price') ?? $subscription?->stripe_price);
 
         return [
             'amount' => StripeValue::amount(data_get($invoice, 'amount_due')),

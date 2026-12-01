@@ -165,11 +165,7 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
                     <span v-else>No subscription</span>
                 </template>
                 <template #row-stripe-id>
-                    <StripeCustomerLink
-                        v-if="filled(account.stripe_url)"
-                        :url="account.stripe_url"
-                        :customer-id="account.stripe_id"
-                    />
+                    <StripeCustomerLink v-if="filled(account.stripe_id)" :customer-id="account.stripe_id" />
                     <span v-else>{{ MISSING_VALUE }}</span>
                 </template>
                 <template #row-access>

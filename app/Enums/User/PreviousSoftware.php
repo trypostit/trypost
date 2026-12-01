@@ -39,14 +39,4 @@ enum PreviousSoftware: string
             self::None, self::Other => null,
         };
     }
-
-    public function label(): string
-    {
-        return match ($this) {
-            self::Buffer, self::Hootsuite, self::Later, self::Metricool, self::Typefully, self::Hypefury,
-            self::Publer, self::Postiz, self::SproutSocial, self::SocialBee => (string) $this->brandName(),
-            self::None => 'None yet',
-            self::Other => 'Other',
-        };
-    }
 }

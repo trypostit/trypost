@@ -150,7 +150,7 @@ const attribution = computed((): AdminDetailRow[] =>
                     <span v-else>{{ MISSING_VALUE }}</span>
                 </template>
                 <template #row-stripe>
-                    <StripeCustomerLink v-if="filled(data.links.stripe)" :url="data.links.stripe" />
+                    <StripeCustomerLink v-if="filled(data.links.stripe_id)" :customer-id="data.links.stripe_id" />
                     <span v-else>{{ MISSING_VALUE }}</span>
                 </template>
             </AdminDetailList>

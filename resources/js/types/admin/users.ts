@@ -86,7 +86,7 @@ export interface AdminUserOverview {
         first_paid_at: string | null;
         onboarding_completed_at: string | null;
     };
-    links: { stripe: string | null };
+    links: { stripe_id: string | null };
 }
 
 export interface AdminUserChannel {
@@ -172,7 +172,6 @@ export interface AdminUserIntegrationsData {
 export interface AdminAccountBilling {
     account: {
         stripe_id: string | null;
-        stripe_url: string | null;
         has_app_access: boolean;
         generic_trial_ends_at: string | null;
     };

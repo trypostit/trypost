@@ -70,7 +70,7 @@ test('the overview links to the Stripe dashboard without a dashboard configurati
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', $this->user))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('overview.links.stripe', 'https://dashboard.stripe.com/customers/cus_grace'),
+            ->where('overview.links.stripe_id', 'cus_grace'),
         );
 });
 
@@ -92,7 +92,7 @@ test('the overview names the tool the user used before and keeps their language 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', $this->user))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('overview.welcome.previous_software', PreviousSoftware::SproutSocial->label())
+            ->where('overview.welcome.previous_software', 'Sprout Social')
             ->where('overview.preferences.locale', Locale::PortugueseBrazil->value)
             ->where('overview.preferences.timezone', 'America/Sao_Paulo')
             ->missing('overview.signup.locale')
@@ -298,7 +298,7 @@ test('the billing tab shows the stored subscription and reads cards and discount
                 ->has('billing.stripe.used_discounts', 1)
                 ->where('billing.stripe.used_discounts.0.name', 'Black Friday')
                 ->where('billing.stripe.used_discounts.0.amount_off', '$18.00')
-                ->where('billing.account.stripe_url', "https://dashboard.stripe.com/customers/{$this->user->account->stripe_id}"),
+                ->where('billing.account.stripe_id', $this->user->account->stripe_id),
         ));
 });
 
