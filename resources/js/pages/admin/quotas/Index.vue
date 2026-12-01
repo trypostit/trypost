@@ -13,14 +13,15 @@ import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.
 import PageTabs from '@/components/PageTabs.vue';
 import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
 import { TabsContent } from '@/components/ui/tabs';
+import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
-import { countIn, humanize, joinFilled } from '@/lib/admin/format';
+import { countIn, joinFilled } from '@/lib/admin/format';
 import { accountColor } from '@/lib/analyticsColors';
 import { blank, filled, isNumber } from '@/lib/helpers';
 import { formatFullNumber, formatMoney } from '@/lib/utils';
 import { index as quotasIndex } from '@/routes/admin/quotas';
-import type { AdminQuotaCards, AdminUsageDay, AdminXCostDay, AdminXCredits, AdminXUsage, AdminYouTubeQuota, QuotaSource } from '@/types/admin/quotas';
+import type { AdminQuotaCards, AdminUsageDay, AdminXCostDay, AdminXCredits, AdminXUsage, QuotaSource } from '@/types/admin/quotas';
 import type { AdminStat } from '@/types/admin/shared';
 import type {
     AnalyticsFilters,
@@ -28,8 +29,6 @@ import type {
     DateRange,
 } from '@/types/analytics';
 
-
-const DAILY_LIMIT_MARKER = 'PerDay';
 
 const YOUTUBE_ENV = [
     'YOUTUBE_QUOTA_MONITORING_ENABLED=true',
@@ -41,22 +40,16 @@ const X_ENV = ['X_USAGE_MONITORING_ENABLED=true', 'X_BEARER_TOKEN='];
 
 const QUOTA_TABS: QuotaSource[] = ['x', 'youtube'];
 
-const QUOTA_NETWORKS: Record<QuotaSource, { label: string; platform: string }> = {
-    x: { label: 'X', platform: 'x' },
-    youtube: { label: 'YouTube', platform: 'youtube' },
-};
-
 const props = defineProps<{
     tab: string;
     cards: AdminQuotaCards;
     range: DateRange;
+    bounds: { min: string | null; max: string | null };
     ranges: Exclude<AnalyticsRangePreset, 'custom'>[];
     filters: AnalyticsFilters;
 }>();
 
 const X_TAB_QUERY = { tab: 'x' };
-
-const NO_BOUNDS = { min: null, max: null };
 
 /** X reports its credits and prices in dollars; the money formatter takes cents. */
 const toCents = (dollars: number): number => dollars * 100;
@@ -72,42 +65,6 @@ const updatedLabel = (takenAt: string | null): string => {
     }
 
     return 'Not read yet: it runs every 6 hours';
-};
-
-const dailyLimit = (quota: AdminYouTubeQuota): number | null => {
-    const daily = quota.limits.find((limit) =>
-        limit.name.includes(DAILY_LIMIT_MARKER),
-    );
-
-    if (filled(daily)) {
-        return daily.value;
-    }
-
-    if (blank(quota.limits)) {
-        return null;
-    }
-
-    return Math.max(...quota.limits.map((limit) => limit.value));
-};
-
-const YOUTUBE_QUOTA_LABELS: Record<string, string> = {
-    default: 'API units',
-    video_insert: 'Video uploads',
-    search_list: 'Searches',
-};
-
-const quotaKey = (quota: AdminYouTubeQuota): string =>
-    quota.metric.replace('youtube.googleapis.com/', '');
-
-const quotaLabel = (quota: AdminYouTubeQuota): string => {
-    const key = quotaKey(quota);
-    const label = YOUTUBE_QUOTA_LABELS[key];
-
-    if (filled(label)) {
-        return label;
-    }
-
-    return humanize(key);
 };
 
 const hasYouTubeQuotas = computed(() => filled(props.cards.youtube.quotas));
@@ -225,7 +182,11 @@ const appLabel = (clientAppId: string | null, index: number): string => {
 };
 
 const clientApps = computed((): NonNullable<AdminXUsage['daily_client_app_usage']> => {
-    const apps = usage.value?.daily_client_app_usage;
+    if (!filled(usage.value)) {
+        return [];
+    }
+
+    const apps = usage.value.daily_client_app_usage;
 
     if (filled(apps)) {
         return apps;
@@ -377,8 +338,8 @@ const projectCap = computed((): number | null => {
                 keeps-in-url
             >
                 <template #label="{ tab: value }">
-                    <PlatformBrandIcon :platform="QUOTA_NETWORKS[value].platform" colored class="size-4" />
-                    {{ QUOTA_NETWORKS[value].label }}
+                    <PlatformBrandIcon :platform="value" colored class="size-4" />
+                    {{ getPlatformLabel(value) }}
                 </template>
 
                 <TabsContent value="youtube" class="flex flex-col gap-6">
@@ -411,11 +372,11 @@ const projectCap = computed((): number | null => {
                             </AdminEmptyState>
                             <QuotaBar
                                 v-for="quota in cards.youtube.quotas"
-                                :key="quota.metric"
-                                :label="quotaLabel(quota)"
+                                :key="quota.key"
+                                :label="quota.label"
                                 :used="quota.usage"
-                                :limit="dailyLimit(quota)"
-                                :test-id="`admin-quota-youtube-${quotaKey(quota)}`"
+                                :limit="quota.daily_limit"
+                                :test-id="`admin-quota-youtube-${quota.key}`"
                             />
                         </div>
                     </AnalyticsSection>
@@ -428,7 +389,7 @@ const projectCap = computed((): number | null => {
                     >
                         <AnalyticsRangePresets
                             :filters="filters"
-                            :bounds="NO_BOUNDS"
+                            :bounds="bounds"
                             :url="quotasIndex.url()"
                             :range="range"
                             :keep="X_TAB_QUERY"

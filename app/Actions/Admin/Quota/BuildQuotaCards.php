@@ -10,6 +10,7 @@ use App\Services\Admin\Quota\XUsageReader;
 use App\Services\Admin\Quota\YouTubeQuotaReader;
 use App\Support\Admin\Quota\QuotaSnapshots;
 use App\Support\Admin\Quota\XPricing;
+use App\Support\Admin\Quota\YouTubeQuota;
 
 class BuildQuotaCards
 {
@@ -24,7 +25,7 @@ class BuildQuotaCards
                 'configured' => app(YouTubeQuotaReader::class)->isConfigured(),
                 'taken_at' => data_get($youtube, 'taken_at'),
                 'since' => data_get($youtube, 'data.since'),
-                'quotas' => data_get($youtube, 'data.quotas', []),
+                'quotas' => collect(data_get($youtube, 'data.quotas', []))->map(fn (array $quota): array => YouTubeQuota::present($quota))->all(),
             ],
             'x' => [
                 'configured' => app(XUsageReader::class)->isConfigured(),

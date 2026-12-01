@@ -9,18 +9,15 @@ use App\Actions\Admin\SocialAccount\BuildNetworkHealth;
 use App\Dto\Analytics\DateRange;
 use App\Enums\Admin\QuotaSource;
 use App\Enums\Post\PublishStatus;
-use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform;
-use App\Enums\SocialAccount\Status;
 use App\Models\Post;
 use App\Models\SocialAccount;
-use App\Support\Admin\NetworkFilter;
 use App\Support\Admin\Percent;
 use App\Support\Admin\PublishingCounts;
 use App\Support\Admin\Quota\QuotaSnapshots;
+use App\Support\Admin\Quota\YouTubeQuota;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Number;
-use Illuminate\Support\Str;
 
 class BuildDashboard
 {
@@ -70,7 +67,7 @@ class BuildDashboard
                 'failure_rate' => Percent::of($failed, $published + $failed),
             ],
             'queue' => [
-                'scheduled' => Post::query()->where('status', PostStatus::Scheduled)->count(),
+                'scheduled' => Post::query()->scheduled()->count(),
                 'publishing' => Post::query()->where('publish_status', PublishStatus::Publishing)->count(),
                 'retrying' => Post::query()->where('publish_status', PublishStatus::Retrying)->count(),
                 'pending_review' => Post::query()->where('publish_status', PublishStatus::PendingReview)->count(),
@@ -83,8 +80,8 @@ class BuildDashboard
             'channels' => [
                 'total' => SocialAccount::query()->count(),
                 'last_7_days' => SocialAccount::query()->where('created_at', '>=', $now->subDays(self::NEW_CHANNEL_DAYS))->count(),
-                'connected' => SocialAccount::query()->where('status', Status::Connected)->count(),
-                'to_reconnect' => SocialAccount::query()->whereIn('status', NetworkFilter::RECONNECT_STATUSES)->count(),
+                'connected' => SocialAccount::query()->connected()->count(),
+                'to_reconnect' => SocialAccount::query()->disconnected()->count(),
             ],
         ];
     }
@@ -103,16 +100,16 @@ class BuildDashboard
     private static function quotaAlerts(): array
     {
         $alerts = collect(data_get(QuotaSnapshots::latest(QuotaSource::YouTube), 'data.quotas', []))
-            ->flatMap(fn (array $quota): array => collect(data_get($quota, 'limits', []))
-                ->filter(fn (array $limit): bool => Str::contains((string) data_get($limit, 'name'), 'PerDay') && (int) data_get($limit, 'value') > 0)
-                ->map(fn (array $limit): float => Percent::of((int) data_get($quota, 'usage'), (int) data_get($limit, 'value')))
-                ->filter(fn (float $percent): bool => $percent >= self::QUOTA_WARNING_PERCENT)
-                ->map(fn (float $percent): array => [
-                    'source' => QuotaSource::YouTube->value,
-                    'label' => Str::after((string) data_get($quota, 'metric'), '/'),
-                    'detail' => "{$percent}% of today's quota used",
-                ])
-                ->all());
+            ->map(fn (array $quota): array => YouTubeQuota::present($quota))
+            ->filter(fn (array $quota): bool => data_get($quota, 'daily_limit') > 0)
+            ->map(fn (array $quota): array => [...$quota, 'percent' => Percent::of(data_get($quota, 'usage'), data_get($quota, 'daily_limit'))])
+            ->filter(fn (array $quota): bool => data_get($quota, 'percent') >= self::QUOTA_WARNING_PERCENT)
+            ->map(fn (array $quota): array => [
+                'source' => QuotaSource::YouTube->value,
+                'label' => data_get($quota, 'label'),
+                'detail' => "{$quota['percent']}% of today's quota used",
+            ])
+            ->values();
 
         $balance = data_get(QuotaSnapshots::latest(QuotaSource::X), 'data.credits.total_balance');
 

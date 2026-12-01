@@ -9,6 +9,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use App\Models\User;
 use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia;
 
@@ -42,4 +43,18 @@ test('failures are listed by when they failed, so editing an older one does not 
     expect(ListFailedPosts::execute()->pluck('id')->all())->toBe([$newer->id, $older->id])
         ->and(collect($recent)->pluck('id')->all())->toBe([$newer->id, $older->id])
         ->and($recent[1]['failed_at'])->toBe($older->publication_updated_at->toIso8601String());
+});
+
+test('a failed post of a blocked author cannot be retried, even when the account owner is not blocked', function () {
+    $owner = workspaceOwner();
+    $author = User::factory()->blocked()->create();
+    $owner->currentWorkspace->members()->attach($author, membershipPivot('member'));
+    $channel = SocialAccount::factory()->create(['workspace_id' => $owner->current_workspace_id, 'platform' => Platform::X]);
+    $post = Post::factory()->forAccount($channel)->failed()->create(['user_id' => $author->id, 'error_context' => ['category' => ErrorCategory::Unknown->value]]);
+
+    $this->actingAs(admin())
+        ->get(route('admin.posts.failed.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('posts.data', fn (Collection $rows): bool => $rows->firstWhere('id', $post->id)['retryable'] === false),
+        );
 });

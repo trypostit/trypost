@@ -20,7 +20,7 @@ class ListFailedPosts
     public static function execute(array $platforms = [], ?ErrorCategory $category = null): Builder
     {
         return self::failed($platforms)
-            ->with(['socialAccount', 'workspace.account.owner'])
+            ->with(['socialAccount', 'user', 'workspace.account.owner'])
             ->when($category, fn (Builder $query, ErrorCategory $category) => self::inCategory($query, $category))
             ->latestFailureFirst();
     }

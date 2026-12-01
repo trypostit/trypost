@@ -59,7 +59,7 @@ const stuckLabel = computed(
 );
 
 const quotaUrl = (alert: QuotaAlert): string =>
-    quotasIndex.url({ query: { network: alert.source } });
+    quotasIndex.url({ query: { tab: alert.source } });
 
 const last24h = computed((): AdminStat[] => [
     {

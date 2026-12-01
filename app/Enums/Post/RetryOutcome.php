@@ -14,7 +14,7 @@ enum RetryOutcome: string
 
     case NeedsInstagramConfirmation = 'needs_instagram_confirmation';
 
-    case OwnerBlocked = 'owner_blocked';
+    case HeldByBlock = 'held_by_block';
 
     case Changed = 'changed';
 
@@ -25,7 +25,7 @@ enum RetryOutcome: string
             self::Queued,
             self::NotRetryable,
             self::CommentUnconfirmed,
-            self::OwnerBlocked,
+            self::HeldByBlock,
             self::Changed => 'post',
         };
     }
@@ -37,7 +37,7 @@ enum RetryOutcome: string
             self::NotRetryable => 'Only a failed post with a channel can be retried.',
             self::CommentUnconfirmed => __('posts.errors.instagram.comment_unconfirmed'),
             self::NeedsInstagramConfirmation => 'Check on Instagram that the first comment is missing, then confirm.',
-            self::OwnerBlocked => 'The account owner is blocked: unblock them to retry this post.',
+            self::HeldByBlock => 'The author or the account owner is blocked: unblock them to retry this post.',
             self::Changed => 'The post changed meanwhile; nothing was retried.',
         };
     }

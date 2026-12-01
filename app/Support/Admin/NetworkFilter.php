@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 use App\Enums\SocialAccount\Platform;
-use App\Enums\SocialAccount\Status;
 
 final class NetworkFilter
 {
-    public const array RECONNECT_STATUSES = [Status::TokenExpired, Status::Disconnected];
-
     /** @return list<string> */
     public static function options(): array
     {

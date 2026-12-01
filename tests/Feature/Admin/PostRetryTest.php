@@ -179,7 +179,7 @@ test('a post whose account owner is blocked is not retried', function () {
 
     $this->actingAs($this->admin)
         ->post(route('admin.posts.retry.store', $post))
-        ->assertSessionHasErrors(['post' => 'The account owner is blocked: unblock them to retry this post.']);
+        ->assertSessionHasErrors(['post' => 'The author or the account owner is blocked: unblock them to retry this post.']);
 
     Queue::assertNotPushed(PublishToSocialPlatform::class);
     expect($post->fresh()->status)->toBe(PostStatus::Failed)

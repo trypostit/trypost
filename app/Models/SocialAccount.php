@@ -601,6 +601,12 @@ class SocialAccount extends Model
         return $query->where('status', Status::Connected);
     }
 
+    /** The accounts `isDisconnected()` is true for. */
+    public function scopeDisconnected(Builder $query): Builder
+    {
+        return $query->whereIn('status', [Status::Disconnected, Status::TokenExpired]);
+    }
+
     public function scopeIncludedInAnalytics(Builder $query): Builder
     {
         return $query->whereIn('platform', SocialPlatform::analyticsValues());

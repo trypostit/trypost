@@ -12,6 +12,6 @@ test('every outcome names the field and the message the admin shows', function (
     'not retryable' => [RetryOutcome::NotRetryable, 'post', 'Only a failed post with a channel can be retried.'],
     'comment unconfirmed' => [RetryOutcome::CommentUnconfirmed, 'post', fn (): string => __('posts.errors.instagram.comment_unconfirmed')],
     'needs instagram confirmation' => [RetryOutcome::NeedsInstagramConfirmation, 'instagram_comment_checked', 'Check on Instagram that the first comment is missing, then confirm.'],
-    'owner blocked' => [RetryOutcome::OwnerBlocked, 'post', 'The account owner is blocked: unblock them to retry this post.'],
+    'owner blocked' => [RetryOutcome::HeldByBlock, 'post', 'The author or the account owner is blocked: unblock them to retry this post.'],
     'changed' => [RetryOutcome::Changed, 'post', 'The post changed meanwhile; nothing was retried.'],
 ]);

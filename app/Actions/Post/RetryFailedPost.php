@@ -42,7 +42,7 @@ class RetryFailedPost
         }
 
         if ($post->isHeldByBlock()) {
-            return RetryOutcome::OwnerBlocked;
+            return RetryOutcome::HeldByBlock;
         }
 
         $previousContext = $post->error_context;

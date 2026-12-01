@@ -1,9 +1,10 @@
 export type QuotaSource = 'youtube' | 'x';
 
 export interface AdminYouTubeQuota {
-    metric: string;
+    key: string;
+    label: string;
     usage: number;
-    limits: { name: string; value: number }[];
+    daily_limit: number | null;
 }
 
 export interface AdminUsageDay {

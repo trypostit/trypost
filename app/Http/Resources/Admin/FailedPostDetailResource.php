@@ -54,6 +54,10 @@ class FailedPostDetailResource extends JsonResource
 
     private function retryable(RetryFailedPost $retry, ?User $owner): bool
     {
+        if ($this->user?->isBlocked() === true) {
+            return false;
+        }
+
         if ($owner?->isBlocked() === true) {
             return false;
         }

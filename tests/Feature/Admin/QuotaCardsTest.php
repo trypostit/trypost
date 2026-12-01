@@ -7,6 +7,7 @@ use App\Dto\Analytics\DateRange;
 use App\Enums\Admin\QuotaSource;
 use App\Support\Admin\Quota\QuotaSnapshots;
 use App\Support\Admin\Quota\XPricing;
+use App\Support\Admin\Quota\YouTubeQuota;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
@@ -19,7 +20,7 @@ beforeEach(function () {
     config()->set('trypost.admin.quotas.x', ['enabled' => true, 'bearer_token' => 'x-bearer']);
 });
 
-test('the cards show the latest readings exactly as the providers reported them', function () {
+test('the cards show the latest readings, each YouTube quota with its daily limit and label', function () {
     $youtube = ['quotas' => [['metric' => 'youtube.googleapis.com/video_insert', 'usage' => 25, 'limits' => [['name' => 'defaultVideoInsertPerDayPerProject', 'value' => 100]]]], 'since' => now('America/Los_Angeles')->startOfDay()->utc()->toIso8601String()];
     $x = ['credits' => ['total_balance' => 54.2], 'usage' => ['project_usage' => 12254]];
     QuotaSnapshots::put(QuotaSource::YouTube, $youtube);
@@ -27,7 +28,8 @@ test('the cards show the latest readings exactly as the providers reported them'
 
     $cards = BuildQuotaCards::execute(DateRange::fromDates(now('UTC')->subDays(29)->toDateString(), now('UTC')->toDateString(), 'UTC'));
 
-    expect($cards['youtube'])->toMatchArray(['configured' => true, 'quotas' => $youtube['quotas'], 'since' => $youtube['since']])
+    expect($cards['youtube'])->toMatchArray(['configured' => true, 'since' => $youtube['since']])
+        ->and($cards['youtube']['quotas'])->toBe([['key' => 'video_insert', 'label' => 'Video uploads', 'usage' => 25, 'daily_limit' => 100]])
         ->and($cards['x'])->toMatchArray(['configured' => true, 'credits' => $x['credits']])
         ->and($cards['x']['usage']['project_usage'])->toBe(12254)
         ->and($cards['x'])->not->toHaveKeys(['spend_today', 'posts_today'])
@@ -102,4 +104,11 @@ test('the admin quotas page renders both cards', function () {
             ->has('cards.youtube')
             ->has('cards.x'),
         );
+});
+
+test('a youtube quota without a limit named per day takes its highest limit, and an unknown quota is named from its metric', function () {
+    expect(YouTubeQuota::present(['metric' => 'youtube.googleapis.com/channels_list', 'usage' => 3, 'limits' => [['name' => 'perMinute', 'value' => 10], ['name' => 'perHour', 'value' => 60]]]))
+        ->toBe(['key' => 'channels_list', 'label' => 'Channels List', 'usage' => 3, 'daily_limit' => 60])
+        ->and(YouTubeQuota::present(['metric' => 'youtube.googleapis.com/default', 'usage' => 0, 'limits' => []]))
+        ->toBe(['key' => 'default', 'label' => 'API units', 'usage' => 0, 'daily_limit' => null]);
 });
