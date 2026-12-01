@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Actions\Admin\User\Profile;
 
 use App\Actions\Billing\ListAccountCards;
+use App\Http\Resources\Admin\OfferRedemptionResource;
 use App\Http\Resources\App\InvoiceResource;
 use App\Http\Resources\App\PaymentMethodResource;
 use App\Http\Resources\App\SubscriptionDiscountResource;
 use App\Models\Account;
-use App\Models\Offer;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
@@ -50,10 +50,7 @@ class BuildBilling
             ],
             'plan' => $account->plan?->name,
             'subscription' => self::subscription($subscription),
-            'offers' => $account->offers->map(fn (Offer $offer): array => [
-                'slug' => $offer->slug,
-                'redeemed_at' => data_get($offer, 'pivot.redeemed_at'),
-            ])->values()->all(),
+            'offers' => OfferRedemptionResource::collection($account->offers)->resolve(),
             'stripe' => self::fromStripe($account, $subscription),
         ];
     }

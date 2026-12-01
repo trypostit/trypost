@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions\Admin\User\Profile;
 
+use App\Http\Resources\Admin\InviteResource;
+use App\Http\Resources\Admin\WorkspaceResource;
 use App\Models\Invite;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Support\ChannelPermissions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -34,38 +35,13 @@ class BuildWorkspaces
             ->get(['id', 'email', 'is_admin']);
 
         return [
-            'workspaces' => $workspaces->map(fn (Workspace $workspace): array => [
-                'id' => $workspace->id,
-                'name' => $workspace->name,
-                'is_owner' => $user->ownsAccountOf($workspace),
-                'is_admin' => (bool) data_get($workspace, 'pivot.is_admin'),
-                'requires_approval' => (bool) data_get($workspace, 'pivot.requires_approval'),
-                'created_at' => $workspace->created_at->toIso8601String(),
-                'members' => $workspace->members->map(fn (User $member): array => [
-                    'id' => $member->id,
-                    'name' => $member->name,
-                    'email' => $member->email,
-                    'is_owner' => $workspace->account?->owner_id === $member->id,
-                ])->values()->all(),
-                'channels' => $workspace->socialAccounts->map(fn (SocialAccount $channel): array => [
-                    'id' => $channel->id,
-                    'platform' => $channel->platform->value,
-                    'name' => $channel->display_name,
-                    'status' => $channel->status->value,
-                    'last_verified_at' => $channel->last_verified_at?->toIso8601String(),
-                    'missing_permissions' => collect(ChannelPermissions::missing($channel))->keys()->all(),
-                ])->values()->all(),
-            ])->values()->all(),
+            'workspaces' => WorkspaceResource::collection($workspaces)->resolve(),
             'channels_total' => $channels->count(),
             'channels_by_network' => $channels
                 ->countBy(fn (SocialAccount $channel): string => $channel->platform->network())
                 ->sortDesc()
                 ->all(),
-            'pending_invites' => $pendingInvites->map(fn (Invite $invite): array => [
-                'id' => $invite->id,
-                'email' => $invite->email,
-                'is_admin' => $invite->is_admin,
-            ])->values()->all(),
+            'pending_invites' => InviteResource::collection($pendingInvites)->resolve(),
         ];
     }
 }

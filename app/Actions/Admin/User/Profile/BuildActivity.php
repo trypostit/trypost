@@ -8,6 +8,7 @@ use App\Actions\Admin\RecordAction;
 use App\Actions\Auth\ListActiveSessions;
 use App\Enums\Changelog\Reaction;
 use App\Http\Resources\Admin\ActivityResource;
+use App\Http\Resources\Admin\ChangelogViewResource;
 use App\Models\Activity;
 use App\Models\ChangelogEntryView;
 use App\Models\User;
@@ -40,14 +41,7 @@ class BuildActivity
                 'opened' => $views->count(),
                 'liked' => $views->where('reaction', Reaction::Like)->count(),
                 'disliked' => $views->where('reaction', Reaction::Dislike)->count(),
-                'entries' => $views->map(fn (ChangelogEntryView $view): array => [
-                    'id' => $view->entry->id,
-                    'slug' => $view->entry->slug,
-                    'title' => $view->entry->title,
-                    'cover_url' => $view->entry->coverUrl(),
-                    'viewed_at' => $view->created_at?->toIso8601String(),
-                    'reaction' => $view->reaction?->value,
-                ])->values()->all(),
+                'entries' => ChangelogViewResource::collection($views)->resolve(),
             ],
         ];
     }

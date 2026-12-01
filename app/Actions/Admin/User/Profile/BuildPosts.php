@@ -6,6 +6,7 @@ namespace App\Actions\Admin\User\Profile;
 
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform;
+use App\Http\Resources\Admin\FailedPostResource;
 use App\Models\Idea;
 use App\Models\Post;
 use App\Models\PostTemplate;
@@ -59,14 +60,7 @@ class BuildPosts
                 ->sortByDesc('total')
                 ->values()
                 ->all(),
-            'recent_failures' => $recentFailures->map(fn (Post $post): array => [
-                'id' => $post->id,
-                'platform' => $post->platform?->value,
-                'channel_name' => $post->display_name,
-                'workspace_name' => $post->workspace?->name,
-                'error_message' => $post->error_message,
-                'failed_at' => $post->publication_updated_at?->toIso8601String(),
-            ])->values()->all(),
+            'recent_failures' => FailedPostResource::collection($recentFailures)->resolve(),
             'content' => [
                 'labels' => WorkspaceLabel::query()->whereIn('workspace_id', $workspaceIds)->count(),
                 'signatures' => WorkspaceSignature::query()->whereIn('workspace_id', $workspaceIds)->count(),
