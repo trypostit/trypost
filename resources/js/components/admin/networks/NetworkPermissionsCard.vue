@@ -2,7 +2,7 @@
 import { IconCircleCheckFilled, IconCircleX } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
-import PermissionsHeading from '@/components/admin/networks/PermissionsHeading.vue';
+import CardSubheading from '@/components/admin/networks/CardSubheading.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -98,7 +98,7 @@ const featureTooltip = (feature: AdminFeaturePermission): string => {
             <Badge :variant="featuresVariant">{{ featuresSummary }}</Badge>
         </header>
 
-        <PermissionsHeading>Features</PermissionsHeading>
+        <CardSubheading>Features</CardSubheading>
         <ul class="flex flex-wrap gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
             <li v-for="feature in network.features" :key="feature.feature">
                 <Tooltip>
@@ -125,7 +125,7 @@ const featureTooltip = (feature: AdminFeaturePermission): string => {
             </li>
         </ul>
 
-        <PermissionsHeading>Scopes</PermissionsHeading>
+        <CardSubheading>Scopes</CardSubheading>
         <ul class="divide-y divide-border">
             <li
                 v-for="scope in network.scopes"

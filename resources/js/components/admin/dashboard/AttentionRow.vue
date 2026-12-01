@@ -1,23 +1,31 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { IconArrowRight } from '@tabler/icons-vue';
-import type { Component } from 'vue';
+import { computed, type Component } from 'vue';
 
 import { Button } from '@/components/ui/button';
 import { filled } from '@/lib/helpers';
 
-withDefaults(
+const props = withDefaults(
     defineProps<{
         title: string;
         detail: string;
-        detailClass?: string;
+        tone?: 'muted' | 'danger';
         href?: string;
-        action?: string;
+        actionLabel?: string;
         warningIcon?: Component;
         testId: string;
     }>(),
-    { detailClass: 'text-muted-foreground', href: undefined, action: undefined, warningIcon: undefined },
+    { tone: 'muted', href: undefined, actionLabel: undefined, warningIcon: undefined },
 );
+
+const detailClass = computed((): string => {
+    if (props.tone === 'danger') {
+        return 'text-destructive';
+    }
+
+    return 'text-muted-foreground';
+});
 </script>
 
 <template>
@@ -36,7 +44,7 @@ withDefaults(
         </div>
         <Button v-if="filled(href)" variant="outline" size="sm" as-child>
             <Link :href="href">
-                {{ action }}
+                {{ actionLabel }}
                 <IconArrowRight class="size-4" />
             </Link>
         </Button>

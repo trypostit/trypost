@@ -3,9 +3,8 @@ import { Head, useForm } from '@inertiajs/vue3';
 import { IconEye, IconLock, IconLockOpen } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 
-import AdminAlert from '@/components/admin/shared/AdminAlert.vue';
-import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
-import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
+import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import BlockUserDialog from '@/components/admin/users/BlockUserDialog.vue';
 import UserActivityTab from '@/components/admin/users/profile/UserActivityTab.vue';
 import UserBillingTab from '@/components/admin/users/profile/UserBillingTab.vue';
@@ -13,6 +12,7 @@ import UserIntegrationsTab from '@/components/admin/users/profile/UserIntegratio
 import UserOverviewTab from '@/components/admin/users/profile/UserOverviewTab.vue';
 import UserPostsTab from '@/components/admin/users/profile/UserPostsTab.vue';
 import UserWorkspacesTab from '@/components/admin/users/profile/UserWorkspacesTab.vue';
+import UserAlert from '@/components/admin/users/UserAlert.vue';
 import PageTabs from '@/components/PageTabs.vue';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -176,19 +176,19 @@ const unblock = (): void => {
         </template>
 
         <div class="flex flex-col gap-8" data-testid="admin-user">
-            <AdminAlert
+            <UserAlert
                 v-if="isBlocked"
                 :title="blockedSince"
                 data-testid="admin-user-blocked"
             >
                 {{ user.blocked_reason }}
-            </AdminAlert>
+            </UserAlert>
 
             <div
                 class="overflow-hidden rounded-xl border border-border bg-card"
                 data-testid="admin-user-facts"
             >
-                <AdminStatGrid :stats="facts" flush-top />
+                <StatGrid :stats="facts" flush-top />
             </div>
 
             <PageTabs
@@ -235,12 +235,12 @@ const unblock = (): void => {
                                 v-if="filled(billingDetails)"
                                 :data="billingDetails"
                             />
-                            <AdminEmptyState
+                            <EmptyMessage
                                 v-else
                                 test-id="admin-user-billing-no-account"
                             >
                                 This user has no account.
-                            </AdminEmptyState>
+                            </EmptyMessage>
                         </TabsContent>
                         <TabsContent value="activity">
                             <UserActivityTab

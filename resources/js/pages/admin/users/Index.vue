@@ -2,7 +2,7 @@
 import { Head, InfiniteScroll, Link, router } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import PageTabs from '@/components/PageTabs.vue';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -81,13 +81,13 @@ const planVariant = (user: AdminUser): BadgeVariant => {
             <template #label="{ tab }">{{ STATUS_COPY[tab].label }}</template>
         </PageTabs>
 
-        <AdminEmptyState
+        <EmptyMessage
             v-if="hasNoResults"
             variant="page"
             test-id="admin-users-empty"
         >
             {{ emptyMessage }}
-        </AdminEmptyState>
+        </EmptyMessage>
 
         <div
             v-else

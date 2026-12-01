@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import AdminDailyBarChart from '@/components/admin/shared/AdminDailyBarChart.vue';
+import DailyStackedBarChart from '@/components/admin/shared/DailyStackedBarChart.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import { countOrZero } from '@/lib/admin/format';
 import { accountColor } from '@/lib/analyticsColors';
@@ -60,6 +60,6 @@ const usageSeries = computed((): AdminChartSeries[] => {
         title="X posts read per day"
         subtitle="Deduplicated per UTC day, as X bills them"
     >
-        <AdminDailyBarChart :days="usageDays" :series="usageSeries" test-id="admin-quota-x-daily" />
+        <DailyStackedBarChart :days="usageDays" :series="usageSeries" test-id="admin-quota-x-daily" />
     </AnalyticsSection>
 </template>

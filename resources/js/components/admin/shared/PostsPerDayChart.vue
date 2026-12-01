@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import AdminDailyBarChart from '@/components/admin/shared/AdminDailyBarChart.vue';
+import DailyStackedBarChart from '@/components/admin/shared/DailyStackedBarChart.vue';
 import type { AdminPublishingDay } from '@/types/admin/posts';
 import type { AdminChartSeries } from '@/types/admin/shared';
 
@@ -28,7 +28,7 @@ const series = computed((): AdminChartSeries[] => [
 </script>
 
 <template>
-    <AdminDailyBarChart
+    <DailyStackedBarChart
         :days="dates"
         :series="series"
         test-id="admin-publishing-chart"

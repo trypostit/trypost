@@ -8,9 +8,9 @@ import {
 import { computed } from 'vue';
 
 import AttentionRow from '@/components/admin/dashboard/AttentionRow.vue';
-import AdminPublishingBarChart from '@/components/admin/shared/AdminPublishingBarChart.vue';
-import AdminSectionLink from '@/components/admin/shared/AdminSectionLink.vue';
-import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
+import SectionHeaderLink from '@/components/admin/dashboard/SectionHeaderLink.vue';
+import PostsPerDayChart from '@/components/admin/shared/PostsPerDayChart.vue';
+import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
@@ -136,9 +136,9 @@ const channelStats = computed((): AdminStat[] => [
                         :key="network.platform"
                         :title="network.label"
                         :detail="networkDetail(network)"
-                        detail-class="text-destructive"
+                        tone="danger"
                         :href="failedPostsUrl(network)"
-                        action="Failed posts"
+                        action-label="Failed posts"
                         :test-id="`admin-attention-network-${network.platform}`"
                     >
                         <template #icon>
@@ -158,7 +158,7 @@ const channelStats = computed((): AdminStat[] => [
                         :title="alert.label"
                         :detail="alert.detail"
                         :href="quotaUrl(alert)"
-                        action="Quotas"
+                        action-label="Quotas"
                         :warning-icon="IconGauge"
                         :test-id="`admin-attention-quota-${alert.source}`"
                     />
@@ -167,9 +167,9 @@ const channelStats = computed((): AdminStat[] => [
 
             <AnalyticsSection title="Last 24 hours" flush>
                 <template #actions>
-                    <AdminSectionLink :href="networksIndex.url()" label="Networks" />
+                    <SectionHeaderLink :href="networksIndex.url()" label="Networks" />
                 </template>
-                <AdminStatGrid :stats="last24hStats" />
+                <StatGrid :stats="last24hStats" />
             </AnalyticsSection>
 
             <AnalyticsSection
@@ -177,7 +177,7 @@ const channelStats = computed((): AdminStat[] => [
                 subtitle="Posts waiting to go out, right now"
                 flush
             >
-                <AdminStatGrid :stats="queueStats" />
+                <StatGrid :stats="queueStats" />
             </AnalyticsSection>
 
             <AnalyticsSection
@@ -185,16 +185,16 @@ const channelStats = computed((): AdminStat[] => [
                 :subtitle="chartSubtitle"
             >
                 <template #actions>
-                    <AdminSectionLink :href="postsIndex.url()" label="Publishing" />
+                    <SectionHeaderLink :href="postsIndex.url()" label="Publishing" />
                 </template>
-                <AdminPublishingBarChart :days="dashboard.publishing_days" />
+                <PostsPerDayChart :days="dashboard.publishing_days" />
             </AnalyticsSection>
 
             <AnalyticsSection title="Channels" flush>
                 <template #actions>
-                    <AdminSectionLink :href="networksIndex.url()" label="Networks" />
+                    <SectionHeaderLink :href="networksIndex.url()" label="Networks" />
                 </template>
-                <AdminStatGrid :stats="channelStats" />
+                <StatGrid :stats="channelStats" />
             </AnalyticsSection>
         </div>
     </AdminLayout>

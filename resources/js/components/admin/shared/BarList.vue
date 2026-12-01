@@ -5,11 +5,11 @@ import { computed, type Component } from 'vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { filled, isNumber } from '@/lib/helpers';
 import { formatFullNumber, formatPercent } from '@/lib/utils';
-import type { AdminBarRow } from '@/types/admin/shared';
+import type { BarListRow } from '@/types/admin/shared';
 
 const props = withDefaults(
     defineProps<{
-        rows: AdminBarRow[];
+        rows: BarListRow[];
         testId: string;
         labelClass?: string;
     }>(),
@@ -18,7 +18,7 @@ const props = withDefaults(
 
 const largestCount = computed((): number => Math.max(1, ...props.rows.map((row) => row.count)));
 
-const barStyle = (row: AdminBarRow): { width: string } => {
+const barStyle = (row: BarListRow): { width: string } => {
     if (isNumber(row.barPercent)) {
         return { width: `${row.barPercent}%` };
     }
@@ -26,7 +26,7 @@ const barStyle = (row: AdminBarRow): { width: string } => {
     return { width: `${(row.count / largestCount.value) * 100}%` };
 };
 
-const barClass = (row: AdminBarRow): string => {
+const barClass = (row: BarListRow): string => {
     if (filled(row.barClass)) {
         return row.barClass;
     }
@@ -34,9 +34,9 @@ const barClass = (row: AdminBarRow): string => {
     return 'bg-primary-text';
 };
 
-const hasShare = (row: AdminBarRow): boolean => isNumber(row.share);
+const hasShare = (row: BarListRow): boolean => isNumber(row.share);
 
-const rowElement = (row: AdminBarRow): Component | string => {
+const rowElement = (row: BarListRow): Component | string => {
     if (filled(row.href)) {
         return Link;
     }
@@ -44,7 +44,7 @@ const rowElement = (row: AdminBarRow): Component | string => {
     return 'div';
 };
 
-const rowClass = (row: AdminBarRow): string => {
+const rowClass = (row: BarListRow): string => {
     if (filled(row.href)) {
         return 'transition-colors hover:bg-muted/60';
     }

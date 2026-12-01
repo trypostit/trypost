@@ -4,11 +4,11 @@ import { computed } from 'vue';
 
 import QuotaBar from '@/components/admin/quotas/QuotaBar.vue';
 import QuotaSetupHint from '@/components/admin/quotas/QuotaSetupHint.vue';
-import XCostEstimate from '@/components/admin/quotas/XCostEstimate.vue';
-import XCredits from '@/components/admin/quotas/XCredits.vue';
-import XDailyUsage from '@/components/admin/quotas/XDailyUsage.vue';
-import XProjectUsage from '@/components/admin/quotas/XProjectUsage.vue';
-import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
+import XCostPerDay from '@/components/admin/quotas/XCostPerDay.vue';
+import XCreditBalance from '@/components/admin/quotas/XCreditBalance.vue';
+import XReadsPerDay from '@/components/admin/quotas/XReadsPerDay.vue';
+import XUsageCap from '@/components/admin/quotas/XUsageCap.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import PageTabs from '@/components/PageTabs.vue';
@@ -106,9 +106,9 @@ const hasEstimate = computed(() => filled(props.quotas.x.estimate));
                             class="flex flex-col gap-5 border-t border-border px-4 py-5 sm:px-5"
                             data-testid="admin-quota-youtube"
                         >
-                            <AdminEmptyState v-if="!hasYouTubeQuotas" variant="inset">
+                            <EmptyMessage v-if="!hasYouTubeQuotas" variant="inset">
                                 No usage reported by Google yet.
-                            </AdminEmptyState>
+                            </EmptyMessage>
                             <QuotaBar
                                 v-for="quota in quotas.youtube.quotas"
                                 :key="quota.key"
@@ -150,15 +150,15 @@ const hasEstimate = computed(() => filled(props.quotas.x.estimate));
                             app's bearer token, from the X developer console. Set:
                         </QuotaSetupHint>
                         <template v-else>
-                            <XCredits v-if="filled(quotas.x.credits)" :credits="quotas.x.credits" />
-                            <XProjectUsage v-if="filled(quotas.x.usage)" :usage="quotas.x.usage" />
+                            <XCreditBalance v-if="filled(quotas.x.credits)" :credits="quotas.x.credits" />
+                            <XUsageCap v-if="filled(quotas.x.usage)" :usage="quotas.x.usage" />
                         </template>
                     </AnalyticsSection>
 
-                    <XCostEstimate v-if="hasEstimate" :estimate="quotas.x.estimate" :prices="quotas.x.prices" />
+                    <XCostPerDay v-if="hasEstimate" :estimate="quotas.x.estimate" :prices="quotas.x.prices" />
 
                     <template v-if="quotas.x.configured">
-                        <XDailyUsage v-if="filled(quotas.x.usage)" :usage="quotas.x.usage" />
+                        <XReadsPerDay v-if="filled(quotas.x.usage)" :usage="quotas.x.usage" />
                     </template>
                 </TabsContent>
             </PageTabs>

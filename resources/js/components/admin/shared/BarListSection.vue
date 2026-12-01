@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import AdminBarRows from '@/components/admin/shared/AdminBarRows.vue';
-import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
+import BarList from '@/components/admin/shared/BarList.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import { filled } from '@/lib/helpers';
-import type { AdminBarRow } from '@/types/admin/shared';
+import type { BarListRow } from '@/types/admin/shared';
 
 const props = withDefaults(
     defineProps<{
         title: string;
         subtitle?: string;
-        rows: AdminBarRow[];
+        rows: BarListRow[];
         testId: string;
         labelClass?: string;
         empty?: string;
@@ -24,11 +24,11 @@ const hasRows = computed(() => filled(props.rows));
 
 <template>
     <AnalyticsSection :title="title" :subtitle="subtitle" flush>
-        <AdminEmptyState v-if="!hasRows" variant="section">{{ empty }}</AdminEmptyState>
-        <AdminBarRows v-else :rows="rows" :label-class="labelClass" :test-id="testId">
+        <EmptyMessage v-if="!hasRows" variant="section">{{ empty }}</EmptyMessage>
+        <BarList v-else :rows="rows" :label-class="labelClass" :test-id="testId">
             <template v-if="$slots.value" #value="{ row }">
                 <slot name="value" :row="row" />
             </template>
-        </AdminBarRows>
+        </BarList>
     </AnalyticsSection>
 </template>

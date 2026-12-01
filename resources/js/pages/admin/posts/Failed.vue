@@ -5,7 +5,7 @@ import { computed, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 
 import FailedPostDialog from '@/components/admin/posts/FailedPostDialog.vue';
-import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import NetworkFilter from '@/components/NetworkFilter.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import {
@@ -291,13 +291,13 @@ const isRetryingAny = computed(() => filled(retryingId.value));
             </button>
         </div>
 
-        <AdminEmptyState
+        <EmptyMessage
             v-if="!hasPosts"
             variant="page"
             test-id="admin-failed-empty"
         >
             {{ emptyMessage }}
-        </AdminEmptyState>
+        </EmptyMessage>
 
         <div
             v-else

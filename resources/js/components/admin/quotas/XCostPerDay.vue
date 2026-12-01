@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import AdminDailyBarChart from '@/components/admin/shared/AdminDailyBarChart.vue';
-import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
+import DailyStackedBarChart from '@/components/admin/shared/DailyStackedBarChart.vue';
+import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import { dollarsToCents, formatDollars } from '@/lib/admin/money';
 import { blank, filled } from '@/lib/helpers';
@@ -84,9 +84,9 @@ const estimateStats = computed((): AdminStat[] => {
         subtitle="An estimate from X's public prices, not what X billed: the X developer console has that"
         flush
     >
-        <AdminStatGrid :stats="estimateStats" />
+        <StatGrid :stats="estimateStats" />
         <div class="border-t border-border px-4 py-4 sm:px-5">
-            <AdminDailyBarChart
+            <DailyStackedBarChart
                 :days="estimateDays"
                 :series="costSeries"
                 formats-as-money

@@ -2,10 +2,10 @@
 import { IconDiscount, IconDownload } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
-import AdminAlert from '@/components/admin/shared/AdminAlert.vue';
-import AdminDetailList from '@/components/admin/shared/AdminDetailList.vue';
-import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
+import DetailList from '@/components/admin/shared/DetailList.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import StripeCustomerLink from '@/components/admin/users/profile/StripeCustomerLink.vue';
+import UserAlert from '@/components/admin/users/UserAlert.vue';
 import SettingsListRow from '@/components/settings/SettingsListRow.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Badge } from '@/components/ui/badge';
@@ -142,16 +142,16 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
 
 <template>
     <div class="flex flex-col gap-10" data-testid="admin-user-billing">
-        <AdminAlert v-if="filled(stripeError)" data-testid="admin-user-billing-stripe-error">
+        <UserAlert v-if="filled(stripeError)" data-testid="admin-user-billing-stripe-error">
             Couldn't read Stripe: {{ stripeError }}
-        </AdminAlert>
+        </UserAlert>
 
-        <AdminAlert v-if="filled(overdueMessage)" data-testid="admin-user-billing-overdue">
+        <UserAlert v-if="filled(overdueMessage)" data-testid="admin-user-billing-overdue">
             {{ overdueMessage }}
-        </AdminAlert>
+        </UserAlert>
 
         <SettingsSection title="Subscription">
-            <AdminDetailList :rows="planRows" test-id="admin-user-billing-plan">
+            <DetailList :rows="planRows" test-id="admin-user-billing-plan">
                 <template #row-status>
                     <Badge v-if="filled(subscriptionBadge)" :variant="subscriptionBadge.variant">{{
                         subscriptionBadge.label
@@ -166,7 +166,7 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
                     <Badge v-if="data.account.has_app_access" variant="success">Yes</Badge>
                     <Badge v-else variant="secondary">No</Badge>
                 </template>
-            </AdminDetailList>
+            </DetailList>
         </SettingsSection>
 
         <template v-if="filled(data.stripe)">
@@ -179,9 +179,9 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
                         <IconDiscount class="size-4 shrink-0 text-success-text" />
                         {{ discountSummary(data.stripe.discount) }}
                     </p>
-                    <AdminDetailList :rows="discountRows(data.stripe.discount)" test-id="admin-user-billing-discount" />
+                    <DetailList :rows="discountRows(data.stripe.discount)" test-id="admin-user-billing-discount" />
                 </div>
-                <AdminEmptyState v-else>No discount on the subscription now.</AdminEmptyState>
+                <EmptyMessage v-else>No discount on the subscription now.</EmptyMessage>
                 <div v-if="filled(data.stripe.used_discounts)" class="mt-4 flex flex-col gap-2">
                     <p class="text-xs font-medium text-muted-foreground">Used on past invoices</p>
                     <ul class="flex flex-col gap-2" data-testid="admin-user-billing-used-discounts">
@@ -198,7 +198,7 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
             </SettingsSection>
 
             <SettingsSection title="Cards" description="Read from Stripe.">
-                <AdminEmptyState v-if="blank(data.stripe.cards)">No card saved in Stripe.</AdminEmptyState>
+                <EmptyMessage v-if="blank(data.stripe.cards)">No card saved in Stripe.</EmptyMessage>
                 <ul v-else class="flex flex-col gap-2" data-testid="admin-user-billing-cards">
                     <SettingsListRow v-for="card in cards" :key="card.id">
                         <template #media>
@@ -218,7 +218,7 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
             </SettingsSection>
 
             <SettingsSection title="Invoices">
-                <AdminEmptyState v-if="blank(data.stripe.invoices)">No invoices.</AdminEmptyState>
+                <EmptyMessage v-if="blank(data.stripe.invoices)">No invoices.</EmptyMessage>
                 <ul
                     v-else
                     class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
@@ -255,11 +255,11 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
             </SettingsSection>
         </template>
         <SettingsSection v-else title="Cards" description="Read from Stripe.">
-            <AdminEmptyState>No Stripe customer.</AdminEmptyState>
+            <EmptyMessage>No Stripe customer.</EmptyMessage>
         </SettingsSection>
 
         <SettingsSection title="Offers">
-            <AdminEmptyState v-if="blank(data.offers)">No offers claimed.</AdminEmptyState>
+            <EmptyMessage v-if="blank(data.offers)">No offers claimed.</EmptyMessage>
             <ul
                 v-else
                 class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"

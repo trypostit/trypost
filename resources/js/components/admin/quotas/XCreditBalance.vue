@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
+import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import date from '@/date';
 import { formatDollars } from '@/lib/admin/money';
 import { filled } from '@/lib/helpers';
@@ -46,7 +46,7 @@ const grantExpiry = (expiresAt: string | null): string => {
 
 <template>
     <div>
-        <AdminStatGrid :stats="creditStats" data-testid="admin-quota-x-credits" />
+        <StatGrid :stats="creditStats" data-testid="admin-quota-x-credits" />
         <ul
             v-if="hasFreeGrants"
             class="divide-y divide-border border-t border-border"

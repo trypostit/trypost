@@ -8,8 +8,8 @@ export interface AdminStat {
     hint?: string;
 }
 
-export interface AdminMetricTab<Tab extends string = string> {
-    tab: Tab;
+export interface StatTab<Key extends string = string> {
+    key: Key;
     label: string;
     value: string;
     hint?: string;
@@ -26,7 +26,7 @@ export interface ScrollPage<T> {
     meta: { hasNextPage: boolean };
 }
 
-export interface AdminBarRow {
+export interface BarListRow {
     key: string;
     label: string;
     count: number;

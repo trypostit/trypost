@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import AdminDetailList from '@/components/admin/shared/AdminDetailList.vue';
+import DetailList from '@/components/admin/shared/DetailList.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -170,7 +170,7 @@ const rawContext = computed((): string => {
                     </div>
                 </section>
 
-                <AdminDetailList :rows="detailRows" test-id="admin-failed-post-details" />
+                <DetailList :rows="detailRows" test-id="admin-failed-post-details" />
 
                 <details class="group">
                     <summary

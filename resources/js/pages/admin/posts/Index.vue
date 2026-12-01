@@ -2,11 +2,11 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 
-import PublishingCountsTable from '@/components/admin/posts/PublishingCountsTable.vue';
-import AdminBarList from '@/components/admin/shared/AdminBarList.vue';
-import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
-import AdminPublishingBarChart from '@/components/admin/shared/AdminPublishingBarChart.vue';
-import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
+import PublishOutcomesTable from '@/components/admin/posts/PublishOutcomesTable.vue';
+import BarListSection from '@/components/admin/shared/BarListSection.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
+import PostsPerDayChart from '@/components/admin/shared/PostsPerDayChart.vue';
+import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import NetworkFilter from '@/components/NetworkFilter.vue';
@@ -25,7 +25,7 @@ import { index as postsIndex } from '@/routes/admin/posts';
 import { index as failedIndex } from '@/routes/admin/posts/failed';
 import type { AdminPublishingStats, ErrorCategory } from '@/types/admin/posts';
 import type {
-    AdminBarRow,
+    BarListRow,
     AdminStat, AdminRangeProps } from '@/types/admin/shared';
 import type { AnalyticsFilters } from '@/types/analytics';
 import type { PlatformValue } from '@/types/platform';
@@ -79,7 +79,7 @@ const totalSent = computed(() =>
     ),
 );
 
-const createdViaRows = computed((): AdminBarRow[] =>
+const createdViaRows = computed((): BarListRow[] =>
     props.stats.created_via.map((row) => ({
         key: row.created_via,
         label: createdViaLabel(row.created_via),
@@ -92,7 +92,7 @@ const failureRateByCreatedVia = computed(
     (): Record<string, number> => Object.fromEntries(props.stats.created_via.map((row) => [row.created_via, row.failure_rate])),
 );
 
-const createdViaFailureRate = (row: AdminBarRow): number => countOrZero(failureRateByCreatedVia.value, row.key);
+const createdViaFailureRate = (row: BarListRow): number => countOrZero(failureRateByCreatedVia.value, row.key);
 
 const typeRows = computed(() =>
     props.stats.content_types.map((type) => ({
@@ -113,7 +113,7 @@ const categoryUrl = (category: ErrorCategory): string =>
 const errorUrl = (row: { network: PlatformValue; category: ErrorCategory }): string =>
     failedUrl({ networks: [row.network], category: row.category });
 
-const categoryRows = computed((): AdminBarRow[] =>
+const categoryRows = computed((): BarListRow[] =>
     props.stats.categories.map((category) => ({
         key: category.category,
         label: errorCategoryLabel(category.category),
@@ -175,18 +175,18 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                 />
             </div>
             <AnalyticsSection title="Summary" :subtitle="rangeSubtitle" flush>
-                <AdminStatGrid :stats="summary" />
+                <StatGrid :stats="summary" />
             </AnalyticsSection>
 
             <AnalyticsSection title="Posts per day" :subtitle="rangeSubtitle">
-                <AdminPublishingBarChart v-if="hasNetworks" :days="stats.days" />
-                <AdminEmptyState
+                <PostsPerDayChart v-if="hasNetworks" :days="stats.days" />
+                <EmptyMessage
                     v-else
                     variant="chart"
                     test-id="admin-publishing-empty"
                 >
                     Nothing was published in this period.
-                </AdminEmptyState>
+                </EmptyMessage>
             </AnalyticsSection>
 
             <AnalyticsSection
@@ -194,10 +194,10 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                 :subtitle="rangeSubtitle"
                 flush
             >
-                <AdminEmptyState v-if="!hasNetworks" variant="section"
-                    >No posts in this period.</AdminEmptyState
+                <EmptyMessage v-if="!hasNetworks" variant="section"
+                    >No posts in this period.</EmptyMessage
                 >
-                <PublishingCountsTable
+                <PublishOutcomesTable
                     v-else
                     :name-column="NETWORK_COLUMN"
                     :rows="networkRows"
@@ -213,11 +213,11 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                             }}</span>
                         </span>
                     </template>
-                </PublishingCountsTable>
+                </PublishOutcomesTable>
             </AnalyticsSection>
 
             <div class="grid gap-6 lg:grid-cols-2">
-                <AdminBarList
+                <BarListSection
                     title="Failures by cause"
                     subtitle="Click a cause to see its posts"
                     :rows="categoryRows"
@@ -226,7 +226,7 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                     test-id="admin-publishing-categories"
                 />
 
-                <AdminBarList
+                <BarListSection
                     title="By origin"
                     subtitle="Where the posts were made: share of posts, published, failure rate"
                     :rows="createdViaRows"
@@ -248,7 +248,7 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                             }}</span
                         >
                     </template>
-                </AdminBarList>
+                </BarListSection>
             </div>
 
             <AnalyticsSection
@@ -256,10 +256,10 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                 :subtitle="rangeSubtitle"
                 flush
             >
-                <AdminEmptyState v-if="!hasTypes" variant="section"
-                    >No posts in this period.</AdminEmptyState
+                <EmptyMessage v-if="!hasTypes" variant="section"
+                    >No posts in this period.</EmptyMessage
                 >
-                <PublishingCountsTable
+                <PublishOutcomesTable
                     v-else
                     :name-column="TYPE_COLUMN"
                     :rows="typeRows"
@@ -275,7 +275,7 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                             }}</span>
                         </span>
                     </template>
-                </PublishingCountsTable>
+                </PublishOutcomesTable>
             </AnalyticsSection>
 
             <AnalyticsSection
@@ -283,8 +283,8 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                 :subtitle="rangeSubtitle"
                 flush
             >
-                <AdminEmptyState v-if="!hasErrors" variant="section"
-                    >No failures in this period.</AdminEmptyState
+                <EmptyMessage v-if="!hasErrors" variant="section"
+                    >No failures in this period.</EmptyMessage
                 >
                 <SortableTable
                     v-else

@@ -18,7 +18,7 @@ export const publishingStats = (counts: AdminPublishOutcomes): AdminStat[] => [
     { key: 'failure-rate', label: 'Failure rate', value: formatPercent(counts.failure_rate, 1) },
 ];
 
-export const PUBLISHING_COUNT_COLUMNS: TableColumn[] = [
+export const PUBLISH_OUTCOME_COLUMNS: TableColumn[] = [
     { key: 'published', label: 'Published', numeric: true },
     { key: 'failed', label: 'Failed', numeric: true },
     { key: 'failure_rate', label: 'Failure rate', numeric: true },

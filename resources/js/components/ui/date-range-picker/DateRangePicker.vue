@@ -27,11 +27,8 @@ const props = withDefaults(defineProps<{
   /** The calendar lines up with this element instead of the button, opening toward the page from the side it sits on. */
   anchor?: HTMLElement | null
 }>(), {
-  minDate: undefined,
-  maxDate: undefined,
   sheetBelowSm: false,
   withoutTrigger: false,
-  anchor: null,
 })
 
 const emit = defineEmits<{
@@ -114,6 +111,12 @@ const lastDays = (days: number): CalendarDays => between(latestDay.value.subtrac
 
 const lastMonths = (months: number): CalendarDays => between(latestDay.value.subtract(months, "month"), latestDay.value)
 
+const dayAgo = (days: number): CalendarDays => {
+  const day = dayjs().subtract(days, "day")
+
+  return between(day, day)
+}
+
 const wholeMonth = (monthsAgo: number): CalendarDays => {
   const month = dayjs().subtract(monthsAgo, "month")
 
@@ -122,8 +125,8 @@ const wholeMonth = (monthsAgo: number): CalendarDays => {
 
 const PRESET_GROUPS: Preset[][] = [
   [
-    { key: "today", days: () => between(dayjs(), dayjs()) },
-    { key: "yesterday", days: () => between(dayjs().subtract(1, "day"), dayjs().subtract(1, "day")) },
+    { key: "today", days: () => dayAgo(0) },
+    { key: "yesterday", days: () => dayAgo(1) },
   ],
   [
     { key: "last_7_days", days: () => lastDays(7) },
@@ -140,16 +143,28 @@ const PRESET_GROUPS: Preset[][] = [
   ],
 ]
 
+const isBeforeMinimum = (day: CalendarDate): boolean => {
+  if (!filled(minimum.value)) {
+    return false
+  }
+
+  return day.compare(minimum.value) < 0
+}
+
+const isAfterMaximum = (day: CalendarDate): boolean => {
+  if (!filled(maximum.value)) {
+    return false
+  }
+
+  return day.compare(maximum.value) > 0
+}
+
 const reachesBounds = (days: CalendarDays): boolean => {
-  if (filled(minimum.value) && days.end.compare(minimum.value) < 0) {
+  if (isBeforeMinimum(days.end)) {
     return false
   }
 
-  if (filled(maximum.value) && days.start.compare(maximum.value) > 0) {
-    return false
-  }
-
-  return true
+  return !isAfterMaximum(days.start)
 }
 
 const presetGroups = computed((): Preset[][] =>
@@ -161,11 +176,11 @@ const presetGroups = computed((): Preset[][] =>
 const presetLabelKey = (preset: Preset): string => `common.date_range_picker.${preset.key}`
 
 const withinBounds = (day: CalendarDate): CalendarDate => {
-  if (filled(minimum.value) && day.compare(minimum.value) < 0) {
+  if (filled(minimum.value) && isBeforeMinimum(day)) {
     return minimum.value
   }
 
-  if (filled(maximum.value) && day.compare(maximum.value) > 0) {
+  if (filled(maximum.value) && isAfterMaximum(day)) {
     return maximum.value
   }
 
@@ -179,20 +194,12 @@ const applyPreset = (preset: Preset): void => {
   isOpen.value = false
 }
 
-const isSelected = (days: CalendarDays): boolean => {
-  const { start, end } = selection.value
-
-  if (!filled(start) || !filled(end)) {
-    return false
-  }
-
-  return start.compare(days.start) === 0 && end.compare(days.end) === 0
-}
+const daysKey = (range: DateRange): string => `${range.start}|${range.end}`
 
 watch(() => props.modelValue, (days) => {
   const calendarDays = toCalendarDays(days)
 
-  if (isSelected(calendarDays)) {
+  if (daysKey(calendarDays) === daysKey(selection.value)) {
     return
   }
 

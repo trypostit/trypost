@@ -3,11 +3,11 @@ import { Head } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
 import NetworkPermissionsCard from '@/components/admin/networks/NetworkPermissionsCard.vue';
-import AdminBarRows from '@/components/admin/shared/AdminBarRows.vue';
-import AdminDailyBarChart from '@/components/admin/shared/AdminDailyBarChart.vue';
-import AdminDailyLineChart from '@/components/admin/shared/AdminDailyLineChart.vue';
-import AdminMetricTabs from '@/components/admin/shared/AdminMetricTabs.vue';
-import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
+import BarList from '@/components/admin/shared/BarList.vue';
+import DailyLineChart from '@/components/admin/shared/DailyLineChart.vue';
+import DailyStackedBarChart from '@/components/admin/shared/DailyStackedBarChart.vue';
+import StatGrid from '@/components/admin/shared/StatGrid.vue';
+import StatTabs from '@/components/admin/shared/StatTabs.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import PageTabs from '@/components/PageTabs.vue';
@@ -35,8 +35,8 @@ import type {
     AdminNetworkShare,
 } from '@/types/admin/networks';
 import type {
-    AdminBarRow,
-    AdminMetricTab,
+    BarListRow,
+    StatTab,
     AdminStat,
     AdminChartSeries, AdminRangeProps } from '@/types/admin/shared';
 import type { PlatformValue } from '@/types/platform';
@@ -75,15 +75,15 @@ type GrowthView = 'total' | 'new';
 
 const growthView = ref<GrowthView>('total');
 
-const growthViews = computed((): AdminMetricTab<GrowthView>[] => [
+const growthViews = computed((): StatTab<GrowthView>[] => [
     {
-        tab: 'total',
+        key: 'total',
         label: 'Total channels now',
         value: formatFullNumber(props.growth.total_now),
         hint: 'Every channel, connected or waiting to reconnect',
     },
     {
-        tab: 'new',
+        key: 'new',
         label: 'New channels in the period',
         value: formatFullNumber(props.growth.new_in_range),
         hint: 'Per day, by first connection',
@@ -100,21 +100,21 @@ type DistributionView = 'channels' | 'accounts' | 'first';
 
 const distributionView = ref<DistributionView>('channels');
 
-const distributionViews = computed((): AdminMetricTab<DistributionView>[] => [
+const distributionViews = computed((): StatTab<DistributionView>[] => [
     {
-        tab: 'channels',
+        key: 'channels',
         label: 'Connected channels',
         value: formatFullNumber(props.distribution.totals.channels),
         hint: 'Every channel counted',
     },
     {
-        tab: 'accounts',
+        key: 'accounts',
         label: 'Accounts using it',
         value: formatFullNumber(props.distribution.totals.accounts),
         hint: 'An account counts on each network it uses',
     },
     {
-        tab: 'first',
+        key: 'first',
         label: 'Network they started with',
         value: formatFullNumber(props.distribution.totals.first),
         hint: 'Accounts, each counted once',
@@ -124,7 +124,7 @@ const distributionViews = computed((): AdminMetricTab<DistributionView>[] => [
 const perAccountHint = (perAccount: number): string =>
     `${formatFullNumber(perAccount)} per account`;
 
-const shareRow = (row: AdminNetworkShare): AdminBarRow => ({
+const shareRow = (row: AdminNetworkShare): BarListRow => ({
     key: row.network,
     label: row.label,
     platform: row.network,
@@ -132,7 +132,7 @@ const shareRow = (row: AdminNetworkShare): AdminBarRow => ({
     share: row.share,
 });
 
-const distributionRows = computed((): AdminBarRow[] => {
+const distributionRows = computed((): BarListRow[] => {
     if (distributionView.value === 'accounts') {
         return props.distribution.accounts.map((row) => ({
             ...shareRow(row),
@@ -288,13 +288,13 @@ const lastFailure = (row: NetworkRow): string => {
                             :range="range"
                         />
                     </template>
-                    <AdminMetricTabs
+                    <StatTabs
                         v-model="growthView"
                         :tabs="growthViews"
                         test-id="admin-networks-growth"
                     />
                     <div class="border-t border-border px-4 py-4 sm:px-5">
-                        <AdminDailyLineChart
+                        <DailyLineChart
                             v-if="isGrowthView('total')"
                             :days="growth.days"
                             :values="growth.total_by_day"
@@ -302,7 +302,7 @@ const lastFailure = (row: NetworkRow): string => {
                             :color="accountColor(0)"
                             test-id="admin-networks-total"
                         />
-                        <AdminDailyBarChart
+                        <DailyStackedBarChart
                             v-else
                             :days="growth.days"
                             :series="growthSeries"
@@ -313,7 +313,7 @@ const lastFailure = (row: NetworkRow): string => {
                 </AnalyticsSection>
 
                 <AnalyticsSection title="Right now" flush>
-                    <AdminStatGrid :stats="summary" />
+                    <StatGrid :stats="summary" />
                 </AnalyticsSection>
 
                 <AnalyticsSection
@@ -321,12 +321,12 @@ const lastFailure = (row: NetworkRow): string => {
                     subtitle="How the networks spread · Instagram and LinkedIn count every way they connect"
                     flush
                 >
-                    <AdminMetricTabs
+                    <StatTabs
                         v-model="distributionView"
                         :tabs="distributionViews"
                         test-id="admin-networks-distribution-tabs"
                     />
-                    <AdminBarRows
+                    <BarList
                         :rows="distributionRows"
                         test-id="admin-networks-distribution"
                     />
