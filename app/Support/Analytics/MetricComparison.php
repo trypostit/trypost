@@ -19,11 +19,15 @@ class MetricComparison
     /** The change in percent, or null when either side is missing or the past is zero. */
     public static function change(?float $current, ?float $previous): ?float
     {
-        if ($current === null || $previous === null) {
+        if (blank($current)) {
             return null;
         }
 
-        if ($previous == 0) {
+        if (blank($previous)) {
+            return null;
+        }
+
+        if ($previous === 0.0) {
             return null;
         }
 
