@@ -164,10 +164,13 @@ class BuildChurnRisk
         ])->filter()->keys()->all();
     }
 
-    /** Since the account's first subscription: a customer who resubscribes is not new again. */
+    /** Since the account's first billed subscription: a customer who resubscribes is not new again, and an abandoned checkout never made one. */
     private static function customerSince(Account $account): CarbonInterface
     {
-        $first = $account->subscriptions->sortBy('created_at')->first();
+        $first = $account->subscriptions
+            ->filter(fn (Subscription $subscription): bool => $subscription->becameBillable())
+            ->sortBy('created_at')
+            ->first();
 
         if (filled($first)) {
             return $first->created_at;

@@ -191,6 +191,16 @@ test('a customer who subscribed again is not new again: the settling days run fr
     expect(BuildChurnRisk::assess($owner->account->fresh(), LifecycleStage::Onboarding, $activity)['signals'])->toContain('no_channels');
 });
 
+test('an abandoned checkout long ago does not make a new customer settled', function () {
+    fakeStripeReads(['price_123' => [1900, 'month']]);
+    $owner = workspaceOwner(['name' => 'Second try']);
+    subscribeAccount($owner->account, ['stripe_status' => 'incomplete_expired', 'created_at' => $this->now->subDays(90)]);
+    subscribeAccount($owner->account, ['created_at' => $this->now->subDay()]);
+    $activity = new AccountActivity(sent: collect(), previousSent: collect(), automated: collect(), failed: collect(), channels: collect());
+
+    expect(BuildChurnRisk::assess($owner->account->fresh(), LifecycleStage::Onboarding, $activity)['signals'])->not->toContain('no_channels');
+});
+
 test('each churn signal weighs into the risk level', function (array $subscription, LifecycleStage $stage, ?array $channels, array $posts, array $signals, ?string $level) {
     fakeStripeReads(['price_123' => [1900, 'month']]);
     [$owner] = adminOwnerWithChannel('Someone');
@@ -256,6 +266,14 @@ test('top accounts count the channels that still publish, not the disconnected o
     $top = ListTopAccounts::execute(CountAccountActivity::execute(insightsRange($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC')));
 
     expect(collect($top)->firstWhere('user_id', $owner->id)['channels'])->toBe(1);
+});
+
+test('an account whose channels are all disconnected is not a top account by channels', function () {
+    [$owner] = adminOwnerWithChannel('All disconnected', Status::TokenExpired);
+
+    $top = ListTopAccounts::execute(CountAccountActivity::execute(insightsRange($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC')));
+
+    expect(collect($top)->pluck('user_id'))->not->toContain($owner->id);
 });
 
 test('usage spreads the paying accounts by how many channels they have, and every account by how many posts it sent', function () {

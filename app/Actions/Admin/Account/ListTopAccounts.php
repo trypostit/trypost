@@ -20,7 +20,7 @@ class ListTopAccounts
      */
     public static function execute(AccountActivity $activity): array
     {
-        $channels = $activity->connectedChannels();
+        $channels = $activity->connectedChannels()->filter();
         $ids = collect([$activity->sent, $activity->failed, $activity->automated, $channels])
             ->flatMap(fn (Collection $counts): array => $counts->sortDesc()->take(self::TOP_PER_MEASURE)->keys()->all())
             ->unique()
