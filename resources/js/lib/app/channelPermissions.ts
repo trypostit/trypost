@@ -2,7 +2,6 @@ import { threadRepliesOf, threadUnsupportedKey } from '@/lib/app/threadReplies';
 import { blank, filled } from '@/lib/helpers';
 import { ContentType, type ContentTypeValue } from '@/types/app/content-type';
 import type { MediaItem } from '@/types/app/media';
-import type { PlatformConfig } from '@/types/app/platform';
 import {
     GatedFeature,
     type GatedFeatureValue,
@@ -10,6 +9,7 @@ import {
     type MissingPermissions,
     type PostFeatureUse,
 } from '@/types/channel-permission';
+import type { PlatformConfig } from '@/types/platform';
 
 /** Whether the feature is on for a channel's network (not in `disabledFeatures` of its platform config). */
 export const featureIsEnabled = (

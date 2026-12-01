@@ -60,7 +60,7 @@ class ChannelPermissions
 
         $required = [
             ...self::scopes($platform, GatedFeature::Publish),
-            ...config("trypost.platforms.{$platform->value}.required_scopes", []),
+            ...self::requiredScopes($platform),
         ];
 
         return collect($configured)
@@ -68,6 +68,12 @@ class ChannelPermissions
             ->unique()
             ->values()
             ->all();
+    }
+
+    /** @return list<string|list<string>> */
+    public static function requiredScopes(Platform $platform): array
+    {
+        return config()->array("trypost.platforms.{$platform->value}.required_scopes", []);
     }
 
     /**

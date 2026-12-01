@@ -17,7 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { TabsContent } from '@/components/ui/tabs';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
-import { deletePhoto, edit, uploadPhoto } from '@/routes/app/profile';
+import { deletePhoto, uploadPhoto } from '@/routes/app/profile';
 import { send } from '@/routes/verification';
 import type { ActiveSession } from '@/types/session';
 
@@ -50,7 +50,7 @@ const user = computed(() => page.props.auth.user);
             :tabs="PROFILE_TABS"
             test-id-prefix="profile-tab"
             class="flex flex-col gap-8"
-            :url="edit().url"
+            keeps-tab-in-url
         >
             <template #label="{ tab }">{{ $t(`settings.profile.tabs.${tab}`) }}</template>
 

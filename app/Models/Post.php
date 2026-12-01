@@ -17,6 +17,7 @@ use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\TikTok\PrivacyLevel;
+use App\Exceptions\Social\ErrorCategory;
 use App\Observers\PostObserver;
 use App\Support\Media\MediaCopyBatch;
 use Carbon\CarbonInterface;
@@ -423,6 +424,77 @@ class Post extends Model
         return $query->whereIn('posts.publish_status', PublishStatus::wentOutCases());
     }
 
+    public function scopePublicationRefused(Builder $query): Builder
+    {
+        return $query->whereIn('posts.publish_status', PublishStatus::refusedCases());
+    }
+
+    public function scopePublicationIn(Builder $query, PublishStatus ...$statuses): Builder
+    {
+        return $query->whereIn('posts.publish_status', $statuses);
+    }
+
+    /**
+     * A sent post counts at `published_at`: a later write on its publication
+     * must not make an old post count again.
+     */
+    public function scopeSettledBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
+    {
+        return $query->where(fn (Builder $settled): Builder => $settled
+            ->where(fn (Builder $sent): Builder => $sent->wentOut()->whereBetween('posts.published_at', [$from, $until]))
+            ->orWhere(fn (Builder $refused): Builder => $refused->publicationRefused()->whereBetween('posts.publication_updated_at', [$from, $until])));
+    }
+
+    /**
+     * Posts on any of the platforms; no filter when the list is empty.
+     *
+     * @param  list<Platform>  $platforms
+     */
+    public function scopeOnPlatforms(Builder $query, array $platforms): Builder
+    {
+        return $query->when(filled($platforms), fn (Builder $filtered): Builder => $filtered->whereIn('posts.platform', $platforms));
+    }
+
+    /**
+     * Unknown also matches a category the enum does not know (Google Business
+     * writes `review_unconfirmed`), as `ErrorCategory::fromValueOrUnknown()` reads it.
+     */
+    public function scopeInErrorCategory(Builder $query, ErrorCategory $category): Builder
+    {
+        if ($category !== ErrorCategory::Unknown) {
+            return $query->where('posts.error_context->category', $category->value);
+        }
+
+        $known = collect(ErrorCategory::cases())
+            ->reject(fn (ErrorCategory $case): bool => $case === ErrorCategory::Unknown)
+            ->map(fn (ErrorCategory $case): string => $case->value)
+            ->all();
+
+        return $query->where(fn (Builder $unknown): Builder => $unknown
+            ->whereNull('posts.error_context->category')
+            ->orWhereNotIn('posts.error_context->category', $known));
+    }
+
+    public function scopeCountPostsBy(Builder $query, string ...$columns): Builder
+    {
+        return $query->select($columns)->selectRaw('count(*) as total')->groupBy($columns);
+    }
+
+    public function scopeLastRefusalPerPlatform(Builder $query): Builder
+    {
+        return $query->publicationRefused()
+            ->select('posts.platform')
+            ->selectRaw('max(posts.publication_updated_at) as last_failure_at')
+            ->groupBy('posts.platform');
+    }
+
+    public function scopeCountPostsByErrorCategory(Builder $query, string ...$columns): Builder
+    {
+        return $query->countPostsBy(...$columns)
+            ->addSelect('posts.error_context->category as category')
+            ->groupBy('posts.error_context->category');
+    }
+
     /**
      * Posts a network refused for a limit whose next attempt is due.
      */
@@ -477,6 +549,19 @@ class Post extends Model
     public function isHeldByBlock(): bool
     {
         return static::query()->whereKey($this->getKey())->heldByBlock()->exists();
+    }
+
+    /**
+     * `isHeldByBlock()` from the author and owner already loaded, for a list
+     * that eager-loads `user` and `workspace.account.owner`.
+     */
+    public function isHeldByLoadedBlock(): bool
+    {
+        if ($this->user?->isBlocked() === true) {
+            return true;
+        }
+
+        return $this->workspace?->account?->owner?->isBlocked() === true;
     }
 
     public function waitForUnblock(): void

@@ -2,7 +2,7 @@
 import { IconBuilding } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
-import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Avatar } from '@/components/ui/avatar';
@@ -84,7 +84,7 @@ const workspaceRows = computed(() =>
 <template>
     <div class="flex flex-col gap-10" data-testid="admin-user-workspaces">
         <SettingsSection title="Connected channels" :description="channelsTotal">
-            <AdminEmptyState v-if="blank(networkChips)">No channels connected.</AdminEmptyState>
+            <EmptyMessage v-if="blank(networkChips)">No channels connected.</EmptyMessage>
             <ul
                 v-else
                 class="flex flex-wrap gap-2"
@@ -105,7 +105,7 @@ const workspaceRows = computed(() =>
             </ul>
         </SettingsSection>
 
-        <AdminEmptyState v-if="blank(data.workspaces)">This user is not in any workspace.</AdminEmptyState>
+        <EmptyMessage v-if="blank(data.workspaces)">This user is not in any workspace.</EmptyMessage>
 
         <SettingsSection
             v-for="workspace in workspaceRows"
@@ -122,9 +122,9 @@ const workspaceRows = computed(() =>
                 >
                     Channels
                 </p>
-                <AdminEmptyState v-if="blank(workspace.channels)" variant="inset">
+                <EmptyMessage v-if="blank(workspace.channels)" variant="inset">
                     No channels connected.
-                </AdminEmptyState>
+                </EmptyMessage>
                 <ul v-else class="divide-y divide-border">
                     <li
                         v-for="channel in workspace.channels"

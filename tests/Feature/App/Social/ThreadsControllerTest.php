@@ -22,7 +22,7 @@ beforeEach(function () {
 });
 
 test('threads connect redirects to oauth', function () {
-    config(['trypost.platforms.threads' => data_get(trypostConfigWith(['THREADS_SCOPES' => '']), 'platforms.threads')]);
+    config(['trypost.platforms.threads' => data_get(configWith('trypost', ['THREADS_SCOPES' => '']), 'platforms.threads')]);
 
     $response = $this->actingAs($this->user)
         ->get(route('app.social.threads.connect'));
@@ -347,7 +347,7 @@ test('threads reconnect that authorizes another account says so instead of conne
 
 test('threads connect asks for the scopes the install configures', function () {
     $scopes = 'threads_basic,threads_content_publish,threads_manage_insights';
-    config(['trypost.platforms.threads' => data_get(trypostConfigWith(['THREADS_SCOPES' => $scopes]), 'platforms.threads')]);
+    config(['trypost.platforms.threads' => data_get(configWith('trypost', ['THREADS_SCOPES' => $scopes]), 'platforms.threads')]);
 
     $location = $this->actingAs($this->user)->get(route('app.social.threads.connect'))->headers->get('Location');
 

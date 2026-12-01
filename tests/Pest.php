@@ -408,7 +408,7 @@ function workspaceOwner(array $attributes = [], array $workspaceAttributes = [])
 function admin(array $attributes = []): User
 {
     $admin = User::factory()->create($attributes);
-    config()->set('trypost.admin.emails', [$admin->email]);
+    config()->set('admin.emails', [$admin->email]);
 
     return $admin;
 }
@@ -1369,14 +1369,14 @@ function recordCanvasDrawing(mixed $page): void
 }
 
 /**
- * Loads config/trypost.php again with the given environment, the way the
- * framework reads it at boot and when it builds the config cache, then puts
- * every variable back as it was.
+ * Loads a config file again with the given environment, the way the framework
+ * reads it at boot and when it builds the config cache, then puts every
+ * variable back as it was.
  *
  * @param  array<string, string>  $environment
  * @return array<string, mixed>
  */
-function trypostConfigWith(array $environment): array
+function configWith(string $file, array $environment): array
 {
     $previous = collect($environment)->map(fn (string $value, string $key): array => [getenv($key), $_ENV[$key] ?? null, $_SERVER[$key] ?? null]);
 
@@ -1386,7 +1386,7 @@ function trypostConfigWith(array $environment): array
     }
 
     try {
-        return require config_path('trypost.php');
+        return require config_path("{$file}.php");
     } finally {
         foreach ($previous as $key => [$env, $envArray, $server]) {
             putenv($env === false ? $key : "{$key}={$env}");

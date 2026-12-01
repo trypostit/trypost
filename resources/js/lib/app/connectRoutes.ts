@@ -17,7 +17,7 @@ import { connect as threadsConnect } from '@/routes/app/social/threads';
 import { connect as tiktokConnect } from '@/routes/app/social/tiktok';
 import { connect as xConnect } from '@/routes/app/social/x';
 import { connect as youtubeConnect } from '@/routes/app/social/youtube';
-import { Platform } from '@/types/app/platform';
+import { Platform } from '@/types/platform';
 
 const CONNECT_ROUTES: Record<
     string,

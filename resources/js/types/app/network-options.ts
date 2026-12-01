@@ -1,5 +1,5 @@
 import { ContentType, type ContentTypeValue } from '@/types/app/content-type';
-import { Platform, type PlatformValue } from '@/types/app/platform';
+import { Platform, type PlatformValue } from '@/types/platform';
 
 export const YouTubePrivacyStatus = {
     Public: 'public',

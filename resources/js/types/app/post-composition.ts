@@ -1,9 +1,9 @@
 import type { ContentTypeValue } from '@/types/app/content-type';
 import type { MediaItem } from '@/types/app/media';
-import type { PlatformValue } from '@/types/app/platform';
 import type { QueuePositionValue, ScheduleModeValue } from '@/types/app/post';
 import type { PostingSchedule } from '@/types/app/posting-schedule';
 import type { VerifiedBadge } from '@/types/app/social-account';
+import type { PlatformValue } from '@/types/platform';
 import type { PostStatus } from '@/types/post-status';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
 

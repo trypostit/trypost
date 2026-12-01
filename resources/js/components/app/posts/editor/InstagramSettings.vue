@@ -39,7 +39,7 @@ import { instagramProfileUrl } from '@/lib/app/instagram';
 import { rangeFill } from '@/lib/app/rangeFill';
 import { ContentType } from '@/types/app/content-type';
 import type { InstagramAudio } from '@/types/app/instagram';
-import { Platform } from '@/types/app/platform';
+import { Platform } from '@/types/platform';
 
 type VolumeKey = 'video_volume' | 'audio_volume';
 

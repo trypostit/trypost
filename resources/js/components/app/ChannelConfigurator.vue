@@ -20,7 +20,7 @@ import {
 import type { Channel } from '@/types/app/channel';
 import { POLL_CONTENT_TYPES } from '@/types/app/content-type';
 import type { MediaItem } from '@/types/app/media';
-import { Platform } from '@/types/app/platform';
+import { Platform } from '@/types/platform';
 
 const props = withDefaults(
     defineProps<{

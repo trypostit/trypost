@@ -1,4 +1,4 @@
-import { Platform } from '@/types/app/platform';
+import { Platform } from '@/types/platform';
 
 /**
  * Mirror of the `Platform::X` branch of `App\Services\Social\ContentSanitizer`.

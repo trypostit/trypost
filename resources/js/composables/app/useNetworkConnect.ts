@@ -3,8 +3,8 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
 import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDialog';
 import { connectEntry, connectUrl } from '@/lib/app/connectRoutes';
-import { Platform } from '@/types/app/platform';
 import type { AvailablePlatform } from '@/types/app/social-account';
+import { Platform } from '@/types/platform';
 
 export const useNetworkConnect = (
     platforms: MaybeRefOrGetter<AvailablePlatform[]>,

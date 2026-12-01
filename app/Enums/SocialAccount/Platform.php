@@ -456,10 +456,8 @@ enum Platform: string
      */
     public static function enabledQueues(): array
     {
-        return collect(self::cases())
-            ->filter(fn (self $platform): bool => $platform->isEnabled())
+        return collect(self::enabled())
             ->map(fn (self $platform): string => $platform->queue())
-            ->values()
             ->all();
     }
 
@@ -474,6 +472,37 @@ enum Platform: string
             self::InstagramFacebook => config('trypost.platforms.instagram-facebook.graph_api'),
             self::Threads => config('trypost.platforms.threads.graph_api'),
         };
+    }
+
+    /** @return list<self> */
+    public static function enabled(): array
+    {
+        return collect(self::cases())
+            ->filter(fn (self $platform): bool => $platform->isEnabled())
+            ->values()
+            ->all();
+    }
+
+    /** @return list<string> */
+    public static function enabledNetworks(): array
+    {
+        return collect(self::enabled())
+            ->map(fn (self $platform): string => $platform->network())
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  list<string>  $networks
+     * @return list<self>
+     */
+    public static function forNetworks(array $networks): array
+    {
+        return collect(self::cases())
+            ->filter(fn (self $platform): bool => collect($networks)->contains($platform->network()))
+            ->values()
+            ->all();
     }
 
     public function isEnabled(): bool

@@ -7,7 +7,7 @@ import { getMediaValidationWarning } from '@/composables/app/useMedia';
 import { getInstagramImageAspectIssues } from '@/lib/app/instagramImageAspect';
 import { filled } from '@/lib/helpers';
 import type { MediaItem } from '@/types/app/media';
-import { Platform } from '@/types/app/platform';
+import { Platform } from '@/types/platform';
 
 const ASPECT_KEYS = ['aspect_ratio_too_narrow', 'aspect_ratio_too_wide'];
 

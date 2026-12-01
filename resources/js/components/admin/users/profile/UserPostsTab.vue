@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
-import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
+import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import SortableTable from '@/components/SortableTable.vue';
@@ -106,11 +106,11 @@ const failures = computed(() =>
             subtitle="In the workspaces this user is in, by anyone, imported posts left out"
             flush
         >
-            <AdminStatGrid :stats="statusStats" />
+            <StatGrid :stats="statusStats" />
         </AnalyticsSection>
 
         <AnalyticsSection title="By network" flush>
-            <AdminEmptyState v-if="blank(data.by_network)" variant="section">No posts yet.</AdminEmptyState>
+            <EmptyMessage v-if="blank(data.by_network)" variant="section">No posts yet.</EmptyMessage>
             <SortableTable
                 v-else
                 :columns="NETWORK_COLUMNS"
@@ -135,7 +135,7 @@ const failures = computed(() =>
         </AnalyticsSection>
 
         <AnalyticsSection title="Latest failures" flush>
-            <AdminEmptyState v-if="blank(data.recent_failures)" variant="section">No failed posts.</AdminEmptyState>
+            <EmptyMessage v-if="blank(data.recent_failures)" variant="section">No failed posts.</EmptyMessage>
             <ul v-else class="divide-y divide-border border-t border-border">
                 <li
                     v-for="failure in failures"
@@ -168,7 +168,7 @@ const failures = computed(() =>
             subtitle="In the workspaces this user is in"
             flush
         >
-            <AdminStatGrid :stats="contentStats" />
+            <StatGrid :stats="contentStats" />
         </AnalyticsSection>
     </div>
 </template>

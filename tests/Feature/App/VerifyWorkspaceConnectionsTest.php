@@ -65,10 +65,14 @@ test('job marks account as token expired on first failure and disconnected on se
     expect($account->fresh()->status)->toBe(Status::TokenExpired);
     expect($account->fresh()->error_message)->toBe('Token expired');
 
-    // Second run — escalates to Disconnected
+    $firstLoss = $account->fresh()->disconnected_at;
+    $this->travel(1)->day();
+
+    // Second run — escalates to Disconnected, keeping when the connection was first lost
     VerifyWorkspaceConnections::dispatch($workspace);
 
-    expect($account->fresh()->status)->toBe(Status::Disconnected);
+    expect($account->fresh()->status)->toBe(Status::Disconnected)
+        ->and($account->fresh()->disconnected_at->equalTo($firstLoss))->toBeTrue();
 
     Mail::assertQueued(WorkspaceConnectionsDisconnected::class, function ($mail) use ($workspace) {
         return $mail->workspace->id === $workspace->id

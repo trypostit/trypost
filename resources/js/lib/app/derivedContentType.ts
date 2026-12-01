@@ -1,7 +1,7 @@
 import { isVideo } from '@/lib/mediaType';
 import { ContentType, type ContentTypeValue } from '@/types/app/content-type';
 import type { MediaItem } from '@/types/app/media';
-import { Platform, type PlatformValue } from '@/types/app/platform';
+import { Platform, type PlatformValue } from '@/types/platform';
 
 /**
  * Networks that offer no post-type choice: the attached media decides it, so the

@@ -34,6 +34,11 @@ enum ErrorCategory: string
         };
     }
 
+    public static function fromValueOrUnknown(?string $category): self
+    {
+        return self::tryFrom((string) $category) ?? self::Unknown;
+    }
+
     /**
      * @param  array<string, mixed>|null  $context
      */

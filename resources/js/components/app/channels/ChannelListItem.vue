@@ -33,10 +33,10 @@ import { settings as settingsRoute } from '@/routes/app/channels';
 import { channelName } from '@/types/app/channel';
 import {
     accountTypeKey,
-    isConnectionLost,
     type ChannelListRow,
     type ConnectedAccount,
 } from '@/types/app/social-account';
+import { isConnectionLost } from '@/types/social-account-status';
 
 const props = withDefaults(
     defineProps<{
@@ -56,7 +56,7 @@ const emit = defineEmits<{
 
 const name = computed(() => channelName(props.channel));
 
-const lost = computed(() => isConnectionLost(props.channel));
+const lost = computed(() => isConnectionLost(props.channel.status));
 
 /** A connected channel that lacks a scope a feature needs (`missing_permissions`). */
 const needsPermissions = computed((): boolean => {

@@ -3,7 +3,7 @@ import { IconKey, IconWebhook } from '@tabler/icons-vue';
 import McpModelContextProtocol from '@thesvg/vue/mcp-model-context-protocol';
 import { computed } from 'vue';
 
-import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import SettingsListRow from '@/components/settings/SettingsListRow.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Badge } from '@/components/ui/badge';
@@ -129,7 +129,7 @@ const mediaSources = computed(() =>
 <template>
     <div class="flex flex-col gap-10" data-testid="admin-user-integrations">
         <SettingsSection title="API keys">
-            <AdminEmptyState v-if="blank(data.api_keys)">No API keys.</AdminEmptyState>
+            <EmptyMessage v-if="blank(data.api_keys)">No API keys.</EmptyMessage>
             <ul v-else class="flex flex-col gap-2">
                 <SettingsListRow v-for="key in apiKeys" :key="key.id" :icon="IconKey">
                     <p class="truncate text-sm font-emphasis text-foreground">
@@ -150,7 +150,7 @@ const mediaSources = computed(() =>
             title="AI apps (MCP)"
             description="The AI apps connected to TryPost with this user's account."
         >
-            <AdminEmptyState v-if="blank(data.mcp_apps)">No AI app connected.</AdminEmptyState>
+            <EmptyMessage v-if="blank(data.mcp_apps)">No AI app connected.</EmptyMessage>
             <ul v-else class="flex flex-col gap-2">
                 <SettingsListRow
                     v-for="app in mcpApps"
@@ -173,7 +173,7 @@ const mediaSources = computed(() =>
             title="Webhooks"
             description="In the workspaces this user is in."
         >
-            <AdminEmptyState v-if="blank(data.webhooks)">No webhooks.</AdminEmptyState>
+            <EmptyMessage v-if="blank(data.webhooks)">No webhooks.</EmptyMessage>
             <ul v-else class="flex flex-col gap-2">
                 <SettingsListRow v-for="webhook in webhooks" :key="webhook.id" :icon="IconWebhook">
                     <p class="truncate text-sm font-emphasis text-foreground">
@@ -190,7 +190,7 @@ const mediaSources = computed(() =>
         </SettingsSection>
 
         <SettingsSection title="Media sources">
-            <AdminEmptyState v-if="blank(data.media_sources)">No media source connected.</AdminEmptyState>
+            <EmptyMessage v-if="blank(data.media_sources)">No media source connected.</EmptyMessage>
             <ul v-else class="flex flex-col gap-2">
                 <SettingsListRow
                     v-for="source in mediaSources"

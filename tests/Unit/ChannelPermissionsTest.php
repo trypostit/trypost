@@ -108,7 +108,7 @@ test('a login reporting no scopes lacks every publish scope, while a stored gran
 });
 
 test('a channel is never told to reconnect for an optional read or a scope TryPost no longer asks for', function () {
-    config(['trypost.platforms.tiktok.scopes' => data_get(trypostConfigWith(['TIKTOK_SCOPES' => '']), 'platforms.tiktok.scopes')]);
+    config(['trypost.platforms.tiktok.scopes' => data_get(configWith('trypost', ['TIKTOK_SCOPES' => '']), 'platforms.tiktok.scopes')]);
     $facebook = SocialAccount::factory()->make(['platform' => Platform::Facebook, 'scopes' => ['pages_manage_posts', 'pages_read_engagement', 'pages_read_user_content', 'pages_manage_engagement']]);
     $tiktok = SocialAccount::factory()->make(['platform' => Platform::TikTok, 'scopes' => ['user.info.basic', 'video.publish']]);
 

@@ -14,8 +14,8 @@ import Github from '@thesvg/vue/github';
 import Google from '@thesvg/vue/google';
 import { computed, type Component } from 'vue';
 
-import AdminDetailList from '@/components/admin/shared/AdminDetailList.vue';
-import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
+import DetailList from '@/components/admin/shared/DetailList.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import StripeCustomerLink from '@/components/admin/users/profile/StripeCustomerLink.vue';
 import SessionDevice from '@/components/settings/SessionDevice.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
@@ -119,7 +119,7 @@ const attribution = computed((): AdminDetailRow[] =>
 <template>
     <div class="flex flex-col gap-10" data-testid="admin-user-overview">
         <SettingsSection title="Account">
-            <AdminDetailList :rows="account">
+            <DetailList :rows="account">
                 <template #row-sign-in>
                     <span
                         class="flex flex-wrap items-center justify-end gap-3"
@@ -154,30 +154,30 @@ const attribution = computed((): AdminDetailRow[] =>
                     <StripeCustomerLink v-if="filled(data.links.stripe_id)" :customer-id="data.links.stripe_id" />
                     <span v-else>{{ MISSING_VALUE }}</span>
                 </template>
-            </AdminDetailList>
+            </DetailList>
         </SettingsSection>
 
         <SettingsSection title="Lifecycle">
-            <AdminDetailList :rows="lifecycle" />
+            <DetailList :rows="lifecycle" />
         </SettingsSection>
 
         <SettingsSection
             title="Welcome answers"
             description="What they told us when they signed up."
         >
-            <AdminDetailList :rows="welcome" />
+            <DetailList :rows="welcome" />
         </SettingsSection>
 
         <SettingsSection
             title="Attribution"
             description="Where the signup came from (UTM and ad click ids)."
         >
-            <AdminDetailList v-if="filled(attribution)" :rows="attribution" />
-            <AdminEmptyState v-else>No attribution recorded.</AdminEmptyState>
+            <DetailList v-if="filled(attribution)" :rows="attribution" />
+            <EmptyMessage v-else>No attribution recorded.</EmptyMessage>
         </SettingsSection>
 
         <SettingsSection title="Preferences">
-            <AdminDetailList :rows="preferences">
+            <DetailList :rows="preferences">
                 <template #row-locale>
                     <span
                         v-if="filled(language)"
@@ -199,7 +199,7 @@ const attribution = computed((): AdminDetailRow[] =>
                         {{ row.value }}
                     </span>
                 </template>
-            </AdminDetailList>
+            </DetailList>
         </SettingsSection>
     </div>
 </template>

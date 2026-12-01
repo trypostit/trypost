@@ -1,7 +1,7 @@
 import { updateBrowserStorage } from '@/lib/app/browserStorage';
 import type { Auth } from '@/types';
 import type { UserStorage, WorkspaceStorage } from '@/types/app/browser-storage';
-import { Platform } from '@/types/app/platform';
+import { Platform } from '@/types/platform';
 
 /**
  * Moves what the app kept in its earlier localStorage keys (#461) into the

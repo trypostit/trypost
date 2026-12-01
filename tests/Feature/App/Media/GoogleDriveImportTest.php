@@ -301,7 +301,7 @@ test('google drive is not importable or offered with only the login google clien
 
 test('the drive url is built only from the configured host and a plain id', function () {
     config()->set('trypost.media_sources.google_drive.api', data_get(
-        trypostConfigWith(['GOOGLE_DRIVE_API_URL' => 'https://drive.example.test/drive/v3/']),
+        configWith('trypost', ['GOOGLE_DRIVE_API_URL' => 'https://drive.example.test/drive/v3/']),
         'media_sources.google_drive.api',
     ));
 

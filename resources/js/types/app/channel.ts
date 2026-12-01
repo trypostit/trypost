@@ -1,7 +1,7 @@
 import type { PinterestBoard } from '@/types';
-import type { PlatformValue, PublishConfig } from '@/types/app/platform';
 import type { VerifiedBadge } from '@/types/app/social-account';
 import type { TikTokPrivacyLevelValue } from '@/types/app/tiktok-privacy';
+import type { PlatformValue, PublishConfig } from '@/types/platform';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
 
 export interface ChannelAccount {
