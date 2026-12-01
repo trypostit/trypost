@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Actions\Admin\User;
 
 use App\Dto\Analytics\DateRange;
-use App\Enums\Post\PublishStatus;
+use App\Enums\Admin\User\SignInMethod;
 use App\Enums\User\Goal;
 use App\Enums\User\PreviousSoftware;
-use App\Enums\Admin\User\SignInMethod;
 use App\Models\Account;
 use App\Models\Subscription;
 use App\Models\User;
@@ -22,7 +21,7 @@ use Illuminate\Support\Collection;
 class BuildSignupInsights
 {
     /**
-     * `signup_methods` holds the ways each owner can sign in now, not how
+     * `sign_in_methods` holds the ways each owner can sign in now, not how
      * they signed up, so an owner may count under several.
      *
      * @return array<string, mixed>
@@ -49,10 +48,10 @@ class BuildSignupInsights
             'subscribed_by_day' => $range->countsPerDay($subscribedPerDay),
             'funnel' => self::funnel($owners, $subscribed, $answered),
             'personas' => self::breakdown($owners, $subscribed, fn (User $user): array => [$user->persona?->value], fn (string $value): string => (string) __("welcome.personas.{$value}", [], 'en')),
-            'software' => self::breakdown($owners, $subscribed, fn (User $user): array => [$user->previous_software?->value], fn (string $value): string => PreviousSoftware::from($value)->label()),
+            'previous_software' => self::breakdown($owners, $subscribed, fn (User $user): array => [$user->previous_software?->value], fn (string $value): string => PreviousSoftware::from($value)->label()),
             'goals' => self::breakdown($owners, $subscribed, fn (User $user): array => collect($user->goals)->filter(fn (mixed $goal): bool => is_string($goal) && filled(Goal::tryFrom($goal)))->values()->all(), fn (string $value): string => (string) __("welcome.goals.{$value}", [], 'en')),
             'referral_sources' => self::breakdown($owners, $subscribed, fn (User $user): array => [$user->referral_source?->value], fn (string $value): string => (string) __("referral_source.options.{$value}", [], 'en')),
-            'signup_methods' => self::breakdown($owners, $subscribed, fn (User $user): array => collect(SignInMethod::of($user))->map->value->all(), fn (string $value): string => SignInMethod::from($value)->label()),
+            'sign_in_methods' => self::breakdown($owners, $subscribed, fn (User $user): array => collect(SignInMethod::forUser($user))->map->value->all(), fn (string $value): string => SignInMethod::from($value)->label()),
             'answered' => $answered,
         ];
     }
@@ -67,7 +66,7 @@ class BuildSignupInsights
         return [
             'signups' => $owners->count(),
             'subscribed' => $subscribed->count(),
-            'new_mrr_cents' => StripePriceAmounts::monthlyCentsOf($subscribed),
+            'new_mrr_cents' => StripePriceAmounts::totalMonthlyCents($subscribed),
             'minutes_to_subscribe' => self::medianMinutesToSubscribe($owners, $subscribed),
             'subscribed_rate' => Math::percentage($subscribed->count(), $owners->count()),
         ];
@@ -75,13 +74,13 @@ class BuildSignupInsights
 
     /**
      * @param  Collection<int, User>  $owners
-     * @return array{persona: int, software: int, goals: int, referral_source: int}
+     * @return array{persona: int, previous_software: int, goals: int, referral_source: int}
      */
     private static function answered(Collection $owners): array
     {
         return [
             'persona' => $owners->whereNotNull('persona')->count(),
-            'software' => $owners->whereNotNull('previous_software')->count(),
+            'previous_software' => $owners->whereNotNull('previous_software')->count(),
             'goals' => $owners->filter(fn (User $user): bool => filled($user->goals))->count(),
             'referral_source' => $owners->whereNotNull('referral_source')->count(),
         ];
@@ -132,7 +131,7 @@ class BuildSignupInsights
     /**
      * @param  Collection<int, User>  $owners
      * @param  Collection<string, Subscription>  $subscribed
-     * @param  array{persona: int, software: int, goals: int, referral_source: int}  $answered
+     * @param  array{persona: int, previous_software: int, goals: int, referral_source: int}  $answered
      * @return list<array{key: string, label: string, count: int}>
      */
     private static function funnel(Collection $owners, Collection $subscribed, array $answered): array
@@ -143,14 +142,14 @@ class BuildSignupInsights
             ['key' => 'signed_up', 'label' => 'Signed up', 'count' => $owners->count()],
             ['key' => 'persona', 'label' => 'Said who they are', 'count' => data_get($answered, 'persona')],
             ['key' => 'goals', 'label' => 'Picked their goals', 'count' => data_get($answered, 'goals')],
-            ['key' => 'software', 'label' => 'Named their tool', 'count' => data_get($answered, 'software')],
+            ['key' => 'software', 'label' => 'Named their tool', 'count' => data_get($answered, 'previous_software')],
             ['key' => 'subscribed', 'label' => 'Subscribed', 'count' => $subscribed->count()],
-            ['key' => 'connected', 'label' => 'Connected a channel', 'count' => (clone $workspaces)
+            ['key' => 'connected', 'label' => 'Connected a channel', 'count' => $workspaces->clone()
                 ->whereHas('socialAccounts')
                 ->distinct()
                 ->count('account_id')],
-            ['key' => 'published', 'label' => 'Sent a post', 'count' => (clone $workspaces)
-                ->whereHas('posts', fn (Builder $posts): Builder => $posts->createdInTryPost()->whereIn('publish_status', PublishStatus::wentOutCases()))
+            ['key' => 'published', 'label' => 'Sent a post', 'count' => $workspaces->clone()
+                ->whereHas('posts', fn (Builder $posts): Builder => $posts->createdInTryPost()->wentOut())
                 ->distinct()
                 ->count('account_id')],
         ];

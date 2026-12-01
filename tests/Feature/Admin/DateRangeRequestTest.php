@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Http\Requests\Admin\Insights\IndexSignupInsightsRequest;
 use App\Http\Requests\Admin\Network\IndexNetworkHealthRequest;
 use App\Http\Requests\Admin\Post\IndexPostStatsRequest;
 use App\Http\Requests\Admin\Quota\IndexQuotaRequest;
 use App\Http\Requests\Admin\Subscription\IndexSubscriptionRequest;
+use App\Http\Requests\Admin\User\IndexSignupInsightsRequest;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {

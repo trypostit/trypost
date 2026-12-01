@@ -13,7 +13,7 @@ enum SignInMethod: string
     case Email = 'email';
 
     /** @return list<self> */
-    public static function of(User $user): array
+    public static function forUser(User $user): array
     {
         $methods = [];
 

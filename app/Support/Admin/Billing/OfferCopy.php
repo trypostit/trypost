@@ -10,18 +10,14 @@ use Illuminate\Support\Facades\Lang;
 
 final class OfferCopy
 {
-    private const array REQUIRED = ['price', 'period', 'checkout_button'];
-
-    private const array BANNER = ['name', 'headline'];
-
     /** @return list<string> */
     public static function missingLocales(Offer $offer): array
     {
         $key = $offer->langKey();
-        $needed = self::REQUIRED;
+        $needed = Offer::CHECKOUT_COPY;
 
         if ($offer->show_banner) {
-            $needed = [...$needed, ...self::BANNER];
+            $needed = [...$needed, ...Offer::BANNER_COPY];
         }
 
         return collect(Locale::cases())

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Requests\Admin\Offer;
 
 use App\Actions\Admin\Offer\DeleteOffer;
-use App\Models\Offer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -33,7 +32,7 @@ class DestroyOfferRequest extends FormRequest
             function (Validator $validator): void {
                 $offer = $this->route('offer');
 
-                if ($offer instanceof Offer && $offer->redemptions()->exists()) {
+                if ($offer->redemptions()->exists()) {
                     $validator->errors()->add('offer', DeleteOffer::REDEEMED_MESSAGE);
                 }
             },

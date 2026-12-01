@@ -104,12 +104,15 @@ type TrendView = 'alive' | 'new' | 'canceled' | 'net' | 'churn';
 
 const trendView = ref<TrendView>('alive');
 
+/** The chart beside the tab ends on the period's last day, which is not today for a past range. */
+const aliveAtEnd = computed((): number => countOrZero(props.overview.alive_by_day, props.overview.alive_by_day.length - 1));
+
 const trends = computed((): StatTab<TrendView>[] => [
     {
         key: 'alive',
         label: 'Subscriptions',
-        value: formatFullNumber(props.overview.now.alive),
-        change: metricChange(props.overview.now.alive, props.overview.period.alive_at_start),
+        value: formatFullNumber(aliveAtEnd.value),
+        change: metricChange(aliveAtEnd.value, props.overview.period.alive_at_start),
     },
     {
         key: 'new',

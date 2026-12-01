@@ -180,3 +180,30 @@ test('a scheduled post that never went out sends the dashboard to Horizon as a f
         ->assertMissing('@admin-attention-clear')
         ->assertNoJavaScriptErrors();
 });
+
+test('the churn tab of the subscriptions opens from its tab and keeps it in the URL', function () {
+    $leaver = workspaceOwner(['name' => 'Leaver Lou'], ['name' => 'Lou Co']);
+    subscribeAccount($leaver->account, ['stripe_price' => 'price_socials_monthly', 'stripe_status' => StripeSubscription::STATUS_CANCELED, 'created_at' => now()->subDays(40), 'ends_at' => now()->subDays(2)]);
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.billing.subscriptions.index'));
+    waitFor($page, '@admin-subscriptions-overview');
+
+    $page->click('@admin-subscriptions-tab-churn');
+    waitFor($page, '@admin-subscriptions-churn');
+    waitForQueryParameter($page, 'tab', 'churn');
+    waitForText($page, '@admin-subscriptions-canceled', 'Leaver Lou');
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the overview shows the MRR after coupons as unread when Stripe is down', function () {
+    fakeStripeReads(down: true);
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.billing.subscriptions.index'));
+    waitForText($page, '@admin-stat-subs-mrr-net', "Couldn't read Stripe");
+
+    $page->assertSeeIn('@admin-stat-subs-mrr-net-value', '—')
+        ->assertNoJavaScriptErrors();
+});

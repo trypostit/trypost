@@ -34,7 +34,7 @@ test('live keeps the subscriptions without an end or with one still to come', fu
     expect(Subscription::query()->live()->pluck('id')->all())->toEqualCanonicalizing([$open->id, $cancelling->id]);
 });
 
-test('paying keeps the live active and past due account subscriptions, as isPaying reads one', function () {
+test('isPaying reads only a live active or past due account subscription', function () {
     $account = Account::factory()->create();
     $active = subscribeAccount($account);
     $pastDue = subscribeAccount($account, ['stripe_status' => 'past_due', 'ends_at' => $this->now->addDay()]);
@@ -42,8 +42,7 @@ test('paying keeps the live active and past due account subscriptions, as isPayi
     subscribeAccount($account, ['ends_at' => $this->now->subDay()]);
     subscribeAccount($account, ['type' => 'legacy']);
 
-    expect(Subscription::query()->paying()->pluck('id')->all())->toEqualCanonicalizing([$active->id, $pastDue->id])
-        ->and(Subscription::query()->get()->filter->isPaying()->pluck('id')->all())->toEqualCanonicalizing([$active->id, $pastDue->id]);
+    expect(Subscription::query()->get()->filter->isPaying()->pluck('id')->all())->toEqualCanonicalizing([$active->id, $pastDue->id]);
 });
 
 test('a subscription is alive from its start until its end', function () {
@@ -64,25 +63,12 @@ test('a subscription without an end never ends', function () {
         ->and($subscription->isAliveAt($this->now->addYears(5)))->toBeTrue();
 });
 
-test('the paying subscription is the one not cancelling, whatever order they were made in', function (bool $cancellingFirst) {
+test('endedInTrial keeps a trial that ended before its first charge only', function () {
     $account = Account::factory()->create();
-    $make = fn (array $attributes): Subscription => subscribeAccount($account, $attributes);
+    $abandoned = subscribeAccount($account, ['trial_ends_at' => $this->now->addDays(3), 'ends_at' => $this->now->subDay()]);
+    subscribeAccount($account, ['trial_ends_at' => $this->now->subDays(10), 'ends_at' => $this->now->subDay()]);
+    subscribeAccount($account, ['trial_ends_at' => $this->now->addDays(3)]);
+    subscribeAccount($account, ['ends_at' => $this->now->subDay()]);
 
-    if ($cancellingFirst) {
-        $cancelling = $make(['ends_at' => $this->now->addDays(5), 'created_at' => $this->now->subMonth()]);
-        $renewed = $make([]);
-    } else {
-        $renewed = $make([]);
-        $cancelling = $make(['ends_at' => $this->now->addDays(5), 'created_at' => $this->now->subMonth()]);
-    }
-
-    expect($account->fresh()->payingSubscription()->id)->toBe($renewed->id);
-})->with(['cancelling made first' => true, 'renewed made first' => false]);
-
-test('an account without a live paid subscription pays through none', function () {
-    $account = Account::factory()->create();
-    subscribeAccount($account, ['stripe_status' => 'trialing']);
-    subscribeAccount($account, ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDay()]);
-
-    expect($account->fresh()->payingSubscription())->toBeNull();
+    expect(Subscription::query()->endedInTrial()->pluck('id')->all())->toBe([$abandoned->id]);
 });

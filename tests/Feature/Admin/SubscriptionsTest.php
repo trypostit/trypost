@@ -41,7 +41,7 @@ test('counts subscriptions alive per day, new and canceled ones, churn and list-
     $old = adminSubscriptionFor('Old', ['created_at' => $this->now->subDays(20)]);
     $leaver = adminSubscriptionFor('Leaver', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDays(2), 'created_at' => $this->now->subDays(20)]);
     $cancelling = adminSubscriptionFor('Cancelling', ['ends_at' => $this->now->addDays(5), 'created_at' => $this->now->subDays(3)]);
-    adminSubscriptionFor('Legacy', ['stripe_price' => 'price_gone', 'stripe_status' => 'past_due']);
+    adminSubscriptionFor('Unknown price', ['stripe_price' => 'price_gone', 'stripe_status' => 'past_due']);
     adminSubscriptionFor('Never paid', ['stripe_status' => 'incomplete']);
     fakeStripeReads(['price_socials_monthly' => [1900, 'month'], 'price_gone' => [1200, 'month']]);
 
@@ -54,7 +54,7 @@ test('counts subscriptions alive per day, new and canceled ones, churn and list-
         ->and(array_sum($overview['canceled_by_day']))->toBe(1)
         ->and($overview['mrr'])->toBe(['cents' => 5000, 'unpriced' => 0])
         ->and($overview['at_risk'])->toBe(['past_due_cents' => 1200, 'cancelling_cents' => 1900])
-        ->and(collect($overview['plans'])->pluck('name')->all())->toContain('Socials', 'Legacy');
+        ->and(collect($overview['plans'])->pluck('name')->all())->toContain('Socials', 'Unknown price');
 });
 
 test('an offer counts its redemptions and the accounts still subscribed', function () {
@@ -337,4 +337,141 @@ test('a subscription in no status group sends no state, and its Stripe status ap
             ->where('subscriptions.data.0.state', null)
             ->where('subscriptions.data.0.stripe_status', 'unpaid'),
         );
+});
+
+test('the MRR before the period leaves out a subscription still trialing at the period start', function () {
+    adminSubscriptionFor('Paying', ['created_at' => $this->now->subDays(20)]);
+    adminSubscriptionFor('Trialing then', ['created_at' => $this->now->subDays(20), 'trial_ends_at' => $this->now->subDays(3)]);
+    fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
+
+    $previous = BuildSubscriptionOverview::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read())['previous'];
+
+    expect($previous['mrr_cents'])->toBe(1900);
+});
+
+test('the list-price MRR counts a paying subscription whose price Stripe does not know as unpriced', function () {
+    adminSubscriptionFor('Known');
+    adminSubscriptionFor('Unknown', ['stripe_price' => 'price_not_in_stripe']);
+    fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
+
+    $overview = BuildSubscriptionOverview::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
+
+    expect($overview['mrr'])->toBe(['cents' => 1900, 'unpriced' => 1]);
+});
+
+test('the MRR after coupons never goes below zero, and skips an item it cannot price', function () {
+    $now = CarbonImmutable::now('UTC');
+    $subscription = StripeSubscription::constructFrom([
+        'id' => 'sub_1',
+        'object' => 'subscription',
+        'items' => ['object' => 'list', 'data' => [
+            ['id' => 'si_1', 'object' => 'subscription_item', 'quantity' => 1, 'price' => ['id' => 'price_a', 'object' => 'price', 'unit_amount' => 1000, 'recurring' => ['interval' => 'month', 'interval_count' => 1]]],
+            ['id' => 'si_2', 'object' => 'subscription_item', 'quantity' => 1, 'price' => ['id' => 'price_once', 'object' => 'price', 'unit_amount' => 700, 'recurring' => null]],
+        ]],
+        'discounts' => [
+            ['id' => 'di_1', 'object' => 'discount', 'end' => null, 'coupon' => ['id' => 'BIG', 'object' => 'coupon', 'amount_off' => 5000]],
+        ],
+    ]);
+
+    $monthly = StripeNetMrr::monthly($subscription, $now);
+
+    expect(round($monthly['list'], 2))->toBe(1000.0)
+        ->and(round($monthly['net'], 2))->toBe(0.0);
+});
+
+test('the MRR after coupons keeps a good Stripe read, so the next read asks Stripe nothing', function () {
+    $stripe = fakeStripeReads(subscriptions: [
+        ['id' => 'sub_a', 'object' => 'subscription', 'status' => 'active', 'items' => ['object' => 'list', 'data' => [
+            ['id' => 'si_a', 'object' => 'subscription_item', 'quantity' => 1, 'price' => ['id' => 'price_a', 'object' => 'price', 'unit_amount' => 1900, 'recurring' => ['interval' => 'month', 'interval_count' => 1]]],
+        ]], 'discounts' => []],
+    ]);
+
+    expect(StripeNetMrr::read())->toBe(['cents' => 1900]);
+    $requests = $stripe->requests;
+
+    expect(StripeNetMrr::read())->toBe(['cents' => 1900])
+        ->and($stripe->requests)->toBe($requests);
+});
+
+test('the overview counts a cancellation on the day it happened in the viewer\'s zone', function () {
+    $today = $this->now->startOfDay();
+    adminSubscriptionFor('Night leaver', ['stripe_status' => 'canceled', 'created_at' => $this->now->subDays(40), 'ends_at' => $today->addHour()]);
+
+    $saoPaulo = BuildSubscriptionOverview::execute(new DateRange(CarbonImmutable::parse($today->subDay()->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'America/Sao_Paulo'), SubscriptionHistory::read());
+    $utc = BuildSubscriptionOverview::execute(new DateRange(CarbonImmutable::parse($today->subDay()->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
+
+    expect($saoPaulo['canceled_by_day'])->toBe([1, 0])
+        ->and($saoPaulo['alive_by_day'])->toBe([0, 0])
+        ->and($utc['canceled_by_day'])->toBe([0, 1])
+        ->and($utc['alive_by_day'])->toBe([1, 0]);
+});
+
+test('the overview groups plans by plan and interval', function () {
+    adminSubscriptionFor('Monthly Mo');
+    adminSubscriptionFor('Yearly Yu', ['stripe_price' => 'price_socials_yearly']);
+
+    $plans = BuildSubscriptionOverview::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read())['plans'];
+
+    expect(collect($plans)->map(fn (array $plan): array => [$plan['plan'], $plan['interval'], $plan['count']])->sort()->values()->all())
+        ->toBe([['socials', 'monthly', 1], ['socials', 'yearly', 1]]);
+});
+
+test('the overview leaves out an offer that was only claimed', function () {
+    $offer = Offer::factory()->create(['slug' => 'bf26']);
+    adminSubscriptionFor('Claimer')->owner->offers()->attach($offer->id, ['claimed_at' => $this->now, 'redeemed_at' => null]);
+
+    $overview = BuildSubscriptionOverview::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read());
+
+    expect($overview['offers'])->toBe([]);
+});
+
+test('the search finds an owner by email, and never by a workspace member\'s name', function () {
+    $owner = workspaceOwner(['name' => 'Olga Owner', 'email' => 'billing-desk@acme.test']);
+    subscribeAccount($owner->account, ['stripe_price' => 'price_socials_monthly']);
+    $member = User::factory()->create(['name' => 'Mallory Member', 'email' => 'mm@acme.test']);
+    $owner->currentWorkspace->members()->attach($member, membershipPivot('member'));
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.billing.subscriptions.index', ['tab' => 'subscriptions', 'search' => 'billing-desk']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('subscriptions.data', 1)
+            ->where('subscriptions.data.0.user_name', 'Olga Owner'),
+        );
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.billing.subscriptions.index', ['tab' => 'subscriptions', 'search' => 'mallory']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('subscriptions.data', 0));
+});
+
+test('a trial abandoned before its first charge is not churn', function () {
+    adminSubscriptionFor('Stayer', ['created_at' => $this->now->subDays(20)]);
+    adminSubscriptionFor('Paid then left', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDays(2), 'created_at' => $this->now->subDays(20)]);
+    adminSubscriptionFor('Tried', ['stripe_status' => 'canceled', 'trial_ends_at' => $this->now->addDays(4), 'ends_at' => $this->now->subDay(), 'created_at' => $this->now->subDays(3)]);
+    $range = new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC');
+
+    $churn = BuildSubscriptionChurn::execute($range, SubscriptionHistory::read());
+
+    expect($churn['summary'])->toMatchArray(['canceled' => 1, 'churn_rate' => 50.0]);
+});
+
+test('retention counts an account only while it still pays', function () {
+    adminSubscriptionFor('Paying', ['created_at' => $this->now->subDays(40)]);
+    adminSubscriptionFor('Unpaid', ['stripe_status' => 'unpaid', 'created_at' => $this->now->subDays(40)]);
+    $range = new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC');
+
+    $cohort = collect(BuildSubscriptionChurn::execute($range, SubscriptionHistory::read())['cohorts'])->sole();
+
+    expect($cohort)->toMatchArray(['started' => 2, 'alive' => 1]);
+});
+
+test('the MRR before the period leaves out a subscription that is unpaid now, as the MRR of now does', function () {
+    adminSubscriptionFor('Paying', ['created_at' => $this->now->subDays(20)]);
+    adminSubscriptionFor('Unpaid', ['stripe_status' => 'unpaid', 'created_at' => $this->now->subDays(20)]);
+    fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
+    $range = new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC');
+
+    $overview = BuildSubscriptionOverview::execute($range, SubscriptionHistory::read());
+
+    expect($overview['previous']['mrr_cents'])->toBe(1900)
+        ->and($overview['mrr']['cents'])->toBe(1900);
 });

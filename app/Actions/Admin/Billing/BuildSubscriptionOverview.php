@@ -33,7 +33,7 @@ class BuildSubscriptionOverview
                 'new' => self::startedIn($subscriptions, $previous)->count(),
                 'canceled' => $history->canceledIn($previous)->count(),
                 'churn_rate' => $history->churnRate($previous),
-                'mrr_cents' => StripePriceAmounts::monthlyCentsOf($subscriptions->filter(fn (Subscription $subscription): bool => self::paidAt($subscription, $first))),
+                'mrr_cents' => StripePriceAmounts::totalMonthlyCents($subscriptions->filter(fn (Subscription $subscription): bool => self::paidAt($subscription, $first))),
             ],
             'now' => [
                 'alive' => data_get($standing, SubscriptionStatusFilter::All->value),
@@ -64,10 +64,10 @@ class BuildSubscriptionOverview
                 ->all(),
             'mrr' => self::mrr($alive),
             'at_risk' => [
-                'past_due_cents' => StripePriceAmounts::monthlyCentsOf($alive->where('stripe_status', StripeSubscription::STATUS_PAST_DUE)->whereNull('ends_at')),
-                'cancelling_cents' => StripePriceAmounts::monthlyCentsOf($alive->whereNotNull('ends_at')->whereIn('stripe_status', Subscription::PAYING_STATUSES)),
+                'past_due_cents' => StripePriceAmounts::totalMonthlyCents($alive->where('stripe_status', StripeSubscription::STATUS_PAST_DUE)->whereNull('ends_at')),
+                'cancelling_cents' => StripePriceAmounts::totalMonthlyCents($alive->whereNotNull('ends_at')->whereIn('stripe_status', Subscription::PAYING_STATUSES)),
             ],
-            'offers' => self::offers($alive),
+            'offers' => self::offers(),
         ];
     }
 
@@ -81,8 +81,9 @@ class BuildSubscriptionOverview
     }
 
     /**
-     * The status a subscription had then is not stored, so only one
-     * trialing at that moment is left out.
+     * The status a subscription had then is not stored: one still alive counts
+     * only in a paying status, as the MRR of now does, and one trialing at that
+     * moment is left out.
      */
     private static function paidAt(Subscription $subscription, CarbonImmutable $moment): bool
     {
@@ -90,7 +91,15 @@ class BuildSubscriptionOverview
             return false;
         }
 
-        return blank($subscription->trial_ends_at) || $subscription->trial_ends_at->lte($moment);
+        if (blank($subscription->ends_at) && ! collect(Subscription::PAYING_STATUSES)->contains($subscription->stripe_status)) {
+            return false;
+        }
+
+        if (blank($subscription->trial_ends_at)) {
+            return true;
+        }
+
+        return $subscription->trial_ends_at->lte($moment);
     }
 
     private static function planKey(Subscription $subscription): string
@@ -118,19 +127,14 @@ class BuildSubscriptionOverview
         ];
     }
 
-    /**
-     * @param  Collection<int, Subscription>  $alive
-     * @return list<array{slug: string, redeemed: int, still_subscribed: int}>
-     */
-    private static function offers(Collection $alive): array
+    /** @return list<array{slug: string, redeemed: int, still_subscribed: int}> */
+    private static function offers(): array
     {
-        $aliveAccounts = $alive->pluck('account_id')->unique()->values();
-
         return Offer::query()
             ->whereHas('redemptions')
             ->withCount([
                 'redemptions',
-                'redemptions as still_subscribed_count' => fn (Builder $redemptions): Builder => $redemptions->whereIn('accounts.id', $aliveAccounts),
+                'redemptions as still_subscribed_count' => fn (Builder $redemptions): Builder => $redemptions->whereIn('accounts.id', Subscription::query()->billed()->live()->select('account_id')),
             ])
             ->get()
             ->map(fn (Offer $offer): array => [

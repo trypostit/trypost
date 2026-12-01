@@ -8,9 +8,8 @@ use App\Dto\Analytics\DateRange;
 use App\Enums\Admin\Billing\SubscriptionStatusFilter;
 use App\Http\Resources\Admin\SubscriptionResource;
 use App\Models\Subscription;
-use App\Support\Math;
 use App\Support\Admin\Billing\SubscriptionHistory;
-use Carbon\CarbonImmutable;
+use App\Support\Math;
 use Illuminate\Support\Collection;
 
 class BuildSubscriptionChurn
@@ -62,7 +61,7 @@ class BuildSubscriptionChurn
                 ->groupBy('account_id')
                 ->map(fn (Collection $account): array => [
                     'month' => $account->min('created_at')->setTimezone($range->timezone)->format('Y-m'),
-                    'stays' => $account->contains(fn (Subscription $subscription): bool => self::stays($subscription, $now)),
+                    'stays' => $account->contains(fn (Subscription $subscription): bool => self::isRetained($subscription)),
                 ])
                 ->groupBy('month')
                 ->sortKeys()
@@ -77,9 +76,14 @@ class BuildSubscriptionChurn
         ];
     }
 
-    private static function stays(Subscription $subscription, CarbonImmutable $now): bool
+    /** Still paying, and not cancelling at the end of the period it paid for. */
+    private static function isRetained(Subscription $subscription): bool
     {
-        return $subscription->isAliveAt($now) && blank($subscription->ends_at);
+        if (filled($subscription->ends_at)) {
+            return false;
+        }
+
+        return $subscription->isPaying();
     }
 
     /**

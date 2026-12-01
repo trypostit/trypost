@@ -27,7 +27,11 @@ use Stripe\HttpClient\ClientInterface;
 beforeEach(function () {
     config()->set('cashier.secret', 'sk_test_fake');
     $this->admin = admin(['timezone' => 'UTC']);
-    adminFakeStripeCoupons(['REAL']);
+    adminFakeStripeCoupons(['REAL'], [
+        'EXPIRED' => ['valid' => false],
+        'LIMITED' => ['max_redemptions' => 100],
+        'DATED' => ['redeem_by' => now()->addMonth()->getTimestamp()],
+    ]);
 });
 
 afterEach(function () {
@@ -35,23 +39,28 @@ afterEach(function () {
 });
 
 /**
- * Stripe answers the coupons given and refuses any other.
+ * Stripe answers the coupons given, valid and without dates or a limit unless
+ * the test says otherwise, and refuses any other.
  *
  * @param  list<string>  $coupons
+ * @param  array<string, array<string, mixed>>  $unusual
  */
-function adminFakeStripeCoupons(array $coupons): void
+function adminFakeStripeCoupons(array $coupons, array $unusual = []): void
 {
-    ApiRequestor::setHttpClient(new class($coupons) implements ClientInterface
+    ApiRequestor::setHttpClient(new class($coupons, $unusual) implements ClientInterface
     {
-        /** @param  list<string>  $coupons */
-        public function __construct(private array $coupons) {}
+        /**
+         * @param  list<string>  $coupons
+         * @param  array<string, array<string, mixed>>  $unusual
+         */
+        public function __construct(private array $coupons, private array $unusual) {}
 
         public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
         {
             $id = (string) str($absUrl)->afterLast('/coupons/');
 
-            if (in_array($id, $this->coupons, true)) {
-                return [json_encode(['id' => $id, 'object' => 'coupon', 'percent_off' => 50, 'duration' => 'once']), 200, []];
+            if (in_array($id, $this->coupons, true) || array_key_exists($id, $this->unusual)) {
+                return [json_encode(['id' => $id, 'object' => 'coupon', 'percent_off' => 50, 'duration' => 'once', 'valid' => true, 'redeem_by' => null, 'max_redemptions' => null, ...($this->unusual[$id] ?? [])]), 200, []];
             }
 
             return [json_encode(['error' => ['type' => 'invalid_request_error', 'message' => "No such coupon: '{$id}'"]]), 404, []];
@@ -190,6 +199,8 @@ test('a user who is not an admin cannot see or change offers', function () {
     $this->get(route('admin.billing.offers.index'))->assertForbidden();
     $this->post(route('admin.billing.offers.store'), adminOfferForm())->assertForbidden();
     $this->delete(route('admin.billing.offers.destroy', $offer))->assertForbidden();
+    $this->put(route('admin.billing.offers.update', $offer), adminOfferForm())->assertForbidden();
+    $this->post(route('admin.billing.offers.end.store', $offer))->assertForbidden();
 });
 
 test('an offer can be set to start or end by the end of 2037 only', function (array $overrides, string $field) {
@@ -310,6 +321,7 @@ test('an offer whose parts do not go together is refused, created or edited', fu
     'a trial without a card of no days' => [['stripe_coupon_id' => null, 'trial_days' => 0, 'requires_card' => false], 'trial_days', 'A trial without a card needs at least one day.'],
     'a coupon with the promotion code field' => [['allow_promotion_codes' => true], 'allow_promotion_codes', 'Stripe takes a coupon or the promotion code field, not both: the coupon wins.'],
     'nothing to give' => [['stripe_coupon_id' => null], 'stripe_coupon_id', 'An offer needs a coupon, a trial or the promotion code field.'],
+    'the promotion code field on a trial without a card' => [['stripe_coupon_id' => null, 'trial_days' => 7, 'requires_card' => false, 'allow_promotion_codes' => true], 'allow_promotion_codes', 'A trial without a card never opens Stripe, so it has no promotion code field.'],
 ]);
 
 test('a trial without a card of one day saves, created or edited', function (string $action) {
@@ -434,6 +446,9 @@ test('a coupon passes only when Stripe has it', function (string $coupon, ?strin
 })->with([
     'a coupon Stripe has' => ['REAL', null],
     'a coupon Stripe does not have' => ['GHOST', 'Stripe has no coupon with this id in this account.'],
+    'a coupon Stripe no longer applies' => ['EXPIRED', 'This coupon is no longer valid in Stripe.'],
+    'a coupon with a redemption limit' => ['LIMITED', 'The offer sets its own dates and places: use a coupon without an end date or a redemption limit.'],
+    'a coupon with an end date' => ['DATED', 'The offer sets its own dates and places: use a coupon without an end date or a redemption limit.'],
 ]);
 
 test('a coupon fails while Stripe is unreachable', function () {

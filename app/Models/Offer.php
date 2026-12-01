@@ -16,6 +16,12 @@ use Illuminate\Support\Str;
 
 class Offer extends Model
 {
+    /** Copy every offer needs in `lang/<locale>/offers.php`. */
+    public const array CHECKOUT_COPY = ['price', 'period', 'checkout_button'];
+
+    /** Copy an offer that shows its banner needs too. */
+    public const array BANNER_COPY = ['name', 'headline'];
+
     /** @use HasFactory<OfferFactory> */
     use HasFactory, HasUuids;
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Requests\Admin\Insights;
+namespace App\Http\Requests\Admin\User;
 
 use App\Enums\Analytics\DateRangePreset;
 use Illuminate\Foundation\Http\FormRequest;

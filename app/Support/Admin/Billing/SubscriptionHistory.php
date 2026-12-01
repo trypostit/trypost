@@ -8,9 +8,13 @@ use App\Dto\Analytics\DateRange;
 use App\Models\Subscription;
 use App\Support\Math;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
-/** An ended subscription keeps its row with `ends_at`, so every figure is exact for any day. */
+/**
+ * An ended subscription keeps its row with `ends_at`, so who was alive on a day is exact;
+ * a trial abandoned before its first charge never paid and is left out.
+ */
 final readonly class SubscriptionHistory
 {
     public const int ROLLING_DAYS = 30;
@@ -31,7 +35,8 @@ final readonly class SubscriptionHistory
         return new self(
             Subscription::query()
                 ->billed()
-                ->get(['id', 'account_id', 'stripe_status', 'stripe_price', 'quantity', 'trial_ends_at', 'ends_at', 'created_at']),
+                ->whereNot(fn (Builder $trial): Builder => $trial->endedInTrial())
+                ->get(['id', 'account_id', 'type', 'stripe_status', 'stripe_price', 'quantity', 'trial_ends_at', 'ends_at', 'created_at']),
             CarbonImmutable::now('UTC'),
         );
     }

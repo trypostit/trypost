@@ -26,7 +26,7 @@ class UpdateOfferRequest extends FormRequest
             'starts_at' => ['required', 'date_format:Y-m-d', 'before_or_equal:2037-12-31'],
             'ends_at' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:starts_at', 'before_or_equal:2037-12-31'],
             'max_redemptions' => ['nullable', 'integer', 'min:1'],
-            'allow_promotion_codes' => ['required', 'boolean'],
+            'allow_promotion_codes' => ['required', 'boolean', 'declined_if:requires_card,false'],
             'first_subscription_only' => ['required', 'boolean'],
             'show_banner' => ['required', 'boolean'],
             'requires_card' => ['required', 'boolean'],
@@ -41,6 +41,7 @@ class UpdateOfferRequest extends FormRequest
         return [
             'stripe_coupon_id.prohibited_if_declined' => 'A trial without a card never opens Stripe, so it cannot carry a coupon.',
             'trial_days.required_if_declined' => 'A trial without a card needs its number of days.',
+            'allow_promotion_codes.declined_if' => 'A trial without a card never opens Stripe, so it has no promotion code field.',
             'starts_at.before_or_equal' => 'An offer must start by December 31, 2037.',
             'ends_at.before_or_equal' => 'An offer must end by December 31, 2037.',
         ];
@@ -53,11 +54,11 @@ class UpdateOfferRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                if (filled($this->input('stripe_coupon_id')) && $this->boolean('allow_promotion_codes')) {
+                if ($this->filled('stripe_coupon_id') && $this->boolean('allow_promotion_codes')) {
                     $validator->errors()->add('allow_promotion_codes', 'Stripe takes a coupon or the promotion code field, not both: the coupon wins.');
                 }
 
-                if (blank($this->input('stripe_coupon_id')) && (int) $this->input('trial_days') === 0 && ! $this->boolean('allow_promotion_codes')) {
+                if (! $this->filled('stripe_coupon_id') && $this->integer('trial_days') === 0 && ! $this->boolean('allow_promotion_codes')) {
                     $validator->errors()->add('stripe_coupon_id', 'An offer needs a coupon, a trial or the promotion code field.');
                 }
 

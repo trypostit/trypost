@@ -31,11 +31,11 @@ enum SubscriptionStatusFilter: string
     {
         return match ($this) {
             self::All => $query,
-            self::Active => $query->where('stripe_status', StripeSubscription::STATUS_ACTIVE)->whereNull('ends_at'),
-            self::Cancelling => $query->where('ends_at', '>', $now),
-            self::PastDue => $query->where('stripe_status', StripeSubscription::STATUS_PAST_DUE)->whereNull('ends_at'),
-            self::Trialing => $query->where('stripe_status', StripeSubscription::STATUS_TRIALING)->whereNull('ends_at'),
-            self::Canceled => $query->where('ends_at', '<=', $now),
+            self::Active => $query->standingIn(StripeSubscription::STATUS_ACTIVE),
+            self::Cancelling => $query->cancellingAfter($now),
+            self::PastDue => $query->standingIn(StripeSubscription::STATUS_PAST_DUE),
+            self::Trialing => $query->standingIn(StripeSubscription::STATUS_TRIALING),
+            self::Canceled => $query->canceledBy($now),
         };
     }
 

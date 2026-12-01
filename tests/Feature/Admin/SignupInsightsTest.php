@@ -51,8 +51,8 @@ test('follows the owners who signed up through Welcome, a subscription, a channe
         ->and($funnel->all())->toMatchArray(['signed_up' => 3, 'persona' => 3, 'goals' => 2, 'software' => 2, 'subscribed' => 1, 'connected' => 1, 'published' => 1])
         ->and($personas['agency'])->toMatchArray(['count' => 2, 'subscribed' => 1, 'subscribed_rate' => 50.0])
         ->and(collect($insights['goals'])->pluck('count', 'value')->all())->toMatchArray(['save_time' => 2, 'use_mcp' => 1])
-        ->and(collect($insights['software'])->firstWhere('value', 'none')['label'])->toBe('None yet')
-        ->and(collect($insights['signup_methods'])->pluck('count', 'value')->all())->toEqual(['google' => 1, 'email' => 2]);
+        ->and(collect($insights['previous_software'])->firstWhere('value', 'none')['label'])->toBe('None yet')
+        ->and(collect($insights['sign_in_methods'])->pluck('count', 'value')->all())->toEqual(['google' => 1, 'email' => 2]);
 });
 
 test('counts a signup on the day it happened in the viewer\'s zone', function () {
@@ -112,4 +112,44 @@ test('the period before counts its own signups', function () {
 
     expect($insights['totals']['signups'])->toBe(1)
         ->and($insights['previous'])->toMatchArray(['signups' => 2, 'subscribed' => 0, 'subscribed_rate' => 0.0]);
+});
+
+test('the funnel counts neither an imported nor a failed post as sent', function () {
+    $owner = adminSignup();
+    $workspace = Workspace::factory()->create(['user_id' => $owner->id, 'account_id' => $owner->account_id]);
+    $channel = SocialAccount::factory()->create(['workspace_id' => $workspace->id, 'platform' => Platform::X]);
+    Post::factory()->forAccount($channel)->imported()->create();
+    Post::factory()->forAccount($channel)->failed()->create(['user_id' => $owner->id]);
+
+    $funnel = collect(BuildSignupInsights::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'))['funnel'])->pluck('count', 'key');
+
+    expect($funnel['connected'])->toBe(1)
+        ->and($funnel['published'])->toBe(0);
+});
+
+test('an owner with a channel in two workspaces counts once as connected', function () {
+    $owner = adminSignup();
+    Workspace::factory()->count(2)->create(['user_id' => $owner->id, 'account_id' => $owner->account_id])
+        ->each(fn (Workspace $workspace) => SocialAccount::factory()->create(['workspace_id' => $workspace->id, 'platform' => Platform::X]));
+
+    $funnel = collect(BuildSignupInsights::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'))['funnel'])->pluck('count', 'key');
+
+    expect($funnel['connected'])->toBe(1);
+});
+
+test('the goals drop an answer that is no longer a goal, and the sources count each owner\'s with its label', function () {
+    adminSignup(['goals' => ['save_time', 'retired_goal'], 'referral_source' => 'reddit']);
+    adminSignup(['referral_source' => 'reddit']);
+
+    $insights = BuildSignupInsights::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'));
+
+    expect(collect($insights['goals'])->pluck('value')->all())->toBe(['save_time'])
+        ->and($insights['referral_sources'])->toHaveCount(1)
+        ->and($insights['referral_sources'][0])->toMatchArray(['value' => 'reddit', 'label' => 'Reddit', 'count' => 2]);
+});
+
+test('a user who is not an admin cannot see the signup insights', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('admin.billing.insights.index'))
+        ->assertForbidden();
 });

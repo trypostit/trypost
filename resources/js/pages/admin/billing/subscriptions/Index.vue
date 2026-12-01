@@ -7,6 +7,7 @@ import SubscriptionsOverviewTab from '@/components/admin/billing/subscriptions/S
 import SubscriptionsTableTab from '@/components/admin/billing/subscriptions/SubscriptionsTableTab.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
 import PageTabs from '@/components/PageTabs.vue';
+import { Skeleton } from '@/components/ui/skeleton';
 import SettingsSearch from '@/components/settings/SettingsSearch.vue';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import date from '@/date';
@@ -43,7 +44,7 @@ const props = defineProps<{
     tab: string;
     overview: AdminSubscriptionOverview;
     netMrr?: AdminNetMrr;
-    churn: AdminSubscriptionChurn;
+    churn?: AdminSubscriptionChurn;
     subscriptions: ScrollPage<AdminSubscription>;
     range: DateRange;
     ranges: Exclude<AnalyticsRangePreset, 'custom'>[];
@@ -54,7 +55,6 @@ const props = defineProps<{
 
 const showsRange = (openTab: SubscriptionsTab): boolean => openTab !== 'subscriptions';
 
-const keepTab = (openTab: SubscriptionsTab): Record<string, string> => ({ tab: openTab });
 
 const rangeSubtitle = computed(
     (): string => date.formatDayMonthYearRange(props.range),
@@ -102,6 +102,18 @@ const selectStatus = (value: string | number): void => {
 
 const search = debounce(reloadTable, 300);
 
+/** A range picked on another tab keeps the table's filter and search, which still show when the table opens again. */
+const keptQuery = (openTab: SubscriptionsTab): Record<string, string> => {
+    const kept: Record<string, string> = { tab: openTab, status: status.value };
+    const term = searchParam();
+
+    if (filled(term)) {
+        kept.search = term;
+    }
+
+    return kept;
+};
+
 const statusCount = (value: SubscriptionStatusFilter): string => formatFullNumber(countOrZero(props.statusCounts, value));
 
 watch(searchQuery, () => search());
@@ -121,6 +133,7 @@ watch(searchQuery, () => search());
             class="flex flex-col gap-6"
             data-testid="admin-subscriptions"
             keeps-tab-in-url
+            loads-tab-props
         >
             <template #label="{ tab: value }">{{ TAB_LABELS[value] }}</template>
 
@@ -132,7 +145,7 @@ watch(searchQuery, () => search());
                     :url="subscriptionsIndex.url()"
                     :range="range"
                     :presets="ranges"
-                    :keep="keepTab(openTab)"
+                    :keep="keptQuery(openTab)"
                 />
             </div>
 
@@ -169,7 +182,11 @@ watch(searchQuery, () => search());
             </TabsContent>
 
             <TabsContent value="churn">
-                <SubscriptionsChurnTab :churn="churn" :subtitle="rangeSubtitle" />
+                <SubscriptionsChurnTab v-if="filled(churn)" :churn="churn" :subtitle="rangeSubtitle" />
+                <div v-else class="flex flex-col gap-6" data-testid="admin-subscriptions-churn-loading">
+                    <Skeleton class="h-28 w-full rounded-xl" />
+                    <Skeleton class="h-72 w-full rounded-xl" />
+                </div>
             </TabsContent>
             </template>
         </PageTabs>

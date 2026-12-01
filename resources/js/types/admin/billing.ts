@@ -95,9 +95,9 @@ export interface AdminSignupInsights {
     subscribed_by_day: number[];
     funnel: { key: string; label: string; count: number }[];
     personas: AdminBreakdownRow[];
-    software: AdminBreakdownRow[];
+    previous_software: AdminBreakdownRow[];
     goals: AdminBreakdownRow[];
     referral_sources: AdminBreakdownRow[];
-    signup_methods: AdminBreakdownRow[];
-    answered: { persona: number; software: number; goals: number; referral_source: number };
+    sign_in_methods: AdminBreakdownRow[];
+    answered: { persona: number; previous_software: number; goals: number; referral_source: number };
 }

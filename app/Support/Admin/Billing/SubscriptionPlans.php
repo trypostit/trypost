@@ -11,7 +11,7 @@ final class SubscriptionPlans
 {
     private const string LEGACY = 'legacy';
 
-    private const string LEGACY_NAME = 'Legacy';
+    private const string LEGACY_NAME = 'Unknown price';
 
     private const string UNKNOWN_INTERVAL = 'unknown';
 

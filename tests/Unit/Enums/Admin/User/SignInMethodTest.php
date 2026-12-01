@@ -6,7 +6,7 @@ use App\Enums\Admin\User\SignInMethod;
 use App\Models\User;
 
 test('a user can sign in with every method they have', function (array $attributes, array $methods) {
-    expect(SignInMethod::of((new User)->forceFill($attributes)))->toBe($methods);
+    expect(SignInMethod::forUser((new User)->forceFill($attributes)))->toBe($methods);
 })->with([
     'google only' => [['google_id' => 'g-1', 'github_id' => null, 'password' => null], [SignInMethod::Google]],
     'github only' => [['google_id' => null, 'github_id' => 'gh-1', 'password' => null], [SignInMethod::GitHub]],

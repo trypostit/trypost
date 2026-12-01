@@ -136,7 +136,7 @@ const cohortRows = computed((): BarListRow[] =>
         count: cohort.alive,
         hint: `${formatFullNumber(cohort.alive)} of ${formatFullNumber(cohort.started)}`,
         share: cohort.retention,
-        bar: cohort.retention,
+        barPercent: cohort.retention,
         barClass: retentionClass(cohort.retention),
     })),
 );

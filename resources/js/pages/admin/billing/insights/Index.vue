@@ -20,6 +20,7 @@ import BreakdownList, {
     type BreakdownArt,
 } from '@/components/admin/billing/insights/BreakdownList.vue';
 import FunnelChart from '@/components/admin/billing/insights/FunnelChart.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import DailyStackedBarChart from '@/components/admin/shared/DailyStackedBarChart.vue';
 import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
@@ -144,6 +145,8 @@ const summary = computed((): AdminStat[] => [
 
 const subscribedOn = (index: number): number => countOrZero(props.insights.subscribed_by_day, index);
 
+const hasSignups = computed((): boolean => props.insights.totals.signups > 0);
+
 const signupSeries = computed((): AdminChartSeries[] => [
     {
         key: 'subscribed',
@@ -211,7 +214,10 @@ const referralsSubtitle = computed(
                 flush
             >
                 <div class="border-t border-border px-4 py-5 sm:px-5">
-                    <FunnelChart :steps="insights.funnel" test-id="admin-insights-funnel" />
+                    <FunnelChart v-if="hasSignups" :steps="insights.funnel" test-id="admin-insights-funnel" />
+                    <EmptyMessage v-else variant="chart" test-id="admin-insights-funnel-empty">
+                        Nobody signed up in this period.
+                    </EmptyMessage>
                 </div>
             </AnalyticsSection>
 
@@ -226,9 +232,9 @@ const referralsSubtitle = computed(
                 />
                 <BreakdownList
                     title="The tool they use"
-                    :subtitle="answeredOf(insights.answered.software)"
-                    :rows="insights.software"
-                    :answered="insights.answered.software"
+                    :subtitle="answeredOf(insights.answered.previous_software)"
+                    :rows="insights.previous_software"
+                    :answered="insights.answered.previous_software"
                     :art="softwareArt"
                     test-id="admin-insights-software"
                 />
@@ -243,7 +249,7 @@ const referralsSubtitle = computed(
                 <BreakdownList
                     title="Sign-in methods"
                     subtitle="Subscribed is the share of each way"
-                    :rows="insights.signup_methods"
+                    :rows="insights.sign_in_methods"
                     :answered="insights.totals.signups"
                     :art="SIGNUP_METHOD_ART"
                     test-id="admin-insights-methods"

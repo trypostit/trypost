@@ -6,7 +6,7 @@ import { computed, ref, useId, useTemplateRef } from 'vue';
 import { percentOf } from '@/lib/admin/format';
 import { buildFunnelColumnPaths, funnelShade } from '@/lib/admin/funnelRibbon';
 import { blank, clamp, filled } from '@/lib/helpers';
-import { formatFullNumber, formatPercent } from '@/lib/utils';
+import { formatFullNumber, formatPercent, MISSING_VALUE } from '@/lib/utils';
 import type { AdminSignupInsights } from '@/types/admin/billing';
 
 type AdminFunnelStep = AdminSignupInsights['funnel'][number];
@@ -103,14 +103,23 @@ const pillClass = (lost: number): string => {
     return 'border-border bg-background text-muted-foreground';
 };
 
+/** A step after one nobody reached has no share to lose. */
+const boundaryLabel = (previous: number, lost: number): string => {
+    if (previous === 0) {
+        return MISSING_VALUE;
+    }
+
+    return lostLabel(lost);
+};
+
 const boundaries = computed(() =>
     props.steps.slice(1).map((step, index) => {
         const previous = props.steps[index].count;
         const lost = percentOf(previous - step.count, previous);
 
         return {
-            left: `${((index + 1) / props.steps.length) * 100}%`,
-            label: lostLabel(lost),
+            style: { left: `${((index + 1) / props.steps.length) * 100}%` },
+            label: boundaryLabel(previous, lost),
             pillClass: pillClass(lost),
         };
     }),
@@ -118,7 +127,7 @@ const boundaries = computed(() =>
 
 const ofFirst = (count: number): string => `${formatPercent(percentOf(count, first.value), 1)} of signups`;
 
-const shade = (index: number): string => funnelShade(index, props.steps.length);
+const dotStyle = (index: number): { backgroundColor: string } => ({ backgroundColor: funnelShade(index, props.steps.length) });
 
 const gridStyle = computed(() => ({
     width: `${contentWidth.value}px`,
@@ -214,13 +223,13 @@ const viewBox = computed((): string => `0 0 ${contentWidth.value} ${RIBBON_HEIGH
                 <template v-for="(boundary, index) in boundaries" :key="index">
                     <span
                         class="pointer-events-none absolute inset-y-2 border-l border-dashed border-border"
-                        :style="{ left: boundary.left }"
+                        :style="boundary.style"
                         aria-hidden="true"
                     />
                     <span
                         class="pointer-events-none absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border px-2 py-0.5 text-xs whitespace-nowrap tabular-nums shadow-sm"
                         :class="boundary.pillClass"
-                        :style="{ left: boundary.left }"
+                        :style="boundary.style"
                     >
                         {{ boundary.label }}
                         <IconArrowRight class="size-3" aria-hidden="true" />
@@ -239,7 +248,7 @@ const viewBox = computed((): string => `0 0 ${contentWidth.value} ${RIBBON_HEIGH
                     <span class="flex min-h-8 min-w-0 items-start gap-1.5">
                         <span
                             class="mt-1 size-2 shrink-0 rounded-full"
-                            :style="{ backgroundColor: shade(index) }"
+                            :style="dotStyle(index)"
                             aria-hidden="true"
                         />
                         <span class="text-xs leading-4 text-muted-foreground">{{ step.label }}</span>

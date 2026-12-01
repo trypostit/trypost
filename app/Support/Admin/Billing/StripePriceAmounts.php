@@ -33,7 +33,7 @@ final class StripePriceAmounts
     }
 
     /** @param  Collection<array-key, Subscription>  $subscriptions */
-    public static function monthlyCentsOf(Collection $subscriptions): int
+    public static function totalMonthlyCents(Collection $subscriptions): int
     {
         return (int) round($subscriptions->sum(fn (Subscription $subscription): float => self::forSubscription($subscription) ?? 0.0));
     }
