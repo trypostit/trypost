@@ -60,7 +60,7 @@ test('stopping signs the admin back in and returns to the user page', function (
             Impersonation::SESSION_KEY => $this->admin->id,
             'canva_oauth' => ['state' => 'pending'],
         ])
-        ->delete(route('app.impersonation.destroy'))
+        ->delete(route('admin.impersonation.destroy'))
         ->assertRedirect(route('admin.users.show', $user))
         ->assertSessionMissing('canva_oauth');
 
@@ -78,7 +78,7 @@ test('stopping works after the admin left ADMIN_EMAILS and gives no admin access
 
     $this->actingAs($user)
         ->withSession([Impersonation::SESSION_KEY => $this->admin->id])
-        ->delete(route('app.impersonation.destroy'))
+        ->delete(route('admin.impersonation.destroy'))
         ->assertRedirect(route('app.calendar'));
 
     $this->assertAuthenticatedAs($this->admin);
@@ -118,7 +118,7 @@ test('a user who is not impersonating cannot stop', function () {
     $user = workspaceOwner(['name' => 'Grace']);
 
     $this->actingAs($user)
-        ->delete(route('app.impersonation.destroy'))
+        ->delete(route('admin.impersonation.destroy'))
         ->assertNotFound();
 });
 
@@ -151,7 +151,7 @@ test('the database session follows the signed-in user during impersonation', fun
 
     expect(DB::table('sessions')->where('id', session()->getId())->value('user_id'))->toBe($user->id);
 
-    $this->delete(route('app.impersonation.destroy'))
+    $this->delete(route('admin.impersonation.destroy'))
         ->assertRedirect(route('admin.users.show', $user));
 
     expect(DB::table('sessions')->where('id', session()->getId())->value('user_id'))->toBe($this->admin->id);

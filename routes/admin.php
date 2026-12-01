@@ -16,3 +16,7 @@ Route::prefix('admin')->middleware([EnsureAdminEnabled::class, 'auth', EnsureCan
     Route::delete('/users/{user}/block', [UserBlockController::class, 'destroy'])->name('admin.users.block.destroy');
     Route::post('/users/{user}/impersonate', [ImpersonationController::class, 'store'])->name('admin.users.impersonation.store');
 });
+
+Route::prefix('admin')->middleware([EnsureAdminEnabled::class, 'auth'])->group(function (): void {
+    Route::delete('/impersonation', [ImpersonationController::class, 'destroy'])->name('admin.impersonation.destroy');
+});

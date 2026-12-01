@@ -3,7 +3,7 @@ import { Form, usePage } from '@inertiajs/vue3';
 import { IconEye } from '@tabler/icons-vue';
 
 import { Button } from '@/components/ui/button';
-import { destroy as stopImpersonation } from '@/routes/app/impersonation';
+import { destroy as stopImpersonation } from '@/routes/admin/impersonation';
 import type { SharedData } from '@/types';
 
 const page = usePage<SharedData>();

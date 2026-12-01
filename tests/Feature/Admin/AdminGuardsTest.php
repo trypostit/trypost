@@ -18,12 +18,18 @@ beforeEach(function () {
 
 test('every admin route needs a signed-in admin on Cloud', function () {
     $routes = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn (RoutingRoute $route): bool => $route->named('admin.*'));
+        ->filter(fn (RoutingRoute $route): bool => $route->named('admin.*') && ! $route->named('admin.impersonation.destroy'));
 
     expect($routes)->not->toBeEmpty();
 
     $routes->each(fn (RoutingRoute $route) => expect($route->gatherMiddleware())
         ->toContain('auth', EnsureAdminEnabled::class, EnsureCanAccessAdmin::class));
+});
+
+test('stopping an impersonation needs a signed-in user on Cloud, who is the impersonated one', function () {
+    expect(Route::getRoutes()->getByName('admin.impersonation.destroy')->gatherMiddleware())
+        ->toContain('auth', EnsureAdminEnabled::class)
+        ->not->toContain(EnsureCanAccessAdmin::class);
 });
 
 test('a user who is not an admin cannot block, unblock or view the app as someone', function () {
@@ -92,7 +98,7 @@ test('stopping after the admin account was deleted signs the person out instead 
 
     $this->actingAs($user)
         ->withSession([Impersonation::SESSION_KEY => $adminId])
-        ->delete(route('app.impersonation.destroy'))
+        ->delete(route('admin.impersonation.destroy'))
         ->assertRedirect(route('login'));
 
     $this->assertGuest();
