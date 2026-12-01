@@ -26,6 +26,7 @@ class OfferResource extends JsonResource
             'slug' => $this->slug,
             'stripe_coupon_id' => $this->stripe_coupon_id,
             'trial_days' => $this->trial_days,
+            'has_trial' => $this->hasTrial(),
             'starts_at' => $this->starts_at?->toIso8601String(),
             'ends_at' => $this->ends_at?->toIso8601String(),
             'starts_on' => $this->starts_at?->setTimezone($timezone)->toDateString(),
@@ -39,6 +40,8 @@ class OfferResource extends JsonResource
             'claimed' => (int) $this->accounts_count,
             'redeemed' => (int) $this->redemptions_count,
             'missing_copy' => OfferCopy::missingLocales($this->resource),
+            'can_end' => $this->canEnd(),
+            'can_delete' => $this->canDelete(),
         ];
     }
 }

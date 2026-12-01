@@ -121,6 +121,17 @@ class Offer extends Model
         return OfferState::Live;
     }
 
+    public function canEnd(): bool
+    {
+        return $this->state() !== OfferState::Ended;
+    }
+
+    /** An offer someone redeemed stays on record: it can only end. */
+    public function canDelete(): bool
+    {
+        return $this->redemptionsCount() === 0;
+    }
+
     private function redemptionsCount(): int
     {
         if ($this->hasAttribute('redemptions_count')) {

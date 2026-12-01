@@ -32,7 +32,7 @@ class DestroyOfferRequest extends FormRequest
             function (Validator $validator): void {
                 $offer = $this->route('offer');
 
-                if ($offer->redemptions()->exists()) {
+                if (! $offer->canDelete()) {
                     $validator->errors()->add('offer', DeleteOffer::REDEEMED_MESSAGE);
                 }
             },

@@ -17,7 +17,7 @@ class EndOffer
 
     public function execute(User $admin, Offer $offer): void
     {
-        if ($offer->state() === OfferState::Ended) {
+        if (! $offer->canEnd()) {
             return;
         }
 

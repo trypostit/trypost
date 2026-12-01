@@ -366,6 +366,21 @@ test('an offer is scheduled, live, full or ended, and the list sends its state',
     'ended and full' => [fn (): Offer => adminOfferRedeemedBy(Offer::factory()->create(['starts_at' => now()->subDays(2), 'ends_at' => now()->subDay(), 'max_redemptions' => 1]), 1), OfferState::Ended],
 ]);
 
+test('the list says which offers can still end or be deleted, and which give a trial', function (Closure $makeOffer, array $expected) {
+    $makeOffer();
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.billing.offers.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('offers.0.can_end', $expected['can_end'])
+            ->where('offers.0.can_delete', $expected['can_delete'])
+            ->where('offers.0.has_trial', $expected['has_trial']));
+})->with([
+    'live, never redeemed, with a trial' => [fn (): Offer => Offer::factory()->create(['starts_at' => now()->subDay(), 'trial_days' => 7]), ['can_end' => true, 'can_delete' => true, 'has_trial' => true]],
+    'live and redeemed' => [fn (): Offer => adminOfferRedeemedBy(Offer::factory()->create(['starts_at' => now()->subDay(), 'trial_days' => 0]), 1), ['can_end' => true, 'can_delete' => false, 'has_trial' => false]],
+    'ended' => [fn (): Offer => Offer::factory()->create(['starts_at' => now()->subDays(2), 'ends_at' => now()->subDay()]), ['can_end' => false, 'can_delete' => true, 'has_trial' => false]],
+]);
+
 function adminOfferRedeemedBy(Offer $offer, int $accounts): Offer
 {
     User::factory()->count($accounts)->create()->each(fn (User $user) => $user->account->offers()->attach($offer->id, ['claimed_at' => now(), 'redeemed_at' => now()]));

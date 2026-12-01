@@ -61,6 +61,7 @@ export interface AdminOffer {
     slug: string;
     stripe_coupon_id: string | null;
     trial_days: number | null;
+    has_trial: boolean;
     starts_at: string | null;
     ends_at: string | null;
     starts_on: string | null;
@@ -74,6 +75,8 @@ export interface AdminOffer {
     claimed: number;
     redeemed: number;
     missing_copy: string[];
+    can_end: boolean;
+    can_delete: boolean;
 }
 
 /** The offer form keeps every field as the input holds it: numbers and days as text, empty when unset. */

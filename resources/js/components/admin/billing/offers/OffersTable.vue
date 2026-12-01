@@ -21,7 +21,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import date from '@/date';
 import { countLabel } from '@/lib/admin/format';
 import { offerConversion } from '@/lib/admin/offers';
-import { filled, isNumber } from '@/lib/helpers';
+import { filled } from '@/lib/helpers';
 import { formatFullNumber } from '@/lib/utils';
 import type { AdminOffer, OfferState } from '@/types/admin/billing';
 
@@ -42,51 +42,26 @@ const STATES: Record<OfferState, { label: string; variant: BadgeVariant }> = {
     ended: { label: 'Ended', variant: 'secondary' },
 };
 
-const ENDABLE_STATES: OfferState[] = ['live', 'scheduled', 'full'];
+type OfferTag = { applies: (offer: AdminOffer) => boolean; label: (offer: AdminOffer) => string };
 
-const hasTrial = (offer: AdminOffer): boolean => {
-    if (isNumber(offer.trial_days)) {
-        return offer.trial_days > 0;
-    }
+const GIFTS: OfferTag[] = [
+    { applies: (offer) => filled(offer.stripe_coupon_id), label: (offer) => `Coupon ${offer.stripe_coupon_id}` },
+    { applies: (offer) => offer.has_trial, label: (offer) => `${offer.trial_days}-day trial` },
+    { applies: (offer) => offer.allow_promotion_codes, label: () => 'promotion codes' },
+];
 
-    return false;
-};
+const RULES: OfferTag[] = [
+    { applies: (offer) => !offer.requires_card, label: () => 'No card' },
+    { applies: (offer) => offer.first_subscription_only, label: () => 'First subscription' },
+    { applies: (offer) => offer.show_banner, label: () => 'Banner' },
+];
 
-const gives = (offer: AdminOffer): string => {
-    const parts: string[] = [];
+const tagsOf = (tags: OfferTag[], offer: AdminOffer): string[] =>
+    tags.filter((tag) => tag.applies(offer)).map((tag) => tag.label(offer));
 
-    if (filled(offer.stripe_coupon_id)) {
-        parts.push(`Coupon ${offer.stripe_coupon_id}`);
-    }
+const gives = (offer: AdminOffer): string => tagsOf(GIFTS, offer).join(' · ');
 
-    if (hasTrial(offer)) {
-        parts.push(`${offer.trial_days}-day trial`);
-    }
-
-    if (offer.allow_promotion_codes) {
-        parts.push('promotion codes');
-    }
-
-    return parts.join(' · ');
-};
-
-const rules = (offer: AdminOffer): string[] => {
-    const tags: string[] = [];
-
-    if (!offer.requires_card) {
-        tags.push('No card');
-    }
-
-    if (offer.first_subscription_only) {
-        tags.push('First subscription');
-    }
-
-    if (offer.show_banner) {
-        tags.push('Banner');
-    }
-
-    return tags;
-};
+const rules = (offer: AdminOffer): string[] => tagsOf(RULES, offer);
 
 const dates = (offer: AdminOffer): string => {
     const starts = date.formatDate(offer.starts_at);
@@ -114,8 +89,6 @@ const missingCopyLabel = (offer: AdminOffer): string =>
 const missingCopyList = (offer: AdminOffer): string =>
     `Add it to lang/<locale>/offers.php: ${offer.missing_copy.join(', ')}`;
 
-const canEnd = (offer: AdminOffer): boolean => ENDABLE_STATES.includes(offer.state);
-const canDelete = (offer: AdminOffer): boolean => offer.redeemed === 0;
 
 const edit = (offer: AdminOffer): void => {
     emit('edit', offer);
@@ -224,14 +197,14 @@ const remove = (offer: AdminOffer): void => {
                                         Edit
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
-                                        v-if="canEnd(offer)"
+                                        v-if="offer.can_end"
                                         :data-testid="`admin-offer-end-${offer.slug}`"
                                         @select="end(offer)"
                                     >
                                         End now
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
-                                        v-if="canDelete(offer)"
+                                        v-if="offer.can_delete"
                                         variant="destructive"
                                         :data-testid="`admin-offer-delete-${offer.slug}`"
                                         @select="remove(offer)"
