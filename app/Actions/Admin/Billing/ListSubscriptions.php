@@ -15,7 +15,7 @@ class ListSubscriptions
     {
         $subscriptions = Subscription::query()
             ->billed()
-            ->when($search, fn (Builder $query, string $term): Builder => $query->whereHas('owner.owner', fn (Builder $owner): Builder => $owner->matching($term)));
+            ->when($search, fn (Builder $query, string $term): Builder => $query->whereHas('owner.owner', fn (Builder $owner): Builder => $owner->search($term)));
 
         return $status->apply($subscriptions, now('UTC'))
             ->with(['owner.owner', 'owner.redeemedOffers'])
@@ -31,7 +31,7 @@ class ListSubscriptions
                 $status->value => $status->apply(
                     Subscription::query()
                         ->billed()
-                        ->when($search, fn (Builder $query, string $term): Builder => $query->whereHas('owner.owner', fn (Builder $owner): Builder => $owner->matching($term))),
+                        ->when($search, fn (Builder $query, string $term): Builder => $query->whereHas('owner.owner', fn (Builder $owner): Builder => $owner->search($term))),
                     now('UTC'),
                 )->count(),
             ])

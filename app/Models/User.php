@@ -142,7 +142,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return collect(config()->array('admin.emails', []))->contains(fn (string $email): bool => Str::lower($email) === Str::lower($this->email));
     }
 
-    public function scopeMatching(Builder $query, string $term): Builder
+    public function scopeSearch(Builder $query, string $term): Builder
     {
         return $query->where(fn (Builder $match): Builder => $match
             ->whereLike('users.name', "%{$term}%")
