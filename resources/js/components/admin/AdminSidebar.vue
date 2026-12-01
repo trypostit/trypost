@@ -27,14 +27,14 @@ import { useActiveUrl } from '@/composables/useActiveUrl';
 import { ADMIN_NAV_GROUPS } from '@/lib/admin/navigation';
 
 const { urlIsActive } = useActiveUrl();
-const { isMobile, state: sidebarState } = useSidebar();
+const { isMobile, open } = useSidebar();
 
 const hidesBackTooltip = computed((): boolean => {
     if (isMobile.value) {
         return true;
     }
 
-    return sidebarState.value !== 'collapsed';
+    return open.value;
 });
 </script>
 
