@@ -21,7 +21,7 @@ import type {
 } from '@/types/app/post-composition';
 import type { ThreadReply } from '@/types/app/thread-reply';
 
-/** The composition operations needed when a card changes post type or poll. */
+/** What the composer gives the card polls: each card's destination, the override that changes it and the covers a type change drops. */
 type ComposerCards = Pick<
     ReturnType<typeof usePostComposition>,
     'dropGroupCovers' | 'resolvedDestination' | 'setGroupOverride'
