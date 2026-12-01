@@ -23,7 +23,6 @@ import {
 
 import { destroy as destroyPost } from '@/actions/App/Http/Controllers/App/PostController';
 import AppHeaderActions from '@/components/app/AppHeaderActions.vue';
-import ConfirmDeleteModal from '@/components/app/ConfirmDeleteModal.vue';
 import LabelFilter from '@/components/app/labels/LabelFilter.vue';
 import PostChannelFilter from '@/components/app/posts/PostChannelFilter.vue';
 import ScheduleViewSwitch from '@/components/app/posts/ScheduleViewSwitch.vue';
@@ -35,6 +34,7 @@ import CalendarTimeGrid from '@/components/app/publish/CalendarTimeGrid.vue';
 import CalendarUndatedPanel from '@/components/app/publish/CalendarUndatedPanel.vue';
 import PublishFilterMenu from '@/components/app/publish/PublishFilterMenu.vue';
 import PublishHeader from '@/components/app/publish/PublishHeader.vue';
+import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import { Button } from '@/components/ui/button';
 import { useCalendarAnnouncer } from '@/composables/app/calendar/useCalendarAnnouncer';
 import {

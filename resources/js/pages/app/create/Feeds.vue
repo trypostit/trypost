@@ -17,7 +17,6 @@ import { trans } from 'laravel-vue-i18n';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 
-import ConfirmDeleteModal from '@/components/app/ConfirmDeleteModal.vue';
 import CreateHeader from '@/components/app/create/CreateHeader.vue';
 import CreateTabs from '@/components/app/create/CreateTabs.vue';
 import AddFeedDialog from '@/components/app/create/feeds/AddFeedDialog.vue';
@@ -28,6 +27,7 @@ import FeedListHeader from '@/components/app/create/feeds/FeedListHeader.vue';
 import FeedNameDialog from '@/components/app/create/feeds/FeedNameDialog.vue';
 import NewFeedSplitButton from '@/components/app/create/feeds/NewFeedSplitButton.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
+import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import { Button } from '@/components/ui/button';
 import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
 import AppLayout from '@/layouts/AppLayout.vue';

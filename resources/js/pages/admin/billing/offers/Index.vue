@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
 import { IconPlus } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
-import { toast } from 'vue-sonner';
 
 import CreateOfferDialog from '@/components/admin/billing/offers/CreateOfferDialog.vue';
 import EditOfferDialog from '@/components/admin/billing/offers/EditOfferDialog.vue';
@@ -11,18 +10,9 @@ import CountFilterTabs from '@/components/admin/shared/CountFilterTabs.vue';
 import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
-import {
-    AlertDialog,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Button, type ButtonVariants } from '@/components/ui/button';
+import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
+import { Button } from '@/components/ui/button';
 import AdminLayout from '@/layouts/AdminLayout.vue';
-import { firstError } from '@/lib/admin/format';
 import { offerConversion } from '@/lib/admin/offers';
 import { filled } from '@/lib/helpers';
 import { formatFullNumber } from '@/lib/utils';
@@ -117,99 +107,25 @@ const openEdit = (offer: AdminOffer): void => {
     isEditOpen.value = true;
 };
 
-type Confirmation = { offer: AdminOffer; action: 'end' | 'delete' };
+const endModal = ref<InstanceType<typeof ConfirmDeleteModal> | null>(null);
+const deleteModal = ref<InstanceType<typeof ConfirmDeleteModal> | null>(null);
 
-/** Kept after the dialog closes, so its text holds while it animates out. */
-const confirming = ref<Confirmation | null>(null);
-const confirmOpen = ref(false);
-const isConfirming = ref(false);
-
-const ask = (confirmation: Confirmation): void => {
-    confirming.value = confirmation;
-    confirmOpen.value = true;
-};
+/** Kept after the dialog closes, so its title holds while it animates out. */
+const confirmingSlug = ref('');
 
 const askEnd = (offer: AdminOffer): void => {
-    ask({ offer, action: 'end' });
+    confirmingSlug.value = offer.slug;
+    endModal.value?.open({ url: offerEndStore.url(offer.id) });
 };
 
 const askDelete = (offer: AdminOffer): void => {
-    ask({ offer, action: 'delete' });
+    confirmingSlug.value = offer.slug;
+    deleteModal.value?.open({ url: offersDestroy.url(offer.id) });
 };
 
-const isDeleting = computed(() => confirming.value?.action === 'delete');
+const endTitle = computed((): string => `End ${confirmingSlug.value} now?`);
 
-const confirmingSlug = computed((): string => {
-    if (filled(confirming.value)) {
-        return confirming.value.offer.slug;
-    }
-
-    return '';
-});
-
-const confirmTitle = computed((): string => {
-    if (isDeleting.value) {
-        return `Delete ${confirmingSlug.value}?`;
-    }
-
-    return `End ${confirmingSlug.value} now?`;
-});
-
-const confirmDescription = computed((): string => {
-    if (isDeleting.value) {
-        return 'Nobody redeemed it. Its claims go with it, and its links stop giving anything.';
-    }
-
-    return 'Nobody can claim or redeem it from now on. Who already redeemed it keeps what they got.';
-});
-
-const confirmVariant = computed((): ButtonVariants['variant'] => {
-    if (isDeleting.value) {
-        return 'destructive';
-    }
-
-    return 'default';
-});
-
-const confirmLabel = computed((): string => {
-    if (isDeleting.value) {
-        return 'Delete offer';
-    }
-
-    return 'End offer';
-});
-
-const showError = (errors: Record<string, string>): void => {
-    toast.error(firstError(errors, 'Could not change this offer.'));
-};
-
-const send = (current: Confirmation): void => {
-    const options = {
-        preserveScroll: true,
-        onStart: () => {
-            isConfirming.value = true;
-        },
-        onFinish: () => {
-            isConfirming.value = false;
-            confirmOpen.value = false;
-        },
-        onError: showError,
-    };
-
-    if (current.action === 'delete') {
-        router.delete(offersDestroy.url(current.offer.id), options);
-
-        return;
-    }
-
-    router.post(offerEndStore.url(current.offer.id), {}, options);
-};
-
-const confirm = (): void => {
-    if (filled(confirming.value)) {
-        send(confirming.value);
-    }
-};
+const deleteTitle = computed((): string => `Delete ${confirmingSlug.value}?`);
 </script>
 
 <template>
@@ -244,23 +160,19 @@ const confirm = (): void => {
     <CreateOfferDialog v-model:open="isCreateOpen" :today="today" />
     <EditOfferDialog v-if="filled(editing)" v-model:open="isEditOpen" :offer="editing" />
 
-    <AlertDialog v-model:open="confirmOpen">
-        <AlertDialogContent data-testid="admin-offer-confirm">
-            <AlertDialogHeader>
-                <AlertDialogTitle>{{ confirmTitle }}</AlertDialogTitle>
-                <AlertDialogDescription>{{ confirmDescription }}</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <Button
-                    :variant="confirmVariant"
-                    :loading="isConfirming"
-                    data-testid="admin-offer-confirm-submit"
-                    @click="confirm"
-                >
-                    {{ confirmLabel }}
-                </Button>
-            </AlertDialogFooter>
-        </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDeleteModal
+        ref="endModal"
+        method="post"
+        :title="endTitle"
+        description="Nobody can claim or redeem it from now on. Who already redeemed it keeps what they got."
+        action="End offer"
+        action-test-id="admin-offer-confirm-submit"
+    />
+    <ConfirmDeleteModal
+        ref="deleteModal"
+        :title="deleteTitle"
+        description="Nobody redeemed it. Its claims go with it, and its links stop giving anything."
+        action="Delete offer"
+        action-test-id="admin-offer-confirm-submit"
+    />
 </template>

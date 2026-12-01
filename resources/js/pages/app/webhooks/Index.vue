@@ -9,10 +9,10 @@ import {
 } from '@tabler/icons-vue';
 import { ref } from 'vue';
 
-import ConfirmDeleteModal from '@/components/app/ConfirmDeleteModal.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import CreateWebhookDialog from '@/components/app/webhook/CreateWebhookDialog.vue';
 import WebhooksEmptyIllustration from '@/components/app/webhooks/WebhooksEmptyIllustration.vue';
+import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import SettingsListRow from '@/components/settings/SettingsListRow.vue';
 import { Button } from '@/components/ui/button';
 import {

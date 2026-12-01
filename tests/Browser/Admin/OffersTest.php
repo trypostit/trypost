@@ -35,15 +35,15 @@ test('an admin creates, edits, ends and deletes an offer', function () {
 
     $page->click('@admin-offer-actions-spring-trial');
     $page->click('@admin-offer-end-spring-trial');
-    waitForOpen($page, '@admin-offer-confirm');
+    waitForOpen($page, '@confirm-delete-modal');
     $page->click('@admin-offer-confirm-submit');
-    waitForGone($page, '@admin-offer-confirm');
+    waitForGone($page, '@confirm-delete-modal');
 
     expect($offer->refresh()->ends_at?->isPast())->toBeTrue();
 
     $page->click('@admin-offer-actions-spring-trial');
     $page->click('@admin-offer-delete-spring-trial');
-    waitForOpen($page, '@admin-offer-confirm');
+    waitForOpen($page, '@confirm-delete-modal');
     $page->click('@admin-offer-confirm-submit');
     waitForGone($page, '@admin-offer-spring-trial');
 

@@ -11,7 +11,6 @@ import { computed, onUnmounted, ref, watch } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import ChannelConfigurator from '@/components/app/ChannelConfigurator.vue';
-import ConfirmDeleteModal from '@/components/app/ConfirmDeleteModal.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import RepurposeHealthBanner from '@/components/app/repurpose/RepurposeHealthBanner.vue';
 import RepurposeItemList from '@/components/app/repurpose/RepurposeItemList.vue';
@@ -19,6 +18,7 @@ import RepurposeLifecycle from '@/components/app/repurpose/RepurposeLifecycle.vu
 import RepurposesEmptyIllustration from '@/components/app/repurpose/RepurposesEmptyIllustration.vue';
 import RepurposeSummary from '@/components/app/repurpose/RepurposeSummary.vue';
 import SearchableSelect from '@/components/app/SearchableSelect.vue';
+import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
