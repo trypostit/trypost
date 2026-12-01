@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { IconEye, IconLock, IconLockOpen } from '@tabler/icons-vue';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 
 import AdminAlert from '@/components/admin/shared/AdminAlert.vue';
 import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
@@ -17,11 +17,11 @@ import PageTabs from '@/components/PageTabs.vue';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TabsContent } from '@/components/ui/tabs';
-import { useUrlTab } from '@/composables/useUrlTab';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { planName } from '@/lib/admin/users';
 import { blank, filled } from '@/lib/helpers';
+import { openTab } from '@/lib/tabs';
 import { show as userShow } from '@/routes/admin/users';
 import { destroy as blockDestroy } from '@/routes/admin/users/block';
 import { store as startImpersonation } from '@/routes/admin/users/impersonation';
@@ -45,75 +45,13 @@ const TAB_LABELS: Record<AdminUserTab, string> = {
 
 const TABS: AdminUserTab[] = ['overview', 'workspaces', 'posts', 'integrations', 'billing', 'activity'];
 
-const props = defineProps<{ user: AdminUser } & AdminUserProfileData>();
-const loadedTab = ref<AdminUserTab>('overview');
+const props = defineProps<{ user: AdminUser; tab: AdminUserTab } & AdminUserProfileData>();
 
-const restoreTab = (tab: AdminUserTab): void => {
-    if (activeTab.value !== tab) {
-        return;
-    }
-
-    if (blank(props[loadedTab.value])) {
-        loadedTab.value = 'overview';
-    }
-
-    activeTab.value = loadedTab.value;
+const selectTab = (tab: AdminUserTab): void => {
+    openTab(userShow.url(props.user.id), tab, [tab]);
 };
 
-const loadTab = (tab: AdminUserTab): void => {
-    router.get(
-        userShow.url(props.user.id),
-        { tab },
-        {
-            preserveScroll: true,
-            preserveState: true,
-            replace: true,
-            only: [tab],
-            onSuccess: () => {
-                loadedTab.value = tab;
-            },
-            onFinish: () => restoreTab(tab),
-        },
-    );
-};
-
-const { tab: activeTab, selectTab } = useUrlTab({
-    tabs: TABS,
-    onSelect: loadTab,
-});
-
-onMounted(() => {
-    if (filled(props[activeTab.value])) {
-        loadedTab.value = activeTab.value;
-        return;
-    }
-
-    loadTab(activeTab.value);
-});
-
-// A full response after a profile action may omit the active tab's optional data.
-watch(
-    () => props[loadedTab.value],
-    (data) => {
-        if (filled(data)) {
-            return;
-        }
-
-        if (activeTab.value !== loadedTab.value) {
-            return;
-        }
-
-        loadTab(loadedTab.value);
-    },
-);
-
-const isLoading = computed((): boolean => {
-    if (activeTab.value !== loadedTab.value) {
-        return true;
-    }
-
-    return blank(props[activeTab.value]);
-});
+const isLoading = computed((): boolean => blank(props[props.tab]));
 
 const billingDetails = computed((): AdminAccountBilling | null => {
     if (!filled(props.billing)) {
@@ -239,7 +177,7 @@ const unblock = (): void => {
             </div>
 
             <PageTabs
-                :model-value="activeTab"
+                :model-value="tab"
                 :tabs="TABS"
                 test-id-prefix="admin-user-tab"
                 class="flex flex-col gap-8"

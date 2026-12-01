@@ -11,12 +11,17 @@ use App\Actions\Admin\User\Profile\BuildIntegrations;
 use App\Actions\Admin\User\Profile\BuildOverview;
 use App\Actions\Admin\User\Profile\BuildPosts;
 use App\Actions\Admin\User\Profile\BuildWorkspaces;
+use App\Enums\Admin\UserProfileTab;
 use App\Enums\Admin\UserStatusFilter;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\User\IndexUserRequest;
 use App\Http\Resources\Admin\UserResource;
 use App\Models\User;
+use Closure;
+use Illuminate\Http\Request;
+use Inertia\DeferProp;
 use Inertia\Inertia;
+use Inertia\OptionalProp;
 use Inertia\Response;
 
 class UserController extends Controller
@@ -33,16 +38,33 @@ class UserController extends Controller
         ]);
     }
 
-    public function show(User $user): Response
+    public function show(Request $request, User $user): Response
     {
+        $tab = $request->enum('tab', UserProfileTab::class) ?? UserProfileTab::Overview;
+
         return Inertia::render('admin/users/Show', [
+            'tab' => $tab->value,
             'user' => fn (): UserResource => UserResource::make($user->loadMissing(['account.plan', 'account.subscriptions'])),
             'overview' => fn (): array => BuildOverview::execute($user),
-            'workspaces' => Inertia::optional(fn (): array => BuildWorkspaces::execute($user)),
-            'posts' => Inertia::optional(fn (): array => BuildPosts::execute($user)),
-            'integrations' => Inertia::optional(fn (): array => BuildIntegrations::execute($user)),
-            'billing' => Inertia::optional(fn (): array => BuildBilling::execute($user)),
-            'activity' => Inertia::optional(fn (): array => BuildActivity::execute($user)),
+            'workspaces' => $this->tabData($tab, UserProfileTab::Workspaces, fn (): array => BuildWorkspaces::execute($user)),
+            'posts' => $this->tabData($tab, UserProfileTab::Posts, fn (): array => BuildPosts::execute($user)),
+            'integrations' => $this->tabData($tab, UserProfileTab::Integrations, fn (): array => BuildIntegrations::execute($user)),
+            'billing' => $this->tabData($tab, UserProfileTab::Billing, fn (): array => BuildBilling::execute($user)),
+            'activity' => $this->tabData($tab, UserProfileTab::Activity, fn (): array => BuildActivity::execute($user)),
         ]);
+    }
+
+    /**
+     * The open tab's data loads right after the page; another tab's only when it is opened.
+     *
+     * @param  Closure(): array<string, mixed>  $build
+     */
+    private function tabData(UserProfileTab $open, UserProfileTab $tab, Closure $build): DeferProp|OptionalProp
+    {
+        if ($open === $tab) {
+            return Inertia::defer($build);
+        }
+
+        return Inertia::optional($build);
     }
 }

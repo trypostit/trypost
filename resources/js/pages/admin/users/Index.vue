@@ -15,7 +15,6 @@ import {
     TableLoadMore,
     TableRow,
 } from '@/components/ui/table';
-import { useUrlTab } from '@/composables/useUrlTab';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { planName } from '@/lib/admin/users';
@@ -37,25 +36,20 @@ const props = defineProps<{
     filters: { status: UserStatusFilter };
 }>();
 
-const reload = (): void => {
+const selectStatus = (status: UserStatusFilter): void => {
     router.get(
         usersIndex.url(),
-        { status: status.value },
+        { status },
         {
             preserveState: true,
             preserveScroll: true,
             replace: true,
             only: ['users', 'filters'],
             reset: ['users'],
+            optimistic: () => ({ filters: { status } }),
         },
     );
 };
-
-const { tab: status, selectTab: selectStatus } = useUrlTab({
-    tabs: STATUSES,
-    param: 'status',
-    onSelect: reload,
-});
 
 const hasNoResults = computed(() => blank(props.users.data));
 const emptyMessage = computed((): string => STATUS_COPY[props.filters.status].empty);
@@ -77,7 +71,7 @@ const planVariant = (user: AdminUser): BadgeVariant => {
         description="Everyone who signed up, newest first."
     >
         <PageTabs
-            :model-value="status"
+            :model-value="filters.status"
             :tabs="STATUSES"
             test-id-prefix="admin-users-filter"
             class="flex flex-col gap-6"

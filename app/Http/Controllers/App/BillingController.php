@@ -7,6 +7,7 @@ namespace App\Http\Controllers\App;
 use App\Actions\Billing\ChangePlan;
 use App\Actions\Billing\ListAccountCards;
 use App\Actions\Billing\ShowSubscriptionDiscount;
+use App\Enums\Billing\BillingTab;
 use App\Enums\Billing\CheckoutOrigin;
 use App\Enums\Billing\Interval;
 use App\Http\Requests\App\Billing\ChangePlanRequest;
@@ -55,6 +56,7 @@ class BillingController extends Controller
         $subscription = $account->validSubscription();
 
         return Inertia::render('app/settings/account/Billing', [
+            'tab' => ($request->enum('tab', BillingTab::class) ?? BillingTab::Plan)->value,
             'hasSubscription' => filled($subscription),
             'onTrial' => $account->isOnTrial(),
             'trialEndsAt' => $account->activeTrialEndsAt(),

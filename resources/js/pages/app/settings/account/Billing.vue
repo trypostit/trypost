@@ -32,10 +32,10 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { TabsContent } from '@/components/ui/tabs';
-import { useUrlTab } from '@/composables/useUrlTab';
 import date from '@/date';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { cardBrand } from '@/lib/cardBrands';
+import { openTab } from '@/lib/tabs';
 import {
     changePlan as changePlanRoute,
     checkout as checkoutRoute,
@@ -84,6 +84,7 @@ const props = defineProps<{
     invoices: ScrollInvoices;
     paymentMethods: PaymentMethod[];
     discount: SubscriptionDiscount | null;
+    tab: BillingTab;
 }>();
 
 const discountKey = computed((): string => {
@@ -144,10 +145,9 @@ const priceSuffixKey = computed((): string =>
         : 'billing.plans.per_month',
 );
 
-const { tab, selectTab } = useUrlTab({
-    tabs: BILLING_TABS,
-    url: (query) => index({ query }).url,
-});
+const selectTab = (tab: BillingTab): void => {
+    openTab(index().url, tab);
+};
 
 const planForm = useForm<{
     plan_id: string | null;

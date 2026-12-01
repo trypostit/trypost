@@ -7,6 +7,7 @@ namespace App\Http\Controllers\App\Settings;
 use App\Actions\Auth\ListActiveSessions;
 use App\Actions\Auth\ListConnectedAccounts;
 use App\Actions\User\DeleteUser;
+use App\Enums\User\ProfileTab;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\App\Settings\ProfileDeleteRequest;
 use App\Http\Requests\App\Settings\ProfileUpdateRequest;
@@ -28,6 +29,7 @@ class ProfileController extends Controller
         $user = $request->user();
 
         return Inertia::render('app/settings/profile/Profile', [
+            'tab' => ($request->enum('tab', ProfileTab::class) ?? ProfileTab::Profile)->value,
             'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'hasPassword' => (bool) $user->password,
             'passwordRequirements' => PasswordRequirements::checklist(),

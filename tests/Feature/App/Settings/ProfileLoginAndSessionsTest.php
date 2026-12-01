@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Auth\PasswordRequirements;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Inertia\Testing\AssertableInertia;
 
 test('authentication page is displayed', function () {
     $user = User::factory()->create();
@@ -157,3 +158,13 @@ test('logging out other devices needs no password, with or without one set', fun
 
     expect(DB::table($sessionsTable)->where('id', 'other-session-id')->exists())->toBeFalse();
 })->with(['with a password' => 'password', 'signed up with Google or GitHub' => null]);
+
+test('the profile opens the tab its link names, or the first one', function (?string $requested, string $opened) {
+    $this->actingAs(User::factory()->create())
+        ->get(route('app.profile.edit', ['tab' => $requested]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('tab', $opened));
+})->with([
+    'sessions' => ['sessions', 'sessions'],
+    'none' => [null, 'profile'],
+    'unknown' => ['nope', 'profile'],
+]);

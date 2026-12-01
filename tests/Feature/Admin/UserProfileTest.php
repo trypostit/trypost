@@ -522,3 +522,19 @@ test('the activity tab keeps only the latest admin actions', function () {
                 ->where('activity.history.0.reason', "Reason {$actions}"),
         ));
 });
+
+test('a profile link to a tab opens it and loads its data right after the page', function () {
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'workspaces']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('tab', 'workspaces')
+            ->missing('workspaces')
+            ->loadDeferredProps(fn (AssertableInertia $reload) => $reload
+                ->has('workspaces')
+                ->missing('posts')));
+
+    $this->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'nope']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('tab', 'overview')
+            ->missing('workspaces'));
+});

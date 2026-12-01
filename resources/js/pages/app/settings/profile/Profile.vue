@@ -16,8 +16,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { TabsContent } from '@/components/ui/tabs';
-import { useUrlTab } from '@/composables/useUrlTab';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
+import { openTab } from '@/lib/tabs';
 import { deletePhoto, edit, uploadPhoto } from '@/routes/app/profile';
 import { send } from '@/routes/verification';
 import type { ActiveSession } from '@/types/session';
@@ -32,6 +32,7 @@ interface Props {
     passwordRequirements: PasswordRequirement[];
     connectedAccounts: ConnectedAccount[];
     sessions: ActiveSession[];
+    tab: ProfileTab;
 }
 
 defineProps<Props>();
@@ -39,10 +40,9 @@ defineProps<Props>();
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 
-const { tab, selectTab } = useUrlTab({
-    tabs: PROFILE_TABS,
-    url: (query) => edit({ query }).url,
-});
+const selectTab = (tab: ProfileTab): void => {
+    openTab(edit().url, tab);
+};
 </script>
 
 <template>
