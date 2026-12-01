@@ -4,37 +4,36 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\App\Settings;
 
-use App\Http\Requests\App\Settings\Concerns\ProfileValidationRules;
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class ProfileUpdateRequest extends FormRequest
 {
-    use ProfileValidationRules;
-
-    protected function prepareForValidation(): void
-    {
-        if (! is_string($this->input('email'))) {
-            return;
-        }
-
-        $email = Str::lower($this->input('email'));
-
-        if ($email === Str::lower($this->user()->email)) {
-            $email = $this->user()->email;
-        }
-
-        $this->merge(['email' => $email]);
-    }
-
     /**
-     * Get the validation rules that apply to the request.
+     * A new email is lowercase, as at signup, so another case can never slip
+     * past the unique check or into the admin list.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
-        return $this->profileRules($this->user()->id);
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                Rule::when($this->changesEmail(), ['lowercase']),
+                Rule::unique(User::class)->ignore($this->user()->id),
+            ],
+        ];
+    }
+
+    private function changesEmail(): bool
+    {
+        return $this->input('email') !== $this->user()->email;
     }
 }

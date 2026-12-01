@@ -74,26 +74,30 @@ test('an email taken in another case is refused', function () {
     expect($user->refresh()->email)->not->toBe('Owner@Example.com');
 });
 
-test('a new email is stored in lowercase', function () {
+test('a new email must be lowercase, as at signup', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->put(route('app.profile.update'), ['name' => 'Test User', 'email' => 'New@Example.com'])
+        ->assertSessionHasErrors('email');
+
+    $this->put(route('app.profile.update'), ['name' => 'Test User', 'email' => 'new@example.com'])
         ->assertSessionHasNoErrors();
 
     expect($user->refresh()->email)->toBe('new@example.com');
 });
 
-test('a stored email keeps its case and its verification when sent in another case', function () {
+test('a stored email in another case still saves the profile when it is not changed', function () {
     $user = User::factory()->create(['email' => 'Mixed@Example.com']);
 
     $this->actingAs($user)
-        ->put(route('app.profile.update'), ['name' => 'Test User', 'email' => 'mixed@example.com'])
+        ->put(route('app.profile.update'), ['name' => 'Renamed', 'email' => 'Mixed@Example.com'])
         ->assertSessionHasNoErrors();
 
     $user->refresh();
 
-    expect($user->email)->toBe('Mixed@Example.com')
+    expect($user->name)->toBe('Renamed')
+        ->and($user->email)->toBe('Mixed@Example.com')
         ->and($user->email_verified_at)->not->toBeNull();
 });
 
