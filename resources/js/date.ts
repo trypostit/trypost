@@ -146,7 +146,7 @@ export default {
 
     /** A card's expiry as cards print it: `MM/YYYY`. */
     formatCardExpiry(month: number, year: number): string {
-        return dayjs.utc().date(1).year(year).month(month - 1).format('MM/YYYY');
+        return dayjs(`${year}-${month}`, 'YYYY-M').format('MM/YYYY');
     },
 
     formatDateTime(date: string | null | undefined) {
