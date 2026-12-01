@@ -25,10 +25,12 @@ import { show as userShow, index as usersIndex } from '@/routes/admin/users';
 import type { BadgeVariant, ScrollPage } from '@/types/admin/shared';
 import type { AdminUser, UserStatusFilter } from '@/types/admin/users';
 
-const STATUS_FILTERS: { value: UserStatusFilter; label: string; empty: string }[] = [
-    { value: 'all', label: 'All users', empty: 'No users yet.' },
-    { value: 'blocked', label: 'Blocked', empty: 'No blocked users.' },
-];
+const STATUSES: UserStatusFilter[] = ['all', 'blocked'];
+
+const STATUS_COPY: Record<UserStatusFilter, { label: string; empty: string }> = {
+    all: { label: 'All users', empty: 'No users yet.' },
+    blocked: { label: 'Blocked', empty: 'No blocked users.' },
+};
 
 const props = defineProps<{
     users: ScrollPage<AdminUser>;
@@ -50,22 +52,14 @@ const reload = (): void => {
 };
 
 const { tab: status, selectTab: selectStatus } = useUrlTab({
-    tabs: STATUS_FILTERS.map((filter) => filter.value),
+    tabs: STATUSES,
     initial: props.filters.status,
     param: 'status',
     onSelect: reload,
 });
 
 const hasNoResults = computed(() => blank(props.users.data));
-const emptyMessage = computed((): string => {
-    const filter = STATUS_FILTERS.find((option) => option.value === props.filters.status);
-
-    if (filled(filter)) {
-        return filter.empty;
-    }
-
-    return STATUS_FILTERS[0].empty;
-});
+const emptyMessage = computed((): string => STATUS_COPY[props.filters.status].empty);
 
 const planVariant = (user: AdminUser): BadgeVariant => {
     if (user.has_app_access) {
@@ -90,12 +84,12 @@ const planVariant = (user: AdminUser): BadgeVariant => {
         >
             <TabsList variant="line">
                 <TabsTrigger
-                    v-for="filter in STATUS_FILTERS"
-                    :key="filter.value"
-                    :value="filter.value"
-                    :data-testid="`admin-users-filter-${filter.value}`"
+                    v-for="value in STATUSES"
+                    :key="value"
+                    :value="value"
+                    :data-testid="`admin-users-filter-${value}`"
                 >
-                    {{ filter.label }}
+                    {{ STATUS_COPY[value].label }}
                 </TabsTrigger>
             </TabsList>
         </Tabs>

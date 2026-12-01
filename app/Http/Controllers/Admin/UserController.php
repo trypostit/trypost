@@ -11,6 +11,7 @@ use App\Actions\Admin\User\Profile\BuildIntegrations;
 use App\Actions\Admin\User\Profile\BuildOverview;
 use App\Actions\Admin\User\Profile\BuildPosts;
 use App\Actions\Admin\User\Profile\BuildWorkspaces;
+use App\Enums\Admin\UserStatusFilter;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\User\IndexUserRequest;
 use App\Http\Resources\Admin\UserResource;
@@ -24,10 +25,10 @@ class UserController extends Controller
     {
         return Inertia::render('admin/users/Index', [
             'users' => Inertia::scroll(fn () => UserResource::collection(
-                ListUsers::execute($request->status() === 'blocked')->paginate((int) config('app.pagination.default')),
+                ListUsers::execute($request->status() === UserStatusFilter::Blocked)->paginate((int) config('app.pagination.default')),
             )),
             'filters' => [
-                'status' => $request->status(),
+                'status' => $request->status()->value,
             ],
         ]);
     }
