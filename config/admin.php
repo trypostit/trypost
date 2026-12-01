@@ -16,7 +16,7 @@ return [
     |
     */
 
-    'emails' => ConfigEnvironment::emails('ADMIN_EMAILS'),
+    'emails' => ConfigEnvironment::commaSeparated('ADMIN_EMAILS'),
 
     /*
     |--------------------------------------------------------------------------

@@ -14,10 +14,20 @@ const props = withDefaults(
         href?: string;
         actionLabel?: string;
         warningIcon?: Component;
+        /** The link leaves the Inertia app (Horizon), so it loads as a full page. */
+        external?: boolean;
         testId: string;
     }>(),
-    { tone: 'muted', href: undefined, actionLabel: undefined, warningIcon: undefined },
+    { tone: 'muted', href: undefined, actionLabel: undefined, warningIcon: undefined, external: false },
 );
+
+const linkElement = computed((): Component | string => {
+    if (props.external) {
+        return 'a';
+    }
+
+    return Link;
+});
 
 const detailClass = computed((): string => {
     if (props.tone === 'danger') {
@@ -43,10 +53,10 @@ const detailClass = computed((): string => {
             <span class="truncate text-xs" :class="detailClass">{{ detail }}</span>
         </div>
         <Button v-if="filled(href)" variant="outline" size="sm" as-child>
-            <Link :href="href">
+            <component :is="linkElement" :href="href" :data-testid="`${testId}-link`">
                 {{ actionLabel }}
                 <IconArrowRight class="size-4" />
-            </Link>
+            </component>
         </Button>
     </li>
 </template>

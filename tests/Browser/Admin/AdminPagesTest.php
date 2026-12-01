@@ -159,3 +159,15 @@ test('the sidebar moves between the admin pages', function () {
 
     $page->assertNoJavaScriptErrors();
 });
+
+test('a scheduled post that never went out sends the dashboard to Horizon as a full page', function () {
+    Post::factory()->forAccount(SocialAccount::factory()->create())->scheduled()->create(['scheduled_at' => now()->subHour()]);
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.dashboard'));
+    waitFor($page, '@admin-attention-overdue');
+
+    $page->assertAttribute('@admin-attention-overdue-link', 'href', route('horizon.index'))
+        ->assertMissing('@admin-attention-clear')
+        ->assertNoJavaScriptErrors();
+});

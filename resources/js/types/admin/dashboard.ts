@@ -4,8 +4,13 @@ import type { PlatformValue } from '@/types/platform';
 
 export interface AdminDashboard {
     stuck_minutes: number;
+    overdue_minutes: number;
     chart_days: number;
+    horizon: { dashboard: string; failed: string };
     attention: {
+        overdue_posts: number;
+        stuck_posts: number;
+        failed_jobs: number;
         networks: {
             platform: PlatformValue;
             label: string;
@@ -13,11 +18,10 @@ export interface AdminDashboard {
             failed: number;
             failure_rate: number;
         }[];
-        stuck_publishing: number;
+        lost_channels: { network: PlatformValue; label: string; count: number }[];
+        posts_on_lost_channels: { posts: number; workspaces: number };
         quotas: { source: QuotaSource; label: string; detail: string }[];
     };
     last_24h: AdminPublishOutcomes;
-    queue: { scheduled: number; publishing: number; retrying: number; pending_review: number };
     publishing_days: AdminPublishingDay[];
-    channels: { total: number; new_last_7d: number; connected: number; to_reconnect: number };
 }

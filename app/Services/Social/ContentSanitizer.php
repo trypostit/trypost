@@ -115,22 +115,22 @@ class ContentSanitizer
 
     private function withLinksDefused(string $content): string
     {
-        $defused = preg_replace_callback(
-            self::LINK_PATTERN,
-            function (array $matches): string {
-                [$whole, $boundary, $prefix, $host, $tld] = $matches;
-                $path = data_get($matches, 5, '');
+        return Str::replaceMatches(self::LINK_PATTERN, fn (array $match): string => $this->defuse($match), $content) ?? $content;
+    }
 
-                if (! $this->isLink($prefix, $tld)) {
-                    return $whole;
-                }
+    /** @param  array<int, string>  $match */
+    private function defuse(array $match): string
+    {
+        [$whole, $boundary, $prefix, $host, $tld] = $match;
 
-                return $boundary.Str::replace('.', '(.)', $host).$path;
-            },
-            $content,
-        );
+        if (! $this->isLink($prefix, $tld)) {
+            return $whole;
+        }
 
-        return $defused ?? $content;
+        $brokenHost = Str::replace('.', '(.)', $host);
+        $path = data_get($match, 5, '');
+
+        return "{$boundary}{$brokenHost}{$path}";
     }
 
     private function isLink(string $prefix, string $tld): bool

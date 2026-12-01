@@ -27,10 +27,9 @@ final class ConfigEnvironment
     }
 
     /** @return list<string> */
-    public static function emails(string $key): array
+    public static function commaSeparated(string $key): array
     {
         return Str::of((string) env($key))
-            ->lower()
             ->explode(',')
             ->map(fn (string $email): string => Str::trim($email))
             ->filter()

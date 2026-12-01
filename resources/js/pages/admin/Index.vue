@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import {
+    IconCalendarX,
     IconCircleCheckFilled,
     IconClockExclamation,
     IconGauge,
+    IconPlugConnectedX,
+    IconServerBolt,
 } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
@@ -26,6 +29,7 @@ import type { AdminDashboard } from '@/types/admin/dashboard';
 import type { AdminStat } from '@/types/admin/shared';
 
 type FailingNetwork = AdminDashboard['attention']['networks'][number];
+type LostChannels = AdminDashboard['attention']['lost_channels'][number];
 type QuotaAlert = AdminDashboard['attention']['quotas'][number];
 
 const props = defineProps<{
@@ -36,81 +40,69 @@ const attention = computed(() => props.dashboard.attention);
 
 const chartSubtitle = computed((): string => `Last ${props.dashboard.chart_days} days`);
 
-const hasStuckPosts = computed(() => attention.value.stuck_publishing > 0);
+const hasOverduePosts = computed(() => attention.value.overdue_posts > 0);
+const hasStuckPosts = computed(() => attention.value.stuck_posts > 0);
+const hasFailedJobs = computed(() => attention.value.failed_jobs > 0);
+const hasPostsOnLostChannels = computed(() => attention.value.posts_on_lost_channels.posts > 0);
+
+const attentionSignals = computed((): boolean[] => [
+    filled(attention.value.networks),
+    filled(attention.value.lost_channels),
+    filled(attention.value.quotas),
+    hasOverduePosts.value,
+    hasStuckPosts.value,
+    hasFailedJobs.value,
+    hasPostsOnLostChannels.value,
+]);
 
 const needsAttention = computed((): boolean => {
-    if (filled(attention.value.networks)) {
+    if (attentionSignals.value.includes(true)) {
         return true;
     }
 
-    if (filled(attention.value.quotas)) {
-        return true;
-    }
-
-    return hasStuckPosts.value;
+    return false;
 });
 
+const overdueLabel = computed(
+    (): string =>
+        `${countLabel(attention.value.overdue_posts, 'scheduled post', 'scheduled posts')} more than ${props.dashboard.overdue_minutes} minutes late`,
+);
+
+const stuckLabel = computed(
+    (): string => `${countLabel(attention.value.stuck_posts, 'post', 'posts')} stuck publishing or retrying`,
+);
+
+const stuckDetail = computed(
+    (): string => `Publishing for over ${props.dashboard.stuck_minutes} minutes, or a retry long past due`,
+);
+
+const failedJobsLabel = computed(
+    (): string => `${countLabel(attention.value.failed_jobs, 'job', 'jobs')} failed in 24h`,
+);
+
 const networkDetail = (network: FailingNetwork): string =>
-    `${formatFullNumber(network.failed)} failed in 24h · ${formatPercent(network.failure_rate, 1)} of its posts`;
+    `${formatFullNumber(network.failed)} failed on our side in 24h · ${formatPercent(network.failure_rate, 1)} of its posts`;
 
 const failedPostsUrl = (network: FailingNetwork): string =>
     failedIndex.url({ query: { networks: [network.network] } });
 
-const stuckLabel = computed(
+const lostChannelsLabel = (channels: LostChannels): string =>
+    `${channels.label}: ${countLabel(channels.count, 'channel', 'channels')} lost their connection in 24h`;
+
+const postsOnLostChannelsLabel = computed(
     (): string =>
-        `${countLabel(attention.value.stuck_publishing, 'post', 'posts')} stuck publishing for over ${props.dashboard.stuck_minutes} minutes`,
+        `${countLabel(attention.value.posts_on_lost_channels.posts, 'scheduled post', 'scheduled posts')} on disconnected channels`,
+);
+
+const postsOnLostChannelsDetail = computed(
+    (): string =>
+        `Due in the next 24 hours, in ${countLabel(attention.value.posts_on_lost_channels.workspaces, 'workspace', 'workspaces')}`,
 );
 
 const quotaUrl = (alert: QuotaAlert): string =>
     quotasIndex.url({ query: { tab: alert.source } });
 
 const last24hStats = computed((): AdminStat[] => publishingStats(props.dashboard.last_24h));
-
-const queueStats = computed((): AdminStat[] => [
-    {
-        key: 'queue-scheduled',
-        label: 'Scheduled',
-        value: formatFullNumber(props.dashboard.queue.scheduled),
-    },
-    {
-        key: 'queue-publishing',
-        label: 'Publishing now',
-        value: formatFullNumber(props.dashboard.queue.publishing),
-    },
-    {
-        key: 'queue-retrying',
-        label: 'Retrying',
-        value: formatFullNumber(props.dashboard.queue.retrying),
-    },
-    {
-        key: 'queue-review',
-        label: 'In network review',
-        value: formatFullNumber(props.dashboard.queue.pending_review),
-    },
-]);
-
-const channelStats = computed((): AdminStat[] => [
-    {
-        key: 'channels-total',
-        label: 'Channels',
-        value: formatFullNumber(props.dashboard.channels.total),
-    },
-    {
-        key: 'channels-week',
-        label: 'New in 7 days',
-        value: formatFullNumber(props.dashboard.channels.new_last_7d),
-    },
-    {
-        key: 'channels-connected',
-        label: 'Connected',
-        value: formatFullNumber(props.dashboard.channels.connected),
-    },
-    {
-        key: 'channels-reconnect',
-        label: 'Need reconnecting',
-        value: formatFullNumber(props.dashboard.channels.to_reconnect),
-    },
-]);
 </script>
 
 <template>
@@ -132,6 +124,37 @@ const channelStats = computed((): AdminStat[] => [
                 </p>
                 <ul v-else class="divide-y divide-border border-t border-border">
                     <AttentionRow
+                        v-if="hasOverduePosts"
+                        :title="overdueLabel"
+                        detail="The scheduler or the queue may be down."
+                        tone="danger"
+                        :warning-icon="IconCalendarX"
+                        :href="dashboard.horizon.dashboard"
+                        action-label="Horizon"
+                        external
+                        test-id="admin-attention-overdue"
+                    />
+                    <AttentionRow
+                        v-if="hasStuckPosts"
+                        :title="stuckLabel"
+                        :detail="stuckDetail"
+                        :warning-icon="IconClockExclamation"
+                        :href="dashboard.horizon.dashboard"
+                        action-label="Horizon"
+                        external
+                        test-id="admin-attention-stuck"
+                    />
+                    <AttentionRow
+                        v-if="hasFailedJobs"
+                        :title="failedJobsLabel"
+                        detail="Jobs that ran out of tries."
+                        :warning-icon="IconServerBolt"
+                        :href="dashboard.horizon.failed"
+                        action-label="Failed jobs"
+                        external
+                        test-id="admin-attention-failed-jobs"
+                    />
+                    <AttentionRow
                         v-for="network in attention.networks"
                         :key="network.platform"
                         :title="network.label"
@@ -146,11 +169,26 @@ const channelStats = computed((): AdminStat[] => [
                         </template>
                     </AttentionRow>
                     <AttentionRow
-                        v-if="hasStuckPosts"
-                        :title="stuckLabel"
-                        detail="A queue worker may be down. Check Horizon."
-                        :warning-icon="IconClockExclamation"
-                        test-id="admin-attention-stuck"
+                        v-for="channels in attention.lost_channels"
+                        :key="channels.network"
+                        :title="lostChannelsLabel(channels)"
+                        detail="A revoked app or a network change can disconnect many channels at once."
+                        :href="networksIndex.url()"
+                        action-label="Networks"
+                        :test-id="`admin-attention-lost-${channels.network}`"
+                    >
+                        <template #icon>
+                            <PlatformLogo :platform="channels.network" size="xs" />
+                        </template>
+                    </AttentionRow>
+                    <AttentionRow
+                        v-if="hasPostsOnLostChannels"
+                        :title="postsOnLostChannelsLabel"
+                        :detail="postsOnLostChannelsDetail"
+                        :warning-icon="IconPlugConnectedX"
+                        :href="networksIndex.url()"
+                        action-label="Networks"
+                        test-id="admin-attention-posts-on-lost-channels"
                     />
                     <AttentionRow
                         v-for="alert in attention.quotas"
@@ -167,34 +205,13 @@ const channelStats = computed((): AdminStat[] => [
 
             <AnalyticsSection title="Last 24 hours" flush>
                 <template #actions>
-                    <SectionHeaderLink :href="networksIndex.url()" label="Networks" />
+                    <SectionHeaderLink :href="postsIndex.url()" label="Publishing" />
                 </template>
                 <StatGrid :stats="last24hStats" />
             </AnalyticsSection>
 
-            <AnalyticsSection
-                title="Publishing queue"
-                subtitle="Posts waiting to go out, right now"
-                flush
-            >
-                <StatGrid :stats="queueStats" />
-            </AnalyticsSection>
-
-            <AnalyticsSection
-                title="Posts per day"
-                :subtitle="chartSubtitle"
-            >
-                <template #actions>
-                    <SectionHeaderLink :href="postsIndex.url()" label="Publishing" />
-                </template>
+            <AnalyticsSection title="Posts per day" :subtitle="chartSubtitle">
                 <PostsPerDayChart :days="dashboard.publishing_days" />
-            </AnalyticsSection>
-
-            <AnalyticsSection title="Channels" flush>
-                <template #actions>
-                    <SectionHeaderLink :href="networksIndex.url()" label="Networks" />
-                </template>
-                <StatGrid :stats="channelStats" />
             </AnalyticsSection>
         </div>
     </AdminLayout>

@@ -26,6 +26,15 @@ test('an email in ADMIN_EMAILS opens the admin, verified or not, in any case', f
             ->where('tracking', false));
 })->with(['admin@trypost.test', 'Admin@TryPost.test']);
 
+test('an address written with capitals in ADMIN_EMAILS still opens the admin', function () {
+    config()->set('admin.emails', ['Admin@TryPost.test']);
+    $user = User::factory()->create(['email' => 'admin@trypost.test']);
+
+    $this->actingAs($user)
+        ->get(route('admin.users.index'))
+        ->assertOk();
+});
+
 test('an email outside ADMIN_EMAILS is forbidden', function (array $adminEmails) {
     config()->set('admin.emails', $adminEmails);
     $user = User::factory()->create(['email' => 'someone@trypost.test']);
