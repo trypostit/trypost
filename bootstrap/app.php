@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\Admin\EncryptAdminHistory;
 use App\Http\Middleware\Admin\EnsureAdminEnabled;
 use App\Http\Middleware\Api\LoadWorkspaceFromToken;
 use App\Http\Middleware\App\CaptureOffer;
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SetLocale::class,
             RestrictBlockedUserAccess::class,
             CaptureOffer::class,
+            EncryptAdminHistory::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);

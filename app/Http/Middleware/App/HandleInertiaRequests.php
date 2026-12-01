@@ -53,8 +53,6 @@ class HandleInertiaRequests extends Middleware
         $isSelfHosted = (bool) config('trypost.self_hosted');
         $impersonating = filled($user) && Impersonation::isActive();
 
-        Inertia::encryptHistory($this->encryptsHistory($user, $impersonating));
-
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -153,15 +151,6 @@ class HandleInertiaRequests extends Middleware
     public static function mcpPromptCacheKey(User $user, Workspace $workspace): string
     {
         return "mcp-connected.{$user->id}.{$workspace->id}";
-    }
-
-    private function encryptsHistory(?User $user, bool $impersonating): bool
-    {
-        if (config()->boolean('inertia.history.encrypt') || $impersonating) {
-            return true;
-        }
-
-        return (bool) $user?->canAccessAdmin();
     }
 
     private function userForSharedProps(Request $request): ?User
