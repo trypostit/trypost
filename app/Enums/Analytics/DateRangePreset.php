@@ -18,6 +18,12 @@ enum DateRangePreset: string
     public const self DEFAULT = self::ThirtyDays;
 
     /** @return list<self> */
+    public static function app(): array
+    {
+        return [self::SevenDays, self::ThirtyDays, self::MonthToDate, self::Custom];
+    }
+
+    /** @return list<self> */
     public static function admin(): array
     {
         return [self::SevenDays, self::ThirtyDays, self::SixtyDays, self::NinetyDays];

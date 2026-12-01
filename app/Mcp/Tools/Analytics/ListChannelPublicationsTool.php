@@ -7,12 +7,14 @@ namespace App\Mcp\Tools\Analytics;
 use App\Actions\Analytics\BuildChannelInsights;
 use App\Actions\Analytics\ResolveAnalyticsRangePreset;
 use App\Dto\Analytics\PublicationFilter;
+use App\Enums\Analytics\DateRangePreset;
 use App\Http\Resources\Api\ChannelPublicationPerformanceResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Support\Analytics\ChannelMetrics;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -54,7 +56,7 @@ class ListChannelPublicationsTool extends Tool
 
         $exclude = Rule::excludeIf(ResolveAnalyticsRangePreset::ignoresDates($request->get('range')));
         $validated = $request->validate([
-            'range' => ['sometimes', Rule::in(ResolveAnalyticsRangePreset::PRESETS)],
+            'range' => ['sometimes', Rule::enum(DateRangePreset::class)->only(DateRangePreset::app())],
             'start' => [$exclude, 'required_if:range,custom', 'date_format:Y-m-d'],
             'end' => [$exclude, 'required_if:range,custom', 'date_format:Y-m-d', 'after_or_equal:start'],
             'period' => ['sometimes', Rule::in(['current', 'previous'])],
@@ -86,7 +88,7 @@ class ListChannelPublicationsTool extends Tool
     {
         return [
             'account_id' => $schema->string()->required()->description('The UUID of the connected social account.'),
-            'range' => $schema->string()->enum(ResolveAnalyticsRangePreset::PRESETS)->description('Optional range preset: 7d, 30d, mtd or custom. Defaults to 30d; custom requires start and end, other presets ignore them.'),
+            'range' => $schema->string()->enum(Arr::pluck(DateRangePreset::app(), 'value'))->description('Optional range preset: 7d, 30d, mtd or custom. Defaults to 30d; custom requires start and end, other presets ignore them.'),
             'start' => $schema->string()->description('Optional start date in YYYY-MM-DD format.'),
             'end' => $schema->string()->description('Optional end date in YYYY-MM-DD format.'),
             'period' => $schema->string()->enum(['current', 'previous'])->description('Optional: rank the posts of the current range (default) or of the previous range of the same length.'),

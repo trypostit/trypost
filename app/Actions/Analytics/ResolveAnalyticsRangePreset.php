@@ -9,13 +9,6 @@ use Illuminate\Support\Arr;
 
 class ResolveAnalyticsRangePreset
 {
-    public const array PRESETS = [
-        DateRangePreset::SevenDays->value,
-        DateRangePreset::ThirtyDays->value,
-        DateRangePreset::MonthToDate->value,
-        DateRangePreset::Custom->value,
-    ];
-
     /** Reads the raw request input, before validation, so it may be anything. */
     public static function ignoresDates(mixed $range): bool
     {
