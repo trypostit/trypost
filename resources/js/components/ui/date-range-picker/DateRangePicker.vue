@@ -234,7 +234,8 @@ watch(
         </Button>
       </slot>
     </PopoverTrigger>
-    <PopoverContent v-if="!asSheet" class="w-auto p-0" :align="align">
+    <!-- Two months are wider than most buttons: slide all the way back on screen instead of staying lined up with the button. -->
+    <PopoverContent v-if="!asSheet" class="w-auto p-0" :align="align" sticky="always" :collision-padding="16">
       <ReusePanel />
     </PopoverContent>
   </Popover>
