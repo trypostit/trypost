@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CalendarDate, getLocalTimeZone, type DateValue } from "@internationalized/date"
-import { createReusableTemplate } from "@vueuse/core"
+import { createReusableTemplate, unrefElement } from "@vueuse/core"
 import type { DateRange } from "reka-ui"
 import { computed, ref, shallowRef, useTemplateRef, watch } from "vue"
 import BottomSheet from "@/components/app/BottomSheet.vue"
@@ -221,7 +221,7 @@ watch(selection, ({ start, end }) => {
   emit("update:modelValue", { start: toDate(start), end: toDate(end) })
 })
 
-const trigger = useTemplateRef<{ $el: HTMLElement }>("trigger")
+const trigger = useTemplateRef("trigger")
 const side = ref<Side>("start")
 
 const alignedElement = (): HTMLElement | null => {
@@ -229,8 +229,10 @@ const alignedElement = (): HTMLElement | null => {
     return props.anchor
   }
 
-  if (filled(trigger.value)) {
-    return trigger.value.$el
+  const triggerElement = unrefElement(trigger)
+
+  if (triggerElement instanceof HTMLElement) {
+    return triggerElement
   }
 
   return null
