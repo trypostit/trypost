@@ -51,27 +51,14 @@ const sorted = computed((): Row[] => {
 });
 
 const sortOn = (column: AdminTableColumn): void => {
-    if (sortKey.value !== column.key) {
-        sortKey.value = column.key;
-
-        if (column.numeric) {
-            sortDirection.value = 'descending';
-
-            return;
-        }
-
-        sortDirection.value = 'ascending';
+    if (sortKey.value === column.key) {
+        sortDirection.value = sortDirection.value === 'ascending' ? 'descending' : 'ascending';
 
         return;
     }
 
-    if (sortDirection.value === 'ascending') {
-        sortDirection.value = 'descending';
-
-        return;
-    }
-
-    sortDirection.value = 'ascending';
+    sortKey.value = column.key;
+    sortDirection.value = column.numeric ? 'descending' : 'ascending';
 };
 
 const ariaSort = (key: string): SortDirection | 'none' => {

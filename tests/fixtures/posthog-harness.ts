@@ -41,24 +41,21 @@ type BeforeSend = (event: CaptureEvent) => CaptureEvent | null;
 let initializations = 0;
 let filter: BeforeSend = (event) => event;
 const recordingDisabled: boolean[] = [];
-const consentChanges: boolean[] = [];
 const location = { pathname: '/operations/users' };
 
-Object.assign(globalThis, {
-    window: { location },
-    postHogStub: {
-        init: (_key: string, config: { before_send?: BeforeSend }) => {
-            initializations++;
-            if (config.before_send) {
-                filter = config.before_send;
-            }
-        },
-        set_config: (config: RecordingConfig) => recordingDisabled.push(config.disable_session_recording),
-        has_opted_out_capturing: () => true,
-        opt_in_capturing: () => consentChanges.push(true),
-        opt_out_capturing: () => consentChanges.push(false),
+const postHogStub = {
+    __loaded: false,
+    init: (_key: string, config: { before_send?: BeforeSend }) => {
+        initializations++;
+        postHogStub.__loaded = true;
+        if (config.before_send) {
+            filter = config.before_send;
+        }
     },
-});
+    set_config: (config: RecordingConfig) => recordingDisabled.push(config.disable_session_recording),
+};
+
+Object.assign(globalThis, { window: { location }, postHogStub });
 
 const { syncPostHogAfterVisit, syncPostHogContext } = await import(appFile);
 const normalPage = { props: { postHogCapture: true } };
@@ -91,6 +88,5 @@ console.log(
         privatePageEventAllowed,
         publicPageEventAllowed,
         recordingDisabled,
-        consentChanges,
     }),
 );

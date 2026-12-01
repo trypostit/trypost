@@ -137,14 +137,6 @@ export const percentOf = (part: number, whole: number): number => {
     return (part / whole) * 100;
 };
 
-export const percentChange = (current: number, past: number): number | null => {
-    if (past === 0) {
-        return null;
-    }
-
-    return ((current - past) / past) * 100;
-};
-
 export const formatMoney = (cents: number): string => {
     const dollars = cents / 100;
     return dollars.toLocaleString('en-US', {

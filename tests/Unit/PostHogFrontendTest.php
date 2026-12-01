@@ -18,6 +18,5 @@ test('PostHog skips private pages and leaves the recorded consent alone', functi
         'privatePageEventAllowed' => false,
         'publicPageEventAllowed' => true,
         'recordingDisabled' => [true, false],
-        'consentChanges' => [],
     ]);
 });

@@ -8,7 +8,6 @@ const host = import.meta.env.VITE_POSTHOG_HOST as string | undefined;
 const enabled = import.meta.env.VITE_POSTHOG_ENABLED === 'true';
 
 let capturePath: string | null = null;
-let initialized = false;
 
 // Inertia can change the address before it finishes applying the next page.
 const canCapture = (): boolean => capturePath === window.location.pathname;
@@ -17,7 +16,7 @@ const syncCapture = (allowed: boolean): void => {
     const wasAllowed = filled(capturePath);
     capturePath = allowed ? window.location.pathname : null;
 
-    if (initialized && wasAllowed !== allowed) {
+    if (posthog.__loaded && wasAllowed !== allowed) {
         posthog.set_config({ disable_session_recording: !allowed });
     }
 };
@@ -42,8 +41,6 @@ const initializePostHog = (projectKey: string): void => {
             maskTextSelector: '.ph-no-capture',
         },
     });
-
-    initialized = true;
 };
 
 /** Update the person and account/workspace groups from Inertia's shared props. */
@@ -59,7 +56,7 @@ export const syncPostHogContext = (page: Page): void => {
         return;
     }
 
-    if (!initialized) {
+    if (!posthog.__loaded) {
         initializePostHog(apiKey);
     }
 
