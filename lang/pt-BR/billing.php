@@ -82,7 +82,7 @@ return [
         'default' => 'Padrão',
         'description' => 'Atualize seu cartão ou dados de cobrança no Stripe.',
         'no_payment_method' => 'Nenhum método de pagamento cadastrado.',
-        'expires_on' => 'Expira em :month/:year',
+        'expires_on' => 'Expira em :date',
         'manage_stripe' => 'Gerenciar no Stripe',
     ],
 

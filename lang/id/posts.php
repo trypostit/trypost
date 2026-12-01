@@ -287,6 +287,7 @@ return [
             'thumbnail_source_frame' => 'Frame video',
             'thumbnail_source_image' => 'Gambar',
             'thumbnail_image_hint' => 'Videomu menampilkan gambar ini sebagai sampul. Gunakan gambar 9:16 agar tidak ada yang terpotong.',
+            'thumbnail_image_hint_own_ratio' => 'Videomu menampilkan gambar ini sebagai sampul. Gunakan gambar dengan bentuk yang sama seperti videomu agar tidak ada yang terpotong.',
             'thumbnail_capture_failed' => 'Tidak dapat mengambil frame ini. Unggah gambar sebagai sampul.',
             'thumbnail_image_upload' => 'Unggah gambar',
             'thumbnail_image_replace' => 'Ganti gambar',
@@ -530,16 +531,26 @@ return [
             'reply_placeholder' => 'Tulis lanjutannya',
             'reply_label' => 'Postingan ke-:number di thread',
             'unsupported' => 'Thread tidak tersedia di platform ini.',
+            'comment_unsupported' => 'Komentar tidak tersedia di platform ini.',
+            'ghost_post' => 'Ghost post tidak bisa punya balasan. Hapus balasannya atau ubah jenisnya ke Thread.',
+            'instagram_story' => 'Story tidak mendukung komentar pertama. Hapus komentar atau ubah jenis postingan.',
             'reply_empty' => 'Ada balasan di thread yang kosong.',
             'reply_too_long' => 'Ada balasan yang melebihi batas :limit karakter sebanyak :over.',
             'too_many' => '{1} Postingan ini hanya bisa diberi satu komentar.|[0,*] Postingan ini bisa diberi maksimal :max balasan.',
             'add_comment' => 'Tambah komentar',
+            'first_comment' => 'Tambah komentar pertama',
             'comment_placeholder' => 'Tambahkan link atau konteks lainnya',
             'comment_label' => 'Komentar kamu',
             'remove_comment' => 'Hapus komentar',
             'comment_too_long' => 'Komentar kamu melebihi batas :limit karakter sebanyak :over.',
             'comment_empty' => 'Komentar kamu kosong.',
             'comment_attachments' => 'Komentar LinkedIn tidak bisa memuat media.',
+        ],
+
+        'reconnect' => [
+            'save' => 'Simpan draf & hubungkan kembali',
+            'blocked' => 'Postingan ini belum bisa disimpan. Tunggu unggahan selesai dan perbaiki yang ditandai, lalu coba lagi.',
+            'pending_approval' => 'Postingan ini menunggu persetujuan. Tinjau permintaannya sebelum menghubungkan kembali kanal.',
         ],
 
         'pinterest' => [
@@ -965,6 +976,7 @@ return [
         'review_unconfirmed' => 'Google tidak pernah mengonfirmasi postingan ini. Periksa Business Profile kamu dan coba lagi.',
         'instagram' => [
             'processing_failed' => 'Instagram gagal memproses media ini. Coba file lain.',
+            'comment_unconfirmed' => 'Instagram belum mengonfirmasi komentar. Periksa postingan di Instagram sebelum mencoba lagi.',
         ],
         'content_too_long' => 'Postingan ini berisi :provided karakter, tapi :platform hanya mengizinkan :max.',
         'unrecognized_error' => ':platform mengembalikan error yang tidak bisa kami identifikasi. Coba lagi.',
@@ -1062,6 +1074,16 @@ return [
         'new_in_slot' => 'Baru',
         'add_post_in_slot' => 'Tambahkan postingan',
         'more_times' => 'Waktu lainnya',
+        'instagram_comment_warning' => [
+            'badge' => 'Perhatian',
+            'title' => 'Komentar pertama tidak ditambahkan',
+            'description' => 'Instagram tidak mengembalikan ID postingan ini, jadi TryPost tidak bisa menambahkan komentar pertamamu. Tambahkan di Instagram.',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => 'Perhatian',
+            'title' => 'Sampul tidak diterapkan',
+            'description' => 'Gambar sampulmu tidak diterapkan ke video ini. Kamu bisa mengaturnya di Facebook.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Perhatian',
             'title' => 'Sampul tidak diterapkan',
@@ -1084,6 +1106,7 @@ return [
                 'timeout' => 'Platform terlalu lama merespons.',
                 'token_expired' => 'Koneksi channel ini kedaluwarsa. Hubungkan kembali untuk menerbitkan lagi.',
                 'job_failed' => 'Penerbitan berhenti sebelum platform mengonfirmasi postingan.',
+                'refused' => 'Platform menolak postingan ini di setiap percobaan. Untuk menerbitkannya, gunakan Duplikat postingan dan jadwalkan lagi.',
             ],
         ],
         'goal' => ':sent/:goal postingan terkirim minggu ini',

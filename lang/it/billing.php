@@ -82,7 +82,7 @@ return [
         'default' => 'Predefinito',
         'description' => 'Aggiorna la carta o i dati di fatturazione su Stripe.',
         'no_payment_method' => 'Nessun metodo di pagamento ancora registrato.',
-        'expires_on' => 'Scade il :month/:year',
+        'expires_on' => 'Scade il :date',
         'manage_stripe' => 'Gestisci su Stripe',
     ],
 

@@ -84,6 +84,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'time_format' => TimeFormat::DEFAULT->value,
         'week_starts_on' => WeekStart::DEFAULT->value,
         'default_post_action' => DefaultPostAction::DEFAULT->value,
+        'blocked_at' => null,
+        'blocked_reason' => null,
     ];
 
     /**
@@ -129,10 +131,21 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return (string) Str::of($this->name ?? '')->trim()->before(' ');
     }
 
+    public function isBlocked(): bool
+    {
+        return filled($this->blocked_at);
+    }
+
+    public function canAccessAdmin(): bool
+    {
+        return collect(config()->array('trypost.admin.emails'))->contains(Str::lower($this->email));
+    }
+
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
+            'blocked_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'persona' => Persona::class,

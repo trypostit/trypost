@@ -287,6 +287,7 @@ return [
             'thumbnail_source_frame' => 'Video frame',
             'thumbnail_source_image' => 'Image',
             'thumbnail_image_hint' => 'Your video shows this image as its cover. Use a 9:16 image so nothing gets cut off.',
+            'thumbnail_image_hint_own_ratio' => 'Your video shows this image as its cover. Use an image the shape of your video so nothing gets cut off.',
             'thumbnail_capture_failed' => 'Couldn\'t capture this frame. Upload an image as the cover instead.',
             'thumbnail_image_upload' => 'Upload image',
             'thumbnail_image_replace' => 'Replace image',
@@ -530,16 +531,26 @@ return [
             'reply_placeholder' => 'Say more',
             'reply_label' => 'Post :number of the thread',
             'unsupported' => 'Threads of posts are not available on this network.',
+            'comment_unsupported' => 'Comments are not available on this network.',
+            'ghost_post' => 'A ghost post can\'t have replies. Remove the replies or switch the post type to Thread.',
+            'instagram_story' => 'Stories don\'t support a first comment. Remove the comment or change the post type.',
             'reply_empty' => 'A reply in the thread is empty.',
             'reply_too_long' => 'A reply exceeds the :limit-character limit by :over.',
             'too_many' => '{1} Only one comment can follow this post.|[0,*] Up to :max replies can follow this post.',
             'add_comment' => 'Add comment',
+            'first_comment' => 'Add first comment',
             'comment_placeholder' => 'Add a link or more context',
             'comment_label' => 'Your comment',
             'remove_comment' => 'Remove comment',
             'comment_too_long' => 'Your comment exceeds the :limit-character limit by :over.',
             'comment_empty' => 'Your comment is empty.',
             'comment_attachments' => 'LinkedIn comments can\'t include media.',
+        ],
+
+        'reconnect' => [
+            'save' => 'Save draft & reconnect',
+            'blocked' => 'This post can\'t be saved yet. Wait for uploads to finish and fix what\'s highlighted, then try again.',
+            'pending_approval' => 'This post is waiting for approval. Review the request before reconnecting the channel.',
         ],
 
         'pinterest' => [
@@ -965,6 +976,7 @@ return [
         'review_unconfirmed' => 'Google never confirmed this post. Check your Business Profile and try again.',
         'instagram' => [
             'processing_failed' => 'Instagram could not process this media. Try another file.',
+            'comment_unconfirmed' => 'Instagram didn\'t confirm the comment. Check the post on Instagram before trying again.',
         ],
         'content_too_long' => 'This post has :provided characters, but :platform allows :max.',
         'unrecognized_error' => ':platform returned an error we could not identify. Please try again.',
@@ -1062,6 +1074,16 @@ return [
         'new_in_slot' => 'New',
         'add_post_in_slot' => 'Add a post',
         'more_times' => 'More times',
+        'instagram_comment_warning' => [
+            'badge' => 'Warning',
+            'title' => 'First comment not added',
+            'description' => 'Instagram didn\'t return this post\'s ID, so TryPost couldn\'t add your first comment. Add it on Instagram.',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => 'Warning',
+            'title' => 'Cover not applied',
+            'description' => 'Your cover image wasn\'t applied to this video. You can set it on Facebook.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Warning',
             'title' => 'Cover not applied',
@@ -1084,6 +1106,7 @@ return [
                 'timeout' => 'The network took too long to respond.',
                 'token_expired' => 'The channel\'s connection expired. Reconnect it to publish again.',
                 'job_failed' => 'Publishing stopped before the network confirmed the post.',
+                'refused' => 'The network refused this post every time we tried. To publish it, use Duplicate Post and schedule it again.',
             ],
         ],
         'goal' => ':sent/:goal posts sent this week',

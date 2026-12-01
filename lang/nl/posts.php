@@ -287,6 +287,7 @@ return [
             'thumbnail_source_frame' => 'Videoframe',
             'thumbnail_source_image' => 'Afbeelding',
             'thumbnail_image_hint' => 'Je video toont deze afbeelding als omslag. Gebruik een afbeelding van 9:16 zodat er niets wordt afgesneden.',
+            'thumbnail_image_hint_own_ratio' => 'Je video toont deze afbeelding als omslag. Gebruik een afbeelding in het formaat van je video zodat er niets wordt afgesneden.',
             'thumbnail_capture_failed' => 'Dit videoframe kon niet worden vastgelegd. Upload in plaats daarvan een afbeelding als omslag.',
             'thumbnail_image_upload' => 'Afbeelding uploaden',
             'thumbnail_image_replace' => 'Vervangen',
@@ -530,16 +531,26 @@ return [
             'reply_placeholder' => 'Vertel meer',
             'reply_label' => 'Bericht :number van de thread',
             'unsupported' => 'Threads van berichten zijn niet beschikbaar op dit netwerk.',
+            'comment_unsupported' => 'Reacties zijn niet beschikbaar op dit netwerk.',
+            'ghost_post' => 'Een ghost-post kan geen reacties hebben. Verwijder de reacties of kies het type Thread.',
+            'instagram_story' => 'Stories ondersteunen geen eerste reactie. Verwijder de reactie of wijzig het berichttype.',
             'reply_empty' => 'Een antwoord in de thread is leeg.',
             'reply_too_long' => 'Een antwoord overschrijdt de limiet van :limit tekens met :over.',
             'too_many' => '{1} Dit bericht neemt maar één reactie.|[0,*] Dit bericht neemt maximaal :max antwoorden.',
             'add_comment' => 'Reactie toevoegen',
+            'first_comment' => 'Eerste reactie toevoegen',
             'comment_placeholder' => 'Voeg een link of meer context toe',
             'comment_label' => 'Je reactie',
             'remove_comment' => 'Reactie verwijderen',
             'comment_too_long' => 'Je reactie overschrijdt de limiet van :limit tekens met :over.',
             'comment_empty' => 'Je reactie is leeg.',
             'comment_attachments' => 'Reacties op LinkedIn kunnen geen media bevatten.',
+        ],
+
+        'reconnect' => [
+            'save' => 'Concept opslaan en opnieuw koppelen',
+            'blocked' => 'Dit bericht kan nog niet worden opgeslagen. Wacht tot de uploads klaar zijn en los op wat gemarkeerd is, en probeer het opnieuw.',
+            'pending_approval' => 'Deze post wacht op goedkeuring. Beoordeel het verzoek voordat je het kanaal opnieuw verbindt.',
         ],
 
         'pinterest' => [
@@ -965,6 +976,7 @@ return [
         'review_unconfirmed' => 'Google heeft dit bericht nooit bevestigd. Controleer je bedrijfsprofiel en probeer het opnieuw.',
         'instagram' => [
             'processing_failed' => 'Instagram kon dit bestand niet verwerken. Probeer een ander bestand.',
+            'comment_unconfirmed' => 'Instagram heeft de reactie niet bevestigd. Controleer je bericht op Instagram voordat je het opnieuw probeert.',
         ],
         'content_too_long' => 'Deze post heeft :provided tekens, maar :platform staat er :max toe.',
         'unrecognized_error' => ':platform gaf een fout die we niet konden herkennen. Probeer het opnieuw.',
@@ -1062,6 +1074,16 @@ return [
         'new_in_slot' => 'Nieuw',
         'add_post_in_slot' => 'Post toevoegen',
         'more_times' => 'Meer tijden',
+        'instagram_comment_warning' => [
+            'badge' => 'Let op',
+            'title' => 'Eerste reactie niet toegevoegd',
+            'description' => 'Instagram gaf de ID van dit bericht niet terug, dus TryPost kon je eerste reactie niet toevoegen. Voeg die toe op Instagram.',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => 'Let op',
+            'title' => 'Omslag niet toegepast',
+            'description' => 'Je omslagafbeelding is niet op deze video toegepast. Je kunt die instellen op Facebook.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Let op',
             'title' => 'Omslag niet toegepast',
@@ -1084,6 +1106,7 @@ return [
                 'timeout' => 'Het netwerk deed er te lang over om te antwoorden.',
                 'token_expired' => 'De verbinding van het kanaal is verlopen. Verbind het opnieuw om weer te publiceren.',
                 'job_failed' => 'Het publiceren stopte voordat het netwerk de post bevestigde.',
+                'refused' => 'Het netwerk heeft deze post bij elke poging geweigerd. Gebruik Post dupliceren en plan hem opnieuw om hem te publiceren.',
             ],
         ],
         'goal' => ':sent/:goal berichten deze week verzonden',

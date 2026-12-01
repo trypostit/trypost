@@ -17,7 +17,6 @@ use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\TikTok\PrivacyLevel;
-use App\Enums\YouTube\ThumbnailWarning;
 use App\Observers\PostObserver;
 use App\Support\Media\MediaCopyBatch;
 use Carbon\CarbonInterface;
@@ -265,7 +264,27 @@ class Post extends Model
 
     public function scopeDue(Builder $query): Builder
     {
-        return $query->scheduled()->where('scheduled_at', '<=', now());
+        return $query->scheduled()->where('scheduled_at', '<=', now())->notHeldByBlock();
+    }
+
+    public function scopeLatestFailureFirst(Builder $query): Builder
+    {
+        return $query
+            ->orderByRaw('posts.publication_updated_at is null')
+            ->orderByDesc('posts.publication_updated_at')
+            ->orderByDesc('posts.id');
+    }
+
+    public function scopeHeldByBlock(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $held): Builder => $held
+            ->whereHas('user', fn (Builder $author): Builder => $author->whereNotNull('blocked_at'))
+            ->orWhereHas('workspace.account.owner', fn (Builder $owner): Builder => $owner->whereNotNull('blocked_at')));
+    }
+
+    public function scopeNotHeldByBlock(Builder $query): Builder
+    {
+        return $query->whereNot(fn (Builder $held): Builder => $held->heldByBlock());
     }
 
     public function scopeDraft(Builder $query): Builder
@@ -410,8 +429,8 @@ class Post extends Model
     public function scopeDueForLimitRetry(Builder $query): Builder
     {
         return $query->where('posts.publish_status', PublishStatus::Retrying)
-            ->whereNotNull('posts.retry_at')
-            ->where('posts.retry_at', '<=', now());
+            ->where('posts.retry_at', '<=', now())
+            ->notHeldByBlock();
     }
 
     public function scopeIncludedInAnalytics(Builder $query): Builder
@@ -455,6 +474,25 @@ class Post extends Model
         $this->update(['status' => PostStatus::Failed]);
     }
 
+    public function isHeldByBlock(): bool
+    {
+        return static::query()->whereKey($this->getKey())->heldByBlock()->exists();
+    }
+
+    public function waitForUnblock(): void
+    {
+        if ($this->publish_status === PublishStatus::Retrying) {
+            $this->writePublication(['retry_at' => now()]);
+
+            return;
+        }
+
+        $this->update([
+            'status' => PostStatus::Scheduled,
+            'scheduled_at' => $this->scheduled_at ?? now(),
+        ]);
+    }
+
     /**
      * The post has a destination: a channel, or the snapshot of one that was deleted.
      */
@@ -484,36 +522,6 @@ class Post extends Model
             && filled($this->platform_post_id)
             && ! ctype_digit($this->platform_post_id)
             && PrivacyLevel::tryFrom((string) data_get($this->meta, 'privacy_level')) === PrivacyLevel::PublicToEveryone;
-    }
-
-    /**
-     * A YouTube video TryPost published with an image picked as its cover,
-     * which YouTube only takes once the video is processed (`SetYouTubeCover`).
-     */
-    public function awaitsYouTubeCover(): bool
-    {
-        return $this->platform === Platform::YouTube
-            && $this->origin === Origin::TryPost
-            && $this->publish_status === PublishStatus::Published
-            && filled($this->platform_post_id)
-            && filled($this->mediaItems->first()?->cover());
-    }
-
-    /**
-     * Why YouTube did not set the cover image of this live video as its thumbnail, if it did not.
-     */
-    public function youTubeThumbnailWarning(): ?ThumbnailWarning
-    {
-        return ThumbnailWarning::tryFrom((string) data_get($this->error_context, 'youtube_thumbnail_warning'));
-    }
-
-    /**
-     * The post stays published: the warning sits next to the publication
-     * result, which publishing again clears.
-     */
-    public function recordYouTubeThumbnailWarning(ThumbnailWarning $warning): void
-    {
-        $this->writePublication(['error_context' => [...($this->error_context ?? []), 'youtube_thumbnail_warning' => $warning->value]]);
     }
 
     /**

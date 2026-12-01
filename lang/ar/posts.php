@@ -287,6 +287,7 @@ return [
             'thumbnail_source_frame' => 'إطار من الفيديو',
             'thumbnail_source_image' => 'صورة',
             'thumbnail_image_hint' => 'يعرض الفيديو هذه الصورة كغلاف. استخدم صورة بنسبة 9:16 حتى لا يُقص منها شيء.',
+            'thumbnail_image_hint_own_ratio' => 'يعرض الفيديو هذه الصورة كغلاف. استخدم صورة بنفس شكل الفيديو حتى لا يُقص منها شيء.',
             'thumbnail_capture_failed' => 'تعذّر التقاط هذا الإطار. ارفع صورة لتكون الغلاف بدلًا من ذلك.',
             'thumbnail_image_upload' => 'رفع صورة',
             'thumbnail_image_replace' => 'استبدال الصورة',
@@ -530,16 +531,26 @@ return [
             'reply_placeholder' => 'قل المزيد',
             'reply_label' => 'المنشور :number في السلسلة',
             'unsupported' => 'سلاسل المنشورات غير متاحة على هذه الشبكة.',
+            'comment_unsupported' => 'التعليقات غير متاحة على هذه الشبكة.',
+            'ghost_post' => 'لا يمكن أن يحتوي المنشور الشبحي على ردود. احذف الردود أو غيّر النوع إلى سلسلة.',
+            'instagram_story' => 'القصص لا تدعم التعليق الأول. احذف التعليق أو غيّر نوع المنشور.',
             'reply_empty' => 'أحد الردود في السلسلة فارغ.',
             'reply_too_long' => 'أحد الردود يتجاوز حد :limit حرفًا بمقدار :over.',
             'too_many' => '{1} يقبل هذا المنشور تعليقًا واحدًا فقط.|[0,*] يقبل هذا المنشور حتى :max ردود.',
             'add_comment' => 'إضافة تعليق',
+            'first_comment' => 'أضف التعليق الأول',
             'comment_placeholder' => 'أضف رابطًا أو سياقًا إضافيًا',
             'comment_label' => 'تعليقك',
             'remove_comment' => 'إزالة التعليق',
             'comment_too_long' => 'يتجاوز تعليقك حد :limit حرف بمقدار :over.',
             'comment_empty' => 'تعليقك فارغ.',
             'comment_attachments' => 'لا يمكن أن تتضمن تعليقات LinkedIn وسائط.',
+        ],
+
+        'reconnect' => [
+            'save' => 'حفظ المسودة وإعادة الربط',
+            'blocked' => 'لا يمكن حفظ هذا المنشور بعد. انتظر حتى تنتهي عمليات الرفع وأصلح ما هو مميز، ثم حاول مرة أخرى.',
+            'pending_approval' => 'هذا المنشور بانتظار الموافقة. راجع الطلب قبل إعادة ربط القناة.',
         ],
 
         'pinterest' => [
@@ -965,6 +976,7 @@ return [
         'review_unconfirmed' => 'لم تؤكد Google حالة هذا المنشور. تحقّق من ملفك التجاري وحاول مرة أخرى.',
         'instagram' => [
             'processing_failed' => 'تعذّر على Instagram معالجة هذا الملف. جرّب ملفًا آخر.',
+            'comment_unconfirmed' => 'لم يؤكد Instagram التعليق. تحقّق من المنشور على Instagram قبل المحاولة مجددًا.',
         ],
         'content_too_long' => 'يحتوي هذا المنشور على :provided حرفًا، لكن :platform يسمح بـ :max.',
         'unrecognized_error' => 'أعاد :platform خطأً لم نتمكن من تحديده. حاول مرة أخرى.',
@@ -1062,6 +1074,16 @@ return [
         'new_in_slot' => 'جديد',
         'add_post_in_slot' => 'إضافة منشور',
         'more_times' => 'المزيد من الأوقات',
+        'instagram_comment_warning' => [
+            'badge' => 'تنبيه',
+            'title' => 'لم تتم إضافة التعليق الأول',
+            'description' => 'لم يُرجع Instagram معرّف هذا المنشور، لذلك لم يتمكن TryPost من إضافة تعليقك الأول. أضفه على Instagram.',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => 'تنبيه',
+            'title' => 'لم يُطبَّق الغلاف',
+            'description' => 'لم تُطبَّق صورة الغلاف على هذا الفيديو. يمكنك تعيينها على Facebook.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'تنبيه',
             'title' => 'لم يُطبَّق الغلاف',
@@ -1084,6 +1106,7 @@ return [
                 'timeout' => 'استغرقت الشبكة وقتًا طويلًا للرد.',
                 'token_expired' => 'انتهى اتصال القناة. أعد ربطها للنشر مجددًا.',
                 'job_failed' => 'توقف النشر قبل أن تؤكد الشبكة المنشور.',
+                'refused' => 'رفضت الشبكة هذا المنشور في كل محاولة. لنشره، استخدم تكرار المنشور وجدوله من جديد.',
             ],
         ],
         'goal' => ':sent/:goal منشورات أُرسلت هذا الأسبوع',

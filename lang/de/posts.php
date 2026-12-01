@@ -287,6 +287,7 @@ return [
             'thumbnail_source_frame' => 'Videobild',
             'thumbnail_source_image' => 'Bild',
             'thumbnail_image_hint' => 'Dein Video zeigt dieses Bild als Vorschaubild. Nutze ein Bild im Format 9:16, damit nichts abgeschnitten wird.',
+            'thumbnail_image_hint_own_ratio' => 'Dein Video zeigt dieses Bild als Vorschaubild. Nutze ein Bild im Format deines Videos, damit nichts abgeschnitten wird.',
             'thumbnail_capture_failed' => 'Dieses Videobild konnte nicht aufgenommen werden. Lade stattdessen ein Bild als Vorschaubild hoch.',
             'thumbnail_image_upload' => 'Bild hochladen',
             'thumbnail_image_replace' => 'Bild ersetzen',
@@ -530,16 +531,26 @@ return [
             'reply_placeholder' => 'Mehr sagen',
             'reply_label' => 'Beitrag :number im Thread',
             'unsupported' => 'Beitragsthreads sind in diesem Netzwerk nicht verfügbar.',
+            'comment_unsupported' => 'Kommentare sind in diesem Netzwerk nicht verfügbar.',
+            'ghost_post' => 'Ein Ghost-Post kann keine Antworten haben. Entferne die Antworten oder wechsle den Typ zu Thread.',
+            'instagram_story' => 'Stories unterstützen keinen ersten Kommentar. Entferne den Kommentar oder ändere den Beitragstyp.',
             'reply_empty' => 'Eine Antwort im Thread ist leer.',
             'reply_too_long' => 'Eine Antwort überschreitet das Limit von :limit Zeichen um :over.',
             'too_many' => '{1} Dieser Beitrag nimmt nur einen Kommentar an.|[0,*] Dieser Beitrag nimmt bis zu :max Antworten an.',
             'add_comment' => 'Kommentieren',
+            'first_comment' => 'Ersten Kommentar hinzufügen',
             'comment_placeholder' => 'Füge einen Link oder mehr Kontext hinzu',
             'comment_label' => 'Dein Kommentar',
             'remove_comment' => 'Kommentar entfernen',
             'comment_too_long' => 'Dein Kommentar überschreitet das Limit von :limit Zeichen um :over.',
             'comment_empty' => 'Dein Kommentar ist leer.',
             'comment_attachments' => 'LinkedIn-Kommentare können keine Medien enthalten.',
+        ],
+
+        'reconnect' => [
+            'save' => 'Entwurf speichern und neu verbinden',
+            'blocked' => 'Dieser Beitrag kann noch nicht gespeichert werden. Warte, bis die Uploads fertig sind, und behebe die markierten Stellen. Versuche es dann erneut.',
+            'pending_approval' => 'Dieser Post wartet auf Freigabe. Prüfe die Anfrage, bevor du den Kanal erneut verbindest.',
         ],
 
         'pinterest' => [
@@ -965,6 +976,7 @@ return [
         'review_unconfirmed' => 'Google hat den Status dieses Beitrags nicht bestätigt. Prüfe dein Unternehmensprofil und versuche es erneut.',
         'instagram' => [
             'processing_failed' => 'Instagram konnte diese Datei nicht verarbeiten. Versuche eine andere Datei.',
+            'comment_unconfirmed' => 'Instagram hat den Kommentar nicht bestätigt. Prüfe den Beitrag auf Instagram, bevor du es erneut versuchst.',
         ],
         'content_too_long' => 'Dieser Beitrag hat :provided Zeichen, :platform erlaubt aber nur :max.',
         'unrecognized_error' => ':platform hat einen Fehler gemeldet, den wir nicht zuordnen konnten. Versuche es erneut.',
@@ -1062,6 +1074,16 @@ return [
         'new_in_slot' => 'Neu',
         'add_post_in_slot' => 'Post hinzufügen',
         'more_times' => 'Weitere Zeiten',
+        'instagram_comment_warning' => [
+            'badge' => 'Hinweis',
+            'title' => 'Erster Kommentar nicht hinzugefügt',
+            'description' => 'Instagram hat die ID dieses Beitrags nicht zurückgegeben, daher konnte TryPost deinen ersten Kommentar nicht hinzufügen. Füge ihn auf Instagram hinzu.',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => 'Hinweis',
+            'title' => 'Vorschaubild nicht übernommen',
+            'description' => 'Dein Vorschaubild wurde für dieses Video nicht übernommen. Du kannst es auf Facebook festlegen.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Hinweis',
             'title' => 'Vorschaubild nicht übernommen',
@@ -1084,6 +1106,7 @@ return [
                 'timeout' => 'Das Netzwerk hat zu lange gebraucht, um zu antworten.',
                 'token_expired' => 'Die Verbindung des Kanals ist abgelaufen. Verbinde ihn neu, um wieder zu veröffentlichen.',
                 'job_failed' => 'Die Veröffentlichung wurde abgebrochen, bevor das Netzwerk den Beitrag bestätigt hat.',
+                'refused' => 'Das Netzwerk hat diesen Beitrag bei jedem Versuch abgelehnt. Nutze Beitrag duplizieren und plane ihn neu, um ihn zu veröffentlichen.',
             ],
         ],
         'goal' => ':sent/:goal Beiträge diese Woche gesendet',

@@ -8,6 +8,7 @@ use App\Actions\Post\FinalizePostPublication;
 use App\Enums\GoogleBusiness\LocalPostState;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\Post\PublishStatus;
+use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Enums\SocialAccount\Status;
 use App\Events\PostStatusUpdated;
@@ -32,11 +33,14 @@ use App\Services\Social\ThreadsPublisher;
 use App\Services\Social\TikTokPublisher;
 use App\Services\Social\XPublisher;
 use App\Services\Social\YouTubePublisher;
+use App\Support\ChannelPermissions;
+use App\Support\Social\FacebookCover;
 use App\Support\Social\GoogleBusinessDerivativeCleaner;
 use App\Support\Social\LimitRetryPolicy;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use App\Support\Social\TikTokPhotoDerivativeCleaner;
+use App\Support\Social\YouTubeCover;
 use App\Support\ThreadReplies;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -93,6 +97,13 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
         $this->post->refresh();
 
         if ($this->post->publish_status->isClosed() || $this->post->isPublicationWaitingForLimitRetry()) {
+            return;
+        }
+
+        if ($this->post->isHeldByBlock()) {
+            $this->post->waitForUnblock();
+            $this->broadcastStatus();
+
             return;
         }
 
@@ -160,12 +171,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
                     break;
                 }
 
-                $this->reportCaughtPublishFailure($e);
-                $this->markPlatformAsFailed($e->userMessage, $this->failureContext([
-                    'category' => $e->category->value,
-                    'platform_error_code' => $e->platformErrorCode,
-                    'raw_response' => $e->context()['raw_response'],
-                ]));
+                $this->failWithPublishException($e);
                 break;
             } catch (Throwable $e) {
                 $this->reportCaughtPublishFailure($e);
@@ -216,15 +222,29 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             null => $this->post->markPublicationPublished($platformPostId, $platformUrl),
         };
 
+        if (data_get($result, InstagramPublisher::COMMENT_SKIPPED) === true) {
+            $this->post->writePublication(['error_context' => [...($this->post->error_context ?? []), InstagramPublisher::COMMENT_SKIPPED => true]]);
+        }
+
+        if (FacebookCover::hasWarning($result)) {
+            FacebookCover::recordWarning($this->post, data_get($result, FacebookCover::FAILURE, []));
+        }
+
         if ($this->post->awaitsTikTokVideoId()) {
             ResolveTikTokVideoId::dispatch($this->post)
                 ->delay(now()->addSeconds(ResolveTikTokVideoId::FIRST_CHECK_AFTER_SECONDS))
                 ->afterCommit();
         }
 
-        if ($this->post->awaitsYouTubeCover()) {
+        if (YouTubeCover::isAwaitedBy($this->post)) {
             SetYouTubeCover::dispatch($this->post)
                 ->delay(now()->addSeconds(SetYouTubeCover::CHECK_EVERY_SECONDS))
+                ->afterCommit();
+        }
+
+        if (FacebookCover::isAwaitedBy($this->post)) {
+            SetFacebookReelCover::dispatch($this->post)
+                ->delay(now()->addSeconds(SetFacebookReelCover::CHECK_EVERY_SECONDS))
                 ->afterCommit();
         }
     }
@@ -236,17 +256,18 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
 
     private function failForMissingScopes(): bool
     {
-        $missingScopes = array_values(array_diff(
-            $this->post->platform->requiredPublishScopes(),
+        $missingScopes = ChannelPermissions::missingFrom(
             $this->post->socialAccount->scopes ?? [],
-        ));
+            $this->post->platform,
+            GatedFeature::Publish,
+        );
 
-        if ($missingScopes === []) {
+        if (blank($missingScopes)) {
             return false;
         }
 
         $this->failAndFinalize(
-            'Missing permissions: '.implode(', ', $missingScopes).'. Please reconnect your account.',
+            ChannelPermissions::reconnectMessage($this->post->platform, GatedFeature::Publish),
             [
                 'category' => ErrorCategory::Permission->value,
                 'missing_scopes' => $missingScopes,
@@ -299,6 +320,16 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
         return true;
     }
 
+    private function failWithPublishException(SocialPublishException $e): void
+    {
+        $this->reportCaughtPublishFailure($e);
+        $this->markPlatformAsFailed($e->userMessage, $this->failureContext([
+            'category' => $e->category->value,
+            'platform_error_code' => $e->platformErrorCode,
+            'raw_response' => $e->context()['raw_response'],
+        ]));
+    }
+
     private function rescheduleForRetry(PlatformUnavailableException $e): void
     {
         $previousContext = self::withSeparateRetryCounters($this->post->error_context ?? []);
@@ -316,6 +347,12 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             ...($hasOwnPolicy ? ['max_retries' => $maxRetries, 'retry_delay_seconds' => $retryDelaySeconds] : []),
             'detail' => $e->getMessage(),
         ];
+
+        if ($retryCount > $maxRetries && filled($e->failure)) {
+            $this->failWithPublishException($e->failure);
+
+            return;
+        }
 
         if ($retryCount > $maxRetries) {
             $this->reportCaughtPublishFailure($e, [
@@ -518,6 +555,10 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
         };
 
         $failureContext = [...$previousContext, ...($context ?? [])];
+
+        if (PublishCheckpoint::instagramCommentIsUnconfirmed($failureContext)) {
+            $message = __('posts.errors.instagram.comment_unconfirmed');
+        }
 
         $this->post->markPublicationFailed(
             ThreadProgress::failureMessage($this->post, $message, $failureContext),

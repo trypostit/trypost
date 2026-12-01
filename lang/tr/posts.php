@@ -287,6 +287,7 @@ return [
             'thumbnail_source_frame' => 'Video karesi',
             'thumbnail_source_image' => 'Görsel',
             'thumbnail_image_hint' => 'Videonuz bu görseli kapak olarak gösterir. Hiçbir yerin kesilmemesi için 9:16 bir görsel kullanın.',
+            'thumbnail_image_hint_own_ratio' => 'Videonuz bu görseli kapak olarak gösterir. Hiçbir yerin kesilmemesi için videonuzla aynı formatta bir görsel kullanın.',
             'thumbnail_capture_failed' => 'Bu kare yakalanamadı. Bunun yerine kapak olarak bir görsel yükleyin.',
             'thumbnail_image_upload' => 'Görsel yükle',
             'thumbnail_image_replace' => 'Görseli değiştir',
@@ -530,16 +531,26 @@ return [
             'reply_placeholder' => 'Daha fazla anlat',
             'reply_label' => 'Zincirin :number. gönderisi',
             'unsupported' => 'Gönderi zincirleri bu ağda kullanılamaz.',
+            'comment_unsupported' => 'Bu ağda yorumlar kullanılamaz.',
+            'ghost_post' => 'Hayalet gönderinin yanıtı olamaz. Yanıtları kaldırın veya türü Flood olarak değiştirin.',
+            'instagram_story' => 'Hikâyeler ilk yorumu desteklemez. Yorumu kaldırın veya gönderi türünü değiştirin.',
             'reply_empty' => 'Zincirdeki bir yanıt boş.',
             'reply_too_long' => 'Bir yanıt :limit karakter sınırını :over aşıyor.',
             'too_many' => '{1} Bu gönderiye yalnızca bir yorum eklenebilir.|[0,*] Bu gönderiye en fazla :max yanıt eklenebilir.',
             'add_comment' => 'Yorum ekle',
+            'first_comment' => 'İlk yorumu ekle',
             'comment_placeholder' => 'Bir bağlantı veya daha fazla bağlam ekleyin',
             'comment_label' => 'Yorumunuz',
             'remove_comment' => 'Yorumu kaldır',
             'comment_too_long' => 'Yorumunuz :limit karakter sınırını :over karakter aşıyor.',
             'comment_empty' => 'Yorumunuz boş.',
             'comment_attachments' => 'LinkedIn yorumları medya içeremez.',
+        ],
+
+        'reconnect' => [
+            'save' => 'Taslağı kaydet ve yeniden bağla',
+            'blocked' => 'Bu gönderi henüz kaydedilemiyor. Yüklemelerin bitmesini bekleyin ve vurgulananları düzeltin, sonra tekrar deneyin.',
+            'pending_approval' => 'Bu gönderi onay bekliyor. Kanalı yeniden bağlamadan önce isteği incele.',
         ],
 
         'pinterest' => [
@@ -965,6 +976,7 @@ return [
         'review_unconfirmed' => 'Google bu gönderiyi hiç onaylamadı. İşletme Profili\'ni kontrol edip tekrar deneyin.',
         'instagram' => [
             'processing_failed' => 'Instagram bu medyayı işleyemedi. Başka bir dosya deneyin.',
+            'comment_unconfirmed' => 'Instagram yorumu onaylamadı. Tekrar denemeden önce gönderiyi Instagram’da kontrol et.',
         ],
         'content_too_long' => 'Bu gönderi :provided karakter, ancak :platform en fazla :max karaktere izin veriyor.',
         'unrecognized_error' => ':platform tanımlayamadığımız bir hata döndürdü. Lütfen tekrar deneyin.',
@@ -1062,6 +1074,16 @@ return [
         'new_in_slot' => 'Yeni',
         'add_post_in_slot' => 'Gönderi ekle',
         'more_times' => 'Daha fazla saat',
+        'instagram_comment_warning' => [
+            'badge' => 'Uyarı',
+            'title' => 'İlk yorum eklenmedi',
+            'description' => 'Instagram bu gönderinin kimliğini döndürmedi, bu yüzden TryPost ilk yorumunuzu ekleyemedi. Yorumu Instagram\'da ekleyin.',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => 'Uyarı',
+            'title' => 'Kapak uygulanmadı',
+            'description' => 'Kapak görseliniz bu videoya uygulanmadı. Kapağı Facebook\'ta ayarlayabilirsiniz.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Uyarı',
             'title' => 'Kapak uygulanmadı',
@@ -1084,6 +1106,7 @@ return [
                 'timeout' => 'Ağın yanıt vermesi çok uzun sürdü.',
                 'token_expired' => 'Kanalın bağlantısının süresi doldu. Tekrar yayınlamak için yeniden bağlayın.',
                 'job_failed' => 'Yayınlama, ağ gönderiyi onaylamadan durdu.',
+                'refused' => 'Ağ bu gönderiyi her denemede reddetti. Yayınlamak için Gönderiyi çoğalt\'ı kullanıp yeniden planlayın.',
             ],
         ],
         'goal' => ':sent/:goal gönderi bu hafta gönderildi',

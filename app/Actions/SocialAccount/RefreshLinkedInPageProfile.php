@@ -59,9 +59,9 @@ class RefreshLinkedInPageProfile
         }
 
         $account->forceFill([
-            'display_name' => data_get($organization, 'name'),
-            'username' => data_get($organization, 'vanity_name'),
-            'avatar_url' => uploadFromUrl(data_get($organization, 'logo')),
+            'display_name' => data_get($organization, 'localizedName'),
+            'username' => data_get($organization, 'vanityName'),
+            'avatar_url' => uploadFromUrl(data_get($organization, 'logoV2.original~.elements.0.identifiers.0.identifier')),
             'profile_refreshed_at' => now(),
         ])->saveQuietly();
 

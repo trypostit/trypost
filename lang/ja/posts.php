@@ -287,6 +287,7 @@ return [
             'thumbnail_source_frame' => '動画のフレーム',
             'thumbnail_source_image' => '画像',
             'thumbnail_image_hint' => 'この画像が動画のカバーになります。切れないように9:16の画像を使ってください。',
+            'thumbnail_image_hint_own_ratio' => 'この画像が動画のカバーになります。切れないように動画と同じ形の画像を使ってください。',
             'thumbnail_capture_failed' => 'このフレームを取得できませんでした。代わりにカバー画像をアップロードしてください。',
             'thumbnail_image_upload' => '画像をアップロード',
             'thumbnail_image_replace' => '画像を変更',
@@ -530,16 +531,26 @@ return [
             'reply_placeholder' => '続きを書く',
             'reply_label' => 'スレッドの投稿 :number',
             'unsupported' => 'このネットワークでは投稿のスレッドを利用できません。',
+            'comment_unsupported' => 'このネットワークではコメントを利用できません。',
+            'ghost_post' => 'ゴースト投稿には返信を付けられません。返信を削除するか、種類を「スレッド」に変更してください。',
+            'instagram_story' => 'ストーリーズには最初のコメントを追加できません。コメントを削除するか、投稿タイプを変更してください。',
             'reply_empty' => 'スレッド内の返信が空です。',
             'reply_too_long' => '返信が:limit文字の上限を:over文字超えています。',
             'too_many' => '{1} この投稿に追加できるコメントは1件だけです。|[0,*] この投稿には返信を:max件まで追加できます。',
             'add_comment' => 'コメントを追加',
+            'first_comment' => '最初のコメントを追加',
             'comment_placeholder' => 'リンクや補足を追加',
             'comment_label' => 'あなたのコメント',
             'remove_comment' => 'コメントを削除',
             'comment_too_long' => 'コメントが:limit文字の上限を:over文字超えています。',
             'comment_empty' => 'コメントが空です。',
             'comment_attachments' => 'LinkedInのコメントにはメディアを添付できません。',
+        ],
+
+        'reconnect' => [
+            'save' => '下書きを保存して再接続',
+            'blocked' => 'この投稿はまだ保存できません。アップロードが終わるのを待ち、強調表示された箇所を修正してから、もう一度お試しください。',
+            'pending_approval' => 'この投稿は承認待ちです。チャンネルを再接続する前に、承認リクエストを確認してください。',
         ],
 
         'pinterest' => [
@@ -965,6 +976,7 @@ return [
         'review_unconfirmed' => 'Google からこの投稿の結果が返りませんでした。ビジネス プロフィールを確認して、もう一度お試しください。',
         'instagram' => [
             'processing_failed' => 'Instagram でこのメディアを処理できませんでした。別のファイルをお試しください。',
+            'comment_unconfirmed' => 'Instagram でコメントを確認できませんでした。再試行する前に Instagram で投稿を確認してください。',
         ],
         'content_too_long' => 'この投稿は :provided 文字ですが、:platform の上限は :max 文字です。',
         'unrecognized_error' => ':platform で特定できないエラーが発生しました。もう一度お試しください。',
@@ -1062,6 +1074,16 @@ return [
         'new_in_slot' => '新規',
         'add_post_in_slot' => '投稿を追加',
         'more_times' => 'その他の時間',
+        'instagram_comment_warning' => [
+            'badge' => '注意',
+            'title' => '最初のコメントは追加されませんでした',
+            'description' => 'Instagram がこの投稿の ID を返さなかったため、TryPost は最初のコメントを追加できませんでした。Instagram で追加してください。',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => '注意',
+            'title' => 'カバーが適用されませんでした',
+            'description' => 'この動画にカバー画像は適用されませんでした。Facebook で設定できます。',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => '注意',
             'title' => 'カバーが適用されませんでした',
@@ -1084,6 +1106,7 @@ return [
                 'timeout' => 'SNSの応答に時間がかかりすぎました。',
                 'token_expired' => 'チャンネルの接続が切れました。再接続すると再び公開できます。',
                 'job_failed' => 'SNSが投稿を確認する前に公開が停止しました。',
+                'refused' => 'SNSがこの投稿をすべての試行で拒否しました。公開するには「投稿を複製」を使って、もう一度予約してください。',
             ],
         ],
         'goal' => ':sent/:goal 件の投稿を今週送信済み',

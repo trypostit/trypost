@@ -287,6 +287,7 @@ return [
             'thumbnail_source_frame' => 'Image de la vidéo',
             'thumbnail_source_image' => 'Image',
             'thumbnail_image_hint' => 'Votre vidéo affiche cette image comme couverture. Utilisez une image 9:16 pour que rien ne soit coupé.',
+            'thumbnail_image_hint_own_ratio' => 'Votre vidéo affiche cette image comme couverture. Utilisez une image au format de votre vidéo pour que rien ne soit coupé.',
             'thumbnail_capture_failed' => 'Impossible de capturer cette image de la vidéo. Importez plutôt une image comme couverture.',
             'thumbnail_image_upload' => 'Importer une image',
             'thumbnail_image_replace' => 'Changer l\'image',
@@ -530,16 +531,26 @@ return [
             'reply_placeholder' => 'Dites-en plus',
             'reply_label' => 'Publication :number du fil',
             'unsupported' => 'Les fils de publications ne sont pas disponibles sur ce réseau.',
+            'comment_unsupported' => 'Les commentaires ne sont pas disponibles sur ce réseau.',
+            'ghost_post' => 'Un post fantôme ne peut pas avoir de réponses. Retirez les réponses ou passez le type à Fil.',
+            'instagram_story' => 'Les stories ne prennent pas en charge le premier commentaire. Supprimez le commentaire ou changez le type de publication.',
             'reply_empty' => 'Une réponse du fil est vide.',
             'reply_too_long' => 'Une réponse dépasse la limite de :limit caractères de :over.',
             'too_many' => '{1} Cette publication n’accepte qu’un commentaire.|[0,*] Cette publication accepte jusqu’à :max réponses.',
             'add_comment' => 'Commenter',
+            'first_comment' => 'Ajouter le premier commentaire',
             'comment_placeholder' => 'Ajoutez un lien ou plus de contexte',
             'comment_label' => 'Votre commentaire',
             'remove_comment' => 'Retirer le commentaire',
             'comment_too_long' => 'Votre commentaire dépasse la limite de :limit caractères de :over.',
             'comment_empty' => 'Votre commentaire est vide.',
             'comment_attachments' => 'Les commentaires LinkedIn ne peuvent pas contenir de médias.',
+        ],
+
+        'reconnect' => [
+            'save' => 'Enregistrer le brouillon et reconnecter',
+            'blocked' => 'Cette publication ne peut pas encore être enregistrée. Attendez la fin des envois et corrigez ce qui est signalé, puis réessayez.',
+            'pending_approval' => 'Ce post est en attente d’approbation. Examinez la demande avant de reconnecter le canal.',
         ],
 
         'pinterest' => [
@@ -965,6 +976,7 @@ return [
         'review_unconfirmed' => 'Google n\'a jamais confirmé ce post. Vérifie ta fiche d\'établissement et réessaie.',
         'instagram' => [
             'processing_failed' => 'Instagram n\'a pas pu traiter ce média. Essaie un autre fichier.',
+            'comment_unconfirmed' => 'Instagram n’a pas confirmé le commentaire. Vérifiez la publication sur Instagram avant de réessayer.',
         ],
         'content_too_long' => 'Cette publication contient :provided caractères, mais :platform en autorise :max.',
         'unrecognized_error' => ':platform a renvoyé une erreur que nous n\'avons pas pu identifier. Réessaie.',
@@ -1062,6 +1074,16 @@ return [
         'new_in_slot' => 'Nouveau',
         'add_post_in_slot' => 'Ajouter un post',
         'more_times' => 'Plus d\'horaires',
+        'instagram_comment_warning' => [
+            'badge' => 'Attention',
+            'title' => 'Premier commentaire non ajouté',
+            'description' => 'Instagram n\'a pas renvoyé l\'identifiant de cette publication, donc TryPost n\'a pas pu ajouter votre premier commentaire. Ajoutez-le sur Instagram.',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => 'Attention',
+            'title' => 'Couverture non appliquée',
+            'description' => 'Votre image de couverture n\'a pas été appliquée à cette vidéo. Vous pouvez la définir sur Facebook.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Attention',
             'title' => 'Couverture non appliquée',
@@ -1084,6 +1106,7 @@ return [
                 'timeout' => 'Le réseau a mis trop de temps à répondre.',
                 'token_expired' => 'La connexion du canal a expiré. Reconnectez-le pour publier à nouveau.',
                 'job_failed' => 'La publication s\'est arrêtée avant que le réseau ne confirme le post.',
+                'refused' => 'Le réseau a refusé ce post à chaque tentative. Pour le publier, utilisez Dupliquer la publication et programmez-le à nouveau.',
             ],
         ],
         'goal' => ':sent/:goal posts envoyés cette semaine',

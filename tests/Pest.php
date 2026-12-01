@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\Plan\Slug;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
+use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
@@ -16,11 +17,14 @@ use App\Models\Account;
 use App\Models\Plan;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Http\HostResolver;
+use App\Support\ChannelPermissions;
 use App\Support\Social\PendingConnection;
 use App\Support\Social\Poll;
+use Carbon\CarbonInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpClientRequest;
 use Illuminate\Support\Facades\Bus;
@@ -32,7 +36,10 @@ use Illuminate\Testing\TestResponse;
 use Laravel\Mcp\Server\Testing\TestResponse as McpTestResponse;
 use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
+use Stripe\Invoice as StripeInvoice;
+use Stripe\Subscription as StripeSubscription;
 use Tests\BrowserTestCase;
+use Tests\FakeStripeReadClient;
 use Tests\TestCase;
 
 /*
@@ -64,7 +71,10 @@ pest()->extend(BrowserTestCase::class)
     })
     ->in('Browser');
 
-pest()->in('Feature/Social')
+pest()->in('Feature/Admin', 'Browser/Admin')
+    ->beforeEach(fn () => config()->set('trypost.self_hosted', false));
+
+pest()->in('Feature/App/Social')
     ->beforeEach(fn () => Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class, RevokeGoogleGrant::class]));
 
 /*
@@ -366,16 +376,51 @@ function fakePublicDns(string $address = '93.184.216.34'): void
     test()->mock(HostResolver::class)->shouldReceive('addresses')->andReturn([$address]);
 }
 
-/**
- * Attach an active default subscription to the given account.
- */
-function subscribeAccount(Account $account): void
+/** @param  array<string, mixed>  $attributes */
+function subscribeAccount(Account $account, array $attributes = []): Subscription
 {
-    $account->subscriptions()->create([
+    return $account->subscriptions()->create([
         'type' => Account::SUBSCRIPTION_NAME,
         'stripe_id' => 'sub_'.fake()->uuid(),
-        'stripe_status' => 'active',
+        'stripe_status' => StripeSubscription::STATUS_ACTIVE,
         'stripe_price' => 'price_123',
+        ...$attributes,
+    ]);
+}
+
+/**
+ * @param  array<string, mixed>  $attributes
+ * @param  array<string, mixed>  $workspaceAttributes
+ */
+function workspaceOwner(array $attributes = [], array $workspaceAttributes = []): User
+{
+    $user = User::factory()->create($attributes);
+    $workspace = Workspace::factory()->for($user, 'owner')->create([
+        'account_id' => $user->account_id,
+        ...$workspaceAttributes,
+    ]);
+    $workspace->members()->attach($user, membershipPivot('admin'));
+    $user->switchWorkspace($workspace);
+
+    return $user->fresh();
+}
+
+/** @param  array<string, mixed>  $attributes */
+function admin(array $attributes = []): User
+{
+    $admin = User::factory()->create($attributes);
+    config()->set('trypost.admin.emails', [$admin->email]);
+
+    return $admin;
+}
+
+/** @param  array<string, mixed>  $attributes */
+function channelPostAt(SocialAccount $channel, CarbonInterface $at, string $state = 'published', array $attributes = []): Post
+{
+    return Post::factory()->forAccount($channel)->{$state}()->create([
+        'published_at' => $at,
+        'publication_updated_at' => $at,
+        ...$attributes,
     ]);
 }
 
@@ -390,12 +435,7 @@ function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discou
 {
     config(['cashier.secret' => 'sk_test_fake']);
     $account->forceFill(['stripe_id' => 'cus_fake'])->save();
-    $account->subscriptions()->create([
-        'type' => Account::SUBSCRIPTION_NAME,
-        'stripe_id' => 'sub_fake',
-        'stripe_status' => 'active',
-        'stripe_price' => 'price_123',
-    ]);
+    subscribeAccount($account, ['stripe_id' => 'sub_fake']);
 
     ApiRequestor::setHttpClient(new class($coupon, $discountEndsAt, $cardBrand, $paidInvoices, $secondCardBrand, $customerHasDefault, $subscriptionCard, $customerDefaultIsLink) implements ClientInterface
     {
@@ -426,7 +466,8 @@ function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discou
                     'discounts' => blank($this->coupon) ? [] : [[
                         'id' => 'di_fake',
                         'object' => 'discount',
-                        'coupon' => ['object' => 'coupon', 'id' => 'FAKE', ...$this->coupon],
+                        'coupon' => ['object' => 'coupon', 'id' => 'FAKE', 'amount_off' => null, ...$this->coupon],
+                        'promotion_code' => null,
                         'start' => now()->subDay()->timestamp,
                         'end' => $this->discountEndsAt,
                     ]],
@@ -449,27 +490,30 @@ function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discou
         }
 
         /**
-         * The paid invoices, newest first, paged the way Stripe pages them:
-         * `limit` and `starting_after`, and only when `status` is `paid`.
-         *
          * @param  array<string, mixed>  $params
          * @return array<string, mixed>
          */
         private function invoices(array $params): array
         {
-            $invoices = collect($this->paidInvoices > 0 ? range($this->paidInvoices, 1) : [])
-                ->filter(fn (): bool => data_get($params, 'status') === 'paid')
+            $status = data_get($params, 'status') ?? StripeInvoice::STATUS_PAID;
+            $numbers = [];
+
+            if ($status === StripeInvoice::STATUS_PAID && $this->paidInvoices > 0) {
+                $numbers = range($this->paidInvoices, 1);
+            }
+
+            $invoices = collect($numbers)
                 ->map(fn (int $number): array => [
                     'id' => sprintf('in_fake_%03d', $number),
                     'object' => 'invoice',
                     'customer' => 'cus_fake',
-                    'status' => 'paid',
+                    'status' => StripeInvoice::STATUS_PAID,
                     'currency' => 'usd',
                     'total' => 1900,
                     'created' => now()->subMonths($this->paidInvoices - $number)->timestamp,
                     'invoice_pdf' => "https://pay.stripe.com/invoice/in_fake_{$number}/pdf",
-                ])
-                ->values();
+                    ...$this->invoiceDiscount($number),
+                ]);
 
             $after = data_get($params, 'starting_after');
             $start = blank($after) ? 0 : $invoices->search(fn (array $invoice): bool => $invoice['id'] === $after) + 1;
@@ -482,7 +526,40 @@ function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discou
                 'url' => '/v1/invoices',
             ];
         }
+
+        /**
+         * @return array{discounts: list<array<string, mixed>>, total_discount_amounts: list<array{amount: int, discount: string}>}
+         */
+        private function invoiceDiscount(int $number): array
+        {
+            if ($number !== 1 || blank($this->coupon)) {
+                return ['discounts' => [], 'total_discount_amounts' => []];
+            }
+
+            return [
+                'discounts' => [[
+                    'id' => 'di_fake',
+                    'object' => 'discount',
+                    'coupon' => ['id' => 'coupon_fake', 'object' => 'coupon', ...$this->coupon],
+                ]],
+                'total_discount_amounts' => [['amount' => 1800, 'discount' => 'di_fake']],
+            ];
+        }
     });
+}
+
+/**
+ * @param  array<string, array{0: int, 1: string, 2?: int}>  $prices
+ * @param  list<array<string, mixed>>  $subscriptions
+ */
+function fakeStripeReads(array $prices = [], array $subscriptions = [], bool $down = false): FakeStripeReadClient
+{
+    config(['cashier.secret' => 'sk_test_fake']);
+
+    $client = new FakeStripeReadClient($prices, $subscriptions, $down);
+    ApiRequestor::setHttpClient($client);
+
+    return $client;
 }
 
 /**
@@ -1038,7 +1115,7 @@ function waitForPath(mixed $page, string $path): void
 
 /**
  * The JS expression that reads one item of a user's browser storage
- * (`trypost:<user id>`, see `resources/js/lib/browserStorage.ts`): from `user`,
+ * (`trypost:<user id>`, see `resources/js/lib/app/browserStorage.ts`): from `user`,
  * or from one workspace's block when `$workspaceId` is given.
  */
 function browserStorageItemJs(User $user, string $item, ?string $workspaceId = null): string
@@ -1115,6 +1192,22 @@ function elementsMap(mixed $page, string $selector, string $expression): array
     $selector = jsSelector($selector);
 
     return $page->script("[...document.querySelectorAll({$selector})].map((element) => ({$expression}))");
+}
+
+/**
+ * Picks a channel in the composer's channel menu, opening the menu first
+ * unless it is already open (it stays open after a pick).
+ */
+function pickComposerAccount(mixed $page, SocialAccount $account): void
+{
+    waitFor($page, '@composer-add-account');
+
+    if (elementsMap($page, '@composer-add-account', "element.getAttribute('data-state')") !== ['open']) {
+        $page->click('@composer-add-account');
+    }
+
+    waitFor($page, "@composer-account-option-{$account->id}");
+    $page->click("@composer-account-option-{$account->id}");
 }
 
 /**
@@ -1312,4 +1405,21 @@ function trypostConfigWith(array $environment): array
             }
         }
     }
+}
+
+/**
+ * Puts a feature behind scopes on a network for a test: its `permissions`
+ * entry (with optional copy keys), and those scopes added to the scopes the
+ * network's connect asks for, so the feature is on and only the channel's
+ * grant decides (`ChannelPermissions`).
+ *
+ * @param  list<string>  $scopes
+ * @param  array{message?: string, member_message?: string}  $copy
+ */
+function gateFeature(Platform $platform, GatedFeature $feature, array $scopes, array $copy = []): void
+{
+    config([
+        "trypost.platforms.{$platform->value}.permissions.{$feature->value}" => ['scopes' => $scopes, ...$copy],
+        "trypost.platforms.{$platform->value}.scopes" => [...ChannelPermissions::requestedScopes($platform), ...$scopes],
+    ]);
 }

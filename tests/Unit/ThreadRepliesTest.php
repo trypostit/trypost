@@ -3,37 +3,69 @@
 declare(strict_types=1);
 
 use App\Enums\PostPlatform\ContentType;
+use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
+use App\Support\ChannelPermissions;
 use App\Support\PostPlatformMetaRules;
 use App\Support\Social\ThreadProgress;
 use App\Support\ThreadReplies;
+use Illuminate\Support\Str;
+
+test('instagram feed posts and reels take one text comment and stories take none', function (Platform $platform) {
+    config(["trypost.platforms.{$platform->value}.scopes" => ChannelPermissions::missingFrom([], $platform, GatedFeature::ThreadReplies)]);
+    $comment = ['thread_replies' => [Str::repeat('é', 2200)]];
+
+    expect(ThreadReplies::violation($platform, ContentType::InstagramFeed, $comment))->toBeNull()
+        ->and(ThreadReplies::violation($platform, ContentType::InstagramReel, $comment))->toBeNull()
+        ->and(ThreadReplies::violation($platform, ContentType::InstagramStory, $comment))
+        ->toBe(['thread_replies', __('posts.form.thread.instagram_story')])
+        ->and(ThreadReplies::violation($platform, ContentType::InstagramFeed, ['thread_replies' => ['One', 'Two']]))
+        ->toBe(['thread_replies', trans_choice('posts.form.thread.too_many', 1, ['max' => 1])])
+        ->and(ThreadReplies::violation($platform, ContentType::InstagramFeed, ['thread_replies' => [' ']]))
+        ->toBe(['thread_replies.0', __('posts.form.thread.comment_empty')])
+        ->and(ThreadReplies::violation($platform, ContentType::InstagramFeed, ['thread_replies' => [Str::repeat('é', 2201)]]))
+        ->toBe(['thread_replies.0', __('posts.form.thread.comment_too_long', ['limit' => 2200, 'over' => 1])]);
+
+    expect(ThreadReplies::mediaErrors($platform, ['thread_replies' => [['text' => 'Photo', 'media' => [['id' => 'image']]]]], null))
+        ->toBe(['thread_replies.0.media' => __('posts.form.warnings.max_files_exceeded', ['max' => 0, 'current' => 1])]);
+})->with([Platform::Instagram, Platform::InstagramFacebook]);
 
 test('thread replies are checked per network', function (Platform $platform, array $replies, ?string $field, array $meta = []) {
     $violation = PostPlatformMetaRules::requiredMetaViolation($platform, [...$meta, 'thread_replies' => $replies]);
 
     expect($violation === null ? null : $violation[0])->toBe($field);
 })->with([
-    'x replies fit' => [Platform::X, [str_repeat('a', 280)], null],
-    'x 280' => [Platform::X, [str_repeat('a', 281)], 'thread_replies.0'],
+    'x replies fit' => [Platform::X, [Str::repeat('a', 280)], null],
+    'x 280' => [Platform::X, [Str::repeat('a', 281)], 'thread_replies.0'],
     'mastodon replies fit' => [Platform::Mastodon, ['second', 'third'], null],
-    'bluesky replies fit' => [Platform::Bluesky, [str_repeat('a', 300)], null],
-    'bluesky 300' => [Platform::Bluesky, [str_repeat('a', 301)], 'thread_replies.0'],
-    'mastodon 500' => [Platform::Mastodon, ['ok', str_repeat('a', 501)], 'thread_replies.1'],
-    'mastodon reply plus warning' => [Platform::Mastodon, [str_repeat('a', 495)], 'thread_replies.0', ['spoiler_text' => 'Ten chars!']],
-    'mastodon reply poll question fits' => [Platform::Mastodon, [['text' => str_repeat('a', 500), 'media' => [], 'poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]]], null],
-    'mastodon reply poll question 500' => [Platform::Mastodon, [['text' => str_repeat('a', 501), 'media' => [], 'poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]]], 'thread_replies.0'],
-    'mastodon reply poll question plus warning' => [Platform::Mastodon, [['text' => str_repeat('a', 495), 'media' => [], 'poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]]], 'thread_replies.0', ['spoiler_text' => 'Ten chars!']],
+    'bluesky replies fit' => [Platform::Bluesky, [Str::repeat('a', 300)], null],
+    'bluesky 300' => [Platform::Bluesky, [Str::repeat('a', 301)], 'thread_replies.0'],
+    'mastodon 500' => [Platform::Mastodon, ['ok', Str::repeat('a', 501)], 'thread_replies.1'],
+    'mastodon reply plus warning' => [Platform::Mastodon, [Str::repeat('a', 495)], 'thread_replies.0', ['spoiler_text' => 'Ten chars!']],
+    'mastodon reply poll question fits' => [Platform::Mastodon, [['text' => Str::repeat('a', 500), 'media' => [], 'poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]]], null],
+    'mastodon reply poll question 500' => [Platform::Mastodon, [['text' => Str::repeat('a', 501), 'media' => [], 'poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]]], 'thread_replies.0'],
+    'mastodon reply poll question plus warning' => [Platform::Mastodon, [['text' => Str::repeat('a', 495), 'media' => [], 'poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]]], 'thread_replies.0', ['spoiler_text' => 'Ten chars!']],
     'blank reply' => [Platform::Mastodon, ['  '], 'thread_replies.0'],
     'blank reply object' => [Platform::X, [['text' => ' ', 'media' => []]], 'thread_replies.0'],
     'media-only reply' => [Platform::X, [['text' => '', 'media' => [['id' => 'image']]]], null],
-    'reply object over the limit' => [Platform::X, [['text' => str_repeat('a', 281), 'media' => [['id' => 'image']]]], 'thread_replies.0'],
-    'threads cannot chain' => [Platform::Threads, ['second'], 'thread_replies'],
-    'linkedin comment fits' => [Platform::LinkedIn, [str_repeat('a', 3000)], null],
+    'reply object over the limit' => [Platform::X, [['text' => Str::repeat('a', 281), 'media' => [['id' => 'image']]]], 'thread_replies.0'],
+    'threads replies fit' => [Platform::Threads, [Str::repeat('a', 500)], null],
+    'threads 500' => [Platform::Threads, [Str::repeat('a', 501)], 'thread_replies.0'],
+    'threads reply poll question fits' => [Platform::Threads, [['text' => 'Tabs or spaces?', 'media' => [], 'poll' => ['options' => ['Tabs', 'Spaces']]]], null],
+    'telegram cannot chain' => [Platform::Telegram, ['second'], 'thread_replies'],
+    'linkedin comment fits' => [Platform::LinkedIn, [Str::repeat('a', 3000)], null],
     'linkedin page comment fits' => [Platform::LinkedInPage, ['Link in the comments'], null],
-    'linkedin comment 3000' => [Platform::LinkedIn, [str_repeat('a', 3001)], 'thread_replies.0'],
+    'linkedin comment 3000' => [Platform::LinkedIn, [Str::repeat('a', 3001)], 'thread_replies.0'],
     'linkedin takes one comment' => [Platform::LinkedIn, ['first', 'second'], 'thread_replies'],
     'empty list ignored' => [Platform::Telegram, [], null],
 ]);
+
+test('instagram without the comments permission names comments, not a thread', function () {
+    config(['trypost.platforms.instagram-facebook.scopes' => ['instagram_basic', 'instagram_content_publish']]);
+
+    expect(ThreadReplies::violation(Platform::InstagramFacebook, ContentType::InstagramFeed, ['thread_replies' => ['First comment']]))
+        ->toBe(['thread_replies', __('posts.form.thread.comment_unsupported')]);
+});
 
 test('a thread violation comes before the network own required meta', function () {
     expect(PostPlatformMetaRules::requiredMetaViolation(Platform::Pinterest, ['thread_replies' => ['second']]))
@@ -47,11 +79,28 @@ test('resume keeps the longest matching prefix', function () {
         ['hash' => 'h2', 'id' => '3'],
     ]];
 
-    expect(ThreadProgress::resumable($stored, ['h0', 'h1', 'h2', 'h3']))->toHaveCount(3)
-        ->and(ThreadProgress::resumable($stored, ['h0', 'changed', 'h2']))->toBe([['hash' => 'h0', 'id' => '1']])
-        ->and(ThreadProgress::resumable($stored, ['other']))->toBe([])
-        ->and(ThreadProgress::resumable(null, ['h0']))->toBe([]);
+    expect(ThreadProgress::resumable($stored, ['h1', 'h2', 'h3']))->toHaveCount(3)
+        ->and(ThreadProgress::resumable($stored, ['changed', 'h2']))->toBe([['hash' => 'h0', 'id' => '1']])
+        ->and(ThreadProgress::resumable($stored, []))->toBe([['hash' => 'h0', 'id' => '1']])
+        ->and(ThreadProgress::resumable(null, ['h1']))->toBe([]);
 });
+
+test('a thread resumes only up to the first missing position', function () {
+    $root = ['hash' => 'h0', 'id' => '1'];
+    $reply = ['hash' => 'h2', 'id' => '3'];
+    $context = [ThreadProgress::KEY => [0 => $root, 2 => $reply]];
+
+    expect(ThreadProgress::resumable($context, ['h1', 'h2']))->toBe([$root])
+        ->and(ThreadProgress::resumable([ThreadProgress::KEY => [2 => $reply]], ['h1', 'h2']))->toBe([]);
+});
+
+test('a published root needs its remote id and a recorded hash', function (array $root, bool $published) {
+    expect(ThreadProgress::hasPublishedRoot([ThreadProgress::KEY => [$root]]))->toBe($published);
+})->with([
+    'complete root' => [['hash' => 'h0', 'id' => '1'], true],
+    'missing remote id' => [['hash' => 'h0'], false],
+    'blank hash' => [['hash' => ' ', 'id' => '1'], false],
+]);
 
 test('a segment without a poll keeps the checkpoint hash it had before polls, and a poll changes it', function () {
     $poll = ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60];
@@ -69,14 +118,16 @@ test('thread_replies has a rule so validated() keeps it', function () {
         ->and(ThreadReplies::supports(Platform::Bluesky))->toBeTrue()
         ->and(ThreadReplies::supports(Platform::LinkedIn))->toBeTrue()
         ->and(ThreadReplies::supports(Platform::LinkedInPage))->toBeTrue()
-        ->and(ThreadReplies::supports(Platform::Threads))->toBeFalse();
+        ->and(ThreadReplies::supports(Platform::Threads))->toBeTrue()
+        ->and(ThreadReplies::supports(Platform::Telegram))->toBeFalse();
 });
 
 test('a linkedin post takes one comment while the other threads take up to 24 replies', function () {
     expect(ThreadReplies::maxReplies(Platform::LinkedIn))->toBe(1)
         ->and(ThreadReplies::maxReplies(Platform::LinkedInPage))->toBe(1)
         ->and(ThreadReplies::maxReplies(Platform::X))->toBe(24)
-        ->and(ThreadReplies::maxReplies(Platform::Threads))->toBe(0)
+        ->and(ThreadReplies::maxReplies(Platform::Threads))->toBe(24)
+        ->and(ThreadReplies::maxReplies(Platform::Telegram))->toBe(0)
         ->and(PostPlatformMetaRules::requiredMetaViolation(Platform::LinkedIn, ['thread_replies' => ['first', 'second']]))
         ->toBe(['thread_replies', trans_choice('posts.form.thread.too_many', 1, ['max' => 1])]);
 });
@@ -86,9 +137,9 @@ test('a linkedin comment takes no media and its length and empty errors name the
 
     expect(ThreadReplies::mediaErrors(Platform::LinkedIn, ['thread_replies' => [['text' => 'Link below', 'media' => [$image]]]], null))
         ->toBe(['thread_replies.0.media' => __('posts.form.warnings.max_files_exceeded', ['max' => 0, 'current' => 1])])
-        ->and(PostPlatformMetaRules::requiredMetaViolation(Platform::LinkedIn, ['thread_replies' => [str_repeat('a', 3001)]]))
+        ->and(PostPlatformMetaRules::requiredMetaViolation(Platform::LinkedIn, ['thread_replies' => [Str::repeat('a', 3001)]]))
         ->toBe(['thread_replies.0', __('posts.form.thread.comment_too_long', ['limit' => 3000, 'over' => 1])])
-        ->and(PostPlatformMetaRules::requiredMetaViolation(Platform::X, ['thread_replies' => [str_repeat('a', 281)]]))
+        ->and(PostPlatformMetaRules::requiredMetaViolation(Platform::X, ['thread_replies' => [Str::repeat('a', 281)]]))
         ->toBe(['thread_replies.0', __('posts.form.thread.reply_too_long', ['limit' => 280, 'over' => 1])])
         ->and(PostPlatformMetaRules::requiredMetaViolation(Platform::LinkedIn, ['thread_replies' => ['  ']]))
         ->toBe(['thread_replies.0', __('posts.form.thread.comment_empty')])
@@ -104,7 +155,9 @@ test('a reply publishes as its network post type and takes that type media rules
         ->and(ThreadReplies::replyContentType(Platform::Mastodon))->toBe(ContentType::MastodonPost)
         ->and(ThreadReplies::replyContentType(Platform::LinkedIn))->toBe(ContentType::LinkedInComment)
         ->and(ThreadReplies::replyContentType(Platform::LinkedInPage))->toBe(ContentType::LinkedInComment)
-        ->and(ThreadReplies::replyContentType(Platform::Threads))->toBeNull()
+        ->and(ThreadReplies::replyContentType(Platform::Threads))->toBe(ContentType::ThreadsPost)
+        ->and(ThreadReplies::replyPoll(Platform::Threads)::contentType())->toBe(ContentType::ThreadsPoll)
+        ->and(ThreadReplies::replyContentType(Platform::Telegram))->toBeNull()
         ->and(ThreadReplies::of(['thread_replies' => ['Two', ['text' => 'Three', 'media' => [$image]]]]))->toBe([
             ['text' => 'Two', 'media' => []],
             ['text' => 'Three', 'media' => [$image]],
@@ -113,3 +166,31 @@ test('a reply publishes as its network post type and takes that type media rules
         ->and(ThreadReplies::mediaErrors(Platform::X, ['thread_replies' => ['Two', ['text' => 'Three', 'media' => array_fill(0, 5, $image)]]], null))
         ->toBe(['thread_replies.1.media' => __('posts.form.warnings.max_files_exceeded', ['max' => 4, 'current' => 5])]);
 });
+
+test('how many replies a network takes comes from its replies setting', function () {
+    config(['trypost.platforms.bluesky.replies.max' => 3]);
+
+    expect(ThreadReplies::maxReplies(Platform::Bluesky))->toBe(3)
+        ->and(ThreadReplies::maxReplies(Platform::Telegram))->toBe(0);
+});
+
+test('a post type that stands alone refuses replies with its own message', function () {
+    config(['trypost.platforms.x.replies.standalone_types' => [ContentType::XPoll->value => 'posts.form.thread.reply_empty']]);
+
+    expect(ThreadReplies::violation(Platform::X, ContentType::XPoll, ['thread_replies' => ['second']]))
+        ->toBe(['thread_replies', __('posts.form.thread.reply_empty')])
+        ->and(ThreadReplies::violation(Platform::X, ContentType::XPost, ['thread_replies' => ['second']]))->toBeNull()
+        ->and(ThreadReplies::violation(Platform::X, ContentType::XPoll, []))->toBeNull();
+});
+
+test('an omitted content type still validates replies against the default post type', function () {
+    config(['trypost.platforms.x.replies.standalone_types' => [ContentType::XPost->value => 'posts.form.thread.reply_empty']]);
+
+    expect(PostPlatformMetaRules::requiredMetaViolation(Platform::X, ['thread_replies' => ['second']]))
+        ->toBe(['thread_replies', __('posts.form.thread.reply_empty')]);
+});
+
+test('every network that chains replies sets how many it takes, and none sets more than the ceiling', function (Platform $platform) {
+    expect(ThreadReplies::maxReplies($platform) > 0)->toBe(filled(ThreadReplies::replyContentType($platform)))
+        ->and(ThreadReplies::maxReplies($platform))->toBeLessThanOrEqual(ThreadReplies::MAX_REPLIES);
+})->with(Platform::cases());

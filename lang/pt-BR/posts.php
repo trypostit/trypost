@@ -287,6 +287,7 @@ return [
             'thumbnail_source_frame' => 'Quadro do vídeo',
             'thumbnail_source_image' => 'Imagem',
             'thumbnail_image_hint' => 'Seu vídeo mostra essa imagem como capa. Use uma imagem 9:16 para nada ser cortado.',
+            'thumbnail_image_hint_own_ratio' => 'Seu vídeo mostra essa imagem como capa. Use uma imagem no formato do vídeo para nada ser cortado.',
             'thumbnail_capture_failed' => 'Não foi possível capturar esse quadro. Envie uma imagem como capa.',
             'thumbnail_image_upload' => 'Enviar imagem',
             'thumbnail_image_replace' => 'Trocar imagem',
@@ -530,16 +531,26 @@ return [
             'reply_placeholder' => 'Diga mais',
             'reply_label' => 'Post :number da sequência',
             'unsupported' => 'Sequências de posts não estão disponíveis nesta rede.',
+            'comment_unsupported' => 'Comentários não estão disponíveis nesta rede.',
+            'ghost_post' => 'Um post temporário não pode ter respostas. Remova as respostas ou mude o tipo para Thread.',
+            'instagram_story' => 'Stories não aceitam primeiro comentário. Remova o comentário ou mude o tipo de post.',
             'reply_empty' => 'Uma resposta da sequência está vazia.',
             'reply_too_long' => 'Uma resposta passa do limite de :limit caracteres em :over.',
             'too_many' => '{1} Este post aceita só um comentário.|[0,*] Este post aceita até :max respostas.',
             'add_comment' => 'Comentar',
+            'first_comment' => 'Adicionar primeiro comentário',
             'comment_placeholder' => 'Adicione um link ou mais contexto',
             'comment_label' => 'Seu comentário',
             'remove_comment' => 'Remover comentário',
             'comment_too_long' => 'Seu comentário passa do limite de :limit caracteres em :over.',
             'comment_empty' => 'Seu comentário está vazio.',
             'comment_attachments' => 'Comentários no LinkedIn não aceitam mídia.',
+        ],
+
+        'reconnect' => [
+            'save' => 'Salvar rascunho e reconectar',
+            'blocked' => 'Este post ainda não pode ser salvo. Aguarde os uploads terminarem e corrija o que está destacado, depois tente de novo.',
+            'pending_approval' => 'Este post está aguardando aprovação. Revise a solicitação antes de reconectar o canal.',
         ],
 
         'pinterest' => [
@@ -965,6 +976,7 @@ return [
         'review_unconfirmed' => 'O Google nunca confirmou este post. Confira seu Perfil da Empresa e tente novamente.',
         'instagram' => [
             'processing_failed' => 'O Instagram não conseguiu processar esta mídia. Tente outro arquivo.',
+            'comment_unconfirmed' => 'O Instagram não confirmou o comentário. Confira o post no Instagram antes de tentar de novo.',
         ],
         'content_too_long' => 'Este post tem :provided caracteres, mas o :platform permite :max.',
         'unrecognized_error' => 'O :platform retornou um erro que não conseguimos identificar. Tente novamente.',
@@ -1062,6 +1074,16 @@ return [
         'new_in_slot' => 'Novo',
         'add_post_in_slot' => 'Adicionar post',
         'more_times' => 'Mais horários',
+        'instagram_comment_warning' => [
+            'badge' => 'Atenção',
+            'title' => 'Primeiro comentário não adicionado',
+            'description' => 'O Instagram não devolveu o ID deste post, então o TryPost não conseguiu adicionar seu primeiro comentário. Adicione no Instagram.',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => 'Atenção',
+            'title' => 'Capa não aplicada',
+            'description' => 'Sua imagem de capa não foi aplicada neste vídeo. Você pode definir a capa no Facebook.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Atenção',
             'title' => 'Capa não aplicada',
@@ -1084,6 +1106,7 @@ return [
                 'timeout' => 'A rede demorou demais para responder.',
                 'token_expired' => 'A conexão do canal expirou. Reconecte para publicar de novo.',
                 'job_failed' => 'A publicação parou antes de a rede confirmar o post.',
+                'refused' => 'A rede recusou este post em todas as tentativas. Para publicar, use Duplicar post e agende de novo.',
             ],
         ],
         'goal' => ':sent/:goal posts enviados nesta semana',

@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\Changelog\Reaction;
+use App\Enums\SocialAccount\Platform;
+use App\Models\Account;
+use App\Models\ChangelogEntry;
+use App\Models\ChangelogEntryView;
+use App\Models\Post;
+use App\Models\SocialAccount;
+use Stripe\ApiRequestor;
+use Stripe\Subscription as StripeSubscription;
+
+beforeEach(function () {
+    $this->admin = admin(['name' => 'Admin']);
+    $this->owner = workspaceOwner(['name' => 'Grace'], ['name' => 'Grace Co']);
+    subscribeAccount($this->owner->account, ['stripe_price' => 'price_socials_monthly', 'created_at' => now()->subDays(40)]);
+    $channel = SocialAccount::factory()->create(['workspace_id' => $this->owner->current_workspace_id, 'platform' => Platform::X]);
+    channelPostAt($channel, now()->subHour());
+    Post::factory()->forAccount($channel)->failed()->create(['user_id' => $this->owner->id]);
+    fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
+});
+
+afterEach(function () {
+    ApiRequestor::setHttpClient(null);
+});
+
+test('every admin page opens without a JavaScript error', function (string $route, array $parameters, string $content) {
+    $this->actingAs($this->admin);
+
+    $page = visit(route($route, $parameters));
+
+    waitFor($page, "@{$content}");
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'users' => ['admin.users.index', [], 'admin-users'],
+]);
+
+test('each tab of a user page opens its content', function () {
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.users.show', $this->owner));
+    waitFor($page, '@admin-user-overview');
+
+    foreach (['workspaces', 'posts', 'integrations', 'billing', 'activity', 'overview'] as $tab) {
+        $page->click("@admin-user-tab-{$tab}");
+        waitFor($page, "@admin-user-{$tab}");
+        waitForQueryParameter($page, 'tab', $tab);
+    }
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the posts by network table sorts counts and names', function () {
+    $instagram = SocialAccount::factory()->create([
+        'workspace_id' => $this->owner->current_workspace_id,
+        'platform' => Platform::Instagram,
+    ]);
+    Post::factory()->count(12)->forAccount($instagram)->published()->create(['user_id' => $this->owner->id]);
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.users.show', ['user' => $this->owner, 'tab' => 'posts']));
+    $firstNetwork = '@admin-user-posts-networks-row-0 @admin-user-posts-networks-cell-network';
+    $networkHeading = '@admin-user-posts-networks-header-network';
+    $postsHeading = '@admin-user-posts-networks-header-total';
+
+    waitForText($page, $firstNetwork, 'Instagram');
+    $page->assertAttribute($postsHeading, 'aria-sort', 'descending');
+
+    $page->click('@admin-user-posts-networks-sort-total');
+    waitForText($page, $firstNetwork, 'X');
+    $page->assertAttribute($postsHeading, 'aria-sort', 'ascending');
+
+    $page->click('@admin-user-posts-networks-sort-network');
+    waitForText($page, $firstNetwork, 'Instagram');
+    $page->assertAttribute($networkHeading, 'aria-sort', 'ascending')
+        ->assertAttribute($postsHeading, 'aria-sort', 'none');
+
+    $page->click('@admin-user-posts-networks-sort-network');
+    waitForText($page, $firstNetwork, 'X');
+    $page->assertAttribute($networkHeading, 'aria-sort', 'descending');
+
+    $page->click('@admin-user-posts-networks-sort-total');
+    waitForText($page, $firstNetwork, 'Instagram');
+    $page->assertAttribute($postsHeading, 'aria-sort', 'descending')
+        ->assertNoJavaScriptErrors();
+});
+
+test('the activity tab shows changelog views as read-only rows', function () {
+    $entry = ChangelogEntry::factory()->create(['slug' => 'reel-covers', 'title' => 'Reel covers']);
+    ChangelogEntryView::factory()->create([
+        'user_id' => $this->owner->id,
+        'changelog_entry_id' => $entry->id,
+        'reaction' => Reaction::Like,
+    ]);
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.users.show', ['user' => $this->owner, 'tab' => 'activity']));
+    waitFor($page, '@admin-user-changelog-reel-covers');
+    $page->assertSeeIn('@admin-user-changelog-reel-covers', 'Reel covers')
+        ->assertMissing('@admin-user-changelog-reel-covers button')
+        ->assertSeeIn('@admin-user-changelog-reaction-reel-covers', 'Liked')
+        ->assertNoJavaScriptErrors();
+});
+
+test('the overview links the Stripe customer to its dashboard', function () {
+    $this->owner->account->forceFill(['stripe_id' => 'cus_admin_link'])->saveQuietly();
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.users.show', $this->owner));
+    waitFor($page, '@admin-user-stripe-link');
+
+    $page->assertAttribute('@admin-user-stripe-link', 'href', 'https://dashboard.stripe.com/customers/cus_admin_link')
+        ->assertSeeIn('@admin-user-stripe-link', 'cus_admin_link')
+        ->assertNoJavaScriptErrors();
+});
+
+test('an unknown profile tab opens the overview', function () {
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.users.show', ['user' => $this->owner, 'tab' => 'unknown']));
+
+    waitFor($page, '@admin-user-overview');
+    $page->assertAttribute('@admin-user-tab-overview', 'aria-selected', 'true')
+        ->assertNoJavaScriptErrors();
+});
+
+test('billing distinguishes an ended subscription from an upcoming cancellation', function (string $status, int $days, string $label) {
+    $this->owner->account->subscription(Account::SUBSCRIPTION_NAME)->update([
+        'stripe_status' => $status,
+        'ends_at' => now()->addDays($days),
+    ]);
+
+    $this->actingAs($this->admin);
+    $page = visit(route('admin.users.show', ['user' => $this->owner, 'tab' => 'billing']));
+    waitFor($page, '@admin-user-billing-plan');
+
+    $page->assertSeeIn('@admin-user-billing-plan', $label)->assertNoJavaScriptErrors();
+})->with([
+    'already ended' => [StripeSubscription::STATUS_CANCELED, -3, 'Canceled'],
+    'still in the grace period' => [StripeSubscription::STATUS_ACTIVE, 3, 'Cancelling'],
+]);

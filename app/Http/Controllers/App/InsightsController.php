@@ -14,7 +14,7 @@ use App\Actions\Analytics\ResolveAnalyticsRangePreset;
 use App\Dto\Analytics\PublicationFilter;
 use App\Enums\Analytics\ExportFormat;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\AnalyticsReportRequest;
+use App\Http\Requests\App\Insights\AnalyticsReportRequest;
 use App\Http\Requests\App\Insights\DownloadInsightsRequest;
 use App\Http\Resources\App\PublicationDetailResource;
 use App\Support\Analytics\InsightsExportWriter;
@@ -43,7 +43,7 @@ class InsightsController extends Controller
         $report = $analytics->forSelection($workspace, $selection, $channelKeys, $clamped, weekStart: $request->user()->week_starts_on, filter: $filter);
         $single = $selectedChannels->count() === 1 ? $selectedChannels->first() : null;
 
-        return Inertia::render('insights/Index', [
+        return Inertia::render('app/insights/Index', [
             'channelOptions' => $channels,
             'labels' => fn () => $workspace->labels()->orderBy('name')->get(['id', 'name', 'color']),
             'availableMetrics' => $single === null ? null : $availableMetrics->handle($single, data_get($channelKeys, $single->id)),

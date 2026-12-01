@@ -8,6 +8,7 @@ use App\Actions\AccessToken\HasConnectedMcpClient;
 use App\Actions\Analytics\ShowPostingStreak;
 use App\Actions\Changelog\BuildChangelogProps;
 use App\Enums\Auth\SocialAuthProvider;
+use App\Enums\Media\CropPreset;
 use App\Enums\Media\Source as MediaSource;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\PostPlatform\ContentType;
@@ -25,6 +26,7 @@ use App\Models\Account;
 use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Admin\Impersonation;
 use App\Support\HeicConverter;
 use App\Support\LinkTlds;
 use Illuminate\Http\Request;
@@ -46,9 +48,10 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        $user = $request->user();
+        $user = $this->sharedUser($request);
         $account = $user?->account;
         $isSelfHosted = (bool) config('trypost.self_hosted');
+        $impersonating = filled($user) && Impersonation::isActive();
 
         return [
             ...parent::share($request),
@@ -74,6 +77,8 @@ class HandleInertiaRequests extends Middleware
                     ? array_map(fn (ReferralSource $source): string => $source->value, ReferralSource::cases())
                     : null,
             'mcpPrompt' => fn (): ?array => $this->mcpPrompt($user),
+            'impersonating' => $impersonating,
+            'tracking' => Inertia::always(! $impersonating && ! $request->routeIs('admin.*')),
             'usage' => fn (): ?array => $account && ! $isSelfHosted ? $account->usage() : null,
             'features' => fn (): ?array => $account && ! $isSelfHosted ? $account->featureLimits() : null,
             ...($user ? BuildChangelogProps::execute($user) : []),
@@ -90,16 +95,16 @@ class HandleInertiaRequests extends Middleware
      */
     public function shareOnce(Request $request): array
     {
-        $user = $request->user();
+        $user = $this->sharedUser($request);
         $workspace = $user?->currentWorkspace;
 
         return [
             ...parent::shareOnce($request),
             'connectablePlatforms' => fn (): array => SocialPlatform::connectableOptions(),
             'contentTypeMediaRules' => fn (): array => ContentType::mediaRulesForFrontend(),
-            'defaultCropPresets' => fn (): array => ContentType::defaultCropPresets(),
-            'plans' => function (): array {
-                if (config('trypost.self_hosted') || blank(auth()->user()?->account)) {
+            'defaultCropPresets' => fn (): array => CropPreset::valuesOf(ContentType::defaultCropPresets()),
+            'plans' => function () use ($user): array {
+                if (config('trypost.self_hosted') || blank($user?->account)) {
                     return [];
                 }
 
@@ -146,6 +151,18 @@ class HandleInertiaRequests extends Middleware
     public static function mcpPromptCacheKey(User $user, Workspace $workspace): string
     {
         return "mcp-connected.{$user->id}.{$workspace->id}";
+    }
+
+    /** A suspended account only ever sees the suspension screen, which shows nothing of theirs. */
+    private function sharedUser(Request $request): ?User
+    {
+        $user = $request->user();
+
+        if ($user?->isBlocked() === true) {
+            return null;
+        }
+
+        return $user;
     }
 
     /**

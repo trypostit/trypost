@@ -287,6 +287,7 @@ return [
             'thumbnail_source_frame' => '동영상 프레임',
             'thumbnail_source_image' => '이미지',
             'thumbnail_image_hint' => '이 이미지가 동영상 커버로 표시됩니다. 잘리지 않도록 9:16 이미지를 사용하세요.',
+            'thumbnail_image_hint_own_ratio' => '이 이미지가 동영상 커버로 표시됩니다. 잘리지 않도록 동영상과 같은 비율의 이미지를 사용하세요.',
             'thumbnail_capture_failed' => '이 프레임을 캡처하지 못했습니다. 대신 커버 이미지를 업로드하세요.',
             'thumbnail_image_upload' => '이미지 업로드',
             'thumbnail_image_replace' => '이미지 변경',
@@ -530,16 +531,26 @@ return [
             'reply_placeholder' => '더 말하기',
             'reply_label' => '스레드의 게시물 :number',
             'unsupported' => '이 네트워크에서는 게시물 스레드를 사용할 수 없습니다.',
+            'comment_unsupported' => '이 네트워크에서는 댓글을 사용할 수 없습니다.',
+            'ghost_post' => '고스트 게시물에는 답글을 달 수 없습니다. 답글을 삭제하거나 유형을 스레드로 바꾸세요.',
+            'instagram_story' => '스토리에는 첫 댓글을 추가할 수 없습니다. 댓글을 삭제하거나 게시물 유형을 변경하세요.',
             'reply_empty' => '스레드의 답글이 비어 있습니다.',
             'reply_too_long' => '답글이 :limit자 제한을 :over자 초과합니다.',
             'too_many' => '{1} 이 게시물에는 댓글을 하나만 달 수 있습니다.|[0,*] 이 게시물에는 답글을 최대 :max개까지 달 수 있습니다.',
             'add_comment' => '댓글 추가',
+            'first_comment' => '첫 댓글 추가',
             'comment_placeholder' => '링크나 추가 설명을 입력하세요',
             'comment_label' => '내 댓글',
             'remove_comment' => '댓글 삭제',
             'comment_too_long' => '댓글이 :limit자 제한을 :over자 초과했습니다.',
             'comment_empty' => '댓글이 비어 있습니다.',
             'comment_attachments' => 'LinkedIn 댓글에는 미디어를 첨부할 수 없습니다.',
+        ],
+
+        'reconnect' => [
+            'save' => '초안 저장 후 재연결',
+            'blocked' => '이 게시물은 아직 저장할 수 없습니다. 업로드가 끝날 때까지 기다리고 강조 표시된 부분을 수정한 뒤 다시 시도하세요.',
+            'pending_approval' => '이 게시물은 승인을 기다리고 있습니다. 채널을 다시 연결하기 전에 승인 요청을 검토하세요.',
         ],
 
         'pinterest' => [
@@ -965,6 +976,7 @@ return [
         'review_unconfirmed' => 'Google가 이 게시물을 확인해 주지 않았습니다. 비즈니스 프로필을 확인한 후 다시 시도하세요.',
         'instagram' => [
             'processing_failed' => 'Instagram에서 이 미디어를 처리하지 못했습니다. 다른 파일을 사용해 보세요.',
+            'comment_unconfirmed' => 'Instagram에서 댓글을 확인하지 못했습니다. 다시 시도하기 전에 Instagram에서 게시물을 확인하세요.',
         ],
         'content_too_long' => '이 게시물은 :provided자이지만 :platform에서는 최대 :max자까지 허용됩니다.',
         'unrecognized_error' => ':platform에서 확인할 수 없는 오류가 발생했습니다. 다시 시도하세요.',
@@ -1062,6 +1074,16 @@ return [
         'new_in_slot' => '신규',
         'add_post_in_slot' => '게시물 추가',
         'more_times' => '더 많은 시간',
+        'instagram_comment_warning' => [
+            'badge' => '주의',
+            'title' => '첫 댓글이 추가되지 않았습니다',
+            'description' => 'Instagram이 이 게시물의 ID를 반환하지 않아 TryPost가 첫 댓글을 추가하지 못했습니다. Instagram에서 추가하세요.',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => '주의',
+            'title' => '커버가 적용되지 않음',
+            'description' => '이 동영상에 커버 이미지가 적용되지 않았습니다. Facebook에서 설정할 수 있습니다.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => '주의',
             'title' => '커버가 적용되지 않음',
@@ -1084,6 +1106,7 @@ return [
                 'timeout' => '네트워크 응답이 너무 오래 걸렸습니다.',
                 'token_expired' => '채널 연결이 만료되었습니다. 다시 연결하면 게시할 수 있습니다.',
                 'job_failed' => '네트워크가 게시물을 확인하기 전에 게시가 중단되었습니다.',
+                'refused' => '네트워크가 모든 시도에서 이 게시물을 거부했습니다. 게시하려면 게시물 복제를 사용해 다시 예약하세요.',
             ],
         ],
         'goal' => '이번 주 게시물 :sent/:goal개 전송됨',

@@ -287,6 +287,7 @@ return [
             'thumbnail_source_frame' => 'Fotograma',
             'thumbnail_source_image' => 'Imagen',
             'thumbnail_image_hint' => 'Tu video muestra esta imagen como portada. Usa una imagen 9:16 para que no se recorte nada.',
+            'thumbnail_image_hint_own_ratio' => 'Tu video muestra esta imagen como portada. Usa una imagen con el formato de tu video para que no se recorte nada.',
             'thumbnail_capture_failed' => 'No se pudo capturar este fotograma. Sube una imagen como portada.',
             'thumbnail_image_upload' => 'Subir imagen',
             'thumbnail_image_replace' => 'Cambiar imagen',
@@ -530,16 +531,26 @@ return [
             'reply_placeholder' => 'Di algo más',
             'reply_label' => 'Publicación :number del hilo',
             'unsupported' => 'Los hilos de publicaciones no están disponibles en esta red.',
+            'comment_unsupported' => 'Los comentarios no están disponibles en esta red.',
+            'ghost_post' => 'Un post fantasma no puede tener respuestas. Quita las respuestas o cambia el tipo a Hilo.',
+            'instagram_story' => 'Las historias no admiten un primer comentario. Quita el comentario o cambia el tipo de publicación.',
             'reply_empty' => 'Una respuesta del hilo está vacía.',
             'reply_too_long' => 'Una respuesta supera el límite de :limit caracteres en :over.',
             'too_many' => '{1} Esta publicación admite solo un comentario.|[0,*] Esta publicación admite hasta :max respuestas.',
             'add_comment' => 'Añadir comentario',
+            'first_comment' => 'Añadir primer comentario',
             'comment_placeholder' => 'Añade un enlace o más contexto',
             'comment_label' => 'Tu comentario',
             'remove_comment' => 'Quitar comentario',
             'comment_too_long' => 'Tu comentario supera el límite de :limit caracteres por :over.',
             'comment_empty' => 'Tu comentario está vacío.',
             'comment_attachments' => 'Los comentarios de LinkedIn no admiten archivos multimedia.',
+        ],
+
+        'reconnect' => [
+            'save' => 'Guardar borrador y reconectar',
+            'blocked' => 'Esta publicación aún no se puede guardar. Espera a que terminen las subidas y corrige lo resaltado, luego inténtalo de nuevo.',
+            'pending_approval' => 'Este post está pendiente de aprobación. Revisa la solicitud antes de volver a conectar el canal.',
         ],
 
         'pinterest' => [
@@ -965,6 +976,7 @@ return [
         'review_unconfirmed' => 'Google nunca confirmó esta publicación. Revisa tu Perfil de Empresa e inténtalo de nuevo.',
         'instagram' => [
             'processing_failed' => 'Instagram no pudo procesar este archivo. Prueba con otro.',
+            'comment_unconfirmed' => 'Instagram no confirmó el comentario. Revisa la publicación en Instagram antes de volver a intentarlo.',
         ],
         'content_too_long' => 'Esta publicación tiene :provided caracteres, pero :platform permite :max.',
         'unrecognized_error' => ':platform devolvió un error que no pudimos identificar. Inténtalo de nuevo.',
@@ -1063,6 +1075,16 @@ return [
         'new_in_slot' => 'Nuevo',
         'add_post_in_slot' => 'Añadir post',
         'more_times' => 'Más horarios',
+        'instagram_comment_warning' => [
+            'badge' => 'Aviso',
+            'title' => 'Primer comentario no añadido',
+            'description' => 'Instagram no devolvió el ID de esta publicación, así que TryPost no pudo añadir tu primer comentario. Añádelo en Instagram.',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => 'Aviso',
+            'title' => 'Portada no aplicada',
+            'description' => 'Tu imagen de portada no se aplicó a este video. Puedes ponerla en Facebook.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Aviso',
             'title' => 'Portada no aplicada',
@@ -1085,6 +1107,7 @@ return [
                 'timeout' => 'La red tardó demasiado en responder.',
                 'token_expired' => 'La conexión del canal caducó. Vuelve a conectarlo para publicar de nuevo.',
                 'job_failed' => 'La publicación se detuvo antes de que la red la confirmara.',
+                'refused' => 'La red rechazó este post en todos los intentos. Para publicarlo, usa Duplicar post y prográmalo de nuevo.',
             ],
         ],
         'goal' => ':sent/:goal publicaciones enviadas esta semana',

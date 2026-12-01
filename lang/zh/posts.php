@@ -287,6 +287,7 @@ return [
             'thumbnail_source_frame' => '视频帧',
             'thumbnail_source_image' => '图片',
             'thumbnail_image_hint' => '你的视频会以这张图片作为封面。请使用 9:16 的图片，避免被裁切。',
+            'thumbnail_image_hint_own_ratio' => '你的视频会以这张图片作为封面。请使用与视频比例相同的图片，避免被裁切。',
             'thumbnail_capture_failed' => '无法截取这一帧。请改为上传一张图片作为封面。',
             'thumbnail_image_upload' => '上传图片',
             'thumbnail_image_replace' => '更换图片',
@@ -530,16 +531,26 @@ return [
             'reply_placeholder' => '说点什么',
             'reply_label' => '帖子串中的第 :number 条',
             'unsupported' => '此网络不支持帖子串。',
+            'comment_unsupported' => '此网络不支持评论。',
+            'ghost_post' => '幽灵帖子不能有回复。请删除回复，或将类型改为串文。',
+            'instagram_story' => '快拍不支持首条评论。请删除评论或更改帖子类型。',
             'reply_empty' => '帖子串中的一条回复为空。',
             'reply_too_long' => '一条回复超出 :limit 字符上限 :over 个字符。',
             'too_many' => '{1} 此帖子只能添加一条评论。|[0,*] 此帖子最多可添加 :max 条回复。',
             'add_comment' => '添加评论',
+            'first_comment' => '添加首条评论',
             'comment_placeholder' => '添加链接或更多背景信息',
             'comment_label' => '你的评论',
             'remove_comment' => '移除评论',
             'comment_too_long' => '你的评论超出 :limit 个字符的限制 :over 个字符。',
             'comment_empty' => '你的评论是空的。',
             'comment_attachments' => 'LinkedIn 评论不能包含媒体。',
+        ],
+
+        'reconnect' => [
+            'save' => '保存草稿并重新连接',
+            'blocked' => '此帖子暂时无法保存。请等待上传完成并修正标出的内容，然后重试。',
+            'pending_approval' => '此帖子正在等待审批。请先处理审批请求，再重新连接频道。',
         ],
 
         'pinterest' => [
@@ -965,6 +976,7 @@ return [
         'review_unconfirmed' => 'Google 始终未确认这篇帖子。请检查你的商家资料后重试。',
         'instagram' => [
             'processing_failed' => 'Instagram 无法处理此媒体，请换一个文件。',
+            'comment_unconfirmed' => 'Instagram 未确认评论。请先在 Instagram 查看帖子，再重试。',
         ],
         'content_too_long' => '此帖子有 :provided 个字符，但 :platform 最多允许 :max 个。',
         'unrecognized_error' => ':platform 返回了无法识别的错误，请重试。',
@@ -1062,6 +1074,16 @@ return [
         'new_in_slot' => '新建',
         'add_post_in_slot' => '添加帖子',
         'more_times' => '更多时间',
+        'instagram_comment_warning' => [
+            'badge' => '注意',
+            'title' => '未添加首条评论',
+            'description' => 'Instagram 未返回此帖子的 ID，因此 TryPost 无法添加你的首条评论。请在 Instagram 上添加。',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => '注意',
+            'title' => '封面未应用',
+            'description' => '封面图片未应用到此视频。你可以在 Facebook 上设置。',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => '注意',
             'title' => '封面未应用',
@@ -1084,6 +1106,7 @@ return [
                 'timeout' => '平台响应时间过长。',
                 'token_expired' => '频道连接已过期，重新连接后即可再次发布。',
                 'job_failed' => '发布在平台确认帖子之前中止了。',
+                'refused' => '平台每次都拒绝了这条帖子。如需发布，请使用“复制帖子”并重新安排。',
             ],
         ],
         'goal' => '本周已发送 :sent/:goal 篇帖子',

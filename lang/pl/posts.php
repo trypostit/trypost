@@ -287,6 +287,7 @@ return [
             'thumbnail_source_frame' => 'Klatka wideo',
             'thumbnail_source_image' => 'Obraz',
             'thumbnail_image_hint' => 'Twoje wideo pokazuje ten obraz jako okładkę. Użyj obrazu 9:16, aby nic nie zostało przycięte.',
+            'thumbnail_image_hint_own_ratio' => 'Twoje wideo pokazuje ten obraz jako okładkę. Użyj obrazu w formacie wideo, aby nic nie zostało przycięte.',
             'thumbnail_capture_failed' => 'Nie udało się przechwycić tej klatki. Prześlij obraz jako okładkę.',
             'thumbnail_image_upload' => 'Prześlij obraz',
             'thumbnail_image_replace' => 'Zmień obraz',
@@ -530,16 +531,26 @@ return [
             'reply_placeholder' => 'Napisz więcej',
             'reply_label' => 'Post :number w wątku',
             'unsupported' => 'Wątki postów nie są dostępne w tej sieci.',
+            'comment_unsupported' => 'Komentarze nie są dostępne w tej sieci.',
+            'ghost_post' => 'Post-duch nie może mieć odpowiedzi. Usuń odpowiedzi lub zmień typ na Wątek.',
+            'instagram_story' => 'Relacje nie obsługują pierwszego komentarza. Usuń komentarz lub zmień typ posta.',
             'reply_empty' => 'Odpowiedź w wątku jest pusta.',
             'reply_too_long' => 'Odpowiedź przekracza limit :limit znaków o :over.',
             'too_many' => '{1} Ten post przyjmuje tylko jeden komentarz.|[0,*] Ten post przyjmuje maksymalnie :max odpowiedzi.',
             'add_comment' => 'Dodaj komentarz',
+            'first_comment' => 'Dodaj pierwszy komentarz',
             'comment_placeholder' => 'Dodaj link lub więcej kontekstu',
             'comment_label' => 'Twój komentarz',
             'remove_comment' => 'Usuń komentarz',
             'comment_too_long' => 'Komentarz przekracza limit :limit znaków o :over.',
             'comment_empty' => 'Komentarz jest pusty.',
             'comment_attachments' => 'Komentarze na LinkedIn nie mogą zawierać multimediów.',
+        ],
+
+        'reconnect' => [
+            'save' => 'Zapisz szkic i połącz ponownie',
+            'blocked' => 'Tego posta nie można jeszcze zapisać. Poczekaj na zakończenie przesyłania i popraw zaznaczone elementy, a potem spróbuj ponownie.',
+            'pending_approval' => 'Ten post czeka na zatwierdzenie. Rozpatrz prośbę przed ponownym połączeniem kanału.',
         ],
 
         'pinterest' => [
@@ -965,6 +976,7 @@ return [
         'review_unconfirmed' => 'Google nie potwierdziło tego posta. Sprawdź swój profil firmy i spróbuj ponownie.',
         'instagram' => [
             'processing_failed' => 'Instagram nie mógł przetworzyć tego pliku. Spróbuj innego.',
+            'comment_unconfirmed' => 'Instagram nie potwierdził komentarza. Sprawdź post na Instagramie przed ponowną próbą.',
         ],
         'content_too_long' => 'Ten post ma :provided znaków, a :platform pozwala na :max.',
         'unrecognized_error' => ':platform zwrócił błąd, którego nie udało się rozpoznać. Spróbuj ponownie.',
@@ -1062,6 +1074,16 @@ return [
         'new_in_slot' => 'Nowy',
         'add_post_in_slot' => 'Dodaj post',
         'more_times' => 'Więcej godzin',
+        'instagram_comment_warning' => [
+            'badge' => 'Uwaga',
+            'title' => 'Nie dodano pierwszego komentarza',
+            'description' => 'Instagram nie zwrócił identyfikatora tego posta, więc TryPost nie mógł dodać pierwszego komentarza. Dodaj go na Instagramie.',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => 'Uwaga',
+            'title' => 'Nie zastosowano okładki',
+            'description' => 'Okładka nie została zastosowana do tego filmu. Możesz ustawić ją na Facebooku.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Uwaga',
             'title' => 'Nie zastosowano okładki',
@@ -1084,6 +1106,7 @@ return [
                 'timeout' => 'Serwis odpowiadał zbyt długo.',
                 'token_expired' => 'Połączenie kanału wygasło. Połącz go ponownie, aby znów publikować.',
                 'job_failed' => 'Publikacja zatrzymała się, zanim serwis potwierdził post.',
+                'refused' => 'Serwis odrzucał ten post przy każdej próbie. Aby go opublikować, użyj opcji Duplikuj post i zaplanuj go ponownie.',
             ],
         ],
         'goal' => ':sent/:goal postów wysłanych w tym tygodniu',

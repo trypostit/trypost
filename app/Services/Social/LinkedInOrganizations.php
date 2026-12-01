@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * The LinkedIn Pages (organizations) a member administers, with the name,
- * vanity name and logo LinkedIn has for each today. Read when a member connects
+ * The LinkedIn Pages (organizations) a member administers, as LinkedIn
+ * returns them (id, localizedName, vanityName, logoV2). Read when a member connects
  * and again when a connected Page's stored profile comes due for a refresh.
  */
 class LinkedInOrganizations
@@ -18,7 +18,7 @@ class LinkedInOrganizations
      * Null when LinkedIn refused the request, so a caller can tell "no Pages"
      * from "could not ask".
      *
-     * @return list<array{id: mixed, name: string, vanity_name: ?string, logo: ?string}>|null
+     * @return list<array<string, mixed>>|null
      */
     public static function administeredBy(string $accessToken): ?array
     {
@@ -37,21 +37,10 @@ class LinkedInOrganizations
             return null;
         }
 
-        $organizations = [];
-
-        foreach (data_get($response->json(), 'elements', []) as $element) {
-            $org = data_get($element, 'organization~');
-
-            if ($org) {
-                $organizations[] = [
-                    'id' => data_get($org, 'id'),
-                    'name' => data_get($org, 'localizedName', 'Unknown'),
-                    'vanity_name' => data_get($org, 'vanityName'),
-                    'logo' => data_get($org, 'logoV2.original~.elements.0.identifiers.0.identifier'),
-                ];
-            }
-        }
-
-        return $organizations;
+        return $response->collect('elements')
+            ->filter(fn (array $entry): bool => filled(data_get($entry, 'organization~.id')))
+            ->pluck('organization~')
+            ->values()
+            ->all();
     }
 }

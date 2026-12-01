@@ -1,20 +1,20 @@
 import { InertiaLinkProps } from '@inertiajs/vue3';
 import type { Component } from 'vue';
 
-import type { ContentTypeMediaRule } from '@/lib/contentTypeMediaRules';
-import type { CropPresetValue } from '@/lib/mediaEditor';
+import type { ContentTypeMediaRule } from '@/lib/app/contentTypeMediaRules';
 import type {
     DefaultPostAction,
     Theme,
     TimeFormat,
     WeekStart,
 } from '@/preferences';
+import type { CropPresetValue } from '@/types/app/crop-preset';
+import type { AuthPlan, Features, PlanOption } from '@/types/app/plan';
+import type { PostingStreak } from '@/types/app/posting-streak';
 import type { ScrollChangelogEntries, SharedChangelog } from '@/types/changelog';
-import type { AuthPlan, Features, PlanOption } from '@/types/plan';
-import type { PostingStreak } from '@/types/posting-streak';
 
-export type { AuthPlan, BillingInterval, Features, PlanOption } from '@/types/plan';
-export type { WelcomeStep } from '@/types/welcome';
+export type { AuthPlan, BillingInterval, Features, PlanOption } from '@/types/app/plan';
+export type { WelcomeStep } from '@/types/app/welcome';
 
 export interface Workspace {
     id: string;
@@ -58,6 +58,7 @@ export interface FlashData {
     warning?: string;
     info?: string;
     plainToken?: string;
+    conversion_event?: string;
     createdLabel?: { id: string; name: string; color: string };
     [key: string]: unknown;
 }
@@ -120,6 +121,11 @@ export interface SharedData {
     changelogEntries?: ScrollChangelogEntries;
     mediaUploadLimits?: MediaUploadLimits | null;
     toursEnabled?: boolean;
+    languages?: Language[];
+    applicationUrl: string;
+    env: string;
+    impersonating: boolean;
+    tracking: boolean;
     [key: string]: unknown;
 }
 
@@ -143,6 +149,7 @@ export interface User {
     week_starts_on: WeekStart;
     default_post_action: DefaultPostAction;
     email_verified_at: string | null;
+    can_access_admin: boolean;
     created_at: string;
     updated_at: string;
     [key: string]: unknown;

@@ -11,7 +11,6 @@ export default defineConfigWithVueTs(
             'vendor',
             'node_modules',
             'public',
-            'bootstrap/ssr',
             'tailwind.config.js',
             'resources/js/components/ui/*',
             // Wayfinder regenerates these on every build with import order
@@ -58,6 +57,14 @@ export default defineConfigWithVueTs(
                     },
                 },
             ],
+        },
+    },
+    {
+        // Vite loads its config before the '@/' alias exists, so the config
+        // reaches its own plugins in vite/ by a relative path.
+        files: ['vite.config.ts'],
+        rules: {
+            'no-restricted-imports': 'off',
         },
     },
     prettier,
