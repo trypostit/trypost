@@ -10,14 +10,9 @@ import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
 import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
+import PageTabs from '@/components/PageTabs.vue';
 import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
-import {
-    Tabs,
-    TabsContent,
-    TabsList,
-    TabsTrigger,
-} from '@/components/ui/tabs';
-import { useUrlTab } from '@/composables/admin/useUrlTab';
+import { TabsContent } from '@/components/ui/tabs';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { countIn, humanize, joinFilled } from '@/lib/admin/format';
@@ -33,6 +28,7 @@ import type {
     DateRange,
 } from '@/types/analytics';
 
+
 const DAILY_LIMIT_MARKER = 'PerDay';
 
 const YOUTUBE_ENV = [
@@ -43,27 +39,24 @@ const YOUTUBE_ENV = [
 
 const X_ENV = ['X_USAGE_MONITORING_ENABLED=true', 'X_BEARER_TOKEN='];
 
-const QUOTA_NETWORKS: { value: QuotaSource; label: string; platform: string }[] = [
-    { value: 'x', label: 'X', platform: 'x' },
-    { value: 'youtube', label: 'YouTube', platform: 'youtube' },
-];
+const QUOTA_TABS: QuotaSource[] = ['x', 'youtube'];
+
+const QUOTA_NETWORKS: Record<QuotaSource, { label: string; platform: string }> = {
+    x: { label: 'X', platform: 'x' },
+    youtube: { label: 'YouTube', platform: 'youtube' },
+};
 
 const props = defineProps<{
+    tab: string;
     cards: AdminQuotaCards;
     range: DateRange;
     ranges: Exclude<AnalyticsRangePreset, 'custom'>[];
     filters: AnalyticsFilters;
 }>();
 
-const X_TAB_QUERY = { network: 'x' };
+const X_TAB_QUERY = { tab: 'x' };
 
 const NO_BOUNDS = { min: null, max: null };
-
-const { tab: network, selectTab: selectNetwork } = useUrlTab({
-    tabs: QUOTA_NETWORKS.map((tab) => tab.value),
-    param: 'network',
-    url: (mergeQuery) => quotasIndex.url({ mergeQuery }),
-});
 
 /** X reports its credits and prices in dollars; the money formatter takes cents. */
 const toCents = (dollars: number): number => dollars * 100;
@@ -376,22 +369,17 @@ const projectCap = computed((): number | null => {
         description="What each network reports, read four times a day, so you can ask for more before it runs out."
     >
         <div class="flex flex-col gap-6" data-testid="admin-quotas">
-            <Tabs
-                :model-value="network"
+            <PageTabs
+                :model-value="tab"
+                :tabs="QUOTA_TABS"
+                test-id-prefix="admin-quota-tab"
                 class="flex flex-col gap-6"
-                @update:model-value="selectNetwork"
+                keeps-in-url
             >
-                <TabsList variant="line">
-                    <TabsTrigger
-                        v-for="tab in QUOTA_NETWORKS"
-                        :key="tab.value"
-                        :value="tab.value"
-                        :data-testid="`admin-quota-tab-${tab.value}`"
-                    >
-                        <PlatformBrandIcon :platform="tab.platform" colored class="size-4" />
-                        {{ tab.label }}
-                    </TabsTrigger>
-                </TabsList>
+                <template #label="{ tab: value }">
+                    <PlatformBrandIcon :platform="QUOTA_NETWORKS[value].platform" colored class="size-4" />
+                    {{ QUOTA_NETWORKS[value].label }}
+                </template>
 
                 <TabsContent value="youtube" class="flex flex-col gap-6">
                     <AnalyticsSection
@@ -542,7 +530,7 @@ const projectCap = computed((): number | null => {
                         />
                     </AnalyticsSection>
                 </TabsContent>
-            </Tabs>
+            </PageTabs>
         </div>
     </AdminLayout>
 </template>

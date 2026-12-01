@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Support\Quota;
+namespace App\Support\Admin\Quota;
 
-use App\Enums\Quota\QuotaSource;
+use App\Enums\Admin\QuotaSource;
 use Illuminate\Support\Facades\Cache;
 
 /** Raw arrays only: `cache.serializable_classes` is off. */

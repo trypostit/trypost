@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Enums\Quota;
+namespace App\Enums\Admin;
 
 enum QuotaSource: string
 {

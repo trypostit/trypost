@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Actions\SocialAccount\BuildChannelGrowth;
+use App\Actions\Admin\SocialAccount\BuildChannelGrowth;
 use App\Dto\Analytics\DateRange;
 use App\Enums\SocialAccount\Platform;
 use App\Models\SocialAccount;

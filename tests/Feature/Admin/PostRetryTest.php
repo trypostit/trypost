@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Actions\Post\RetryFailedPostFromAdmin;
-use App\Enums\Activity\LogName;
+use App\Actions\Admin\Post\RetryPost;
+use App\Actions\Admin\RecordAction;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status as SocialAccountStatus;
@@ -113,7 +113,7 @@ test('an admin retries a failed post and it is recorded', function () {
 
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
     expect($post->fresh()->status)->toBe(PostStatus::Publishing)
-        ->and(Activity::query()->inLog(LogName::Admin)->forSubject($post)->sole()->event)->toBe('post.retried');
+        ->and(Activity::query()->inLog(RecordAction::LOG)->forSubject($post)->sole()->event)->toBe('post.retried');
 });
 
 test('a post that is no longer failed is not retried twice', function () {
@@ -126,7 +126,7 @@ test('a post that is no longer failed is not retried twice', function () {
         ->assertSessionHasErrors(['post' => 'Only a failed post with a channel can be retried.']);
 
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
-    expect(Activity::query()->inLog(LogName::Admin)->forSubject($post)->count())->toBe(1);
+    expect(Activity::query()->inLog(RecordAction::LOG)->forSubject($post)->count())->toBe(1);
 });
 
 test('an instagram post whose first comment may be live needs the admin to confirm', function () {
@@ -169,7 +169,7 @@ test('an instagram post whose first comment may be live while the post is not ca
 
     Queue::assertNotPushed(PublishToSocialPlatform::class);
     expect($post->fresh()->status)->toBe(PostStatus::Failed)
-        ->and(Activity::query()->inLog(LogName::Admin)->forSubject($post)->exists())->toBeFalse();
+        ->and(Activity::query()->inLog(RecordAction::LOG)->forSubject($post)->exists())->toBeFalse();
 });
 
 test('a post whose account owner is blocked is not retried', function () {
@@ -183,7 +183,7 @@ test('a post whose account owner is blocked is not retried', function () {
 
     Queue::assertNotPushed(PublishToSocialPlatform::class);
     expect($post->fresh()->status)->toBe(PostStatus::Failed)
-        ->and(Activity::query()->inLog(LogName::Admin)->forSubject($post)->exists())->toBeFalse();
+        ->and(Activity::query()->inLog(RecordAction::LOG)->forSubject($post)->exists())->toBeFalse();
 });
 
 test('a post that changed while the retry was prepared is not retried', function () {
@@ -194,11 +194,11 @@ test('a post that changed while the retry was prepared is not retried', function
     $request = RetryPostRequest::create(route('admin.posts.retry.store', $post), 'POST');
     $request->setUserResolver(fn (): User => $this->admin);
 
-    $response = app(PostRetryController::class)->store($request, $stale, app(RetryFailedPostFromAdmin::class));
+    $response = app(PostRetryController::class)->store($request, $stale, app(RetryPost::class));
 
     expect($response->getSession()->get('errors')->first('post'))->toBe('The post changed meanwhile; nothing was retried.')
         ->and($post->fresh()->status)->toBe(PostStatus::Failed)
-        ->and(Activity::query()->inLog(LogName::Admin)->forSubject($post)->exists())->toBeFalse();
+        ->and(Activity::query()->inLog(RecordAction::LOG)->forSubject($post)->exists())->toBeFalse();
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 

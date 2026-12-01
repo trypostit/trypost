@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import { filled } from '@/lib/helpers';
+import AdminStatTile from '@/components/admin/shared/AdminStatTile.vue';
 import type { AdminStat } from '@/types/admin/shared';
 
 const props = defineProps<{
@@ -29,15 +29,15 @@ const gridClass = computed((): string => {
             class="flex min-w-0 flex-col gap-2 px-4 py-4 shadow-[1px_0_0_var(--border),0_1px_0_var(--border)] sm:px-5"
             :data-testid="`admin-stat-${stat.key}`"
         >
-            <span class="flex min-h-6 items-center truncate text-sm text-muted-foreground">{{
-                stat.label
-            }}</span>
-            <span
-                class="font-heading text-2xl leading-8 font-medium text-foreground tabular-nums"
-                :data-testid="`admin-stat-${stat.key}-value`"
-                >{{ stat.value }}</span
-            >
-            <span v-if="filled(stat.hint)" class="text-xs text-muted-foreground">{{ stat.hint }}</span>
+            <AdminStatTile
+                :label="stat.label"
+                :value="stat.value"
+                :hint="stat.hint"
+                :change="stat.change"
+                :loading="stat.loading"
+                value-class="text-foreground"
+                :value-test-id="`admin-stat-${stat.key}-value`"
+            />
         </div>
     </div>
 </template>

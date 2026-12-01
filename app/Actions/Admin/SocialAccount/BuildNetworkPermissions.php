@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\SocialAccount;
+namespace App\Actions\Admin\SocialAccount;
 
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;

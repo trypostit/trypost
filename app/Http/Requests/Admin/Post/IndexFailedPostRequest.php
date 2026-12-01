@@ -6,7 +6,7 @@ namespace App\Http\Requests\Admin\Post;
 
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
-use App\Support\Social\NetworkFilter;
+use App\Support\Admin\NetworkFilter;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

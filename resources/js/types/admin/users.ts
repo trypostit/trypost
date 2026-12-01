@@ -37,7 +37,8 @@ export type AdminActionEvent =
     | 'user.blocked'
     | 'user.unblocked'
     | 'impersonation.started'
-    | 'impersonation.stopped';
+    | 'impersonation.stopped'
+    | 'post.retried';
 
 export interface AdminActivity {
     id: string;

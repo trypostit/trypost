@@ -128,6 +128,14 @@ export const formatPercentChange = withDash((value: number): string => {
     }).format(value / 100);
 });
 
+export const percentOf = (part: number, whole: number): number => {
+    if (whole === 0) {
+        return 0;
+    }
+
+    return (part / whole) * 100;
+};
+
 export const formatMoney = (cents: number): string => {
     const dollars = cents / 100;
     return dollars.toLocaleString('en-US', {

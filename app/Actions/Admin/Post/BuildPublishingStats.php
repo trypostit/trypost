@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Post;
+namespace App\Actions\Admin\Post;
 
 use App\Dto\Analytics\DateRange;
 use App\Enums\Post\CreatedVia;
@@ -11,7 +11,7 @@ use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
-use App\Support\Analytics\PublishingCounts;
+use App\Support\Admin\PublishingCounts;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 

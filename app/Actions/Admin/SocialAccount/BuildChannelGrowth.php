@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\SocialAccount;
+namespace App\Actions\Admin\SocialAccount;
 
 use App\Dto\Analytics\DateRange;
 use App\Enums\SocialAccount\Platform;

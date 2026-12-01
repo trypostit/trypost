@@ -21,7 +21,6 @@ import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { planName } from '@/lib/admin/users';
 import { blank, filled } from '@/lib/helpers';
-import { show as userShow } from '@/routes/admin/users';
 import { destroy as blockDestroy } from '@/routes/admin/users/block';
 import { store as startImpersonation } from '@/routes/admin/users/impersonation';
 import type { AdminStat } from '@/types/admin/shared';
@@ -197,7 +196,7 @@ const unblock = (): void => {
                 :tabs="TABS"
                 test-id-prefix="admin-user-tab"
                 class="flex flex-col gap-8"
-                :url="userShow.url(user.id)"
+                keeps-in-url
                 loads-tab-props
             >
                 <template #label="{ tab }">{{ TAB_LABELS[tab] }}</template>

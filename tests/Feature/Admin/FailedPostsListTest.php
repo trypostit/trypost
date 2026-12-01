@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Actions\Post\ListFailedPosts;
-use App\Actions\User\Profile\BuildUserPosts;
+use App\Actions\Admin\Post\ListFailedPosts;
+use App\Actions\Admin\User\Profile\BuildPosts;
 use App\Enums\Post\PublishStatus;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
@@ -37,7 +37,7 @@ test('failures are listed by when they failed, so editing an older one does not 
     $newer = channelPostAt($channel, now()->subHour(), 'failed', ['user_id' => $owner->id]);
     Post::query()->whereKey($older->id)->toBase()->update(['updated_at' => now()->addMinute()]);
 
-    $recent = BuildUserPosts::execute($owner)['recent_failures'];
+    $recent = BuildPosts::execute($owner)['recent_failures'];
 
     expect(ListFailedPosts::execute()->pluck('id')->all())->toBe([$newer->id, $older->id])
         ->and(collect($recent)->pluck('id')->all())->toBe([$newer->id, $older->id])

@@ -4,13 +4,13 @@ import { computed, ref, watch } from 'vue';
 
 import AdminBarList from '@/components/admin/shared/AdminBarList.vue';
 import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
-import AdminSortableTable from '@/components/admin/shared/AdminSortableTable.vue';
 import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
 import PublishingBarChart from '@/components/admin/shared/PublishingBarChart.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import NetworkFilter from '@/components/NetworkFilter.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
+import SortableTable from '@/components/SortableTable.vue';
 import { Badge } from '@/components/ui/badge';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
@@ -25,9 +25,9 @@ import type { AdminPublishingStats } from '@/types/admin/posts';
 import type {
     AdminBarRow,
     AdminStat,
-    AdminTableColumn,
 } from '@/types/admin/shared';
 import type { AnalyticsFilters, DateRange } from '@/types/analytics';
+import type { TableColumn } from '@/types/table';
 
 const props = defineProps<{
     alarmingFailureRate: number;
@@ -80,20 +80,20 @@ const rangeSubtitle = computed((): string =>
     date.formatDayMonthYearRange(props.range),
 );
 
-const NETWORK_COLUMNS: AdminTableColumn[] = [
+const NETWORK_COLUMNS: TableColumn[] = [
     { key: 'network', label: 'Network' },
     { key: 'published', label: 'Published', numeric: true },
     { key: 'failed', label: 'Failed', numeric: true },
     { key: 'failure_rate', label: 'Failure rate', numeric: true },
 ];
 
-const ERROR_COLUMNS: AdminTableColumn[] = [
+const ERROR_COLUMNS: TableColumn[] = [
     { key: 'network_label', label: 'Network' },
     { key: 'message', label: 'Error' },
     { key: 'count', label: 'Posts', numeric: true },
 ];
 
-const TYPE_COLUMNS: AdminTableColumn[] = [
+const TYPE_COLUMNS: TableColumn[] = [
     { key: 'type', label: 'Post type' },
     { key: 'published', label: 'Published', numeric: true },
     { key: 'failed', label: 'Failed', numeric: true },
@@ -238,7 +238,7 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                 <AdminEmptyState v-if="!hasNetworks" variant="section"
                     >No posts in this period.</AdminEmptyState
                 >
-                <AdminSortableTable
+                <SortableTable
                     v-else
                     :columns="NETWORK_COLUMNS"
                     :rows="networkRows"
@@ -271,7 +271,7 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                             >{{ formatPercent(row.failure_rate, 1) }}</span
                         >
                     </template>
-                </AdminSortableTable>
+                </SortableTable>
             </AnalyticsSection>
 
             <div class="grid gap-6 lg:grid-cols-2">
@@ -317,7 +317,7 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                 <AdminEmptyState v-if="!hasTypes" variant="section"
                     >No posts in this period.</AdminEmptyState
                 >
-                <AdminSortableTable
+                <SortableTable
                     v-else
                     :columns="TYPE_COLUMNS"
                     :rows="typeRows"
@@ -350,7 +350,7 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                             >{{ formatPercent(row.failure_rate, 1) }}</span
                         >
                     </template>
-                </AdminSortableTable>
+                </SortableTable>
             </AnalyticsSection>
 
             <AnalyticsSection
@@ -361,7 +361,7 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                 <AdminEmptyState v-if="!hasErrors" variant="section"
                     >No failures in this period.</AdminEmptyState
                 >
-                <AdminSortableTable
+                <SortableTable
                     v-else
                     :columns="ERROR_COLUMNS"
                     :rows="errorRows"
@@ -397,7 +397,7 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                             formatFullNumber(row.count)
                         }}</span>
                     </template>
-                </AdminSortableTable>
+                </SortableTable>
             </AnalyticsSection>
         </div>
     </AdminLayout>

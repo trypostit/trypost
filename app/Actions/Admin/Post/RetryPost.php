@@ -2,19 +2,20 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Post;
+namespace App\Actions\Admin\Post;
 
-use App\Actions\Activity\RecordAdminAction;
-use App\Enums\Activity\AdminActionType;
+use App\Actions\Post\RetryFailedPost;
+use App\Actions\Admin\RecordAction;
+use App\Enums\Admin\ActionType;
 use App\Enums\Post\RetryOutcome;
 use App\Models\Post;
 use App\Models\User;
 
-class RetryFailedPostFromAdmin
+class RetryPost
 {
     public function __construct(
         private readonly RetryFailedPost $retryFailedPost,
-        private readonly RecordAdminAction $recordAdminAction,
+        private readonly RecordAction $recordAction,
     ) {}
 
     public function execute(User $admin, Post $post, bool $instagramCommentChecked): RetryOutcome
@@ -22,7 +23,7 @@ class RetryFailedPostFromAdmin
         $outcome = $this->retryFailedPost->execute($post, $instagramCommentChecked);
 
         if ($outcome === RetryOutcome::Queued) {
-            $this->recordAdminAction->execute($admin, AdminActionType::RetryFailedPostFromAdmin, $post, ['platform' => $post->platform?->value]);
+            $this->recordAction->execute($admin, ActionType::RetryPost, $post, ['platform' => $post->platform?->value]);
         }
 
         return $outcome;

@@ -20,6 +20,7 @@ interface AdminNavItem {
     title: string;
     href: string;
     icon: Component;
+    exact?: boolean;
 }
 
 interface AdminNavGroup {

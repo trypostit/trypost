@@ -7,7 +7,7 @@ namespace App\Http\Requests\Admin\Post;
 use App\Enums\Analytics\DateRangePreset;
 use App\Enums\SocialAccount\Platform;
 use App\Http\Requests\Admin\Concerns\PicksDateRange;
-use App\Support\Social\NetworkFilter;
+use App\Support\Admin\NetworkFilter;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

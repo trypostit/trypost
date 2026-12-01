@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Quota;
+namespace App\Actions\Admin\Quota;
 
 use App\Enums\Post\PublishStatus;
 use App\Enums\SocialAccount\Platform;
 use App\Models\Post;
 use App\Services\Social\ContentSanitizer;
-use App\Support\Quota\XPricing;
+use App\Support\Admin\Quota\XPricing;
 use App\Support\ThreadReplies;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;

@@ -15,7 +15,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * @mixin Post
  */
-class AdminFailedPostResource extends JsonResource
+class FailedPostDetailResource extends JsonResource
 {
     /**
      * @return array<string, mixed>

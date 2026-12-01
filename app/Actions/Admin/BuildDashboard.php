@@ -2,27 +2,27 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Dashboard;
+namespace App\Actions\Admin;
 
-use App\Actions\Post\BuildPublishingStats;
-use App\Actions\SocialAccount\BuildNetworkHealth;
+use App\Actions\Admin\Post\BuildPublishingStats;
+use App\Actions\Admin\SocialAccount\BuildNetworkHealth;
 use App\Dto\Analytics\DateRange;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status as PostStatus;
-use App\Enums\Quota\QuotaSource;
+use App\Enums\Admin\QuotaSource;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
 use App\Models\Post;
 use App\Models\SocialAccount;
-use App\Support\Analytics\PublishingCounts;
-use App\Support\Percent;
-use App\Support\Quota\QuotaSnapshots;
-use App\Support\Social\NetworkFilter;
+use App\Support\Admin\PublishingCounts;
+use App\Support\Admin\Percent;
+use App\Support\Admin\Quota\QuotaSnapshots;
+use App\Support\Admin\NetworkFilter;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 
-class BuildAdminDashboard
+class BuildDashboard
 {
     public const int CHART_DAYS = 14;
 

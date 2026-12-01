@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Support\Social;
+namespace App\Support\Admin;
 
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;

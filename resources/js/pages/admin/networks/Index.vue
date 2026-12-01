@@ -9,14 +9,15 @@ import AdminDailyBarChart, {
 } from '@/components/admin/shared/AdminDailyBarChart.vue';
 import AdminDailyLineChart from '@/components/admin/shared/AdminDailyLineChart.vue';
 import AdminMetricTabs from '@/components/admin/shared/AdminMetricTabs.vue';
-import AdminSortableTable from '@/components/admin/shared/AdminSortableTable.vue';
 import AdminStatGrid from '@/components/admin/shared/AdminStatGrid.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
+import PageTabs from '@/components/PageTabs.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
+import SortableTable from '@/components/SortableTable.vue';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useUrlTab } from '@/composables/admin/useUrlTab';
+import type { BadgeVariant } from '@/components/ui/badge';
+import { TabsContent } from '@/components/ui/tabs';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
@@ -39,12 +40,13 @@ import type {
     AdminBarRow,
     AdminMetricTab,
     AdminStat,
-    AdminTableColumn,
-    BadgeVariant,
 } from '@/types/admin/shared';
 import type { AnalyticsFilters, DateRange } from '@/types/analytics';
+import type { TableColumn } from '@/types/table';
+
 
 const props = defineProps<{
+    tab: string;
     alarmingFailureRate: number;
     networks: AdminNetworkHealth[];
     distribution: AdminChannelDistribution;
@@ -57,15 +59,12 @@ const props = defineProps<{
 
 type NetworksTab = 'health' | 'permissions';
 
-const TABS: { value: NetworksTab; label: string }[] = [
-    { value: 'health', label: 'Health' },
-    { value: 'permissions', label: 'Permissions' },
-];
+const TABS: NetworksTab[] = ['health', 'permissions'];
 
-const { tab, selectTab } = useUrlTab({
-    tabs: TABS.map((option) => option.value),
-    url: (mergeQuery) => networksIndex.url({ mergeQuery }),
-});
+const TAB_LABELS: Record<NetworksTab, string> = {
+    health: 'Health',
+    permissions: 'Permissions',
+};
 
 const growthSeries = computed((): AdminChartSeries[] =>
     Object.entries(props.growth.by_network).map(([network, perDay], index) => ({
@@ -193,7 +192,7 @@ type NetworkRow = {
     last_failure_at: string;
 };
 
-const COLUMNS: AdminTableColumn[] = [
+const COLUMNS: TableColumn[] = [
     { key: 'label', label: 'Network' },
     { key: 'connected', label: 'Connected', numeric: true },
     { key: 'reconnect', label: 'Need reconnecting', numeric: true },
@@ -268,22 +267,15 @@ const lastFailure = (row: NetworkRow): string => {
         title="Networks"
         description="How each network is doing: its channels and the posts sent there."
     >
-        <Tabs
+        <PageTabs
             :model-value="tab"
+            :tabs="TABS"
+            test-id-prefix="admin-networks-tab"
             class="flex flex-col gap-6"
             data-testid="admin-networks"
-            @update:model-value="selectTab"
+            keeps-in-url
         >
-            <TabsList variant="line">
-                <TabsTrigger
-                    v-for="option in TABS"
-                    :key="option.value"
-                    :value="option.value"
-                    :data-testid="`admin-networks-tab-${option.value}`"
-                >
-                    {{ option.label }}
-                </TabsTrigger>
-            </TabsList>
+            <template #label="{ tab: value }">{{ TAB_LABELS[value] }}</template>
 
             <TabsContent value="health" class="flex flex-col gap-6">
                 <AnalyticsSection
@@ -348,7 +340,7 @@ const lastFailure = (row: NetworkRow): string => {
                     subtitle="Most channels first; click a column to sort. Failure rate = failed ÷ (published + failed), posts still on their way left out."
                     flush
                 >
-                    <AdminSortableTable
+                    <SortableTable
                         :columns="COLUMNS"
                         :rows="rows"
                         :row-key="rowKey"
@@ -406,7 +398,7 @@ const lastFailure = (row: NetworkRow): string => {
                                 >{{ lastFailure(row) }}</span
                             >
                         </template>
-                    </AdminSortableTable>
+                    </SortableTable>
                 </AnalyticsSection>
             </TabsContent>
 
@@ -427,6 +419,6 @@ const lastFailure = (row: NetworkRow): string => {
                     />
                 </div>
             </TabsContent>
-        </Tabs>
+        </PageTabs>
     </AdminLayout>
 </template>

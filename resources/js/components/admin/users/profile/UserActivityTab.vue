@@ -23,6 +23,7 @@ const ACTIVITY_LABELS: Record<AdminActionEvent, string> = {
     'user.unblocked': 'Unblocked',
     'impersonation.started': 'Viewed the app as this user',
     'impersonation.stopped': 'Stopped viewing as this user',
+    'post.retried': 'Retried a post',
 };
 
 const CHANGELOG_REACTIONS: Record<

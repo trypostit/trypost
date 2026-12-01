@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Support\Quota;
+namespace App\Support\Admin\Quota;
 
 /** @see https://docs.x.com/x-api/getting-started/pricing */
 final class XPricing

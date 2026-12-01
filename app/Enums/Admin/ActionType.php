@@ -10,4 +10,5 @@ enum ActionType: string
     case UnblockUser = 'user.unblocked';
     case StartImpersonation = 'impersonation.started';
     case StopImpersonation = 'impersonation.stopped';
+    case RetryPost = 'post.retried';
 }

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Console\Commands;
+namespace App\Console\Commands\Admin;
 
-use App\Enums\Quota\QuotaSource;
-use App\Services\Quota\XUsageReader;
-use App\Services\Quota\YouTubeQuotaReader;
-use App\Support\Quota\QuotaSnapshots;
+use App\Enums\Admin\QuotaSource;
+use App\Services\Admin\Quota\XUsageReader;
+use App\Services\Admin\Quota\YouTubeQuotaReader;
+use App\Support\Admin\Quota\QuotaSnapshots;
 use Illuminate\Console\Command;
 use Throwable;
 

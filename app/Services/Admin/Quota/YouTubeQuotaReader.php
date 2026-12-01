@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Quota;
+namespace App\Services\Admin\Quota;
 
 use Carbon\CarbonImmutable;
 use Google\Client as GoogleClient;

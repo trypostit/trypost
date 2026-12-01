@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\Quota\BuildQuotaCards;
+use App\Actions\Admin\Quota\BuildQuotaCards;
 use App\Enums\Analytics\DateRangePreset;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Quota\IndexQuotaRequest;
@@ -16,6 +16,7 @@ class QuotaController extends Controller
     public function index(IndexQuotaRequest $request): Response
     {
         return Inertia::render('admin/quotas/Index', [
+            'tab' => $request->string('tab')->toString(),
             'cards' => BuildQuotaCards::execute($request->dateRange()),
             'ranges' => DateRangePreset::admin(),
             ...$request->rangeProps(),

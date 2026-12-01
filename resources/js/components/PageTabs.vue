@@ -11,10 +11,10 @@ const props = defineProps<{
     tabs: readonly Tab[];
     testIdPrefix: string;
     /**
-     * The page's address when the open tab is the server's `tab` prop: picking a
-     * tab visits it with `?tab=`, keeping the page, and the tab shows at once.
+     * The open tab is the page's `tab` prop, read from `?tab=`: picking a tab
+     * reloads the page with it, keeping the rest of the query, and shows at once.
      */
-    url?: string;
+    keepsInUrl?: boolean;
     /** Each tab is also a prop of the page, named like it and loaded when it opens. */
     loadsTabProps?: boolean;
 }>();
@@ -41,18 +41,13 @@ const reloadedProps = (tab: Tab): string[] => {
     return ['tab'];
 };
 
-const visit = (url: string, tab: Tab): void => {
-    router.get(
-        url,
-        { tab },
-        {
-            only: reloadedProps(tab),
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-            optimistic: () => ({ tab }),
-        },
-    );
+const visit = (tab: Tab): void => {
+    router.reload({
+        data: { tab },
+        only: reloadedProps(tab),
+        replace: true,
+        optimistic: () => ({ tab }),
+    });
 };
 
 /** Reka's `Tabs` gives back `string | number`; only one of these tabs is ever picked. */
@@ -63,8 +58,8 @@ const select = (value: string | number): void => {
         return;
     }
 
-    if (filled(props.url)) {
-        visit(props.url, picked);
+    if (props.keepsInUrl) {
+        visit(picked);
 
         return;
     }

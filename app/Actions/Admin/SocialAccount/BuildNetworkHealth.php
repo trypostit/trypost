@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\SocialAccount;
+namespace App\Actions\Admin\SocialAccount;
 
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
 use App\Models\Post;
 use App\Models\SocialAccount;
-use App\Support\Analytics\PublishingCounts;
+use App\Support\Admin\PublishingCounts;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 

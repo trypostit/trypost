@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Quota;
+namespace App\Actions\Admin\Quota;
 
 use App\Dto\Analytics\DateRange;
-use App\Enums\Quota\QuotaSource;
-use App\Services\Quota\XUsageReader;
-use App\Services\Quota\YouTubeQuotaReader;
-use App\Support\Quota\QuotaSnapshots;
-use App\Support\Quota\XPricing;
+use App\Enums\Admin\QuotaSource;
+use App\Services\Admin\Quota\XUsageReader;
+use App\Services\Admin\Quota\YouTubeQuotaReader;
+use App\Support\Admin\Quota\QuotaSnapshots;
+use App\Support\Admin\Quota\XPricing;
 
 class BuildQuotaCards
 {

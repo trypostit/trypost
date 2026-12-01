@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Console\Commands\SyncPlatformQuotas;
-use App\Enums\Quota\QuotaSource;
-use App\Services\Quota\YouTubeQuotaReader;
-use App\Support\Quota\QuotaSnapshots;
+use App\Console\Commands\Admin\SyncPlatformQuotas;
+use App\Enums\Admin\QuotaSource;
+use App\Services\Admin\Quota\YouTubeQuotaReader;
+use App\Support\Admin\Quota\QuotaSnapshots;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;

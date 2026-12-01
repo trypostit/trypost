@@ -38,7 +38,6 @@ import { cardBrand } from '@/lib/cardBrands';
 import {
     changePlan as changePlanRoute,
     checkout as checkoutRoute,
-    index,
     portal,
 } from '@/routes/app/billing';
 import type { AuthPlan, SharedData } from '@/types';
@@ -191,7 +190,7 @@ const selectPlan = (planId: string): void => {
             :tabs="BILLING_TABS"
             test-id-prefix="billing-tab"
             class="flex flex-col gap-8"
-            :url="index().url"
+            keeps-in-url
         >
             <template #label="{ tab }">{{ $t(`billing.tabs.${tab}`) }}</template>
 
