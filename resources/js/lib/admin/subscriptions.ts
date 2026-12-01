@@ -24,10 +24,8 @@ export const subscriptionState = (state: string): { label: string; variant: Badg
     return { label: humanize(state), variant: 'secondary' };
 };
 
-const KNOWN_INTERVALS = ['monthly', 'yearly'];
-
 export const subscriptionPlanLabel = (plan: AdminSubscriptionPlan): string => {
-    if (KNOWN_INTERVALS.includes(plan.interval)) {
+    if (filled(plan.interval)) {
         return `${plan.name} · ${plan.interval}`;
     }
 

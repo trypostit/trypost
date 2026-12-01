@@ -13,12 +13,10 @@ final class SubscriptionPlans
 
     private const string LEGACY_NAME = 'Unknown price';
 
-    private const string UNKNOWN_INTERVAL = 'unknown';
-
     private const array MONTHS_PER_INTERVAL = ['day' => 12 / 365, 'week' => 12 / 52, 'month' => 1, 'year' => 12];
 
     /**
-     * @return array{plan: string, name: string, interval: string}
+     * @return array{plan: string, name: string, interval: string|null}
      */
     public static function describe(?string $price): array
     {
@@ -28,7 +26,7 @@ final class SubscriptionPlans
             return $known;
         }
 
-        return ['plan' => self::LEGACY, 'name' => self::LEGACY_NAME, 'interval' => self::UNKNOWN_INTERVAL];
+        return ['plan' => self::LEGACY, 'name' => self::LEGACY_NAME, 'interval' => null];
     }
 
     public static function monthsPerInvoice(?object $price): ?float

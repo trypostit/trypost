@@ -1,3 +1,9 @@
+export const BILLING_INTERVALS = ['monthly', 'yearly'] as const;
+
+export type BillingInterval = (typeof BILLING_INTERVALS)[number];
+
+export const DEFAULT_BILLING_INTERVAL: BillingInterval = 'monthly';
+
 export interface Subscription {
     stripe_status: string;
     ends_at: string | null;

@@ -54,7 +54,7 @@ test('counts subscriptions alive per day, new and canceled ones, churn and list-
         ->and(array_sum($overview['canceled_by_day']))->toBe(1)
         ->and($overview['mrr'])->toBe(['cents' => 5000, 'unpriced' => 0])
         ->and($overview['at_risk'])->toBe(['past_due_cents' => 1200, 'cancelling_cents' => 1900])
-        ->and(collect($overview['plans'])->pluck('name')->all())->toContain('Socials', 'Unknown price');
+        ->and(collect($overview['plans'])->pluck('interval', 'name')->all())->toMatchArray(['Socials' => 'monthly', 'Unknown price' => null]);
 });
 
 test('an offer counts its redemptions and the accounts still subscribed', function () {

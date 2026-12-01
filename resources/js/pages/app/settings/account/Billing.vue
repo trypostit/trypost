@@ -42,12 +42,11 @@ import {
 } from '@/routes/app/billing';
 import type { AuthPlan, SharedData } from '@/types';
 import {
-    DEFAULT_BILLING_INTERVAL,
     deniedPlanIdsFor,
     isPricedPlanSlug,
-    type BillingInterval,
     type PlanOption,
 } from '@/types/app/plan';
+import { DEFAULT_BILLING_INTERVAL, type BillingInterval } from '@/types/billing';
 import type {
     Invoice,
     PaymentMethod,

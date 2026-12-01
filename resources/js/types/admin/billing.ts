@@ -1,4 +1,5 @@
 import type { WelcomeOptionArt } from '@/lib/welcomeOptions';
+import type { BillingInterval } from '@/types/billing';
 import type { PlatformValue } from '@/types/platform';
 export type SubscriptionStatusFilter = 'all' | 'active' | 'cancelling' | 'past_due' | 'trialing' | 'canceled';
 
@@ -7,7 +8,7 @@ export type OfferState = 'scheduled' | 'live' | 'full' | 'ended';
 export interface AdminSubscriptionPlan {
     plan: string;
     name: string;
-    interval: string;
+    interval: BillingInterval | null;
 }
 
 export interface AdminSubscriptionOverview {
