@@ -181,6 +181,18 @@ test('churn counts a subscription that started and ended in the period on both s
         ->and(end($churn['churn_rate_by_day']))->toBe(75.0);
 });
 
+test('churn loads right after the page when its tab is open, and only when asked for otherwise', function (array $query, array $deferred) {
+    $response = $this->actingAs($this->admin)
+        ->get(route('admin.billing.subscriptions.index', $query))
+        ->assertInertia(fn (AssertableInertia $page) => $page->missing('churn'));
+
+    expect(data_get($response->viewData('page'), 'deferredProps.default'))->toBe($deferred);
+})->with([
+    'churn tab open' => [['tab' => 'churn'], ['netMrr', 'churn']],
+    'another tab open' => [['tab' => 'growth'], ['netMrr']],
+    'no tab in the URL' => [[], ['netMrr']],
+]);
+
 test('a user who is not an admin cannot see subscriptions', function () {
     $this->actingAs(User::factory()->create())
         ->get(route('admin.billing.subscriptions.index'))
