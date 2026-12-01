@@ -9,6 +9,7 @@ import StripeCustomerLink from '@/components/admin/users/profile/StripeCustomerL
 import SettingsListRow from '@/components/settings/SettingsListRow.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Badge } from '@/components/ui/badge';
+import type { BadgeVariant } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import date from '@/date';
 import { humanize, joinFilled, orDash } from '@/lib/admin/format';
@@ -17,7 +18,7 @@ import { planName } from '@/lib/admin/users';
 import { cardBrand } from '@/lib/cardBrands';
 import { blank, filled, transform } from '@/lib/helpers';
 import { MISSING_VALUE } from '@/lib/utils';
-import type { AdminDetailRow, BadgeVariant } from '@/types/admin/shared';
+import type { AdminDetailRow } from '@/types/admin/shared';
 import type { AdminAccountBilling } from '@/types/admin/users';
 
 const props = defineProps<{

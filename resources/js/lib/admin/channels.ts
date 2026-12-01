@@ -1,6 +1,6 @@
+import type { BadgeVariant } from '@/components/ui/badge';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { filled } from '@/lib/helpers';
-import type { BadgeVariant } from '@/types/admin/shared';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
 
 const CHANNEL_STATUSES: Record<

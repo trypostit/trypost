@@ -350,7 +350,7 @@ const supportLinks = [
                 data-testid="sidebar-menu-admin"
             >
                 <IconLockSquareRounded class="size-4" />
-                Admin
+                {{ $t('sidebar.admin') }}
             </Link>
         </DropdownMenuItem>
     </DropdownMenuGroup>

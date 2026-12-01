@@ -6,6 +6,7 @@ import AdminEmptyState from '@/components/admin/shared/AdminEmptyState.vue';
 import PageTabs from '@/components/PageTabs.vue';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import type { BadgeVariant } from '@/components/ui/badge';
 import {
     Table,
     TableBody,
@@ -21,7 +22,7 @@ import { planName } from '@/lib/admin/users';
 import { blank, filled } from '@/lib/helpers';
 import { formatFullNumber } from '@/lib/utils';
 import { show as userShow, index as usersIndex } from '@/routes/admin/users';
-import type { BadgeVariant, ScrollPage } from '@/types/admin/shared';
+import type { ScrollPage } from '@/types/admin/shared';
 import type { AdminUser, UserStatusFilter } from '@/types/admin/users';
 
 const STATUSES: UserStatusFilter[] = ['all', 'blocked'];

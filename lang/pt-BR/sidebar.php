@@ -18,6 +18,7 @@ return [
         'member' => 'Convidar um membro da equipe',
     ],
     'settings' => 'Configurações',
+    'admin' => 'Admin',
     'plans_billing' => 'Planos e cobrança',
     'log_out' => 'Sair',
     'help' => 'Ajuda',

@@ -1,7 +1,3 @@
-import type { BadgeVariants } from '@/components/ui/badge';
-
-export type BadgeVariant = NonNullable<BadgeVariants['variant']>;
-
 export interface AdminStat {
     key: string;
     label: string;

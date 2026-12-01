@@ -18,6 +18,7 @@ return [
         'member' => 'チームメンバーを招待',
     ],
     'settings' => '設定',
+    'admin' => '管理画面',
     'plans_billing' => 'プランと請求',
     'log_out' => 'ログアウト',
     'help' => 'ヘルプ',

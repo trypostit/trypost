@@ -254,6 +254,7 @@ return [
     'settings.workspace.members_description' => 60,
     'sidebar.channels' => 8,
     'sidebar.language' => 28,
+    'sidebar.admin' => 10,
     'sidebar.log_out' => 14,
     'sidebar.manage_team' => 19,
     'sidebar.plans_billing' => 26,

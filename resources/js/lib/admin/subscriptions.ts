@@ -1,6 +1,6 @@
+import type { BadgeVariant } from '@/components/ui/badge';
 import { humanize } from '@/lib/admin/format';
 import { filled } from '@/lib/helpers';
-import type { BadgeVariant } from '@/types/admin/shared';
 
 const STATES: Record<string, { label: string; variant: BadgeVariant }> = {
     active: { label: 'Active', variant: 'success' },
