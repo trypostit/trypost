@@ -80,6 +80,7 @@ export interface AdminBreakdownRow {
     value: string;
     label: string;
     count: number;
+    share: number;
     subscribed: number;
     subscribed_rate: number;
 }
@@ -114,6 +115,10 @@ export interface AdminFunnelStep {
     key: string;
     label: string;
     count: number;
+    /** Percent of the period's signups. */
+    share: number;
+    /** Percent of the step before that this one does not reach (negative for a gain); null after a step nobody reached. */
+    lost: number | null;
 }
 
 export type BreakdownArt = WelcomeOptionArt & { platform?: PlatformValue };

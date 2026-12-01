@@ -54,11 +54,11 @@ class BuildSignupInsights
             'signups_by_day' => $range->countsPerDay($signupsPerDay),
             'subscribed_by_day' => $range->countsPerDay($subscribedPerDay),
             'funnel' => self::funnel($owners, $subscribed, $answered),
-            'personas' => self::breakdown($owners, $subscribed, fn (User $user): array => [$user->persona?->value], fn (string $value): string => (string) __("welcome.personas.{$value}", [], 'en')),
-            'previous_software' => self::breakdown($owners, $subscribed, fn (User $user): array => [$user->previous_software?->value], fn (string $value): string => PreviousSoftware::from($value)->label()),
-            'goals' => self::breakdown($owners, $subscribed, fn (User $user): array => collect($user->goals)->filter(fn (mixed $goal): bool => is_string($goal) && filled(Goal::tryFrom($goal)))->values()->all(), fn (string $value): string => (string) __("welcome.goals.{$value}", [], 'en')),
-            'referral_sources' => self::breakdown($owners, $subscribed, fn (User $user): array => [$user->referral_source?->value], fn (string $value): string => (string) __("referral_source.options.{$value}", [], 'en')),
-            'sign_in_methods' => self::breakdown($owners, $subscribed, fn (User $user): array => collect(SignInMethod::forUser($user))->map->value->all(), fn (string $value): string => SignInMethod::from($value)->label()),
+            'personas' => self::breakdown($owners, $subscribed, data_get($answered, 'persona'), fn (User $user): array => [$user->persona?->value], fn (string $value): string => (string) __("welcome.personas.{$value}", [], 'en')),
+            'previous_software' => self::breakdown($owners, $subscribed, data_get($answered, 'previous_software'), fn (User $user): array => [$user->previous_software?->value], fn (string $value): string => PreviousSoftware::from($value)->label()),
+            'goals' => self::breakdown($owners, $subscribed, data_get($answered, 'goals'), fn (User $user): array => collect($user->goals)->filter(fn (mixed $goal): bool => is_string($goal) && filled(Goal::tryFrom($goal)))->values()->all(), fn (string $value): string => (string) __("welcome.goals.{$value}", [], 'en')),
+            'referral_sources' => self::breakdown($owners, $subscribed, data_get($answered, 'referral_source'), fn (User $user): array => [$user->referral_source?->value], fn (string $value): string => (string) __("referral_source.options.{$value}", [], 'en')),
+            'sign_in_methods' => self::breakdown($owners, $subscribed, $owners->count(), fn (User $user): array => collect(SignInMethod::forUser($user))->map->value->all(), fn (string $value): string => SignInMethod::from($value)->label()),
             'answered' => $answered,
         ];
     }
@@ -139,13 +139,13 @@ class BuildSignupInsights
      * @param  Collection<int, User>  $owners
      * @param  Collection<string, Subscription>  $subscribed
      * @param  array{persona: int, previous_software: int, goals: int, referral_source: int}  $answered
-     * @return list<array{key: string, label: string, count: int}>
+     * @return list<array{key: string, label: string, count: int, share: float, lost: float|null}>
      */
     private static function funnel(Collection $owners, Collection $subscribed, array $answered): array
     {
         $workspaces = Workspace::query()->whereIn('account_id', $owners->pluck('account_id'));
 
-        return [
+        $steps = [
             ['key' => 'signed_up', 'label' => 'Signed up', 'count' => $owners->count()],
             ['key' => 'persona', 'label' => 'Said who they are', 'count' => data_get($answered, 'persona')],
             ['key' => 'goals', 'label' => 'Picked their goals', 'count' => data_get($answered, 'goals')],
@@ -160,6 +160,29 @@ class BuildSignupInsights
                 ->distinct()
                 ->count('account_id')],
         ];
+        $signups = data_get($steps, '0.count');
+
+        return collect($steps)
+            ->map(fn (array $step, int $index): array => [
+                ...$step,
+                'share' => Math::percentage(data_get($step, 'count'), $signups),
+                'lost' => self::lostFrom(data_get($steps, [$index - 1, 'count']), data_get($step, 'count')),
+            ])
+            ->all();
+    }
+
+    /** The share of the step before that this one does not reach; a gain reads as negative, and a step after one nobody reached has none. */
+    private static function lostFrom(?int $before, int $count): ?float
+    {
+        if (blank($before)) {
+            return null;
+        }
+
+        if ($before === 0) {
+            return null;
+        }
+
+        return Math::percentage($before - $count, $before);
     }
 
     /**
@@ -167,9 +190,9 @@ class BuildSignupInsights
      * @param  Collection<string, Subscription>  $subscribed
      * @param  callable(User): list<string|null>  $answers
      * @param  callable(string): string  $label
-     * @return list<array{value: string, label: string, count: int, subscribed: int, subscribed_rate: float}>
+     * @return list<array{value: string, label: string, count: int, share: float, subscribed: int, subscribed_rate: float}>
      */
-    private static function breakdown(Collection $owners, Collection $subscribed, callable $answers, callable $label): array
+    private static function breakdown(Collection $owners, Collection $subscribed, int $answered, callable $answers, callable $label): array
     {
         return $owners
             ->flatMap(fn (User $user): array => collect($answers($user))
@@ -177,13 +200,14 @@ class BuildSignupInsights
                 ->map(fn (string $value): array => ['value' => $value, 'subscribed' => $subscribed->has($user->account_id)])
                 ->all())
             ->groupBy('value')
-            ->map(function (Collection $group, string $value) use ($label): array {
+            ->map(function (Collection $group, string $value) use ($answered, $label): array {
                 $subscribedCount = $group->where('subscribed', true)->count();
 
                 return [
                     'value' => $value,
                     'label' => $label($value),
                     'count' => $group->count(),
+                    'share' => Math::percentage($group->count(), $answered),
                     'subscribed' => $subscribedCount,
                     'subscribed_rate' => Math::percentage($subscribedCount, $group->count()),
                 ];

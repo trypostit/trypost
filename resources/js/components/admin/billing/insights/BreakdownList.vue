@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
+import BreakdownArtIcon from '@/components/admin/billing/insights/BreakdownArtIcon.vue';
 import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
-import PlatformLogo from '@/components/PlatformLogo.vue';
-import { percentOf } from '@/lib/admin/format';
 import { filled } from '@/lib/helpers';
-import { formatFullNumber, formatPercent, MISSING_VALUE } from '@/lib/utils';
+import { formatFullNumber, formatPercent } from '@/lib/utils';
 import { welcomeOptionArt } from '@/lib/welcomeOptions';
 import type { AdminBreakdownRow, BreakdownArt } from '@/types/admin/billing';
 
@@ -15,9 +14,8 @@ const props = withDefaults(
         title: string;
         subtitle: string;
         rows: AdminBreakdownRow[];
-        art?: Record<string, BreakdownArt>;
+        art: Record<string, BreakdownArt>;
         testId: string;
-        answered: number;
         showsSubscribed?: boolean;
     }>(),
     { showsSubscribed: true },
@@ -25,43 +23,11 @@ const props = withDefaults(
 
 const hasRows = computed(() => filled(props.rows));
 
-const most = computed(() => Math.max(1, ...props.rows.map((row) => row.count)));
+const largestCount = computed((): number => Math.max(1, ...props.rows.map((row) => row.count)));
 
-const shareOf = (count: number): string => {
-    if (props.answered === 0) {
-        return MISSING_VALUE;
-    }
+const barStyle = (row: AdminBreakdownRow): { width: string } => ({ width: `${(row.count / largestCount.value) * 100}%` });
 
-    return formatPercent(percentOf(count, props.answered), 1);
-};
-
-const barStyle = (count: number): { width: string } => ({ width: `${(count / most.value) * 100}%` });
-
-const artFor = (value: string): BreakdownArt | null => {
-    if (filled(props.art)) {
-        return welcomeOptionArt(props.art, value);
-    }
-
-    return null;
-};
-
-const platformOf = (art: BreakdownArt | null): string | null => {
-    const platform = art?.platform;
-
-    if (filled(platform)) {
-        return platform;
-    }
-
-    return null;
-};
-
-const items = computed(() =>
-    props.rows.map((row) => {
-        const art = artFor(row.value);
-
-        return { ...row, art, platform: platformOf(art) };
-    }),
-);
+const artFor = (row: AdminBreakdownRow): BreakdownArt => welcomeOptionArt(props.art, row.value);
 </script>
 
 <template>
@@ -78,30 +44,17 @@ const items = computed(() =>
             </div>
             <ul class="flex flex-col pb-2" :data-testid="testId">
                 <li
-                    v-for="row in items"
+                    v-for="row in rows"
                     :key="row.value"
                     class="flex items-center gap-3 px-4 py-1.5 sm:px-5"
                 >
-                    <PlatformLogo v-if="row.platform" :platform="row.platform" size="xs" />
-                    <span
-                        v-else-if="row.art"
-                        class="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-sm"
-                        :class="row.art.tint"
-                    >
-                        <img v-if="row.art.logo" :src="row.art.logo" alt="" class="size-4 object-contain" />
-                        <component
-                            :is="row.art.icon"
-                            v-else-if="row.art.icon"
-                            class="size-4 text-neutral-900"
-                        />
-                        <span v-else aria-hidden="true">{{ row.art.emoji }}</span>
-                    </span>
+                    <BreakdownArtIcon :art="artFor(row)" />
                     <span class="flex min-w-0 flex-1 flex-col gap-1">
                         <span class="truncate text-sm text-foreground">{{ row.label }}</span>
                         <span class="h-1.5 overflow-hidden rounded-full bg-muted">
                             <span
                                 class="block h-full rounded-full bg-primary-text"
-                                :style="barStyle(row.count)"
+                                :style="barStyle(row)"
                             />
                         </span>
                     </span>
@@ -109,7 +62,7 @@ const items = computed(() =>
                         formatFullNumber(row.count)
                     }}</span>
                     <span class="w-14 text-right text-sm text-muted-foreground tabular-nums">{{
-                        shareOf(row.count)
+                        formatPercent(row.share, 1)
                     }}</span>
                     <span
                         v-if="showsSubscribed"

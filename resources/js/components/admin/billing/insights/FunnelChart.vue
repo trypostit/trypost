@@ -3,9 +3,8 @@ import { IconArrowRight } from '@tabler/icons-vue';
 import { useElementSize } from '@vueuse/core';
 import { computed, ref, useId, useTemplateRef } from 'vue';
 
-import { percentOf } from '@/lib/admin/format';
 import { buildFunnelColumnPaths, funnelShade } from '@/lib/admin/funnelRibbon';
-import { blank, clamp, filled } from '@/lib/helpers';
+import { blank, clamp, filled, isNumber } from '@/lib/helpers';
 import { formatFullNumber, formatPercent, MISSING_VALUE } from '@/lib/utils';
 import type { AdminFunnelStep } from '@/types/admin/billing';
 
@@ -29,38 +28,26 @@ const sheenFill = `url(#${sheenId})`;
 const viewport = useTemplateRef<HTMLElement>('viewport');
 const { width: viewportWidth } = useElementSize(viewport);
 
-const contentWidth = computed((): number =>
-    Math.max(viewportWidth.value, props.steps.length * COLUMN_MIN_WIDTH, 1),
-);
+const contentWidth = computed((): number => Math.max(viewportWidth.value, props.steps.length * COLUMN_MIN_WIDTH));
 
-const columnWidth = computed((): number => contentWidth.value / Math.max(props.steps.length, 1));
+const columnWidth = computed((): number => contentWidth.value / props.steps.length);
 
 const centerY = RIBBON_HEIGHT / 2;
 const maxHalfHeight = centerY - PADDING;
 
-const first = computed((): number => {
-    const [firstStep] = props.steps;
-
-    if (filled(firstStep)) {
-        return Math.max(firstStep.count, 1);
-    }
-
-    return 1;
-});
-
-const halfHeight = (count: number): number => {
-    if (count <= 0) {
+const halfHeight = (step: AdminFunnelStep): number => {
+    if (step.count === 0) {
         return 0;
     }
 
-    return clamp(count / first.value, MIN_VISIBLE_RATIO, 1) * maxHalfHeight;
+    return clamp(step.share / 100, MIN_VISIBLE_RATIO, 1) * maxHalfHeight;
 };
 
 const rightHalfHeight = (index: number, halfLeft: number): number => {
     const next = props.steps[index + 1];
 
     if (filled(next)) {
-        return halfHeight(next.count);
+        return halfHeight(next);
     }
 
     return halfLeft;
@@ -68,7 +55,7 @@ const rightHalfHeight = (index: number, halfLeft: number): number => {
 
 const columns = computed(() =>
     props.steps.map((step, index) => {
-        const halfLeft = halfHeight(step.count);
+        const halfLeft = halfHeight(step);
         const halfRight = rightHalfHeight(index, halfLeft);
         const x0 = index * columnWidth.value;
 
@@ -93,44 +80,35 @@ const lostLabel = (lost: number): string => {
     return `−${formatPercent(lost, 1)}`;
 };
 
-const pillClass = (lost: number): string => {
-    if (lost >= BIG_DROP) {
+const pillClass = (lost: number | null): string => {
+    if (isNumber(lost) && lost >= BIG_DROP) {
         return 'border-destructive/50 bg-background text-destructive-text font-semibold';
     }
 
     return 'border-border bg-background text-muted-foreground';
 };
 
-/** A step after one nobody reached has no share to lose. */
-const boundaryLabel = (previous: number, lost: number): string => {
-    if (previous === 0) {
-        return MISSING_VALUE;
+const boundaryLabel = (lost: number | null): string => {
+    if (isNumber(lost)) {
+        return lostLabel(lost);
     }
 
-    return lostLabel(lost);
+    return MISSING_VALUE;
 };
 
 const boundaries = computed(() =>
-    props.steps.slice(1).map((step, index) => {
-        const previous = props.steps[index].count;
-        const lost = percentOf(previous - step.count, previous);
-
-        return {
-            style: { left: `${((index + 1) / props.steps.length) * 100}%` },
-            label: boundaryLabel(previous, lost),
-            pillClass: pillClass(lost),
-        };
-    }),
+    props.steps.slice(1).map((step, index) => ({
+        style: { left: `${((index + 1) / props.steps.length) * 100}%` },
+        label: boundaryLabel(step.lost),
+        pillClass: pillClass(step.lost),
+    })),
 );
 
-const ofFirst = (count: number): string => `${formatPercent(percentOf(count, first.value), 1)} of signups`;
+const ofSignups = (step: AdminFunnelStep): string => `${formatPercent(step.share, 1)} of signups`;
 
-const dotStyle = (index: number): { backgroundColor: string } => ({ backgroundColor: funnelShade(index, props.steps.length) });
+const dotStyle = (index: number): { backgroundColor: string } => ({ backgroundColor: columns.value[index].color });
 
-const gridStyle = computed(() => ({
-    width: `${contentWidth.value}px`,
-    gridTemplateColumns: `repeat(${props.steps.length}, minmax(0, 1fr))`,
-}));
+const gridStyle = computed(() => ({ gridTemplateColumns: `repeat(${props.steps.length}, minmax(0, 1fr))` }));
 
 const hovered = ref<number | null>(null);
 
@@ -254,7 +232,7 @@ const viewBox = computed((): string => `0 0 ${contentWidth.value} ${RIBBON_HEIGH
                     <span class="font-heading text-xl leading-7 font-medium text-foreground tabular-nums">{{
                         formatFullNumber(step.count)
                     }}</span>
-                    <span class="truncate text-xs text-muted-foreground tabular-nums">{{ ofFirst(step.count) }}</span>
+                    <span class="truncate text-xs text-muted-foreground tabular-nums">{{ ofSignups(step) }}</span>
                 </div>
             </div>
         </div>

@@ -49,7 +49,16 @@ test('follows the owners who signed up through Welcome, a subscription, a channe
 
     expect($insights['totals'])->toMatchArray(['signups' => 3, 'subscribed' => 1, 'subscribed_rate' => Math::percentage(1, 3), 'new_mrr_cents' => 1900, 'minutes_to_subscribe' => 4.0])
         ->and($funnel->all())->toMatchArray(['signed_up' => 3, 'persona' => 3, 'goals' => 2, 'software' => 2, 'subscribed' => 1, 'connected' => 1, 'published' => 1])
-        ->and($personas['agency'])->toMatchArray(['count' => 2, 'subscribed' => 1, 'subscribed_rate' => 50.0])
+        ->and(collect($insights['funnel'])->map(fn (array $step): array => [$step['key'], $step['share'], $step['lost']])->all())->toEqual([
+            ['signed_up', 100.0, null],
+            ['persona', 100.0, 0.0],
+            ['goals', Math::percentage(2, 3), Math::percentage(1, 3)],
+            ['software', Math::percentage(2, 3), 0.0],
+            ['subscribed', Math::percentage(1, 3), 50.0],
+            ['connected', Math::percentage(1, 3), 0.0],
+            ['published', Math::percentage(1, 3), 0.0],
+        ])
+        ->and($personas['agency'])->toMatchArray(['count' => 2, 'share' => Math::percentage(2, 3), 'subscribed' => 1, 'subscribed_rate' => 50.0])
         ->and(collect($insights['goals'])->pluck('count', 'value')->all())->toMatchArray(['save_time' => 2, 'use_mcp' => 1])
         ->and(collect($insights['previous_software'])->firstWhere('value', 'none')['label'])->toBe('None yet')
         ->and(collect($insights['sign_in_methods'])->pluck('count', 'value')->all())->toEqual(['google' => 1, 'email' => 2]);
@@ -89,6 +98,15 @@ test('a checkout that never billed does not count as subscribed', function (stri
     expect($insights['totals'])->toMatchArray(['signups' => 1, 'subscribed' => 0, 'new_mrr_cents' => 0, 'minutes_to_subscribe' => null])
         ->and(collect($insights['funnel'])->firstWhere('key', 'subscribed')['count'])->toBe(0);
 })->with(['incomplete', 'incomplete_expired']);
+
+test('the funnel loses everyone at a step nobody reached, and has nothing to lose after it', function () {
+    adminSignup();
+
+    $funnel = collect(BuildSignupInsights::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'))['funnel'])->keyBy('key');
+
+    expect($funnel['persona']['lost'])->toBe(100.0)
+        ->and($funnel['goals']['lost'])->toBeNull();
+});
 
 test('an owner\'s first subscription decides when they subscribed and what it brings', function () {
     fakeStripeReads(['price_123' => [1900, 'month'], 'price_yearly' => [19000, 'year']]);

@@ -203,7 +203,6 @@ const referralsSubtitle = computed(
                     title="Who they are"
                     :subtitle="answeredOf(insights.answered.persona)"
                     :rows="insights.personas"
-                    :answered="insights.answered.persona"
                     :art="personaArt"
                     test-id="admin-insights-personas"
                 />
@@ -211,7 +210,6 @@ const referralsSubtitle = computed(
                     title="The tool they use"
                     :subtitle="answeredOf(insights.answered.previous_software)"
                     :rows="insights.previous_software"
-                    :answered="insights.answered.previous_software"
                     :art="softwareArt"
                     test-id="admin-insights-software"
                 />
@@ -219,7 +217,6 @@ const referralsSubtitle = computed(
                     title="What they want"
                     :subtitle="goalsSubtitle"
                     :rows="insights.goals"
-                    :answered="insights.answered.goals"
                     :art="goalArt"
                     test-id="admin-insights-goals"
                 />
@@ -227,7 +224,6 @@ const referralsSubtitle = computed(
                     title="Sign-in methods"
                     subtitle="Subscribed is the share of each way"
                     :rows="insights.sign_in_methods"
-                    :answered="insights.totals.signups"
                     :art="SIGNUP_METHOD_ART"
                     test-id="admin-insights-methods"
                 />
@@ -235,7 +231,6 @@ const referralsSubtitle = computed(
                     title="How they found us"
                     :subtitle="referralsSubtitle"
                     :rows="insights.referral_sources"
-                    :answered="insights.answered.referral_source"
                     :art="REFERRAL_ART"
                     :shows-subscribed="false"
                     test-id="admin-insights-referrals"
