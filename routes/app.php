@@ -436,7 +436,6 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
 });
 
 Route::middleware(['auth'])->group(function () {
-
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('app.profile.edit');
     Route::put('settings/profile', [ProfileController::class, 'update'])->name('app.profile.update');
     Route::post('settings/profile/photo', [ProfileController::class, 'uploadPhoto'])->name('app.profile.upload-photo');

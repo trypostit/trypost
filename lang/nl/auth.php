@@ -18,6 +18,10 @@ return [
     'failed' => 'Deze gegevens komen niet overeen met onze administratie.',
     'password' => 'Het opgegeven wachtwoord is onjuist.',
     'throttle' => 'Te veel inlogpogingen. Probeer het over :seconds seconden opnieuw.',
+    'blocked' => 'Dit account is geschorst. Neem contact op met support als je denkt dat dit een vergissing is.',
+    'blocked_title' => 'Je account is geschorst',
+    'blocked_help' => 'Neem contact op met support als je denkt dat dit een vergissing is.',
+    'blocked_contact' => 'Neem contact op met support',
 
     'flash' => [
         'welcome' => 'Welkom bij TryPost!',

@@ -82,7 +82,7 @@ return [
         'default' => 'افتراضية',
         'description' => 'حدّث بطاقتك أو بيانات الفوترة على Stripe.',
         'no_payment_method' => 'لا توجد طريقة دفع مسجّلة بعد.',
-        'expires_on' => 'تنتهي في :month/:year',
+        'expires_on' => 'تنتهي في :date',
         'manage_stripe' => 'الإدارة عبر Stripe',
     ],
 

@@ -18,6 +18,7 @@ return [
         'member' => 'Invite a team member',
     ],
     'settings' => 'Settings',
+    'admin' => 'Admin',
     'plans_billing' => 'Plans and billing',
     'log_out' => 'Log out',
     'help' => 'Help',

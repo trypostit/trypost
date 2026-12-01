@@ -55,6 +55,7 @@ class BillingController extends Controller
         $subscription = $account->validSubscription();
 
         return Inertia::render('app/settings/account/Billing', [
+            'tab' => $request->string('tab')->toString(),
             'hasSubscription' => filled($subscription),
             'onTrial' => $account->isOnTrial(),
             'trialEndsAt' => $account->activeTrialEndsAt(),

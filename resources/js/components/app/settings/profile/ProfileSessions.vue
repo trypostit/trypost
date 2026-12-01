@@ -3,33 +3,28 @@ import { computed, useTemplateRef } from 'vue';
 
 import SessionController from '@/actions/App/Http/Controllers/App/Settings/SessionController';
 import ConfirmDeleteModal from '@/components/app/ConfirmDeleteModal.vue';
-import SettingsListRow from '@/components/settings/SettingsListRow.vue';
+import SessionRow from '@/components/settings/SessionRow.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    browserIconUrl,
-    isMonochromeOsIcon,
-    osIconUrl,
-    parseBrowserName,
-    parseOsName,
-} from '@/lib/userAgent';
+import date from '@/date';
+import type { ActiveSession } from '@/types/session';
 
-export type Session = {
-    id: string;
-    user_agent: string | null;
-    last_active: string;
-    is_current: boolean;
-};
+type Translate = (key: string, replacements?: Record<string, string>) => string;
 
 const props = defineProps<{
-    sessions: Session[];
+    sessions: ActiveSession[];
 }>();
 
-const orderedSessions = computed<Session[]>(() => [
+const orderedSessions = computed<ActiveSession[]>(() => [
     ...props.sessions.filter((session) => session.is_current),
     ...props.sessions.filter((session) => !session.is_current),
 ]);
+
+const lastActivity = (translate: Translate, session: ActiveSession): string =>
+    translate('settings.profile.sessions.last_activity', {
+        time: date.diffForHumans(session.last_active),
+    });
 
 const logoutDialog = useTemplateRef('logoutDialog');
 
@@ -56,55 +51,18 @@ const openLogoutDialog = (): void => {
         </template>
 
         <ul class="flex flex-col gap-2">
-            <SettingsListRow
+            <SessionRow
                 v-for="session in orderedSessions"
                 :key="session.id"
+                :session="session"
                 data-test="session-row"
             >
-                <template #media>
-                    <img
-                        :src="browserIconUrl(session.user_agent)"
-                        :alt="parseBrowserName(session.user_agent)"
-                        class="size-9 shrink-0 object-contain"
-                        :data-testid="`session-browser-icon-${session.id}`"
-                    />
-                </template>
-                <p
-                    class="flex min-w-0 items-center gap-1.5 text-sm leading-tight text-foreground"
-                >
-                    <span class="truncate font-emphasis">
-                        {{ parseBrowserName(session.user_agent) }}
-                    </span>
-                    <template v-if="parseOsName(session.user_agent)">
-                        <span class="text-muted-foreground">
-                            {{ $t('settings.profile.sessions.on') }}
-                        </span>
-                        <img
-                            :src="osIconUrl(session.user_agent)"
-                            alt=""
-                            class="size-4 shrink-0 object-contain"
-                            :class="{
-                                'dark:invert': isMonochromeOsIcon(
-                                    session.user_agent,
-                                ),
-                            }"
-                            :data-testid="`session-os-icon-${session.id}`"
-                        />
-                        <span class="truncate text-muted-foreground">
-                            {{ parseOsName(session.user_agent) }}
-                        </span>
-                    </template>
-                </p>
                 <p
                     v-if="!session.is_current"
                     class="-mt-0.5 text-xs leading-4 text-muted-foreground"
                     :data-testid="`session-last-activity-${session.id}`"
                 >
-                    {{
-                        $t('settings.profile.sessions.last_activity', {
-                            time: session.last_active,
-                        })
-                    }}
+                    {{ lastActivity($t, session) }}
                 </p>
                 <template #actions>
                     <Badge
@@ -115,7 +73,7 @@ const openLogoutDialog = (): void => {
                         {{ $t('settings.profile.sessions.active_now') }}
                     </Badge>
                 </template>
-            </SettingsListRow>
+            </SessionRow>
         </ul>
 
         <ConfirmDeleteModal

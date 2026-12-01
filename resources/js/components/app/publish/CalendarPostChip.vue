@@ -30,8 +30,9 @@ import { postChannelLabel, postThumbnail } from '@/lib/app/postCard';
 import { isDeletedOnNetwork } from '@/lib/app/postNetwork';
 import { isImage } from '@/lib/mediaType';
 import { htmlToPlainText } from '@/lib/utils';
-import { PostStatus, ScheduleMode } from '@/types/app/post';
+import { ScheduleMode } from '@/types/app/post';
 import type { CalendarPost } from '@/types/app/publish';
+import { PostStatus } from '@/types/post-status';
 
 defineOptions({ inheritAttrs: false });
 

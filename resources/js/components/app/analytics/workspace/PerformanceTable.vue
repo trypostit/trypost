@@ -1,14 +1,11 @@
 <script setup lang="ts">
-import {
-    IconChevronDown,
-    IconChevronUp,
-    IconTable,
-} from '@tabler/icons-vue';
-import { computed, ref } from 'vue';
+import { IconTable } from '@tabler/icons-vue';
+import { computed } from 'vue';
 
-import MetricChange from '@/components/analytics/MetricChange.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import AccountIdentity from '@/components/app/analytics/workspace/AccountIdentity.vue';
+import PerformanceMetricCell from '@/components/app/analytics/workspace/PerformanceMetricCell.vue';
+import SortableTable from '@/components/SortableTable.vue';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     DropdownMenu,
@@ -17,14 +14,6 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 import {
     PERFORMANCE_METRICS,
     type PerformanceMetric,
@@ -37,67 +26,45 @@ import {
     formatPercentChange,
 } from '@/lib/utils';
 import type { PerformanceRow, WorkspaceAnalyticsReport } from '@/types/analytics';
+import type { SortValue, TableColumn } from '@/types/table';
 
 
-const props = defineProps<{
+defineProps<{
     rows: WorkspaceAnalyticsReport['performance'];
     range: WorkspaceAnalyticsReport['range'];
     previousRange: WorkspaceAnalyticsReport['previous_range'];
     filtered?: boolean;
 }>();
 const { columns, toggleColumn } = usePerformanceColumns();
-type SortKey = PerformanceMetric | 'channel';
-type SortDirection = 'asc' | 'desc';
 
-const sortBy = ref<SortKey>('posts');
-const sortDirection = ref<SortDirection>('desc');
-const sortKey = computed<SortKey>(() =>
-    sortBy.value === 'channel' || columns.value.includes(sortBy.value)
-        ? sortBy.value
-        : columns.value[0],
-);
-const compareRows = (a: PerformanceRow, b: PerformanceRow): number => {
-    const key = sortKey.value;
+type ColumnKey = PerformanceMetric | 'channel';
+type Translate = (key: string) => string;
 
-    if (key === 'channel') {
-        return accountLabel(a).localeCompare(accountLabel(b));
+const isMetric = (key: ColumnKey): key is PerformanceMetric => PERFORMANCE_METRICS.some((metric) => metric === key);
+
+const tableColumns = computed((): TableColumn<ColumnKey>[] => [
+    { key: 'channel' },
+    ...columns.value.map((metric): TableColumn<ColumnKey> => ({ key: metric, numeric: true })),
+]);
+
+const rowKey = (row: PerformanceRow): string => row.social_account_key;
+
+const sortValue = (row: PerformanceRow, key: ColumnKey): SortValue => {
+    if (isMetric(key)) {
+        return row[key].value;
     }
 
-    const left = a[key].value;
-    const right = b[key].value;
-
-    if (left === null || right === null) {
-        return left === right ? 0 : left === null ? 1 : -1;
-    }
-
-    return sortDirection.value === 'asc' ? left - right : right - left;
+    return accountLabel(row);
 };
-const sorted = computed(() =>
-    [...props.rows].sort((a, b) => {
-        const byKey =
-            sortKey.value === 'channel' && sortDirection.value === 'desc'
-                ? -compareRows(a, b)
-                : compareRows(a, b);
 
-        return byKey || a.social_account_key.localeCompare(b.social_account_key);
-    }),
-);
-const sortOn = (key: SortKey): void => {
-    if (sortKey.value === key) {
-        sortDirection.value = sortDirection.value === 'asc' ? 'desc' : 'asc';
-
-        return;
+const headerLabel = (translate: Translate, key: ColumnKey): string => {
+    if (isMetric(key)) {
+        return translate(`analytics.channel.metrics.${key}.label`);
     }
 
-    sortBy.value = key;
-    sortDirection.value = key === 'channel' ? 'asc' : 'desc';
+    return translate('analytics.dashboard.channel');
 };
-const ariaSort = (key: SortKey): 'ascending' | 'descending' | 'none' =>
-    sortKey.value === key
-        ? sortDirection.value === 'asc'
-            ? 'ascending'
-            : 'descending'
-        : 'none';
+
 const display = (row: PerformanceRow, key: PerformanceMetric): string => {
     if (key === 'engagement_rate') {
         return formatPercent(row[key].value);
@@ -105,8 +72,12 @@ const display = (row: PerformanceRow, key: PerformanceMetric): string => {
 
     return formatNumberCompact(row[key].value);
 };
-const change = (row: PerformanceRow, key: PerformanceMetric): string =>
-    formatPercentChange(row[key].change);
+
+const metricCell = (row: PerformanceRow, key: PerformanceMetric): { value: string; change: number | null; changeLabel: string } => ({
+    value: display(row, key),
+    change: row[key].change,
+    changeLabel: formatPercentChange(row[key].change),
+});
 </script>
 
 <template>
@@ -183,110 +154,22 @@ const change = (row: PerformanceRow, key: PerformanceMetric): string =>
                 }}
             </div>
         </div>
-        <div v-else class="min-w-0 border-t border-border">
-            <div class="min-w-0 overflow-x-auto">
-                <Table class="min-w-[720px]">
-                    <TableHeader>
-                        <TableRow class="border-border bg-muted/60 hover:bg-muted/60">
-                            <TableHead
-                                class="h-10 border-r-0 px-4 py-2 text-xs font-medium text-muted-foreground sm:ps-5"
-                                :aria-sort="ariaSort('channel')"
-                                data-testid="analytics-performance-channel-header"
-                            >
-                                <button
-                                    type="button"
-                                    class="group inline-flex cursor-pointer items-center gap-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                                    data-testid="analytics-performance-sort-channel"
-                                    @click="sortOn('channel')"
-                                >
-                                    {{ $t('analytics.dashboard.channel') }}
-                                    <component
-                                        :is="
-                                            sortKey === 'channel' &&
-                                            sortDirection === 'asc'
-                                                ? IconChevronUp
-                                                : IconChevronDown
-                                        "
-                                        :class="[
-                                            'size-3 transition-opacity',
-                                            sortKey === 'channel'
-                                                ? 'opacity-100'
-                                                : 'opacity-30 group-hover:opacity-60',
-                                        ]"
-                                        aria-hidden="true"
-                                    />
-                                </button>
-                            </TableHead>
-                            <TableHead
-                                v-for="column in columns"
-                                :key="column"
-                                class="h-10 border-r-0 px-4 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground"
-                                :aria-sort="ariaSort(column)"
-                                :data-testid="`analytics-performance-column-${column}`"
-                            >
-                                <button
-                                    type="button"
-                                    class="group inline-flex cursor-pointer items-center gap-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                                    :data-testid="`analytics-performance-sort-${column}`"
-                                    @click="sortOn(column)"
-                                >
-                                    {{
-                                        $t(
-                                            `analytics.channel.metrics.${column}.label`,
-                                        )
-                                    }}
-                                    <component
-                                        :is="
-                                            sortKey === column &&
-                                            sortDirection === 'asc'
-                                                ? IconChevronUp
-                                                : IconChevronDown
-                                        "
-                                        :class="[
-                                            'size-3 transition-opacity',
-                                            sortKey === column
-                                                ? 'opacity-100'
-                                                : 'opacity-30 group-hover:opacity-60',
-                                        ]"
-                                        aria-hidden="true"
-                                    />
-                                </button>
-                            </TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableRow
-                            v-for="row in sorted"
-                            :key="row.social_account_key"
-                            class="border-border last:border-b-0"
-                        >
-                            <th
-                                scope="row"
-                                class="border-r-0 px-4 py-3 text-start font-normal sm:ps-5"
-                            >
-                                <AccountIdentity :account="row" with-avatar />
-                            </th>
-                            <TableCell
-                                v-for="column in columns"
-                                :key="column"
-                                class="border-r-0 px-4 py-3 whitespace-nowrap tabular-nums"
-                            >
-                                <span class="inline-flex items-center gap-2.5">
-                                    <span class="text-sm font-medium text-foreground">{{
-                                        display(row, column)
-                                    }}</span>
-                                    <MetricChange
-                                        v-if="row[column].change !== null"
-                                        :change="row[column].change!"
-                                        :label="change(row, column)"
-                                        compact
-                                    />
-                                </span>
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
-            </div>
-        </div>
+        <SortableTable
+            v-else
+            :columns="tableColumns"
+            :rows="rows"
+            :row-key="rowKey"
+            :sort-value="sortValue"
+            default-sort="posts"
+            test-id="analytics-performance"
+        >
+            <template #header="{ column }">{{ headerLabel($t, column.key) }}</template>
+            <template #cell-channel="{ row }">
+                <AccountIdentity :account="row" with-avatar />
+            </template>
+            <template #cell="{ row, column }">
+                <PerformanceMetricCell v-if="isMetric(column.key)" v-bind="metricCell(row, column.key)" />
+            </template>
+        </SortableTable>
     </AnalyticsSection>
 </template>

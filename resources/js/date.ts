@@ -144,6 +144,11 @@ export default {
         return dayjs.utc(date).format('LL');
     },
 
+    /** A card's expiry as cards print it: `MM/YYYY`. */
+    formatCardExpiry(month: number, year: number): string {
+        return dayjs(`${year}-${month}`, 'YYYY-M').format('MM/YYYY');
+    },
+
     formatDateTime(date: string | null | undefined) {
         if (!date) {
             return '—';

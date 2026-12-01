@@ -9,6 +9,7 @@ import {
     IconHelpCircle,
     IconLayoutGrid,
     IconLifebuoy,
+    IconLockSquareRounded,
     IconMessageChatbot,
     IconDeviceDesktop,
     IconLanguage,
@@ -45,6 +46,7 @@ import { cn } from '@/lib/utils';
 import posthog from '@/posthog';
 import { applyTheme, type Theme } from '@/preferences';
 import { logout } from '@/routes';
+import { index as adminUsersIndex } from '@/routes/admin/users';
 import { members } from '@/routes/app';
 import { index as billingIndex } from '@/routes/app/billing';
 import { edit as profileEdit } from '@/routes/app/profile';
@@ -163,6 +165,20 @@ const handleLogout = (): void => {
 const showChatSupport = computed(() => page.props.selfHosted === false);
 const showChangelog = computed(() => Boolean(page.props.changelog));
 const { openList: openChangelog } = useChangelogDialog();
+
+const statusTheme = computed((): 'light' | 'dark' => {
+    if (currentTheme.value === 'dark') {
+        return 'dark';
+    }
+
+    if (currentTheme.value === 'system') {
+        return window.matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light';
+    }
+
+    return 'light';
+});
 
 const supportLinks = [
     {
@@ -333,6 +349,16 @@ const supportLinks = [
                 {{ $t('sidebar.plans_billing') }}
             </Link>
         </DropdownMenuItem>
+        <DropdownMenuItem v-if="user.can_access_admin" :as-child="true">
+            <Link
+                class="block w-full cursor-pointer"
+                :href="adminUsersIndex.url()"
+                data-testid="sidebar-menu-admin"
+            >
+                <IconLockSquareRounded class="size-4" />
+                {{ $t('sidebar.admin') }}
+            </Link>
+        </DropdownMenuItem>
     </DropdownMenuGroup>
 
     <DropdownMenuSeparator />
@@ -489,7 +515,7 @@ const supportLinks = [
                                 data-testid="sidebar-support-status"
                             >
                                 <iframe
-                                    src="https://status.trypost.it/badge?theme=system"
+                                    :src="`https://status.trypost.it/badge?theme=${statusTheme}`"
                                     :title="$t('sidebar.support.status')"
                                     width="250"
                                     height="30"
@@ -497,7 +523,7 @@ const supportLinks = [
                                     scrolling="no"
                                     tabindex="-1"
                                     class="pointer-events-none"
-                                    style="color-scheme: light dark"
+                                    :style="{ colorScheme: statusTheme }"
                                 />
                             </a>
                         </DropdownMenuItem>

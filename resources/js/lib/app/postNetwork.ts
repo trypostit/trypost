@@ -1,5 +1,6 @@
-import { PostStatus, PublishStatus } from '@/types/app/post';
+import { PublishStatus } from '@/types/app/post';
 import type { PostCard } from '@/types/app/publish';
+import { PostStatus } from '@/types/post-status';
 
 /** Whether the network deleted the post after it was published. */
 export const isDeletedOnNetwork = (post: PostCard): boolean =>

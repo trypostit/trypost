@@ -54,8 +54,9 @@ import { isRecurring } from '@/lib/app/recurrence';
 import { filled } from '@/lib/helpers';
 import type { MediaItem } from '@/types/app/media';
 import { Platform } from '@/types/app/platform';
-import { PostOrigin, PostStatus } from '@/types/app/post';
+import { PostOrigin } from '@/types/app/post';
 import type { PostCard, PostCardMenuAction } from '@/types/app/publish';
+import { PostStatus } from '@/types/post-status';
 
 const props = defineProps<{
     post: PostCard;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { Form, Head, Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 import ProfileController from '@/actions/App/Http/Controllers/App/Settings/ProfileController';
 import type { PasswordRequirement } from '@/components/app/auth/PasswordRequirements.vue';
@@ -9,16 +9,17 @@ import PhotoUpload from '@/components/app/PhotoUpload.vue';
 import ProfileLoginSettings from '@/components/app/settings/profile/ProfileLoginSettings.vue';
 import type { ConnectedAccount } from '@/components/app/settings/profile/ProfileLoginSettings.vue';
 import ProfileSessions from '@/components/app/settings/profile/ProfileSessions.vue';
-import type { Session } from '@/components/app/settings/profile/ProfileSessions.vue';
 import SettingsField from '@/components/app/settings/SettingsField.vue';
+import PageTabs from '@/components/PageTabs.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabsContent } from '@/components/ui/tabs';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { deletePhoto, edit, uploadPhoto } from '@/routes/app/profile';
 import { send } from '@/routes/verification';
+import type { ActiveSession } from '@/types/session';
 
 type ProfileTab = 'profile' | 'login' | 'sessions';
 
@@ -29,7 +30,8 @@ interface Props {
     hasPassword: boolean;
     passwordRequirements: PasswordRequirement[];
     connectedAccounts: ConnectedAccount[];
-    sessions: Session[];
+    sessions: ActiveSession[];
+    tab: string;
 }
 
 defineProps<Props>();
@@ -37,47 +39,20 @@ defineProps<Props>();
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 
-const profileTab = (value: unknown): ProfileTab =>
-    PROFILE_TABS.find((tab) => tab === value) ?? 'profile';
-
-const tab = ref<ProfileTab>(
-    profileTab(
-        new URL(page.url, window.location.origin).searchParams.get('tab'),
-    ),
-);
-
-const selectTab = (value: string | number): void => {
-    tab.value = profileTab(value);
-
-    router.replace({
-        url: edit({
-            query: tab.value === 'profile' ? {} : { tab: tab.value },
-        }).url,
-        preserveScroll: true,
-        preserveState: true,
-    });
-};
 </script>
 
 <template>
     <Head :title="$t('settings.profile.title')" />
 
     <SettingsLayout :title="$t('settings.profile.title')">
-        <Tabs
+        <PageTabs
             :model-value="tab"
+            :tabs="PROFILE_TABS"
+            test-id-prefix="profile-tab"
             class="flex flex-col gap-8"
-            @update:model-value="selectTab"
+            :url="edit().url"
         >
-            <TabsList variant="line">
-                <TabsTrigger
-                    v-for="value in PROFILE_TABS"
-                    :key="value"
-                    :value="value"
-                    :data-testid="`profile-tab-${value}`"
-                >
-                    {{ $t(`settings.profile.tabs.${value}`) }}
-                </TabsTrigger>
-            </TabsList>
+            <template #label="{ tab }">{{ $t(`settings.profile.tabs.${tab}`) }}</template>
 
             <TabsContent value="profile" class="flex flex-col gap-10">
                 <SettingsSection
@@ -176,6 +151,6 @@ const selectTab = (value: string | number): void => {
             <TabsContent value="sessions">
                 <ProfileSessions :sessions="sessions" />
             </TabsContent>
-        </Tabs>
+        </PageTabs>
     </SettingsLayout>
 </template>

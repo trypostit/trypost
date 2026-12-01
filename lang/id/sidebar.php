@@ -18,6 +18,7 @@ return [
         'member' => 'Undang anggota tim',
     ],
     'settings' => 'Pengaturan',
+    'admin' => 'Admin',
     'plans_billing' => 'Paket dan tagihan',
     'log_out' => 'Keluar',
     'help' => 'Bantuan',

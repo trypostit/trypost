@@ -21,10 +21,10 @@ import type {
 } from '@/types/app/post-composition';
 import type { ThreadReply } from '@/types/app/thread-reply';
 
-/** What the composer gives the card polls: each card's destination and the override that changes it. */
+/** What the composer gives the card polls: each card's destination, the override that changes it and the covers a type change drops. */
 type ComposerCards = Pick<
     ReturnType<typeof usePostComposition>,
-    'resolvedDestination' | 'setGroupOverride'
+    'dropGroupCovers' | 'resolvedDestination' | 'setGroupOverride'
 >;
 
 /** A card's meta as the composer keeps it: what the post sends as `meta`. */

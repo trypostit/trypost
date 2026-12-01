@@ -63,7 +63,7 @@ class WorkspaceController extends Controller
     private function denyAdditionalWorkspace(User $user): ?RedirectResponse
     {
         // Invitee signup shells must stay empty until accept — otherwise they become billable.
-        if (Invite::query()->forEmail($user->email)->whereNull('accepted_at')->exists()) {
+        if (Invite::query()->forEmail($user->email)->pending()->exists()) {
             abort(403);
         }
 
