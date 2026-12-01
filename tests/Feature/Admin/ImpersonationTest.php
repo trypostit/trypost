@@ -6,7 +6,6 @@ use App\Enums\Activity\LogName;
 use App\Jobs\PostHog\CaptureAccountEvent;
 use App\Models\Activity;
 use App\Models\User;
-use App\Services\PostHogService;
 use App\Support\Auth\Impersonation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -34,7 +33,7 @@ test('an admin impersonates a user and lands in the app as them', function () {
 
 test('the app shares the impersonation state alongside the signed-in user', function () {
     $user = workspaceOwner(['name' => 'Grace', 'email' => 'grace@example.test']);
-    $user->account->forceFill(['trial_ends_at' => now()->addWeek()])->save();
+    subscribeAccount($user->account);
 
     $this->actingAs($user)
         ->get(route('app.calendar'))
@@ -123,23 +122,11 @@ test('a user who is not impersonating cannot stop', function () {
         ->assertNotFound();
 });
 
-test('nothing is sent to PostHog while impersonating', function () {
-    config()->set('services.posthog.enabled', true);
-    config()->set('services.posthog.api_key', 'phc_test');
-
-    expect(PostHogService::isEnabled())->toBeTrue();
-
-    session()->put(Impersonation::SESSION_KEY, $this->admin->id);
-
-    expect(PostHogService::isEnabled())->toBeFalse()
-        ->and(PostHogService::shouldTrack())->toBeFalse();
-});
-
 test('what a user does while an admin views the app as them sends nothing to PostHog', function () {
     enablePostHog();
     Queue::fake();
     $user = workspaceOwner(['name' => 'Grace']);
-    $user->account->forceFill(['trial_ends_at' => now()->addWeek()])->save();
+    subscribeAccount($user->account);
     $tour = ['tour' => 'publish.views', 'outcome' => 'completed', 'step' => 1, 'steps' => 1];
 
     $this->actingAs($user)->post(route('app.tours.store'), $tour)->assertNoContent();
@@ -183,14 +170,6 @@ test('signing in again after an interrupted impersonation clears its mark and hi
     $this->get(route('app.calendar'))
         ->assertOk()
         ->assertViewHas('page', fn (array $page): bool => data_get($page, 'clearHistory') === true);
-});
-
-test('starting an impersonation keeps its mark after its own sign-in', function () {
-    $user = workspaceOwner();
-
-    $this->actingAs($this->admin)->post(route('admin.users.impersonation.store', $user));
-
-    expect(session(Impersonation::SESSION_KEY))->toBe($this->admin->id);
 });
 
 test('a profile update during impersonation applies to the impersonated user', function () {

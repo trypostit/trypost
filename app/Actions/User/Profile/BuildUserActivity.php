@@ -58,7 +58,10 @@ class BuildUserActivity
      */
     public static function sessions(User $user): array
     {
-        return DatabaseSession::listForUser($user, activeOnly: true)
+        $activeSince = now()->subMinutes(config()->integer('session.lifetime'))->timestamp;
+
+        return DatabaseSession::listForUser($user)
+            ->filter(fn (object $session): bool => $session->last_activity >= $activeSince)
             ->map(fn (object $session): array => [
                 'id' => hash('sha256', $session->id),
                 'user_agent' => $session->user_agent,

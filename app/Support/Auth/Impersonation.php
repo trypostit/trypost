@@ -10,21 +10,11 @@ final class Impersonation
 
     public static function isActive(): bool
     {
-        return filled(self::impersonatorId());
+        return session()->has(self::SESSION_KEY);
     }
 
     public static function impersonatorId(): ?string
     {
-        if (! app()->bound('session')) {
-            return null;
-        }
-
-        $impersonatorId = session()->get(self::SESSION_KEY);
-
-        if (! is_string($impersonatorId)) {
-            return null;
-        }
-
-        return $impersonatorId;
+        return session(self::SESSION_KEY);
     }
 }

@@ -16,7 +16,7 @@ class BuildUserOverview
     public static function execute(User $user): array
     {
         $account = $user->account;
-        $lastSession = DatabaseSession::lastForUser($user);
+        $lastSession = DatabaseSession::listForUser($user)->first();
 
         return [
             'sign_in' => [

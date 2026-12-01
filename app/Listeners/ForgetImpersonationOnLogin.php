@@ -10,17 +10,13 @@ use Inertia\Inertia;
 
 class ForgetImpersonationOnLogin
 {
-    /**
-     * A new sign-in after an interrupted impersonation clears its session
-     * marker and the browser history from that impersonation.
-     */
+    /** A sign-in after an impersonation that never stopped must not inherit its marker or its history. */
     public function handle(Login $event): void
     {
-        if (! app()->bound('session') || ! session()->has(Impersonation::SESSION_KEY)) {
+        if (blank(session()->pull(Impersonation::SESSION_KEY))) {
             return;
         }
 
-        session()->forget(Impersonation::SESSION_KEY);
         Inertia::clearHistory();
     }
 }

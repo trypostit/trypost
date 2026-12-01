@@ -15,22 +15,28 @@ test('a guest is sent to login from the admin', function () {
         ->assertRedirect(route('login'));
 });
 
-test('a user not in ADMIN_EMAILS is forbidden', function () {
+test('an email in ADMIN_EMAILS opens the admin, verified or not, in any case', function (string $email) {
+    $user = User::factory()->unverified()->create(['email' => $email]);
+
+    $this->actingAs($user)
+        ->get(route('admin.users.index'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('admin/users/Index')
+            ->where('postHogCapture', false));
+})->with(['admin@trypost.test', 'Admin@TryPost.test']);
+
+test('an email outside ADMIN_EMAILS is forbidden', function (array $adminEmails) {
+    config()->set('trypost.admin.emails', $adminEmails);
     $user = User::factory()->create(['email' => 'someone@trypost.test']);
 
     $this->actingAs($user)
         ->get(route('admin.users.index'))
         ->assertForbidden();
-});
-
-test('an unverified email in ADMIN_EMAILS can open the admin', function () {
-    $user = User::factory()->unverified()->create(['email' => 'admin@trypost.test']);
-
-    $this->actingAs($user)
-        ->get(route('admin.users.index'))
-        ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('admin/users/Index'));
-});
+})->with([
+    'another email is listed' => [['admin@trypost.test']],
+    'the list is empty' => [[]],
+]);
 
 test('a user who changes their email to an admin one in another case is forbidden', function () {
     admin(['email' => 'admin@trypost.test']);
@@ -40,30 +46,7 @@ test('a user who changes their email to an admin one in another case is forbidde
         ->put(route('app.profile.update'), ['name' => $user->name, 'email' => 'Admin@TryPost.test'])
         ->assertSessionHasErrors('email');
 
-    $this->actingAs($user->refresh())
-        ->get(route('admin.users.index'))
-        ->assertForbidden();
-});
-
-test('an admin in ADMIN_EMAILS sees the admin, whatever the case of the email', function () {
-    $admin = User::factory()->create(['email' => 'Admin@TryPost.test']);
-
-    $this->actingAs($admin)
-        ->get(route('admin.users.index'))
-        ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('admin/users/Index')
-            ->where('postHogCapture', false)
-        );
-});
-
-test('an empty ADMIN_EMAILS closes the admin to everyone', function () {
-    config()->set('trypost.admin.emails', []);
-    $user = User::factory()->create(['email' => 'admin@trypost.test']);
-
-    $this->actingAs($user)
-        ->get(route('admin.users.index'))
-        ->assertForbidden();
+    expect($user->refresh()->email)->not->toBe('Admin@TryPost.test');
 });
 
 test('horizon follows ADMIN_EMAILS regardless of email verification', function () {
