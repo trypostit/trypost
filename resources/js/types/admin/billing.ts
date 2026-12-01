@@ -76,6 +76,19 @@ export interface AdminOffer {
     missing_copy: string[];
 }
 
+/** The offer form keeps every field as the input holds it: numbers and days as text, empty when unset. */
+export interface OfferFormValues {
+    stripe_coupon_id: string;
+    trial_days: string;
+    starts_at: string;
+    ends_at: string;
+    max_redemptions: string;
+    requires_card: boolean;
+    first_subscription_only: boolean;
+    allow_promotion_codes: boolean;
+    show_banner: boolean;
+}
+
 export interface AdminBreakdownRow {
     value: string;
     label: string;

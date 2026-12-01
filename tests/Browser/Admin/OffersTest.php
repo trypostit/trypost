@@ -30,7 +30,8 @@ test('an admin creates, edits, ends and deletes an offer', function () {
     $page->click('@admin-offer-submit');
     waitForGone($page, '@admin-offer-dialog');
 
-    expect($offer->refresh()->max_redemptions)->toBe(50);
+    expect($offer->refresh()->max_redemptions)->toBe(50)
+        ->and($offer->trial_days)->toBe(8);
 
     $page->click('@admin-offer-actions-spring-trial');
     $page->click('@admin-offer-end-spring-trial');

@@ -4,7 +4,8 @@ import { IconPlus } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
 
-import OfferFormDialog from '@/components/admin/billing/offers/OfferFormDialog.vue';
+import CreateOfferDialog from '@/components/admin/billing/offers/CreateOfferDialog.vue';
+import EditOfferDialog from '@/components/admin/billing/offers/EditOfferDialog.vue';
 import OffersTable from '@/components/admin/billing/offers/OffersTable.vue';
 import CountFilterTabs from '@/components/admin/shared/CountFilterTabs.vue';
 import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
@@ -103,17 +104,17 @@ const summary = computed((): AdminStat[] => [
     },
 ]);
 
-const formOpen = ref(false);
+const isCreateOpen = ref(false);
+const isEditOpen = ref(false);
 const editing = ref<AdminOffer | null>(null);
 
 const openCreate = (): void => {
-    editing.value = null;
-    formOpen.value = true;
+    isCreateOpen.value = true;
 };
 
 const openEdit = (offer: AdminOffer): void => {
     editing.value = offer;
-    formOpen.value = true;
+    isEditOpen.value = true;
 };
 
 type Confirmation = { offer: AdminOffer; action: 'end' | 'delete' };
@@ -240,7 +241,8 @@ const confirm = (): void => {
         </div>
     </AdminLayout>
 
-    <OfferFormDialog v-model:open="formOpen" :offer="editing" :today="today" />
+    <CreateOfferDialog v-model:open="isCreateOpen" :today="today" />
+    <EditOfferDialog v-if="filled(editing)" v-model:open="isEditOpen" :offer="editing" />
 
     <AlertDialog v-model:open="confirmOpen">
         <AlertDialogContent data-testid="admin-offer-confirm">
