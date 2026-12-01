@@ -121,6 +121,21 @@ class Account extends Model
     }
 
     /**
+     * The query twin of `hasAppAccess()`, wide on purpose: a live subscription
+     * of any status or a generic trial; `hasAppAccess()` decides per account.
+     */
+    public function scopeWithAppAccess(Builder $query): Builder
+    {
+        if (config('trypost.self_hosted')) {
+            return $query;
+        }
+
+        return $query->where(fn (Builder $access): Builder => $access
+            ->whereHas('subscriptions', fn (Builder $subscriptions): Builder => $subscriptions->live())
+            ->orWhere('accounts.trial_ends_at', '>', now()));
+    }
+
+    /**
      * The aggregates the lifecycle stage is resolved from: whether any channel
      * exists, whatever its status, and the first and last posts TryPost published.
      */
@@ -219,6 +234,11 @@ class Account extends Model
         $subscription = $this->subscription(self::SUBSCRIPTION_NAME);
 
         return $subscription?->valid() ? $subscription : null;
+    }
+
+    public function payingSubscription(): ?Subscription
+    {
+        return $this->subscriptions->first(fn (Subscription $subscription): bool => $subscription->isPaying());
     }
 
     public function hasAppAccess(): bool

@@ -13,6 +13,9 @@ export type ChurnSignal =
 
 export type RiskLevel = 'high' | 'medium' | 'low';
 
+/** Mirrors `App\\Enums\\Account\\LifecycleStage`. */
+export type LifecycleStage = 'churned' | 'signed_up' | 'onboarding' | 'connected' | 'active' | 'at_risk' | 'dormant';
+
 export type UserInsightsTab = 'overview' | 'top' | 'churn';
 
 export interface AdminAccountRow {
@@ -31,7 +34,7 @@ export interface AdminUsageOverview {
         channels_per_account: number;
     };
     changes: Record<'active_accounts' | 'posts' | 'posts_per_active', number | null>;
-    lifecycle: { customers: number; stages: BarListRow[] };
+    lifecycle: { customers: number; stages: { key: LifecycleStage; count: number; share: number }[] };
     channel_buckets: BarListRow[];
     post_buckets: BarListRow[];
 }
@@ -47,7 +50,7 @@ export type AdminAccountAtRisk = AdminAccountRow & {
     mrr_cents: number;
     posts: number;
     previous_posts: number;
-    stage: string;
+    stage: LifecycleStage;
     last_posted_at: string | null;
     signals: ChurnSignal[];
     level: RiskLevel;

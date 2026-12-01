@@ -5,9 +5,8 @@ import ChurnSignalChip from '@/components/admin/shared/ChurnSignalChip.vue';
 import RiskLevelLabel from '@/components/admin/shared/RiskLevelLabel.vue';
 import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
-import date from '@/date';
 import { metricChange } from '@/lib/admin/change';
-import { humanize } from '@/lib/admin/format';
+import { humanize, lastPostLabel } from '@/lib/admin/format';
 import { formatMoneyRounded } from '@/lib/admin/money';
 import { filled } from '@/lib/helpers';
 import { formatFullNumber, formatPercent } from '@/lib/utils';
@@ -18,19 +17,11 @@ const props = defineProps<{
     health: AdminUserHealth;
 }>();
 
-const lastPost = computed((): string => {
-    if (filled(props.health.last_posted_at)) {
-        return date.diffForHumans(props.health.last_posted_at);
-    }
-
-    return 'Never';
-});
-
 const activityStats = computed((): AdminStat[] => [
     {
         key: 'health-last-post',
         label: 'Last post',
-        value: lastPost.value,
+        value: lastPostLabel(props.health.last_posted_at),
         hint: humanize(props.health.stage),
     },
     {
@@ -55,14 +46,13 @@ const activityStats = computed((): AdminStat[] => [
 ]);
 
 const stats = computed((): AdminStat[] => {
-    if (!filled(props.health.risk)) {
-        return activityStats.value;
+    const risk = props.health.risk;
+
+    if (filled(risk)) {
+        return [...activityStats.value, { key: 'health-mrr', label: 'MRR', value: formatMoneyRounded(risk.mrr_cents), hint: 'At list price' }];
     }
 
-    return [
-        ...activityStats.value,
-        { key: 'health-mrr', label: 'MRR', value: formatMoneyRounded(props.health.risk.mrr_cents), hint: 'At list price' },
-    ];
+    return activityStats.value;
 });
 </script>
 

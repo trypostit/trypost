@@ -31,7 +31,7 @@ const COLUMNS: TableColumn<Column>[] = [
 
 const isLoading = computed((): boolean => props.accounts === undefined);
 
-const hasAccounts = computed(() => filled(props.accounts));
+const hasAccounts = computed((): boolean => filled(props.accounts));
 
 const rows = computed((): AdminTopAccount[] => {
     if (filled(props.accounts)) {

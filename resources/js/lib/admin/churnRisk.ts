@@ -13,6 +13,7 @@ import type { Component } from 'vue';
 
 import type { ChurnSignal, RiskLevel } from '@/types/admin/userInsights';
 
+/** The day counts and "by half" repeat `ResolveLifecycleStage` and `BuildChurnRisk`: change them together. */
 export const CHURN_SIGNALS: Record<ChurnSignal, { label: string; icon: Component }> = {
     cancelling: { label: 'Cancelling', icon: IconDoorExit },
     past_due: { label: 'Payment past due', icon: IconCreditCardOff },

@@ -10,29 +10,22 @@ use App\Enums\Account\LifecycleStage;
 use App\Models\Account;
 use App\Support\Analytics\MetricComparison;
 use App\Support\Math;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 
 class BuildUsageOverview
 {
-    public const array CUSTOMER_STAGES = [
-        LifecycleStage::Onboarding,
-        LifecycleStage::Connected,
-        LifecycleStage::Active,
-        LifecycleStage::AtRisk,
-        LifecycleStage::Dormant,
-    ];
+    /** Each bucket: its label, then the smallest and largest count it holds. */
+    private const array CHANNEL_BUCKETS = ['1' => ['1', 1, 1], '2-3' => ['2 to 3', 2, 3], '4-10' => ['4 to 10', 4, 10], '11+' => ['11 or more', 11, PHP_INT_MAX]];
 
-    private const array CHANNEL_BUCKETS = ['1' => [1, 1], '2 to 3' => [2, 3], '4 to 10' => [4, 10], '11 or more' => [11, PHP_INT_MAX]];
+    private const array POST_BUCKETS = ['1-5' => ['1 to 5', 1, 5], '6-20' => ['6 to 20', 6, 20], '21-100' => ['21 to 100', 21, 100], '101+' => ['101 or more', 101, PHP_INT_MAX]];
 
-    private const array POST_BUCKETS = ['1 to 5' => [1, 5], '6 to 20' => [6, 20], '21 to 100' => [21, 100], '101 or more' => [101, PHP_INT_MAX]];
-
-    /** @return array<string, mixed> */
+    /**
+     * @return array{totals: array{active_accounts: int, posts: int, posts_per_active: float, channels_per_account: float}, changes: array<string, ?float>, lifecycle: array{customers: int, stages: list<array{key: string, count: int, share: float}>}, channel_buckets: list<array{key: string, label: string, count: int, share: float}>, post_buckets: list<array{key: string, label: string, count: int, share: float}>}
+     */
     public static function execute(AccountActivity $activity): array
     {
         $channels = $activity->channels->map(fn (array $health): int => data_get($health, 'total'));
-        $totals = [...self::sending($activity->sent), 'channels_per_account' => (float) $channels->avg()];
+        $totals = [...self::sending($activity->sent), 'channels_per_account' => round((float) $channels->avg(), 1)];
         $previous = self::sending($activity->previousSent);
 
         return [
@@ -55,7 +48,7 @@ class BuildUsageOverview
         return [
             'active_accounts' => $sent->count(),
             'posts' => (int) $sent->sum(),
-            'posts_per_active' => (float) $sent->avg(),
+            'posts_per_active' => round((float) $sent->avg(), 1),
         ];
     }
 
@@ -63,50 +56,42 @@ class BuildUsageOverview
      * The stage stored on the account is refreshed only by the PostHog sync,
      * which self-hosted never runs, so it is worked out here.
      *
-     * @return array{customers: int, stages: list<array{key: string, label: string, count: int, share: float}>}
+     * @return array{customers: int, stages: list<array{key: string, count: int, share: float}>}
      */
     private static function lifecycle(): array
     {
         $counts = Account::query()
-            ->where(fn (Builder $access): Builder => $access
-                ->whereHas('subscriptions', fn (Builder $subscriptions): Builder => $subscriptions->live())
-                ->orWhere('trial_ends_at', '>', now()))
+            ->withAppAccess()
             ->with('subscriptions')
             ->withLifecycleActivity()
             ->get()
-            ->countBy(fn (Account $account): string => ResolveLifecycleStage::execute($account, $account->last_published_at, (bool) $account->has_social_account)->value);
-        $customers = collect(self::CUSTOMER_STAGES)->sum(fn (LifecycleStage $stage): int => (int) $counts->get($stage->value, 0));
+            ->countBy(fn (Account $account): string => ResolveLifecycleStage::forAccount($account)->value);
+        $customers = (int) $counts->only(collect(LifecycleStage::withAppAccess())->map->value)->sum();
 
         return [
             'customers' => $customers,
-            'stages' => collect(self::CUSTOMER_STAGES)
-                ->map(fn (LifecycleStage $stage): array => [
-                    'key' => $stage->value,
-                    'label' => Str::ucfirst(Str::replace('_', ' ', $stage->value)),
-                    'count' => (int) $counts->get($stage->value, 0),
-                    'share' => Math::percentage((int) $counts->get($stage->value, 0), $customers),
-                ])
+            'stages' => collect(LifecycleStage::withAppAccess())
+                ->map(function (LifecycleStage $stage) use ($counts, $customers): array {
+                    $count = (int) $counts->get($stage->value, 0);
+
+                    return ['key' => $stage->value, 'count' => $count, 'share' => Math::percentage($count, $customers)];
+                })
                 ->all(),
         ];
     }
 
     /**
      * @param  Collection<string, int>  $counts
-     * @param  array<string, array{0: int, 1: int}>  $ranges
+     * @param  array<string, array{0: string, 1: int, 2: int}>  $buckets
      * @return list<array{key: string, label: string, count: int, share: float}>
      */
-    private static function buckets(Collection $counts, array $ranges): array
+    private static function buckets(Collection $counts, array $buckets): array
     {
-        return collect($ranges)
-            ->map(function (array $range, string $label) use ($counts): array {
-                $inRange = $counts->filter(fn (int $count): bool => $count >= data_get($range, 0) && $count <= data_get($range, 1))->count();
+        return collect($buckets)
+            ->map(function (array $bucket, string $key) use ($counts): array {
+                $inBucket = $counts->filter(fn (int $count): bool => $count >= data_get($bucket, 1) && $count <= data_get($bucket, 2))->count();
 
-                return [
-                    'key' => $label,
-                    'label' => $label,
-                    'count' => $inRange,
-                    'share' => Math::percentage($inRange, $counts->count()),
-                ];
+                return ['key' => $key, 'label' => data_get($bucket, 0), 'count' => $inBucket, 'share' => Math::percentage($inBucket, $counts->count())];
             })
             ->values()
             ->all();

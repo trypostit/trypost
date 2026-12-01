@@ -16,9 +16,7 @@ use App\Support\Admin\Billing\StripePriceAmounts;
 use App\Support\Math;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
-use Stripe\Subscription as StripeSubscription;
 
 class BuildChurnRisk
 {
@@ -37,7 +35,9 @@ class BuildChurnRisk
 
     private const float BROKEN_CHANNELS_SHARE = 50.0;
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array{base: int, active: int, active_share: float, at_risk: int, at_risk_share: float, mrr_at_risk_cents: int, levels: array<string, int>, signals: list<array{signal: string, count: int, share: float}>, accounts: list<array{account_id: string, user_id: ?string, name: ?string, email: ?string, plan: ?string, posts: int, previous_posts: int, stage: string, last_posted_at: ?string, signals: list<string>, level: ?string, mrr_cents: int}>}
+     */
     public static function execute(AccountActivity $activity): array
     {
         $accounts = Account::query()
@@ -49,8 +49,10 @@ class BuildChurnRisk
         $atRisk = $accounts
             ->map(fn (Account $account): array => self::row($account, $activity))
             ->filter(fn (array $row): bool => filled(data_get($row, 'signals')))
-            ->sortByDesc(fn (array $row): array => [data_get($row, 'score'), data_get($row, 'mrr_cents')])
-            ->map(fn (array $row): array => Arr::except($row, 'score'))
+            ->sortBy([
+                fn (array $first, array $second): int => self::score(data_get($second, 'signals')) <=> self::score(data_get($first, 'signals')),
+                ['mrr_cents', 'desc'],
+            ])
             ->values();
         $active = $accounts->filter(fn (Account $account): bool => $activity->sentBy($account->id) > 0)->count();
 
@@ -70,47 +72,45 @@ class BuildChurnRisk
     }
 
     /**
-     * @param  array{total: int, broken: int}|null  $channels
-     * @return array{signals: list<string>, score: int, level: ?string, mrr_cents: int}
+     * The signals an account shows, its risk level and what it pays now.
+     *
+     * @return array{signals: list<string>, level: ?string, mrr_cents: int}
      */
-    public static function assess(Account $account, LifecycleStage $stage, ?array $channels, int $sent, int $previousSent, int $failed): array
+    public static function assess(Account $account, LifecycleStage $stage, AccountActivity $activity): array
     {
-        $subscription = self::payingSubscription($account);
-        $signals = collect(self::signals($account, $stage, $subscription, $channels, $sent, $previousSent, $failed));
-        $score = $signals->sum(fn (ChurnSignal $signal): int => $signal->weight());
+        $subscription = $account->payingSubscription();
+        $signals = self::signals($account, $stage, $subscription, $activity);
 
         return [
-            'signals' => $signals->map(fn (ChurnSignal $signal): string => $signal->value)->all(),
-            'score' => $score,
-            'level' => RiskLevel::fromScore($score)?->value,
+            'signals' => $signals,
+            'level' => RiskLevel::fromScore(self::score($signals))?->value,
             'mrr_cents' => StripePriceAmounts::totalMonthlyCents(Collection::wrap($subscription)),
         ];
     }
 
-    public static function payingSubscription(Account $account): ?Subscription
-    {
-        return $account->subscriptions->first(fn (Subscription $subscription): bool => $subscription->isPaying());
-    }
-
-    /** @return array<string, mixed> */
+    /** @return array{account_id: string, user_id: ?string, name: ?string, email: ?string, plan: ?string, posts: int, previous_posts: int, stage: string, last_posted_at: ?string, signals: list<string>, level: ?string, mrr_cents: int} */
     private static function row(Account $account, AccountActivity $activity): array
     {
-        $stage = ResolveLifecycleStage::execute($account, $account->last_published_at, (bool) $account->has_social_account);
-        $sent = $activity->sentBy($account->id);
-        $previousSent = $activity->previousSentBy($account->id);
+        $stage = ResolveLifecycleStage::forAccount($account);
 
         return [
             ...AccountSummary::of($account->id, $account),
-            'posts' => $sent,
-            'previous_posts' => $previousSent,
+            'posts' => $activity->sentBy($account->id),
+            'previous_posts' => $activity->previousSentBy($account->id),
             'stage' => $stage->value,
             'last_posted_at' => $account->last_published_at?->toIso8601String(),
-            ...self::assess($account, $stage, $activity->channelsOf($account->id), $sent, $previousSent, $activity->failedFor($account->id)),
+            ...self::assess($account, $stage, $activity),
         ];
     }
 
+    /** @param  list<string>  $signals */
+    private static function score(array $signals): int
+    {
+        return collect($signals)->sum(fn (string $signal): int => ChurnSignal::from($signal)->weight());
+    }
+
     /**
-     * @param  Collection<int, array<string, mixed>>  $atRisk
+     * @param  Collection<int, array{account_id: string, user_id: ?string, name: ?string, email: ?string, plan: ?string, posts: int, previous_posts: int, stage: string, last_posted_at: ?string, signals: list<string>, level: ?string, mrr_cents: int}>  $atRisk
      * @return list<array{signal: string, count: int, share: float}>
      */
     private static function signalRows(Collection $atRisk): array
@@ -128,52 +128,26 @@ class BuildChurnRisk
             ->all();
     }
 
-    /**
-     * @param  array{total: int, broken: int}|null  $channels
-     * @return list<ChurnSignal>
-     */
-    private static function signals(Account $account, LifecycleStage $stage, ?Subscription $subscription, ?array $channels, int $sent, int $previousSent, int $failed): array
+    /** @return list<string> */
+    private static function signals(Account $account, LifecycleStage $stage, ?Subscription $subscription, AccountActivity $activity): array
     {
-        $signals = [];
         $settled = self::customerSince($account, $subscription)->lte(now()->subDays(self::SETTLING_DAYS));
+        $channels = $activity->channelsOf($account->id);
+        $sent = $activity->sentBy($account->id);
+        $previousSent = $activity->previousSentBy($account->id);
+        $failed = $activity->failedFor($account->id);
 
-        if (filled($subscription?->ends_at)) {
-            $signals[] = ChurnSignal::Cancelling;
-        }
-
-        if ($subscription?->stripe_status === StripeSubscription::STATUS_PAST_DUE) {
-            $signals[] = ChurnSignal::PastDue;
-        }
-
-        if ($stage === LifecycleStage::Dormant) {
-            $signals[] = ChurnSignal::Dormant;
-        }
-
-        if ($stage === LifecycleStage::AtRisk) {
-            $signals[] = ChurnSignal::AtRisk;
-        }
-
-        if ($settled && $stage === LifecycleStage::Connected) {
-            $signals[] = ChurnSignal::NeverPosted;
-        }
-
-        if ($settled && blank($channels)) {
-            $signals[] = ChurnSignal::NoChannels;
-        }
-
-        if (filled($channels) && Math::percentage(data_get($channels, 'broken'), data_get($channels, 'total')) >= self::BROKEN_CHANNELS_SHARE) {
-            $signals[] = ChurnSignal::ChannelsBroken;
-        }
-
-        if ($previousSent >= self::DROP_MIN_POSTS && Math::percentage($sent, $previousSent) <= self::DROP_SHARE) {
-            $signals[] = ChurnSignal::PostingDropped;
-        }
-
-        if ($failed >= self::FAILURE_MIN_POSTS && Math::percentage($failed, $failed + $sent) >= self::FAILURE_RATE) {
-            $signals[] = ChurnSignal::Failing;
-        }
-
-        return $signals;
+        return collect([
+            ChurnSignal::Cancelling->value => $subscription?->onGracePeriod() === true,
+            ChurnSignal::PastDue->value => $subscription?->pastDue() === true,
+            ChurnSignal::Dormant->value => $stage === LifecycleStage::Dormant,
+            ChurnSignal::AtRisk->value => $stage === LifecycleStage::AtRisk,
+            ChurnSignal::NeverPosted->value => $settled && $stage === LifecycleStage::Connected,
+            ChurnSignal::NoChannels->value => $settled && blank($channels),
+            ChurnSignal::ChannelsBroken->value => filled($channels) && Math::percentage(data_get($channels, 'broken'), data_get($channels, 'total')) >= self::BROKEN_CHANNELS_SHARE,
+            ChurnSignal::PostingDropped->value => $previousSent >= self::DROP_MIN_POSTS && Math::percentage($sent, $previousSent) <= self::DROP_SHARE,
+            ChurnSignal::Failing->value => $failed >= self::FAILURE_MIN_POSTS && Math::percentage($failed, $failed + $sent) >= self::FAILURE_RATE,
+        ])->filter()->keys()->all();
     }
 
     private static function customerSince(Account $account, ?Subscription $subscription): CarbonInterface

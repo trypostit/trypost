@@ -7,6 +7,7 @@ use App\Actions\Admin\Account\BuildUsageOverview;
 use App\Actions\Admin\Account\CountAccountActivity;
 use App\Actions\Admin\Account\ListTopAccounts;
 use App\Actions\Admin\User\Profile\BuildHealth;
+use App\Dto\Admin\Account\AccountActivity;
 use App\Dto\Analytics\DateRange;
 use App\Enums\Account\LifecycleStage;
 use App\Enums\Admin\Account\RiskLevel;
@@ -67,7 +68,7 @@ test('usage ranks the accounts by posts, channels, automation and failures, agai
         ->and($top[0])->toMatchArray(['name' => 'Busy', 'posts' => 3, 'automated' => 3, 'channels' => 1, 'failed' => 0])
         ->and(collect($top)->firstWhere('name', 'Quiet'))->toMatchArray(['posts' => 1, 'failed' => 1])
         ->and(collect($usage['lifecycle']['stages'])->pluck('key')->all())
-        ->toBe(collect(BuildUsageOverview::CUSTOMER_STAGES)->map->value->all());
+        ->toBe(collect(LifecycleStage::withAppAccess())->map->value->all());
 });
 
 test('churn risk flags the paying accounts that stopped, cancel, owe or lost their channels', function () {
@@ -124,7 +125,7 @@ test('a user profile reads the account health and churn risk the way the insight
     channelPostAt($channel, $this->now->subDays(25));
     channelPostAt($channel, $this->now->subDays(24), 'failed');
 
-    $health = BuildHealth::execute($owner);
+    $health = BuildHealth::execute($owner, 'UTC');
 
     expect($health['stage'])->toBe(LifecycleStage::Dormant->value)
         ->and($health['posts'])->toMatchArray(['sent' => 1, 'change' => -50.0, 'automated' => 0, 'failed' => 1, 'failure_rate' => 50.0])
@@ -136,7 +137,7 @@ test('a user profile reads the account health and churn risk the way the insight
 test('a user profile shows no churn risk for an account that pays nothing', function () {
     [$owner] = adminOwnerWithChannel('Someone');
 
-    expect(BuildHealth::execute($owner)['risk'])->toBeNull();
+    expect(BuildHealth::execute($owner, 'UTC')['risk'])->toBeNull();
 });
 
 test('a post the network rejected in review counts as failed, as everywhere in the admin', function () {
@@ -149,7 +150,7 @@ test('a post the network rejected in review counts as failed, as everywhere in t
     $range = insightsRange($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC');
 
     expect(collect(ListTopAccounts::execute(CountAccountActivity::execute($range)))->firstWhere('name', 'Rejected')['failed'])->toBe(1)
-        ->and(BuildHealth::execute($owner)['posts']['failed'])->toBe(1);
+        ->and(BuildHealth::execute($owner, 'UTC')['posts']['failed'])->toBe(1);
 });
 
 test('usage and churn count a post on the day it went out in the viewer\'s zone', function () {
@@ -173,7 +174,16 @@ test('each churn signal weighs into the risk level', function (array $subscripti
     fakeStripeReads(['price_123' => [1900, 'month']]);
     [$owner] = adminOwnerWithChannel('Someone');
     subscribeAccount($owner->account, [...$subscription, 'created_at' => $this->now->subDays(30)]);
-    $risk = BuildChurnRisk::assess($owner->account->fresh(), $stage, $channels, ...$posts);
+    [$sent, $previousSent, $failed] = $posts;
+    $accountId = $owner->account_id;
+    $activity = new AccountActivity(
+        sent: collect([$accountId => $sent]),
+        previousSent: collect([$accountId => $previousSent]),
+        automated: collect(),
+        failed: collect([$accountId => $failed]),
+        channels: collect([$accountId => $channels])->filter(),
+    );
+    $risk = BuildChurnRisk::assess($owner->account->fresh(), $stage, $activity);
 
     expect($risk['signals'])->toEqualCanonicalizing($signals)
         ->and($risk['level'])->toBe($level)
@@ -229,9 +239,9 @@ test('usage spreads the accounts by how many channels they have and how many pos
 
     $usage = BuildUsageOverview::execute(CountAccountActivity::execute(insightsRange($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC')));
 
-    expect(collect($usage['channel_buckets'])->pluck('count', 'key')->all())->toBe(['1' => 1, '2 to 3' => 1, '4 to 10' => 0, '11 or more' => 0])
-        ->and(collect($usage['channel_buckets'])->pluck('share', 'key')->all())->toBe(['1' => 50.0, '2 to 3' => 50.0, '4 to 10' => 0.0, '11 or more' => 0.0])
-        ->and(collect($usage['post_buckets'])->pluck('count', 'key')->all())->toBe(['1 to 5' => 1, '6 to 20' => 1, '21 to 100' => 0, '101 or more' => 0]);
+    expect(collect($usage['channel_buckets'])->pluck('count', 'key')->all())->toBe(['1' => 1, '2-3' => 1, '4-10' => 0, '11+' => 0])
+        ->and(collect($usage['channel_buckets'])->pluck('share', 'key')->all())->toBe(['1' => 50.0, '2-3' => 50.0, '4-10' => 0.0, '11+' => 0.0])
+        ->and(collect($usage['post_buckets'])->pluck('count', 'key')->all())->toBe(['1-5' => 1, '6-20' => 1, '21-100' => 0, '101+' => 0]);
 });
 
 test('an account that renewed after cancelling is read through the subscription it pays now', function () {
@@ -244,7 +254,7 @@ test('an account that renewed after cancelling is read through the subscription 
     $churn = BuildChurnRisk::execute(CountAccountActivity::execute(insightsRange($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC')));
 
     expect($churn)->toMatchArray(['base' => 1, 'at_risk' => 0, 'mrr_at_risk_cents' => 0])
-        ->and(BuildHealth::execute($owner)['risk'])->toBe(['signals' => [], 'level' => null, 'mrr_cents' => 1900]);
+        ->and(BuildHealth::execute($owner, 'UTC')['risk'])->toBe(['signals' => [], 'level' => null, 'mrr_cents' => 1900]);
 });
 
 test('a customer who subscribed less than the settling days ago is not flagged for having no channel or post yet', function () {
@@ -253,7 +263,7 @@ test('a customer who subscribed less than the settling days ago is not flagged f
     subscribeAccount($owner->account, ['created_at' => $this->now->subDays(BuildChurnRisk::SETTLING_DAYS - 4)]);
 
     $churn = BuildChurnRisk::execute(CountAccountActivity::execute(insightsRange($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC')));
-    $risk = BuildHealth::execute($owner)['risk'];
+    $risk = BuildHealth::execute($owner, 'UTC')['risk'];
 
     expect($churn)->toMatchArray(['base' => 1, 'at_risk' => 0])
         ->and($risk['signals'])->toBe([])
@@ -279,13 +289,4 @@ test('the lifecycle counts only the accounts with access, by stage', function ()
             LifecycleStage::AtRisk->value => 0,
             LifecycleStage::Dormant->value => 0,
         ]);
-});
-
-test('an owner who signed up without a readable name is named by their email', function () {
-    [$owner, $channel] = adminOwnerWithChannel('_');
-    channelPostAt($channel, $this->now->subHour());
-
-    $top = ListTopAccounts::execute(CountAccountActivity::execute(insightsRange($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC')));
-
-    expect(collect($top)->firstWhere('user_id', $owner->id)['name'])->toBe($owner->email);
 });

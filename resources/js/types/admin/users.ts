@@ -5,7 +5,7 @@ import type {
     WeekStart,
 } from '@/preferences';
 import type { MediaSourceOption } from '@/types';
-import type { ChurnSignal, RiskLevel } from '@/types/admin/userInsights';
+import type { ChurnSignal, LifecycleStage, RiskLevel } from '@/types/admin/userInsights';
 import type { Invoice, PaymentMethod, SubscriptionDiscount } from '@/types/billing';
 import type { ChangelogReaction } from '@/types/changelog';
 import type { GatedFeatureValue } from '@/types/channel-permission';
@@ -88,7 +88,6 @@ export interface AdminUserOverview {
     /** Null for a user without an account. */
     health: AdminUserHealth | null;
     lifecycle: {
-        stage: string | null;
         activated_at: string | null;
         first_paid_at: string | null;
         onboarding_completed_at: string | null;
@@ -231,7 +230,7 @@ export interface AdminChangelogView {
 }
 
 export interface AdminUserHealth {
-    stage: string;
+    stage: LifecycleStage;
     last_posted_at: string | null;
     posts: {
         sent: number;

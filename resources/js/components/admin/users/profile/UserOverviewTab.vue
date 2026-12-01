@@ -51,7 +51,6 @@ const account = computed((): AdminDetailRow[] => [
 ]);
 
 const lifecycle = computed((): AdminDetailRow[] => [
-    { key: 'stage', label: 'Lifecycle stage', value: humanize(props.data.lifecycle.stage) },
     { key: 'activated', label: 'Activated', value: date.formatDateTime(props.data.lifecycle.activated_at) },
     { key: 'first-paid', label: 'First paid', value: date.formatDateTime(props.data.lifecycle.first_paid_at) },
     { key: 'onboarding', label: 'Finished onboarding', value: date.formatDateTime(props.data.lifecycle.onboarding_completed_at) },

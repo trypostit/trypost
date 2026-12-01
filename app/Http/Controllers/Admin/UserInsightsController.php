@@ -11,6 +11,7 @@ use App\Actions\Admin\Account\ListTopAccounts;
 use App\Actions\Analytics\ResolveAnalyticsDateRange;
 use App\Actions\Analytics\ResolveAnalyticsRangePreset;
 use App\Dto\Admin\Account\AccountActivity;
+use App\Dto\Analytics\DateRange;
 use App\Enums\Analytics\DateRangePreset;
 use App\Http\Controllers\Concerns\LoadsTabProps;
 use App\Http\Controllers\Controller;
@@ -28,19 +29,23 @@ class UserInsightsController extends Controller
         ['range' => $preset, 'selection' => $selection] = $presets->selection($request->validated(), $timezone);
         $bounds = ['min' => now($timezone)->subDays(IndexUserInsightsRequest::MAX_DAYS_BACK)->toDateString(), 'max' => now($timezone)->toDateString()];
         $range = $dateRange->execute($bounds, $selection);
-        $activity = fn (): AccountActivity => once(fn (): AccountActivity => CountAccountActivity::execute($range));
 
         return Inertia::render('admin/users/Insights', [
             'tab' => $request->string('tab')->toString(),
-            'overview' => fn (): array => BuildUsageOverview::execute($activity()),
+            'overview' => fn (): array => BuildUsageOverview::execute($this->activity($range)),
             ...$this->tabProps($request, [
-                'top' => fn (): array => ListTopAccounts::execute($activity()),
-                'churn' => fn (): array => BuildChurnRisk::execute($activity()),
+                'top' => fn (): array => ListTopAccounts::execute($this->activity($range)),
+                'churn' => fn (): array => BuildChurnRisk::execute($this->activity($range)),
             ]),
             'ranges' => DateRangePreset::admin(),
             'range' => $range->toArray(),
             'bounds' => $bounds,
             'filters' => ['range' => $preset, ...$range->toArray()],
         ]);
+    }
+
+    private function activity(DateRange $range): AccountActivity
+    {
+        return once(fn (): AccountActivity => CountAccountActivity::execute($range));
     }
 }

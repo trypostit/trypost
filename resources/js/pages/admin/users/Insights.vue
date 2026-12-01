@@ -7,11 +7,9 @@ import TopAccountsTab from '@/components/admin/users/insights/TopAccountsTab.vue
 import UsageOverviewTab from '@/components/admin/users/insights/UsageOverviewTab.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
 import PageTabs from '@/components/PageTabs.vue';
-import { Skeleton } from '@/components/ui/skeleton';
 import { TabsContent } from '@/components/ui/tabs';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
-import { filled } from '@/lib/helpers';
 import { index as insightsIndex } from '@/routes/admin/users/insights';
 import type { AdminRangeProps } from '@/types/admin/shared';
 import type { AdminChurnRisk, AdminTopAccount, AdminUsageOverview, UserInsightsTab } from '@/types/admin/userInsights';
@@ -74,11 +72,7 @@ const keptQuery = (openTab: UserInsightsTab): Record<string, string> => ({ tab: 
                 </TabsContent>
 
                 <TabsContent value="churn">
-                    <ChurnRiskTab v-if="filled(churn)" :churn="churn" />
-                    <div v-else class="flex flex-col gap-6" data-testid="admin-user-insights-churn-loading">
-                        <Skeleton class="h-28 w-full rounded-xl" />
-                        <Skeleton class="h-72 w-full rounded-xl" />
-                    </div>
+                    <ChurnRiskTab :churn="churn" />
                 </TabsContent>
             </template>
         </PageTabs>

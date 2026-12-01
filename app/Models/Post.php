@@ -434,10 +434,6 @@ class Post extends Model
         return $query->whereIn('posts.publish_status', $statuses);
     }
 
-    /**
-     * A sent post counts at `published_at`: a later write on its publication
-     * must not make an old post count again.
-     */
     public function scopeSettledBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
         return $query->where(fn (Builder $settled): Builder => $settled
@@ -445,6 +441,7 @@ class Post extends Model
             ->orWhere(fn (Builder $refused): Builder => $refused->refusedBetween($from, $until)));
     }
 
+    /** A sent post counts at `published_at`: a later write on its publication must not make an old post count again. */
     public function scopeWentOutBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
         return $query->wentOut()->whereBetween('posts.published_at', [$from, $until]);
@@ -454,6 +451,14 @@ class Post extends Model
     public function scopeRefusedBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
         return $query->publicationRefused()->whereBetween('posts.publication_updated_at', [$from, $until]);
+    }
+
+    /** Joins each post's workspace, so posts count per account; only that account's when one is given. */
+    public function scopeByAccount(Builder $query, ?string $accountId): Builder
+    {
+        return $query
+            ->join('workspaces', 'workspaces.id', '=', 'posts.workspace_id')
+            ->when($accountId, fn (Builder $one, string $id): Builder => $one->where('workspaces.account_id', $id));
     }
 
     public function scopeCreatedVia(Builder $query, CreatedVia ...$sources): Builder

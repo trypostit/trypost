@@ -16,7 +16,7 @@ class ListTopAccounts
     /**
      * The leaders of each measure (posts sent, via API and MCP, channels, failed), most posts first.
      *
-     * @return list<array<string, mixed>>
+     * @return list<array{account_id: string, user_id: ?string, name: ?string, email: ?string, plan: ?string, posts: int, automated: int, channels: int, failed: int}>
      */
     public static function execute(AccountActivity $activity): array
     {

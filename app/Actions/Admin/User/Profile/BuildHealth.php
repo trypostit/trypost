@@ -7,19 +7,24 @@ namespace App\Actions\Admin\User\Profile;
 use App\Actions\Account\ResolveLifecycleStage;
 use App\Actions\Admin\Account\BuildChurnRisk;
 use App\Actions\Admin\Account\CountAccountActivity;
+use App\Dto\Admin\Account\AccountActivity;
 use App\Dto\Analytics\DateRange;
+use App\Enums\Account\LifecycleStage;
 use App\Models\Account;
 use App\Models\User;
 use App\Support\Analytics\MetricComparison;
 use App\Support\Math;
-use Illuminate\Support\Arr;
 
 class BuildHealth
 {
     public const int WINDOW_DAYS = 30;
 
-    /** @return array<string, mixed>|null */
-    public static function execute(User $user): ?array
+    /**
+     * The account's last 30 days in the viewer's zone, against the 30 before; null for a user without an account.
+     *
+     * @return array{stage: string, last_posted_at: ?string, posts: array{sent: int, change: ?float, automated: int, failed: int, failure_rate: float}, channels: array{total: int, broken: int}, risk: array{signals: list<string>, level: ?string, mrr_cents: int}|null}|null
+     */
+    public static function execute(User $user, string $timezone): ?array
     {
         $account = Account::query()
             ->whereKey($user->account_id)
@@ -31,25 +36,19 @@ class BuildHealth
             return null;
         }
 
-        $today = now('UTC');
-        $activity = CountAccountActivity::execute(new DateRange($today->subDays(self::WINDOW_DAYS - 1), $today), $account->id);
+        $today = now($timezone);
+        $activity = CountAccountActivity::execute(new DateRange($today->subDays(self::WINDOW_DAYS - 1), $today, timezone: $timezone), $account->id);
         $sent = $activity->sentBy($account->id);
-        $previousSent = $activity->previousSentBy($account->id);
         $failed = $activity->failedFor($account->id);
         $channels = $activity->channelsOf($account->id);
-        $stage = ResolveLifecycleStage::execute($account, $account->last_published_at, (bool) $account->has_social_account);
-        $risk = null;
-
-        if (filled(BuildChurnRisk::payingSubscription($account))) {
-            $risk = Arr::except(BuildChurnRisk::assess($account, $stage, $channels, $sent, $previousSent, $failed), 'score');
-        }
+        $stage = ResolveLifecycleStage::forAccount($account);
 
         return [
             'stage' => $stage->value,
             'last_posted_at' => $account->last_published_at?->toIso8601String(),
             'posts' => [
                 'sent' => $sent,
-                'change' => MetricComparison::change($sent, $previousSent),
+                'change' => MetricComparison::change($sent, $activity->previousSentBy($account->id)),
                 'automated' => $activity->automatedBy($account->id),
                 'failed' => $failed,
                 'failure_rate' => Math::percentage($failed, $failed + $sent),
@@ -58,7 +57,17 @@ class BuildHealth
                 'total' => (int) data_get($channels, 'total', 0),
                 'broken' => (int) data_get($channels, 'broken', 0),
             ],
-            'risk' => $risk,
+            'risk' => self::risk($account, $stage, $activity),
         ];
+    }
+
+    /** @return array{signals: list<string>, level: ?string, mrr_cents: int}|null */
+    private static function risk(Account $account, LifecycleStage $stage, AccountActivity $activity): ?array
+    {
+        if (blank($account->payingSubscription())) {
+            return null;
+        }
+
+        return BuildChurnRisk::assess($account, $stage, $activity);
     }
 }

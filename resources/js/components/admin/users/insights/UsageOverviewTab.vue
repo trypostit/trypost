@@ -5,8 +5,9 @@ import BarListSection from '@/components/admin/shared/BarListSection.vue';
 import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import { metricChange } from '@/lib/admin/change';
+import { humanize } from '@/lib/admin/format';
 import { formatFullNumber } from '@/lib/utils';
-import type { AdminStat } from '@/types/admin/shared';
+import type { AdminStat, BarListRow } from '@/types/admin/shared';
 import type { AdminUsageOverview } from '@/types/admin/userInsights';
 
 const props = defineProps<{
@@ -31,16 +32,20 @@ const stats = computed((): AdminStat[] => [
     {
         key: 'usage-per-account',
         label: 'Posts per active account',
-        value: formatFullNumber(props.overview.totals.posts_per_active, 1),
+        value: formatFullNumber(props.overview.totals.posts_per_active),
         change: metricChange(props.overview.changes.posts_per_active),
     },
     {
         key: 'usage-channels',
         label: 'Channels per account',
-        value: formatFullNumber(props.overview.totals.channels_per_account, 1),
+        value: formatFullNumber(props.overview.totals.channels_per_account),
         hint: 'Accounts with a channel',
     },
 ]);
+
+const stageRows = computed((): BarListRow[] =>
+    props.overview.lifecycle.stages.map((stage) => ({ ...stage, label: humanize(stage.key) })),
+);
 
 const stagesSubtitle = computed(
     (): string => `${formatFullNumber(props.overview.lifecycle.customers)} accounts with access, by their channels and last post`,
@@ -56,7 +61,7 @@ const stagesSubtitle = computed(
         <BarListSection
             title="Customers by stage"
             :subtitle="stagesSubtitle"
-            :rows="overview.lifecycle.stages"
+            :rows="stageRows"
             empty="Nobody has access now."
             test-id="admin-user-insights-lifecycle"
         />

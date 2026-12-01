@@ -42,7 +42,7 @@ class UserController extends Controller
         return Inertia::render('admin/users/Show', [
             'tab' => $request->string('tab')->toString(),
             'user' => fn (): UserResource => UserResource::make($user->loadMissing(['account.plan', 'account.subscriptions'])),
-            'overview' => fn (): array => BuildOverview::execute($user),
+            'overview' => fn (): array => BuildOverview::execute($user, $request->user()->timezone),
             ...$this->tabProps($request, [
                 'workspaces' => fn (): array => BuildWorkspaces::execute($user),
                 'posts' => fn (): array => BuildPosts::execute($user),

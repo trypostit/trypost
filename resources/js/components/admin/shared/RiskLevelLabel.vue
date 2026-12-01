@@ -1,15 +1,19 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+
 import { RISK_LEVELS } from '@/lib/admin/churnRisk';
 import type { RiskLevel } from '@/types/admin/userInsights';
 
-defineProps<{
+const props = defineProps<{
     level: RiskLevel;
 }>();
+
+const shown = computed(() => RISK_LEVELS[props.level]);
 </script>
 
 <template>
     <span class="inline-flex items-center gap-1.5 text-sm text-foreground">
-        <span class="size-2 rounded-full" :class="RISK_LEVELS[level].dot" aria-hidden="true" />
-        {{ RISK_LEVELS[level].label }}
+        <span class="size-2 rounded-full" :class="shown.dot" aria-hidden="true" />
+        {{ shown.label }}
     </span>
 </template>
