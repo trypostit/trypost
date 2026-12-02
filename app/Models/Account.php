@@ -67,11 +67,6 @@ class Account extends Model
         return $this->belongsTo(Plan::class);
     }
 
-    public function invoices(): HasMany
-    {
-        return $this->hasMany(Invoice::class);
-    }
-
     public function users(): HasMany
     {
         return $this->hasMany(User::class);

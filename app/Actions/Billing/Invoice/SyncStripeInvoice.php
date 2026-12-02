@@ -76,7 +76,7 @@ class SyncStripeInvoice
             'period_end' => StripeValue::timestamp(data_get($stripeInvoice, 'period_end')),
             'finalized_at' => StripeValue::timestamp(data_get($stripeInvoice, 'status_transitions.finalized_at')),
             'paid_at' => StripeValue::timestamp(data_get($stripeInvoice, 'status_transitions.paid_at')),
-            'refunded_at' => StripeValue::timestamp(collect(data_get($charge, 'refunds.data', []))->max('created')),
+            'refunded_at' => StripeValue::timestamp(collect(data_get($charge, 'refunds.data', []))->where('status', 'succeeded')->max('created')),
             'voided_at' => StripeValue::timestamp(data_get($stripeInvoice, 'status_transitions.voided_at')),
             'marked_uncollectible_at' => StripeValue::timestamp(data_get($stripeInvoice, 'status_transitions.marked_uncollectible_at')),
             'stripe_created_at' => StripeValue::timestamp(data_get($stripeInvoice, 'created')),
@@ -90,9 +90,7 @@ class SyncStripeInvoice
     }
 
     /**
-     * The charge that paid the invoice, with its balance transaction (Stripe's
-     * fee and the amount settled) and its refunds. An invoice paid outside
-     * Stripe has none.
+     * An invoice paid outside Stripe has no charge.
      *
      * @param  array<string, mixed>  $stripeInvoice
      * @return array<string, mixed>|null

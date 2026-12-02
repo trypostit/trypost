@@ -10,11 +10,6 @@ use App\Models\Invoice;
 use App\Support\Analytics\MetricComparison;
 use Illuminate\Support\Collection;
 
-/**
- * Money is in cents of a US dollar, at the rate Stripe used for each charge.
- * A charge counts on the day it was paid and a refund on the day of the
- * invoice's latest refund.
- */
 class BuildRevenue
 {
     private const array COLUMNS = ['id', 'stripe_subscription_id', 'billing_reason', 'plan_id', 'interval', 'offer_id', 'currency', 'customer_country', 'amount_paid_usd', 'amount_refunded_usd', 'fee_usd', 'paid_at', 'refunded_at'];
@@ -29,21 +24,21 @@ class BuildRevenue
         $refunded = self::refunded($range);
         $previous = $range->previous();
         $previousPaid = self::paid($previous);
+        $paidByKind = $paid->groupBy(fn (Invoice $invoice): string => $kinds->get($invoice->id)->value);
         $totals = self::totals($paid, $kinds, $refunded);
         $before = self::totals($previousPaid, self::kinds($previousPaid), self::refunded($previous));
 
         return [
             'totals' => $totals,
-            'previous' => $before,
-            'changes' => collect(array_keys($totals))
-                ->mapWithKeys(fn (string $metric): array => [$metric => MetricComparison::change(data_get($totals, $metric), data_get($before, $metric))])
+            'changes' => collect($totals)
+                ->map(fn (int $value, string $metric): ?float => MetricComparison::change($value, data_get($before, $metric)))
                 ->all(),
             'days' => $range->calendarDays(),
             'kinds' => collect(RevenueKind::cases())
                 ->map(fn (RevenueKind $kind): array => [
                     'key' => $kind->value,
                     'label' => $kind->label(),
-                    'cents_by_day' => $range->countsPerDay(self::centsPerDay($range, $paid->filter(fn (Invoice $invoice): bool => $kinds->get($invoice->id) === $kind), 'paid_at', 'amount_paid_usd')),
+                    'cents_by_day' => $range->countsPerDay(self::centsPerDay($range, $paidByKind->get($kind->value, collect()), 'paid_at', 'amount_paid_usd')),
                 ])
                 ->all(),
             'refunds_by_day' => $range->countsPerDay(self::centsPerDay($range, $refunded, 'refunded_at', 'amount_refunded_usd')),
@@ -71,8 +66,7 @@ class BuildRevenue
     private static function kinds(Collection $invoices): Collection
     {
         $firstCharges = Invoice::query()
-            ->where('amount_paid', '>', 0)
-            ->whereNotNull('paid_at')
+            ->paid()
             ->whereIn('stripe_subscription_id', $invoices->pluck('stripe_subscription_id')->filter()->unique())
             ->orderBy('paid_at')
             ->orderBy('id')

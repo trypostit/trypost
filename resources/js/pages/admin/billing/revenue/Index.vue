@@ -4,18 +4,23 @@ import { computed } from 'vue';
 
 import BarListSection from '@/components/admin/shared/BarListSection.vue';
 import DailyStackedBarChart from '@/components/admin/shared/DailyStackedBarChart.vue';
+import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
+import SortableTable from '@/components/SortableTable.vue';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { metricChange } from '@/lib/admin/change';
-import { countLabel } from '@/lib/admin/format';
+import { countryLabel } from '@/lib/admin/countries';
+import { countLabel, percentOf } from '@/lib/admin/format';
 import { formatMoneyRounded } from '@/lib/admin/money';
-import { formatFullNumber, formatMoney } from '@/lib/utils';
+import { filled } from '@/lib/helpers';
+import { formatFullNumber, formatMoney, formatPercent } from '@/lib/utils';
 import { index as revenueIndex } from '@/routes/admin/billing/revenue';
 import type { AdminRevenue, AdminRevenueBreakdownRow, RevenueKind } from '@/types/admin/billing';
 import type { AdminChartSeries, AdminRangeProps, AdminStat, BarListRow } from '@/types/admin/shared';
+import type { TableColumn } from '@/types/table';
 
 const KIND_COLORS: Record<RevenueKind, string> = {
     new: 'var(--chart-1)',
@@ -78,6 +83,23 @@ const series = computed((): AdminChartSeries[] => [
     },
 ]);
 
+type CountryColumn = 'country' | 'payments' | 'cents' | 'share';
+
+interface CountryRow {
+    code: string;
+    country: string;
+    payments: number;
+    cents: number;
+    share: number;
+}
+
+const COUNTRY_COLUMNS: TableColumn<CountryColumn>[] = [
+    { key: 'country', label: 'Country' },
+    { key: 'payments', label: 'Payments', numeric: true },
+    { key: 'cents', label: 'Revenue', numeric: true },
+    { key: 'share', label: 'Share', numeric: true },
+];
+
 const rowsOf = (rows: AdminRevenueBreakdownRow[]): BarListRow[] =>
     rows.map((row) => ({
         key: row.label,
@@ -86,11 +108,24 @@ const rowsOf = (rows: AdminRevenueBreakdownRow[]): BarListRow[] =>
         hint: countLabel(row.payments, 'payment', 'payments'),
     }));
 
-const planRows = computed((): BarListRow[] => rowsOf(props.revenue.plans));
+const breakdowns = computed(() => [
+    { key: 'plans', title: 'By plan', rows: rowsOf(props.revenue.plans) },
+    { key: 'offers', title: 'By offer', rows: rowsOf(props.revenue.offers) },
+]);
 
-const offerRows = computed((): BarListRow[] => rowsOf(props.revenue.offers));
+const countryRows = computed((): CountryRow[] =>
+    props.revenue.countries.map((row) => ({
+        code: row.label,
+        country: countryLabel(row.label),
+        payments: row.payments,
+        cents: row.cents,
+        share: percentOf(row.cents, props.revenue.totals.gross_cents),
+    })),
+);
 
-const countryRows = computed((): BarListRow[] => rowsOf(props.revenue.countries));
+const hasCountries = computed((): boolean => filled(countryRows.value));
+
+const countryKey = (row: CountryRow): string => row.code;
 </script>
 
 <template>
@@ -120,23 +155,40 @@ const countryRows = computed((): BarListRow[] => rowsOf(props.revenue.countries)
                 </div>
             </AnalyticsSection>
 
-            <div class="gap-6 lg:columns-2 [&>*]:mb-6 [&>*]:break-inside-avoid">
-                <BarListSection title="By plan" subtitle="Payments in the period" :rows="planRows" label-class="w-44" test-id="admin-revenue-plans">
-                    <template #value="{ row }">
-                        <span class="w-20 shrink-0 text-right text-sm font-medium text-foreground tabular-nums">{{ formatMoneyRounded(row.count) }}</span>
-                    </template>
-                </BarListSection>
-                <BarListSection title="By offer" subtitle="Payments in the period" :rows="offerRows" label-class="w-44" test-id="admin-revenue-offers">
-                    <template #value="{ row }">
-                        <span class="w-20 shrink-0 text-right text-sm font-medium text-foreground tabular-nums">{{ formatMoneyRounded(row.count) }}</span>
-                    </template>
-                </BarListSection>
-                <BarListSection title="By country" subtitle="From the billing address" :rows="countryRows" label-class="w-44" test-id="admin-revenue-countries">
+            <div class="grid gap-6 lg:grid-cols-2">
+                <BarListSection
+                    v-for="breakdown in breakdowns"
+                    :key="breakdown.key"
+                    :title="breakdown.title"
+                    subtitle="Payments in the period"
+                    :rows="breakdown.rows"
+                    label-class="w-44"
+                    :test-id="`admin-revenue-${breakdown.key}`"
+                >
                     <template #value="{ row }">
                         <span class="w-20 shrink-0 text-right text-sm font-medium text-foreground tabular-nums">{{ formatMoneyRounded(row.count) }}</span>
                     </template>
                 </BarListSection>
             </div>
+
+            <AnalyticsSection title="By country" subtitle="Payments in the period, from the billing address" flush>
+                <EmptyMessage v-if="!hasCountries" variant="section">Nothing in this period.</EmptyMessage>
+                <SortableTable
+                    v-else
+                    :columns="COUNTRY_COLUMNS"
+                    :rows="countryRows"
+                    :row-key="countryKey"
+                    default-sort="cents"
+                    test-id="admin-revenue-countries"
+                >
+                    <template #cell-cents="{ row }">
+                        <span class="text-sm font-medium text-foreground">{{ formatMoneyRounded(row.cents) }}</span>
+                    </template>
+                    <template #cell-share="{ row }">
+                        <span class="text-sm text-muted-foreground">{{ formatPercent(row.share, 1) }}</span>
+                    </template>
+                </SortableTable>
+            </AnalyticsSection>
         </div>
     </AdminLayout>
 </template>

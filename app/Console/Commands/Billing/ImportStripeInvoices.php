@@ -10,6 +10,7 @@ use App\Enums\Billing\Currency;
 use App\Models\Invoice;
 use Illuminate\Console\Command;
 use Laravel\Cashier\Cashier;
+use Throwable;
 
 class ImportStripeInvoices extends Command
 {
@@ -22,10 +23,17 @@ class ImportStripeInvoices extends Command
         $stripeInvoices = Cashier::stripe()->invoices->all(['limit' => 100, 'expand' => ['data.payments']]);
 
         $imported = 0;
+        $failed = 0;
 
         foreach ($stripeInvoices->autoPagingIterator() as $stripeInvoice) {
-            SyncStripeInvoice::fromStripe($stripeInvoice->toArray());
-            $imported++;
+            try {
+                SyncStripeInvoice::fromStripe($stripeInvoice->toArray());
+                $imported++;
+            } catch (Throwable $exception) {
+                report($exception);
+                $this->error("Could not import {$stripeInvoice->id}: {$exception->getMessage()}");
+                $failed++;
+            }
         }
 
         Invoice::query()
@@ -37,6 +45,10 @@ class ImportStripeInvoices extends Command
             });
 
         $this->info("Imported {$imported} invoices.");
+
+        if ($failed > 0) {
+            return self::FAILURE;
+        }
 
         return self::SUCCESS;
     }

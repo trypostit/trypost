@@ -116,9 +116,19 @@ class Invoice extends Model
         return $this->belongsTo(Offer::class);
     }
 
+    public function scopePaid(Builder $query): Builder
+    {
+        return $query->where('amount_paid', '>', 0)->whereNotNull('paid_at');
+    }
+
     public function scopePaidBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
-        return $query->where('amount_paid', '>', 0)->whereBetween('paid_at', [$from, $until]);
+        return $query->paid()->whereBetween('paid_at', [$from, $until]);
+    }
+
+    public function scopeSettledInUsd(Builder $query): Builder
+    {
+        return $query->paid()->where('currency', Currency::Usd->value)->whereNotNull('stripe_exchange_rate');
     }
 
     public function scopeRefundedBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
@@ -128,17 +138,12 @@ class Invoice extends Model
 
     public static function nearestUsdExchangeRate(CarbonInterface $at): ?float
     {
-        $settledInUsd = fn (): Builder => self::query()
-            ->where('currency', Currency::Usd->value)
-            ->whereNotNull('stripe_exchange_rate')
-            ->whereNotNull('paid_at');
-
-        $before = $settledInUsd()->where('paid_at', '<=', $at)->latest('paid_at')->first(['paid_at', 'stripe_exchange_rate']);
-        $after = $settledInUsd()->where('paid_at', '>', $at)->oldest('paid_at')->first(['paid_at', 'stripe_exchange_rate']);
+        $before = self::query()->settledInUsd()->where('paid_at', '<=', $at)->latest('paid_at')->first(['paid_at', 'stripe_exchange_rate']);
+        $after = self::query()->settledInUsd()->where('paid_at', '>', $at)->oldest('paid_at')->first(['paid_at', 'stripe_exchange_rate']);
 
         return collect([$before, $after])
             ->filter()
-            ->sortBy(fn (Invoice $invoice): float => abs($invoice->paid_at->diffInSeconds($at)))
+            ->sortBy(fn (Invoice $invoice): float => $invoice->paid_at->diffInSeconds($at, true))
             ->first()
             ?->stripe_exchange_rate;
     }

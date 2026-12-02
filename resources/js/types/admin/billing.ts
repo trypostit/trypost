@@ -157,7 +157,6 @@ export interface AdminRevenueBreakdownRow {
 
 export interface AdminRevenue {
     totals: AdminRevenueTotals;
-    previous: AdminRevenueTotals;
     changes: Record<keyof AdminRevenueTotals, number | null>;
     days: string[];
     kinds: { key: RevenueKind; label: string; cents_by_day: number[] }[];

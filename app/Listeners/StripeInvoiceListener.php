@@ -33,18 +33,26 @@ class StripeInvoiceListener
         StripeEvent::TYPE_CHARGE_REFUND_UPDATED,
     ];
 
+    /**
+     * @return list<string>
+     */
+    public static function events(): array
+    {
+        return [...self::INVOICE_EVENTS, ...self::REFUND_EVENTS];
+    }
+
     public function handle(WebhookReceived $event): void
     {
         try {
             $type = data_get($event->payload, 'type');
 
-            if (in_array($type, self::INVOICE_EVENTS, true)) {
+            if (collect(self::INVOICE_EVENTS)->contains($type)) {
                 SyncInvoice::dispatch(data_get($event->payload, 'data.object.id'));
 
                 return;
             }
 
-            if (! in_array($type, self::REFUND_EVENTS, true)) {
+            if (! collect(self::REFUND_EVENTS)->contains($type)) {
                 return;
             }
 

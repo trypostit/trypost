@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 use App\Actions\Admin\Billing\BuildRevenue;
 use App\Dto\Analytics\DateRange;
+use App\Enums\Billing\Interval;
 use App\Enums\Invoice\BillingReason;
+use App\Enums\Plan\Slug;
 use App\Models\Invoice;
+use App\Models\Offer;
+use App\Models\Plan;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
@@ -20,7 +24,7 @@ beforeEach(function () {
 /** @return array<string, int> */
 function revenueTotalsByKind(array $revenue): array
 {
-    return collect($revenue['kinds'])->mapWithKeys(fn (array $kind): array => [$kind['key'] => array_sum($kind['cents_by_day'])])->all();
+    return collect($revenue['kinds'])->mapWithKeys(fn (array $kind): array => [$kind['key'] => collect($kind['cents_by_day'])->sum()])->all();
 }
 
 test('splits what was paid into new subscriptions, renewals, plan changes and other, in dollars', function () {
@@ -37,6 +41,36 @@ test('splits what was paid into new subscriptions, renewals, plan changes and ot
         ->and($revenue['totals'])->toMatchArray(['gross_cents' => 5182, 'refunds_cents' => 0, 'net_cents' => 5182, 'fees_cents' => 80, 'payments' => 4, 'new_subscriptions' => 1]);
 });
 
+test('a subscription opened by a free invoice is new on its first paid one', function () {
+    Invoice::factory()->create(['stripe_subscription_id' => 'sub_trial', 'billing_reason' => BillingReason::SubscriptionCreate, 'amount_paid' => 0, 'amount_paid_usd' => 0, 'paid_at' => $this->now->subDays(14)]);
+    Invoice::factory()->create(['stripe_subscription_id' => 'sub_trial', 'paid_at' => $this->now]);
+
+    $revenue = BuildRevenue::execute($this->range);
+
+    expect(revenueTotalsByKind($revenue))->toMatchArray(['new' => 1900, 'renewal' => 0]);
+});
+
+test('payments are split by plan and interval, offer and country, the largest first', function () {
+    $offer = Offer::factory()->create();
+    $plan = Plan::query()->where('slug', Slug::Socials)->firstOrFail();
+    Invoice::factory()->create(['plan_id' => $plan->id, 'interval' => Interval::Monthly, 'offer_id' => $offer->id, 'customer_country' => 'BR', 'amount_paid_usd' => 100]);
+    Invoice::factory()->create(['amount_paid_usd' => 1900]);
+
+    $revenue = BuildRevenue::execute($this->range);
+
+    expect(collect($revenue['plans'])->pluck('label')->all())->toBe(['No plan', "{$plan->name} · monthly"])
+        ->and(collect($revenue['offers'])->pluck('label')->all())->toBe(['No offer', $offer->slug])
+        ->and(collect($revenue['countries'])->pluck('label')->all())->toBe(['Unknown', 'BR']);
+});
+
+test('a payment counts on the admin\'s own day', function () {
+    Invoice::factory()->create(['paid_at' => $this->now->addDay()->startOfDay()->addHour()]);
+
+    $revenue = BuildRevenue::execute(new DateRange($this->now->subDays(6), $this->now, timezone: 'America/Sao_Paulo'));
+
+    expect($revenue['totals']['gross_cents'])->toBe(1900);
+});
+
 test('a refund counts below zero on the day it was made, against the period before', function () {
     Invoice::factory()->create(['paid_at' => $this->now->subDays(10), 'stripe_subscription_id' => 'sub_a']);
     Invoice::factory()->refunded(1900)->create(['paid_at' => $this->now->subDays(9), 'stripe_subscription_id' => 'sub_b', 'refunded_at' => $this->now->subDay()]);
@@ -46,8 +80,7 @@ test('a refund counts below zero on the day it was made, against the period befo
 
     expect($revenue['refunds_by_day'])->toBe([0, 0, 0, 0, 0, 1900, 0])
         ->and($revenue['totals'])->toMatchArray(['gross_cents' => 1900, 'refunds_cents' => 1900, 'net_cents' => 0])
-        ->and($revenue['previous'])->toMatchArray(['gross_cents' => 3800, 'refunds_cents' => 0])
-        ->and($revenue['changes']['gross_cents'])->toBe(-50.0);
+        ->and($revenue['changes'])->toMatchArray(['gross_cents' => -50.0, 'refunds_cents' => null]);
 });
 
 test('the revenue page shows the chart and the breakdowns', function () {

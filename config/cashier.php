@@ -54,8 +54,7 @@ return [
         'events' => [
             ...WebhookCommand::DEFAULT_EVENTS,
             ...array_keys(StripeBillingSignalListener::JOBS),
-            ...StripeInvoiceListener::INVOICE_EVENTS,
-            ...StripeInvoiceListener::REFUND_EVENTS,
+            ...StripeInvoiceListener::events(),
         ],
     ],
 

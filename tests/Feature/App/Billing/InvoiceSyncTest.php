@@ -15,60 +15,24 @@ use App\Models\Account;
 use App\Models\Invoice;
 use App\Models\Offer;
 use App\Models\Plan;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Laravel\Cashier\Events\WebhookReceived;
 use Stripe\ApiRequestor;
-use Stripe\HttpClient\ClientInterface;
-use Symfony\Component\HttpFoundation\Response;
+use Stripe\Exception\InvalidRequestException;
+use Tests\FakeStripeInvoiceClient;
 
 /**
  * @param  array<string, array<string, mixed>>  $invoices
  * @param  array<string, array<string, mixed>>  $paymentIntents
  * @param  array<string, string>  $invoiceByPaymentIntent
  */
-function fakeStripeInvoices(array $invoices, array $paymentIntents = [], array $invoiceByPaymentIntent = []): ClientInterface
+function fakeStripeInvoices(array $invoices, array $paymentIntents = [], array $invoiceByPaymentIntent = [], ?string $errorCode = null): FakeStripeInvoiceClient
 {
     config(['cashier.secret' => 'sk_test_fake']);
 
-    $client = new class($invoices, $paymentIntents, $invoiceByPaymentIntent) implements ClientInterface
-    {
-        /** @var list<string> */
-        public array $requests = [];
-
-        public function __construct(private array $invoices, private array $paymentIntents, private array $invoiceByPaymentIntent) {}
-
-        public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
-        {
-            $path = Str::before(Str::after($absUrl, '/v1/'), '?');
-            $this->requests[] = $path;
-
-            if ($path === 'invoices') {
-                return $this->json(['object' => 'list', 'data' => array_values($this->invoices), 'has_more' => false, 'url' => '/v1/invoices']);
-            }
-
-            if ($path === 'invoice_payments') {
-                $invoiceId = data_get($this->invoiceByPaymentIntent, data_get($params, 'payment.payment_intent'));
-                $data = blank($invoiceId) ? [] : [['object' => 'invoice_payment', 'invoice' => $invoiceId]];
-
-                return $this->json(['object' => 'list', 'data' => $data, 'has_more' => false, 'url' => '/v1/invoice_payments']);
-            }
-
-            $found = data_get($this->invoices, Str::after($path, 'invoices/')) ?? data_get($this->paymentIntents, Str::after($path, 'payment_intents/'));
-
-            if (blank($found)) {
-                return [json_encode(['error' => ['type' => 'invalid_request_error', 'code' => 'resource_missing', 'message' => 'No such object']]), Response::HTTP_NOT_FOUND, []];
-            }
-
-            return $this->json($found);
-        }
-
-        private function json(array $body): array
-        {
-            return [json_encode($body), Response::HTTP_OK, []];
-        }
-    };
-
+    $client = new FakeStripeInvoiceClient($invoices, $paymentIntents, $invoiceByPaymentIntent, $errorCode);
     ApiRequestor::setHttpClient($client);
 
     return $client;
@@ -199,7 +163,10 @@ test('a refunded invoice keeps its paid status and records the refund on the day
     $refundedAt = now()->subMinutes(5)->startOfSecond();
     fakeStripeInvoices(
         ['in_usd' => stripeInvoicePayload()],
-        ['pi_usd' => stripePaymentIntentPayload('pi_usd', ['amount_refunded' => 1900, 'refunds' => ['data' => [['object' => 'refund', 'created' => $refundedAt->timestamp]]]])],
+        ['pi_usd' => stripePaymentIntentPayload('pi_usd', ['amount_refunded' => 1900, 'refunds' => ['data' => [
+            ['object' => 'refund', 'status' => 'succeeded', 'created' => $refundedAt->timestamp],
+            ['object' => 'refund', 'status' => 'failed', 'created' => now()->timestamp],
+        ]]])],
     );
 
     $invoice = SyncStripeInvoice::execute('in_usd');
@@ -278,4 +245,124 @@ test('the import copies every invoice once, however often it runs', function () 
     $this->artisan('billing:import-invoices')->assertSuccessful();
 
     expect(Invoice::query()->pluck('stripe_id')->sort()->values()->all())->toBe(['in_open', 'in_usd']);
+});
+
+test('an invoice in reais synced before any dollar invoice is converted once the import has them all', function () {
+    fakeStripeInvoices(
+        [
+            'in_brl' => stripeInvoicePayload(['id' => 'in_brl', 'currency' => 'brl', 'amount_paid' => 9900, 'payments' => ['data' => [['payment' => ['payment_intent' => 'pi_brl']]]]]),
+            'in_usd' => stripeInvoicePayload(['status_transitions' => ['paid_at' => now()->subDays(2)->timestamp]]),
+        ],
+        [
+            'pi_brl' => stripePaymentIntentPayload('pi_brl', ['balance_transaction' => ['exchange_rate' => null]]),
+            'pi_usd' => stripePaymentIntentPayload('pi_usd'),
+        ],
+    );
+
+    $this->artisan('billing:import-invoices')->assertSuccessful();
+
+    $invoice = Invoice::query()->where('stripe_id', 'in_brl')->sole();
+
+    expect($invoice->usd_rate)->toEqualWithDelta(1 / 5.5, 0.0000001)
+        ->and($invoice->amount_paid_usd)->toBe(1800);
+});
+
+test('an invoice in reais with no dollar invoice to borrow a rate from has no dollar values', function () {
+    fakeStripeInvoices(
+        ['in_brl' => stripeInvoicePayload(['id' => 'in_brl', 'currency' => 'brl', 'amount_paid' => 9900, 'payments' => ['data' => [['payment' => ['payment_intent' => 'pi_brl']]]]])],
+        ['pi_brl' => stripePaymentIntentPayload('pi_brl', ['balance_transaction' => ['exchange_rate' => null]])],
+    );
+
+    $invoice = SyncStripeInvoice::execute('in_brl');
+
+    expect($invoice->only(['amount_paid', 'usd_rate', 'amount_paid_usd', 'fee_usd', 'net_usd']))->toEqual([
+        'amount_paid' => 9900,
+        'usd_rate' => null,
+        'amount_paid_usd' => null,
+        'fee_usd' => null,
+        'net_usd' => null,
+    ]);
+});
+
+test('a plan change takes the plan of the line it charges, not of the credit for the old one', function () {
+    $workspaces = Plan::query()->where('slug', Slug::Workspaces)->firstOrFail();
+    $workspaces->update(['stripe_yearly_price_id' => 'price_workspaces_yearly']);
+    fakeStripeInvoices(
+        ['in_usd' => stripeInvoicePayload(['billing_reason' => 'subscription_update', 'lines' => ['data' => [
+            ['object' => 'line_item', 'amount' => -1900, 'pricing' => ['price_details' => ['price' => 'price_socials_monthly']]],
+            ['object' => 'line_item', 'amount' => 99000, 'pricing' => ['price_details' => ['price' => 'price_workspaces_yearly']]],
+        ]]])],
+        ['pi_usd' => stripePaymentIntentPayload('pi_usd')],
+    );
+
+    $invoice = SyncStripeInvoice::execute('in_usd');
+
+    expect($invoice->plan_id)->toBe($workspaces->id)
+        ->and($invoice->interval)->toBe(Interval::Yearly);
+});
+
+test('a stripe error other than a missing invoice is thrown and keeps the invoice', function () {
+    Invoice::factory()->create(['stripe_id' => 'in_usd']);
+    fakeStripeInvoices([], errorCode: 'parameter_invalid');
+
+    expect(fn () => SyncStripeInvoice::execute('in_usd'))->toThrow(InvalidRequestException::class)
+        ->and(Invoice::query()->where('stripe_id', 'in_usd')->exists())->toBeTrue();
+});
+
+test('an offer id that names no offer is left out', function (string $offerId) {
+    fakeStripeInvoices(
+        ['in_usd' => stripeInvoicePayload(['parent' => ['subscription_details' => ['metadata' => ['trypost_offer_id' => $offerId]]]])],
+        ['pi_usd' => stripePaymentIntentPayload('pi_usd')],
+    );
+
+    expect(SyncStripeInvoice::execute('in_usd')->offer_id)->toBeNull();
+})->with([
+    'not a uuid' => ['bf26'],
+    'unknown uuid' => [(string) Str::uuid()],
+]);
+
+test('an invoice paid outside stripe for an unknown customer reads no charge and takes the billing address country', function () {
+    $client = fakeStripeInvoices(['in_usd' => stripeInvoicePayload([
+        'customer' => 'cus_unknown',
+        'customer_address' => ['country' => 'BR'],
+        'payments' => ['data' => [['status' => 'paid', 'payment' => ['type' => 'out_of_band_payment', 'payment_intent' => null]]]],
+    ])]);
+
+    $invoice = SyncStripeInvoice::execute('in_usd');
+
+    expect($invoice->only(['account_id', 'fee', 'customer_country']))->toEqual(['account_id' => null, 'fee' => null, 'customer_country' => 'BR'])
+        ->and($client->requests)->not->toContain('payment_intents');
+});
+
+test('a dispatched WebhookReceived reaches the invoice listener once', function () {
+    Queue::fake();
+
+    event(new WebhookReceived(['type' => 'invoice.paid', 'data' => ['object' => ['id' => 'in_usd']]]));
+
+    Queue::assertPushedOnce(SyncInvoice::class);
+});
+
+test('a failing dispatch is swallowed and the webhook is still answered', function () {
+    config(['cashier.webhook.secret' => null]);
+    failDispatchOf(SyncInvoice::class);
+    Log::spy();
+
+    $this->postJson(route('cashier.webhook'), [
+        'id' => 'evt_invoice_paid',
+        'type' => 'invoice.paid',
+        'data' => ['object' => ['id' => 'in_usd', 'customer' => 'cus_invoice']],
+    ])->assertOk();
+
+    Log::shouldHaveReceived('error')->withArgs(fn (string $message): bool => str_contains($message, 'Stripe invoice sync error'))->once();
+});
+
+test('the import goes on past an invoice it cannot store and reports the failure', function () {
+    fakeStripeInvoices(
+        ['in_eur' => stripeInvoicePayload(['id' => 'in_eur', 'currency' => 'eur', 'payments' => ['data' => []]]), 'in_usd' => stripeInvoicePayload()],
+        ['pi_usd' => stripePaymentIntentPayload('pi_usd')],
+    );
+
+    $this->artisan('billing:import-invoices')->assertFailed();
+
+    expect(Invoice::query()->pluck('stripe_id')->all())->toBe(['in_usd']);
 });
