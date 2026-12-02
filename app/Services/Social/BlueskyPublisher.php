@@ -7,7 +7,6 @@ namespace App\Services\Social;
 use App\Dto\MediaItem;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\SocialAccount\Platform;
-use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\BlueskyPublishException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
@@ -443,6 +442,15 @@ class BlueskyPublisher
      */
     private function downloadToTempFile(string $url, string $prefix, int $timeoutSeconds = self::DOWNLOAD_TIMEOUT, bool $untrusted = false): ?string
     {
+        if ($untrusted) {
+            return $this->downloadUntrustedToTempFile($url, $prefix, $timeoutSeconds);
+        }
+
+        return MediaDownload::toTempFile($url, $prefix, $timeoutSeconds);
+    }
+
+    private function downloadUntrustedToTempFile(string $url, string $prefix, int $timeoutSeconds): ?string
+    {
         $tempFile = tempnam(sys_get_temp_dir(), $prefix);
 
         if ($tempFile === false) {
@@ -452,7 +460,12 @@ class BlueskyPublisher
         }
 
         try {
-            $response = $this->fetchToFile($url, $tempFile, $timeoutSeconds, $untrusted);
+            $safeHttp = $this->safeHttp();
+
+            $response = $safeHttp
+                ->limitTransfer($safeHttp->guardedRequest($url, followRedirects: false), MediaType::Image->maxSizeInBytes(), timeoutSeconds: $timeoutSeconds)
+                ->sink($tempFile)
+                ->get($url);
 
             if ($response->failed()) {
                 throw new Exception("HTTP {$response->status()}");
@@ -463,28 +476,12 @@ class BlueskyPublisher
             }
 
             return $tempFile;
-        } catch (PlatformUnavailableException $e) {
-            throw $e;
         } catch (Throwable $e) {
             Log::error('Bluesky media download failed', ['url' => $url, 'error' => $e->getMessage()]);
             File::delete($tempFile);
 
             return null;
         }
-    }
-
-    private function fetchToFile(string $url, string $tempFile, int $timeoutSeconds, bool $untrusted): Response
-    {
-        if ($untrusted) {
-            $safeHttp = $this->safeHttp();
-
-            return $safeHttp
-                ->limitTransfer($safeHttp->guardedRequest($url, followRedirects: false), MediaType::Image->maxSizeInBytes(), timeoutSeconds: $timeoutSeconds)
-                ->sink($tempFile)
-                ->get($url);
-        }
-
-        return MediaDownload::to($url, $tempFile, $timeoutSeconds);
     }
 
     /**

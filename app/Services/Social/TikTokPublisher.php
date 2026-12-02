@@ -381,18 +381,12 @@ class TikTokPublisher
      */
     private function renderCompliantPhoto(MediaItem $image): array
     {
-        $tempInput = tempnam(sys_get_temp_dir(), 'tiktok_photo_');
+        $tempInput = MediaDownload::toTempFile($image->url, 'tiktok_photo_', self::PHOTO_DOWNLOAD_TIMEOUT_SECONDS) ?? throw new TikTokPublishException(
+            userMessage: 'Failed to download image for TikTok resizing',
+            category: ErrorCategory::ServerError,
+        );
 
         try {
-            $download = MediaDownload::to($image->url, $tempInput, self::PHOTO_DOWNLOAD_TIMEOUT_SECONDS);
-
-            if ($download->failed()) {
-                throw new TikTokPublishException(
-                    userMessage: 'Failed to download image for TikTok resizing',
-                    category: ErrorCategory::ServerError,
-                );
-            }
-
             return $this->hostResizedPhoto($tempInput);
         } finally {
             @unlink($tempInput);

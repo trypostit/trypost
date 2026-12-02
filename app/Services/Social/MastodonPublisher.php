@@ -196,20 +196,12 @@ class MastodonPublisher
      */
     private function uploadMedia(SocialAccount $account, string $instance, string $url, ?string $filename, ?string $altText): string
     {
-        $tempFile = tempnam(sys_get_temp_dir(), 'masto_media_');
+        $tempFile = MediaDownload::toTempFile($url, 'masto_media_') ?? throw new MastodonPublishException(
+            userMessage: __('posts.errors.media_unavailable', ['platform' => Platform::Mastodon->label()]),
+            category: ErrorCategory::ServerError,
+        );
 
         try {
-            $downloadResponse = MediaDownload::to($url, $tempFile);
-
-            if ($downloadResponse->failed() || filesize($tempFile) === 0) {
-                Log::error('Mastodon failed to download media', ['url' => $url, 'status' => $downloadResponse->status()]);
-
-                throw new MastodonPublishException(
-                    userMessage: __('posts.errors.media_unavailable', ['platform' => Platform::Mastodon->label()]),
-                    category: ErrorCategory::ServerError,
-                );
-            }
-
             // Optimize images (skip GIFs)
             $detectedMime = File::mimeType($tempFile) ?: '';
             if (MediaType::classify($detectedMime) === MediaType::Image && ! MediaType::isGif($detectedMime)) {

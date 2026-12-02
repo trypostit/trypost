@@ -19,7 +19,26 @@ final class MediaDownload
 
     private const int TIMEOUT_SECONDS = 600;
 
-    public static function to(string $url, string $path, int $timeoutSeconds = self::TIMEOUT_SECONDS): Response
+    /**
+     * The path of a temporary file holding the media (the caller deletes it),
+     * or null when the server refused it or sent nothing. A download that
+     * drops midway throws PlatformUnavailableException, so the publish retries.
+     */
+    public static function toTempFile(string $url, string $prefix, int $timeoutSeconds = self::TIMEOUT_SECONDS): ?string
+    {
+        $path = tempnam(sys_get_temp_dir(), $prefix);
+        $response = self::to($url, $path, $timeoutSeconds);
+
+        if ($response->failed() || File::size($path) === 0) {
+            File::delete($path);
+
+            return null;
+        }
+
+        return $path;
+    }
+
+    private static function to(string $url, string $path, int $timeoutSeconds): Response
     {
         try {
             return Http::sink($path)->timeout($timeoutSeconds)->get($url);

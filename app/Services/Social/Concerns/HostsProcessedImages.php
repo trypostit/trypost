@@ -146,21 +146,11 @@ trait HostsProcessedImages
      */
     protected function downloadImage(string $imageUrl): ?string
     {
-        $path = tempnam(sys_get_temp_dir(), 'image_in_');
-
         try {
-            $failed = MediaDownload::to($imageUrl, $path, self::IMAGE_DOWNLOAD_TIMEOUT_SECONDS)->failed();
+            return MediaDownload::toTempFile($imageUrl, 'image_in_', self::IMAGE_DOWNLOAD_TIMEOUT_SECONDS);
         } catch (PlatformUnavailableException) {
-            $failed = true;
-        }
-
-        if ($failed) {
-            File::delete($path);
-
             return null;
         }
-
-        return $path;
     }
 
     /**

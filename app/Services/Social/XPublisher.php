@@ -285,10 +285,10 @@ class XPublisher
         }
     }
 
-    private function downloadKeepingUploadedMedia(string $url, string $path): Response
+    private function downloadKeepingUploadedMedia(string $url): ?string
     {
         try {
-            return MediaDownload::to($url, $path);
+            return MediaDownload::toTempFile($url, 'x_media_');
         } catch (PlatformUnavailableException $exception) {
             $exception->context[PublishCheckpoint::X_MEDIA] = $this->uploadedMedia;
 
@@ -300,19 +300,12 @@ class XPublisher
     {
         $mimeType = $mediaItem->mime_type;
 
-        // Download to temp file (memory-safe)
-        $tempFile = tempnam(sys_get_temp_dir(), 'x_media_');
+        $tempFile = $this->downloadKeepingUploadedMedia($mediaItem->url) ?? throw new XPublishException(
+            userMessage: 'Could not fetch the media to upload to X. Please try again.',
+            category: ErrorCategory::ServerError,
+        );
 
         try {
-            $downloadResponse = $this->downloadKeepingUploadedMedia($mediaItem->url, $tempFile);
-
-            if ($downloadResponse->failed()) {
-                throw new XPublishException(
-                    userMessage: 'Could not fetch the media to upload to X. Please try again.',
-                    category: ErrorCategory::ServerError,
-                );
-            }
-
             if (blank($mimeType)) {
                 $mimeType = File::mimeType($tempFile) ?: null;
             }

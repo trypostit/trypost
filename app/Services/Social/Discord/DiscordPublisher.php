@@ -18,7 +18,6 @@ use App\Support\Social\PublishContentValidator;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\File;
 use Throwable;
 
 class DiscordPublisher
@@ -154,18 +153,10 @@ class DiscordPublisher
 
     private function downloadMedia(MediaItem $item): string
     {
-        $tempFile = tempnam(sys_get_temp_dir(), 'discord_media_');
-
-        $response = MediaDownload::to($item->url, $tempFile, self::ATTACHMENT_DOWNLOAD_TIMEOUT_SECONDS);
-
-        if ($response->failed() || File::size($tempFile) === 0) {
-            File::delete($tempFile);
-
-            throw new DiscordPublishException(
-                userMessage: 'Failed to download a media file for this Discord post.',
-                category: ErrorCategory::MediaFormat,
-            );
-        }
+        $tempFile = MediaDownload::toTempFile($item->url, 'discord_media_', self::ATTACHMENT_DOWNLOAD_TIMEOUT_SECONDS) ?? throw new DiscordPublishException(
+            userMessage: 'Failed to download a media file for this Discord post.',
+            category: ErrorCategory::MediaFormat,
+        );
 
         // Images are downsized to Discord's limit; videos/gifs are sent as-is.
         if ($item->isImage() && ! MediaType::isGif($item->mime_type)) {

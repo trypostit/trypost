@@ -199,17 +199,12 @@ class YouTubePublisher
             );
         }
 
-        $tempFile = tempnam(sys_get_temp_dir(), 'yt_upload_');
-
-        if ($tempFile === false) {
-            throw new YouTubePublishException(
-                userMessage: 'Failed to create temp file for YouTube upload',
-                category: ErrorCategory::ServerError,
-            );
-        }
+        $tempFile = MediaDownload::toTempFile($media->url, 'yt_upload_') ?? throw new YouTubePublishException(
+            userMessage: 'Failed to download video for YouTube upload.',
+            category: ErrorCategory::ServerError,
+        );
 
         try {
-            $this->downloadVideo($media, $tempFile);
             $video = $this->uploadVideo($media, $account, $tempFile, $this->buildVideo($meta, (string) $content, $description), $this->insertParameters($meta));
             $videoId = $video->getId();
 
@@ -230,18 +225,6 @@ class YouTubePublisher
             throw $e;
         } finally {
             @unlink($tempFile);
-        }
-    }
-
-    private function downloadVideo(MediaItem $media, string $path): void
-    {
-        $response = MediaDownload::to($media->url, $path);
-
-        if ($response->failed()) {
-            throw new YouTubePublishException(
-                userMessage: 'Failed to download video for YouTube upload: HTTP '.$response->status(),
-                category: ErrorCategory::ServerError,
-            );
         }
     }
 

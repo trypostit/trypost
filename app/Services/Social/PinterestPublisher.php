@@ -163,19 +163,9 @@ class PinterestPublisher
 
         $boardId = $this->resolveBoardId($post);
 
-        // Download and optimize image
-        $tempFile = tempnam(sys_get_temp_dir(), 'pin_image_');
+        $tempFile = MediaDownload::toTempFile($media->url, 'pin_image_') ?? throw $this->mediaDownloadFailed();
 
         try {
-            $downloadResponse = MediaDownload::to($media->url, $tempFile);
-
-            if ($downloadResponse->failed()) {
-                throw new PinterestPublishException(
-                    userMessage: 'Failed to download media: HTTP '.$downloadResponse->status(),
-                    category: ErrorCategory::ServerError,
-                );
-            }
-
             $detectedMime = File::mimeType($tempFile) ?: '';
             if (MediaType::classify($detectedMime) === MediaType::Image && ! MediaType::isGif($detectedMime)) {
                 $optimizer = app(MediaOptimizer::class);
@@ -262,20 +252,10 @@ class PinterestPublisher
             $multipart[] = ['name' => $key, 'contents' => $value];
         }
 
-        // Download video to temp file (memory-safe)
-        $tempFile = tempnam(sys_get_temp_dir(), 'pin_video_');
+        $tempFile = MediaDownload::toTempFile($media->url, 'pin_video_') ?? throw $this->mediaDownloadFailed();
         $videoStream = null;
 
         try {
-            $downloadResponse = MediaDownload::to($media->url, $tempFile);
-
-            if ($downloadResponse->failed()) {
-                throw new PinterestPublishException(
-                    userMessage: 'Failed to download media: HTTP '.$downloadResponse->status(),
-                    category: ErrorCategory::ServerError,
-                );
-            }
-
             $videoStream = fopen($tempFile, 'r');
 
             if ($videoStream === false) {
@@ -320,6 +300,14 @@ class PinterestPublisher
         $payload['media_source']['cover_image_key_frame_time'] = (int) round(($media->coverOffsetMs() ?? 0) / 1000);
 
         return $this->createPin($account, $payload, 'Pinterest video pin creation failed');
+    }
+
+    private function mediaDownloadFailed(): PinterestPublishException
+    {
+        return new PinterestPublishException(
+            userMessage: 'Failed to download media.',
+            category: ErrorCategory::ServerError,
+        );
     }
 
     private function publishCarousel(Post $post, ?string $content): array
