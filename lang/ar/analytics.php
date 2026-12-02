@@ -57,6 +57,7 @@ return [
         'posts' => 'المنشورات',
         'total_followers' => 'إجمالي المتابعين',
         'total_posts' => 'إجمالي المنشورات',
+        'show_more_channels' => '{1} عرض قناة واحدة أخرى|{2} عرض قناتين أخريين|[0,*] عرض :count قنوات أخرى',
         'reactions' => 'التفاعلات',
         'comments' => 'التعليقات',
         'engagement_rate' => 'معدل التفاعل',
@@ -115,6 +116,13 @@ return [
         'label' => 'النطاق الزمني',
     ],
 
+    'pagination' => [
+        'label' => 'ترقيم الصفحات',
+        'previous' => 'الصفحة السابقة',
+        'next' => 'الصفحة التالية',
+        'page' => 'الصفحة :page',
+    ],
+
     'channel' => [
         'title' => 'جميع الإحصاءات',
         'page_title' => 'Insights · :channel',
@@ -127,12 +135,6 @@ return [
         'posts_count' => 'المنشورات · :count',
         'no_posts' => 'لا توجد منشورات منشورة في هذه الفترة.',
         'columns' => 'الأعمدة',
-        'pagination' => [
-            'label' => 'ترقيم الصفحات',
-            'previous' => 'الصفحة السابقة',
-            'next' => 'الصفحة التالية',
-            'page' => 'الصفحة :page',
-        ],
         'row' => [
             'actions' => 'إجراءات أخرى',
             'details' => 'عرض التفاصيل',

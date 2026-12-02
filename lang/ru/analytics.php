@@ -57,6 +57,7 @@ return [
         'posts' => 'Публикации',
         'total_followers' => 'Всего подписчиков',
         'total_posts' => 'Всего публикаций',
+        'show_more_channels' => 'Показать ещё :count канал|Показать ещё :count канала|Показать ещё :count каналов',
         'reactions' => 'Реакции',
         'comments' => 'Комментарии',
         'engagement_rate' => 'Уровень вовлечённости',
@@ -115,6 +116,13 @@ return [
         'label' => 'Период',
     ],
 
+    'pagination' => [
+        'label' => 'Пагинация',
+        'previous' => 'Предыдущая страница',
+        'next' => 'Следующая страница',
+        'page' => 'Страница :page',
+    ],
+
     'channel' => [
         'title' => 'Вся статистика',
         'page_title' => 'Insights · :channel',
@@ -127,12 +135,6 @@ return [
         'posts_count' => 'Публикации · :count',
         'no_posts' => 'За этот период нет опубликованных постов.',
         'columns' => 'Столбцы',
-        'pagination' => [
-            'label' => 'Пагинация',
-            'previous' => 'Предыдущая страница',
-            'next' => 'Следующая страница',
-            'page' => 'Страница :page',
-        ],
         'row' => [
             'actions' => 'Другие действия',
             'details' => 'Подробнее',

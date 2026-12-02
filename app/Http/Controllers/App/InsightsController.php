@@ -17,8 +17,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\App\Insights\AnalyticsReportRequest;
 use App\Http\Requests\App\Insights\DownloadInsightsRequest;
 use App\Http\Resources\App\PublicationDetailResource;
+use App\Models\SocialAccount;
 use App\Support\Analytics\InsightsExportWriter;
 use App\Support\Analytics\SyncCadence;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -37,10 +39,10 @@ class InsightsController extends Controller
         $workspace = $request->user()->currentWorkspace;
         $this->authorize('view', $workspace);
 
-        ['range' => $range, 'selection' => $selection, 'clamped' => $clamped] = $presets->selection($request->validated(), $request->user()->timezone);
-        ['channels' => $channels, 'selected' => $selectedChannels, 'keys' => $channelKeys] = $channelFilter->execute($workspace, $request->collect('channels'));
+        $period = $presets->selection($request->validated(), $request->user()->timezone);
+        $channelSelection = $channelFilter->execute($workspace, $request->collect('channels'));
+        ['channels' => $channels, 'selected' => $selectedChannels, 'keys' => $channelKeys] = $channelSelection;
         $filter = PublicationFilter::labelsFrom($request->safe());
-        $report = $analytics->forSelection($workspace, $selection, $channelKeys, $clamped, weekStart: $request->user()->week_starts_on, filter: $filter);
         $single = $selectedChannels->count() === 1 ? $selectedChannels->first() : null;
 
         return Inertia::render('app/insights/Index', [
@@ -54,18 +56,37 @@ class InsightsController extends Controller
                 $request->user()->timezone,
                 $filter,
             ), 'activity'),
-            'report' => [
-                ...$report,
-                'filters' => [
-                    'range' => $range,
-                    'start' => data_get($report, 'range.start'),
-                    'end' => data_get($report, 'range.end'),
-                    'channels' => $selectedChannels->pluck('id')->all(),
-                    'labels' => $filter->labelIds,
-                    'untagged' => $filter->untagged,
-                ],
-            ],
+            'report' => fn (): array => $this->report($analytics, $request, $period, $channelSelection, $filter),
         ]);
+    }
+
+    /**
+     * @param  array{range: string, selection: array{start?: string, end?: string, observed_through?: string, timezone: string}, clamped: bool}  $period
+     * @param  array{selected: EloquentCollection<int, SocialAccount>, keys: array<string, string>|null}  $channelSelection
+     * @return array<string, mixed>
+     */
+    private function report(BuildWorkspaceAnalyticsReport $analytics, AnalyticsReportRequest $request, array $period, array $channelSelection, PublicationFilter $filter): array
+    {
+        $report = $analytics->forSelection(
+            $request->user()->currentWorkspace,
+            data_get($period, 'selection'),
+            data_get($channelSelection, 'keys'),
+            data_get($period, 'clamped'),
+            weekStart: $request->user()->week_starts_on,
+            filter: $filter,
+        );
+
+        return [
+            ...$report,
+            'filters' => [
+                'range' => data_get($period, 'range'),
+                'start' => data_get($report, 'range.start'),
+                'end' => data_get($report, 'range.end'),
+                'channels' => data_get($channelSelection, 'selected')->pluck('id')->all(),
+                'labels' => $filter->labelIds,
+                'untagged' => $filter->untagged,
+            ],
+        ];
     }
 
     public function download(

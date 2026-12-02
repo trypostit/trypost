@@ -57,6 +57,7 @@ return [
         'posts' => '投稿',
         'total_followers' => 'フォロワー合計',
         'total_posts' => '投稿合計',
+        'show_more_channels' => '{1} さらに :count チャンネルを表示|[0,*] さらに :count チャンネルを表示',
         'reactions' => 'リアクション',
         'comments' => 'コメント',
         'engagement_rate' => 'エンゲージメント率',
@@ -115,6 +116,13 @@ return [
         'label' => '期間',
     ],
 
+    'pagination' => [
+        'label' => 'ページ送り',
+        'previous' => '前のページ',
+        'next' => '次のページ',
+        'page' => 'ページ :page',
+    ],
+
     'channel' => [
         'title' => 'すべてのインサイト',
         'page_title' => 'Insights · :channel',
@@ -127,12 +135,6 @@ return [
         'posts_count' => '投稿 · :count',
         'no_posts' => 'この期間に公開された投稿はありません。',
         'columns' => '列',
-        'pagination' => [
-            'label' => 'ページ送り',
-            'previous' => '前のページ',
-            'next' => '次のページ',
-            'page' => 'ページ :page',
-        ],
         'row' => [
             'actions' => 'その他の操作',
             'details' => '詳細を見る',
