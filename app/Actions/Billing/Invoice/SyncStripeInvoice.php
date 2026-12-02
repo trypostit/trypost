@@ -70,8 +70,6 @@ class SyncStripeInvoice
             'customer_country' => data_get($charge, 'billing_details.address.country') ?? data_get($stripeInvoice, 'customer_address.country'),
             'card_brand' => data_get($charge, 'payment_method_details.card.brand'),
             'card_country' => data_get($charge, 'payment_method_details.card.country'),
-            'hosted_invoice_url' => data_get($stripeInvoice, 'hosted_invoice_url'),
-            'invoice_pdf' => data_get($stripeInvoice, 'invoice_pdf'),
             'period_start' => StripeValue::timestamp(data_get($stripeInvoice, 'period_start')),
             'period_end' => StripeValue::timestamp(data_get($stripeInvoice, 'period_end')),
             'finalized_at' => StripeValue::timestamp(data_get($stripeInvoice, 'status_transitions.finalized_at')),

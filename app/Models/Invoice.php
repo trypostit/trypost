@@ -54,8 +54,6 @@ class Invoice extends Model
         'customer_country',
         'card_brand',
         'card_country',
-        'hosted_invoice_url',
-        'invoice_pdf',
         'period_start',
         'period_end',
         'finalized_at',

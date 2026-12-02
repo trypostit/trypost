@@ -44,8 +44,6 @@ return new class extends Migration
             $table->string('customer_country', 2)->nullable();
             $table->string('card_brand')->nullable();
             $table->string('card_country', 2)->nullable();
-            $table->text('hosted_invoice_url')->nullable();
-            $table->text('invoice_pdf')->nullable();
             $table->timestamp('period_start')->nullable();
             $table->timestamp('period_end')->nullable();
             $table->timestamp('finalized_at')->nullable();

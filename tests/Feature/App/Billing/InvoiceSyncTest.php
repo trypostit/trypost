@@ -65,8 +65,6 @@ function stripeInvoicePayload(array $overrides = []): array
         'parent' => ['subscription_details' => ['subscription' => 'sub_invoice', 'metadata' => []]],
         'lines' => ['object' => 'list', 'data' => [['object' => 'line_item', 'amount' => 1900, 'pricing' => ['price_details' => ['price' => 'price_socials_monthly']]]]],
         'payments' => ['object' => 'list', 'data' => [['object' => 'invoice_payment', 'status' => 'paid', 'payment' => ['type' => 'payment_intent', 'payment_intent' => 'pi_usd']]]],
-        'hosted_invoice_url' => 'https://invoice.stripe.test/in_usd',
-        'invoice_pdf' => 'https://invoice.stripe.test/in_usd.pdf',
     ], $overrides);
 }
 
