@@ -28,31 +28,46 @@ import { filled } from '@/lib/helpers';
 import { formatNumberCompact } from '@/lib/utils';
 import type { AccountMetricRow } from '@/types/analytics';
 
-
 const props = withDefaults(
     defineProps<{
         rows: AccountMetricRow[];
         colors: Record<string, string>;
         detail?: (index: number) => ChartTooltipDetail[];
-        /** How each channel's number reads in the column before its bar. */
         formatValue?: (value: number | null) => string;
     }>(),
     { detail: undefined, formatValue: formatNumberCompact },
 );
 
 const ROWS_PER_STEP = 20;
+const ROW_HEIGHT = 37;
+const X_AXIS_HEIGHT = 60;
+const MIN_CHART_HEIGHT = 160;
+const AVATAR_SIZE = 24;
+const COLUMN_GAP = 12;
+const COLUMN_WIDTH = { phone: 80, wide: 240 };
+const PLOT_PADDING = { top: 12, right: 16 };
 
 type RankedRow = { row: AccountMetricRow; index: number };
+type BarPoint = { index: number; value: number; color: string; row: AccountMetricRow };
+type TranslateChoice = (key: string, count: number, replacements: Record<string, string>) => string;
 
-/** Channels without a number come last; equal numbers keep the order they came in. */
+const appContext = useChartAppContext();
+const belowSm = useBelowBreakpoint('sm');
+
 const compareRanked = (left: RankedRow, right: RankedRow): number => {
-    const byValue = (right.row.value ?? -Infinity) - (left.row.value ?? -Infinity);
-
-    if (byValue !== 0 && !Number.isNaN(byValue)) {
-        return byValue;
+    if (left.row.value === right.row.value) {
+        return left.index - right.index;
     }
 
-    return left.index - right.index;
+    if (left.row.value === null) {
+        return 1;
+    }
+
+    if (right.row.value === null) {
+        return -1;
+    }
+
+    return right.row.value - left.row.value;
 };
 
 const ranked = computed((): RankedRow[] =>
@@ -60,31 +75,36 @@ const ranked = computed((): RankedRow[] =>
 );
 
 const shownCount = ref(ROWS_PER_STEP);
-
+const shown = computed((): RankedRow[] => ranked.value.slice(0, shownCount.value));
+const shownRows = computed((): AccountMetricRow[] => shown.value.map((item) => item.row));
+const hiddenCount = computed((): number => props.rows.length - shown.value.length);
+const hasHiddenRows = computed((): boolean => hiddenCount.value > 0);
+const nextStep = computed((): number => Math.min(ROWS_PER_STEP, hiddenCount.value));
 const rowSet = computed((): string => props.rows.map((row) => row.account.social_account_key).sort().join());
 
 watch(rowSet, () => {
     shownCount.value = ROWS_PER_STEP;
 });
 
-const shown = computed((): RankedRow[] => ranked.value.slice(0, shownCount.value));
-const shownRows = computed((): AccountMetricRow[] => shown.value.map((item) => item.row));
-const hiddenCount = computed((): number => props.rows.length - shown.value.length);
-const hasHiddenRows = computed((): boolean => hiddenCount.value > 0);
-const nextStep = computed((): number => Math.min(ROWS_PER_STEP, hiddenCount.value));
-
-type TranslateChoice = (key: string, count: number, replacements: Record<string, string>) => string;
-
-const showMoreLabel = (translateChoice: TranslateChoice): string =>
-    translateChoice('analytics.dashboard.show_more_channels', nextStep.value, { count: String(nextStep.value) });
-
 const showMoreRows = (): void => {
     shownCount.value += ROWS_PER_STEP;
 };
 
-type BarPoint = { index: number; value: number };
-const chartData = computed<BarPoint[]>(() =>
-    shownRows.value.map((row, index) => ({ index, value: row.value ?? 0 })),
+const showMoreLabel = (translateChoice: TranslateChoice): string =>
+    translateChoice('analytics.dashboard.show_more_channels', nextStep.value, { count: String(nextStep.value) });
+
+const barColor = (row: AccountMetricRow, index: number): string => {
+    const color = props.colors[row.account.social_account_key];
+
+    if (filled(color)) {
+        return color;
+    }
+
+    return accountColor(index);
+};
+
+const chartData = computed((): BarPoint[] =>
+    shownRows.value.map((row, index) => ({ index, value: row.value ?? 0, color: barColor(row, index), row })),
 );
 const chartConfig = computed(() =>
     socialAccountChartConfig(
@@ -92,20 +112,28 @@ const chartConfig = computed(() =>
         props.colors,
     ),
 );
-const chartHeight = computed(
-    () => `${Math.max(160, shownRows.value.length * 37 + 60)}px`,
-);
+const chartStyle = computed(() => ({
+    height: `${Math.max(MIN_CHART_HEIGHT, shownRows.value.length * ROW_HEIGHT + X_AXIS_HEIGHT)}px`,
+}));
+const columnWidth = computed((): number => {
+    if (belowSm.value) {
+        return COLUMN_WIDTH.phone;
+    }
+
+    return COLUMN_WIDTH.wide;
+});
+const chartPadding = computed(() => ({
+    ...PLOT_PADDING,
+    bottom: 0,
+    left: columnWidth.value + COLUMN_GAP,
+}));
+const categoryTicks = computed(() => shownRows.value.map((_, index) => index));
+
 const indexAccessor = (point: BarPoint): number => point.index;
 const valueAccessor = (point: BarPoint): number => point.value;
-const rowColor = (point: BarPoint): string => {
-    const key = shownRows.value[point.index]?.account.social_account_key;
-    return (key && props.colors[key]) || accountColor(point.index);
-};
-const rowAt = (index: number): AccountMetricRow | undefined =>
-    shownRows.value[Math.round(index)];
-/** The axis draws no text: each row's channel and number are laid over it as HTML. */
+const colorAccessor = (point: BarPoint): string => point.color;
 const blankTick = (): string => '';
-const categoryTicks = computed(() => shownRows.value.map((_, index) => index));
+
 const detailFormatter = (key: string): ChartTooltipDetail[] => {
     const item = shown.value[Number(key.replace('account_', ''))];
 
@@ -116,51 +144,22 @@ const detailFormatter = (key: string): ChartTooltipDetail[] => {
     return [];
 };
 const tooltipTemplate = computed(() =>
-    componentToString(
-        chartConfig.value,
-        ChartTooltipContent,
-        { detailFormatter },
-        appContext,
-    ),
+    componentToString(chartConfig.value, ChartTooltipContent, { detailFormatter }, appContext),
 );
 const tooltipTriggers = computed(() => ({
-    [VisStackedBarSelectors.bar]: (bar: {
-        datum: BarPoint;
-    }): string | undefined => {
-        const point = bar.datum;
-        return tooltipTemplate.value?.({
-            [`account_${point.index}`]: shownRows.value[point.index]?.value,
-        });
-    },
+    [VisStackedBarSelectors.bar]: ({ datum }: { datum: BarPoint }): string | undefined =>
+        tooltipTemplate.value?.({ [`account_${datum.index}`]: datum.row.value }),
 }));
+
+const barAttributes = {
+    [VisStackedBarSelectors.bar]: { 'data-testid': 'analytics-account-bar' },
+};
 const tickAttributes = {
     [VisAxisSelectors.tick]: {
         'data-account-tick': (tick: number): string => String(Math.round(tick)),
     },
 };
-const AVATAR_SIZE = 24;
-/** Between a row's number and the start of its bar. */
-const COLUMN_GAP = 12;
-/** Name, number and avatar before the bars; a phone drops the name so the bars keep the room. */
-const belowSm = useBelowBreakpoint('sm');
-const COLUMN_WIDTH = { phone: 80, wide: 240 };
-const columnWidth = computed((): number => {
-    if (belowSm.value) {
-        return COLUMN_WIDTH.phone;
-    }
 
-    return COLUMN_WIDTH.wide;
-});
-/** Room over the first bar and after the longest one. */
-const PLOT_PADDING = { top: 12, right: 16 };
-/** The bars start after the rows' column; the axis itself draws no text to make room for. */
-const chartPadding = computed(() => ({
-    top: PLOT_PADDING.top,
-    right: PLOT_PADDING.right,
-    bottom: 0,
-    left: columnWidth.value + COLUMN_GAP,
-}));
-const appContext = useChartAppContext();
 const avatarHosts: HTMLElement[] = [];
 const avatarLayer = useTemplateRef<HTMLDivElement>('avatarLayer');
 
@@ -170,6 +169,8 @@ const unmountAvatars = (): void => {
         host.remove();
     });
 };
+
+onBeforeUnmount(unmountAvatars);
 
 /**
  * The row's channel and number, as HTML laid over the chart at the tick's
@@ -190,14 +191,13 @@ const placeAxisChannel = (
     }
 
     const host = document.createElement('div');
-    const width = columnWidth.value;
 
     host.className = 'absolute';
     host.dataset.testid = 'analytics-axis-channel';
     host.dataset.platform = row.account.platform;
     host.style.left = `${svgOffset.x}px`;
     host.style.top = `${svgOffset.y + origin.f - AVATAR_SIZE / 2}px`;
-    host.style.width = `${width}px`;
+    host.style.width = `${columnWidth.value}px`;
     host.style.height = `${AVATAR_SIZE}px`;
 
     const content = h(AxisChannelRow, {
@@ -226,20 +226,13 @@ const decorateTicks = (svg: SVGSVGElement): void => {
         y: svgBox.top - layerBox.top,
     };
 
-    svg.querySelectorAll<SVGGElement>('g[data-account-tick]').forEach(
-        (tick) => {
-            const row = rowAt(Number(tick.getAttribute('data-account-tick')));
+    svg.querySelectorAll<SVGGElement>('g[data-account-tick]').forEach((tick) => {
+        const row = shownRows.value[Number(tick.getAttribute('data-account-tick'))];
 
-            if (row) {
-                placeAxisChannel(layer, svgOffset, tick, row);
-            }
-        },
-    );
-};
-onBeforeUnmount(unmountAvatars);
-
-const barAttributes = {
-    [VisStackedBarSelectors.bar]: { 'data-testid': 'analytics-account-bar' },
+        if (filled(row)) {
+            placeAxisChannel(layer, svgOffset, tick, row);
+        }
+    });
 };
 </script>
 
@@ -248,7 +241,7 @@ const barAttributes = {
         <ChartContainer
             :config="chartConfig"
             class="relative w-full"
-            :style="{ height: chartHeight }"
+            :style="chartStyle"
             data-testid="accounts-unovis-bar-chart"
         >
             <div
@@ -265,7 +258,7 @@ const barAttributes = {
                 <VisStackedBar
                     :x="indexAccessor"
                     :y="valueAccessor"
-                    :color="rowColor"
+                    :color="colorAccessor"
                     orientation="horizontal"
                     :rounded-corners="4"
                     :bar-padding="0.4"

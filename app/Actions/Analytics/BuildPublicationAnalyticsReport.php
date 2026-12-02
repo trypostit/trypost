@@ -245,21 +245,13 @@ class BuildPublicationAnalyticsReport
      */
     private function combinedTotals(array $accounts): array
     {
-        $combined = $this->emptyTotals();
+        $accounts = collect($accounts);
+        [$flags, $counts] = collect($this->emptyTotals())->partition(fn (int|bool $empty): bool => is_bool($empty));
 
-        foreach ($accounts as $totals) {
-            foreach ($totals as $field => $value) {
-                if (is_bool($value)) {
-                    $combined[$field] = data_get($combined, $field) || $value;
-
-                    continue;
-                }
-
-                $combined[$field] = data_get($combined, $field) + $value;
-            }
-        }
-
-        return $combined;
+        return [
+            ...$counts->map(fn (int $empty, string $field): int => $accounts->sum($field)),
+            ...$flags->map(fn (bool $empty, string $field): bool => $accounts->contains($field, true)),
+        ];
     }
 
     /** @param array<string, mixed> $metrics */

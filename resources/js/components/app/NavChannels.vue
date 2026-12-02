@@ -136,6 +136,9 @@ const { vSortableChannel, vSortableChannelList, onHandleKeydown, dragPreview } =
 const reorderable = computed(
     () => canManageAccounts.value && channels.value.length > 1,
 );
+const isDragged = (channel: SidebarChannel): boolean =>
+    channel.id === dragPreview.value?.channelId;
+
 const draggedChannel = computed(
     () => channels.value.find(isDragged) ?? null,
 );
@@ -167,9 +170,6 @@ const listEntries = computed<ChannelListEntry[]>(() => {
 
     return entries;
 });
-
-const isDragged = (channel: SidebarChannel): boolean =>
-    channel.id === dragPreview.value?.channelId;
 
 const sortableId = (channel: SidebarChannel): string | null => {
     if (!reorderable.value) {
@@ -205,6 +205,14 @@ const showsReconnectDot = (channel: SidebarChannel): boolean => {
 
 const hasScheduledPosts = (channel: SidebarChannel): boolean =>
     channel.scheduled_posts_count > 0;
+
+type Translate = (key: string, replacements?: Record<string, string>) => string;
+
+const connectLabel = (t: Translate, platform: string): string =>
+    t('channels.details.connect', { network: getPlatformLabel(platform) });
+
+const handleLabel = (t: Translate, channel: SidebarChannel): string =>
+    t('channels.reorder.handle', { name: channelName(channel) });
 
 const toggledChannels = ref<Record<string, boolean>>({});
 
@@ -352,11 +360,7 @@ const composePostFor = (channel: SidebarChannel): void => {
                             <button
                                 type="button"
                                 class="flex size-8 items-center justify-center rounded-[10px] border border-border-strong text-foreground transition-control group-data-[collapsible=icon]:hidden hover:bg-sidebar-action-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                :aria-label="
-                                    $t('channels.details.connect', {
-                                        network: getPlatformLabel(platform),
-                                    })
-                                "
+                                :aria-label="connectLabel($t, platform)"
                                 :data-testid="`sidebar-channels-empty-connect-${platform}`"
                                 @click="startConnect(platform)"
                             >
@@ -364,11 +368,7 @@ const composePostFor = (channel: SidebarChannel): void => {
                             </button>
                         </TooltipTrigger>
                         <TooltipContent side="top">
-                            {{
-                                $t('channels.details.connect', {
-                                    network: getPlatformLabel(platform),
-                                })
-                            }}
+                            {{ connectLabel($t, platform) }}
                         </TooltipContent>
                     </Tooltip>
                     <Tooltip>
@@ -443,8 +443,8 @@ const composePostFor = (channel: SidebarChannel): void => {
                         v-if="reorderable"
                         type="button"
                         class="absolute top-2 -start-3.5 z-10 flex h-5 w-3.5 cursor-grab items-center justify-center rounded-sm text-muted-foreground opacity-0 outline-hidden transition-opacity group-hover/channel:opacity-100 group-data-[collapsible=icon]:hidden focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-sidebar-ring active:cursor-grabbing max-md:hidden"
-                        :aria-label="$t('channels.reorder.handle', { name: channelName(channel) })"
-                        :title="$t('channels.reorder.handle', { name: channelName(channel) })"
+                        :aria-label="handleLabel($t, channel)"
+                        :title="handleLabel($t, channel)"
                         :data-channel-handle="`sidebar:${channel.id}`"
                         :data-testid="`sidebar-channel-handle-${channel.id}`"
                         @keydown="onHandleKeydown($event, channel.id)"
