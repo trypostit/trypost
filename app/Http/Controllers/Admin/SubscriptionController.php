@@ -39,9 +39,9 @@ class SubscriptionController extends Controller
                 'churn' => fn (): array => BuildSubscriptionChurn::execute($range, $this->history()),
             ]),
             'subscriptions' => Inertia::scroll(fn (): AnonymousResourceCollection => SubscriptionResource::collection(
-                ListSubscriptions::execute($request->status(), $request->search())->paginate((int) config('app.pagination.default')),
+                ListSubscriptions::execute($request->status(), $request->validated('search'))->paginate((int) config('app.pagination.default')),
             )),
-            'statusCounts' => fn (): array => ListSubscriptions::statusCounts($request->search()),
+            'statusCounts' => fn (): array => ListSubscriptions::statusCounts($request->validated('search')),
             'ranges' => DateRangePreset::admin(),
             'range' => $range->toArray(),
             'bounds' => $bounds,
@@ -49,7 +49,7 @@ class SubscriptionController extends Controller
                 'range' => $preset,
                 ...$range->toArray(),
                 'status' => $request->status()->value,
-                'search' => (string) $request->search(),
+                'search' => (string) $request->validated('search'),
             ],
         ]);
     }
