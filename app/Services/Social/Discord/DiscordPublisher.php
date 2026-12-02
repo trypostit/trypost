@@ -7,7 +7,6 @@ namespace App\Services\Social\Discord;
 use App\Dto\MediaItem;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\SocialAccount\Platform;
-use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\DiscordPublishException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
@@ -155,13 +154,7 @@ class DiscordPublisher
     {
         $tempFile = tempnam(sys_get_temp_dir(), 'discord_media_');
 
-        try {
-            $response = $this->downloadMediaTo($item->url, $tempFile, self::ATTACHMENT_DOWNLOAD_TIMEOUT_SECONDS);
-        } catch (PlatformUnavailableException $exception) {
-            @unlink($tempFile);
-
-            throw $exception;
-        }
+        $response = $this->downloadMediaTo($item->url, $tempFile, self::ATTACHMENT_DOWNLOAD_TIMEOUT_SECONDS);
 
         if ($response->failed() || (filesize($tempFile) ?: 0) === 0) {
             @unlink($tempFile);

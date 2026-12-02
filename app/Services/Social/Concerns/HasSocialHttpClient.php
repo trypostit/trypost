@@ -10,6 +10,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -55,6 +56,8 @@ trait HasSocialHttpClient
                 ->timeout($timeoutSeconds)
                 ->get($url);
         } catch (ConnectionException $exception) {
+            File::delete($path);
+
             throw new PlatformUnavailableException(
                 message: "Media download dropped: {$exception->getMessage()}",
                 retryDelaysSeconds: self::MEDIA_DOWNLOAD_RETRY_DELAYS_SECONDS,

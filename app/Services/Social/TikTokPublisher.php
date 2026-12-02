@@ -35,14 +35,14 @@ class TikTokPublisher
 {
     use HasSocialHttpClient;
 
+    private const int PHOTO_DOWNLOAD_TIMEOUT_SECONDS = 120;
+
     /**
      * When the status is checked, in seconds after TikTok accepted the
      * publish: the first checks come early, then one a minute until the
      * window closes. TikTok may not know a publish_id it has just returned
      * yet, so the first check waits a few seconds.
      */
-    private const int PHOTO_DOWNLOAD_TIMEOUT_SECONDS = 120;
-
     private const array STATUS_CHECKS_SECONDS = [5, 30, 60];
 
     private const int STATUS_CHECK_INTERVAL_SECONDS = 60;

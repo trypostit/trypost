@@ -811,8 +811,11 @@ test('a retry ladder waits each delay in turn and fails once it is spent', funct
     ));
     $this->app->instance(LinkedInPublisher::class, $publisher);
 
+    $job = new PublishToSocialPlatform($this->post);
+
     foreach ([60, 120, 300, 600] as $delay) {
-        (new PublishToSocialPlatform($this->post->fresh()))->handle();
+        $job->handle();
+        $job = Bus::dispatched(PublishToSocialPlatform::class)->last();
 
         expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Retrying)
             ->and($this->post->fresh()->error_context['next_attempt_at'] ?? null)
@@ -822,7 +825,7 @@ test('a retry ladder waits each delay in turn and fails once it is spent', funct
     Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 4);
     expect(Bus::dispatched(PublishToSocialPlatform::class)->pluck('uniqueAttempt')->all())->toBe([1, 2, 3, 4]);
 
-    (new PublishToSocialPlatform($this->post->fresh()))->handle();
+    $job->handle();
 
     expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Failed);
     Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 4);
@@ -937,13 +940,16 @@ test('a pin pinterest keeps refusing fails with pinterest message once the retri
         '*/v5/pins' => Http::response(['code' => 1, 'message' => "Sorry! This site doesn't allow you to save Pins."], 400),
     ]);
 
+    $job = new PublishToSocialPlatform($carousel);
+
     foreach (range(1, 5) as $retry) {
-        (new PublishToSocialPlatform($carousel->fresh()))->handle();
+        $job->handle();
+        $job = Bus::dispatched(PublishToSocialPlatform::class)->last();
 
         expect($carousel->fresh()->publish_status)->toBe(PlatformStatus::Retrying);
     }
 
-    (new PublishToSocialPlatform($carousel->fresh()))->handle();
+    $job->handle();
 
     $carousel = $carousel->fresh();
 

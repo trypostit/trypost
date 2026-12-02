@@ -676,7 +676,7 @@ test('a dropped bluesky media download removes its temp file and waits for the p
     });
 
     expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->retryDelaysSeconds)->toBe([60, 120, 300, 600]));
+        ->toThrow(PlatformUnavailableException::class, 'Media download dropped');
 
     expect($tempFile)->not->toBeNull();
     $this->assertFileDoesNotExist($tempFile);

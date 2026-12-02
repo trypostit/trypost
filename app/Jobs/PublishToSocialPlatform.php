@@ -387,12 +387,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             ],
         ]);
 
-        self::dispatch(
-            $this->post,
-            (int) data_get($context, 'retry_count', 0)
-                + (int) data_get($context, 'processing_retry_count', 0)
-                + (int) data_get($context, 'ladder_retry_count', 0),
-        )->delay($nextAttemptAt);
+        self::dispatch($this->post, $this->uniqueAttempt + 1)->delay($nextAttemptAt);
     }
 
     private function retryCounterKey(PlatformUnavailableException $e): string

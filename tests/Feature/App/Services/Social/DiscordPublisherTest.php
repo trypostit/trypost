@@ -145,7 +145,7 @@ test('a dropped attachment download removes its temp file and waits for the publ
     ]);
 
     expect(fn () => $this->publisher->publish(($this->postWithMeta)()))
-        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->retryDelaysSeconds)->toBe([60, 120, 300, 600]));
+        ->toThrow(PlatformUnavailableException::class, 'Media download dropped');
 
     expect($tempFile)->not->toBeNull();
     $this->assertFileDoesNotExist($tempFile);

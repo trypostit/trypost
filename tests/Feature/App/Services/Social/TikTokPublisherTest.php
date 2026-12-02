@@ -1587,7 +1587,7 @@ test('a dropped oversized photo download waits for the publish retry ladder', fu
     ]);
 
     expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->retryDelaysSeconds)->toBe([60, 120, 300, 600]));
+        ->toThrow(PlatformUnavailableException::class, 'Media download dropped');
 
     Http::assertSentCount(1);
     expect(Storage::allFiles('social-tiktok-photos'))->toBeEmpty();

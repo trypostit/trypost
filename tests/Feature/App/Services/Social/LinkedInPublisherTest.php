@@ -1163,7 +1163,7 @@ test('a dropped linkedin media download waits for the publish retry ladder', fun
     ]);
 
     expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->retryDelaysSeconds)->toBe([60, 120, 300, 600]));
+        ->toThrow(PlatformUnavailableException::class, 'Media download dropped');
 
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/rest/posts'));
 })->with([

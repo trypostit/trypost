@@ -466,8 +466,6 @@ class BlueskyPublisher
 
             return $tempFile;
         } catch (PlatformUnavailableException $e) {
-            @unlink($tempFile);
-
             throw $e;
         } catch (Throwable $e) {
             Log::error('Bluesky media download failed', ['url' => $url, 'error' => $e->getMessage()]);

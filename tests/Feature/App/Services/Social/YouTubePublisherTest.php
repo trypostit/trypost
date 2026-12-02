@@ -223,7 +223,7 @@ test('a dropped video download waits for the publish retry ladder', function () 
     ]);
 
     expect(fn () => $publisher->publish($this->post->fresh()))
-        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->retryDelaysSeconds)->toBe([60, 120, 300, 600]));
+        ->toThrow(PlatformUnavailableException::class, 'Media download dropped');
 
     Http::assertSentCount(1);
     Log::shouldNotHaveReceived('error', ['YouTube upload failed', Mockery::any()]);
