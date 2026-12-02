@@ -118,7 +118,7 @@ const planVariant = (user: AdminUser): BadgeVariant => {
         </EmptyMessage>
 
         <div
-            v-show="!hasNoResults"
+            v-else
             class="overflow-hidden rounded-xl border border-border bg-card"
         >
             <InfiniteScroll
