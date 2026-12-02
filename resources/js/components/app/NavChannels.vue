@@ -27,6 +27,7 @@ import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDial
 import { useNetworkConnect } from '@/composables/app/useNetworkConnect';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
+import { MODIFIER_KEY, MODIFIER_KEY_LABEL } from '@/lib/app/keyboard';
 import { filled } from '@/lib/helpers';
 import { channels as channelsSettings } from '@/routes/app/workspace';
 import { channelName, type SidebarChannel } from '@/types/app/channel';
@@ -34,9 +35,7 @@ import type { AvailablePlatform } from '@/types/app/social-account';
 
 const CHANNELS_PER_PAGE = 25;
 const SUGGESTED_PLATFORMS = ['instagram', 'tiktok', 'linkedin'];
-const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
-const SEARCH_SHORTCUT = IS_MAC ? 'Meta+K' : 'Control+K';
-const SEARCH_MODIFIER_KEY = IS_MAC ? '⌘' : 'Ctrl';
+const SEARCH_SHORTCUT = `${MODIFIER_KEY}+K`;
 
 const headerActionClass =
     'static size-6 text-muted-foreground hover:bg-sidebar-action-hover hover:text-muted-foreground active:translate-y-[0.5px] transition-[background-color] duration-150 ease-out motion-reduce:transition-none [&>svg]:size-4';
@@ -198,7 +197,7 @@ const reconnect = (channel: SidebarChannel): void => {
                     >
                         {{ $t('sidebar.search_channels') }}
                         <KbdGroup data-testid="sidebar-channels-search-shortcut">
-                            <Kbd>{{ SEARCH_MODIFIER_KEY }}</Kbd>
+                            <Kbd>{{ MODIFIER_KEY_LABEL }}</Kbd>
                             <Kbd>K</Kbd>
                         </KbdGroup>
                     </TooltipContent>
