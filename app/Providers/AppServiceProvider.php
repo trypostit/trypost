@@ -17,6 +17,7 @@ use App\Models\ChangelogEntryView;
 use App\Models\Idea;
 use App\Models\IdeaStage;
 use App\Models\Invite;
+use App\Models\Invoice;
 use App\Models\Media;
 use App\Models\MediaSourceConnection;
 use App\Models\NotificationPreference;
@@ -152,6 +153,7 @@ class AppServiceProvider extends ServiceProvider
             'postTemplate' => PostTemplate::class,
             'socialAccount' => SocialAccount::class,
             'subscription' => Subscription::class,
+            'invoice' => Invoice::class,
             'subscriptionItem' => SubscriptionItem::class,
             'user' => User::class,
             'webhook' => Webhook::class,

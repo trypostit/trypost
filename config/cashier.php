@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Listeners\StripeBillingSignalListener;
+use App\Listeners\StripeInvoiceListener;
 use Laravel\Cashier\Console\WebhookCommand;
 use Laravel\Cashier\Invoices\DompdfInvoiceRenderer;
 
@@ -53,6 +54,8 @@ return [
         'events' => [
             ...WebhookCommand::DEFAULT_EVENTS,
             ...array_keys(StripeBillingSignalListener::JOBS),
+            ...StripeInvoiceListener::INVOICE_EVENTS,
+            ...StripeInvoiceListener::REFUND_EVENTS,
         ],
     ],
 

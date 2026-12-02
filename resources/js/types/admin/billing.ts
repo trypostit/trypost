@@ -137,3 +137,32 @@ export interface AdminFunnelStep {
 }
 
 export type BreakdownArt = WelcomeOptionArt & { platform?: PlatformValue };
+
+export type RevenueKind = 'new' | 'renewal' | 'plan_change' | 'other';
+
+export interface AdminRevenueTotals {
+    gross_cents: number;
+    refunds_cents: number;
+    net_cents: number;
+    fees_cents: number;
+    payments: number;
+    new_subscriptions: number;
+}
+
+export interface AdminRevenueBreakdownRow {
+    label: string;
+    payments: number;
+    cents: number;
+}
+
+export interface AdminRevenue {
+    totals: AdminRevenueTotals;
+    previous: AdminRevenueTotals;
+    changes: Record<keyof AdminRevenueTotals, number | null>;
+    days: string[];
+    kinds: { key: RevenueKind; label: string; cents_by_day: number[] }[];
+    refunds_by_day: number[];
+    plans: AdminRevenueBreakdownRow[];
+    offers: AdminRevenueBreakdownRow[];
+    countries: AdminRevenueBreakdownRow[];
+}

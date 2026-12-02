@@ -44,6 +44,7 @@ test('every admin page opens without a JavaScript error', function (string $rout
     'networks' => ['admin.networks.index', [], 'admin-networks'],
     'quotas' => ['admin.quotas.index', [], 'admin-quotas'],
     'subscriptions' => ['admin.billing.subscriptions.index', [], 'admin-subscriptions'],
+    'revenue' => ['admin.billing.revenue.index', [], 'admin-revenue'],
     'signup insights' => ['admin.billing.insights.index', [], 'admin-insights'],
     'people insights' => ['admin.users.insights.index', [], 'admin-user-insights'],
     'offers' => ['admin.billing.offers.index', [], 'admin-offers'],
