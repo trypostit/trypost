@@ -19,6 +19,7 @@ use App\Support\ChannelPermissions;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -30,6 +31,8 @@ class BootstrapAccountAnalytics implements ShouldQueue
 
     public int $tries = 3;
 
+    private ?CarbonImmutable $requestedAt = null;
+
     /** @return list<int> */
     public function backoff(): array
     {
@@ -38,6 +41,7 @@ class BootstrapAccountAnalytics implements ShouldQueue
 
     public function __construct(public string $socialAccountId, public bool $refreshOnTerminal = false)
     {
+        $this->requestedAt = CarbonImmutable::now('UTC');
         $this->onQueue('analytics');
     }
 
@@ -65,9 +69,14 @@ class BootstrapAccountAnalytics implements ShouldQueue
             return;
         }
 
+        $checkpoint = ['cursor' => null, 'revision' => 0];
+        if ($account->platform === Platform::X) {
+            $checkpoint['discovery_floor_at'] = $this->requestedAt()?->toIso8601String();
+        }
+
         [$backfill, $backfillRebound] = $this->stateFor($account, SyncCollector::PublicationBackfill, [
             'status' => SyncStatus::Pending,
-            'checkpoint' => ['cursor' => null, 'revision' => 0],
+            'checkpoint' => $checkpoint,
             'target_since' => CarbonImmutable::now('UTC')->subDays(365),
         ]);
 
@@ -128,6 +137,15 @@ class BootstrapAccountAnalytics implements ShouldQueue
         }
     }
 
+    private function requestedAt(): ?CarbonImmutable
+    {
+        if ($this->requestedAt !== null) {
+            return $this->requestedAt;
+        }
+
+        return transform(data_get($this->job?->payload(), 'createdAt'), CarbonImmutable::createFromTimestampUTC(...));
+    }
+
     private function retryBackfill(AnalyticsSyncState $backfill, Platform $platform, bool $canRestartPartial): void
     {
         if ($backfill->status === SyncStatus::Failed) {
@@ -146,8 +164,8 @@ class BootstrapAccountAnalytics implements ShouldQueue
 
         $checkpoint = ['cursor' => null, 'revision' => (int) data_get($backfill->checkpoint, 'revision', 0)];
         if ($platform === Platform::X) {
-            $checkpoint['seen_count'] = 0;
             $checkpoint['read_count'] = $backfill->backfillReadCount();
+            $checkpoint += Arr::only($backfill->checkpoint ?? [], ['discovery_floor_at']);
         }
 
         $backfill->update([
@@ -191,10 +209,6 @@ class BootstrapAccountAnalytics implements ShouldQueue
             $checkpoint['cursor'] = $collector === SyncCollector::PublicationDiscovery ? null : $cursor;
             $checkpoint['revision'] = (int) data_get($checkpoint, 'revision', 0) + 1;
 
-            if ($status === SyncStatus::Paused && $state->status === SyncStatus::ProviderLimited && $account->platform === Platform::X) {
-                $checkpoint['seen_count'] = 0;
-            }
-
             if ($collector === SyncCollector::PublicationBackfill && filled($cursor) && $state->oldest_reached_at !== null) {
                 $checkpoint['resumed_after_disconnect'] = true;
             }
@@ -236,6 +250,6 @@ class BootstrapAccountAnalytics implements ShouldQueue
         }
 
         return data_get($state->checkpoint, 'missing_history_grant')
-            ?? ($state->oldest_reached_at === null && $state->high_watermark_at === null && ! data_get($state->checkpoint, 'seen_count'));
+            ?? ($state->oldest_reached_at === null && $state->high_watermark_at === null && $state->backfillReadCount() === 0);
     }
 }

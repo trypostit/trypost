@@ -115,7 +115,6 @@ abstract class AbstractPublicationSync implements ShouldQueue
 
         try {
             $page = $this->readPage($collectors->for($channel), $channel, $capture);
-            $result = $sync->handle($this->syncStateId, $capture['revision'], $channel, $page);
         } catch (AnalyticsCollectionException $exception) {
             if ($exception->category === 'invalid_cursor') {
                 $log->record($channel, $collector, $cursorLabel, $this->attempts(), $exception->category);
@@ -124,7 +123,16 @@ abstract class AbstractPublicationSync implements ShouldQueue
                 return;
             }
 
-            $this->recordFailure($sync, $log, $channel, $capture['revision'], $cursorLabel, $exception->category, $exception->retryAt);
+            $this->recordFailure(
+                $sync,
+                $log,
+                $channel,
+                $capture['revision'],
+                $cursorLabel,
+                $exception->category,
+                $exception->retryAt,
+                releaseBackfillReservation: true,
+            );
 
             return;
         } catch (ConnectionException) {
@@ -133,6 +141,7 @@ abstract class AbstractPublicationSync implements ShouldQueue
             return;
         }
 
+        $result = $sync->handle($this->syncStateId, $capture['revision'], $channel, $page);
         $log->record($channel, $collector, $cursorLabel, $this->attempts(), $result['terminal'] ? 'completed' : 'page_advanced');
         foreach (rescue(fn (): array => ImportExternalPosts::execute($channel), []) as $postId) {
             ImportExternalPostMedia::dispatch($postId);
@@ -144,14 +153,14 @@ abstract class AbstractPublicationSync implements ShouldQueue
         }
     }
 
-    /** @param array{cursor: ?string, revision: int, cutoff: CarbonImmutable, read_count: int} $capture */
+    /** @param array{cursor: ?string, revision: int, cutoff: CarbonImmutable, backfill_remaining: int} $capture */
     private function readPage(AbstractPublicationHistoryCollector $collector, SocialAccount $channel, array $capture): PublicationPage
     {
-        $cursor = data_get($capture, 'cursor');
-        $cutoff = data_get($capture, 'cutoff');
+        $cursor = $capture['cursor'];
+        $cutoff = $capture['cutoff'];
 
         if ($this->collector() === SyncCollector::PublicationBackfill && $collector instanceof XPublicationCollector) {
-            return $collector->backfillPage($channel, $cursor, $cutoff, data_get($capture, 'read_count'));
+            return $collector->backfillPage($channel, $cursor, $cutoff, $capture['backfill_remaining']);
         }
 
         return $collector->page($channel, $cursor, $cutoff);
@@ -183,18 +192,24 @@ abstract class AbstractPublicationSync implements ShouldQueue
         string $cursorLabel,
         string $category,
         ?CarbonImmutable $providerRetryAt,
+        bool $releaseBackfillReservation = false,
     ): void {
         $collector = $this->collector()->value;
         $transient = in_array($category, ['transient', 'rate_limited'], true);
 
-        if (! $transient || $this->transientRetries >= self::MAX_TRANSIENT_RETRIES) {
-            $sync->recordFailure($this->syncStateId, $revision, $transient ? 'queue_failed' : $category, true, $account->id);
+        $terminal = ! $transient || $this->transientRetries >= self::MAX_TRANSIENT_RETRIES;
+        $failureCategory = $category;
+        if ($terminal && $transient) {
+            $failureCategory = 'queue_failed';
+        }
+
+        $sync->recordFailure($this->syncStateId, $revision, $failureCategory, $terminal, $account->id, $releaseBackfillReservation);
+
+        if ($terminal) {
             $log->record($account, $collector, $cursorLabel, $this->attempts(), $category);
 
             return;
         }
-
-        $sync->recordFailure($this->syncStateId, $revision, $category, false, $account->id);
 
         $delay = $this->transientDelaySeconds($providerRetryAt);
         $log->record($account, $collector, $cursorLabel, $this->attempts(), $category, CarbonImmutable::now('UTC')->addSeconds($delay)->toIso8601String());

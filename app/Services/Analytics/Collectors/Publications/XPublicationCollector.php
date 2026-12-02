@@ -23,24 +23,32 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
 
     private const MIN_PAGE_SIZE = 5;
 
+    public static function backfillPageSize(int $remaining): int
+    {
+        if ($remaining < self::MIN_PAGE_SIZE) {
+            return 0;
+        }
+
+        return min(self::PAGE_SIZE, $remaining);
+    }
+
     public function page(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff): PublicationPage
     {
         return $this->timelinePage($account, $cursor, $cutoff);
     }
 
-    public function backfillPage(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, int $readCount): PublicationPage
+    public function backfillPage(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, int $remaining): PublicationPage
     {
-        $remaining = config()->integer('trypost.analytics.x_backfill_limit') - $readCount;
-
-        if ($remaining < self::MIN_PAGE_SIZE) {
-            return new PublicationPage([], null, false, partialReason: self::BACKFILL_LIMIT_REACHED);
-        }
-
         return $this->timelinePage($account, $cursor, $cutoff, $remaining);
     }
 
     private function timelinePage(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, ?int $remaining = null): PublicationPage
     {
+        $pageSize = self::backfillPageSize($remaining ?? self::PAGE_SIZE);
+        if ($pageSize === 0) {
+            return new PublicationPage([], null, false, partialReason: self::BACKFILL_LIMIT_REACHED);
+        }
+
         if (! ChannelPermissions::permits($account, GatedFeature::PostHistory)) {
             return PublicationPage::scopeMissing();
         }
@@ -49,7 +57,7 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
             $account,
             config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets",
             [
-                'max_results' => min(self::PAGE_SIZE, $remaining ?? self::PAGE_SIZE),
+                'max_results' => $pageSize,
                 'start_time' => $cutoff->toIso8601ZuluString(),
                 'pagination_token' => $cursor,
                 'exclude' => 'retweets,replies',
@@ -63,10 +71,11 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         $media = collect((array) $response->json('includes.media', []))->keyBy('media_key');
         $publications = [];
         $crossedCutoff = false;
-        $walkedRows = 0;
+        $rows = (array) $response->json('data', []);
+        $providerRowCount = count($rows);
         $providerLimited = false;
 
-        foreach ((array) $response->json('data', []) as $row) {
+        foreach ($rows as $row) {
             $publishedAt = $this->publishedAt(data_get($row, 'created_at'));
 
             if ($publishedAt?->lessThan($cutoff)) {
@@ -74,8 +83,6 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
 
                 break;
             }
-
-            $walkedRows++;
 
             if (! $publishedAt) {
                 $providerLimited = true;
@@ -119,7 +126,7 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
             $nextCursor = null;
         }
 
-        $backfillLimited = ! $providerExhausted && $remaining !== null && $remaining - $walkedRows < self::MIN_PAGE_SIZE;
+        $backfillLimited = ! $providerExhausted && $remaining !== null && self::backfillPageSize($remaining - $providerRowCount) === 0;
 
         return new PublicationPage(
             $publications,
@@ -127,7 +134,7 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
             $providerExhausted,
             $providerLimited,
             partialReason: $backfillLimited ? self::BACKFILL_LIMIT_REACHED : null,
-            providerRowCount: $walkedRows,
+            providerRowCount: $providerRowCount,
         );
     }
 

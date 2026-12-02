@@ -8,7 +8,7 @@ final readonly class PublicationPage
 {
     /**
      * @param  list<DiscoveredPublication>  $publications
-     * @param  int|null  $providerRowCount  Rows the network returned, including the replies left out of $publications; a provider cap counts these.
+     * @param  int|null  $providerRowCount  Rows returned by the provider, including rows skipped during publication import.
      */
     public function __construct(
         public array $publications,

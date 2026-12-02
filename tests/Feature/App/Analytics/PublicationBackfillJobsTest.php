@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Analytics\AdvanceAnalyticsSyncState;
 use App\Actions\Analytics\ResolveAnalyticsAccountKey;
+use App\Actions\Analytics\UpsertAnalyticsPublication;
 use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Analytics\PublicationPage;
 use App\Enums\Analytics\PublicationContentType;
@@ -25,6 +26,7 @@ use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Publications\AbstractPublicationHistoryCollector;
 use App\Services\Analytics\Collectors\Publications\PublicationHistoryCollectorFactory;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Queue\Job;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Queue\Middleware\RateLimited;
@@ -278,81 +280,64 @@ test('re-authorizing the same account starts incremental discovery without resta
     Bus::assertDispatched(DiscoverAccountPublications::class, fn ($job): bool => $job->syncStateId === $discovery->id);
 });
 
-test('x backfill reports provider limited when the 800 post timeline without replies ends before the target', function () {
+test('x backfill completes when the provider exhausts history regardless of the row count', function (int $previousReadCount) {
+    config()->set('trypost.analytics.x_backfill_limit', 900);
     Bus::fake();
-    $account = SocialAccount::factory()->create(['platform' => Platform::X]);
+    $account = SocialAccount::factory()->x()->create();
     $state = AnalyticsSyncState::factory()->create([
         'social_account_id' => $account->id,
-        'checkpoint' => ['cursor' => 'last-page', 'revision' => 4, 'seen_count' => 799],
-        'target_since' => CarbonImmutable::parse('2025-09-23', 'UTC'),
+        'checkpoint' => ['cursor' => 'last-page', 'revision' => 4, 'seen_count' => $previousReadCount],
+        'target_since' => now()->subYear(),
     ]);
     bindPublicationPage(new PublicationPage([
-        new DiscoveredPublication('x-800', CarbonImmutable::parse('2026-01-01', 'UTC'), PublicationContentType::Text),
+        new DiscoveredPublication('x-last', now()->toImmutable()->subDay(), PublicationContentType::Text),
     ], null, true));
 
     app()->call([new BackfillAccountPublications($account->id, $state->id), 'handle']);
 
-    expect($state->fresh()->status)->toBe(SyncStatus::ProviderLimited)
-        ->and($state->fresh()->last_error_category)->toBe('x_timeline_limit')
-        ->and($state->fresh()->checkpoint)->toMatchArray(['cursor' => null, 'seen_count' => 800]);
+    expect($state->fresh())
+        ->status->toBe(SyncStatus::Complete)
+        ->last_error_category->toBeNull()
+        ->checkpoint->toMatchArray(['cursor' => null, 'read_count' => $previousReadCount + 1]);
     Bus::assertNotDispatched(BackfillAccountPublications::class);
-});
+})->with([25, 799]);
 
-test('x backfill counts the replies the collector skipped toward the timeline cap', function () {
+test('x backfill counts provider rows that the collector skips toward the read budget', function () {
     Bus::fake();
-    $account = SocialAccount::factory()->create(['platform' => Platform::X]);
+    $account = SocialAccount::factory()->x()->create();
     $state = AnalyticsSyncState::factory()->create([
         'social_account_id' => $account->id,
-        'checkpoint' => ['cursor' => 'last-page', 'revision' => 4, 'seen_count' => 798],
-        'target_since' => CarbonImmutable::parse('2025-09-23', 'UTC'),
+        'checkpoint' => ['cursor' => 'last-page', 'revision' => 4, 'read_count' => 40],
+        'target_since' => now()->subYear(),
     ]);
     bindPublicationPage(new PublicationPage([
-        new DiscoveredPublication('x-root', CarbonImmutable::parse('2026-01-01', 'UTC'), PublicationContentType::Text),
+        new DiscoveredPublication('x-root', now()->toImmutable()->subDay(), PublicationContentType::Text),
     ], null, true, providerRowCount: 2));
 
     app()->call([new BackfillAccountPublications($account->id, $state->id), 'handle']);
 
-    expect($state->fresh()->status)->toBe(SyncStatus::ProviderLimited)
-        ->and(data_get($state->fresh()->checkpoint, 'seen_count'))->toBe(800);
+    expect($state->fresh())->status->toBe(SyncStatus::Complete)->checkpoint->toMatchArray(['read_count' => 42]);
 });
 
-test('x backfill detects the timeline cap on a last page of skipped replies only', function () {
+test('x backfill counts an exhausted page containing replies only', function () {
     Bus::fake();
-    $account = SocialAccount::factory()->create(['platform' => Platform::X]);
+    $account = SocialAccount::factory()->x()->create();
     $state = AnalyticsSyncState::factory()->create([
         'social_account_id' => $account->id,
-        'checkpoint' => ['cursor' => 'last-page', 'revision' => 4, 'seen_count' => 798],
-        'target_since' => CarbonImmutable::parse('2025-09-23', 'UTC'),
+        'checkpoint' => ['cursor' => 'last-page', 'revision' => 4, 'read_count' => 40],
     ]);
     bindPublicationPage(new PublicationPage([], null, true, providerRowCount: 2));
 
     app()->call([new BackfillAccountPublications($account->id, $state->id), 'handle']);
 
-    expect($state->fresh()->status)->toBe(SyncStatus::ProviderLimited)
-        ->and($state->fresh()->last_error_category)->toBe('x_timeline_limit');
+    expect($state->fresh())->status->toBe(SyncStatus::Complete)->checkpoint->toMatchArray(['read_count' => 42]);
 });
 
-test('x backfill below the timeline cap completes when the provider exhausts its history', function () {
-    Bus::fake();
-    $account = SocialAccount::factory()->create(['platform' => Platform::X]);
-    $state = AnalyticsSyncState::factory()->create([
-        'social_account_id' => $account->id,
-        'checkpoint' => ['cursor' => 'last-page', 'revision' => 4, 'seen_count' => 25],
-        'target_since' => CarbonImmutable::parse('2025-09-23', 'UTC'),
+test('x backfill stops at the configured limit even with another page', function () {
+    config()->set([
+        'trypost.analytics.x_backfill_limit' => 50,
+        'trypost.external_posts.x_import_limit' => 0,
     ]);
-    bindPublicationPage(new PublicationPage([
-        new DiscoveredPublication('x-26', CarbonImmutable::parse('2026-01-01', 'UTC'), PublicationContentType::Text),
-    ], null, true));
-
-    app()->call([new BackfillAccountPublications($account->id, $state->id), 'handle']);
-
-    expect($state->fresh()->status)->toBe(SyncStatus::Complete)
-        ->and($state->fresh()->last_error_category)->toBeNull()
-        ->and(data_get($state->fresh()->checkpoint, 'seen_count'))->toBe(26);
-});
-
-test('x backfill requests up to 50 posts by default and stops at the limit even with another page', function () {
-    config()->set('trypost.external_posts.x_import_limit', 0);
     Bus::fake([BackfillAccountPublications::class, CollectPublicationMetrics::class]);
     $account = SocialAccount::factory()->x()->create();
     $state = AnalyticsSyncState::factory()->create([
@@ -378,7 +363,7 @@ test('x backfill requests up to 50 posts by default and stops at the limit even 
     expect($state->fresh())
         ->status->toBe(SyncStatus::Partial)
         ->last_error_category->toBe('x_backfill_limit')
-        ->checkpoint->toMatchArray(['cursor' => null, 'seen_count' => 50]);
+        ->checkpoint->toMatchArray(['cursor' => null, 'read_count' => 50]);
     expect(AnalyticsPublication::query()->where('social_account_id', $account->id)->count())->toBe(48);
     Bus::assertDispatchedTimes(CollectPublicationMetrics::class, 48);
     Bus::assertNotDispatched(BackfillAccountPublications::class);
@@ -410,12 +395,13 @@ test('x backfill only requests the remaining rows when resuming a page', functio
     });
     expect($state->fresh())
         ->status->toBe(SyncStatus::Partial)
-        ->checkpoint->toMatchArray(['cursor' => null, 'seen_count' => 105]);
+        ->checkpoint->toMatchArray(['cursor' => null, 'read_count' => 105]);
     Bus::assertNotDispatched(BackfillAccountPublications::class);
 });
 
-test('x backfill follows another page while the budget can cover it', function () {
-    config()->set('trypost.analytics.x_backfill_limit', 105);
+test('x backfill follows another page while the budget can cover it', function (string $limit, array $pageSizes) {
+    $config = configWith('trypost', ['X_PUBLICATION_BACKFILL_LIMIT' => $limit]);
+    config()->set('trypost.analytics', data_get($config, 'analytics'));
     Bus::fake([BackfillAccountPublications::class, CollectPublicationMetrics::class]);
     $account = SocialAccount::factory()->x()->create();
     $state = AnalyticsSyncState::factory()->create([
@@ -424,19 +410,96 @@ test('x backfill follows another page while the budget can cover it', function (
     ]);
     $endpoint = config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets?*";
     $publishedAt = now()->subDay()->toIso8601ZuluString();
-    $rows = Collection::range(1, 6)->map(fn (int $id): array => ['id' => (string) $id, 'created_at' => $publishedAt])->all();
+    $rows = fn (int $first, int $last): array => Collection::range($first, $last)
+        ->map(fn (int $id): array => ['id' => (string) $id, 'created_at' => $publishedAt])
+        ->all();
     Http::fake([$endpoint => Http::sequence()
-        ->push(['data' => $rows, 'meta' => ['next_token' => 'next-page']])
-        ->push(['data' => [['id' => '7', 'created_at' => $publishedAt]]])]);
+        ->push(['data' => $rows(1, 6), 'meta' => ['next_token' => 'next-page']])
+        ->push(['data' => $rows(7, 11)])]);
 
     app()->call([new BackfillAccountPublications($account->id, $state->id), 'handle']);
     app()->call([Bus::dispatched(BackfillAccountPublications::class)->sole(), 'handle']);
 
     Http::assertSentCount(2);
     $queries = Http::recorded()->map(fn (array $pair): array => Uri::of($pair[0]->url())->query()->all());
-    expect($queries->pluck('max_results')->all())->toBe(['100', '99'])
+    expect($queries->pluck('max_results')->all())->toBe($pageSizes)
         ->and($queries->pluck('pagination_token')->all())->toBe([null, 'next-page']);
-    expect($state->fresh())->status->toBe(SyncStatus::Complete)->checkpoint->toMatchArray(['seen_count' => 7, 'read_count' => 7]);
+    expect($state->fresh())
+        ->status->toBe(SyncStatus::Complete)
+        ->last_error_category->toBeNull()
+        ->checkpoint->toMatchArray(['read_count' => 11]);
+})->with([
+    'maximum page size and returned rows' => ['105', ['100', '99']],
+    'minimum page size at the end of the timeline' => ['11', ['11', '5']],
+]);
+
+test('an X backfill keeps its read reservation when saving the page fails', function () {
+    config()->set('trypost.analytics.x_backfill_limit', 5);
+    Bus::fake();
+    $account = SocialAccount::factory()->x()->create();
+    $state = AnalyticsSyncState::factory()->create([
+        ...AnalyticsSyncState::identityFor($account),
+        'social_account_id' => $account->id,
+    ]);
+    $this->mock(UpsertAnalyticsPublication::class)
+        ->shouldReceive('external')
+        ->once()
+        ->andThrow(new RuntimeException('Unable to persist the page'));
+    Http::fake([config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets?*" => Http::response([
+        'data' => [['id' => 'received', 'created_at' => now()->subDay()->toIso8601ZuluString()]],
+    ])]);
+
+    expect(fn () => app()->call([new BackfillAccountPublications($account->id, $state->id), 'handle']))
+        ->toThrow(RuntimeException::class, 'Unable to persist the page');
+    app()->call([new BackfillAccountPublications($account->id, $state->id), 'handle']);
+
+    Http::assertSentCount(1);
+    expect($state->fresh())
+        ->status->toBe(SyncStatus::Partial)
+        ->last_error_category->toBe('x_backfill_limit')
+        ->checkpoint->toMatchArray(['read_count' => 5]);
+});
+
+test('an X backfill keeps the reservation after an unconfirmed connection failure', function () {
+    config()->set('trypost.analytics.x_backfill_limit', 12);
+    Bus::fake();
+    $account = SocialAccount::factory()->x()->create();
+    $state = AnalyticsSyncState::factory()->create([
+        ...AnalyticsSyncState::identityFor($account),
+        'social_account_id' => $account->id,
+        'checkpoint' => ['cursor' => 'resume-here', 'revision' => 0, 'read_count' => 7],
+    ]);
+    Http::fake([config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets?*" => Http::failedConnection()]);
+
+    app()->call([new BackfillAccountPublications($account->id, $state->id), 'handle']);
+
+    expect($state->fresh()->backfillReadCount())->toBe(12);
+    app()->call([Bus::dispatched(BackfillAccountPublications::class)->sole(), 'handle']);
+
+    expect($state->fresh())->status->toBe(SyncStatus::Partial)->checkpoint->toMatchArray(['read_count' => 12]);
+    Bus::assertDispatchedTimes(BackfillAccountPublications::class, 1);
+});
+
+test('an X backfill can reuse its reservation after a rate limit response', function () {
+    config()->set('trypost.analytics.x_backfill_limit', 5);
+    Bus::fake();
+    $account = SocialAccount::factory()->x()->create();
+    $state = AnalyticsSyncState::factory()->create([
+        ...AnalyticsSyncState::identityFor($account),
+        'social_account_id' => $account->id,
+    ]);
+    Http::fake([config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets?*" => Http::sequence()
+        ->push([], 429)
+        ->push(['data' => [['id' => 'after-retry', 'created_at' => now()->subDay()->toIso8601ZuluString()]]])]);
+
+    app()->call([new BackfillAccountPublications($account->id, $state->id), 'handle']);
+
+    expect($state->fresh()->last_error_category)->toBe('rate_limited')
+        ->and($state->fresh()->backfillReadCount())->toBe(0);
+    app()->call([Bus::dispatched(BackfillAccountPublications::class)->sole(), 'handle']);
+
+    Http::assertSentCount(2);
+    expect($state->fresh())->status->toBe(SyncStatus::Complete)->checkpoint->toMatchArray(['read_count' => 1]);
 });
 
 test('x backfill closes without a provider call when its remaining budget is too small', function (int $limit, int $seenCount) {
@@ -458,7 +521,7 @@ test('x backfill closes without a provider call when its remaining budget is too
     expect($state->fresh())
         ->status->toBe(SyncStatus::Partial)
         ->last_error_category->toBe('x_backfill_limit')
-        ->checkpoint->toMatchArray(['cursor' => null, 'seen_count' => $seenCount]);
+        ->checkpoint->toMatchArray(['cursor' => null, 'read_count' => $seenCount]);
     expect($state->fresh()->last_success_at?->toIso8601String())->toBe($lastSuccess?->toIso8601String());
     $discovery = $account->analyticsSyncStates()->forCollector(SyncCollector::PublicationDiscovery)->sole();
     expect($discovery->high_watermark_at)->not->toBeNull();
@@ -492,38 +555,36 @@ test('x backfill completes when its final allowed page reaches the history targe
     Bus::assertNotDispatched(BackfillAccountPublications::class);
 });
 
-test('x scheduled discovery starts after the history deliberately left out of backfill', function (int $limit, string $startTime, string $connectedAt = '2026-10-01T08:00:00Z') {
+test('x scheduled discovery keeps its overlap within the history read by a capped backfill', function () {
     config()->set([
-        'trypost.analytics.x_backfill_limit' => $limit,
+        'trypost.analytics.x_backfill_limit' => 5,
         'trypost.analytics.discovery_overlap_hours' => 6,
         'trypost.external_posts.x_import_limit' => 0,
     ]);
-    $this->travelTo(CarbonImmutable::parse('2026-10-01 08:00:00 UTC'));
+    $connectedAt = now('UTC')->toImmutable()->startOfDay()->addHours(8);
+    $this->travelTo($connectedAt);
     Bus::fake([BackfillAccountPublications::class, DiscoverAccountPublications::class, CollectPublicationMetrics::class, ImportExternalPostMedia::class]);
-    $account = SocialAccount::factory()->x()->create(['created_at' => CarbonImmutable::parse($connectedAt)]);
+    $account = SocialAccount::factory()->x()->create();
     (new BootstrapAccountAnalytics($account->id))->handle();
     $backfill = Bus::dispatched(BackfillAccountPublications::class)->sole();
 
-    $oldest = CarbonImmutable::parse('2026-10-01T07:00:00Z');
+    $oldest = $connectedAt->subHour();
+    $latest = $connectedAt->addHours(8);
     $rows = Collection::range(5, 1)->map(fn (int $id): array => [
         'id' => (string) $id,
         'created_at' => $oldest->addMinutes(($id - 1) * 10)->toIso8601ZuluString(),
     ])->all();
-    $newRows = [['id' => '6', 'created_at' => '2026-10-01T16:00:00Z']];
-    $sequence = Http::sequence();
-    if ($limit > 0) {
-        $sequence->push(['data' => $rows, 'meta' => ['next_token' => 'older-page']]);
-        $newRows[] = ['id' => '7', 'created_at' => '2026-10-01T07:15:00Z'];
-    } else {
-        $this->travelTo(CarbonImmutable::parse('2026-10-01 20:00:00 UTC'));
-    }
 
-    Http::fake([config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets?*" => $sequence
-        ->push(['data' => $newRows])
+    Http::fake([config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets?*" => Http::sequence()
+        ->push(['data' => $rows, 'meta' => ['next_token' => 'older-page']])
+        ->push(['data' => [
+            ['id' => '6', 'created_at' => $latest->toIso8601ZuluString()],
+            ['id' => '7', 'created_at' => $oldest->addMinutes(15)->toIso8601ZuluString()],
+        ]])
         ->push(['data' => []])]);
 
     app()->call([$backfill, 'handle']);
-    $this->travelTo(CarbonImmutable::parse('2026-10-01 20:00:00 UTC'));
+    $this->travelTo($connectedAt->addHours(12));
     $this->artisan('analytics:dispatch-publication-discovery', ['--platform' => 'x'])->assertSuccessful();
     $discovery = Bus::dispatched(DiscoverAccountPublications::class)->sole();
     app()->call([$discovery, 'handle']);
@@ -531,19 +592,64 @@ test('x scheduled discovery starts after the history deliberately left out of ba
 
     $discoveryRequests = Http::recorded(fn (Request $request): bool => Uri::of($request->url())->query()->integer('max_results') === 100);
     expect($discoveryRequests->map(fn (array $pair): mixed => Uri::of($pair[0]->url())->query()->get('start_time'))->values()->all())
-        ->toBe([$startTime, '2026-10-01T10:00:00Z']);
-    $this->assertDatabaseHas('analytics_publications', ['social_account_id' => $account->id, 'remote_id' => '6']);
-    if ($limit > 0) {
-        $this->assertDatabaseHas('analytics_publications', ['social_account_id' => $account->id, 'remote_id' => '7']);
+        ->toBe([$oldest->toIso8601ZuluString(), $latest->subHours(6)->toIso8601ZuluString()]);
+    expect(AnalyticsPublication::query()->where('social_account_id', $account->id)->whereIn('remote_id', ['6', '7'])->count())->toBe(2)
+        ->and(Post::query()->imported()->exists())->toBeFalse();
+    Bus::assertDispatchedTimes(BackfillAccountPublications::class, 1);
+    Bus::assertNotDispatched(ImportExternalPostMedia::class);
+});
+
+test('x scheduled discovery starts when bootstrap was queued with backfill disabled', function (int $connectionAgeDays, bool $queuedBeforeDeploy = false) {
+    config()->set([
+        'trypost.analytics.x_backfill_limit' => 0,
+        'trypost.external_posts.x_import_limit' => 1,
+    ]);
+    $queuedAt = now('UTC')->toImmutable()->startOfDay()->addHours(8);
+    $this->travelTo($queuedAt);
+    Bus::fake([
+        BootstrapAccountAnalytics::class,
+        BackfillAccountPublications::class,
+        DiscoverAccountPublications::class,
+        CollectPublicationMetrics::class,
+        ImportExternalPostMedia::class,
+    ])->serializeAndRestore();
+    $account = SocialAccount::factory()->x()->create(['created_at' => $queuedAt->subDays($connectionAgeDays)]);
+    $bootstrap = Bus::dispatched(BootstrapAccountAnalytics::class)->sole();
+    if ($queuedBeforeDeploy) {
+        $queuedJob = $this->mock(Job::class);
+        $queuedJob->shouldReceive('payload')->andReturn(['createdAt' => $queuedAt->getTimestamp()]);
+        $bootstrap = (new ReflectionClass(BootstrapAccountAnalytics::class))->newInstanceWithoutConstructor();
+        $bootstrap->socialAccountId = $account->id;
+        $bootstrap->refreshOnTerminal = true;
+        $bootstrap->setJob($queuedJob);
     }
 
-    expect(Post::query()->imported()->exists())->toBeFalse();
-    Bus::assertNotDispatched(ImportExternalPostMedia::class);
-    Bus::assertDispatchedTimes(BackfillAccountPublications::class, 1);
+    $this->travelTo($queuedAt->addHours(4));
+    $bootstrap->handle();
+    $backfill = Bus::dispatched(BackfillAccountPublications::class)->sole();
+    $this->travelTo($queuedAt->addHours(12));
+
+    Http::fake([config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets?*" => Http::response(['data' => [
+        ['id' => 'newest', 'created_at' => $queuedAt->addHours(8)->toIso8601ZuluString()],
+        ['id' => 'while-waiting', 'created_at' => $queuedAt->addHour()->toIso8601ZuluString()],
+    ]])]);
+
+    app()->call([$backfill, 'handle']);
+    Http::assertNothingSent();
+    $this->artisan('analytics:dispatch-publication-discovery', ['--platform' => 'x'])->assertSuccessful();
+    app()->call([Bus::dispatched(DiscoverAccountPublications::class)->sole(), 'handle']);
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $request): bool => Uri::of($request->url())->query()->get('start_time') === $queuedAt->toIso8601ZuluString());
+    expect(AnalyticsPublication::query()->where('social_account_id', $account->id)->count())->toBe(2);
+    $post = Post::query()->imported()->sole();
+    expect($post->platform_post_id)->toBe('newest');
+    Bus::assertDispatchedTimes(ImportExternalPostMedia::class, 1);
+    Bus::assertDispatched(ImportExternalPostMedia::class, fn (ImportExternalPostMedia $job): bool => $job->postId === $post->id);
 })->with([
-    'backfill capped' => [5, '2026-10-01T07:00:00Z'],
-    'backfill disabled with a delayed job' => [0, '2026-10-01T08:00:00Z'],
-    'backfill disabled for a previously connected channel' => [0, '2026-10-01T08:00:00Z', '2026-09-01T08:00:00Z'],
+    'new channel' => [0],
+    'previously connected channel' => [30],
+    'job queued before deployment' => [0, true],
 ]);
 
 test('x reauthorization skips capped backfill and keeps incremental discovery independent of the cap', function () {
@@ -570,7 +676,7 @@ test('x reauthorization skips capped backfill and keeps incremental discovery in
     Http::assertSent(fn (Request $request): bool => Uri::of($request->url())->query()->get('max_results') === '100');
 });
 
-test('restarting a terminal x backfill resets its timeline count', function () {
+test('restarting a terminal x backfill keeps the budget spent by a legacy checkpoint', function () {
     $account = SocialAccount::factory()->create(['platform' => Platform::X]);
     $state = AnalyticsSyncState::factory()->create([
         'social_account_id' => $account->id,
@@ -582,7 +688,7 @@ test('restarting a terminal x backfill resets its timeline count', function () {
 
     expect($started['cursor'])->toBeNull()
         ->and($state->fresh()->status)->toBe(SyncStatus::Running)
-        ->and($state->fresh()->checkpoint)->toMatchArray(['cursor' => null, 'revision' => 5, 'seen_count' => 0]);
+        ->and($state->fresh()->checkpoint)->toBe(['cursor' => null, 'revision' => 5, 'read_count' => 800]);
 });
 
 test('a backfill job persists one page then advances its cursor and dispatches continuation', function () {
@@ -812,7 +918,7 @@ test('a stale page can reconcile facts but cannot move the current cursor backwa
         ->and($state->fresh()->checkpoint)->toMatchArray([
             'cursor' => 'page-a',
             'revision' => $second['revision'],
-            'seen_count' => 100,
+            'read_count' => 100,
         ])
         ->and(AnalyticsPublication::query()->where('remote_id', 'stale-fact')->exists())->toBeTrue();
 });
@@ -1003,19 +1109,20 @@ test('a transient failure at the retry cap fails the sync so the scheduler resta
     Bus::assertDispatched(BootstrapAccountAnalytics::class, fn (BootstrapAccountAnalytics $job): bool => $job->socialAccountId === $account->id);
 });
 
-test('an invalid X cursor resets the traversal without restoring spent reads', function () {
+test('an invalid X cursor resets pagination without restoring spent reads', function () {
     config()->set('trypost.analytics.x_backfill_limit', 850);
     Bus::fake([BackfillAccountPublications::class, CollectPublicationMetrics::class]);
     $account = SocialAccount::factory()->x()->create();
-    $target = CarbonImmutable::parse('2025-09-23', 'UTC');
-    $oldest = CarbonImmutable::parse('2026-01-10', 'UTC');
+    $target = now('UTC')->toImmutable()->subYear()->startOfSecond();
+    $oldest = $target->addMonthNoOverflow();
+    $publishedAt = $oldest->addMonthNoOverflow()->toIso8601ZuluString();
     $state = AnalyticsSyncState::factory()->create([
         'social_account_id' => $account->id,
-        'checkpoint' => ['cursor' => 'expired-cursor', 'revision' => 4, 'seen_count' => 795],
+        'checkpoint' => ['cursor' => 'expired-cursor', 'revision' => 4, 'seen_count' => 15, 'read_count' => 795],
         'target_since' => $target,
         'oldest_reached_at' => $oldest,
     ]);
-    $rows = Collection::range(1, 5)->map(fn (int $id): array => ['id' => (string) $id, 'created_at' => '2026-08-01T12:00:00Z'])->all();
+    $rows = Collection::range(1, 5)->map(fn (int $id): array => ['id' => (string) $id, 'created_at' => $publishedAt])->all();
     Http::fake([config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets?*" => Http::sequence()
         ->push(['detail' => 'The pagination_token is invalid'], 400)
         ->push(['data' => $rows])]);
@@ -1031,7 +1138,7 @@ test('an invalid X cursor resets the traversal without restoring spent reads', f
     expect($completed->status)->toBe(SyncStatus::Complete)
         ->and($completed->target_since?->equalTo($target))->toBeTrue()
         ->and($completed->oldest_reached_at?->equalTo($oldest))->toBeTrue()
-        ->and($completed->checkpoint)->toMatchArray(['cursor' => null, 'seen_count' => 5, 'read_count' => 800]);
+        ->and($completed->checkpoint)->toMatchArray(['cursor' => null, 'read_count' => 800]);
 });
 
 test('a second invalid cursor stops the same backfill instead of looping forever', function () {
@@ -1061,7 +1168,7 @@ test('retrying an interrupted X backfill preserves the rows already read', funct
 
     (new BootstrapAccountAnalytics($account->id))->handle();
 
-    expect($state->fresh()->checkpoint)->toMatchArray(['cursor' => null, 'seen_count' => 0, 'read_count' => 35]);
+    expect($state->fresh()->checkpoint)->toMatchArray(['cursor' => null, 'read_count' => 35]);
     Bus::assertDispatched(BackfillAccountPublications::class);
 });
 
@@ -1069,13 +1176,15 @@ test('an expired cursor after reconnect preserves imported history instead of re
     config()->set('trypost.analytics.x_backfill_limit', 200);
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
+    $newest = now('UTC')->toImmutable()->subDay()->startOfSecond();
+    $oldest = $newest->subDays(20);
     $state = AnalyticsSyncState::factory()->create([
         ...AnalyticsSyncState::identityFor($account),
         'social_account_id' => $account->id,
         'status' => SyncStatus::Running,
         'checkpoint' => ['cursor' => 'expired-after-disconnect', 'revision' => 4, 'seen_count' => 100, 'read_count' => 175],
-        'oldest_reached_at' => CarbonImmutable::parse('2026-08-01', 'UTC'),
-        'high_watermark_at' => CarbonImmutable::parse('2026-09-20', 'UTC'),
+        'oldest_reached_at' => $oldest,
+        'high_watermark_at' => $newest,
     ]);
     $account->delete();
     $replacement = SocialAccount::factory()->x()->create([
@@ -1101,9 +1210,9 @@ test('an expired cursor after reconnect preserves imported history instead of re
     });
     expect($state->fresh()->status)->toBe(SyncStatus::Partial)
         ->and($state->fresh()->last_error_category)->toBe('reconnect_cursor_expired')
-        ->and($state->fresh()->oldest_reached_at?->toDateString())->toBe('2026-08-01')
-        ->and($state->fresh()->checkpoint)->toMatchArray(['cursor' => null, 'seen_count' => 100, 'read_count' => 175])
-        ->and($discovery->high_watermark_at?->toDateString())->toBe('2026-09-20');
+        ->and($state->fresh()->oldest_reached_at?->equalTo($oldest))->toBeTrue()
+        ->and($state->fresh()->checkpoint)->toMatchArray(['cursor' => null, 'read_count' => 175])
+        ->and($discovery->high_watermark_at?->equalTo($newest))->toBeTrue();
     Bus::assertNotDispatched(BackfillAccountPublications::class);
     Bus::assertDispatched(DiscoverAccountPublications::class, fn ($job): bool => $job->syncStateId === $discovery->id);
 });
@@ -1557,7 +1666,7 @@ test('a reconnect resumes a legacy provider-limited backfill only when it restor
     'reported grant cleared' => [['video.publish'], [], false],
 ]);
 
-test('a restored X history grant restarts its timeline count and keeps the checkpoint revision', function () {
+test('a restored X history grant keeps the budget spent before the grant was restored', function () {
     Bus::fake();
     $account = SocialAccount::factory()->x()->create(['scopes' => ['tweet.write']]);
     $state = AnalyticsSyncState::factory()->create([
@@ -1571,7 +1680,8 @@ test('a restored X history grant restarts its timeline count and keeps the check
 
     $account->update(['scopes' => ['tweet.write', 'tweet.read', 'users.read']]);
 
-    expect($state->fresh()->checkpoint)->toMatchArray(['seen_count' => 0, 'revision' => 3]);
+    expect($state->fresh()->backfillReadCount())->toBe(243)
+        ->and(data_get($state->fresh()->checkpoint, 'revision'))->toBe(3);
 });
 
 test('restoring private history during a Mastodon backfill recovers earlier private posts', function (bool $legacyRateLimit) {
@@ -1809,7 +1919,7 @@ test('Pinterest keeps a confirmed provider limit after losing its history scope 
 })->with(['current checkpoint' => false, 'pre-deploy checkpoint' => true])
     ->with(['same channel' => false, 'deleted and reconnected' => true]);
 
-test('a reconnected X channel resets the timeline count only for a legacy history refusal', function (bool $missingGrant) {
+test('a reconnected X channel keeps spent reads when retrying a legacy history refusal', function (bool $missingGrant) {
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
     $checkpoint = ['cursor' => null, 'revision' => 1, 'seen_count' => 230];
@@ -1826,7 +1936,7 @@ test('a reconnected X channel resets the timeline count only for a legacy histor
 
     (new BootstrapAccountAnalytics($account->id))->handle();
 
-    expect($state->fresh()->checkpoint['seen_count'])->toBe($missingGrant ? 0 : 230);
+    expect($state->fresh()->backfillReadCount())->toBe(230);
     Bus::assertDispatchedTimes(BackfillAccountPublications::class, $missingGrant ? 1 : 0);
 })->with(['known history refusal' => true, 'timeline rows already read' => false]);
 
