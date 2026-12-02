@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\OfferEndController;
 use App\Http\Controllers\Admin\PostRetryController;
 use App\Http\Controllers\Admin\PostStatsController;
 use App\Http\Controllers\Admin\QuotaController;
+use App\Http\Controllers\Admin\RevenueController;
 use App\Http\Controllers\Admin\SignupInsightsController;
 use App\Http\Controllers\Admin\SubscriptionController;
 use App\Http\Controllers\Admin\UserBlockController;
@@ -38,6 +39,8 @@ Route::prefix('admin')->middleware([EnsureAdminEnabled::class, 'auth', EnsureCan
     Route::get('/quotas', [QuotaController::class, 'index'])->name('admin.quotas.index');
 
     Route::get('/billing/subscriptions', [SubscriptionController::class, 'index'])->name('admin.billing.subscriptions.index');
+
+    Route::get('/billing/revenue', [RevenueController::class, 'index'])->name('admin.billing.revenue.index');
 
     Route::get('/billing/insights', [SignupInsightsController::class, 'index'])->name('admin.billing.insights.index');
 

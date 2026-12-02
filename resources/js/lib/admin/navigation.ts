@@ -1,5 +1,6 @@
 import {
     IconAlertTriangle,
+    IconCash,
     IconChartBar,
     IconChartDots,
     IconChartFunnel,
@@ -15,6 +16,7 @@ import type { Component } from 'vue';
 import { dashboard } from '@/routes/admin';
 import { index as insightsIndex } from '@/routes/admin/billing/insights';
 import { index as offersIndex } from '@/routes/admin/billing/offers';
+import { index as revenueIndex } from '@/routes/admin/billing/revenue';
 import { index as subscriptionsIndex } from '@/routes/admin/billing/subscriptions';
 import { index as networksIndex } from '@/routes/admin/networks';
 import { index as adminPostsIndex } from '@/routes/admin/posts';
@@ -76,6 +78,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         key: 'billing',
         label: 'Billing',
         items: [
+            {
+                name: 'revenue',
+                title: 'Revenue',
+                href: revenueIndex.url(),
+                icon: IconCash,
+            },
             {
                 name: 'insights',
                 title: 'Insights',

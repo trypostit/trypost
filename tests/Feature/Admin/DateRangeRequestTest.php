@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Requests\Admin\Network\IndexNetworkHealthRequest;
 use App\Http\Requests\Admin\Post\IndexPostStatsRequest;
 use App\Http\Requests\Admin\Quota\IndexQuotaRequest;
+use App\Http\Requests\Admin\Revenue\IndexRevenueRequest;
 use App\Http\Requests\Admin\Subscription\IndexSubscriptionRequest;
 use App\Http\Requests\Admin\User\IndexSignupInsightsRequest;
 use App\Http\Requests\Admin\User\IndexUserInsightsRequest;
@@ -20,6 +21,7 @@ dataset('range pages', [
     'networks' => ['admin.networks.index', IndexNetworkHealthRequest::MAX_DAYS_BACK],
     'subscriptions' => ['admin.billing.subscriptions.index', IndexSubscriptionRequest::MAX_DAYS_BACK],
     'signups' => ['admin.billing.insights.index', IndexSignupInsightsRequest::MAX_DAYS_BACK],
+    'revenue' => ['admin.billing.revenue.index', IndexRevenueRequest::MAX_DAYS_BACK],
     'people' => ['admin.users.insights.index', IndexUserInsightsRequest::MAX_DAYS_BACK],
 ]);
 
@@ -62,7 +64,7 @@ test('the month to date is not an admin period', function (string $route) {
     $this->actingAs($this->admin)
         ->get(route($route, ['range' => 'mtd']))
         ->assertSessionHasErrors('range');
-})->with(['admin.posts.index', 'admin.networks.index', 'admin.billing.subscriptions.index', 'admin.billing.insights.index', 'admin.users.insights.index', 'admin.quotas.index']);
+})->with(['admin.posts.index', 'admin.networks.index', 'admin.billing.subscriptions.index', 'admin.billing.insights.index', 'admin.billing.revenue.index', 'admin.users.insights.index', 'admin.quotas.index']);
 
 test('a custom range may start exactly as far back as the page keeps', function (string $route, int $maxDaysBack) {
     $this->actingAs($this->admin)
