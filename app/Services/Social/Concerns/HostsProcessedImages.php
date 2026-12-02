@@ -146,7 +146,7 @@ trait HostsProcessedImages
     protected function downloadImage(string $imageUrl): ?string
     {
         try {
-            return MediaDownload::toTempFile($imageUrl, 'image_in_', MediaDownload::IMAGE_TIMEOUT_SECONDS);
+            return MediaDownload::toTempFile($imageUrl, 'image_in_', MediaDownload::SMALL_FILE_TIMEOUT_SECONDS);
         } catch (PlatformUnavailableException) {
             return null;
         }

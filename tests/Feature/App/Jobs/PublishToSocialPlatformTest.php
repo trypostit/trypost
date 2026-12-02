@@ -55,6 +55,7 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Client\Request;
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Queue\Attributes\CountCrashesAsExceptions;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
@@ -1333,6 +1334,7 @@ test('publish job prevents concurrent execution and counts its own retries', fun
         ->and($middleware[0]->releaseAfter)->toBe(60)
         ->and($middleware[0]->expiresAfter)->toBe($job->timeout + 60)
         ->and($job->tries)->toBe(0)
+        ->and((new ReflectionClass($job))->getAttributes(CountCrashesAsExceptions::class))->toHaveCount(1)
         ->and($job->maxExceptions)->toBe(1);
 });
 

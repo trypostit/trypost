@@ -239,7 +239,7 @@ class YouTubePublisher
     {
         $fileSize = File::size($path);
 
-        if ($fileSize === false || $fileSize < 1024) {
+        if ($fileSize < 1024) {
             throw new YouTubePublishException(
                 userMessage: 'Downloaded video is too small or empty ('.$fileSize.' bytes), aborting upload',
                 category: ErrorCategory::MediaFormat,

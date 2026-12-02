@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Log;
 
 final class MediaDownload
 {
-    public const int IMAGE_TIMEOUT_SECONDS = 120;
+    public const int SMALL_FILE_TIMEOUT_SECONDS = 120;
 
     /**
      * @var list<int>
@@ -24,7 +24,8 @@ final class MediaDownload
     /**
      * The path of a temporary file holding the media (the caller deletes it),
      * or null when the server refused it or sent nothing. A download that
-     * drops midway throws PlatformUnavailableException, so the publish retries.
+     * drops midway, or a server that is down or busy (5xx, 429), throws
+     * PlatformUnavailableException, so the publish retries.
      */
     public static function toTempFile(string $url, string $prefix, int $timeoutSeconds = self::TIMEOUT_SECONDS): ?string
     {
@@ -43,6 +44,16 @@ final class MediaDownload
 
             throw new PlatformUnavailableException(
                 message: "Media download dropped: {$exception->getMessage()}",
+                retryLadderSeconds: self::RETRY_LADDER_SECONDS,
+            );
+        }
+
+        if ($response->serverError() || $response->tooManyRequests()) {
+            File::delete($path);
+
+            throw new PlatformUnavailableException(
+                message: "Media download answered HTTP {$response->status()}",
+                httpStatus: $response->status(),
                 retryLadderSeconds: self::RETRY_LADDER_SECONDS,
             );
         }

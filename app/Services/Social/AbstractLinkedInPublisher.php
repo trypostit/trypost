@@ -293,7 +293,7 @@ abstract class AbstractLinkedInPublisher
 
         $size = File::size($tempFile);
 
-        if ($size === false || $size === 0) {
+        if ($size === 0) {
             throw new RuntimeException('og:image is empty');
         }
 

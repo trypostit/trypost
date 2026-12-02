@@ -152,7 +152,7 @@ class DiscordPublisher
 
     private function downloadMedia(MediaItem $item): string
     {
-        $tempFile = MediaDownload::toTempFile($item->url, 'discord_media_', MediaDownload::IMAGE_TIMEOUT_SECONDS);
+        $tempFile = MediaDownload::toTempFile($item->url, 'discord_media_', MediaDownload::SMALL_FILE_TIMEOUT_SECONDS);
 
         if (blank($tempFile)) {
             throw new DiscordPublishException(

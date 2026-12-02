@@ -380,7 +380,7 @@ class TikTokPublisher
      */
     private function renderCompliantPhoto(MediaItem $image): array
     {
-        $tempInput = MediaDownload::toTempFile($image->url, 'tiktok_photo_', MediaDownload::IMAGE_TIMEOUT_SECONDS);
+        $tempInput = MediaDownload::toTempFile($image->url, 'tiktok_photo_', MediaDownload::SMALL_FILE_TIMEOUT_SECONDS);
 
         if (blank($tempInput)) {
             throw new TikTokPublishException(

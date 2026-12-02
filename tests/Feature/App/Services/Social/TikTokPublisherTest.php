@@ -1551,7 +1551,7 @@ test('tiktok publisher fails clearly when an oversized photo cannot be downloade
     app()->instance(MediaOptimizer::class, $mockOptimizer);
 
     Http::fake([
-        '*' => Http::response('not found', 500),
+        '*' => Http::response('not found', 404),
     ]);
 
     expect(fn () => $this->publisher->publish($this->post))

@@ -215,6 +215,41 @@ class PinterestPublisher
 
         $boardId = $this->resolveBoardId($post);
 
+        $tempFile = MediaDownload::toTempFile($media->url, 'pin_video_');
+
+        if (blank($tempFile)) {
+            throw $this->mediaDownloadFailed();
+        }
+
+        try {
+            $mediaId = $this->uploadVideo($account, $tempFile, basename($media->url));
+        } finally {
+            File::delete($tempFile);
+        }
+
+        // Step 3: Wait for processing
+        $this->waitForMediaProcessing($account, $mediaId);
+
+        // Step 4: Create pin with video
+        $payload = $this->applyPinTextFields([
+            'board_id' => $boardId,
+            'media_source' => [
+                'source_type' => 'video_id',
+                'media_id' => $mediaId,
+            ],
+        ], $post, $content);
+
+        $payload['media_source']['cover_image_key_frame_time'] = (int) round(($media->coverOffsetMs() ?? 0) / 1000);
+
+        return $this->createPin($account, $payload, 'Pinterest video pin creation failed');
+    }
+
+    /**
+     * Registers the video with Pinterest and uploads the file, returning the
+     * media id the pin is created with.
+     */
+    private function uploadVideo(SocialAccount $account, string $tempFile, string $filename): string
+    {
         // Step 1: Register media upload
         $registerResponse = $this->socialHttp()->withToken($account->access_token)
             ->post($this->baseUrl.'/media', [
@@ -256,11 +291,6 @@ class PinterestPublisher
             $multipart[] = ['name' => $key, 'contents' => $value];
         }
 
-        $tempFile = MediaDownload::toTempFile($media->url, 'pin_video_');
-
-        if (blank($tempFile)) {
-            throw $this->mediaDownloadFailed();
-        }
         $videoStream = null;
 
         try {
@@ -276,7 +306,7 @@ class PinterestPublisher
             $multipart[] = [
                 'name' => 'file',
                 'contents' => $videoStream,
-                'filename' => basename($media->url),
+                'filename' => $filename,
             ];
 
             $uploadResponse = Http::asMultipart()
@@ -290,24 +320,9 @@ class PinterestPublisher
             if ($videoStream !== null && is_resource($videoStream)) {
                 fclose($videoStream);
             }
-            File::delete($tempFile);
         }
 
-        // Step 3: Wait for processing
-        $this->waitForMediaProcessing($account, $mediaId);
-
-        // Step 4: Create pin with video
-        $payload = $this->applyPinTextFields([
-            'board_id' => $boardId,
-            'media_source' => [
-                'source_type' => 'video_id',
-                'media_id' => $mediaId,
-            ],
-        ], $post, $content);
-
-        $payload['media_source']['cover_image_key_frame_time'] = (int) round(($media->coverOffsetMs() ?? 0) / 1000);
-
-        return $this->createPin($account, $payload, 'Pinterest video pin creation failed');
+        return (string) $mediaId;
     }
 
     private function mediaDownloadFailed(): PinterestPublishException

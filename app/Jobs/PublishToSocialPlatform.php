@@ -45,19 +45,21 @@ use App\Support\ThreadReplies;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Attributes\CountCrashesAsExceptions;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
+#[CountCrashesAsExceptions]
 class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
     /**
      * Each retry is a release() counted per cause in the post's error_context,
-     * which stops it; the queue's own count stays unlimited (Horizon's
-     * default of one try would end the job at its first release).
+     * which is what stops it, so the queue's own count stays unlimited.
      */
     public int $tries = 0;
 
@@ -346,8 +348,9 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
         $counterKey = $this->retryCounterKey($e);
         $hasOwnPolicy = $counterKey === self::PROCESSING_RETRY_COUNT_KEY;
         $retryCount = (int) data_get($previousContext, $counterKey, 0) + 1;
-        $maxRetries = $this->maxRetriesFor($e);
-        $retryDelaySeconds = $this->retryDelayFor($e, $retryCount);
+        $retryLadder = $this->retryLadder($e);
+        $maxRetries = count($retryLadder);
+        $retryDelaySeconds = (int) Arr::get($retryLadder, $retryCount - 1, Arr::last($retryLadder));
         $context = [
             ...Arr::except($previousContext, ['max_retries', 'retry_delay_seconds']),
             ...$e->context,
@@ -413,22 +416,20 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
         return self::RETRY_COUNT_KEY;
     }
 
-    private function maxRetriesFor(PlatformUnavailableException $e): int
+    /**
+     * The delay before each retry of this cause; its length is the limit.
+     *
+     * @return list<int>
+     */
+    private function retryLadder(PlatformUnavailableException $e): array
     {
         if (filled($e->retryLadderSeconds)) {
-            return count($e->retryLadderSeconds);
+            return $e->retryLadderSeconds;
         }
 
-        return $e->maxRetries ?? self::MAX_PLATFORM_UNAVAILABLE_RETRIES;
-    }
+        $delaySeconds = $e->retryDelaySeconds ?? self::DEFAULT_RETRY_DELAY_SECONDS;
 
-    private function retryDelayFor(PlatformUnavailableException $e, int $retryCount): int
-    {
-        if (filled($e->retryLadderSeconds)) {
-            return data_get($e->retryLadderSeconds, $retryCount - 1, Arr::last($e->retryLadderSeconds));
-        }
-
-        return $e->retryDelaySeconds ?? self::DEFAULT_RETRY_DELAY_SECONDS;
+        return Collection::times($e->maxRetries ?? self::MAX_PLATFORM_UNAVAILABLE_RETRIES, fn (): int => $delaySeconds)->all();
     }
 
     /**
