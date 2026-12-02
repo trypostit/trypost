@@ -55,19 +55,22 @@ const appContext = useChartAppContext();
 const belowSm = useBelowBreakpoint('sm');
 
 const compareRanked = (left: RankedRow, right: RankedRow): number => {
-    if (left.row.value === right.row.value) {
+    const leftValue = left.row.value;
+    const rightValue = right.row.value;
+
+    if (leftValue === rightValue) {
         return left.index - right.index;
     }
 
-    if (left.row.value === null) {
-        return 1;
+    if (filled(leftValue) && filled(rightValue)) {
+        return rightValue - leftValue;
     }
 
-    if (right.row.value === null) {
+    if (filled(leftValue)) {
         return -1;
     }
 
-    return right.row.value - left.row.value;
+    return 1;
 };
 
 const ranked = computed((): RankedRow[] =>
