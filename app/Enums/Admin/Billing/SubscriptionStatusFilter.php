@@ -6,7 +6,6 @@ namespace App\Enums\Admin\Billing;
 
 use App\Models\Subscription;
 use Carbon\CarbonInterface;
-use Illuminate\Support\Collection;
 use Stripe\Subscription as StripeSubscription;
 
 /**
@@ -21,20 +20,6 @@ enum SubscriptionStatusFilter: string
     case PastDue = 'past_due';
     case Trialing = 'trialing';
     case Canceled = 'canceled';
-
-    /**
-     * @param  Collection<int, Subscription>  $subscriptions
-     * @return array<string, int>
-     */
-    public static function counts(Collection $subscriptions, CarbonInterface $now): array
-    {
-        $grouped = $subscriptions->countBy(fn (Subscription $subscription): string => self::forSubscription($subscription, $now)?->value ?? self::All->value);
-
-        return collect(self::cases())
-            ->mapWithKeys(fn (self $status): array => [$status->value => (int) $grouped->get($status->value, 0)])
-            ->put(self::All->value, $subscriptions->count())
-            ->all();
-    }
 
     public static function forSubscription(Subscription $subscription, CarbonInterface $now): ?self
     {

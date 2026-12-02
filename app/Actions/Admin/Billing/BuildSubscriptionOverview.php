@@ -13,6 +13,7 @@ use App\Support\Admin\Billing\SubscriptionHistory;
 use App\Support\Admin\Billing\SubscriptionPlans;
 use App\Support\Analytics\MetricComparison;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Stripe\Subscription as StripeSubscription;
@@ -26,7 +27,7 @@ class BuildSubscriptionOverview
         $first = $range->startsAt();
         $previous = $range->previous();
         $alive = $history->aliveAt($history->now);
-        $standing = SubscriptionStatusFilter::counts($alive, $history->now);
+        $standing = self::standing($alive, $history->now);
         $newPerDay = $subscriptions->countBy(fn (Subscription $subscription): string => $range->localDate($subscription->created_at));
         $aliveByDay = $history->aliveByDay($range);
         $newByDay = $range->countsPerDay($newPerDay);
@@ -89,6 +90,20 @@ class BuildSubscriptionOverview
             ],
             'offers' => self::offers(),
         ];
+    }
+
+    /**
+     * @param  Collection<int, Subscription>  $subscriptions
+     * @return array<string, int>
+     */
+    private static function standing(Collection $subscriptions, CarbonInterface $now): array
+    {
+        $grouped = $subscriptions->countBy(fn (Subscription $subscription): string => SubscriptionStatusFilter::forSubscription($subscription, $now)?->value ?? SubscriptionStatusFilter::All->value);
+
+        return collect(SubscriptionStatusFilter::cases())
+            ->mapWithKeys(fn (SubscriptionStatusFilter $status): array => [$status->value => (int) $grouped->get($status->value, 0)])
+            ->put(SubscriptionStatusFilter::All->value, $subscriptions->count())
+            ->all();
     }
 
     /**
