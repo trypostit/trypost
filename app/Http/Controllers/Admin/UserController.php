@@ -29,11 +29,11 @@ class UserController extends Controller
     {
         return Inertia::render('admin/users/Index', [
             'users' => Inertia::scroll(fn () => UserResource::collection(
-                ListUsers::execute($request->status() === UserStatusFilter::Blocked, $request->search())->paginate((int) config('app.pagination.default')),
+                ListUsers::execute($request->status() === UserStatusFilter::Blocked, $request->validated('search'))->paginate((int) config('app.pagination.default')),
             )),
             'filters' => [
                 'status' => $request->status()->value,
-                'search' => (string) $request->search(),
+                'search' => (string) $request->validated('search'),
             ],
         ]);
     }

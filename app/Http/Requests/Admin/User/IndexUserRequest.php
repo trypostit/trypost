@@ -30,9 +30,4 @@ class IndexUserRequest extends FormRequest
     {
         return $this->enum('status', UserStatusFilter::class) ?? UserStatusFilter::All;
     }
-
-    public function search(): ?string
-    {
-        return $this->validated('search');
-    }
 }
