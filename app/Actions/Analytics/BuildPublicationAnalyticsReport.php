@@ -82,7 +82,7 @@ class BuildPublicationAnalyticsReport
         }
 
         $currentTotals = $this->combinedTotals(collect($currentAccounts)->pluck('totals')->all());
-        $previousTotals = $this->combinedTotals(array_values($previousAccounts));
+        $previousTotals = $this->combinedTotals(collect($previousAccounts)->values()->all());
         $postAccounts = [];
 
         foreach ($currentAccounts as $key => $account) {

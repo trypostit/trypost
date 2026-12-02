@@ -116,6 +116,13 @@ return [
         'label' => 'Datumbereik',
     ],
 
+    'pagination' => [
+        'label' => 'Paginering',
+        'previous' => 'Vorige pagina',
+        'next' => 'Volgende pagina',
+        'page' => 'Pagina :page',
+    ],
+
     'channel' => [
         'title' => 'Alle inzichten',
         'page_title' => 'Insights · :channel',
@@ -128,12 +135,6 @@ return [
         'posts_count' => 'Berichten · :count',
         'no_posts' => 'Geen berichten gepubliceerd in deze periode.',
         'columns' => 'Kolommen',
-        'pagination' => [
-            'label' => 'Paginering',
-            'previous' => 'Vorige pagina',
-            'next' => 'Volgende pagina',
-            'page' => 'Pagina :page',
-        ],
         'row' => [
             'actions' => 'Meer acties',
             'details' => 'Details bekijken',

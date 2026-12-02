@@ -116,6 +116,13 @@ return [
         'label' => '기간',
     ],
 
+    'pagination' => [
+        'label' => '페이지 이동',
+        'previous' => '이전 페이지',
+        'next' => '다음 페이지',
+        'page' => ':page페이지',
+    ],
+
     'channel' => [
         'title' => '모든 인사이트',
         'page_title' => 'Insights · :channel',
@@ -128,12 +135,6 @@ return [
         'posts_count' => '게시물 · :count',
         'no_posts' => '이 기간에 게시된 게시물이 없습니다.',
         'columns' => '열',
-        'pagination' => [
-            'label' => '페이지 이동',
-            'previous' => '이전 페이지',
-            'next' => '다음 페이지',
-            'page' => ':page페이지',
-        ],
         'row' => [
             'actions' => '추가 작업',
             'details' => '세부 정보 보기',

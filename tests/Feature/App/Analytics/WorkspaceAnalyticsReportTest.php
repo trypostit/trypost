@@ -542,3 +542,46 @@ test('publication detail never opens a publication that is no longer available',
     expect(fn () => app(ReadPublicationAnalytics::class)->latestForWorkspacePublication($workspace, $publication->id))
         ->toThrow(ModelNotFoundException::class);
 });
+
+test('the previous period adds up every channel, one that posted only then included', function () {
+    $workspace = Workspace::factory()->create();
+    $active = analyticsReportAccount($workspace, Platform::Instagram);
+    $quiet = analyticsReportAccount($workspace, Platform::Instagram);
+    $today = CarbonImmutable::parse(now('UTC')->toDateString(), 'UTC');
+    $previousPeriod = $today->subDays(15)->setTime(10, 0)->toDateTimeString();
+    analyticsReportPublication($active, $previousPeriod, 2, 1, 3, 30);
+    analyticsReportPublication($quiet, $previousPeriod, 4, null, 7, 70);
+    analyticsReportPublication($active, $today->subDay()->setTime(10, 0)->toDateTimeString(), 1, 1, 2, 10);
+
+    $report = app(BuildWorkspaceAnalyticsReport::class)->execute($workspace, new DateRange($today->subDays(9), $today));
+
+    expect(data_get($report, 'summary.posts.previous'))->toBe(2)
+        ->and(data_get($report, 'summary.reactions.previous'))->toBe(6)
+        ->and(data_get($report, 'summary.comments.previous'))->toBe(1)
+        ->and(data_get($report, 'summary.engagement_rate.previous'))->toBe(10.0)
+        ->and(data_get($report, 'summary.posts.value'))->toBe(1);
+});
+
+test('the workspace totals weigh the average watch time by post and keep a metric only one channel measures', function () {
+    $workspace = Workspace::factory()->create();
+    $shorts = analyticsReportAccount($workspace, Platform::YouTube);
+    $reels = analyticsReportAccount($workspace, Platform::Instagram);
+    $today = CarbonImmutable::parse(now('UTC')->toDateString(), 'UTC');
+    $publishedAt = $today->subDay()->setTime(10, 0)->toDateTimeString();
+    $snapshots = [
+        [$shorts, ['average_watch_time_milliseconds' => 10000]],
+        [$shorts, ['average_watch_time_milliseconds' => 20000]],
+        [$reels, ['average_watch_time_milliseconds' => 60000, 'views_count' => 100]],
+    ];
+
+    foreach ($snapshots as [$account, $metrics]) {
+        $publication = analyticsReportPublication($account, $publishedAt, null, null, null, null);
+        AnalyticsPublicationDailySnapshot::query()->where('publication_id', $publication->id)->update($metrics);
+    }
+
+    $report = app(BuildWorkspaceAnalyticsReport::class)->execute($workspace, new DateRange($today->subDays(9), $today));
+
+    expect(data_get($report, 'summary.average_watch_time_seconds.value'))->toBe(30.0)
+        ->and(data_get($report, 'summary.views.value'))->toBe(100)
+        ->and(data_get($report, 'summary.saves.value'))->toBeNull();
+});

@@ -116,6 +116,13 @@ return [
         'label' => 'Період',
     ],
 
+    'pagination' => [
+        'label' => 'Пагінація',
+        'previous' => 'Попередня сторінка',
+        'next' => 'Наступна сторінка',
+        'page' => 'Сторінка :page',
+    ],
+
     'channel' => [
         'title' => 'Уся статистика',
         'page_title' => 'Insights · :channel',
@@ -128,12 +135,6 @@ return [
         'posts_count' => 'Публікації · :count',
         'no_posts' => 'За цей період немає опублікованих постів.',
         'columns' => 'Стовпці',
-        'pagination' => [
-            'label' => 'Пагінація',
-            'previous' => 'Попередня сторінка',
-            'next' => 'Наступна сторінка',
-            'page' => 'Сторінка :page',
-        ],
         'row' => [
             'actions' => 'Інші дії',
             'details' => 'Детальніше',

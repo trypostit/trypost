@@ -35,7 +35,7 @@ const isPage = (item: PaginationItem): item is { type: 'page'; value: number } =
         :sibling-count="1"
         show-edges
         class="border-t border-border px-4 py-3"
-        :aria-label="$t('analytics.channel.pagination.label')"
+        :aria-label="$t('analytics.pagination.label')"
         :data-testid="`${testIdPrefix}-pagination`"
     >
         <PaginationList v-slot="{ items }" class="flex items-center justify-center gap-1">
@@ -44,7 +44,7 @@ const isPage = (item: PaginationItem): item is { type: 'page'; value: number } =
                     variant="ghost"
                     size="icon-xs"
                     class="text-muted-foreground"
-                    :aria-label="$t('analytics.channel.pagination.previous')"
+                    :aria-label="$t('analytics.pagination.previous')"
                     :data-testid="`${testIdPrefix}-page-previous`"
                 >
                     <IconChevronLeft aria-hidden="true" />
@@ -56,7 +56,7 @@ const isPage = (item: PaginationItem): item is { type: 'page'; value: number } =
                         variant="ghost"
                         size="icon-xs"
                         class="w-auto min-w-6 px-1.5 text-muted-foreground tabular-nums data-selected:bg-primary-selected data-selected:text-primary-text data-selected:hover:bg-primary-selected data-selected:hover:text-primary-text"
-                        :aria-label="$t('analytics.channel.pagination.page', { page: String(item.value) })"
+                        :aria-label="$t('analytics.pagination.page', { page: String(item.value) })"
                         :data-testid="`${testIdPrefix}-page-${item.value}`"
                     >
                         {{ item.value }}
@@ -71,7 +71,7 @@ const isPage = (item: PaginationItem): item is { type: 'page'; value: number } =
                     variant="ghost"
                     size="icon-xs"
                     class="text-muted-foreground"
-                    :aria-label="$t('analytics.channel.pagination.next')"
+                    :aria-label="$t('analytics.pagination.next')"
                     :data-testid="`${testIdPrefix}-page-next`"
                 >
                     <IconChevronRight aria-hidden="true" />

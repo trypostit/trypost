@@ -152,7 +152,9 @@ const sortOn = (column: TableColumn<Key>): void => {
     chosenKey.value = column.key;
 };
 
-watch([() => props.rows, sortKey, sortDirection], () => goToPage(1));
+const rowSet = computed((): string => props.rows.map(props.rowKey).sort().join());
+
+watch([rowSet, sortKey, sortDirection], () => goToPage(1));
 
 const ariaSort = (key: Key): SortDirection | 'none' => {
     if (sortKey.value === key) {
@@ -176,65 +178,65 @@ const cellText = (column: TableColumn<Key>, row: Row): string => {
 <template>
     <div class="min-w-0">
         <div class="overflow-x-auto border-t border-border">
-        <Table class="min-w-[720px]" :data-testid="testId">
-            <TableHeader>
-                <TableRow class="border-border bg-muted/60 hover:bg-muted/60">
-                    <TableHead
-                        v-for="column in columns"
-                        :key="column.key"
-                        class="group/column h-10 border-r-0 px-4 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground sm:first:ps-5"
-                        :aria-sort="ariaSort(column.key)"
-                        :data-testid="`${testId}-header-${column.key}`"
-                    >
-                        <button
-                            type="button"
-                            class="group inline-flex cursor-pointer items-center gap-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                            :data-testid="`${testId}-sort-${column.key}`"
-                            @click="sortOn(column)"
+            <Table class="min-w-[720px]" :data-testid="testId">
+                <TableHeader>
+                    <TableRow class="border-border bg-muted/60 hover:bg-muted/60">
+                        <TableHead
+                            v-for="column in columns"
+                            :key="column.key"
+                            class="group/column h-10 border-r-0 px-4 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground sm:first:ps-5"
+                            :aria-sort="ariaSort(column.key)"
+                            :data-testid="`${testId}-header-${column.key}`"
                         >
-                            <slot name="header" :column="column">{{ column.label }}</slot>
-                            <IconChevronDown
-                                class="size-3 transition-opacity group-aria-[sort=ascending]/column:rotate-180 group-aria-[sort=none]/column:opacity-30 group-aria-[sort=none]/column:group-hover:opacity-60"
-                                aria-hidden="true"
-                            />
-                        </button>
-                    </TableHead>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                <TableRow
-                    v-for="(row, index) in visibleRows"
-                    :key="rowKey(row)"
-                    class="border-border last:border-b-0"
-                    :data-testid="`${testId}-row-${index}`"
-                >
-                    <th
-                        scope="row"
-                        class="border-r-0 px-4 py-3 text-start font-normal whitespace-nowrap sm:ps-5"
-                        :data-testid="`${testId}-cell-${rowHeader.key}`"
+                            <button
+                                type="button"
+                                class="group inline-flex cursor-pointer items-center gap-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                :data-testid="`${testId}-sort-${column.key}`"
+                                @click="sortOn(column)"
+                            >
+                                <slot name="header" :column="column">{{ column.label }}</slot>
+                                <IconChevronDown
+                                    class="size-3 transition-opacity group-aria-[sort=ascending]/column:rotate-180 group-aria-[sort=none]/column:opacity-30 group-aria-[sort=none]/column:group-hover:opacity-60"
+                                    aria-hidden="true"
+                                />
+                            </button>
+                        </TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableRow
+                        v-for="(row, index) in visibleRows"
+                        :key="rowKey(row)"
+                        class="border-border last:border-b-0"
+                        :data-testid="`${testId}-row-${index}`"
                     >
-                        <slot :name="`cell-${rowHeader.key}`" :row="row">
-                            <slot name="cell" :row="row" :column="rowHeader">
-                                <span class="text-sm font-medium text-foreground">{{ cellText(rowHeader, row) }}</span>
+                        <th
+                            scope="row"
+                            class="border-r-0 px-4 py-3 text-start font-normal whitespace-nowrap sm:ps-5"
+                            :data-testid="`${testId}-cell-${rowHeader.key}`"
+                        >
+                            <slot :name="`cell-${rowHeader.key}`" :row="row">
+                                <slot name="cell" :row="row" :column="rowHeader">
+                                    <span class="text-sm font-medium text-foreground">{{ cellText(rowHeader, row) }}</span>
+                                </slot>
                             </slot>
-                        </slot>
-                    </th>
-                    <TableCell
-                        v-for="column in otherColumns"
-                        :key="column.key"
-                        class="border-r-0 px-4 py-3 whitespace-nowrap data-[numeric=true]:tabular-nums"
-                        :data-numeric="column.numeric"
-                        :data-testid="`${testId}-cell-${column.key}`"
-                    >
-                        <slot :name="`cell-${column.key}`" :row="row">
-                            <slot name="cell" :row="row" :column="column">
-                                <span class="text-sm font-medium text-foreground">{{ cellText(column, row) }}</span>
+                        </th>
+                        <TableCell
+                            v-for="column in otherColumns"
+                            :key="column.key"
+                            class="border-r-0 px-4 py-3 whitespace-nowrap data-[numeric=true]:tabular-nums"
+                            :data-numeric="column.numeric"
+                            :data-testid="`${testId}-cell-${column.key}`"
+                        >
+                            <slot :name="`cell-${column.key}`" :row="row">
+                                <slot name="cell" :row="row" :column="column">
+                                    <span class="text-sm font-medium text-foreground">{{ cellText(column, row) }}</span>
+                                </slot>
                             </slot>
-                        </slot>
-                    </TableCell>
-                </TableRow>
-            </TableBody>
-        </Table>
+                        </TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
         </div>
         <slot name="pagination" :page="page" :last-page="lastPage" :go-to-page="goToPage" />
     </div>

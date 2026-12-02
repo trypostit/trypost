@@ -116,6 +116,13 @@ return [
         'label' => 'Zeitraum',
     ],
 
+    'pagination' => [
+        'label' => 'Seitennavigation',
+        'previous' => 'Vorherige Seite',
+        'next' => 'Nächste Seite',
+        'page' => 'Seite :page',
+    ],
+
     'channel' => [
         'title' => 'Alle Insights',
         'page_title' => 'Insights · :channel',
@@ -128,12 +135,6 @@ return [
         'posts_count' => 'Beiträge · :count',
         'no_posts' => 'Keine Beiträge in diesem Zeitraum veröffentlicht.',
         'columns' => 'Spalten',
-        'pagination' => [
-            'label' => 'Seitennavigation',
-            'previous' => 'Vorherige Seite',
-            'next' => 'Nächste Seite',
-            'page' => 'Seite :page',
-        ],
         'row' => [
             'actions' => 'Weitere Aktionen',
             'details' => 'Details anzeigen',

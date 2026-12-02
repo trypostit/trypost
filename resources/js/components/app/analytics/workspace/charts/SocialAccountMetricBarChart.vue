@@ -24,6 +24,7 @@ import {
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
 import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
 import { accountColor } from '@/lib/analyticsColors';
+import { filled } from '@/lib/helpers';
 import { formatNumberCompact } from '@/lib/utils';
 import type { AccountMetricRow } from '@/types/analytics';
 
@@ -60,12 +61,11 @@ const ranked = computed((): RankedRow[] =>
 
 const shownCount = ref(ROWS_PER_STEP);
 
-watch(
-    () => props.rows,
-    () => {
-        shownCount.value = ROWS_PER_STEP;
-    },
-);
+const rowSet = computed((): string => props.rows.map((row) => row.account.social_account_key).sort().join());
+
+watch(rowSet, () => {
+    shownCount.value = ROWS_PER_STEP;
+});
 
 const shown = computed((): RankedRow[] => ranked.value.slice(0, shownCount.value));
 const shownRows = computed((): AccountMetricRow[] => shown.value.map((item) => item.row));
@@ -109,11 +109,11 @@ const categoryTicks = computed(() => shownRows.value.map((_, index) => index));
 const detailFormatter = (key: string): ChartTooltipDetail[] => {
     const item = shown.value[Number(key.replace('account_', ''))];
 
-    if (!item || !props.detail) {
-        return [];
+    if (filled(item) && filled(props.detail)) {
+        return props.detail(item.index);
     }
 
-    return props.detail(item.index);
+    return [];
 };
 const tooltipTemplate = computed(() =>
     componentToString(
@@ -245,63 +245,63 @@ const barAttributes = {
 
 <template>
     <div class="min-w-0">
-    <ChartContainer
-        :config="chartConfig"
-        class="relative w-full"
-        :style="{ height: chartHeight }"
-        data-testid="accounts-unovis-bar-chart"
-    >
-        <div
-            ref="avatarLayer"
-            class="pointer-events-none absolute inset-0 z-10"
-        />
-        <VisXYContainer
-            :key="shownCount"
-            :data="chartData"
-            y-direction="south"
-            :padding="chartPadding"
-            :on-render-complete="decorateTicks"
+        <ChartContainer
+            :config="chartConfig"
+            class="relative w-full"
+            :style="{ height: chartHeight }"
+            data-testid="accounts-unovis-bar-chart"
         >
-            <VisStackedBar
-                :x="indexAccessor"
-                :y="valueAccessor"
-                :color="rowColor"
-                orientation="horizontal"
-                :rounded-corners="4"
-                :bar-padding="0.4"
-                :bar-max-width="20"
-                :attributes="barAttributes"
+            <div
+                ref="avatarLayer"
+                class="pointer-events-none absolute inset-0 z-10"
             />
-            <VisAxis
-                type="x"
-                :tick-format="formatCountTick"
-                :num-ticks="5"
-                :grid-line="true"
-                :domain-line="false"
-                :tick-line="false"
-            />
-            <VisAxis
-                type="y"
-                :tick-format="blankTick"
-                :tick-values="categoryTicks"
-                :duration="0"
-                :attributes="tickAttributes"
-                :grid-line="false"
-                :domain-line="false"
-                :tick-line="false"
-            />
-            <ChartTooltip :triggers="tooltipTriggers" />
-        </VisXYContainer>
-    </ChartContainer>
-    <div v-if="hasHiddenRows" class="flex justify-center pt-3">
-        <Button
-            variant="outline"
-            size="sm"
-            data-testid="analytics-account-bars-show-more"
-            @click="showMoreRows"
-        >
-            {{ showMoreLabel($tChoice) }}
-        </Button>
-    </div>
+            <VisXYContainer
+                :key="shownCount"
+                :data="chartData"
+                y-direction="south"
+                :padding="chartPadding"
+                :on-render-complete="decorateTicks"
+            >
+                <VisStackedBar
+                    :x="indexAccessor"
+                    :y="valueAccessor"
+                    :color="rowColor"
+                    orientation="horizontal"
+                    :rounded-corners="4"
+                    :bar-padding="0.4"
+                    :bar-max-width="20"
+                    :attributes="barAttributes"
+                />
+                <VisAxis
+                    type="x"
+                    :tick-format="formatCountTick"
+                    :num-ticks="5"
+                    :grid-line="true"
+                    :domain-line="false"
+                    :tick-line="false"
+                />
+                <VisAxis
+                    type="y"
+                    :tick-format="blankTick"
+                    :tick-values="categoryTicks"
+                    :duration="0"
+                    :attributes="tickAttributes"
+                    :grid-line="false"
+                    :domain-line="false"
+                    :tick-line="false"
+                />
+                <ChartTooltip :triggers="tooltipTriggers" />
+            </VisXYContainer>
+        </ChartContainer>
+        <div v-if="hasHiddenRows" class="flex justify-center pt-3">
+            <Button
+                variant="outline"
+                size="sm"
+                data-testid="analytics-account-bars-show-more"
+                @click="showMoreRows"
+            >
+                {{ showMoreLabel($tChoice) }}
+            </Button>
+        </div>
     </div>
 </template>

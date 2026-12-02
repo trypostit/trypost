@@ -116,6 +116,13 @@ return [
         'label' => 'النطاق الزمني',
     ],
 
+    'pagination' => [
+        'label' => 'ترقيم الصفحات',
+        'previous' => 'الصفحة السابقة',
+        'next' => 'الصفحة التالية',
+        'page' => 'الصفحة :page',
+    ],
+
     'channel' => [
         'title' => 'جميع الإحصاءات',
         'page_title' => 'Insights · :channel',
@@ -128,12 +135,6 @@ return [
         'posts_count' => 'المنشورات · :count',
         'no_posts' => 'لا توجد منشورات منشورة في هذه الفترة.',
         'columns' => 'الأعمدة',
-        'pagination' => [
-            'label' => 'ترقيم الصفحات',
-            'previous' => 'الصفحة السابقة',
-            'next' => 'الصفحة التالية',
-            'page' => 'الصفحة :page',
-        ],
         'row' => [
             'actions' => 'إجراءات أخرى',
             'details' => 'عرض التفاصيل',

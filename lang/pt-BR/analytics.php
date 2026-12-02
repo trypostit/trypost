@@ -116,6 +116,13 @@ return [
         'label' => 'Período',
     ],
 
+    'pagination' => [
+        'label' => 'Paginação',
+        'previous' => 'Página anterior',
+        'next' => 'Próxima página',
+        'page' => 'Página :page',
+    ],
+
     'channel' => [
         'title' => 'Todos os insights',
         'page_title' => 'Insights · :channel',
@@ -128,12 +135,6 @@ return [
         'posts_count' => 'Posts · :count',
         'no_posts' => 'Nenhum post publicado neste período.',
         'columns' => 'Colunas',
-        'pagination' => [
-            'label' => 'Paginação',
-            'previous' => 'Página anterior',
-            'next' => 'Próxima página',
-            'page' => 'Página :page',
-        ],
         'row' => [
             'actions' => 'Mais ações',
             'details' => 'Ver detalhes',

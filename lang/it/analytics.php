@@ -116,6 +116,13 @@ return [
         'label' => 'Intervallo di date',
     ],
 
+    'pagination' => [
+        'label' => 'Paginazione',
+        'previous' => 'Pagina precedente',
+        'next' => 'Pagina successiva',
+        'page' => 'Pagina :page',
+    ],
+
     'channel' => [
         'title' => 'Tutti gli insight',
         'page_title' => 'Insights · :channel',
@@ -128,12 +135,6 @@ return [
         'posts_count' => 'Post · :count',
         'no_posts' => 'Nessun post pubblicato in questo periodo.',
         'columns' => 'Colonne',
-        'pagination' => [
-            'label' => 'Paginazione',
-            'previous' => 'Pagina precedente',
-            'next' => 'Pagina successiva',
-            'page' => 'Pagina :page',
-        ],
         'row' => [
             'actions' => 'Altre azioni',
             'details' => 'Vedi dettagli',

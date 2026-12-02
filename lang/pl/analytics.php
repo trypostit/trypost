@@ -116,6 +116,13 @@ return [
         'label' => 'Zakres dat',
     ],
 
+    'pagination' => [
+        'label' => 'Paginacja',
+        'previous' => 'Poprzednia strona',
+        'next' => 'Następna strona',
+        'page' => 'Strona :page',
+    ],
+
     'channel' => [
         'title' => 'Wszystkie statystyki',
         'page_title' => 'Insights · :channel',
@@ -128,12 +135,6 @@ return [
         'posts_count' => 'Posty · :count',
         'no_posts' => 'Brak postów opublikowanych w tym okresie.',
         'columns' => 'Kolumny',
-        'pagination' => [
-            'label' => 'Paginacja',
-            'previous' => 'Poprzednia strona',
-            'next' => 'Następna strona',
-            'page' => 'Strona :page',
-        ],
         'row' => [
             'actions' => 'Więcej akcji',
             'details' => 'Zobacz szczegóły',

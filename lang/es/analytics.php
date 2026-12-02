@@ -116,6 +116,13 @@ return [
         'label' => 'Rango de fechas',
     ],
 
+    'pagination' => [
+        'label' => 'Paginación',
+        'previous' => 'Página anterior',
+        'next' => 'Página siguiente',
+        'page' => 'Página :page',
+    ],
+
     'channel' => [
         'title' => 'Todos los insights',
         'page_title' => 'Insights · :channel',
@@ -128,12 +135,6 @@ return [
         'posts_count' => 'Publicaciones · :count',
         'no_posts' => 'No hay publicaciones en este período.',
         'columns' => 'Columnas',
-        'pagination' => [
-            'label' => 'Paginación',
-            'previous' => 'Página anterior',
-            'next' => 'Página siguiente',
-            'page' => 'Página :page',
-        ],
         'row' => [
             'actions' => 'Más acciones',
             'details' => 'Ver detalles',

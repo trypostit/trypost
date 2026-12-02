@@ -116,6 +116,13 @@ return [
         'label' => '期間',
     ],
 
+    'pagination' => [
+        'label' => 'ページ送り',
+        'previous' => '前のページ',
+        'next' => '次のページ',
+        'page' => 'ページ :page',
+    ],
+
     'channel' => [
         'title' => 'すべてのインサイト',
         'page_title' => 'Insights · :channel',
@@ -128,12 +135,6 @@ return [
         'posts_count' => '投稿 · :count',
         'no_posts' => 'この期間に公開された投稿はありません。',
         'columns' => '列',
-        'pagination' => [
-            'label' => 'ページ送り',
-            'previous' => '前のページ',
-            'next' => '次のページ',
-            'page' => 'ページ :page',
-        ],
         'row' => [
             'actions' => 'その他の操作',
             'details' => '詳細を見る',

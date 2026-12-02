@@ -116,6 +116,13 @@ return [
         'label' => 'Tarih aralığı',
     ],
 
+    'pagination' => [
+        'label' => 'Sayfalama',
+        'previous' => 'Önceki sayfa',
+        'next' => 'Sonraki sayfa',
+        'page' => 'Sayfa :page',
+    ],
+
     'channel' => [
         'title' => 'Tüm içgörüler',
         'page_title' => 'Insights · :channel',
@@ -128,12 +135,6 @@ return [
         'posts_count' => 'Gönderiler · :count',
         'no_posts' => 'Bu dönemde yayınlanmış gönderi yok.',
         'columns' => 'Sütunlar',
-        'pagination' => [
-            'label' => 'Sayfalama',
-            'previous' => 'Önceki sayfa',
-            'next' => 'Sonraki sayfa',
-            'page' => 'Sayfa :page',
-        ],
         'row' => [
             'actions' => 'Diğer işlemler',
             'details' => 'Ayrıntıları gör',
