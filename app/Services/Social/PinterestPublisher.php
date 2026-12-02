@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Social;
 
+use App\Dto\MediaItem;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\Pinterest\MediaUploadStatus;
 use App\Enums\PostPlatform\ContentType;
@@ -163,11 +164,7 @@ class PinterestPublisher
 
         $boardId = $this->resolveBoardId($post);
 
-        $tempFile = MediaDownload::toTempFile($media->url, 'pin_image_');
-
-        if (blank($tempFile)) {
-            throw $this->mediaDownloadFailed();
-        }
+        $tempFile = $this->downloadMedia($media, 'pin_image_');
 
         try {
             $detectedMime = File::mimeType($tempFile) ?: '';
@@ -215,11 +212,7 @@ class PinterestPublisher
 
         $boardId = $this->resolveBoardId($post);
 
-        $tempFile = MediaDownload::toTempFile($media->url, 'pin_video_');
-
-        if (blank($tempFile)) {
-            throw $this->mediaDownloadFailed();
-        }
+        $tempFile = $this->downloadMedia($media, 'pin_video_');
 
         try {
             $mediaId = $this->uploadVideo($account, $tempFile, basename($media->url));
@@ -227,10 +220,8 @@ class PinterestPublisher
             File::delete($tempFile);
         }
 
-        // Step 3: Wait for processing
         $this->waitForMediaProcessing($account, $mediaId);
 
-        // Step 4: Create pin with video
         $payload = $this->applyPinTextFields([
             'board_id' => $boardId,
             'media_source' => [
@@ -245,16 +236,13 @@ class PinterestPublisher
     }
 
     /**
-     * Registers the video with Pinterest and uploads the file, returning the
-     * media id the pin is created with.
+     * Registers the video with Pinterest and sends the file to the upload URL
+     * it returns, giving back the media id the pin is created with.
      */
     private function uploadVideo(SocialAccount $account, string $tempFile, string $filename): string
     {
-        // Step 1: Register media upload
         $registerResponse = $this->socialHttp()->withToken($account->access_token)
-            ->post($this->baseUrl.'/media', [
-                'media_type' => 'video',
-            ]);
+            ->post("{$this->baseUrl}/media", ['media_type' => 'video']);
 
         if ($registerResponse->failed()) {
             Log::error('Pinterest media registration failed', [
@@ -264,73 +252,61 @@ class PinterestPublisher
             $this->handleApiError($registerResponse);
         }
 
-        $registerData = $registerResponse->json();
-        $mediaId = $registerData['media_id'] ?? null;
+        $mediaId = data_get($registerResponse->json(), 'media_id');
+        $uploadUrl = data_get($registerResponse->json(), 'upload_url');
 
-        if (! $mediaId) {
+        if (blank($mediaId)) {
             throw new PinterestPublishException(
                 userMessage: 'Pinterest media registration failed: no media ID returned',
                 category: ErrorCategory::ServerError,
             );
         }
 
-        // Step 2: Upload video to S3
-        $uploadParams = $registerData['upload_parameters'] ?? [];
-        $uploadUrl = $registerData['upload_url'] ?? null;
-
-        if (! $uploadUrl) {
+        if (blank($uploadUrl)) {
             throw new PinterestPublishException(
                 userMessage: 'Pinterest did not return upload URL',
                 category: ErrorCategory::ServerError,
             );
         }
 
-        // Build multipart form data
-        $multipart = [];
-        foreach ($uploadParams as $key => $value) {
-            $multipart[] = ['name' => $key, 'contents' => $value];
+        $videoStream = fopen($tempFile, 'r');
+
+        if ($videoStream === false) {
+            throw new PinterestPublishException(
+                userMessage: 'Failed to read video file',
+                category: ErrorCategory::ServerError,
+            );
         }
 
-        $videoStream = null;
-
         try {
-            $videoStream = fopen($tempFile, 'r');
-
-            if ($videoStream === false) {
-                throw new PinterestPublishException(
-                    userMessage: 'Failed to read video file',
-                    category: ErrorCategory::ServerError,
-                );
-            }
-
-            $multipart[] = [
-                'name' => 'file',
-                'contents' => $videoStream,
-                'filename' => $filename,
-            ];
-
-            $uploadResponse = Http::asMultipart()
+            $uploadResponse = Http::attach('file', $videoStream, $filename)
                 ->timeout(600)
-                ->post($uploadUrl, $multipart);
-
-            if ($uploadResponse->failed()) {
-                $this->handleApiError($uploadResponse);
-            }
+                ->post($uploadUrl, data_get($registerResponse->json(), 'upload_parameters', []));
         } finally {
-            if ($videoStream !== null && is_resource($videoStream)) {
+            if (is_resource($videoStream)) {
                 fclose($videoStream);
             }
+        }
+
+        if ($uploadResponse->failed()) {
+            $this->handleApiError($uploadResponse);
         }
 
         return (string) $mediaId;
     }
 
-    private function mediaDownloadFailed(): PinterestPublishException
+    private function downloadMedia(MediaItem $media, string $prefix): string
     {
-        return new PinterestPublishException(
-            userMessage: __('posts.errors.media_unavailable', ['platform' => Platform::Pinterest->label()]),
-            category: ErrorCategory::ServerError,
-        );
+        $tempFile = MediaDownload::toTempFile($media->url, $prefix);
+
+        if (blank($tempFile)) {
+            throw new PinterestPublishException(
+                userMessage: __('posts.errors.media_unavailable', ['platform' => Platform::Pinterest->label()]),
+                category: ErrorCategory::ServerError,
+            );
+        }
+
+        return $tempFile;
     }
 
     private function publishCarousel(Post $post, ?string $content): array

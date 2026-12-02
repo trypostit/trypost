@@ -822,6 +822,10 @@ test('pinterest publisher can publish video pin', function () {
     Http::assertSent(fn ($request) => $request->url() === config('trypost.platforms.pinterest.api').'/pins'
         && data_get($request->data(), 'media_source.source_type') === 'video_id'
         && data_get($request->data(), 'media_source.cover_image_key_frame_time') === 0);
+    Http::assertSent(fn (Request $request): bool => $request->url() === $s3UploadUrl
+        && $request->isMultipart()
+        && collect($request->data())->pluck('name')->all() === ['key', 'AWSAccessKeyId', 'file']
+        && data_get(collect($request->data())->firstWhere('name', 'file'), 'filename') === 'video.mp4');
 });
 
 test('pinterest publisher includes title description and link on video pins', function () {
