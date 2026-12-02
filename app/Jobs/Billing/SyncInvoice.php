@@ -18,6 +18,8 @@ class SyncInvoice implements ShouldQueue
 
     public int $backoff = 60;
 
+    public int $maxExceptions = 3;
+
     public int $timeout = 30;
 
     public function __construct(public string $stripeInvoiceId) {}
@@ -33,11 +35,12 @@ class SyncInvoice implements ShouldQueue
     /**
      * Several events of one invoice arrive within seconds and wait on each
      * other's lock; every wait counts as an attempt, so the job is bounded by
-     * time instead of tries.
+     * time and by its exceptions instead of tries. The time counts from
+     * dispatch, so it leaves room for a queue that falls behind.
      */
     public function retryUntil(): CarbonInterface
     {
-        return now()->addMinutes(15);
+        return now()->addHours(6);
     }
 
     public function handle(): void

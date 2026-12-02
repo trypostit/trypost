@@ -1,28 +1,33 @@
+import { filled } from '@/lib/helpers';
+
 const COUNTRY_CODE = /^[A-Z]{2}$/;
 
 const REGIONAL_INDICATOR_A = 0x1f1e6;
 
 const LETTER_A = 'A'.charCodeAt(0);
 
-const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+const regionNames = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'code' });
 
-const countryFlag = (code: string): string =>
-    String.fromCodePoint(...[...code].map((letter) => REGIONAL_INDICATOR_A + letter.charCodeAt(0) - LETTER_A));
+const isCountryCode = (value: string): boolean => COUNTRY_CODE.test(value);
 
-const countryName = (code: string): string => {
-    const name = regionNames.of(code);
-
-    if (name === undefined) {
-        return code;
+export const countryFlag = (code: string): string => {
+    if (!isCountryCode(code)) {
+        return '';
     }
 
-    return name;
+    return String.fromCodePoint(...[...code].map((letter) => REGIONAL_INDICATOR_A + letter.charCodeAt(0) - LETTER_A));
 };
 
-export const countryLabel = (code: string): string => {
-    if (!COUNTRY_CODE.test(code)) {
+export const countryName = (code: string): string => {
+    if (!isCountryCode(code)) {
         return code;
     }
 
-    return `${countryFlag(code)} ${countryName(code)}`;
+    const name = regionNames.of(code);
+
+    if (filled(name)) {
+        return name;
+    }
+
+    return code;
 };

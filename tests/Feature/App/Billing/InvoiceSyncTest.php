@@ -71,6 +71,14 @@ function stripeInvoicePayload(array $overrides = []): array
 }
 
 /**
+ * @return array<string, mixed>
+ */
+function stripeBrlInvoicePayload(): array
+{
+    return stripeInvoicePayload(['id' => 'in_brl', 'currency' => 'brl', 'amount_paid' => 9900, 'payments' => ['data' => [['payment' => ['payment_intent' => 'pi_brl']]]]]);
+}
+
+/**
  * @param  array<string, mixed>  $charge
  * @return array<string, mixed>
  */
@@ -142,7 +150,7 @@ test('an invoice in reais keeps its own amounts and converts at the rate of the 
     Invoice::factory()->create(['stripe_exchange_rate' => 5.5, 'paid_at' => now()->subDay()]);
     Invoice::factory()->create(['stripe_exchange_rate' => 6.0, 'paid_at' => now()->addDays(5)]);
     fakeStripeInvoices(
-        ['in_brl' => stripeInvoicePayload(['id' => 'in_brl', 'currency' => 'brl', 'amount_paid' => 9900, 'payments' => ['data' => [['payment' => ['payment_intent' => 'pi_brl']]]]])],
+        ['in_brl' => stripeBrlInvoicePayload()],
         ['pi_brl' => stripePaymentIntentPayload('pi_brl', ['balance_transaction' => ['exchange_rate' => null, 'fee' => 440, 'net' => 9460]])],
     );
 
@@ -250,7 +258,7 @@ test('the import copies every invoice once, however often it runs', function () 
 test('an invoice in reais synced before any dollar invoice is converted once the import has them all', function () {
     fakeStripeInvoices(
         [
-            'in_brl' => stripeInvoicePayload(['id' => 'in_brl', 'currency' => 'brl', 'amount_paid' => 9900, 'payments' => ['data' => [['payment' => ['payment_intent' => 'pi_brl']]]]]),
+            'in_brl' => stripeBrlInvoicePayload(),
             'in_usd' => stripeInvoicePayload(['status_transitions' => ['paid_at' => now()->subDays(2)->timestamp]]),
         ],
         [
@@ -269,7 +277,7 @@ test('an invoice in reais synced before any dollar invoice is converted once the
 
 test('an invoice in reais with no dollar invoice to borrow a rate from has no dollar values', function () {
     fakeStripeInvoices(
-        ['in_brl' => stripeInvoicePayload(['id' => 'in_brl', 'currency' => 'brl', 'amount_paid' => 9900, 'payments' => ['data' => [['payment' => ['payment_intent' => 'pi_brl']]]]])],
+        ['in_brl' => stripeBrlInvoicePayload()],
         ['pi_brl' => stripePaymentIntentPayload('pi_brl', ['balance_transaction' => ['exchange_rate' => null]])],
     );
 
@@ -353,7 +361,7 @@ test('a failing dispatch is swallowed and the webhook is still answered', functi
         'data' => ['object' => ['id' => 'in_usd', 'customer' => 'cus_invoice']],
     ])->assertOk();
 
-    Log::shouldHaveReceived('error')->withArgs(fn (string $message): bool => str_contains($message, 'Stripe invoice sync error'))->once();
+    Log::shouldHaveReceived('error')->withArgs(fn (string $message): bool => Str::contains($message, 'Stripe invoice sync error'))->once();
 });
 
 test('the import goes on past an invoice it cannot store and reports the failure', function () {
@@ -365,4 +373,21 @@ test('the import goes on past an invoice it cannot store and reports the failure
     $this->artisan('billing:import-invoices')->assertFailed();
 
     expect(Invoice::query()->pluck('stripe_id')->all())->toBe(['in_usd']);
+});
+
+test('an invoice in reais borrows the rate of a later dollar charge when it is the closest', function () {
+    Invoice::factory()->create(['stripe_exchange_rate' => 5.0, 'paid_at' => now()->subDays(10)]);
+    Invoice::factory()->create(['stripe_exchange_rate' => 6.0, 'paid_at' => now()->subMinutes(30)]);
+    fakeStripeInvoices(['in_brl' => stripeBrlInvoicePayload()], ['pi_brl' => stripePaymentIntentPayload('pi_brl', ['balance_transaction' => ['exchange_rate' => null]])]);
+
+    expect(SyncStripeInvoice::execute('in_brl')->amount_paid_usd)->toBe(1650);
+});
+
+test('the country of the card that paid wins over the billing address', function () {
+    fakeStripeInvoices(
+        ['in_usd' => stripeInvoicePayload(['customer_address' => ['country' => 'BR']])],
+        ['pi_usd' => stripePaymentIntentPayload('pi_usd')],
+    );
+
+    expect(SyncStripeInvoice::execute('in_usd')->customer_country)->toBe('US');
 });

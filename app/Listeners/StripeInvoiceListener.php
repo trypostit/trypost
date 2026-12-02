@@ -18,7 +18,7 @@ use Throwable;
  */
 class StripeInvoiceListener
 {
-    public const array INVOICE_EVENTS = [
+    private const array INVOICE_EVENTS = [
         StripeEvent::TYPE_INVOICE_CREATED,
         StripeEvent::TYPE_INVOICE_DELETED,
         StripeEvent::TYPE_INVOICE_FINALIZED,
@@ -28,7 +28,7 @@ class StripeInvoiceListener
         StripeEvent::TYPE_INVOICE_VOIDED,
     ];
 
-    public const array REFUND_EVENTS = [
+    private const array REFUND_EVENTS = [
         StripeEvent::TYPE_CHARGE_REFUNDED,
         StripeEvent::TYPE_CHARGE_REFUND_UPDATED,
     ];

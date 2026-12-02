@@ -12,7 +12,7 @@ use Laravel\Cashier\Cashier;
 
 /**
  * A refund names the payment it returns, not the invoice: the invoice is
- * found through its payments, and a payment that paid no invoice is ignored.
+ * found through its payments.
  */
 class SyncRefundedInvoice implements ShouldQueue
 {

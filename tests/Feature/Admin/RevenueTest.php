@@ -63,12 +63,13 @@ test('payments are split by plan and interval, offer and country, the largest fi
         ->and(collect($revenue['countries'])->pluck('label')->all())->toBe(['Unknown', 'BR']);
 });
 
-test('a payment counts on the admin\'s own day', function () {
+test("a payment counts on the admin's own day", function () {
     Invoice::factory()->create(['paid_at' => $this->now->addDay()->startOfDay()->addHour()]);
 
     $revenue = BuildRevenue::execute(new DateRange($this->now->subDays(6), $this->now, timezone: 'America/Sao_Paulo'));
 
-    expect($revenue['totals']['gross_cents'])->toBe(1900);
+    expect($revenue['totals']['gross_cents'])->toBe(1900)
+        ->and(collect($revenue['kinds'])->firstWhere('key', 'new')['cents_by_day'])->toBe([0, 0, 0, 0, 0, 0, 1900]);
 });
 
 test('a refund counts below zero on the day it was made, against the period before', function () {

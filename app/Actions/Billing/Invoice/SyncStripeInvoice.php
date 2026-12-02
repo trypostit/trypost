@@ -40,7 +40,7 @@ class SyncStripeInvoice
     {
         $charge = self::charge($stripeInvoice);
         $priceId = self::priceId($stripeInvoice);
-        $plan = blank($priceId) ? null : Plan::query()->forStripePrices([$priceId])->first();
+        $plan = transform($priceId, fn (string $priceId): ?Plan => Plan::query()->forStripePrices([$priceId])->first());
 
         $invoice = Invoice::query()->firstOrNew(['stripe_id' => data_get($stripeInvoice, 'id')]);
 
@@ -135,7 +135,7 @@ class SyncStripeInvoice
     {
         $offerId = data_get($stripeInvoice, 'parent.subscription_details.metadata.trypost_offer_id');
 
-        if (blank($offerId) || ! Str::isUuid($offerId)) {
+        if (! Str::isUuid($offerId)) {
             return null;
         }
 

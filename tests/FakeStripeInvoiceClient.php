@@ -45,7 +45,7 @@ final class FakeStripeInvoiceClient implements ClientInterface
         }
 
         if ($resource === 'invoices' && blank($id)) {
-            return $this->list(array_values($this->invoices));
+            return $this->list(collect($this->invoices)->values()->all());
         }
 
         $found = data_get(['invoices' => $this->invoices, 'payment_intents' => $this->paymentIntents], "{$resource}.{$id}");
@@ -54,7 +54,7 @@ final class FakeStripeInvoiceClient implements ClientInterface
             return $this->error('resource_missing', Response::HTTP_NOT_FOUND);
         }
 
-        return [json_encode($found), Response::HTTP_OK, []];
+        return $this->response($found, Response::HTTP_OK);
     }
 
     /**
@@ -63,7 +63,7 @@ final class FakeStripeInvoiceClient implements ClientInterface
      */
     private function list(array $data): array
     {
-        return [json_encode(['object' => 'list', 'data' => $data, 'has_more' => false, 'url' => '/v1/list']), Response::HTTP_OK, []];
+        return $this->response(['object' => 'list', 'data' => $data, 'has_more' => false, 'url' => '/v1/list'], Response::HTTP_OK);
     }
 
     /**
@@ -71,6 +71,15 @@ final class FakeStripeInvoiceClient implements ClientInterface
      */
     private function error(string $code, int $status): array
     {
-        return [json_encode(['error' => ['type' => 'invalid_request_error', 'code' => $code, 'message' => $code]]), $status, []];
+        return $this->response(['error' => ['type' => 'invalid_request_error', 'code' => $code, 'message' => $code]], $status);
+    }
+
+    /**
+     * @param  array<string, mixed>  $body
+     * @return array{0: string, 1: int, 2: array<string, string>}
+     */
+    private function response(array $body, int $status): array
+    {
+        return [json_encode($body, JSON_THROW_ON_ERROR), $status, []];
     }
 }

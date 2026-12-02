@@ -8,6 +8,7 @@ use App\Models\Account;
 use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\ChangelogEntry;
 use App\Models\ChangelogEntryView;
+use App\Models\Invoice;
 use App\Models\Offer;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -22,6 +23,7 @@ beforeEach(function () {
     channelPostAt($channel, now()->subHour());
     Post::factory()->forAccount($channel)->failed()->create(['user_id' => $this->owner->id]);
     Offer::factory()->create(['slug' => 'spring-sale']);
+    Invoice::factory()->refunded(1900)->create(['account_id' => $this->owner->account_id, 'customer_country' => 'BR']);
     fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
 });
 

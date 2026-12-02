@@ -12,7 +12,7 @@ import SortableTable from '@/components/SortableTable.vue';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { metricChange } from '@/lib/admin/change';
-import { countryLabel } from '@/lib/admin/countries';
+import { countryFlag, countryName } from '@/lib/admin/countries';
 import { countLabel, percentOf } from '@/lib/admin/format';
 import { formatMoneyRounded } from '@/lib/admin/money';
 import { filled } from '@/lib/helpers';
@@ -87,6 +87,7 @@ type CountryColumn = 'country' | 'payments' | 'cents' | 'share';
 
 interface CountryRow {
     code: string;
+    flag: string;
     country: string;
     payments: number;
     cents: number;
@@ -108,7 +109,7 @@ const rowsOf = (rows: AdminRevenueBreakdownRow[]): BarListRow[] =>
         hint: countLabel(row.payments, 'payment', 'payments'),
     }));
 
-const breakdowns = computed(() => [
+const breakdowns = computed((): { key: string; title: string; rows: BarListRow[] }[] => [
     { key: 'plans', title: 'By plan', rows: rowsOf(props.revenue.plans) },
     { key: 'offers', title: 'By offer', rows: rowsOf(props.revenue.offers) },
 ]);
@@ -116,7 +117,8 @@ const breakdowns = computed(() => [
 const countryRows = computed((): CountryRow[] =>
     props.revenue.countries.map((row) => ({
         code: row.label,
-        country: countryLabel(row.label),
+        flag: countryFlag(row.label),
+        country: countryName(row.label),
         payments: row.payments,
         cents: row.cents,
         share: percentOf(row.cents, props.revenue.totals.gross_cents),
@@ -181,6 +183,12 @@ const countryKey = (row: CountryRow): string => row.code;
                     default-sort="cents"
                     test-id="admin-revenue-countries"
                 >
+                    <template #cell-country="{ row }">
+                        <span class="flex items-center gap-2 text-sm font-medium text-foreground">
+                            <span v-if="filled(row.flag)" aria-hidden="true">{{ row.flag }}</span>
+                            {{ row.country }}
+                        </span>
+                    </template>
                     <template #cell-cents="{ row }">
                         <span class="text-sm font-medium text-foreground">{{ formatMoneyRounded(row.cents) }}</span>
                     </template>
