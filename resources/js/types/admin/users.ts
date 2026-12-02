@@ -16,7 +16,7 @@ import type { SocialAccountStatusValue } from '@/types/social-account-status';
 import type { WebhookStatusValue } from '@/types/webhook-status';
 
 /** Mirrors `App\Enums\Admin\UserStatusFilter`. */
-export type UserStatusFilter = 'all' | 'blocked';
+export type UserStatusFilter = 'all' | 'with_plan' | 'no_plan' | 'blocked';
 
 export interface AdminUser {
     id: string;

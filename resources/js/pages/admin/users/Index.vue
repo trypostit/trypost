@@ -27,10 +27,12 @@ import { show as userShow, index as usersIndex } from '@/routes/admin/users';
 import type { ScrollPage } from '@/types/admin/shared';
 import type { AdminUser, UserStatusFilter } from '@/types/admin/users';
 
-const STATUSES: UserStatusFilter[] = ['all', 'blocked'];
+const STATUSES: UserStatusFilter[] = ['all', 'with_plan', 'no_plan', 'blocked'];
 
 const STATUS_COPY: Record<UserStatusFilter, { label: string; empty: string }> = {
     all: { label: 'All users', empty: 'No users yet.' },
+    with_plan: { label: 'With plan', empty: 'No users with a plan.' },
+    no_plan: { label: 'No plan', empty: 'Every user has a plan.' },
     blocked: { label: 'Blocked', empty: 'No blocked users.' },
 };
 

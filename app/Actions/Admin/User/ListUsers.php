@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Actions\Admin\User;
 
+use App\Enums\Admin\UserStatusFilter;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
 class ListUsers
 {
     /** @return Builder<User> */
-    public static function execute(bool $onlyBlocked, ?string $search = null): Builder
+    public static function execute(UserStatusFilter $status, ?string $search = null): Builder
     {
-        return User::query()
-            ->when($onlyBlocked, fn (Builder $query): Builder => $query->whereNotNull('users.blocked_at'))
+        return $status->apply(User::query())
             ->when(filled($search), fn (Builder $query): Builder => $query->search($search))
             ->with(['account.plan', 'account.subscriptions', 'avatarMedia'])
             ->withCount('workspaces')

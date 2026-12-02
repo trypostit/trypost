@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Enums\Plan\Slug;
+use App\Models\Plan;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -62,9 +64,10 @@ test('the search narrows the blocked tab too', function () {
         );
 });
 
-test('the status filter shows either everyone or only blocked users', function (string $status, array $names) {
-    User::factory()->blocked()->create(['name' => 'Grace Hopper']);
-    User::factory()->create(['name' => 'Hopper Active']);
+test('the status filter shows everyone, those with or without a plan, or only blocked users', function (string $status, array $names) {
+    $plan = Plan::where('slug', Slug::Socials)->firstOrFail();
+    User::factory()->blocked()->create(['name' => 'Grace Hopper'])->account->update(['plan_id' => $plan->id]);
+    User::factory()->create(['name' => 'Hopper Active'])->account->update(['plan_id' => $plan->id]);
     User::factory()->blocked()->create(['name' => 'Ada Lovelace']);
 
     $this->actingAs($this->admin)
@@ -75,6 +78,8 @@ test('the status filter shows either everyone or only blocked users', function (
         );
 })->with([
     'everyone' => ['all', ['Ada Lovelace', 'Admin', 'Grace Hopper', 'Hopper Active']],
+    'with a plan' => ['with_plan', ['Grace Hopper', 'Hopper Active']],
+    'without a plan' => ['no_plan', ['Ada Lovelace', 'Admin']],
     'only the blocked' => ['blocked', ['Ada Lovelace', 'Grace Hopper']],
 ]);
 

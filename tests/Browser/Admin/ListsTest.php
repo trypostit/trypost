@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Enums\Plan\Slug;
 use App\Enums\SocialAccount\Platform;
+use App\Models\Plan;
 use App\Models\SocialAccount;
 use App\Models\User;
 
@@ -42,6 +44,26 @@ test('the users list searches by name or email, keeps the search across tabs and
     $page->fill('@header-search-input', '');
     waitFor($page, "@admin-user-{$ada->id}");
     waitForCondition($page, "! location.search.includes('search=')");
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the users list filters by plan', function () {
+    $this->actingAs(admin(['name' => 'Admin']));
+    $subscriber = User::factory()->create(['name' => 'Grace Hopper']);
+    $subscriber->account->update(['plan_id' => Plan::where('slug', Slug::Socials)->value('id')]);
+    $free = User::factory()->create(['name' => 'Ada Lovelace']);
+
+    $page = visit(route('admin.users.index'));
+
+    waitFor($page, "@admin-user-{$free->id}");
+    $page->click('@admin-users-filter-with_plan');
+    waitForGone($page, "@admin-user-{$free->id}");
+    waitFor($page, "@admin-user-{$subscriber->id}");
+
+    $page->click('@admin-users-filter-no_plan');
+    waitForGone($page, "@admin-user-{$subscriber->id}");
+    waitFor($page, "@admin-user-{$free->id}");
+    waitForCondition($page, "location.search.includes('status=no_plan')");
     $page->assertNoJavaScriptErrors();
 });
 
