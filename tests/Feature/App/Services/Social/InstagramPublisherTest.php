@@ -1426,18 +1426,15 @@ test('instagram retries long interruptions without abandoning or duplicating the
     $job = new PublishToSocialPlatform($this->post);
 
     for ($minute = 0; $minute < $minutes; $minute++) {
-        $job->handle();
+        $job->withFakeQueueInteractions()->handle();
 
         expect($this->post->refresh()->publish_status)->toBe(PublishStatus::Retrying)
             ->and($this->post->error_context['instagram_workflow'])->toBe($workflow)
             ->and($this->post->error_context['processing_retry_count'])->toBe($minute + 1);
 
-        $job = Queue::pushed(PublishToSocialPlatform::class)->last();
+        $job->assertReleased(delay: 60);
 
-        expect($job->uniqueAttempt)->toBe($minute + 1)
-            ->and($job->delay->equalTo(now()->addMinute()))->toBeTrue();
-
-        $this->travelTo($job->delay);
+        $this->travel(1)->minute();
 
         if ($minute >= 59) {
             $this->artisan('social:recover-stuck-posts')->assertSuccessful();
@@ -1452,7 +1449,7 @@ test('instagram retries long interruptions without abandoning or duplicating the
 
     expect($this->post->refresh()->publish_status)->toBe($recovers ? PublishStatus::Published : PublishStatus::Failed)
         ->and($this->post->refresh()->status)->toBe($recovers ? PostStatus::Published : PostStatus::Failed);
-    Queue::assertPushed(PublishToSocialPlatform::class, $minutes);
+    Queue::assertNotPushed(PublishToSocialPlatform::class);
     Http::assertNotSent(fn (Request $request) => str_ends_with($request->url(), '/media'));
     expect(Http::recorded(fn (Request $request, $response) => str_ends_with($request->url(), '/media_publish')
         && $response->successful()))->toHaveCount($recovers ? 1 : 0);

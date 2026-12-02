@@ -8,7 +8,6 @@ use App\Enums\Post\Status as PostStatus;
 use App\Jobs\PublishPost;
 use App\Jobs\PublishToSocialPlatform;
 use App\Models\Post;
-use App\Support\Social\LimitRetryPolicy;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -57,10 +56,7 @@ class ProcessScheduledPosts extends Command
                         ->update(['retry_at' => null, 'publication_updated_at' => now()]);
 
                     if ($claimed) {
-                        PublishToSocialPlatform::dispatch(
-                            $post,
-                            LimitRetryPolicy::UNIQUE_ATTEMPT_OFFSET + LimitRetryPolicy::retriesSoFar($post->error_context),
-                        );
+                        PublishToSocialPlatform::dispatch($post);
                     }
                 } catch (Throwable $exception) {
                     report($exception);

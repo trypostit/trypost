@@ -42,6 +42,7 @@ use App\Support\Social\ThreadProgress;
 use App\Support\Social\TikTokPhotoDerivativeCleaner;
 use App\Support\Social\YouTubeCover;
 use App\Support\ThreadReplies;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -54,7 +55,12 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 20;
+    /**
+     * Retries are released by rescheduleForRetry() and counted per cause in the
+     * post's error_context, so the queue's own count has no limit; retryUntil()
+     * only stops a job that keeps coming back.
+     */
+    public int $tries = 0;
 
     public int $maxExceptions = 1;
 
@@ -68,16 +74,22 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
 
     private const int DEFAULT_RETRY_DELAY_SECONDS = 600;
 
+    private const int RETRY_WINDOW_HOURS = 24;
+
     public function __construct(
         public Post $post,
-        public int $uniqueAttempt = 0,
     ) {
         $this->onQueue($post->platform->queue());
     }
 
     public function uniqueId(): string
     {
-        return "{$this->post->id}:{$this->uniqueAttempt}";
+        return (string) $this->post->id;
+    }
+
+    public function retryUntil(): CarbonInterface
+    {
+        return now()->addHours(self::RETRY_WINDOW_HOURS);
     }
 
     /**
@@ -387,7 +399,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             ],
         ]);
 
-        self::dispatch($this->post, $this->uniqueAttempt + 1)->delay($nextAttemptAt);
+        $this->release($retryDelaySeconds);
     }
 
     private function retryCounterKey(PlatformUnavailableException $e): string
