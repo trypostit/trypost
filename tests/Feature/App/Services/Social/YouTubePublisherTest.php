@@ -19,7 +19,6 @@ use Google\Client;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Sleep;
 
 function fakeYouTubeUpload(array $responses = []): YouTubePublisher
 {
@@ -214,24 +213,7 @@ test('youtube publisher cleans up unusable downloads without starting an upload'
     'incomplete download' => [200, 'video', 'Downloaded video is too small or empty'],
 ]);
 
-test('a dropped video download is downloaded again before the upload', function () {
-    Sleep::fake();
-    $this->post->update(['media' => [[
-        'id' => 'v', 'url' => 'https://example.com/video.mp4', 'mime_type' => 'video/mp4', 'original_filename' => 'v.mp4',
-    ]]]);
-    $publisher = fakeYouTubeUpload([
-        'https://example.com/video.mp4' => Http::sequence()
-            ->pushFailedConnection('cURL error 18: transfer closed with 33104435 bytes remaining to read')
-            ->push(str_repeat('x', 2048)),
-    ]);
-
-    expect($publisher->publish($this->post->fresh()))->toMatchArray(['id' => 'short-id']);
-
-    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/upload/youtube/v3/videos'));
-});
-
-test('a video download that keeps dropping waits for the publish retry', function () {
-    Sleep::fake();
+test('a dropped video download waits for the publish retry ladder', function () {
     Log::spy();
     $this->post->update(['media' => [[
         'id' => 'v', 'url' => 'https://example.com/video.mp4', 'mime_type' => 'video/mp4', 'original_filename' => 'v.mp4',
@@ -241,10 +223,9 @@ test('a video download that keeps dropping waits for the publish retry', functio
     ]);
 
     expect(fn () => $publisher->publish($this->post->fresh()))
-        ->toThrow(PlatformUnavailableException::class, 'Media download failed to connect');
+        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->retryDelaysSeconds)->toBe([60, 120, 300, 600]));
 
-    Http::assertSentCount(3);
-    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/upload/youtube/v3/videos'));
+    Http::assertSentCount(1);
     Log::shouldNotHaveReceived('error', ['YouTube upload failed', Mockery::any()]);
 });
 

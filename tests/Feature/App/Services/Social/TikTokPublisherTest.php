@@ -1561,9 +1561,8 @@ test('tiktok publisher fails clearly when an oversized photo cannot be downloade
     expect(Storage::allFiles('social-tiktok-photos'))->toBeEmpty();
 });
 
-test('an oversized photo download that keeps dropping waits for the publish retry', function () {
+test('a dropped oversized photo download waits for the publish retry ladder', function () {
     Storage::fake();
-    Sleep::fake();
 
     $this->post->update(['meta' => ['privacy_level' => PrivacyLevel::SelfOnly->value]]);
     $this->post->update([
@@ -1588,9 +1587,9 @@ test('an oversized photo download that keeps dropping waits for the publish retr
     ]);
 
     expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(PlatformUnavailableException::class, 'Media download failed to connect');
+        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->retryDelaysSeconds)->toBe([60, 120, 300, 600]));
 
-    Http::assertSentCount(3);
+    Http::assertSentCount(1);
     expect(Storage::allFiles('social-tiktok-photos'))->toBeEmpty();
 });
 

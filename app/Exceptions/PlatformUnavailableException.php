@@ -17,9 +17,13 @@ class PlatformUnavailableException extends Exception
 {
     /**
      * A `failure` is what the post fails with once the retries are spent,
-     * in place of the generic "stayed unavailable" message.
+     * in place of the generic "stayed unavailable" message. Retry delays
+     * replace the fixed delay and limit with a ladder: the n-th retry waits
+     * the n-th delay, on the outage counter, and the ladder's length is the
+     * limit.
      *
      * @param  array<string, mixed>  $context
+     * @param  list<int>  $retryDelaysSeconds
      */
     public function __construct(
         string $message = 'Platform API is unavailable',
@@ -28,6 +32,7 @@ class PlatformUnavailableException extends Exception
         public ?int $retryDelaySeconds = null,
         public ?int $maxRetries = null,
         public ?SocialPublishException $failure = null,
+        public array $retryDelaysSeconds = [],
     ) {
         parent::__construct($message);
     }

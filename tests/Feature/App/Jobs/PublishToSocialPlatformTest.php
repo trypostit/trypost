@@ -796,6 +796,39 @@ test('publish honors a platform-specific retry delay and retry limit', function 
     Carbon::setTestNow();
 });
 
+test('a retry ladder waits each delay in turn and fails once it is spent', function () {
+    Bus::fake([PublishToSocialPlatform::class]);
+    Event::fake();
+    Mail::fake();
+
+    $now = now()->startOfSecond();
+    Carbon::setTestNow($now);
+
+    $publisher = Mockery::mock(LinkedInPublisher::class);
+    $publisher->shouldReceive('publish')->andThrow(new PlatformUnavailableException(
+        message: 'Media download failed to connect',
+        retryDelaysSeconds: [60, 120, 300, 600],
+    ));
+    $this->app->instance(LinkedInPublisher::class, $publisher);
+
+    foreach ([60, 120, 300, 600] as $delay) {
+        (new PublishToSocialPlatform($this->post->fresh()))->handle();
+
+        expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Retrying)
+            ->and($this->post->fresh()->error_context['next_attempt_at'] ?? null)
+            ->toBe($now->copy()->addSeconds($delay)->toIso8601String());
+    }
+
+    Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 4);
+
+    (new PublishToSocialPlatform($this->post->fresh()))->handle();
+
+    expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Failed);
+    Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 4);
+
+    Carbon::setTestNow();
+});
+
 test('publish fails with the failure the platform gave once its retries are spent', function () {
     Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
