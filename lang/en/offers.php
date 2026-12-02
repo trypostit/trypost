@@ -23,6 +23,11 @@ return [
         'period' => 'for 7 days',
         'checkout_button' => 'Start free trial',
     ],
+    'ytcreator7d' => [
+        'price' => 'Free',
+        'period' => 'for 7 days',
+        'checkout_button' => 'Start free trial',
+    ],
     'ft7dnc' => [
         'price' => 'Free',
         'period' => 'for 7 days',

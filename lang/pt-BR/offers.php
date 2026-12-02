@@ -23,6 +23,11 @@ return [
         'period' => 'por 7 dias',
         'checkout_button' => 'Começar teste grátis',
     ],
+    'ytcreator7d' => [
+        'price' => 'Grátis',
+        'period' => 'por 7 dias',
+        'checkout_button' => 'Começar teste grátis',
+    ],
     'ft7dnc' => [
         'price' => 'Grátis',
         'period' => 'por 7 dias',

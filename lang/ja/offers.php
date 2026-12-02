@@ -23,6 +23,11 @@ return [
         'period' => '7日間',
         'checkout_button' => '無料で試す',
     ],
+    'ytcreator7d' => [
+        'price' => '無料',
+        'period' => '7日間',
+        'checkout_button' => '無料で試す',
+    ],
     'ft7dnc' => [
         'price' => '無料',
         'period' => '7日間',

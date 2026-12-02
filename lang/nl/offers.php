@@ -23,6 +23,11 @@ return [
         'period' => 'voor 7 dagen',
         'checkout_button' => 'Gratis proberen',
     ],
+    'ytcreator7d' => [
+        'price' => 'Gratis',
+        'period' => 'voor 7 dagen',
+        'checkout_button' => 'Gratis proberen',
+    ],
     'ft7dnc' => [
         'price' => 'Gratis',
         'period' => 'voor 7 dagen',

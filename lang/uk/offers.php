@@ -23,6 +23,11 @@ return [
         'period' => 'на 7 днів',
         'checkout_button' => 'Почати безкоштовно',
     ],
+    'ytcreator7d' => [
+        'price' => 'Безкоштовно',
+        'period' => 'на 7 днів',
+        'checkout_button' => 'Почати безкоштовно',
+    ],
     'ft7dnc' => [
         'price' => 'Безкоштовно',
         'period' => 'на 7 днів',

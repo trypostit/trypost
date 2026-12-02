@@ -23,6 +23,11 @@ return [
         'period' => 'για 7 ημέρες',
         'checkout_button' => 'Δωρεάν δοκιμή',
     ],
+    'ytcreator7d' => [
+        'price' => 'Δωρεάν',
+        'period' => 'για 7 ημέρες',
+        'checkout_button' => 'Δωρεάν δοκιμή',
+    ],
     'ft7dnc' => [
         'price' => 'Δωρεάν',
         'period' => 'για 7 ημέρες',

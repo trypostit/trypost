@@ -23,6 +23,11 @@ return [
         'period' => 'selama 7 hari',
         'checkout_button' => 'Mulai uji coba gratis',
     ],
+    'ytcreator7d' => [
+        'price' => 'Gratis',
+        'period' => 'selama 7 hari',
+        'checkout_button' => 'Mulai uji coba gratis',
+    ],
     'ft7dnc' => [
         'price' => 'Gratis',
         'period' => 'selama 7 hari',

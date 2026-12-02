@@ -23,6 +23,11 @@ return [
         'period' => 'لمدة 7 أيام',
         'checkout_button' => 'ابدأ التجربة المجانية',
     ],
+    'ytcreator7d' => [
+        'price' => 'مجانًا',
+        'period' => 'لمدة 7 أيام',
+        'checkout_button' => 'ابدأ التجربة المجانية',
+    ],
     'ft7dnc' => [
         'price' => 'مجانًا',
         'period' => 'لمدة 7 أيام',
