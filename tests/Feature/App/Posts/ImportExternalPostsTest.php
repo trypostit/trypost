@@ -114,7 +114,10 @@ test('an image-only publication without text imports with empty content', functi
 });
 
 test('only the newest publications up to the limit are imported regardless of insert order', function () {
-    config()->set('trypost.external_posts.import_limit', 3);
+    config()->set([
+        'trypost.external_posts.import_limit' => 3,
+        'trypost.external_posts.x_import_limit' => 0,
+    ]);
     $account = SocialAccount::factory()->instagram()->create();
 
     foreach ([3, 1, 5, 2, 4] as $daysAgo) {
@@ -126,24 +129,26 @@ test('only the newest publications up to the limit are imported regardless of in
     expect(Post::query()->pluck('platform_post_id')->sort()->values()->all())->toBe(['d1', 'd2', 'd3']);
 });
 
-test('the X Sent import limit overrides the shared value without changing the analytics history', function (?int $override, array $expected) {
-    config()->set([
-        'trypost.external_posts.import_limit' => 2,
-        'trypost.external_posts.x_import_limit' => $override,
+test('the X Sent import limit overrides the shared value without changing the analytics history', function (string $override, array $expected) {
+    $config = configWith('trypost', [
+        'EXTERNAL_POSTS_IMPORT_LIMIT' => '2',
+        'X_EXTERNAL_POSTS_IMPORT_LIMIT' => $override,
     ]);
+    config()->set('trypost.external_posts', data_get($config, 'external_posts'));
     $account = SocialAccount::factory()->x()->create();
-    foreach ([3, 1, 2, 31] as $daysAgo) {
+    foreach ([3, 1, 2] as $daysAgo) {
         externalPublication($account, ['remote_id' => "x-{$daysAgo}", 'provider_published_at' => now()->subDays($daysAgo)]);
     }
 
     ImportExternalPosts::execute($account);
 
     expect(Post::query()->imported()->pluck('platform_post_id')->sort()->values()->all())->toBe($expected)
-        ->and(AnalyticsPublication::query()->where('social_account_id', $account->id)->count())->toBe(4);
+        ->and(AnalyticsPublication::query()->where('social_account_id', $account->id)->count())->toBe(3);
 })->with([
-    'uses the shared limit by default' => [null, ['x-1', 'x-2']],
-    'sets a separate X limit' => [1, ['x-1']],
-    'disables Sent import only for X' => [0, []],
+    'uses the shared limit when the override is blank' => ['', ['x-1', 'x-2']],
+    'sets a separate X limit' => ['1', ['x-1']],
+    'allows a higher X limit than the shared limit' => ['3', ['x-1', 'x-2', 'x-3']],
+    'disables Sent import only for X' => ['0', []],
 ]);
 
 test('stories have their own import limit and never push feed posts out', function () {

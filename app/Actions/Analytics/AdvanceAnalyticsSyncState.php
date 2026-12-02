@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 
 class AdvanceAnalyticsSyncState
 {
+    /** The timeline that excludes replies can run out before reaching the requested date. */
     private const X_TIMELINE_EXHAUSTION_THRESHOLD = 800;
 
     public function __construct(
@@ -118,7 +119,7 @@ class AdvanceAnalyticsSyncState
     }
 
     /**
-     * @return array{cursor: ?string, revision: int, cutoff: CarbonImmutable, seen_count: int}|null
+     * @return array{cursor: ?string, revision: int, cutoff: CarbonImmutable, read_count: int}|null
      */
     public function begin(string $stateId, bool $restartTerminal = false, ?string $socialAccountId = null): ?array
     {
@@ -139,13 +140,16 @@ class AdvanceAnalyticsSyncState
                 'last_error_category' => null,
             ]);
 
-            $cursor = $checkpoint['cursor'];
+            $cursor = data_get($checkpoint, 'cursor');
+            if (! is_string($cursor) || blank($cursor)) {
+                $cursor = null;
+            }
 
             return [
-                'cursor' => is_string($cursor) && $cursor !== '' ? $cursor : null,
-                'revision' => $checkpoint['revision'],
+                'cursor' => $cursor,
+                'revision' => data_get($checkpoint, 'revision'),
                 'cutoff' => $this->cutoffForRun($state),
-                'seen_count' => $checkpoint['seen_count'] ?? 0,
+                'read_count' => data_get($checkpoint, 'read_count', 0),
             ];
         });
     }
@@ -200,16 +204,22 @@ class AdvanceAnalyticsSyncState
                 && $pageOldest->lessThanOrEqualTo($state->target_since);
             $isXBackfill = $state->collector === SyncCollector::PublicationBackfill
                 && $account->platform === Platform::X;
-            $seenCount = (int) data_get($checkpoint, 'seen_count', 0) + ($page->providerRowCount ?? count($page->publications));
+            $rowsOnPage = $page->providerRowCount ?? count($page->publications);
+            $seenCount = (int) data_get($checkpoint, 'seen_count', 0) + $rowsOnPage;
             $xTimelineLimited = $isXBackfill
                 && $page->providerExhausted
                 && ! $reachedTarget
                 && $seenCount >= self::X_TIMELINE_EXHAUSTION_THRESHOLD;
-            $xBackfillLimited = $isXBackfill && $page->partialReason === XPublicationCollector::BACKFILL_LIMIT_REACHED;
+            $partialReason = $page->partialReason;
+            if ($reachedTarget && $partialReason === XPublicationCollector::BACKFILL_LIMIT_REACHED) {
+                $partialReason = null;
+            }
+
+            $xBackfillLimited = $isXBackfill && $partialReason === XPublicationCollector::BACKFILL_LIMIT_REACHED;
+            $xBackfillSkipped = $xBackfillLimited && blank($page->providerRowCount);
             $hadProviderLimit = $page->providerLimited || data_get($checkpoint, 'had_provider_limit');
             $finished = $page->providerExhausted || $reachedTarget || $xBackfillLimited;
 
-            $partialReason = $page->partialReason;
             if (data_get($checkpoint, 'public_history_only')) {
                 $partialReason = MastodonPublicationCollector::PRIVATE_HISTORY_PARTIAL;
             }
@@ -237,6 +247,14 @@ class AdvanceAnalyticsSyncState
                 ? $state->high_watermark_at
                 : $this->later($state->high_watermark_at, $runHighWatermark);
 
+            $backfillCounts = [];
+            if ($isXBackfill) {
+                $backfillCounts = [
+                    'seen_count' => $seenCount,
+                    'read_count' => $state->backfillReadCount() + $rowsOnPage,
+                ];
+            }
+
             $state->update([
                 'status' => $status,
                 'checkpoint' => [
@@ -244,7 +262,7 @@ class AdvanceAnalyticsSyncState
                     'revision' => $capturedRevision,
                     ...Arr::only($checkpoint, ['public_history_only']),
                     ...($privateWatermark !== null ? ['private_history_watermark_at' => $privateWatermark] : []),
-                    ...($isXBackfill ? ['seen_count' => $seenCount] : []),
+                    ...$backfillCounts,
                     ...($hadProviderLimit && (! $isDiscovery || ! $finished) ? ['had_provider_limit' => true] : []),
                     ...($status === SyncStatus::Running && data_get($checkpoint, 'invalid_cursor_resets')
                         ? ['invalid_cursor_resets' => (int) data_get($checkpoint, 'invalid_cursor_resets')]
@@ -255,7 +273,7 @@ class AdvanceAnalyticsSyncState
                 ],
                 'oldest_reached_at' => $oldest,
                 'high_watermark_at' => $highWatermark,
-                'last_success_at' => CarbonImmutable::now('UTC'),
+                'last_success_at' => $xBackfillSkipped ? $state->last_success_at : CarbonImmutable::now('UTC'),
                 'last_error_category' => match (true) {
                     $xBackfillLimited => $partialReason,
                     $hadProviderLimit => 'provider_limited',
@@ -265,7 +283,12 @@ class AdvanceAnalyticsSyncState
             ]);
 
             if ($state->collector === SyncCollector::PublicationBackfill && $status !== SyncStatus::Running) {
-                $this->initializeDiscovery($account, $highWatermark);
+                $discoveryFloor = null;
+                if ($xBackfillLimited) {
+                    $discoveryFloor = $oldest ?? $state->created_at->toImmutable();
+                }
+
+                $this->initializeDiscovery($account, $highWatermark ?? $discoveryFloor, $discoveryFloor);
             }
 
             return ['advanced' => true, 'terminal' => $status !== SyncStatus::Running];
@@ -314,13 +337,19 @@ class AdvanceAnalyticsSyncState
                 return false;
             }
 
+            $checkpoint = Arr::only($state->checkpoint ?? [], ['private_history_watermark_at', 'public_history_only']);
+            if (filled(data_get($state->checkpoint, 'seen_count'))) {
+                $checkpoint['seen_count'] = 0;
+                $checkpoint['read_count'] = $state->backfillReadCount();
+            }
+
             $state->update([
                 'status' => SyncStatus::Pending,
                 'checkpoint' => [
                     'cursor' => null,
                     'revision' => $capturedRevision,
                     ...(! empty(data_get($state->checkpoint, 'had_provider_limit')) ? ['had_provider_limit' => true] : []),
-                    ...Arr::only($state->checkpoint ?? [], ['seen_count', 'private_history_watermark_at', 'public_history_only']),
+                    ...$checkpoint,
                     'invalid_cursor_resets' => $resets + 1,
                 ],
                 'last_error_category' => 'invalid_cursor',
@@ -348,9 +377,7 @@ class AdvanceAnalyticsSyncState
                 'checkpoint' => [
                     'cursor' => null,
                     'revision' => $capturedRevision,
-                    ...(array_key_exists('seen_count', $state->checkpoint ?? [])
-                        ? ['seen_count' => (int) data_get($state->checkpoint, 'seen_count')]
-                        : []),
+                    ...Arr::only($state->checkpoint ?? [], ['seen_count', 'read_count']),
                 ],
                 'last_error_category' => 'reconnect_cursor_expired',
             ]);
@@ -366,6 +393,7 @@ class AdvanceAnalyticsSyncState
      *     public_history_only?: bool,
      *     private_history_watermark_at?: string,
      *     seen_count?: int,
+     *     read_count?: int,
      *     resumed_after_disconnect?: true,
      *     had_provider_limit?: true,
      *     invalid_cursor_resets?: int,
@@ -399,6 +427,7 @@ class AdvanceAnalyticsSyncState
 
         if ($state->collector === SyncCollector::PublicationBackfill && $network === Platform::X->network()) {
             $checkpoint['seen_count'] = $restarting ? 0 : (int) data_get($previous, 'seen_count', 0);
+            $checkpoint['read_count'] = $state->backfillReadCount();
         }
 
         if (data_get($previous, 'resumed_after_disconnect')) {
@@ -487,11 +516,19 @@ class AdvanceAnalyticsSyncState
             $watermark = CarbonImmutable::parse($privateWatermark, 'UTC');
         }
 
-        return $watermark->subHours($overlapHours);
+        $cutoff = $watermark->subHours($overlapHours);
+        if (filled($state->target_since)) {
+            return $cutoff->max($state->target_since);
+        }
+
+        return $cutoff;
     }
 
-    private function initializeDiscovery(SocialAccount $account, ?CarbonImmutable $highWatermark): AnalyticsSyncState
-    {
+    private function initializeDiscovery(
+        SocialAccount $account,
+        ?CarbonImmutable $highWatermark,
+        ?CarbonImmutable $cutoffFloor = null,
+    ): AnalyticsSyncState {
         $latest = AnalyticsPublication::query()
             ->where('social_account_id', $account->id)
             ->max('provider_published_at');
@@ -515,8 +552,16 @@ class AdvanceAnalyticsSyncState
             $state->update(AnalyticsSyncState::identityFor($account));
         }
 
+        if (filled($cutoffFloor) && blank($state->target_since)) {
+            $state->target_since = $cutoffFloor;
+        }
+
         if (! $state->high_watermark_at || $initialHighWatermark->greaterThan($state->high_watermark_at)) {
-            $state->update(['high_watermark_at' => $initialHighWatermark]);
+            $state->high_watermark_at = $initialHighWatermark;
+        }
+
+        if ($state->isDirty()) {
+            $state->save();
         }
 
         return $state;

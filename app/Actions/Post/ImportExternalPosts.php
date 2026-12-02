@@ -85,7 +85,7 @@ class ImportExternalPosts
         $default = config()->integer('trypost.external_posts.import_limit');
 
         if ($platform === Platform::X) {
-            return (int) (config('trypost.external_posts.x_import_limit') ?? $default);
+            return config('trypost.external_posts.x_import_limit') ?? $default;
         }
 
         return $default;

@@ -140,13 +140,14 @@ class BootstrapAccountAnalytics implements ShouldQueue
             return;
         }
 
-        if (in_array($backfill->last_error_category, [self::PRIOR_CHECKPOINT_UNAVAILABLE, XPublicationCollector::BACKFILL_LIMIT_REACHED], true)) {
+        if (collect([self::PRIOR_CHECKPOINT_UNAVAILABLE, XPublicationCollector::BACKFILL_LIMIT_REACHED])->containsStrict($backfill->last_error_category)) {
             return;
         }
 
         $checkpoint = ['cursor' => null, 'revision' => (int) data_get($backfill->checkpoint, 'revision', 0)];
         if ($platform === Platform::X) {
-            $checkpoint['seen_count'] = (int) data_get($backfill->checkpoint, 'seen_count', 0);
+            $checkpoint['seen_count'] = 0;
+            $checkpoint['read_count'] = $backfill->backfillReadCount();
         }
 
         $backfill->update([

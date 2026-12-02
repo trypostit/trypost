@@ -28,9 +28,9 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         return $this->timelinePage($account, $cursor, $cutoff);
     }
 
-    public function backfillPage(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, int $seenCount): PublicationPage
+    public function backfillPage(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, int $readCount): PublicationPage
     {
-        $remaining = config()->integer('trypost.analytics.x_backfill_limit') - $seenCount;
+        $remaining = config()->integer('trypost.analytics.x_backfill_limit') - $readCount;
 
         if ($remaining < self::MIN_PAGE_SIZE) {
             return new PublicationPage([], null, false, partialReason: self::BACKFILL_LIMIT_REACHED);
@@ -114,7 +114,7 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         }
 
         $nextCursor = data_get($response->json(), 'meta.next_token');
-        $providerExhausted = ! is_string($nextCursor) || $nextCursor === '' || $crossedCutoff;
+        $providerExhausted = ! is_string($nextCursor) || blank($nextCursor) || $crossedCutoff;
         if ($providerExhausted) {
             $nextCursor = null;
         }

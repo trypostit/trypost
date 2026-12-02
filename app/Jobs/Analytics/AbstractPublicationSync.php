@@ -144,14 +144,17 @@ abstract class AbstractPublicationSync implements ShouldQueue
         }
     }
 
-    /** @param array{cursor: ?string, revision: int, cutoff: CarbonImmutable, seen_count: int} $capture */
+    /** @param array{cursor: ?string, revision: int, cutoff: CarbonImmutable, read_count: int} $capture */
     private function readPage(AbstractPublicationHistoryCollector $collector, SocialAccount $channel, array $capture): PublicationPage
     {
+        $cursor = data_get($capture, 'cursor');
+        $cutoff = data_get($capture, 'cutoff');
+
         if ($this->collector() === SyncCollector::PublicationBackfill && $collector instanceof XPublicationCollector) {
-            return $collector->backfillPage($channel, $capture['cursor'], $capture['cutoff'], $capture['seen_count']);
+            return $collector->backfillPage($channel, $cursor, $cutoff, data_get($capture, 'read_count'));
         }
 
-        return $collector->page($channel, $capture['cursor'], $capture['cutoff']);
+        return $collector->page($channel, $cursor, $cutoff);
     }
 
     public function failed(?Throwable $exception): void

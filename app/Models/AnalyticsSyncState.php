@@ -52,6 +52,11 @@ class AnalyticsSyncState extends Model
         return $this->belongsTo(SocialAccount::class);
     }
 
+    public function backfillReadCount(): int
+    {
+        return (int) data_get($this->checkpoint, 'read_count', data_get($this->checkpoint, 'seen_count', 0));
+    }
+
     public function scopeForCollector(Builder $query, SyncCollector $collector): Builder
     {
         return $query->where('collector', $collector);
