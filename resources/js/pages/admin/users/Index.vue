@@ -9,6 +9,13 @@ import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import type { BadgeVariant } from '@/components/ui/badge';
 import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
     Table,
     TableBody,
     TableCell,
@@ -25,23 +32,29 @@ import { blank, filled } from '@/lib/helpers';
 import { formatFullNumber } from '@/lib/utils';
 import { show as userShow, index as usersIndex } from '@/routes/admin/users';
 import type { ScrollPage } from '@/types/admin/shared';
-import type { AdminUser, UserStatusFilter } from '@/types/admin/users';
+import type { AdminUser, UserPlanFilter, UserStatusFilter } from '@/types/admin/users';
 
-const STATUSES: UserStatusFilter[] = ['all', 'with_plan', 'no_plan', 'blocked'];
+const STATUSES: UserStatusFilter[] = ['all', 'active', 'blocked'];
 
 const STATUS_COPY: Record<UserStatusFilter, { label: string; empty: string }> = {
     all: { label: 'All users', empty: 'No users yet.' },
-    with_plan: { label: 'With plan', empty: 'No users with a plan.' },
-    no_plan: { label: 'No plan', empty: 'Every user has a plan.' },
+    active: { label: 'Active', empty: 'No active users.' },
     blocked: { label: 'Blocked', empty: 'No blocked users.' },
 };
 
+const PLANS: { value: UserPlanFilter; label: string }[] = [
+    { value: 'any', label: 'All plans' },
+    { value: 'with_plan', label: 'With plan' },
+    { value: 'no_plan', label: 'No plan' },
+];
+
 const props = defineProps<{
     users: ScrollPage<AdminUser>;
-    filters: { status: UserStatusFilter; search: string };
+    filters: { status: UserStatusFilter; plan: UserPlanFilter; search: string };
 }>();
 
 const searchQuery = ref(props.filters.search);
+const plan = ref<UserPlanFilter>(props.filters.plan);
 
 const searchParam = (): string | null => {
     if (filled(searchQuery.value)) {
@@ -53,7 +66,7 @@ const searchParam = (): string | null => {
 
 const reloadUsers = (status: UserStatusFilter): void => {
     router.get(
-        usersIndex.url({ mergeQuery: { status, search: searchParam() } }),
+        usersIndex.url({ mergeQuery: { status, plan: plan.value, search: searchParam() } }),
         {},
         {
             preserveState: true,
@@ -61,7 +74,7 @@ const reloadUsers = (status: UserStatusFilter): void => {
             replace: true,
             only: ['users', 'filters'],
             reset: ['users'],
-            optimistic: () => ({ filters: { status, search: searchQuery.value } }),
+            optimistic: () => ({ filters: { status, plan: plan.value, search: searchQuery.value } }),
         },
     );
 };
@@ -70,11 +83,17 @@ const search = debounce(() => reloadUsers(props.filters.status), 300);
 
 watch(searchQuery, () => search());
 
+watch(plan, () => reloadUsers(props.filters.status));
+
 const hasNoResults = computed(() => blank(props.users.data));
 
 const emptyMessage = computed((): string => {
     if (filled(props.filters.search)) {
         return 'No users match this search.';
+    }
+
+    if (props.filters.plan !== 'any') {
+        return 'No users match this filter.';
     }
 
     return STATUS_COPY[props.filters.status].empty;
@@ -106,10 +125,32 @@ const planVariant = (user: AdminUser): BadgeVariant => {
             <template #label="{ tab }">{{ STATUS_COPY[tab].label }}</template>
         </PageTabs>
 
-        <SettingsSearch
-            v-model="searchQuery"
-            placeholder="Search by name or email"
-        />
+        <div class="flex flex-col gap-3 sm:flex-row">
+            <SettingsSearch
+                v-model="searchQuery"
+                placeholder="Search by name or email"
+                class="flex-1"
+            />
+            <Select v-model="plan">
+                <SelectTrigger
+                    class="w-full sm:w-40"
+                    aria-label="Plan"
+                    data-testid="admin-users-plan-filter"
+                >
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem
+                        v-for="option in PLANS"
+                        :key="option.value"
+                        :value="option.value"
+                        :data-testid="`admin-users-plan-${option.value}`"
+                    >
+                        {{ option.label }}
+                    </SelectItem>
+                </SelectContent>
+            </Select>
+        </div>
 
         <EmptyMessage
             v-if="hasNoResults"

@@ -10,8 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 enum UserStatusFilter: string
 {
     case All = 'all';
-    case WithPlan = 'with_plan';
-    case NoPlan = 'no_plan';
+    case Active = 'active';
     case Blocked = 'blocked';
 
     /**
@@ -20,12 +19,9 @@ enum UserStatusFilter: string
      */
     public function apply(Builder $query): Builder
     {
-        $hasPlan = fn (Builder $account): Builder => $account->whereNotNull('accounts.plan_id');
-
         return match ($this) {
             self::All => $query,
-            self::WithPlan => $query->whereHas('account', $hasPlan),
-            self::NoPlan => $query->whereDoesntHave('account', $hasPlan),
+            self::Active => $query->whereNull('users.blocked_at'),
             self::Blocked => $query->whereNotNull('users.blocked_at'),
         };
     }

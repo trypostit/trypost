@@ -47,23 +47,28 @@ test('the users list searches by name or email, keeps the search across tabs and
     $page->assertNoJavaScriptErrors();
 });
 
-test('the users list filters by plan', function () {
+test('the users list filters by plan inside the tab picked', function () {
     $this->actingAs(admin(['name' => 'Admin']));
+    $planId = Plan::where('slug', Slug::Socials)->value('id');
     $subscriber = User::factory()->create(['name' => 'Grace Hopper']);
-    $subscriber->account->update(['plan_id' => Plan::where('slug', Slug::Socials)->value('id')]);
+    $subscriber->account->update(['plan_id' => $planId]);
+    $blockedSubscriber = User::factory()->blocked()->create(['name' => 'Alan Turing']);
+    $blockedSubscriber->account->update(['plan_id' => $planId]);
     $free = User::factory()->create(['name' => 'Ada Lovelace']);
 
     $page = visit(route('admin.users.index'));
 
     waitFor($page, "@admin-user-{$free->id}");
-    $page->click('@admin-users-filter-with_plan');
+    $page->click('@admin-users-plan-filter');
+    $page->click('@admin-users-plan-with_plan');
     waitForGone($page, "@admin-user-{$free->id}");
     waitFor($page, "@admin-user-{$subscriber->id}");
+    waitFor($page, "@admin-user-{$blockedSubscriber->id}");
 
-    $page->click('@admin-users-filter-no_plan');
-    waitForGone($page, "@admin-user-{$subscriber->id}");
-    waitFor($page, "@admin-user-{$free->id}");
-    waitForCondition($page, "location.search.includes('status=no_plan')");
+    $page->click('@admin-users-filter-active');
+    waitForGone($page, "@admin-user-{$blockedSubscriber->id}");
+    waitFor($page, "@admin-user-{$subscriber->id}");
+    waitForCondition($page, "location.search.includes('status=active') && location.search.includes('plan=with_plan')");
     $page->assertNoJavaScriptErrors();
 });
 

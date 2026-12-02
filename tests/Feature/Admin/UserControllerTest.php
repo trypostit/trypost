@@ -28,7 +28,7 @@ test('lists users newest first', function () {
             ->where('users.data.1.id', $this->admin->id)
             ->where('users.data.2.id', $older->id)
             ->has('users.meta')
-            ->where('filters', ['status' => 'all', 'search' => '']),
+            ->where('filters', ['status' => 'all', 'plan' => 'any', 'search' => '']),
         );
 });
 
@@ -60,15 +60,13 @@ test('the search narrows the blocked tab too', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('users.data', 1)
             ->where('users.data.0.name', 'Grace Hopper')
-            ->where('filters', ['status' => 'blocked', 'search' => 'hopper']),
+            ->where('filters', ['status' => 'blocked', 'plan' => 'any', 'search' => 'hopper']),
         );
 });
 
-test('the status filter shows everyone, those with or without a plan, or only blocked users', function (string $status, array $names) {
-    $plan = Plan::where('slug', Slug::Socials)->firstOrFail();
-    User::factory()->blocked()->create(['name' => 'Grace Hopper'])->account->update(['plan_id' => $plan->id]);
-    User::factory()->create(['name' => 'Hopper Active'])->account->update(['plan_id' => $plan->id]);
-    User::factory()->blocked()->create(['name' => 'Ada Lovelace']);
+test('the status tabs show everyone, the active or the blocked users', function (string $status, array $names) {
+    User::factory()->blocked()->create(['name' => 'Grace Hopper']);
+    User::factory()->create(['name' => 'Hopper Active']);
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.index', ['status' => $status]))
@@ -77,10 +75,29 @@ test('the status filter shows everyone, those with or without a plan, or only bl
             ->where('filters.status', $status),
         );
 })->with([
-    'everyone' => ['all', ['Ada Lovelace', 'Admin', 'Grace Hopper', 'Hopper Active']],
-    'with a plan' => ['with_plan', ['Grace Hopper', 'Hopper Active']],
-    'without a plan' => ['no_plan', ['Ada Lovelace', 'Admin']],
-    'only the blocked' => ['blocked', ['Ada Lovelace', 'Grace Hopper']],
+    'everyone' => ['all', ['Admin', 'Grace Hopper', 'Hopper Active']],
+    'only the active' => ['active', ['Admin', 'Hopper Active']],
+    'only the blocked' => ['blocked', ['Grace Hopper']],
+]);
+
+test('the plan filter keeps the users with or without a plan, inside the tab picked', function (string $status, string $plan, array $names) {
+    $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
+    User::factory()->blocked()->create(['name' => 'Grace Hopper'])->account->update(['plan_id' => $socials->id]);
+    User::factory()->create(['name' => 'Hopper Active'])->account->update(['plan_id' => $socials->id]);
+    User::factory()->blocked()->create(['name' => 'Ada Lovelace']);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.index', ['status' => $status, 'plan' => $plan]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('users.data', fn ($users) => collect($users)->pluck('name')->sort()->values()->all() === $names)
+            ->where('filters.plan', $plan),
+        );
+})->with([
+    'any plan' => ['all', 'any', ['Ada Lovelace', 'Admin', 'Grace Hopper', 'Hopper Active']],
+    'with a plan' => ['all', 'with_plan', ['Grace Hopper', 'Hopper Active']],
+    'without a plan' => ['all', 'no_plan', ['Ada Lovelace', 'Admin']],
+    'blocked with a plan' => ['blocked', 'with_plan', ['Grace Hopper']],
+    'active without a plan' => ['active', 'no_plan', ['Admin']],
 ]);
 
 test('a user who is not an admin cannot list or open users', function () {
