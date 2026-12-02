@@ -47,33 +47,87 @@ import { usePublishView } from '@/composables/app/usePublishView';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { useActiveUrl } from '@/composables/useActiveUrl';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
+import { filled } from '@/lib/helpers';
 import { insights } from '@/routes/app/channels';
 import { channels as channelsSettings } from '@/routes/app/workspace';
 import { channelName, type SidebarChannel } from '@/types/app/channel';
 import type { AvailablePlatform } from '@/types/app/social-account';
 import { isConnectionLost } from '@/types/social-account-status';
 
+const CHANNELS_PER_PAGE = 25;
+const SUGGESTED_PLATFORMS = ['instagram', 'tiktok', 'linkedin'];
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+const SEARCH_SHORTCUT = IS_MAC ? 'Meta+K' : 'Control+K';
+const SEARCH_MODIFIER_KEY = IS_MAC ? '⌘' : 'Ctrl';
+
+const headerActionClass =
+    'static size-6 text-muted-foreground hover:bg-sidebar-action-hover hover:text-muted-foreground active:translate-y-[0.5px] transition-[background-color] duration-150 ease-out motion-reduce:transition-none [&>svg]:size-4';
+const channelActionClass =
+    'top-1.5 rounded-lg text-sidebar-foreground hover:bg-sidebar-action-hover active:translate-y-[0.5px] transition-[opacity,background-color,color,border-color] duration-[200ms,150ms,150ms,150ms] ease-[ease-in-out,ease-out,ease-out,ease-out] [&>svg]:text-muted-foreground md:opacity-0 md:group-hover/channel:opacity-100 md:group-has-focus-visible/channel:opacity-100 motion-reduce:transition-none';
+const channelCardItemClass =
+    'flex min-h-8 items-center gap-2 rounded-md py-2 ps-2 pe-3 text-sm leading-4 font-medium outline-hidden transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-muted-foreground';
+
 const page = usePage();
+const { canManageAccounts, canCreatePost } = useWorkspaceAbilities();
+const { urlIsActive } = useActiveUrl();
+const { channelPublishUrl, isChannelPublishPage } = usePublishView();
+const { open: openConnectDialog } = useConnectChannelDialog();
+const { open: openCommandPalette } = useCommandPalette();
+const { state: sidebarState, isMobile: sidebarIsMobile } = useSidebar();
+
 const channels = computed<SidebarChannel[]>(() =>
     orderChannels((page.props.channels as SidebarChannel[]) ?? []),
 );
-const { canManageAccounts, canCreatePost } = useWorkspaceAbilities();
+const hasChannels = computed(() => filled(channels.value));
+const connectablePlatforms = computed(
+    () => (page.props.connectablePlatforms as AvailablePlatform[]) ?? [],
+);
+const suggestedPlatforms = computed(() =>
+    SUGGESTED_PLATFORMS.filter((platform) =>
+        connectablePlatforms.value.some((connectable) => connectable.value === platform),
+    ),
+);
+const { startConnect } = useNetworkConnect(() => connectablePlatforms.value);
 
-const showsLostHint = (channel: SidebarChannel): boolean => {
-    if (canManageAccounts.value) {
-        return false;
+const isCollapsedRail = computed(
+    () => sidebarState.value === 'collapsed' && !sidebarIsMobile.value,
+);
+const hoverCardOpen = computed((): false | undefined => {
+    if (isCollapsedRail.value) {
+        return undefined;
     }
 
-    return isConnectionLost(channel.status);
-};
+    return false;
+});
 
-const showsReconnectTooltip = (channel: SidebarChannel): boolean => {
-    if (!canManageAccounts.value) {
-        return false;
+const isCurrentChannel = (channel: SidebarChannel): boolean =>
+    page.url.startsWith(`/channels/${channel.id}/`);
+
+const initialShownCount = (): number => {
+    const position = channels.value.findIndex(isCurrentChannel);
+
+    if (position === -1) {
+        return CHANNELS_PER_PAGE;
     }
 
-    return isConnectionLost(channel.status);
+    return (Math.floor(position / CHANNELS_PER_PAGE) + 1) * CHANNELS_PER_PAGE;
 };
+
+const shownCount = ref(initialShownCount());
+const shownChannels = computed(() => channels.value.slice(0, shownCount.value));
+const hasHiddenChannels = computed(() => shownCount.value < channels.value.length);
+
+const showMoreChannels = (): void => {
+    shownCount.value += CHANNELS_PER_PAGE;
+};
+
+const channelList = useTemplateRef('channelList');
+
+useInfiniteScroll(computed(() => unrefElement(channelList)), showMoreChannels, {
+    distance: 200,
+    canLoadMore: () => hasHiddenChannels.value,
+});
+
 const { vSortableChannel, vSortableChannelList, onHandleKeydown, dragPreview } =
     useChannelOrder({
         list: 'sidebar',
@@ -82,12 +136,12 @@ const { vSortableChannel, vSortableChannelList, onHandleKeydown, dragPreview } =
 const reorderable = computed(
     () => canManageAccounts.value && channels.value.length > 1,
 );
-const draggedChannel = computed<SidebarChannel | null>(
-    () =>
-        channels.value.find(
-            (channel) => channel.id === dragPreview.value?.channelId,
-        ) ?? null,
+const draggedChannel = computed(
+    () => channels.value.find(isDragged) ?? null,
 );
+const placeholderStyle = computed(() => ({
+    height: `${dragPreview.value?.height ?? 0}px`,
+}));
 
 type ChannelListEntry =
     | { key: string; channel: SidebarChannel }
@@ -104,79 +158,53 @@ const listEntries = computed<ChannelListEntry[]>(() => {
         return entries;
     }
 
-    const anchor = entries.filter(
-        (entry) => entry.channel?.id !== preview.channelId,
-    )[preview.index];
-    const position = anchor ? entries.indexOf(anchor) : entries.length;
+    const anchor = shownChannels.value.filter((channel) => !isDragged(channel))[
+        preview.index
+    ];
+    const position = anchor ? shownChannels.value.indexOf(anchor) : entries.length;
 
     entries.splice(position, 0, { key: 'placeholder', channel: null });
 
     return entries;
 });
-const { urlIsActive } = useActiveUrl();
-const { state: sidebarState, isMobile: sidebarIsMobile } = useSidebar();
-const isCollapsedRail = computed(
-    () => sidebarState.value === 'collapsed' && !sidebarIsMobile.value,
-);
-const channelCardItemClass =
-    'flex min-h-8 items-center gap-2 rounded-md py-2 ps-2 pe-3 text-sm leading-4 font-medium outline-hidden transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-muted-foreground';
-const { open: openConnectDialog } = useConnectChannelDialog();
-const { open: openCommandPalette } = useCommandPalette();
-const isMacPlatform = /Mac|iPhone|iPad/.test(navigator.platform);
-const headerActionClass =
-    'static size-6 text-muted-foreground hover:bg-sidebar-action-hover hover:text-muted-foreground active:translate-y-[0.5px] transition-[background-color] duration-150 ease-out motion-reduce:transition-none [&>svg]:size-4';
-const { startConnect } = useNetworkConnect(
-    () => (page.props.connectablePlatforms as AvailablePlatform[]) ?? [],
-);
 
-const SUGGESTED_PLATFORMS = ['instagram', 'tiktok', 'linkedin'];
+const isDragged = (channel: SidebarChannel): boolean =>
+    channel.id === dragPreview.value?.channelId;
 
-const suggestedPlatforms = computed(() => {
-    const connectable = new Set(
-        ((page.props.connectablePlatforms as AvailablePlatform[]) ?? []).map(
-            (platform) => platform.value,
-        ),
-    );
-
-    return SUGGESTED_PLATFORMS.filter((platform) => connectable.has(platform));
-});
-
-const { channelPublishUrl, isChannelPublishPage } = usePublishView();
-
-const isCurrentChannel = (channel: SidebarChannel): boolean =>
-    page.url.startsWith(`/channels/${channel.id}/`);
-
-const CHANNELS_PER_PAGE = 25;
-
-const pagesUntilCurrentChannel = (): number => {
-    const position = channels.value.findIndex(isCurrentChannel);
-
-    if (position === -1) {
-        return 1;
+const sortableId = (channel: SidebarChannel): string | null => {
+    if (!reorderable.value) {
+        return null;
     }
 
-    return Math.floor(position / CHANNELS_PER_PAGE) + 1;
+    return channel.id;
 };
 
-const shownCount = ref(pagesUntilCurrentChannel() * CHANNELS_PER_PAGE);
-const shownChannels = computed<SidebarChannel[]>(() =>
-    channels.value.slice(0, shownCount.value),
-);
-const hasHiddenChannels = computed(
-    () => shownCount.value < channels.value.length,
-);
+const avatarStatus = (channel: SidebarChannel): SidebarChannel['status'] | null => {
+    if (canManageAccounts.value) {
+        return null;
+    }
 
-const showMoreChannels = (): void => {
-    shownCount.value += CHANNELS_PER_PAGE;
+    return channel.status;
 };
 
-const channelList = useTemplateRef('channelList');
-const channelListElement = computed(() => unrefElement(channelList));
+const showsLostHint = (channel: SidebarChannel): boolean => {
+    if (canManageAccounts.value) {
+        return false;
+    }
 
-useInfiniteScroll(channelListElement, showMoreChannels, {
-    distance: 200,
-    canLoadMore: () => hasHiddenChannels.value,
-});
+    return isConnectionLost(channel.status);
+};
+
+const showsReconnectDot = (channel: SidebarChannel): boolean => {
+    if (!canManageAccounts.value) {
+        return false;
+    }
+
+    return isConnectionLost(channel.status);
+};
+
+const hasScheduledPosts = (channel: SidebarChannel): boolean =>
+    channel.scheduled_posts_count > 0;
 
 const toggledChannels = ref<Record<string, boolean>>({});
 
@@ -190,13 +218,12 @@ const toggleChannel = (channel: SidebarChannel): void => {
     };
 };
 
-const channelActionClass =
-    'top-1.5 rounded-lg text-sidebar-foreground hover:bg-sidebar-action-hover active:translate-y-[0.5px] transition-[opacity,background-color,color,border-color] duration-[200ms,150ms,150ms,150ms] ease-[ease-in-out,ease-out,ease-out,ease-out] [&>svg]:text-muted-foreground md:opacity-0 md:group-hover/channel:opacity-100 md:group-has-focus-visible/channel:opacity-100 motion-reduce:transition-none';
-
 const reconnect = (channel: SidebarChannel): void => {
-    if (canManageAccounts.value) {
-        startConnect(channel.platform, channel.id);
-    }
+    startConnect(channel.platform, channel.id);
+};
+
+const composePostFor = (channel: SidebarChannel): void => {
+    openPostComposer({ socialAccountIds: [channel.id] });
 };
 </script>
 
@@ -210,7 +237,7 @@ const reconnect = (channel: SidebarChannel): void => {
                 class="group-data-[collapsible=icon]:hidden"
                 data-testid="sidebar-channels-label"
             >
-                <template v-if="channels.length > 0"
+                <template v-if="hasChannels"
                     >{{ $t('sidebar.channels') }} · {{ channels.length }}</template
                 >
                 <template v-else-if="canManageAccounts">{{
@@ -221,9 +248,10 @@ const reconnect = (channel: SidebarChannel): void => {
             <div
                 :class="[
                     'absolute top-1 right-0 flex items-center gap-1 transition-opacity duration-(--motion-duration-sidebar-toggle) ease-(--motion-easing-sidebar-toggle) group-data-[collapsible=icon]:hidden',
-                    channels.length > 0
-                        ? 'focus-within:opacity-100 md:opacity-0 md:group-hover:opacity-100'
-                        : '',
+                    {
+                        'focus-within:opacity-100 md:opacity-0 md:group-hover:opacity-100':
+                            hasChannels,
+                    },
                 ]"
                 data-testid="sidebar-channels-actions"
             >
@@ -232,7 +260,7 @@ const reconnect = (channel: SidebarChannel): void => {
                         <SidebarGroupAction
                             :class="['rounded-lg', headerActionClass]"
                             :aria-label="$t('sidebar.search_channels')"
-                            :aria-keyshortcuts="isMacPlatform ? 'Meta+K' : 'Control+K'"
+                            :aria-keyshortcuts="SEARCH_SHORTCUT"
                             data-testid="sidebar-channels-search"
                             @click="openCommandPalette()"
                         >
@@ -246,7 +274,7 @@ const reconnect = (channel: SidebarChannel): void => {
                     >
                         {{ $t('sidebar.search_channels') }}
                         <KbdGroup data-testid="sidebar-channels-search-shortcut">
-                            <Kbd>{{ isMacPlatform ? '⌘' : 'Ctrl' }}</Kbd>
+                            <Kbd>{{ SEARCH_MODIFIER_KEY }}</Kbd>
                             <Kbd>K</Kbd>
                         </KbdGroup>
                     </TooltipContent>
@@ -309,7 +337,7 @@ const reconnect = (channel: SidebarChannel): void => {
             data-testid="sidebar-channels-list"
         >
             <SidebarMenuItem
-                v-if="channels.length === 0"
+                v-if="!hasChannels"
                 key="empty"
             >
                 <div
@@ -377,12 +405,11 @@ const reconnect = (channel: SidebarChannel): void => {
                     v-if="channel === null"
                     aria-hidden="true"
                     class="shrink-0 cursor-grabbing rounded-lg"
-                    :class="
-                        draggedChannel
-                            ? null
-                            : 'border border-dashed border-sidebar-border bg-sidebar-accent/60'
-                    "
-                    :style="{ height: `${dragPreview?.height ?? 0}px` }"
+                    :class="{
+                        'border border-dashed border-sidebar-border bg-sidebar-accent/60':
+                            !draggedChannel,
+                    }"
+                    :style="placeholderStyle"
                     data-testid="sidebar-channel-placeholder"
                 >
                     <div
@@ -407,9 +434,9 @@ const reconnect = (channel: SidebarChannel): void => {
                 </li>
                 <SidebarMenuItem
                     v-else
-                    v-sortable-channel="reorderable ? channel.id : null"
+                    v-sortable-channel="sortableId(channel)"
                     class="group/channel"
-                    :class="{ hidden: dragPreview?.channelId === channel.id }"
+                    :class="{ hidden: isDragged(channel) }"
                     :data-testid="`sidebar-channel-row-${channel.id}`"
                 >
                     <button
@@ -427,7 +454,7 @@ const reconnect = (channel: SidebarChannel): void => {
                     <HoverCard
                         :open-delay="100"
                         :close-delay="150"
-                        :open="isCollapsedRail ? undefined : false"
+                        :open="hoverCardOpen"
                     >
                         <HoverCardTrigger as-child>
                             <SidebarMenuButton
@@ -447,7 +474,7 @@ const reconnect = (channel: SidebarChannel): void => {
                                         :size="28"
                                         ring="sidebar"
                                         :reserve-space="!isCollapsedRail"
-                                        :status="canManageAccounts ? null : channel.status"
+                                        :status="avatarStatus(channel)"
                                         :account-id="channel.id"
                                     />
                                     <span
@@ -496,7 +523,7 @@ const reconnect = (channel: SidebarChannel): void => {
                         </HoverCardContent>
                     </HoverCard>
                     <TooltipProvider
-                        v-if="showsReconnectTooltip(channel)"
+                        v-if="showsReconnectDot(channel)"
                         :delay-duration="200"
                     >
                         <Tooltip>
@@ -517,7 +544,7 @@ const reconnect = (channel: SidebarChannel): void => {
                     <SidebarMenuBadge
                         :class="[
                             'top-2 right-0 group-hover/channel:hidden group-has-focus-visible/channel:hidden max-md:hidden',
-                            isExpanded(channel) ? 'hidden' : '',
+                            { hidden: isExpanded(channel) },
                         ]"
                         :data-testid="`sidebar-channel-count-${channel.id}`"
                     >
@@ -528,7 +555,7 @@ const reconnect = (channel: SidebarChannel): void => {
                         :class="['right-[30px]', channelActionClass]"
                         :title="$t('channels.new_post')"
                         :data-testid="`sidebar-channel-${channel.id}-new-post`"
-                        @click="openPostComposer({ socialAccountIds: [channel.id] })"
+                        @click="composePostFor(channel)"
                     >
                         <IconPlus />
                     </SidebarGroupAction>
@@ -547,7 +574,7 @@ const reconnect = (channel: SidebarChannel): void => {
                         <IconChevronDown
                             :class="[
                                 'transition-transform duration-200 ease-[ease] motion-reduce:transition-none',
-                                isExpanded(channel) ? 'rotate-180' : '',
+                                { 'rotate-180': isExpanded(channel) },
                             ]"
                         />
                     </SidebarGroupAction>
@@ -571,7 +598,7 @@ const reconnect = (channel: SidebarChannel): void => {
                                             <IconCalendarEvent />
                                             <span class="min-w-0 flex-1 truncate">{{ $t('channels.publish') }}</span>
                                             <span
-                                                v-if="channel.scheduled_posts_count > 0"
+                                                v-if="hasScheduledPosts(channel)"
                                                 class="flex w-6 shrink-0 justify-center tabular-nums"
                                                 :data-testid="`sidebar-channel-${channel.id}-publish-count`"
                                             >{{ channel.scheduled_posts_count }}</span>
