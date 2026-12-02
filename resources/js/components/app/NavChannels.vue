@@ -20,6 +20,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useActiveChannel } from '@/composables/app/useActiveChannel';
 import { orderChannels, useChannelOrder } from '@/composables/app/useChannelOrder';
 import { useCommandPalette } from '@/composables/app/useCommandPalette';
 import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDialog';
@@ -42,6 +43,7 @@ const headerActionClass =
 
 const page = usePage();
 const { canManageAccounts } = useWorkspaceAbilities();
+const { isActiveChannel } = useActiveChannel();
 const { open: openConnectDialog } = useConnectChannelDialog();
 const { open: openCommandPalette } = useCommandPalette();
 const { state: sidebarState, isMobile: sidebarIsMobile } = useSidebar();
@@ -63,11 +65,8 @@ const { startConnect } = useNetworkConnect(() => connectablePlatforms.value);
 const isCollapsedRail = computed(
     () => sidebarState.value === 'collapsed' && !sidebarIsMobile.value,
 );
-const isCurrentChannel = (channel: SidebarChannel): boolean =>
-    page.url.startsWith(`/channels/${channel.id}/`);
-
 const initialShownCount = (): number => {
-    const position = channels.value.findIndex(isCurrentChannel);
+    const position = channels.value.findIndex((channel) => isActiveChannel(channel.id));
 
     if (position === -1) {
         return CHANNELS_PER_PAGE;

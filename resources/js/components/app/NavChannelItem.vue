@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import {
     IconCalendarEvent,
     IconChevronDown,
@@ -31,6 +31,7 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useActiveChannel } from '@/composables/app/useActiveChannel';
 import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
 import { usePublishView } from '@/composables/app/usePublishView';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
@@ -54,9 +55,9 @@ const channelActionClass =
 const channelCardItemClass =
     'flex min-h-8 items-center gap-2 rounded-md py-2 ps-2 pe-3 text-sm leading-4 font-medium outline-hidden transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-muted-foreground';
 
-const page = usePage();
 const { canManageAccounts, canCreatePost } = useWorkspaceAbilities();
 const { urlIsActive } = useActiveUrl();
+const { isActiveChannel } = useActiveChannel();
 const { channelPublishUrl, isChannelPublishPage } = usePublishView();
 const { state: sidebarState, isMobile: sidebarIsMobile } = useSidebar();
 
@@ -71,9 +72,7 @@ const hoverCardOpen = computed((): false | undefined => {
     return false;
 });
 
-const isCurrent = computed(() =>
-    page.url.startsWith(`/channels/${props.channel.id}/`),
-);
+const isCurrent = computed(() => isActiveChannel(props.channel.id));
 const hasScheduledPosts = computed(() => props.channel.scheduled_posts_count > 0);
 const lostConnection = computed(() => isConnectionLost(props.channel.status));
 
