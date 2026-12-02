@@ -19,6 +19,7 @@ use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\PublishesThreads;
 use App\Services\Social\LinkCard\LinkCardFetcher;
 use App\Services\Social\LinkCard\LinkCardMetadata;
+use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishContentValidator;
 use App\Support\Social\ThreadProgress;
 use Illuminate\Http\Client\PendingRequest;
@@ -796,7 +797,7 @@ abstract class AbstractLinkedInPublisher
 
     private function downloadToTempFile(string $url, string $tempFile): void
     {
-        $response = $this->downloadMediaTo($url, $tempFile);
+        $response = MediaDownload::to($url, $tempFile);
 
         if ($response->failed()) {
             throw new LinkedInPublishException(

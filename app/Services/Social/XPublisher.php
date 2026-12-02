@@ -16,6 +16,7 @@ use App\Models\Post;
 use App\Services\Media\MediaOptimizer;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\PublishesThreads;
+use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\PublishContentValidator;
 use App\Support\Social\ThreadProgress;
@@ -287,7 +288,7 @@ class XPublisher
     private function downloadKeepingUploadedMedia(string $url, string $path): Response
     {
         try {
-            return $this->downloadMediaTo($url, $path);
+            return MediaDownload::to($url, $path);
         } catch (PlatformUnavailableException $exception) {
             $exception->context[PublishCheckpoint::X_MEDIA] = $this->uploadedMedia;
 

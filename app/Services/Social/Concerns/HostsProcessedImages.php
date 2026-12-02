@@ -8,6 +8,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\SocialPublishException;
 use App\Services\Media\MediaOptimizer;
+use App\Support\Social\MediaDownload;
 use Closure;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
@@ -20,8 +21,6 @@ use Throwable;
  */
 trait HostsProcessedImages
 {
-    use HasSocialHttpClient;
-
     public const CROP_DIRECTORY = 'social-crops';
 
     /**
@@ -150,7 +149,7 @@ trait HostsProcessedImages
         $path = tempnam(sys_get_temp_dir(), 'image_in_');
 
         try {
-            $failed = $this->downloadMediaTo($imageUrl, $path, self::IMAGE_DOWNLOAD_TIMEOUT_SECONDS)->failed();
+            $failed = MediaDownload::to($imageUrl, $path, self::IMAGE_DOWNLOAD_TIMEOUT_SECONDS)->failed();
         } catch (PlatformUnavailableException) {
             $failed = true;
         }

@@ -18,6 +18,7 @@ use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\PublishesThreads;
 use App\Services\Social\LinkCard\LinkCardFetcher;
 use App\Services\Social\LinkCard\LinkCardMetadata;
+use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishContentValidator;
 use App\Support\Social\ThreadProgress;
 use App\Support\UrlDetector;
@@ -483,7 +484,7 @@ class BlueskyPublisher
                 ->get($url);
         }
 
-        return $this->downloadMediaTo($url, $tempFile, $timeoutSeconds);
+        return MediaDownload::to($url, $tempFile, $timeoutSeconds);
     }
 
     /**

@@ -18,6 +18,7 @@ use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\PublishesThreads;
 use App\Services\Social\Mastodon\MastodonApi;
 use App\Support\Social\MastodonPoll;
+use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishContentValidator;
 use App\Support\Social\ThreadProgress;
 use Illuminate\Http\Client\ConnectionException;
@@ -198,7 +199,7 @@ class MastodonPublisher
         $tempFile = tempnam(sys_get_temp_dir(), 'masto_media_');
 
         try {
-            $downloadResponse = $this->downloadMediaTo($url, $tempFile);
+            $downloadResponse = MediaDownload::to($url, $tempFile);
 
             if ($downloadResponse->failed() || filesize($tempFile) === 0) {
                 Log::error('Mastodon failed to download media', ['url' => $url, 'status' => $downloadResponse->status()]);

@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Social\Concerns;
 
-use App\Exceptions\PlatformUnavailableException;
 use App\Services\Social\TokenRedactor;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
@@ -16,10 +14,6 @@ use Throwable;
 
 trait HasSocialHttpClient
 {
-    private const array MEDIA_DOWNLOAD_RETRY_DELAYS_SECONDS = [60, 120, 300, 600];
-
-    private const int MEDIA_DOWNLOAD_TIMEOUT_SECONDS = 600;
-
     private bool $interactiveHttp = false;
 
     /**
@@ -47,20 +41,6 @@ trait HasSocialHttpClient
             when: fn (Throwable $exception): bool => $exception instanceof RequestException && $exception->response->tooManyRequests(),
             throw: false,
         )->timeout(120);
-    }
-
-    protected function downloadMediaTo(string $url, string $path, int $timeoutSeconds = self::MEDIA_DOWNLOAD_TIMEOUT_SECONDS): Response
-    {
-        try {
-            return Http::sink($path)->timeout($timeoutSeconds)->get($url);
-        } catch (ConnectionException $exception) {
-            File::delete($path);
-
-            throw new PlatformUnavailableException(
-                message: "Media download dropped: {$exception->getMessage()}",
-                retryDelaysSeconds: self::MEDIA_DOWNLOAD_RETRY_DELAYS_SECONDS,
-            );
-        }
     }
 
     protected function redactResponseBody(string $body): string

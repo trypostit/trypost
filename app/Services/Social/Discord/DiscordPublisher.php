@@ -13,6 +13,7 @@ use App\Models\Post;
 use App\Services\Media\MediaOptimizer;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\ContentSanitizer;
+use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishContentValidator;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -155,7 +156,7 @@ class DiscordPublisher
     {
         $tempFile = tempnam(sys_get_temp_dir(), 'discord_media_');
 
-        $response = $this->downloadMediaTo($item->url, $tempFile, self::ATTACHMENT_DOWNLOAD_TIMEOUT_SECONDS);
+        $response = MediaDownload::to($item->url, $tempFile, self::ATTACHMENT_DOWNLOAD_TIMEOUT_SECONDS);
 
         if ($response->failed() || File::size($tempFile) === 0) {
             File::delete($tempFile);

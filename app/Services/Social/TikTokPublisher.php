@@ -17,6 +17,7 @@ use App\Models\SocialAccount;
 use App\Services\Media\MediaOptimizer;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Support\PostPlatformMetaRules;
+use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\PublishContentValidator;
 use App\Support\Social\TikTokPhotoDerivativeCleaner;
@@ -383,7 +384,7 @@ class TikTokPublisher
         $tempInput = tempnam(sys_get_temp_dir(), 'tiktok_photo_');
 
         try {
-            $download = $this->downloadMediaTo($image->url, $tempInput, self::PHOTO_DOWNLOAD_TIMEOUT_SECONDS);
+            $download = MediaDownload::to($image->url, $tempInput, self::PHOTO_DOWNLOAD_TIMEOUT_SECONDS);
 
             if ($download->failed()) {
                 throw new TikTokPublishException(

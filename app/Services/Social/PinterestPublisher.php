@@ -15,6 +15,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Media\MediaOptimizer;
 use App\Services\Social\Concerns\HasSocialHttpClient;
+use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishContentValidator;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -166,7 +167,7 @@ class PinterestPublisher
         $tempFile = tempnam(sys_get_temp_dir(), 'pin_image_');
 
         try {
-            $downloadResponse = $this->downloadMediaTo($media->url, $tempFile);
+            $downloadResponse = MediaDownload::to($media->url, $tempFile);
 
             if ($downloadResponse->failed()) {
                 throw new PinterestPublishException(
@@ -266,7 +267,7 @@ class PinterestPublisher
         $videoStream = null;
 
         try {
-            $downloadResponse = $this->downloadMediaTo($media->url, $tempFile);
+            $downloadResponse = MediaDownload::to($media->url, $tempFile);
 
             if ($downloadResponse->failed()) {
                 throw new PinterestPublishException(

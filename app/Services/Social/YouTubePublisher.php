@@ -17,6 +17,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\HostsProcessedImages;
+use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishContentValidator;
 use App\Support\YouTubeDescription;
 use App\Support\YouTubeMetadata;
@@ -234,7 +235,7 @@ class YouTubePublisher
 
     private function downloadVideo(MediaItem $media, string $path): void
     {
-        $response = $this->downloadMediaTo($media->url, $path);
+        $response = MediaDownload::to($media->url, $path);
 
         if ($response->failed()) {
             throw new YouTubePublishException(
