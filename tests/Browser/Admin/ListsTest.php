@@ -14,11 +14,30 @@ test('an admin can open a user profile from the list', function () {
     $page = visit(route('admin.users.index'));
 
     waitFor($page, "@admin-user-link-{$ada->id}");
-    $page->assertMissing('@header-search-input')
-        ->click("@admin-user-link-{$ada->id}");
+    $page->click("@admin-user-link-{$ada->id}");
 
     waitForPath($page, route('admin.users.show', $ada, absolute: false));
     waitFor($page, '@admin-user-overview');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the users list searches by name or email and keeps the search across tabs', function () {
+    $this->actingAs(admin(['name' => 'Admin']));
+    $ada = User::factory()->blocked()->create(['name' => 'Ada Lovelace']);
+    $grace = User::factory()->create(['name' => 'Grace Hopper', 'email' => 'grace@navy.test']);
+
+    $page = visit(route('admin.users.index'));
+
+    waitFor($page, "@admin-user-{$ada->id}");
+    $page->fill('@header-search-input', 'navy.test');
+    waitForGone($page, "@admin-user-{$ada->id}");
+    waitFor($page, "@admin-user-{$grace->id}");
+    waitForCondition($page, "location.search.includes('search=navy.test')");
+
+    $page->click('@admin-users-filter-blocked');
+    waitForGone($page, "@admin-user-{$grace->id}");
+    waitFor($page, '@admin-users-empty');
+    waitForCondition($page, "location.search.includes('status=blocked') && location.search.includes('search=navy.test')");
     $page->assertNoJavaScriptErrors();
 });
 

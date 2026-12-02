@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Head, InfiniteScroll, Link, router } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import PageTabs from '@/components/PageTabs.vue';
+import SettingsSearch from '@/components/settings/SettingsSearch.vue';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import type { BadgeVariant } from '@/components/ui/badge';
@@ -17,6 +18,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import date from '@/date';
+import debounce from '@/debounce';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { planName } from '@/lib/admin/users';
 import { blank, filled } from '@/lib/helpers';
@@ -34,26 +36,47 @@ const STATUS_COPY: Record<UserStatusFilter, { label: string; empty: string }> = 
 
 const props = defineProps<{
     users: ScrollPage<AdminUser>;
-    filters: { status: UserStatusFilter };
+    filters: { status: UserStatusFilter; search: string };
 }>();
 
-const selectStatus = (status: UserStatusFilter): void => {
+const searchQuery = ref(props.filters.search);
+
+const searchParam = (): string | null => {
+    if (filled(searchQuery.value)) {
+        return searchQuery.value;
+    }
+
+    return null;
+};
+
+const reloadUsers = (status: UserStatusFilter): void => {
     router.get(
-        usersIndex.url(),
-        { status },
+        usersIndex.url({ mergeQuery: { status, search: searchParam() } }),
+        {},
         {
             preserveState: true,
             preserveScroll: true,
             replace: true,
             only: ['users', 'filters'],
             reset: ['users'],
-            optimistic: () => ({ filters: { status } }),
+            optimistic: () => ({ filters: { status, search: searchQuery.value } }),
         },
     );
 };
 
+const search = debounce(() => reloadUsers(props.filters.status), 300);
+
+watch(searchQuery, () => search());
+
 const hasNoResults = computed(() => blank(props.users.data));
-const emptyMessage = computed((): string => STATUS_COPY[props.filters.status].empty);
+
+const emptyMessage = computed((): string => {
+    if (filled(props.filters.search)) {
+        return 'No users match this search.';
+    }
+
+    return STATUS_COPY[props.filters.status].empty;
+});
 
 const planVariant = (user: AdminUser): BadgeVariant => {
     if (user.has_app_access) {
@@ -76,10 +99,15 @@ const planVariant = (user: AdminUser): BadgeVariant => {
             :tabs="STATUSES"
             test-id-prefix="admin-users-filter"
             class="flex flex-col gap-6"
-            @update:model-value="selectStatus"
+            @update:model-value="reloadUsers"
         >
             <template #label="{ tab }">{{ STATUS_COPY[tab].label }}</template>
         </PageTabs>
+
+        <SettingsSearch
+            v-model="searchQuery"
+            placeholder="Search by name or email"
+        />
 
         <EmptyMessage
             v-if="hasNoResults"

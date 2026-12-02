@@ -22,11 +22,17 @@ class IndexUserRequest extends FormRequest
     {
         return [
             'status' => ['nullable', Rule::enum(UserStatusFilter::class)],
+            'search' => ['nullable', 'string', 'max:255'],
         ];
     }
 
     public function status(): UserStatusFilter
     {
         return $this->enum('status', UserStatusFilter::class) ?? UserStatusFilter::All;
+    }
+
+    public function search(): ?string
+    {
+        return $this->validated('search');
     }
 }

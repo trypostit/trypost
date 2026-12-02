@@ -26,21 +26,39 @@ test('lists users newest first', function () {
             ->where('users.data.1.id', $this->admin->id)
             ->where('users.data.2.id', $older->id)
             ->has('users.meta')
-            ->where('filters.status', 'all'),
+            ->where('filters', ['status' => 'all', 'search' => '']),
         );
 });
 
-test('old search links still open the full users list', function (string $search) {
-    User::factory()->create(['name' => 'Grace Hopper']);
-    User::factory()->create(['name' => 'Ada Lovelace']);
+test('the search matches a user by name or email, ignoring case', function (string $search, array $names) {
+    User::factory()->create(['name' => 'Grace Hopper', 'email' => 'grace@navy.test']);
+    User::factory()->create(['name' => 'Ada Lovelace', 'email' => 'ada@math.test']);
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.index', ['search' => $search]))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('users.data', 3)
-            ->missing('filters.search'),
+            ->where('users.data', fn ($users) => collect($users)->pluck('name')->sort()->values()->all() === $names)
+            ->where('filters.search', $search),
         );
-})->with(['HoPPer', 'ana_silva', 'ana%silva', '0']);
+})->with([
+    'name, any case' => ['HoPPer', ['Grace Hopper']],
+    'email' => ['navy.test', ['Grace Hopper']],
+    'nobody' => ['turing', []],
+]);
+
+test('the search narrows the blocked tab too', function () {
+    User::factory()->blocked()->create(['name' => 'Grace Hopper']);
+    User::factory()->create(['name' => 'Hopper Active']);
+    User::factory()->blocked()->create(['name' => 'Ada Lovelace']);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.index', ['status' => 'blocked', 'search' => 'hopper']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('users.data', 1)
+            ->where('users.data.0.name', 'Grace Hopper')
+            ->where('filters', ['status' => 'blocked', 'search' => 'hopper']),
+        );
+});
 
 test('the status filter shows either everyone or only blocked users', function (string $status, array $names) {
     User::factory()->blocked()->create(['name' => 'Grace Hopper']);
