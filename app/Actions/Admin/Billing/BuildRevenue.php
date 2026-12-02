@@ -44,7 +44,7 @@ class BuildRevenue
             'refunds_by_day' => $range->countsPerDay(self::centsPerDay($range, $refunded, 'refunded_at', 'amount_refunded_usd')),
             'plans' => self::breakdown($paid, fn (Invoice $invoice): string => self::planLabel($invoice)),
             'offers' => self::breakdown($paid, fn (Invoice $invoice): string => $invoice->offer?->slug ?? 'No offer'),
-            'countries' => self::breakdown($paid, fn (Invoice $invoice): string => $invoice->customer_country ?? 'Unknown'),
+            'countries' => self::countries($paid),
         ];
     }
 
@@ -132,6 +132,24 @@ class BuildRevenue
             ->groupBy($label)
             ->map(fn (Collection $group, string $value): array => [
                 'label' => $value,
+                'payments' => $group->count(),
+                'cents' => (int) $group->sum('amount_paid_usd'),
+            ])
+            ->sortByDesc('cents')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  Collection<int, Invoice>  $paid
+     * @return list<array{code: string|null, payments: int, cents: int}>
+     */
+    private static function countries(Collection $paid): array
+    {
+        return $paid
+            ->groupBy(fn (Invoice $invoice): string => (string) $invoice->customer_country)
+            ->map(fn (Collection $group, string $code): array => [
+                'code' => filled($code) ? $code : null,
                 'payments' => $group->count(),
                 'cents' => (int) $group->sum('amount_paid_usd'),
             ])

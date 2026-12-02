@@ -155,6 +155,12 @@ export interface AdminRevenueBreakdownRow {
     cents: number;
 }
 
+export interface AdminRevenueCountryRow {
+    code: string | null;
+    payments: number;
+    cents: number;
+}
+
 export interface AdminRevenue {
     totals: AdminRevenueTotals;
     changes: Record<keyof AdminRevenueTotals, number | null>;
@@ -163,5 +169,5 @@ export interface AdminRevenue {
     refunds_by_day: number[];
     plans: AdminRevenueBreakdownRow[];
     offers: AdminRevenueBreakdownRow[];
-    countries: AdminRevenueBreakdownRow[];
+    countries: AdminRevenueCountryRow[];
 }

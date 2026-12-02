@@ -60,7 +60,7 @@ test('payments are split by plan and interval, offer and country, the largest fi
 
     expect(collect($revenue['plans'])->pluck('label')->all())->toBe(['No plan', "{$plan->name} · monthly"])
         ->and(collect($revenue['offers'])->pluck('label')->all())->toBe(['No offer', $offer->slug])
-        ->and(collect($revenue['countries'])->pluck('label')->all())->toBe(['Unknown', 'BR']);
+        ->and(collect($revenue['countries'])->pluck('code')->all())->toBe([null, 'BR']);
 });
 
 test("a payment counts on the admin's own day", function () {
@@ -93,7 +93,7 @@ test('the revenue page shows the chart and the breakdowns', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/billing/revenue/Index')
             ->has('revenue.kinds', 4)
-            ->where('revenue.countries.0.label', 'BR')
+            ->where('revenue.countries.0.code', 'BR')
             ->where('revenue.plans.0.label', 'No plan'));
 });
 

@@ -1,33 +1,22 @@
-import { filled } from '@/lib/helpers';
+import { filled, transform } from '@/lib/helpers';
 
-const COUNTRY_CODE = /^[A-Z]{2}$/;
+/** A flag emoji is its country code spelled in regional indicator letters: 🇦 (U+1F1E6) stands for A. */
+const REGIONAL_INDICATOR_OFFSET = 0x1f1e6 - 'A'.charCodeAt(0);
 
-const REGIONAL_INDICATOR_A = 0x1f1e6;
+const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
 
-const LETTER_A = 'A'.charCodeAt(0);
-
-const regionNames = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'code' });
-
-const isCountryCode = (value: string): boolean => COUNTRY_CODE.test(value);
-
-export const countryFlag = (code: string): string => {
-    if (!isCountryCode(code)) {
-        return '';
+export const countryFlag = (code: string | null): string => {
+    if (filled(code)) {
+        return String.fromCodePoint(...[...code].map((letter) => letter.charCodeAt(0) + REGIONAL_INDICATOR_OFFSET));
     }
 
-    return String.fromCodePoint(...[...code].map((letter) => REGIONAL_INDICATOR_A + letter.charCodeAt(0) - LETTER_A));
+    return '';
 };
 
-export const countryName = (code: string): string => {
-    if (!isCountryCode(code)) {
-        return code;
+export const countryName = (code: string | null): string => {
+    if (filled(code)) {
+        return transform(regionNames.of(code), String, code);
     }
 
-    const name = regionNames.of(code);
-
-    if (filled(name)) {
-        return name;
-    }
-
-    return code;
+    return 'Unknown';
 };

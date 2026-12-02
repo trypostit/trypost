@@ -15,7 +15,7 @@ import { metricChange } from '@/lib/admin/change';
 import { countryFlag, countryName } from '@/lib/admin/countries';
 import { countLabel, percentOf } from '@/lib/admin/format';
 import { formatMoneyRounded } from '@/lib/admin/money';
-import { filled } from '@/lib/helpers';
+import { filled, transform } from '@/lib/helpers';
 import { formatFullNumber, formatMoney, formatPercent } from '@/lib/utils';
 import { index as revenueIndex } from '@/routes/admin/billing/revenue';
 import type { AdminRevenue, AdminRevenueBreakdownRow, RevenueKind } from '@/types/admin/billing';
@@ -86,7 +86,7 @@ const series = computed((): AdminChartSeries[] => [
 type CountryColumn = 'country' | 'payments' | 'cents' | 'share';
 
 interface CountryRow {
-    code: string;
+    key: string;
     flag: string;
     country: string;
     payments: number;
@@ -116,9 +116,9 @@ const breakdowns = computed((): { key: string; title: string; rows: BarListRow[]
 
 const countryRows = computed((): CountryRow[] =>
     props.revenue.countries.map((row) => ({
-        code: row.label,
-        flag: countryFlag(row.label),
-        country: countryName(row.label),
+        key: transform(row.code, String, 'unknown'),
+        flag: countryFlag(row.code),
+        country: countryName(row.code),
         payments: row.payments,
         cents: row.cents,
         share: percentOf(row.cents, props.revenue.totals.gross_cents),
@@ -127,7 +127,7 @@ const countryRows = computed((): CountryRow[] =>
 
 const hasCountries = computed((): boolean => filled(countryRows.value));
 
-const countryKey = (row: CountryRow): string => row.code;
+const countryKey = (row: CountryRow): string => row.key;
 </script>
 
 <template>
