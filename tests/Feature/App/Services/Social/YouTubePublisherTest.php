@@ -208,8 +208,8 @@ test('youtube publisher cleans up unusable downloads without starting an upload'
     Http::assertSentCount(1);
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/upload/youtube/v3/videos'));
 })->with([
-    'failed download' => [503, '', 'Failed to download video for YouTube upload.'],
-    'empty download' => [200, '', 'Failed to download video for YouTube upload.'],
+    'failed download' => [503, '', 'We could not fetch the media to send to YouTube Shorts. Please try again.'],
+    'empty download' => [200, '', 'We could not fetch the media to send to YouTube Shorts. Please try again.'],
     'incomplete download' => [200, 'video', 'Downloaded video is too small or empty'],
 ]);
 

@@ -42,7 +42,6 @@ use App\Support\Social\ThreadProgress;
 use App\Support\Social\TikTokPhotoDerivativeCleaner;
 use App\Support\Social\YouTubeCover;
 use App\Support\ThreadReplies;
-use Carbon\CarbonInterface;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -56,9 +55,9 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
     use Queueable;
 
     /**
-     * Retries are released by rescheduleForRetry() and counted per cause in the
-     * post's error_context, so the queue's own count has no limit; retryUntil()
-     * only stops a job that keeps coming back.
+     * Each retry is a release() counted per cause in the post's error_context,
+     * which stops it; the queue's own count stays unlimited (Horizon's
+     * default of one try would end the job at its first release).
      */
     public int $tries = 0;
 
@@ -74,7 +73,11 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
 
     private const int DEFAULT_RETRY_DELAY_SECONDS = 600;
 
-    private const int RETRY_WINDOW_HOURS = 24;
+    private const string RETRY_COUNT_KEY = 'retry_count';
+
+    private const string PROCESSING_RETRY_COUNT_KEY = 'processing_retry_count';
+
+    private const string LADDER_RETRY_COUNT_KEY = 'ladder_retry_count';
 
     public function __construct(
         public Post $post,
@@ -85,11 +88,6 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
     public function uniqueId(): string
     {
         return (string) $this->post->id;
-    }
-
-    public function retryUntil(): CarbonInterface
-    {
-        return now()->addHours(self::RETRY_WINDOW_HOURS);
     }
 
     /**
@@ -346,7 +344,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
     {
         $previousContext = self::withSeparateRetryCounters($this->post->error_context ?? []);
         $counterKey = $this->retryCounterKey($e);
-        $hasOwnPolicy = $counterKey === 'processing_retry_count';
+        $hasOwnPolicy = $counterKey === self::PROCESSING_RETRY_COUNT_KEY;
         $retryCount = (int) data_get($previousContext, $counterKey, 0) + 1;
         $maxRetries = $this->maxRetriesFor($e);
         $retryDelaySeconds = $this->retryDelayFor($e, $retryCount);
@@ -404,21 +402,21 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
 
     private function retryCounterKey(PlatformUnavailableException $e): string
     {
-        if (filled($e->retryDelaysSeconds)) {
-            return 'ladder_retry_count';
+        if (filled($e->retryLadderSeconds)) {
+            return self::LADDER_RETRY_COUNT_KEY;
         }
 
         if (filled($e->maxRetries) || filled($e->retryDelaySeconds)) {
-            return 'processing_retry_count';
+            return self::PROCESSING_RETRY_COUNT_KEY;
         }
 
-        return 'retry_count';
+        return self::RETRY_COUNT_KEY;
     }
 
     private function maxRetriesFor(PlatformUnavailableException $e): int
     {
-        if (filled($e->retryDelaysSeconds)) {
-            return count($e->retryDelaysSeconds);
+        if (filled($e->retryLadderSeconds)) {
+            return count($e->retryLadderSeconds);
         }
 
         return $e->maxRetries ?? self::MAX_PLATFORM_UNAVAILABLE_RETRIES;
@@ -426,8 +424,8 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
 
     private function retryDelayFor(PlatformUnavailableException $e, int $retryCount): int
     {
-        if (filled($e->retryDelaysSeconds)) {
-            return data_get($e->retryDelaysSeconds, $retryCount - 1, Arr::last($e->retryDelaysSeconds));
+        if (filled($e->retryLadderSeconds)) {
+            return data_get($e->retryLadderSeconds, $retryCount - 1, Arr::last($e->retryLadderSeconds));
         }
 
         return $e->retryDelaySeconds ?? self::DEFAULT_RETRY_DELAY_SECONDS;
@@ -443,14 +441,14 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
      */
     private static function withSeparateRetryCounters(array $context): array
     {
-        if (! array_key_exists('max_retries', $context) || array_key_exists('processing_retry_count', $context)) {
+        if (! array_key_exists('max_retries', $context) || array_key_exists(self::PROCESSING_RETRY_COUNT_KEY, $context)) {
             return $context;
         }
 
         return [
             ...$context,
-            'processing_retry_count' => (int) data_get($context, 'retry_count', 0),
-            'retry_count' => 0,
+            self::PROCESSING_RETRY_COUNT_KEY => (int) data_get($context, self::RETRY_COUNT_KEY, 0),
+            self::RETRY_COUNT_KEY => 0,
         ];
     }
 

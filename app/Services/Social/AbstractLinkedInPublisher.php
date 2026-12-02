@@ -268,7 +268,7 @@ abstract class AbstractLinkedInPublisher
 
             return null;
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
     }
 
@@ -291,7 +291,7 @@ abstract class AbstractLinkedInPublisher
             throw new RuntimeException("og:image responded with HTTP {$response->status()}");
         }
 
-        $size = filesize($tempFile);
+        $size = File::size($tempFile);
 
         if ($size === false || $size === 0) {
             throw new RuntimeException('og:image is empty');
@@ -495,7 +495,7 @@ abstract class AbstractLinkedInPublisher
         try {
             return $this->uploadLocalImage($tempFile);
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
     }
 
@@ -517,7 +517,7 @@ abstract class AbstractLinkedInPublisher
         try {
             return $this->uploadImageFile($optimized);
         } finally {
-            @unlink($optimized);
+            File::delete($optimized);
         }
     }
 
@@ -580,13 +580,13 @@ abstract class AbstractLinkedInPublisher
         try {
             return $this->doUploadVideo($tempFile, $mediaItem);
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
     }
 
     private function doUploadVideo(string $tempFile, $mediaItem): ?string
     {
-        $fileSize = (int) filesize($tempFile);
+        $fileSize = File::size($tempFile);
 
         $initResponse = $this->getHttpClient()
             ->post("{$this->baseUrl()}/rest/videos?action=initializeUpload", [
@@ -716,7 +716,7 @@ abstract class AbstractLinkedInPublisher
                 $this->handleMediaApiError($uploadResponse);
             }
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
 
         $this->waitForProcessing('documents', $documentUrn, 'document');
@@ -784,10 +784,16 @@ abstract class AbstractLinkedInPublisher
 
     private function downloadToTempFile(string $url, string $prefix): string
     {
-        return MediaDownload::toTempFile($url, $prefix) ?? throw new LinkedInPublishException(
-            userMessage: "Could not fetch the media to upload to {$this->label()}. Please try again.",
-            category: ErrorCategory::ServerError,
-        );
+        $tempFile = MediaDownload::toTempFile($url, $prefix);
+
+        if (blank($tempFile)) {
+            throw new LinkedInPublishException(
+                userMessage: __('posts.errors.media_unavailable', ['platform' => $this->label()]),
+                category: ErrorCategory::ServerError,
+            );
+        }
+
+        return $tempFile;
     }
 
     private function getHttpClient(): PendingRequest

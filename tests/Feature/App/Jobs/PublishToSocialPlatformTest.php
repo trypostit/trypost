@@ -784,7 +784,7 @@ test('a retry ladder waits each delay in turn and fails once it is spent', funct
     $publisher = Mockery::mock(LinkedInPublisher::class);
     $publisher->shouldReceive('publish')->andThrow(new PlatformUnavailableException(
         message: 'Media download failed to connect',
-        retryDelaysSeconds: [60, 120, 300, 600],
+        retryLadderSeconds: [60, 120, 300, 600],
     ));
     $this->app->instance(LinkedInPublisher::class, $publisher);
 
@@ -817,7 +817,7 @@ test('earlier outages of the post do not spend its retry ladder', function () {
     $publisher = Mockery::mock(LinkedInPublisher::class);
     $publisher->shouldReceive('publish')->andThrow(new PlatformUnavailableException(
         message: 'Media download dropped',
-        retryDelaysSeconds: [60, 120, 300, 600],
+        retryLadderSeconds: [60, 120, 300, 600],
     ));
     $this->app->instance(LinkedInPublisher::class, $publisher);
 
@@ -1323,8 +1323,7 @@ test('publish job unique id is the post', function () {
         ->and($job->uniqueFor)->toBe(960);
 });
 
-test('publish job prevents concurrent execution and retries for a day at most', function () {
-    $this->freezeSecond();
+test('publish job prevents concurrent execution and counts its own retries', function () {
     $job = new PublishToSocialPlatform($this->post);
     $middleware = $job->middleware();
 
@@ -1334,7 +1333,6 @@ test('publish job prevents concurrent execution and retries for a day at most', 
         ->and($middleware[0]->releaseAfter)->toBe(60)
         ->and($middleware[0]->expiresAfter)->toBe($job->timeout + 60)
         ->and($job->tries)->toBe(0)
-        ->and($job->retryUntil()->equalTo(now()->addDay()))->toBeTrue()
         ->and($job->maxExceptions)->toBe(1);
 });
 

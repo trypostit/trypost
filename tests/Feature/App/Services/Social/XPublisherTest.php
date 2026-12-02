@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
+use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\ContentLimitException;
 use App\Exceptions\Social\ErrorCategory;
@@ -870,7 +871,7 @@ test('x publisher fails cleanly when media cannot be downloaded', function () {
     Http::fake(['cdn.example.com/listing' => Http::response(null, 404)]);
 
     expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(XPublishException::class, 'Could not fetch the media to upload to X');
+        ->toThrow(XPublishException::class, __('posts.errors.media_unavailable', ['platform' => Platform::X->label()]));
 });
 
 test('x publisher uses simple upload for small images and skips chunked finalize', function () {

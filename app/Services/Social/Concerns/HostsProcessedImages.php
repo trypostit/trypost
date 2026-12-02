@@ -29,8 +29,6 @@ trait HostsProcessedImages
      */
     private const string JPEG_MIME_TYPE = 'image/jpeg';
 
-    private const int IMAGE_DOWNLOAD_TIMEOUT_SECONDS = 120;
-
     /**
      * Fit the image inside a width×height canvas with a blurred-background
      * extension (no cropping), host it, and return a public URL. Used for
@@ -141,13 +139,14 @@ trait HostsProcessedImages
 
     /**
      * Downloads the image to a temporary file and returns its path (the
-     * caller deletes it), or null when the download fails, the host not
-     * answering included.
+     * caller deletes it), or null when the download fails. A dropped download
+     * is a failure here too, not a publish retry: a cover is set after its
+     * video is live, so retrying the publish would upload the video again.
      */
     protected function downloadImage(string $imageUrl): ?string
     {
         try {
-            return MediaDownload::toTempFile($imageUrl, 'image_in_', self::IMAGE_DOWNLOAD_TIMEOUT_SECONDS);
+            return MediaDownload::toTempFile($imageUrl, 'image_in_', MediaDownload::IMAGE_TIMEOUT_SECONDS);
         } catch (PlatformUnavailableException) {
             return null;
         }

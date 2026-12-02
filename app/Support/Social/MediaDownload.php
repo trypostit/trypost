@@ -6,16 +6,18 @@ namespace App\Support\Social;
 
 use App\Exceptions\PlatformUnavailableException;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 final class MediaDownload
 {
+    public const int IMAGE_TIMEOUT_SECONDS = 120;
+
     /**
      * @var list<int>
      */
-    private const array RETRY_DELAYS_SECONDS = [60, 120, 300, 600];
+    public const array RETRY_LADDER_SECONDS = [60, 120, 300, 600];
 
     private const int TIMEOUT_SECONDS = 600;
 
@@ -27,28 +29,33 @@ final class MediaDownload
     public static function toTempFile(string $url, string $prefix, int $timeoutSeconds = self::TIMEOUT_SECONDS): ?string
     {
         $path = tempnam(sys_get_temp_dir(), $prefix);
-        $response = self::to($url, $path, $timeoutSeconds);
 
-        if ($response->failed() || File::size($path) === 0) {
+        if ($path === false) {
+            Log::error('Media download could not create a temporary file', ['url' => $url]);
+
+            return null;
+        }
+
+        try {
+            $response = Http::sink($path)->timeout($timeoutSeconds)->get($url);
+        } catch (ConnectionException $exception) {
+            File::delete($path);
+
+            throw new PlatformUnavailableException(
+                message: "Media download dropped: {$exception->getMessage()}",
+                retryLadderSeconds: self::RETRY_LADDER_SECONDS,
+            );
+        }
+
+        $bytes = File::size($path);
+
+        if ($response->failed() || $bytes === 0) {
+            Log::error('Media download failed', ['url' => $url, 'status' => $response->status(), 'bytes' => $bytes]);
             File::delete($path);
 
             return null;
         }
 
         return $path;
-    }
-
-    private static function to(string $url, string $path, int $timeoutSeconds): Response
-    {
-        try {
-            return Http::sink($path)->timeout($timeoutSeconds)->get($url);
-        } catch (ConnectionException $exception) {
-            File::delete($path);
-
-            throw new PlatformUnavailableException(
-                message: "Media download dropped: {$exception->getMessage()}",
-                retryDelaysSeconds: self::RETRY_DELAYS_SECONDS,
-            );
-        }
     }
 }

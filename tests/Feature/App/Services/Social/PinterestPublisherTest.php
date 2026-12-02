@@ -106,6 +106,31 @@ test('a dropped pin media download waits for the publish retry ladder', function
     Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/v5/pins'));
 });
 
+test('a pin whose media download is refused fails without creating the pin', function (ContentType $contentType, string $mimeType, int $status, string $body) {
+    $this->post->update([
+        'content_type' => $contentType,
+        'media' => [
+            ['id' => 'test-media-id', 'path' => 'media/2026-01/file', 'url' => 'https://example.com/media/2026-01/file', 'mime_type' => $mimeType, 'original_filename' => 'file'],
+        ],
+    ]);
+
+    Http::fake([
+        'https://example.com/*' => Http::response($body, $status),
+        '*/v5/media' => Http::response(['media_id' => 'media_video_789', 'upload_url' => 'https://pinterest-media-upload.s3.amazonaws.com/upload', 'upload_parameters' => []], 201),
+        '*' => Http::response(['id' => 'pin_123456'], 200),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(PinterestPublishException::class, __('posts.errors.media_unavailable', ['platform' => Platform::Pinterest->label()]));
+
+    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), ['/v5/pins', 'pinterest-media-upload']));
+})->with([
+    'image refused' => [ContentType::PinterestPin, 'image/jpeg', 404, 'missing'],
+    'image empty' => [ContentType::PinterestPin, 'image/jpeg', 200, ''],
+    'video refused' => [ContentType::PinterestVideoPin, 'video/mp4', 404, 'missing'],
+    'video empty' => [ContentType::PinterestVideoPin, 'video/mp4', 200, ''],
+]);
+
 test('pinterest publisher throws exception when no media for pin', function () {
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(Exception::class, 'Pinterest requires at least one image');

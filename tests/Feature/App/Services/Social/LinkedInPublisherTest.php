@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Media\Type as MediaType;
 use App\Enums\PostPlatform\ContentType;
+use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\LinkedInPublishException;
 use App\Exceptions\TokenExpiredException;
@@ -1165,6 +1166,30 @@ test('a dropped linkedin media download waits for the publish retry ladder', fun
 
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(PlatformUnavailableException::class, 'Media download dropped');
+
+    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/rest/posts'));
+})->with([
+    'image' => ['image/jpeg', 'photo.jpg'],
+    'video' => ['video/mp4', 'clip.mp4'],
+    'document' => ['application/pdf', 'deck.pdf'],
+]);
+
+test('a refused linkedin media download fails without creating the post', function (string $mimeType, string $file) {
+    $this->post->update([
+        'media' => [[
+            'id' => 'media-1', 'path' => "media/2026-01/{$file}",
+            'url' => "https://example.com/media/2026-01/{$file}",
+            'mime_type' => $mimeType, 'original_filename' => $file,
+        ]],
+    ]);
+
+    Http::fake([
+        'https://example.com/*' => Http::response('missing', 404),
+        '*/rest/documents*' => Http::response(['value' => ['uploadUrl' => 'https://upload.example.test/doc', 'document' => 'urn:li:document:1']], 200),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(LinkedInPublishException::class, __('posts.errors.media_unavailable', ['platform' => Platform::LinkedIn->label()]));
 
     Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/rest/posts'));
 })->with([

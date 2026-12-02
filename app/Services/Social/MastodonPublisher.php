@@ -196,10 +196,14 @@ class MastodonPublisher
      */
     private function uploadMedia(SocialAccount $account, string $instance, string $url, ?string $filename, ?string $altText): string
     {
-        $tempFile = MediaDownload::toTempFile($url, 'masto_media_') ?? throw new MastodonPublishException(
-            userMessage: __('posts.errors.media_unavailable', ['platform' => Platform::Mastodon->label()]),
-            category: ErrorCategory::ServerError,
-        );
+        $tempFile = MediaDownload::toTempFile($url, 'masto_media_');
+
+        if (blank($tempFile)) {
+            throw new MastodonPublishException(
+                userMessage: __('posts.errors.media_unavailable', ['platform' => Platform::Mastodon->label()]),
+                category: ErrorCategory::ServerError,
+            );
+        }
 
         try {
             // Optimize images (skip GIFs)
@@ -207,7 +211,7 @@ class MastodonPublisher
             if (MediaType::classify($detectedMime) === MediaType::Image && ! MediaType::isGif($detectedMime)) {
                 $optimizer = app(MediaOptimizer::class);
                 $optimizedPath = $optimizer->optimizeImage($tempFile, Platform::Mastodon);
-                @unlink($tempFile);
+                File::delete($tempFile);
                 $tempFile = $optimizedPath;
             }
 
@@ -260,7 +264,7 @@ class MastodonPublisher
 
             return (string) $mediaId;
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
     }
 

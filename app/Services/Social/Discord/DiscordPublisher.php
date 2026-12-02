@@ -18,6 +18,7 @@ use App\Support\Social\PublishContentValidator;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\File;
 use Throwable;
 
 class DiscordPublisher
@@ -31,8 +32,6 @@ class DiscordPublisher
     private const MAX_MESSAGE_LENGTH = 2000;
 
     private const MAX_EMBED_COLOR = 0xFFFFFF;
-
-    private const int ATTACHMENT_DOWNLOAD_TIMEOUT_SECONDS = 120;
 
     public function publish(Post $post): array
     {
@@ -146,17 +145,21 @@ class DiscordPublisher
             ]));
         } finally {
             foreach ($tempFiles as $tempFile) {
-                @unlink($tempFile);
+                File::delete($tempFile);
             }
         }
     }
 
     private function downloadMedia(MediaItem $item): string
     {
-        $tempFile = MediaDownload::toTempFile($item->url, 'discord_media_', self::ATTACHMENT_DOWNLOAD_TIMEOUT_SECONDS) ?? throw new DiscordPublishException(
-            userMessage: 'Failed to download a media file for this Discord post.',
-            category: ErrorCategory::MediaFormat,
-        );
+        $tempFile = MediaDownload::toTempFile($item->url, 'discord_media_', MediaDownload::IMAGE_TIMEOUT_SECONDS);
+
+        if (blank($tempFile)) {
+            throw new DiscordPublishException(
+                userMessage: __('posts.errors.media_unavailable', ['platform' => Platform::Discord->label()]),
+                category: ErrorCategory::ServerError,
+            );
+        }
 
         // Images are downsized to Discord's limit; videos/gifs are sent as-is.
         if ($item->isImage() && ! MediaType::isGif($item->mime_type)) {
@@ -168,7 +171,7 @@ class DiscordPublisher
                     category: ErrorCategory::MediaFormat,
                 );
             } finally {
-                @unlink($tempFile);
+                File::delete($tempFile);
             }
         }
 

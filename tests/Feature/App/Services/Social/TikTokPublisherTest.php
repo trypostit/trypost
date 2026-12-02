@@ -1555,7 +1555,7 @@ test('tiktok publisher fails clearly when an oversized photo cannot be downloade
     ]);
 
     expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(TikTokPublishException::class, 'Failed to download image for TikTok resizing');
+        ->toThrow(TikTokPublishException::class, __('posts.errors.media_unavailable', ['platform' => Platform::TikTok->label()]));
 
     // Nothing should be left hosted when resizing never completes.
     expect(Storage::allFiles('social-tiktok-photos'))->toBeEmpty();

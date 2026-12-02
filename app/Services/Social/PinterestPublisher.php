@@ -163,20 +163,24 @@ class PinterestPublisher
 
         $boardId = $this->resolveBoardId($post);
 
-        $tempFile = MediaDownload::toTempFile($media->url, 'pin_image_') ?? throw $this->mediaDownloadFailed();
+        $tempFile = MediaDownload::toTempFile($media->url, 'pin_image_');
+
+        if (blank($tempFile)) {
+            throw $this->mediaDownloadFailed();
+        }
 
         try {
             $detectedMime = File::mimeType($tempFile) ?: '';
             if (MediaType::classify($detectedMime) === MediaType::Image && ! MediaType::isGif($detectedMime)) {
                 $optimizer = app(MediaOptimizer::class);
                 $optimizedPath = $optimizer->optimizeImage($tempFile, Platform::Pinterest);
-                @unlink($tempFile);
+                File::delete($tempFile);
                 $tempFile = $optimizedPath;
             }
 
             $imageBase64 = base64_encode(file_get_contents($tempFile));
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
 
         $payload = $this->applyPinTextFields([
@@ -252,7 +256,11 @@ class PinterestPublisher
             $multipart[] = ['name' => $key, 'contents' => $value];
         }
 
-        $tempFile = MediaDownload::toTempFile($media->url, 'pin_video_') ?? throw $this->mediaDownloadFailed();
+        $tempFile = MediaDownload::toTempFile($media->url, 'pin_video_');
+
+        if (blank($tempFile)) {
+            throw $this->mediaDownloadFailed();
+        }
         $videoStream = null;
 
         try {
@@ -282,7 +290,7 @@ class PinterestPublisher
             if ($videoStream !== null && is_resource($videoStream)) {
                 fclose($videoStream);
             }
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
 
         // Step 3: Wait for processing
@@ -305,7 +313,7 @@ class PinterestPublisher
     private function mediaDownloadFailed(): PinterestPublishException
     {
         return new PinterestPublishException(
-            userMessage: 'Failed to download media.',
+            userMessage: __('posts.errors.media_unavailable', ['platform' => Platform::Pinterest->label()]),
             category: ErrorCategory::ServerError,
         );
     }

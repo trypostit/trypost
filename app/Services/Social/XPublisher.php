@@ -300,10 +300,14 @@ class XPublisher
     {
         $mimeType = $mediaItem->mime_type;
 
-        $tempFile = $this->downloadKeepingUploadedMedia($mediaItem->url) ?? throw new XPublishException(
-            userMessage: 'Could not fetch the media to upload to X. Please try again.',
-            category: ErrorCategory::ServerError,
-        );
+        $tempFile = $this->downloadKeepingUploadedMedia($mediaItem->url);
+
+        if (blank($tempFile)) {
+            throw new XPublishException(
+                userMessage: __('posts.errors.media_unavailable', ['platform' => Platform::X->label()]),
+                category: ErrorCategory::ServerError,
+            );
+        }
 
         try {
             if (blank($mimeType)) {
@@ -321,12 +325,12 @@ class XPublisher
             if (MediaType::classify($mimeType) === MediaType::Image && ! MediaType::isGif($mimeType)) {
                 $optimizer = app(MediaOptimizer::class);
                 $optimizedPath = $optimizer->optimizeImage($tempFile, Platform::X);
-                @unlink($tempFile);
+                File::delete($tempFile);
                 $tempFile = $optimizedPath;
                 $mimeType = 'image/jpeg';
             }
 
-            $fileSize = filesize($tempFile);
+            $fileSize = File::size($tempFile);
             $mediaCategory = $this->getMediaCategory($mimeType);
 
             $isVideo = MediaType::classify($mimeType) === MediaType::Video;
@@ -365,7 +369,7 @@ class XPublisher
 
             return $response->json();
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
     }
 

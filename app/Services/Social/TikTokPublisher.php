@@ -26,6 +26,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
@@ -35,8 +36,6 @@ use Throwable;
 class TikTokPublisher
 {
     use HasSocialHttpClient;
-
-    private const int PHOTO_DOWNLOAD_TIMEOUT_SECONDS = 120;
 
     /**
      * When the status is checked, in seconds after TikTok accepted the
@@ -381,15 +380,19 @@ class TikTokPublisher
      */
     private function renderCompliantPhoto(MediaItem $image): array
     {
-        $tempInput = MediaDownload::toTempFile($image->url, 'tiktok_photo_', self::PHOTO_DOWNLOAD_TIMEOUT_SECONDS) ?? throw new TikTokPublishException(
-            userMessage: 'Failed to download image for TikTok resizing',
-            category: ErrorCategory::ServerError,
-        );
+        $tempInput = MediaDownload::toTempFile($image->url, 'tiktok_photo_', MediaDownload::IMAGE_TIMEOUT_SECONDS);
+
+        if (blank($tempInput)) {
+            throw new TikTokPublishException(
+                userMessage: __('posts.errors.media_unavailable', ['platform' => Platform::TikTok->label()]),
+                category: ErrorCategory::ServerError,
+            );
+        }
 
         try {
             return $this->hostResizedPhoto($tempInput);
         } finally {
-            @unlink($tempInput);
+            File::delete($tempInput);
         }
     }
 
@@ -409,7 +412,7 @@ class TikTokPublisher
                 $path = TikTokPhotoDerivativeCleaner::DIRECTORY.'/'.Str::uuid()->toString().'.jpg';
                 Storage::put($path, file_get_contents($optimized));
             } finally {
-                @unlink($optimized);
+                File::delete($optimized);
             }
 
             return [Storage::url($path), $path];

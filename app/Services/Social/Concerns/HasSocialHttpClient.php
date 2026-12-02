@@ -7,7 +7,6 @@ namespace App\Services\Social\Concerns;
 use App\Services\Social\TokenRedactor;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
-use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Throwable;

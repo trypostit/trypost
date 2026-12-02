@@ -199,10 +199,14 @@ class YouTubePublisher
             );
         }
 
-        $tempFile = MediaDownload::toTempFile($media->url, 'yt_upload_') ?? throw new YouTubePublishException(
-            userMessage: 'Failed to download video for YouTube upload.',
-            category: ErrorCategory::ServerError,
-        );
+        $tempFile = MediaDownload::toTempFile($media->url, 'yt_upload_');
+
+        if (blank($tempFile)) {
+            throw new YouTubePublishException(
+                userMessage: __('posts.errors.media_unavailable', ['platform' => Platform::YouTube->label()]),
+                category: ErrorCategory::ServerError,
+            );
+        }
 
         try {
             $video = $this->uploadVideo($media, $account, $tempFile, $this->buildVideo($meta, (string) $content, $description), $this->insertParameters($meta));
@@ -224,7 +228,7 @@ class YouTubePublisher
 
             throw $e;
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
     }
 
@@ -233,7 +237,7 @@ class YouTubePublisher
      */
     private function uploadVideo(MediaItem $media, SocialAccount $account, string $path, Video $video, array $insertParameters): Video
     {
-        $fileSize = filesize($path);
+        $fileSize = File::size($path);
 
         if ($fileSize === false || $fileSize < 1024) {
             throw new YouTubePublishException(

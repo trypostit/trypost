@@ -153,6 +153,30 @@ test('a dropped attachment download removes its temp file and waits for the publ
     Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/messages'));
 });
 
+test('a refused attachment download fails without sending the message', function (int $status, string $body) {
+    $this->post->update([
+        'media' => [[
+            'id' => 'm1', 'path' => 'media/2026-01/pic.jpg', 'url' => 'https://example.com/media/2026-01/pic.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'pic.jpg',
+        ]],
+    ]);
+
+    Http::fake([
+        config('trypost.platforms.discord.api').'/guilds/*/channels' => Http::response([['id' => '444555666', 'name' => 'general', 'type' => 0]], 200),
+        config('trypost.platforms.discord.api').'/guilds/*/roles' => Http::response([['id' => '111222333', 'name' => '@everyone', 'permissions' => '3072']], 200),
+        config('trypost.platforms.discord.api').'/guilds/*/members/*' => Http::response(['roles' => []], 200),
+        'example.com/*' => Http::response($body, $status),
+        config('trypost.platforms.discord.api').'/channels/*/messages' => Http::response(['id' => '901'], 200),
+    ]);
+
+    expect(fn () => $this->publisher->publish(($this->postWithMeta)()))
+        ->toThrow(DiscordPublishException::class, __('posts.errors.media_unavailable', ['platform' => Platform::Discord->label()]));
+
+    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/messages'));
+})->with([
+    'refused' => [404, 'missing'],
+    'empty' => [200, ''],
+]);
+
 test('uploads media as a multipart attachment', function () {
     $this->post->update([
         'media' => [[
