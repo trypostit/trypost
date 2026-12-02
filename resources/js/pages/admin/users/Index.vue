@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { Head, InfiniteScroll, Link, router } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import PageTabs from '@/components/PageTabs.vue';
+import SettingsSearch from '@/components/settings/SettingsSearch.vue';
+import SettingsSelect, {
+    type SettingsSelectOption,
+} from '@/components/settings/SettingsSelect.vue';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import type { BadgeVariant } from '@/components/ui/badge';
@@ -17,43 +21,79 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import date from '@/date';
+import debounce from '@/debounce';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { planName } from '@/lib/admin/users';
 import { blank, filled } from '@/lib/helpers';
 import { formatFullNumber } from '@/lib/utils';
 import { show as userShow, index as usersIndex } from '@/routes/admin/users';
 import type { ScrollPage } from '@/types/admin/shared';
-import type { AdminUser, UserStatusFilter } from '@/types/admin/users';
+import type { AdminUser, UserPlanFilter, UserStatusFilter } from '@/types/admin/users';
 
-const STATUSES: UserStatusFilter[] = ['all', 'blocked'];
+const STATUSES: UserStatusFilter[] = ['all', 'active', 'blocked'];
 
 const STATUS_COPY: Record<UserStatusFilter, { label: string; empty: string }> = {
     all: { label: 'All users', empty: 'No users yet.' },
+    active: { label: 'Active', empty: 'No active users.' },
     blocked: { label: 'Blocked', empty: 'No blocked users.' },
 };
 
+const PLANS: SettingsSelectOption[] = [
+    { value: 'any', label: 'All plans' },
+    { value: 'with_plan', label: 'With plan' },
+    { value: 'no_plan', label: 'No plan' },
+];
+
 const props = defineProps<{
     users: ScrollPage<AdminUser>;
-    filters: { status: UserStatusFilter };
+    filters: { status: UserStatusFilter; plan: UserPlanFilter; search: string };
 }>();
 
-const selectStatus = (status: UserStatusFilter): void => {
+const searchQuery = ref(props.filters.search);
+const plan = ref<UserPlanFilter>(props.filters.plan);
+
+const searchParam = (): string | null => {
+    if (filled(searchQuery.value)) {
+        return searchQuery.value;
+    }
+
+    return null;
+};
+
+const reloadUsers = (status: UserStatusFilter): void => {
     router.get(
-        usersIndex.url(),
-        { status },
+        usersIndex.url({ mergeQuery: { status, plan: plan.value, search: searchParam() } }),
+        {},
         {
             preserveState: true,
             preserveScroll: true,
             replace: true,
             only: ['users', 'filters'],
             reset: ['users'],
-            optimistic: () => ({ filters: { status } }),
+            optimistic: () => ({ filters: { status, plan: plan.value, search: searchQuery.value } }),
         },
     );
 };
 
+const search = debounce(() => reloadUsers(props.filters.status), 300);
+
+watch(searchQuery, () => search());
+
+watch(plan, () => reloadUsers(props.filters.status));
+
 const hasNoResults = computed(() => blank(props.users.data));
-const emptyMessage = computed((): string => STATUS_COPY[props.filters.status].empty);
+
+const emptyMessage = computed((): string => {
+    if (filled(props.filters.search)) {
+        return 'No users match this search.';
+    }
+
+    if (props.filters.plan !== 'any') {
+        return 'No users match this filter.';
+    }
+
+    return STATUS_COPY[props.filters.status].empty;
+});
 
 const planVariant = (user: AdminUser): BadgeVariant => {
     if (user.has_app_access) {
@@ -76,10 +116,24 @@ const planVariant = (user: AdminUser): BadgeVariant => {
             :tabs="STATUSES"
             test-id-prefix="admin-users-filter"
             class="flex flex-col gap-6"
-            @update:model-value="selectStatus"
+            @update:model-value="reloadUsers"
         >
             <template #label="{ tab }">{{ STATUS_COPY[tab].label }}</template>
         </PageTabs>
+
+        <div class="flex items-center gap-2">
+            <SettingsSearch
+                v-model="searchQuery"
+                placeholder="Search by name or email"
+                class="min-w-0 flex-1"
+            />
+            <SettingsSelect
+                v-model="plan"
+                :options="PLANS"
+                label="Plan"
+                testid="admin-users-plan"
+            />
+        </div>
 
         <EmptyMessage
             v-if="hasNoResults"

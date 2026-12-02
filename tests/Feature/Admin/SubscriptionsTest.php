@@ -142,6 +142,19 @@ test('the subscriptions table filters by where a subscription stands and searche
         );
 });
 
+test('searching a lone zero finds the owners whose name holds it', function () {
+    adminSubscriptionFor('Active Ann');
+    adminSubscriptionFor('Agent 007');
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.billing.subscriptions.index', ['search' => '0']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('subscriptions.data', 1)
+            ->where('subscriptions.data.0.user_name', 'Agent 007')
+            ->where('statusCounts.all', 1),
+        );
+});
+
 test('a subscription is in All and at most one other group; an unpaid one without an end is in All only', function () {
     adminSubscriptionFor('Active Ann');
     adminSubscriptionFor('Unpaid Uma', ['stripe_status' => 'unpaid']);
