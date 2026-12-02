@@ -5,16 +5,12 @@ import { computed, ref, watch } from 'vue';
 import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import PageTabs from '@/components/PageTabs.vue';
 import SettingsSearch from '@/components/settings/SettingsSearch.vue';
+import SettingsSelect, {
+    type SettingsSelectOption,
+} from '@/components/settings/SettingsSelect.vue';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import type { BadgeVariant } from '@/components/ui/badge';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import {
     Table,
     TableBody,
@@ -42,7 +38,7 @@ const STATUS_COPY: Record<UserStatusFilter, { label: string; empty: string }> = 
     blocked: { label: 'Blocked', empty: 'No blocked users.' },
 };
 
-const PLANS: { value: UserPlanFilter; label: string }[] = [
+const PLANS: SettingsSelectOption[] = [
     { value: 'any', label: 'All plans' },
     { value: 'with_plan', label: 'With plan' },
     { value: 'no_plan', label: 'No plan' },
@@ -125,31 +121,18 @@ const planVariant = (user: AdminUser): BadgeVariant => {
             <template #label="{ tab }">{{ STATUS_COPY[tab].label }}</template>
         </PageTabs>
 
-        <div class="flex flex-col gap-3 sm:flex-row">
+        <div class="flex items-center gap-2">
             <SettingsSearch
                 v-model="searchQuery"
                 placeholder="Search by name or email"
-                class="flex-1"
+                class="min-w-0 flex-1"
             />
-            <Select v-model="plan">
-                <SelectTrigger
-                    class="w-full sm:w-40"
-                    aria-label="Plan"
-                    data-testid="admin-users-plan-filter"
-                >
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem
-                        v-for="option in PLANS"
-                        :key="option.value"
-                        :value="option.value"
-                        :data-testid="`admin-users-plan-${option.value}`"
-                    >
-                        {{ option.label }}
-                    </SelectItem>
-                </SelectContent>
-            </Select>
+            <SettingsSelect
+                v-model="plan"
+                :options="PLANS"
+                label="Plan"
+                testid="admin-users-plan"
+            />
         </div>
 
         <EmptyMessage

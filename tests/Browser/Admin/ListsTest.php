@@ -59,8 +59,8 @@ test('the users list filters by plan inside the tab picked', function () {
     $page = visit(route('admin.users.index'));
 
     waitFor($page, "@admin-user-{$free->id}");
-    $page->click('@admin-users-plan-filter');
-    $page->click('@admin-users-plan-with_plan');
+    $page->click('@admin-users-plan-trigger');
+    $page->click('@admin-users-plan-option-with_plan');
     waitForGone($page, "@admin-user-{$free->id}");
     waitFor($page, "@admin-user-{$subscriber->id}");
     waitFor($page, "@admin-user-{$blockedSubscriber->id}");

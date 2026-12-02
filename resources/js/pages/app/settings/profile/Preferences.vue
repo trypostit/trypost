@@ -11,10 +11,10 @@ import PreferencesController from '@/actions/App/Http/Controllers/App/Settings/P
 import { updateLanguage } from '@/actions/App/Http/Controllers/App/Settings/ProfileController';
 import LanguageSelect from '@/components/app/LanguageSelect.vue';
 import SettingsRow from '@/components/app/settings/SettingsRow.vue';
+import TimezoneSelect from '@/components/app/TimezoneSelect.vue';
 import SettingsSelect, {
     type SettingsSelectOption,
-} from '@/components/app/settings/SettingsSelect.vue';
-import TimezoneSelect from '@/components/app/TimezoneSelect.vue';
+} from '@/components/settings/SettingsSelect.vue';
 import { Separator } from '@/components/ui/separator';
 import dayjs from '@/dayjs';
 import { activeLocale } from '@/language';
