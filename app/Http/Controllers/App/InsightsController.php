@@ -40,7 +40,6 @@ class InsightsController extends Controller
         ['range' => $range, 'selection' => $selection, 'clamped' => $clamped] = $presets->selection($request->validated(), $request->user()->timezone);
         ['channels' => $channels, 'selected' => $selectedChannels, 'keys' => $channelKeys] = $channelFilter->execute($workspace, $request->collect('channels'));
         $filter = PublicationFilter::labelsFrom($request->safe());
-        $report = $analytics->forSelection($workspace, $selection, $channelKeys, $clamped, weekStart: $request->user()->week_starts_on, filter: $filter);
         $single = $selectedChannels->count() === 1 ? $selectedChannels->first() : null;
 
         return Inertia::render('app/insights/Index', [
@@ -54,17 +53,21 @@ class InsightsController extends Controller
                 $request->user()->timezone,
                 $filter,
             ), 'activity'),
-            'report' => [
-                ...$report,
-                'filters' => [
-                    'range' => $range,
-                    'start' => data_get($report, 'range.start'),
-                    'end' => data_get($report, 'range.end'),
-                    'channels' => $selectedChannels->pluck('id')->all(),
-                    'labels' => $filter->labelIds,
-                    'untagged' => $filter->untagged,
-                ],
-            ],
+            'report' => function () use ($analytics, $workspace, $selection, $channelKeys, $clamped, $request, $filter, $range, $selectedChannels): array {
+                $report = $analytics->forSelection($workspace, $selection, $channelKeys, $clamped, weekStart: $request->user()->week_starts_on, filter: $filter);
+
+                return [
+                    ...$report,
+                    'filters' => [
+                        'range' => $range,
+                        'start' => data_get($report, 'range.start'),
+                        'end' => data_get($report, 'range.end'),
+                        'channels' => $selectedChannels->pluck('id')->all(),
+                        'labels' => $filter->labelIds,
+                        'untagged' => $filter->untagged,
+                    ],
+                ];
+            },
         ]);
     }
 

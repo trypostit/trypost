@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Analytics\BuildWorkspaceAnalyticsReport;
 use App\Enums\SocialAccount\Platform;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
@@ -205,4 +206,22 @@ test('the dashboard defers the posting activity of the selected channels', funct
         ->assertInertia(fn (Assert $page) => $page
             ->loadDeferredProps(fn (Assert $reload) => $reload
                 ->where('postingActivity.total', 3)));
+});
+
+test('loading the posting activity does not build the report again', function () {
+    $user = User::factory()->create();
+    $workspace = Workspace::factory()->create(['user_id' => $user->id]);
+    $user->update(['current_workspace_id' => $workspace->id]);
+
+    $page = $this->actingAs($user)->get(route('app.insights'))->assertOk()->viewData('page');
+    $this->partialMock(BuildWorkspaceAnalyticsReport::class)->shouldNotReceive('forSelection');
+
+    $this->withHeaders([
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => (string) $page['version'],
+        'X-Inertia-Partial-Component' => 'app/insights/Index',
+        'X-Inertia-Partial-Data' => 'postingActivity',
+    ])->get(route('app.insights'))
+        ->assertOk()
+        ->assertJsonPath('props.postingActivity.total', 0);
 });
