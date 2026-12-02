@@ -33,6 +33,7 @@ test('lists users newest first', function () {
 test('the search matches a user by name or email, ignoring case', function (string $search, array $names) {
     User::factory()->create(['name' => 'Grace Hopper', 'email' => 'grace@navy.test']);
     User::factory()->create(['name' => 'Ada Lovelace', 'email' => 'ada@math.test']);
+    User::factory()->create(['name' => 'Agent 007', 'email' => 'bond@mi6.test']);
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.index', ['search' => $search]))
@@ -43,6 +44,7 @@ test('the search matches a user by name or email, ignoring case', function (stri
 })->with([
     'name, any case' => ['HoPPer', ['Grace Hopper']],
     'email' => ['navy.test', ['Grace Hopper']],
+    'a lone zero' => ['0', ['Agent 007']],
     'nobody' => ['turing', []],
 ]);
 

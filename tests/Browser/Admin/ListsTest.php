@@ -21,7 +21,7 @@ test('an admin can open a user profile from the list', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the users list searches by name or email and keeps the search across tabs', function () {
+test('the users list searches by name or email, keeps the search across tabs and clears it', function () {
     $this->actingAs(admin(['name' => 'Admin']));
     $ada = User::factory()->blocked()->create(['name' => 'Ada Lovelace']);
     $grace = User::factory()->create(['name' => 'Grace Hopper', 'email' => 'grace@navy.test']);
@@ -38,6 +38,10 @@ test('the users list searches by name or email and keeps the search across tabs'
     waitForGone($page, "@admin-user-{$grace->id}");
     waitFor($page, '@admin-users-empty');
     waitForCondition($page, "location.search.includes('status=blocked') && location.search.includes('search=navy.test')");
+
+    $page->fill('@header-search-input', '');
+    waitFor($page, "@admin-user-{$ada->id}");
+    waitForCondition($page, "! location.search.includes('search=')");
     $page->assertNoJavaScriptErrors();
 });
 

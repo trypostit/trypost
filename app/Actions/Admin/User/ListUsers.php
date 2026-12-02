@@ -14,7 +14,7 @@ class ListUsers
     {
         return User::query()
             ->when($onlyBlocked, fn (Builder $query): Builder => $query->whereNotNull('users.blocked_at'))
-            ->when($search, fn (Builder $query, string $term): Builder => $query->search($term))
+            ->when(filled($search), fn (Builder $query): Builder => $query->search($search))
             ->with(['account.plan', 'account.subscriptions', 'avatarMedia'])
             ->withCount('workspaces')
             ->latest()
