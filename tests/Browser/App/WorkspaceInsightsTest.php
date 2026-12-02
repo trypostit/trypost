@@ -876,3 +876,50 @@ test('on a phone the custom range stays off until the workspace has data', funct
     $page->assertAttribute('@insights-range-mobile-custom', 'data-disabled', '')
         ->assertNoJavaScriptErrors();
 });
+
+test('the performance table shows ten channels per page, sorted across every page', function () {
+    Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
+    $user = workspaceInsightsBrowserUser();
+
+    foreach (range(1, 12) as $index) {
+        $account = SocialAccount::factory()->create([
+            'workspace_id' => $user->current_workspace_id,
+            'platform' => Platform::Instagram,
+            'username' => "channel{$index}",
+            'display_name' => "Channel {$index}",
+        ]);
+        $publication = AnalyticsPublication::factory()->create([
+            'workspace_id' => $user->current_workspace_id,
+            'social_account_id' => $account->id,
+            'social_account_key' => $account->id,
+            'platform' => Platform::Instagram,
+            'network' => Platform::Instagram->network(),
+            'account_username' => "channel{$index}",
+            'account_display_name' => "Channel {$index}",
+            'provider_published_at' => now()->subDays(3)->setTime(10, 0),
+        ]);
+        AnalyticsPublicationDailySnapshot::factory()->create([
+            'publication_id' => $publication->id,
+            'reactions_count' => $index,
+        ]);
+    }
+
+    $this->actingAs($user);
+    $page = visit(route('app.insights'));
+    waitFor($page, '@analytics-performance-pagination');
+
+    $page->assertCount('[data-testid^="analytics-performance-row-"]', 10)
+        ->assertAttribute('@analytics-performance-page-1', 'aria-current', 'page')
+        ->assertMissing('@analytics-performance-page-3')
+        ->click('@analytics-performance-page-2');
+    waitForCount($page, '[data-testid^="analytics-performance-row-"]', 2);
+
+    $page->assertAttribute('@analytics-performance-page-2', 'aria-current', 'page')
+        ->assertAttribute('@analytics-performance-page-next', 'disabled', '')
+        ->click('@analytics-performance-sort-reactions');
+    waitForCount($page, '[data-testid^="analytics-performance-row-"]', 10);
+
+    $page->assertAttribute('@analytics-performance-page-1', 'aria-current', 'page')
+        ->assertSeeIn('@analytics-performance-row-0', 'Channel 12')
+        ->assertNoJavaScriptErrors();
+});

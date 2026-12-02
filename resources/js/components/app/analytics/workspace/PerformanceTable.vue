@@ -3,6 +3,7 @@ import { IconTable } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
+import TablePagination from '@/components/app/analytics/TablePagination.vue';
 import AccountIdentity from '@/components/app/analytics/workspace/AccountIdentity.vue';
 import PerformanceMetricCell from '@/components/app/analytics/workspace/PerformanceMetricCell.vue';
 import SortableTable from '@/components/SortableTable.vue';
@@ -36,6 +37,8 @@ defineProps<{
     filtered?: boolean;
 }>();
 const { columns, toggleColumn } = usePerformanceColumns();
+
+const PAGE_SIZE = 10;
 
 type ColumnKey = PerformanceMetric | 'channel';
 type Translate = (key: string) => string;
@@ -162,6 +165,7 @@ const metricCell = (row: PerformanceRow, key: PerformanceMetric): { value: strin
             :sort-value="sortValue"
             default-sort="posts"
             test-id="analytics-performance"
+            :page-size="PAGE_SIZE"
         >
             <template #header="{ column }">{{ headerLabel($t, column.key) }}</template>
             <template #cell-channel="{ row }">
@@ -169,6 +173,14 @@ const metricCell = (row: PerformanceRow, key: PerformanceMetric): { value: strin
             </template>
             <template #cell="{ row, column }">
                 <PerformanceMetricCell v-if="isMetric(column.key)" v-bind="metricCell(row, column.key)" />
+            </template>
+            <template #pagination="{ currentPage, lastPage, goToPage }">
+                <TablePagination
+                    :current-page="currentPage"
+                    :last-page="lastPage"
+                    test-id-prefix="analytics-performance"
+                    @change="goToPage"
+                />
             </template>
         </SortableTable>
     </AnalyticsSection>

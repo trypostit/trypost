@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="Row extends object, Key extends string">
 import { IconChevronDown } from '@tabler/icons-vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import {
     Table,
@@ -25,6 +25,8 @@ const props = defineProps<{
     /** How a column of a row sorts; without it, the row's field named like the column. */
     sortValue?: (row: Row, key: Key) => SortValue;
     testId: string;
+    /** Rows per page; without it every row shows. */
+    pageSize?: number;
 }>();
 
 const fieldValue = (row: Row, key: Key): SortValue => {
@@ -112,6 +114,36 @@ const compareRows = (left: Row, right: Row): number => {
 
 const sorted = computed((): Row[] => [...props.rows].sort(compareRows));
 
+const currentPage = ref(1);
+
+const lastPage = computed((): number => {
+    const size = props.pageSize;
+
+    if (filled(size)) {
+        return Math.max(1, Math.ceil(props.rows.length / size));
+    }
+
+    return 1;
+});
+
+const visibleRows = computed((): Row[] => {
+    const size = props.pageSize;
+
+    if (filled(size)) {
+        const start = (currentPage.value - 1) * size;
+
+        return sorted.value.slice(start, start + size);
+    }
+
+    return sorted.value;
+});
+
+const goToPage = (page: number): void => {
+    currentPage.value = page;
+};
+
+watch(() => props.rows, () => goToPage(1));
+
 const rowHeader = computed((): TableColumn<Key> => props.columns[0]);
 const otherColumns = computed((): TableColumn<Key>[] => props.columns.slice(1));
 
@@ -130,6 +162,7 @@ const nextDirection = (column: TableColumn<Key>): SortDirection => {
 const sortOn = (column: TableColumn<Key>): void => {
     sortDirection.value = nextDirection(column);
     chosenKey.value = column.key;
+    goToPage(1);
 };
 
 const ariaSort = (key: Key): SortDirection | 'none' => {
@@ -152,7 +185,8 @@ const cellText = (column: TableColumn<Key>, row: Row): string => {
 </script>
 
 <template>
-    <div class="min-w-0 overflow-x-auto border-t border-border">
+    <div class="min-w-0">
+        <div class="overflow-x-auto border-t border-border">
         <Table class="min-w-[720px]" :data-testid="testId">
             <TableHeader>
                 <TableRow class="border-border bg-muted/60 hover:bg-muted/60">
@@ -180,7 +214,7 @@ const cellText = (column: TableColumn<Key>, row: Row): string => {
             </TableHeader>
             <TableBody>
                 <TableRow
-                    v-for="(row, index) in sorted"
+                    v-for="(row, index) in visibleRows"
                     :key="rowKey(row)"
                     class="border-border last:border-b-0"
                     :data-testid="`${testId}-row-${index}`"
@@ -212,5 +246,7 @@ const cellText = (column: TableColumn<Key>, row: Row): string => {
                 </TableRow>
             </TableBody>
         </Table>
+        </div>
+        <slot name="pagination" :current-page="currentPage" :last-page="lastPage" :go-to-page="goToPage" />
     </div>
 </template>

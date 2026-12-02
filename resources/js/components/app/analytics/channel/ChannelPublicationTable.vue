@@ -3,8 +3,6 @@ import { router } from '@inertiajs/vue3';
 import {
     IconChartBar,
     IconChevronDown,
-    IconChevronLeft,
-    IconChevronRight,
     IconDotsVertical,
     IconExternalLink,
     IconLayoutColumns,
@@ -16,6 +14,7 @@ import { computed, ref } from 'vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import PublicationTypeBadge from '@/components/app/analytics/PublicationTypeBadge.vue';
 import RankBadge from '@/components/app/analytics/RankBadge.vue';
+import TablePagination from '@/components/app/analytics/TablePagination.vue';
 import AnalyticsModeToggle from '@/components/app/analytics/workspace/AnalyticsModeToggle.vue';
 import PostDetailsDialog from '@/components/app/publish/PostDetailsDialog.vue';
 import PublicationDetailsDialog from '@/components/app/publish/PublicationDetailsDialog.vue';
@@ -156,38 +155,6 @@ const rows = computed<ChannelPublicationRow[]>(
 const currentPage = computed(() => props.publications?.current_page ?? 1);
 const lastPage = computed(() => props.publications?.last_page ?? 1);
 
-const GAP = 'gap' as const;
-
-type PageItem = number | typeof GAP;
-
-const pages = computed<PageItem[]>(() => {
-    const last = lastPage.value;
-    const current = currentPage.value;
-
-    if (last <= 7) {
-        return Array.from({ length: last }, (_, index) => index + 1);
-    }
-
-    const around = [current - 1, current, current + 1].filter(
-        (page) => page > 1 && page < last,
-    );
-    const items: PageItem[] = [1];
-
-    if (around[0] > 2) {
-        items.push(GAP);
-    }
-
-    items.push(...around);
-
-    if (around[around.length - 1] < last - 1) {
-        items.push(GAP);
-    }
-
-    items.push(last);
-
-    return items;
-});
-
 const isReloading = ref(false);
 
 const reload = (
@@ -240,17 +207,7 @@ const changeSort = (sort: SummaryMetric): void => {
 };
 
 const goToPage = (page: number): void => {
-    if (page >= 1 && page <= lastPage.value && page !== currentPage.value) {
-        reload({ page });
-    }
-};
-
-const goToPreviousPage = (): void => {
-    goToPage(currentPage.value - 1);
-};
-
-const goToNextPage = (): void => {
-    goToPage(currentPage.value + 1);
+    reload({ page });
 };
 
 const copyLink = (row: ChannelPublicationRow): void => {
@@ -602,64 +559,12 @@ const display = (row: ChannelPublicationRow, key: SummaryMetric): string => {
                 </div>
             </template>
         </div>
-        <nav
-            v-if="lastPage > 1"
-            class="flex items-center justify-center gap-1 border-t border-border px-4 py-3"
-            :aria-label="$t('analytics.channel.pagination.label')"
-            data-testid="insights-posts-pagination"
-        >
-            <Button
-                variant="ghost"
-                size="icon-xs"
-                class="text-muted-foreground"
-                :disabled="currentPage <= 1"
-                :aria-label="$t('analytics.channel.pagination.previous')"
-                data-testid="insights-posts-page-previous"
-                @click="goToPreviousPage"
-            >
-                <IconChevronLeft aria-hidden="true" />
-            </Button>
-            <template v-for="(page, index) in pages" :key="`${page}-${index}`">
-                <span
-                    v-if="page === GAP"
-                    class="inline-flex h-6 min-w-6 items-center justify-center text-sm text-muted-foreground"
-                    aria-hidden="true"
-                    >…</span
-                >
-                <Button
-                    v-else
-                    variant="ghost"
-                    size="icon-xs"
-                    class="w-auto min-w-6 px-1.5 tabular-nums"
-                    :class="
-                        page === currentPage
-                            ? 'bg-primary-selected text-primary-text hover:bg-primary-selected hover:text-primary-text'
-                            : 'text-muted-foreground'
-                    "
-                    :aria-current="page === currentPage ? 'page' : undefined"
-                    :aria-label="
-                        $t('analytics.channel.pagination.page', {
-                            page: String(page),
-                        })
-                    "
-                    :data-testid="`insights-posts-page-${page}`"
-                    @click="goToPage(page)"
-                >
-                    {{ page }}
-                </Button>
-            </template>
-            <Button
-                variant="ghost"
-                size="icon-xs"
-                class="text-muted-foreground"
-                :disabled="currentPage >= lastPage"
-                :aria-label="$t('analytics.channel.pagination.next')"
-                data-testid="insights-posts-page-next"
-                @click="goToNextPage"
-            >
-                <IconChevronRight aria-hidden="true" />
-            </Button>
-        </nav>
+        <TablePagination
+            :current-page="currentPage"
+            :last-page="lastPage"
+            test-id-prefix="insights-posts"
+            @change="goToPage"
+        />
         <PublicationDetailsDialog
             v-if="detailsPublication"
             v-model:open="publicationOpen"
