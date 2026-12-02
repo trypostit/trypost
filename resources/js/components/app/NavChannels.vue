@@ -9,7 +9,8 @@ import {
     IconSearch,
     IconSettings,
 } from '@tabler/icons-vue';
-import { computed, ref } from 'vue';
+import { unrefElement, useInfiniteScroll } from '@vueuse/core';
+import { computed, ref, useTemplateRef } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
@@ -93,7 +94,7 @@ type ChannelListEntry =
     | { key: 'placeholder'; channel: null };
 
 const listEntries = computed<ChannelListEntry[]>(() => {
-    const entries: ChannelListEntry[] = channels.value.map((channel) => ({
+    const entries: ChannelListEntry[] = shownChannels.value.map((channel) => ({
         key: channel.id,
         channel,
     }));
@@ -144,6 +145,38 @@ const { channelPublishUrl, isChannelPublishPage } = usePublishView();
 
 const isCurrentChannel = (channel: SidebarChannel): boolean =>
     page.url.startsWith(`/channels/${channel.id}/`);
+
+const CHANNELS_PER_PAGE = 25;
+
+const pagesUntilCurrentChannel = (): number => {
+    const position = channels.value.findIndex(isCurrentChannel);
+
+    if (position === -1) {
+        return 1;
+    }
+
+    return Math.floor(position / CHANNELS_PER_PAGE) + 1;
+};
+
+const shownCount = ref(pagesUntilCurrentChannel() * CHANNELS_PER_PAGE);
+const shownChannels = computed<SidebarChannel[]>(() =>
+    channels.value.slice(0, shownCount.value),
+);
+const hasHiddenChannels = computed(
+    () => shownCount.value < channels.value.length,
+);
+
+const showMoreChannels = (): void => {
+    shownCount.value += CHANNELS_PER_PAGE;
+};
+
+const channelList = useTemplateRef('channelList');
+const channelListElement = computed(() => unrefElement(channelList));
+
+useInfiniteScroll(channelListElement, showMoreChannels, {
+    distance: 200,
+    canLoadMore: () => hasHiddenChannels.value,
+});
 
 const toggledChannels = ref<Record<string, boolean>>({});
 
@@ -266,6 +299,7 @@ const reconnect = (channel: SidebarChannel): void => {
         />
 
         <TransitionGroup
+            ref="channelList"
             v-sortable-channel-list="reorderable"
             tag="ul"
             move-class="transition-transform duration-200 ease-out motion-reduce:transition-none"
