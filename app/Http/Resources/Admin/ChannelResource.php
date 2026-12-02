@@ -11,6 +11,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * @mixin SocialAccount
+ *
+ * @property-read int|null $latest_followers
  */
 class ChannelResource extends JsonResource
 {

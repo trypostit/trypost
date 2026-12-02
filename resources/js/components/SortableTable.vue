@@ -27,7 +27,17 @@ const props = defineProps<{
     testId: string;
     /** Rows per page; without it every row shows. */
     pageSize?: number;
+    /** Leaves out the top border, for a table that opens its own card. */
+    flush?: boolean;
 }>();
+
+const scrollClass = computed((): string => {
+    if (props.flush) {
+        return 'overflow-x-auto';
+    }
+
+    return 'overflow-x-auto border-t border-border';
+});
 
 const fieldValue = (row: Row, key: Key): SortValue => {
     const value: unknown = Reflect.get(row, key);
@@ -177,7 +187,7 @@ const cellText = (column: TableColumn<Key>, row: Row): string => {
 
 <template>
     <div class="min-w-0">
-        <div class="overflow-x-auto border-t border-border">
+        <div :class="scrollClass">
             <Table class="min-w-[720px]" :data-testid="testId">
                 <TableHeader>
                     <TableRow class="border-border bg-muted/60 hover:bg-muted/60">

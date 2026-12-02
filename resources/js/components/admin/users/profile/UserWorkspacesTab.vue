@@ -19,7 +19,7 @@ import { formatFullNumber } from '@/lib/utils';
 import type { AdminUserChannel, AdminUserWorkspaceDetail, AdminUserWorkspacesData } from '@/types/admin/users';
 import type { TableColumn } from '@/types/table';
 
-type ChannelColumn = 'name' | 'followers' | 'status' | 'checked';
+type ChannelColumn = 'name' | 'followers' | 'status' | 'checkedAt';
 
 interface ChannelRow {
     id: string;
@@ -30,7 +30,7 @@ interface ChannelRow {
     status: string;
     statusVariant: BadgeVariant;
     missingPermissions: string | null;
-    checked: number | null;
+    checkedAt: number | null;
     lastChecked: string;
 }
 
@@ -38,7 +38,7 @@ const CHANNEL_COLUMNS: TableColumn<ChannelColumn>[] = [
     { key: 'name', label: 'Channel' },
     { key: 'followers', label: 'Followers', numeric: true },
     { key: 'status', label: 'Status' },
-    { key: 'checked', label: 'Last checked', numeric: true },
+    { key: 'checkedAt', label: 'Last checked', numeric: true },
 ];
 
 const props = defineProps<{
@@ -94,7 +94,7 @@ const channelRow = (channel: AdminUserChannel): ChannelRow => {
         status: status.label,
         statusVariant: status.variant,
         missingPermissions: missingPermissionsLabel(channel),
-        checked: transform(channel.last_verified_at, (verifiedAt) => dayjs(verifiedAt).valueOf(), null),
+        checkedAt: transform(channel.last_verified_at, (verifiedAt) => dayjs(verifiedAt).valueOf(), null),
         lastChecked: lastChecked(channel),
     };
 };
@@ -157,7 +157,7 @@ const workspaceRows = computed(() =>
                     :rows="workspace.channels"
                     :row-key="channelKey"
                     default-sort="followers"
-                    class="[&>div:first-child]:border-t-0"
+                    flush
                     :test-id="`admin-user-workspace-channels-${workspace.id}`"
                 >
                     <template #cell-name="{ row }">
@@ -191,7 +191,7 @@ const workspaceRows = computed(() =>
                             >
                         </span>
                     </template>
-                    <template #cell-checked="{ row }">
+                    <template #cell-checkedAt="{ row }">
                         <span class="text-sm text-muted-foreground">{{ row.lastChecked }}</span>
                     </template>
                 </SortableTable>

@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
 
 /**
  * @mixin Workspace
@@ -34,10 +35,19 @@ class WorkspaceResource extends JsonResource
                 'is_owner' => $this->account?->owner_id === $member->id,
             ])->values()->all(),
             'channels' => ChannelResource::collection($this->socialAccounts)->resolve(),
-            'channels_by_network' => $this->socialAccounts
-                ->countBy(fn (SocialAccount $channel): string => $channel->platform->network())
-                ->sortDesc()
-                ->all(),
+            'channels_by_network' => self::channelsByNetwork($this->socialAccounts),
         ];
+    }
+
+    /**
+     * @param  Collection<int, SocialAccount>  $channels
+     * @return array<string, int>
+     */
+    public static function channelsByNetwork(Collection $channels): array
+    {
+        return $channels
+            ->countBy(fn (SocialAccount $channel): string => $channel->platform->network())
+            ->sortDesc()
+            ->all();
     }
 }
