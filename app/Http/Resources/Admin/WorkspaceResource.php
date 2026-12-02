@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Admin;
 
+use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Http\Request;
@@ -33,6 +34,10 @@ class WorkspaceResource extends JsonResource
                 'is_owner' => $this->account?->owner_id === $member->id,
             ])->values()->all(),
             'channels' => ChannelResource::collection($this->socialAccounts)->resolve(),
+            'channels_by_network' => $this->socialAccounts
+                ->countBy(fn (SocialAccount $channel): string => $channel->platform->network())
+                ->sortDesc()
+                ->all(),
         ];
     }
 }

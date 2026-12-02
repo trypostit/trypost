@@ -103,6 +103,8 @@ export interface AdminUserChannel {
     id: string;
     platform: string;
     name: string | null;
+    profile_url: string | null;
+    followers: number | null;
     status: SocialAccountStatusValue;
     last_verified_at: string | null;
     missing_permissions: GatedFeatureValue[];
@@ -117,6 +119,7 @@ export interface AdminUserWorkspaceDetail {
     created_at: string;
     members: { id: string; name: string; email: string; is_owner: boolean }[];
     channels: AdminUserChannel[];
+    channels_by_network: Record<string, number>;
 }
 
 export interface AdminUserWorkspacesData {
