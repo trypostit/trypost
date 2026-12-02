@@ -442,7 +442,11 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
      */
     private static function withSeparateRetryCounters(array $context): array
     {
-        if (! array_key_exists('max_retries', $context) || array_key_exists(self::PROCESSING_RETRY_COUNT_KEY, $context)) {
+        if (! Arr::has($context, 'max_retries')) {
+            return $context;
+        }
+
+        if (Arr::has($context, self::PROCESSING_RETRY_COUNT_KEY)) {
             return $context;
         }
 
