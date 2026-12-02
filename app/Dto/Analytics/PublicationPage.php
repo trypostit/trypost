@@ -18,6 +18,7 @@ final readonly class PublicationPage
         public ?string $partialReason = null,
         public bool $canStopAtTarget = true,
         public ?int $providerRowCount = null,
+        public bool $requested = true,
     ) {}
 
     /**
@@ -27,5 +28,10 @@ final readonly class PublicationPage
     public static function scopeMissing(): self
     {
         return new self([], null, true, true);
+    }
+
+    public static function notRequested(): self
+    {
+        return new self([], null, false, requested: false);
     }
 }

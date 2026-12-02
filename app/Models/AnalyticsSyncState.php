@@ -6,12 +6,14 @@ namespace App\Models;
 
 use App\Enums\Analytics\SyncCollector;
 use App\Enums\Analytics\SyncStatus;
+use App\Enums\SocialAccount\Platform;
 use Database\Factories\AnalyticsSyncStateFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Arr;
 
 class AnalyticsSyncState extends Model
 {
@@ -52,11 +54,30 @@ class AnalyticsSyncState extends Model
         return $this->belongsTo(SocialAccount::class);
     }
 
-    public function backfillReadCount(): int
+    public function isXBackfill(): bool
     {
-        $completedReads = (int) data_get($this->checkpoint, 'read_count', data_get($this->checkpoint, 'seen_count', 0));
+        if ($this->collector !== SyncCollector::PublicationBackfill) {
+            return false;
+        }
 
-        return $completedReads + (int) data_get($this->checkpoint, 'reserved_reads', 0);
+        return ($this->network ?? $this->socialAccount?->platform->network()) === Platform::X->network();
+    }
+
+    /** A reserved page counts as read: X may have billed it even when the worker never saw the answer. */
+    public function chargedBackfillReads(): int
+    {
+        $reads = (int) data_get($this->checkpoint, 'read_count', data_get($this->checkpoint, 'seen_count', 0));
+
+        return $reads + (int) data_get($this->checkpoint, 'reserved_reads', 0);
+    }
+
+    /** @return array{read_count: int, discovery_floor_at?: string} */
+    public function xBackfillCheckpoint(): array
+    {
+        return [
+            'read_count' => $this->chargedBackfillReads(),
+            ...Arr::only($this->checkpoint ?? [], ['discovery_floor_at']),
+        ];
     }
 
     public function scopeForCollector(Builder $query, SyncCollector $collector): Builder

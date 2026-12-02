@@ -17,11 +17,11 @@ use App\Models\AnalyticsSyncState;
 use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Publications\AbstractPublicationHistoryCollector;
 use App\Services\Analytics\Collectors\Publications\PublicationHistoryCollectorFactory;
-use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
 use App\Support\Analytics\AnalyticsJobLog;
 use App\Support\Analytics\AnalyticsRateLimits;
 use App\Support\ChannelPermissions;
 use Carbon\CarbonImmutable;
+use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -135,8 +135,17 @@ abstract class AbstractPublicationSync implements ShouldQueue
             );
 
             return;
-        } catch (ConnectionException) {
-            $this->recordFailure($sync, $log, $channel, $capture['revision'], $cursorLabel, 'transient', null);
+        } catch (ConnectionException $exception) {
+            $this->recordFailure(
+                $sync,
+                $log,
+                $channel,
+                $capture['revision'],
+                $cursorLabel,
+                'transient',
+                null,
+                releaseBackfillReservation: self::neverReachedProvider($exception),
+            );
 
             return;
         }
@@ -153,17 +162,29 @@ abstract class AbstractPublicationSync implements ShouldQueue
         }
     }
 
-    /** @param array{cursor: ?string, revision: int, cutoff: CarbonImmutable, backfill_remaining: int} $capture */
+    /** @param array{cursor: ?string, revision: int, cutoff: CarbonImmutable, page_size: ?int} $capture */
     private function readPage(AbstractPublicationHistoryCollector $collector, SocialAccount $channel, array $capture): PublicationPage
     {
-        $cursor = $capture['cursor'];
-        $cutoff = $capture['cutoff'];
-
-        if ($this->collector() === SyncCollector::PublicationBackfill && $collector instanceof XPublicationCollector) {
-            return $collector->backfillPage($channel, $cursor, $cutoff, $capture['backfill_remaining']);
+        if ($capture['page_size'] === null) {
+            return $collector->page($channel, $capture['cursor'], $capture['cutoff']);
         }
 
-        return $collector->page($channel, $cursor, $cutoff);
+        if ($capture['page_size'] === 0) {
+            return PublicationPage::notRequested();
+        }
+
+        return $collector->backfillPage($channel, $capture['cursor'], $capture['cutoff'], $capture['page_size']);
+    }
+
+    private static function neverReachedProvider(ConnectionException $exception): bool
+    {
+        $connectionFailure = $exception->getPrevious();
+        if (! $connectionFailure instanceof ConnectException) {
+            return false;
+        }
+
+        return collect([CURLE_COULDNT_RESOLVE_HOST, CURLE_COULDNT_CONNECT, CURLE_SSL_CONNECT_ERROR])
+            ->containsStrict(data_get($connectionFailure->getHandlerContext(), 'errno'));
     }
 
     public function failed(?Throwable $exception): void

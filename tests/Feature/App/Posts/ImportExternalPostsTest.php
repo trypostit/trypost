@@ -129,9 +129,9 @@ test('only the newest publications up to the limit are imported regardless of in
     expect(Post::query()->pluck('platform_post_id')->sort()->values()->all())->toBe(['d1', 'd2', 'd3']);
 });
 
-test('the X Sent import limit overrides the shared value without changing the analytics history', function (string $override, array $expected) {
+test('the X Sent import limit overrides the shared value without changing the analytics history', function (string $override, array $expected, string $shared = '2') {
     $config = configWith('trypost', [
-        'EXTERNAL_POSTS_IMPORT_LIMIT' => '2',
+        'EXTERNAL_POSTS_IMPORT_LIMIT' => $shared,
         'X_EXTERNAL_POSTS_IMPORT_LIMIT' => $override,
     ]);
     config()->set('trypost.external_posts', data_get($config, 'external_posts'));
@@ -149,6 +149,7 @@ test('the X Sent import limit overrides the shared value without changing the an
     'sets a separate X limit' => ['1', ['x-1']],
     'allows a higher X limit than the shared limit' => ['3', ['x-1', 'x-2', 'x-3']],
     'disables Sent import only for X' => ['0', []],
+    'imports on X when the shared import is off' => ['2', ['x-1', 'x-2'], '0'],
 ]);
 
 test('stories have their own import limit and never push feed posts out', function () {

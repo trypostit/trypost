@@ -14,6 +14,7 @@ use App\Support\Social\XPoll;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Number;
 
 class XPublicationCollector extends AbstractPublicationHistoryCollector
 {
@@ -23,32 +24,23 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
 
     private const MIN_PAGE_SIZE = 5;
 
-    public static function backfillPageSize(int $remaining): int
+    public static function backfillPageSize(int $readsSoFar): int
     {
+        $remaining = config()->integer('trypost.analytics.x_backfill_limit') - $readsSoFar;
         if ($remaining < self::MIN_PAGE_SIZE) {
             return 0;
         }
 
-        return min(self::PAGE_SIZE, $remaining);
+        return Number::clamp($remaining, self::MIN_PAGE_SIZE, self::PAGE_SIZE);
     }
 
     public function page(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff): PublicationPage
     {
-        return $this->timelinePage($account, $cursor, $cutoff);
+        return $this->backfillPage($account, $cursor, $cutoff, self::PAGE_SIZE);
     }
 
-    public function backfillPage(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, int $remaining): PublicationPage
+    public function backfillPage(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, int $pageSize): PublicationPage
     {
-        return $this->timelinePage($account, $cursor, $cutoff, $remaining);
-    }
-
-    private function timelinePage(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, ?int $remaining = null): PublicationPage
-    {
-        $pageSize = self::backfillPageSize($remaining ?? self::PAGE_SIZE);
-        if ($pageSize === 0) {
-            return new PublicationPage([], null, false, partialReason: self::BACKFILL_LIMIT_REACHED);
-        }
-
         if (! ChannelPermissions::permits($account, GatedFeature::PostHistory)) {
             return PublicationPage::scopeMissing();
         }
@@ -72,7 +64,6 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         $publications = [];
         $crossedCutoff = false;
         $rows = (array) $response->json('data', []);
-        $providerRowCount = count($rows);
         $providerLimited = false;
 
         foreach ($rows as $row) {
@@ -126,15 +117,12 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
             $nextCursor = null;
         }
 
-        $backfillLimited = ! $providerExhausted && $remaining !== null && self::backfillPageSize($remaining - $providerRowCount) === 0;
-
         return new PublicationPage(
             $publications,
-            $backfillLimited ? null : $nextCursor,
+            $nextCursor,
             $providerExhausted,
             $providerLimited,
-            partialReason: $backfillLimited ? self::BACKFILL_LIMIT_REACHED : null,
-            providerRowCount: $providerRowCount,
+            providerRowCount: count($rows),
         );
     }
 

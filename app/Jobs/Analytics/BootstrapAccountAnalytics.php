@@ -9,7 +9,6 @@ use App\Enums\Analytics\PublicationOrigin;
 use App\Enums\Analytics\SyncCollector;
 use App\Enums\Analytics\SyncStatus;
 use App\Enums\SocialAccount\GatedFeature;
-use App\Enums\SocialAccount\Platform;
 use App\Models\AnalyticsPublication;
 use App\Models\AnalyticsSyncState;
 use App\Models\SocialAccount;
@@ -19,7 +18,6 @@ use App\Support\ChannelPermissions;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -69,14 +67,9 @@ class BootstrapAccountAnalytics implements ShouldQueue
             return;
         }
 
-        $checkpoint = ['cursor' => null, 'revision' => 0];
-        if ($account->platform === Platform::X) {
-            $checkpoint['discovery_floor_at'] = $this->requestedAt()?->toIso8601String();
-        }
-
         [$backfill, $backfillRebound] = $this->stateFor($account, SyncCollector::PublicationBackfill, [
             'status' => SyncStatus::Pending,
-            'checkpoint' => $checkpoint,
+            'checkpoint' => ['cursor' => null, 'revision' => 0],
             'target_since' => CarbonImmutable::now('UTC')->subDays(365),
         ]);
 
@@ -124,9 +117,10 @@ class BootstrapAccountAnalytics implements ShouldQueue
             return;
         }
 
-        $this->retryBackfill($backfill, $account->platform, canRestartPartial: ! $backfillRebound && ! $recoveredWithoutCheckpoint);
+        $this->retryBackfill($backfill, canRestartPartial: ! $backfillRebound && ! $recoveredWithoutCheckpoint);
 
         if (! $backfill->isTerminal()) {
+            $this->markDiscoveryFloor($backfill);
             BackfillAccountPublications::dispatch($account->id, $backfill->id)->afterCommit();
 
             return;
@@ -146,7 +140,19 @@ class BootstrapAccountAnalytics implements ShouldQueue
         return transform(data_get($this->job?->payload(), 'createdAt'), CarbonImmutable::createFromTimestampUTC(...));
     }
 
-    private function retryBackfill(AnalyticsSyncState $backfill, Platform $platform, bool $canRestartPartial): void
+    private function markDiscoveryFloor(AnalyticsSyncState $backfill): void
+    {
+        $requestedAt = $this->requestedAt();
+        if (! $backfill->isXBackfill() || $requestedAt === null || $backfill->chargedBackfillReads() > 0) {
+            return;
+        }
+
+        AnalyticsSyncState::query()
+            ->whereKey($backfill->id)
+            ->update(['checkpoint->discovery_floor_at' => $requestedAt->toIso8601String()]);
+    }
+
+    private function retryBackfill(AnalyticsSyncState $backfill, bool $canRestartPartial): void
     {
         if ($backfill->status === SyncStatus::Failed) {
             $backfill->update(['status' => SyncStatus::Pending]);
@@ -163,9 +169,8 @@ class BootstrapAccountAnalytics implements ShouldQueue
         }
 
         $checkpoint = ['cursor' => null, 'revision' => (int) data_get($backfill->checkpoint, 'revision', 0)];
-        if ($platform === Platform::X) {
-            $checkpoint['read_count'] = $backfill->backfillReadCount();
-            $checkpoint += Arr::only($backfill->checkpoint ?? [], ['discovery_floor_at']);
+        if ($backfill->isXBackfill()) {
+            $checkpoint += $backfill->xBackfillCheckpoint();
         }
 
         $backfill->update([
@@ -250,6 +255,6 @@ class BootstrapAccountAnalytics implements ShouldQueue
         }
 
         return data_get($state->checkpoint, 'missing_history_grant')
-            ?? ($state->oldest_reached_at === null && $state->high_watermark_at === null && $state->backfillReadCount() === 0);
+            ?? ($state->oldest_reached_at === null && $state->high_watermark_at === null && $state->chargedBackfillReads() === 0);
     }
 }

@@ -111,7 +111,7 @@ class AdvanceAnalyticsSyncState
     }
 
     /**
-     * @return array{cursor: ?string, revision: int, cutoff: CarbonImmutable, backfill_remaining: int}|null
+     * @return array{cursor: ?string, revision: int, cutoff: CarbonImmutable, page_size: ?int}|null
      */
     public function begin(string $stateId, bool $restartTerminal = false, ?string $socialAccountId = null): ?array
     {
@@ -125,11 +125,10 @@ class AdvanceAnalyticsSyncState
             }
 
             $checkpoint = $this->checkpointForRun($state, $restartTerminal);
-            $backfillRemaining = 0;
+            $pageSize = null;
 
-            if (Arr::has($checkpoint, 'read_count')) {
-                $backfillRemaining = config()->integer('trypost.analytics.x_backfill_limit') - $checkpoint['read_count'];
-                $pageSize = XPublicationCollector::backfillPageSize($backfillRemaining);
+            if ($state->isXBackfill()) {
+                $pageSize = XPublicationCollector::backfillPageSize($checkpoint['read_count']);
 
                 if ($pageSize > 0) {
                     $checkpoint['reserved_reads'] = $pageSize;
@@ -149,9 +148,9 @@ class AdvanceAnalyticsSyncState
 
             return [
                 'cursor' => $cursor,
-                'revision' => data_get($checkpoint, 'revision'),
+                'revision' => $checkpoint['revision'],
                 'cutoff' => $this->cutoffForRun($state),
-                'backfill_remaining' => $backfillRemaining,
+                'page_size' => $pageSize,
             ];
         });
     }
@@ -204,16 +203,14 @@ class AdvanceAnalyticsSyncState
                 && $pageOldest
                 && $state->target_since
                 && $pageOldest->lessThanOrEqualTo($state->target_since);
-            $isXBackfill = $state->collector === SyncCollector::PublicationBackfill
-                && $account->platform === Platform::X;
-            $rowsOnPage = $page->providerRowCount ?? count($page->publications);
+            $isXBackfill = $state->isXBackfill();
+            $readCount = (int) data_get($checkpoint, 'read_count', $state->chargedBackfillReads())
+                + ($page->providerRowCount ?? count($page->publications));
+            $xBackfillLimited = $isXBackfill
+                && ! $page->providerExhausted
+                && ! $reachedTarget
+                && XPublicationCollector::backfillPageSize($readCount) === 0;
             $partialReason = $page->partialReason;
-            if ($reachedTarget && $partialReason === XPublicationCollector::BACKFILL_LIMIT_REACHED) {
-                $partialReason = null;
-            }
-
-            $xBackfillLimited = $isXBackfill && $partialReason === XPublicationCollector::BACKFILL_LIMIT_REACHED;
-            $xBackfillSkipped = $xBackfillLimited && blank($page->providerRowCount);
             $hadProviderLimit = $page->providerLimited || data_get($checkpoint, 'had_provider_limit');
             $finished = $page->providerExhausted || $reachedTarget || $xBackfillLimited;
 
@@ -251,7 +248,7 @@ class AdvanceAnalyticsSyncState
             ];
 
             if ($isXBackfill) {
-                $nextCheckpoint['read_count'] = (int) data_get($checkpoint, 'read_count', $state->backfillReadCount()) + $rowsOnPage;
+                $nextCheckpoint['read_count'] = $readCount;
             }
 
             if ($privateWatermark !== null) {
@@ -276,24 +273,16 @@ class AdvanceAnalyticsSyncState
                 'checkpoint' => $nextCheckpoint,
                 'oldest_reached_at' => $oldest,
                 'high_watermark_at' => $highWatermark,
-                'last_success_at' => $xBackfillSkipped ? $state->last_success_at : CarbonImmutable::now('UTC'),
+                'last_success_at' => $page->requested ? CarbonImmutable::now('UTC') : $state->last_success_at,
                 'last_error_category' => match (true) {
-                    $xBackfillLimited => $partialReason,
+                    $xBackfillLimited => XPublicationCollector::BACKFILL_LIMIT_REACHED,
                     $hadProviderLimit => 'provider_limited',
                     default => $partialReason,
                 },
             ]);
 
             if ($state->collector === SyncCollector::PublicationBackfill && $status !== SyncStatus::Running) {
-                $discoveryFloor = null;
-                if ($xBackfillLimited) {
-                    $discoveryFloor = $oldest ?? transform(
-                        data_get($checkpoint, 'discovery_floor_at'),
-                        CarbonImmutable::parse(...),
-                        $state->created_at->toImmutable(),
-                    );
-                }
-
+                $discoveryFloor = $xBackfillLimited ? $this->discoveryFloor($state, $oldest) : null;
                 $this->initializeDiscovery($account, $highWatermark ?? $discoveryFloor, $discoveryFloor);
             }
 
@@ -318,9 +307,8 @@ class AdvanceAnalyticsSyncState
                 return;
             }
 
-            $checkpoint = $state->checkpoint ?? [];
-            if ($releaseBackfillReservation && Arr::has($checkpoint, 'reserved_reads')) {
-                $state->checkpoint = Arr::except($checkpoint, 'reserved_reads');
+            if ($releaseBackfillReservation) {
+                $state->checkpoint = Arr::except($state->checkpoint ?? [], 'reserved_reads');
             }
 
             $state->update([
@@ -444,9 +432,8 @@ class AdvanceAnalyticsSyncState
             }
         }
 
-        if ($state->collector === SyncCollector::PublicationBackfill && $network === Platform::X->network()) {
-            $checkpoint['read_count'] = $state->backfillReadCount();
-            $checkpoint += Arr::only($previous, ['discovery_floor_at']);
+        if ($state->isXBackfill()) {
+            $checkpoint += $state->xBackfillCheckpoint();
         }
 
         if (data_get($previous, 'resumed_after_disconnect')) {
@@ -546,7 +533,7 @@ class AdvanceAnalyticsSyncState
     private function initializeDiscovery(
         SocialAccount $account,
         ?CarbonImmutable $highWatermark,
-        ?CarbonImmutable $cutoffFloor = null,
+        ?CarbonImmutable $targetSince = null,
     ): AnalyticsSyncState {
         if ($highWatermark === null) {
             $latest = AnalyticsPublication::query()
@@ -572,8 +559,8 @@ class AdvanceAnalyticsSyncState
             $state->fill(AnalyticsSyncState::identityFor($account));
         }
 
-        if (filled($cutoffFloor) && blank($state->target_since)) {
-            $state->target_since = $cutoffFloor;
+        if (filled($targetSince) && blank($state->target_since)) {
+            $state->target_since = $targetSince;
         }
 
         if (! $state->high_watermark_at || $highWatermark->greaterThan($state->high_watermark_at)) {
@@ -585,6 +572,19 @@ class AdvanceAnalyticsSyncState
         }
 
         return $state;
+    }
+
+    private function discoveryFloor(AnalyticsSyncState $state, ?CarbonImmutable $oldest): CarbonImmutable
+    {
+        if ($oldest !== null) {
+            return $oldest;
+        }
+
+        return transform(
+            data_get($state->checkpoint, 'discovery_floor_at'),
+            CarbonImmutable::parse(...),
+            $state->created_at->toImmutable(),
+        );
     }
 
     private function earlier(?CarbonImmutable $current, mixed $candidate): ?CarbonImmutable
