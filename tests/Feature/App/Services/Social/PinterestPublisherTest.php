@@ -123,7 +123,7 @@ test('a pin whose media download is refused fails without creating the pin', fun
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(PinterestPublishException::class, __('posts.errors.media_unavailable', ['platform' => Platform::Pinterest->label()]));
 
-    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), ['/v5/pins', 'pinterest-media-upload']));
+    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), ['/v5/media', '/v5/pins', 'pinterest-media-upload']));
 })->with([
     'image refused' => [ContentType::PinterestPin, 'image/jpeg', 404, 'missing'],
     'image empty' => [ContentType::PinterestPin, 'image/jpeg', 200, ''],
