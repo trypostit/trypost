@@ -126,6 +126,26 @@ test('only the newest publications up to the limit are imported regardless of in
     expect(Post::query()->pluck('platform_post_id')->sort()->values()->all())->toBe(['d1', 'd2', 'd3']);
 });
 
+test('the X Sent import limit overrides the shared value without changing the analytics history', function (?int $override, array $expected) {
+    config()->set([
+        'trypost.external_posts.import_limit' => 2,
+        'trypost.external_posts.x_import_limit' => $override,
+    ]);
+    $account = SocialAccount::factory()->x()->create();
+    foreach ([3, 1, 2, 31] as $daysAgo) {
+        externalPublication($account, ['remote_id' => "x-{$daysAgo}", 'provider_published_at' => now()->subDays($daysAgo)]);
+    }
+
+    ImportExternalPosts::execute($account);
+
+    expect(Post::query()->imported()->pluck('platform_post_id')->sort()->values()->all())->toBe($expected)
+        ->and(AnalyticsPublication::query()->where('social_account_id', $account->id)->count())->toBe(4);
+})->with([
+    'uses the shared limit by default' => [null, ['x-1', 'x-2']],
+    'sets a separate X limit' => [1, ['x-1']],
+    'disables Sent import only for X' => [0, []],
+]);
+
 test('stories have their own import limit and never push feed posts out', function () {
     config()->set('trypost.external_posts.import_limit', 2);
     $account = SocialAccount::factory()->instagram()->create();

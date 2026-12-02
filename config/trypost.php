@@ -283,6 +283,7 @@ return [
 
     'external_posts' => [
         'import_limit' => (int) env('EXTERNAL_POSTS_IMPORT_LIMIT', 50),
+        'x_import_limit' => env('X_EXTERNAL_POSTS_IMPORT_LIMIT'),
         'x_import_days' => (int) env('X_EXTERNAL_POSTS_IMPORT_DAYS', 30),
         'match_window_minutes' => (int) env('EXTERNAL_POSTS_MATCH_WINDOW_MINUTES', 120),
         'media_requests_per_network_per_minute' => (int) env('EXTERNAL_POSTS_MEDIA_REQUESTS_PER_MINUTE', 30),
@@ -300,6 +301,7 @@ return [
     */
 
     'analytics' => [
+        'x_backfill_limit' => (int) env('X_PUBLICATION_BACKFILL_LIMIT', 50),
         'discovery_interval_hours' => (int) env('PUBLICATION_DISCOVERY_INTERVAL_HOURS', 3),
         'x_discovery_interval_hours' => (int) env('X_PUBLICATION_DISCOVERY_INTERVAL_HOURS', 24),
         'discovery_overlap_hours' => (int) env('PUBLICATION_DISCOVERY_OVERLAP_HOURS', 6),

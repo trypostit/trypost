@@ -14,6 +14,7 @@ use App\Models\AnalyticsPublication;
 use App\Models\AnalyticsSyncState;
 use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Publications\PublicationHistoryCollectorFactory;
+use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
 use App\Support\ChannelPermissions;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -135,14 +136,17 @@ class BootstrapAccountAnalytics implements ShouldQueue
             return;
         }
 
-        if (! $canRestartPartial || $backfill->status !== SyncStatus::Partial
-            || $backfill->last_error_category === self::PRIOR_CHECKPOINT_UNAVAILABLE) {
+        if (! $canRestartPartial || $backfill->status !== SyncStatus::Partial) {
+            return;
+        }
+
+        if (in_array($backfill->last_error_category, [self::PRIOR_CHECKPOINT_UNAVAILABLE, XPublicationCollector::BACKFILL_LIMIT_REACHED], true)) {
             return;
         }
 
         $checkpoint = ['cursor' => null, 'revision' => (int) data_get($backfill->checkpoint, 'revision', 0)];
         if ($platform === Platform::X) {
-            $checkpoint['seen_count'] = 0;
+            $checkpoint['seen_count'] = (int) data_get($backfill->checkpoint, 'seen_count', 0);
         }
 
         $backfill->update([

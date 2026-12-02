@@ -7,6 +7,7 @@ namespace App\Jobs\Analytics;
 use App\Actions\Analytics\AdvanceAnalyticsSyncState;
 use App\Actions\Analytics\QueuePublicationMetricsForPage;
 use App\Actions\Post\ImportExternalPosts;
+use App\Dto\Analytics\PublicationPage;
 use App\Enums\Analytics\SyncCollector;
 use App\Enums\Analytics\SyncStatus;
 use App\Enums\SocialAccount\GatedFeature;
@@ -14,7 +15,9 @@ use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Jobs\Post\ImportExternalPostMedia;
 use App\Models\AnalyticsSyncState;
 use App\Models\SocialAccount;
+use App\Services\Analytics\Collectors\Publications\AbstractPublicationHistoryCollector;
 use App\Services\Analytics\Collectors\Publications\PublicationHistoryCollectorFactory;
+use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
 use App\Support\Analytics\AnalyticsJobLog;
 use App\Support\Analytics\AnalyticsRateLimits;
 use App\Support\ChannelPermissions;
@@ -111,7 +114,7 @@ abstract class AbstractPublicationSync implements ShouldQueue
         $log->record($channel, $collector, $cursorLabel, $this->attempts(), 'started');
 
         try {
-            $page = $collectors->for($channel)->page($channel, $capture['cursor'], $capture['cutoff']);
+            $page = $this->readPage($collectors->for($channel), $channel, $capture);
             $result = $sync->handle($this->syncStateId, $capture['revision'], $channel, $page);
         } catch (AnalyticsCollectionException $exception) {
             if ($exception->category === 'invalid_cursor') {
@@ -139,6 +142,16 @@ abstract class AbstractPublicationSync implements ShouldQueue
         if ($result['advanced'] && ! $result['terminal']) {
             static::dispatch($channel->id, $this->syncStateId)->afterCommit();
         }
+    }
+
+    /** @param array{cursor: ?string, revision: int, cutoff: CarbonImmutable, seen_count: int} $capture */
+    private function readPage(AbstractPublicationHistoryCollector $collector, SocialAccount $channel, array $capture): PublicationPage
+    {
+        if ($this->collector() === SyncCollector::PublicationBackfill && $collector instanceof XPublicationCollector) {
+            return $collector->backfillPage($channel, $capture['cursor'], $capture['cutoff'], $capture['seen_count']);
+        }
+
+        return $collector->page($channel, $capture['cursor'], $capture['cutoff']);
     }
 
     public function failed(?Throwable $exception): void

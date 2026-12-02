@@ -55,7 +55,7 @@ class ImportExternalPosts
      */
     public static function execute(SocialAccount $account): array
     {
-        $limit = (int) config('trypost.external_posts.import_limit');
+        $limit = self::importLimit($account->platform);
 
         if ($limit < 1 || ! $account->platform->isIncludedInAnalytics()) {
             return [];
@@ -78,6 +78,17 @@ class ImportExternalPosts
         }
 
         return $created;
+    }
+
+    private static function importLimit(Platform $platform): int
+    {
+        $default = config()->integer('trypost.external_posts.import_limit');
+
+        if ($platform === Platform::X) {
+            return (int) (config('trypost.external_posts.x_import_limit') ?? $default);
+        }
+
+        return $default;
     }
 
     /**

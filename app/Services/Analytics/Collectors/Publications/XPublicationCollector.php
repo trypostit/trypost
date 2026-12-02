@@ -17,9 +17,29 @@ use Illuminate\Support\Collection;
 
 class XPublicationCollector extends AbstractPublicationHistoryCollector
 {
+    public const string BACKFILL_LIMIT_REACHED = 'x_backfill_limit';
+
     private const PAGE_SIZE = 100;
 
+    private const MIN_PAGE_SIZE = 5;
+
     public function page(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff): PublicationPage
+    {
+        return $this->timelinePage($account, $cursor, $cutoff);
+    }
+
+    public function backfillPage(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, int $seenCount): PublicationPage
+    {
+        $remaining = config()->integer('trypost.analytics.x_backfill_limit') - $seenCount;
+
+        if ($remaining < self::MIN_PAGE_SIZE) {
+            return new PublicationPage([], null, false, partialReason: self::BACKFILL_LIMIT_REACHED);
+        }
+
+        return $this->timelinePage($account, $cursor, $cutoff, $remaining);
+    }
+
+    private function timelinePage(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, ?int $remaining = null): PublicationPage
     {
         if (! ChannelPermissions::permits($account, GatedFeature::PostHistory)) {
             return PublicationPage::scopeMissing();
@@ -29,7 +49,7 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
             $account,
             config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets",
             [
-                'max_results' => self::PAGE_SIZE,
+                'max_results' => min(self::PAGE_SIZE, $remaining ?? self::PAGE_SIZE),
                 'start_time' => $cutoff->toIso8601ZuluString(),
                 'pagination_token' => $cursor,
                 'exclude' => 'retweets,replies',
@@ -94,13 +114,19 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         }
 
         $nextCursor = data_get($response->json(), 'meta.next_token');
-        $hasNext = is_string($nextCursor) && $nextCursor !== '' && ! $crossedCutoff;
+        $providerExhausted = ! is_string($nextCursor) || $nextCursor === '' || $crossedCutoff;
+        if ($providerExhausted) {
+            $nextCursor = null;
+        }
+
+        $backfillLimited = ! $providerExhausted && $remaining !== null && $remaining - $walkedRows < self::MIN_PAGE_SIZE;
 
         return new PublicationPage(
             $publications,
-            $hasNext ? $nextCursor : null,
-            ! $hasNext,
+            $backfillLimited ? null : $nextCursor,
+            $providerExhausted,
             $providerLimited,
+            partialReason: $backfillLimited ? self::BACKFILL_LIMIT_REACHED : null,
             providerRowCount: $walkedRows,
         );
     }

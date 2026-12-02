@@ -14,6 +14,7 @@ use App\Models\AnalyticsPublication;
 use App\Models\AnalyticsSyncState;
 use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Publications\MastodonPublicationCollector;
+use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
 use App\Support\ChannelPermissions;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
@@ -21,8 +22,7 @@ use Illuminate\Support\Facades\DB;
 
 class AdvanceAnalyticsSyncState
 {
-    /** X serves only the 800 most recent posts of a timeline read with exclude=replies. */
-    private const X_TIMELINE_LIMIT = 800;
+    private const X_TIMELINE_EXHAUSTION_THRESHOLD = 800;
 
     public function __construct(
         private readonly UpsertAnalyticsPublication $publications,
@@ -118,7 +118,7 @@ class AdvanceAnalyticsSyncState
     }
 
     /**
-     * @return array{cursor: ?string, revision: int, cutoff: CarbonImmutable}|null
+     * @return array{cursor: ?string, revision: int, cutoff: CarbonImmutable, seen_count: int}|null
      */
     public function begin(string $stateId, bool $restartTerminal = false, ?string $socialAccountId = null): ?array
     {
@@ -145,6 +145,7 @@ class AdvanceAnalyticsSyncState
                 'cursor' => is_string($cursor) && $cursor !== '' ? $cursor : null,
                 'revision' => $checkpoint['revision'],
                 'cutoff' => $this->cutoffForRun($state),
+                'seen_count' => $checkpoint['seen_count'] ?? 0,
             ];
         });
     }
@@ -203,9 +204,10 @@ class AdvanceAnalyticsSyncState
             $xTimelineLimited = $isXBackfill
                 && $page->providerExhausted
                 && ! $reachedTarget
-                && $seenCount >= self::X_TIMELINE_LIMIT;
+                && $seenCount >= self::X_TIMELINE_EXHAUSTION_THRESHOLD;
+            $xBackfillLimited = $isXBackfill && $page->partialReason === XPublicationCollector::BACKFILL_LIMIT_REACHED;
             $hadProviderLimit = $page->providerLimited || data_get($checkpoint, 'had_provider_limit');
-            $finished = $page->providerExhausted || $reachedTarget;
+            $finished = $page->providerExhausted || $reachedTarget || $xBackfillLimited;
 
             $partialReason = $page->partialReason;
             if (data_get($checkpoint, 'public_history_only')) {
@@ -224,6 +226,7 @@ class AdvanceAnalyticsSyncState
             }
 
             $status = match (true) {
+                $xBackfillLimited => SyncStatus::Partial,
                 $xTimelineLimited, $hadProviderLimit && $finished => SyncStatus::ProviderLimited,
                 filled($partialReason) && $finished => SyncStatus::Partial,
                 $finished => SyncStatus::Complete,
@@ -254,6 +257,7 @@ class AdvanceAnalyticsSyncState
                 'high_watermark_at' => $highWatermark,
                 'last_success_at' => CarbonImmutable::now('UTC'),
                 'last_error_category' => match (true) {
+                    $xBackfillLimited => $partialReason,
                     $hadProviderLimit => 'provider_limited',
                     $xTimelineLimited => 'x_timeline_limit',
                     default => $partialReason,
@@ -315,9 +319,8 @@ class AdvanceAnalyticsSyncState
                 'checkpoint' => [
                     'cursor' => null,
                     'revision' => $capturedRevision,
-                    ...(array_key_exists('seen_count', $state->checkpoint ?? []) ? ['seen_count' => 0] : []),
                     ...(! empty(data_get($state->checkpoint, 'had_provider_limit')) ? ['had_provider_limit' => true] : []),
-                    ...Arr::only($state->checkpoint ?? [], ['private_history_watermark_at', 'public_history_only']),
+                    ...Arr::only($state->checkpoint ?? [], ['seen_count', 'private_history_watermark_at', 'public_history_only']),
                     'invalid_cursor_resets' => $resets + 1,
                 ],
                 'last_error_category' => 'invalid_cursor',
