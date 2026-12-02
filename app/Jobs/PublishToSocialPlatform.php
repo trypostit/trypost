@@ -396,7 +396,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             return 'ladder_retry_count';
         }
 
-        if ($e->maxRetries !== null || $e->retryDelaySeconds !== null) {
+        if (filled($e->maxRetries) || filled($e->retryDelaySeconds)) {
             return 'processing_retry_count';
         }
 

@@ -801,8 +801,7 @@ test('a retry ladder waits each delay in turn and fails once it is spent', funct
     Event::fake();
     Mail::fake();
 
-    $now = now()->startOfSecond();
-    Carbon::setTestNow($now);
+    $this->freezeSecond();
 
     $publisher = Mockery::mock(LinkedInPublisher::class);
     $publisher->shouldReceive('publish')->andThrow(new PlatformUnavailableException(
@@ -818,8 +817,8 @@ test('a retry ladder waits each delay in turn and fails once it is spent', funct
         $job = Bus::dispatched(PublishToSocialPlatform::class)->last();
 
         expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Retrying)
-            ->and($this->post->fresh()->error_context['next_attempt_at'] ?? null)
-            ->toBe($now->copy()->addSeconds($delay)->toIso8601String());
+            ->and(data_get($this->post->fresh()->error_context, 'next_attempt_at'))
+            ->toBe(now()->addSeconds($delay)->toIso8601String());
     }
 
     Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 4);
@@ -830,7 +829,6 @@ test('a retry ladder waits each delay in turn and fails once it is spent', funct
     expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Failed);
     Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 4);
 
-    Carbon::setTestNow();
 });
 
 test('earlier outages of the post do not spend its retry ladder', function () {
@@ -838,8 +836,7 @@ test('earlier outages of the post do not spend its retry ladder', function () {
     Event::fake();
     Mail::fake();
 
-    $now = now()->startOfSecond();
-    Carbon::setTestNow($now);
+    $this->freezeSecond();
 
     $this->post->update(['error_context' => ['retry_count' => PublishToSocialPlatform::MAX_PLATFORM_UNAVAILABLE_RETRIES - 1]]);
 
@@ -856,10 +853,9 @@ test('earlier outages of the post do not spend its retry ladder', function () {
         ->and($this->post->fresh()->error_context)->toMatchArray([
             'retry_count' => PublishToSocialPlatform::MAX_PLATFORM_UNAVAILABLE_RETRIES - 1,
             'ladder_retry_count' => 1,
-            'next_attempt_at' => $now->copy()->addSeconds(60)->toIso8601String(),
+            'next_attempt_at' => now()->addSeconds(60)->toIso8601String(),
         ]);
 
-    Carbon::setTestNow();
 });
 
 test('publish fails with the failure the platform gave once its retries are spent', function () {

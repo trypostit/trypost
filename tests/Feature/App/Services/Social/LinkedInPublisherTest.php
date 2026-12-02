@@ -19,6 +19,7 @@ use App\Support\Social\ThreadProgress;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -1165,7 +1166,7 @@ test('a dropped linkedin media download waits for the publish retry ladder', fun
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(PlatformUnavailableException::class, 'Media download dropped');
 
-    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/rest/posts'));
+    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/rest/posts'));
 })->with([
     'image' => ['image/jpeg', 'photo.jpg'],
     'video' => ['video/mp4', 'clip.mp4'],

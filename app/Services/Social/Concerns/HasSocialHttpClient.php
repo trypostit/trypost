@@ -52,9 +52,7 @@ trait HasSocialHttpClient
     protected function downloadMediaTo(string $url, string $path, int $timeoutSeconds = self::MEDIA_DOWNLOAD_TIMEOUT_SECONDS): Response
     {
         try {
-            return Http::withOptions(['sink' => $path])
-                ->timeout($timeoutSeconds)
-                ->get($url);
+            return Http::sink($path)->timeout($timeoutSeconds)->get($url);
         } catch (ConnectionException $exception) {
             File::delete($path);
 

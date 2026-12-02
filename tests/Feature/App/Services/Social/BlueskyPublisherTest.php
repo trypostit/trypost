@@ -22,6 +22,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -666,7 +667,7 @@ test('a dropped bluesky media download removes its temp file and waits for the p
     $tempFile = null;
 
     Http::fake(function (Request $request, array $options) use (&$tempFile) {
-        if (str_contains($request->url(), 'example.com')) {
+        if (Str::contains($request->url(), 'example.com')) {
             $tempFile = $options['sink'];
 
             return Http::failedConnection('cURL error 18: transfer closed with 33104435 bytes remaining to read');
@@ -680,7 +681,7 @@ test('a dropped bluesky media download removes its temp file and waits for the p
 
     expect($tempFile)->not->toBeNull();
     $this->assertFileDoesNotExist($tempFile);
-    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'createRecord'));
+    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), 'createRecord'));
 });
 
 test('bluesky publisher stops publication when an image download fails', function () {

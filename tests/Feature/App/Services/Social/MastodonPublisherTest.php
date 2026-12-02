@@ -16,7 +16,9 @@ use App\Models\Workspace;
 use App\Services\Media\MediaOptimizer;
 use App\Services\Social\MastodonPublisher;
 use App\Support\Social\ThreadProgress;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -143,7 +145,7 @@ test('a dropped mastodon media download waits for the publish retry ladder', fun
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(PlatformUnavailableException::class, 'Media download dropped');
 
-    Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/api/v1/'));
+    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/api/v1/'));
 });
 
 test('mastodon publisher sends capped alt text as media description', function () {

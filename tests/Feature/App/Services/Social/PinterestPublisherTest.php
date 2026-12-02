@@ -15,8 +15,10 @@ use App\Models\Workspace;
 use App\Services\Media\MediaOptimizer;
 use App\Services\Social\PinterestPublisher;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -101,7 +103,7 @@ test('a dropped pin media download waits for the publish retry ladder', function
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(PlatformUnavailableException::class, 'Media download dropped');
 
-    Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/v5/pins'));
+    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/v5/pins'));
 });
 
 test('pinterest publisher throws exception when no media for pin', function () {

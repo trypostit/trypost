@@ -25,6 +25,7 @@ use Carbon\CarbonInterface;
 use Exception;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Throwable;
@@ -450,17 +451,13 @@ class BlueskyPublisher
         }
 
         try {
-            $response = $untrusted
-                ? $this->safeHttp()->limitTransfer($this->safeHttp()->guardedRequest($url, followRedirects: false), MediaType::Image->maxSizeInBytes(), timeoutSeconds: $timeoutSeconds)->sink($tempFile)->get($url)
-                : $this->downloadMediaTo($url, $tempFile, $timeoutSeconds);
+            $response = $this->fetchToFile($url, $tempFile, $timeoutSeconds, $untrusted);
 
             if ($response->failed()) {
-                throw new Exception('HTTP '.$response->status());
+                throw new Exception("HTTP {$response->status()}");
             }
 
-            $size = filesize($tempFile);
-
-            if ($size === false || $size === 0) {
+            if (File::size($tempFile) === 0) {
                 throw new Exception('downloaded file is empty');
             }
 
@@ -469,10 +466,24 @@ class BlueskyPublisher
             throw $e;
         } catch (Throwable $e) {
             Log::error('Bluesky media download failed', ['url' => $url, 'error' => $e->getMessage()]);
-            @unlink($tempFile);
+            File::delete($tempFile);
 
             return null;
         }
+    }
+
+    private function fetchToFile(string $url, string $tempFile, int $timeoutSeconds, bool $untrusted): Response
+    {
+        if ($untrusted) {
+            $safeHttp = $this->safeHttp();
+
+            return $safeHttp
+                ->limitTransfer($safeHttp->guardedRequest($url, followRedirects: false), MediaType::Image->maxSizeInBytes(), timeoutSeconds: $timeoutSeconds)
+                ->sink($tempFile)
+                ->get($url);
+        }
+
+        return $this->downloadMediaTo($url, $tempFile, $timeoutSeconds);
     }
 
     /**

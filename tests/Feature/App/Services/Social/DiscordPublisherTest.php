@@ -15,6 +15,7 @@ use App\Services\Social\Discord\DiscordPublisher;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     Cache::flush(); // channel list is cached per guild — isolate between tests
@@ -149,7 +150,7 @@ test('a dropped attachment download removes its temp file and waits for the publ
 
     expect($tempFile)->not->toBeNull();
     $this->assertFileDoesNotExist($tempFile);
-    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/messages'));
+    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/messages'));
 });
 
 test('uploads media as a multipart attachment', function () {

@@ -17,6 +17,7 @@ use App\Support\Social\PublishContentValidator;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\File;
 use Throwable;
 
 class DiscordPublisher
@@ -156,8 +157,8 @@ class DiscordPublisher
 
         $response = $this->downloadMediaTo($item->url, $tempFile, self::ATTACHMENT_DOWNLOAD_TIMEOUT_SECONDS);
 
-        if ($response->failed() || (filesize($tempFile) ?: 0) === 0) {
-            @unlink($tempFile);
+        if ($response->failed() || File::size($tempFile) === 0) {
+            File::delete($tempFile);
 
             throw new DiscordPublishException(
                 userMessage: 'Failed to download a media file for this Discord post.',
