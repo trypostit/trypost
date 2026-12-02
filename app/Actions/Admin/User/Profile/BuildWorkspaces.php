@@ -14,7 +14,6 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection as SupportCollection;
 
 class BuildWorkspaces
@@ -56,18 +55,9 @@ class BuildWorkspaces
     {
         $accountKeys = app(ResolveAnalyticsAccountKey::class)->forMany($channels);
 
-        $latestDates = AnalyticsAccountDailySnapshot::query()
-            ->whereIn('social_account_key', array_values($accountKeys))
-            ->whereNotNull('followers_count')
-            ->select('social_account_key')
-            ->selectRaw('MAX(date) as latest_date')
-            ->groupBy('social_account_key');
-
         $followersByKey = AnalyticsAccountDailySnapshot::query()
-            ->joinSub($latestDates, 'latest', fn (JoinClause $join): JoinClause => $join
-                ->on('analytics_account_daily_snapshots.social_account_key', '=', 'latest.social_account_key')
-                ->on('analytics_account_daily_snapshots.date', '=', 'latest.latest_date'))
-            ->get(['analytics_account_daily_snapshots.social_account_key', 'analytics_account_daily_snapshots.followers_count'])
+            ->latestFollowers(array_values($accountKeys))
+            ->get()
             ->pluck('followers_count', 'social_account_key');
 
         return collect($accountKeys)

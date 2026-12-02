@@ -196,6 +196,62 @@ test('the workspaces tab keeps the follower count a channel had before it was co
         ));
 });
 
+test('loading workspaces reads followers with the same number of queries however many channels there are', function () {
+    $queries = function (): int {
+        $user = $this->user->fresh();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        try {
+            BuildWorkspaces::execute($user);
+
+            return count(DB::getQueryLog());
+        } finally {
+            DB::disableQueryLog();
+        }
+    };
+    SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X]);
+
+    $withOneChannel = $queries();
+
+    $other = Workspace::factory()->create(['account_id' => $this->user->account_id]);
+    $other->members()->attach($this->user->id, membershipPivot('admin'));
+    SocialAccount::factory()->count(2)->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram]);
+    SocialAccount::factory()->count(2)->create(['workspace_id' => $other->id, 'platform' => Platform::TikTok]);
+
+    expect($queries())->toBe($withOneChannel);
+});
+
+test('the workspaces tab shows each workspace the follower count of its own channel of a shared account', function () {
+    $other = Workspace::factory()->create(['account_id' => $this->user->account_id, 'name' => 'Grace Labs']);
+    $other->members()->attach($this->user->id, membershipPivot('admin'));
+    collect([[$this->workspace, 1500], [$other, 1600]])->each(function (array $workspaceAndFollowers): void {
+        [$workspace, $followers] = $workspaceAndFollowers;
+        $channel = SocialAccount::factory()->create(['workspace_id' => $workspace->id, 'platform' => Platform::X, 'platform_user_id' => 'shared-x-id']);
+        AnalyticsAccountDailySnapshot::factory()->create([
+            'workspace_id' => $workspace->id,
+            'social_account_id' => $channel->id,
+            'social_account_key' => $channel->id,
+            'network' => 'x',
+            'platform' => Platform::X,
+            'platform_user_id' => 'shared-x-id',
+            'date' => today()->subDay(),
+            'followers_count' => $followers,
+        ]);
+    });
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'workspaces']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'workspaces',
+            fn (AssertableInertia $reload) => $reload
+                ->where('workspaces.workspaces.0.name', 'Grace Co')
+                ->where('workspaces.workspaces.0.channels.0.followers', 1500)
+                ->where('workspaces.workspaces.1.name', 'Grace Labs')
+                ->where('workspaces.workspaces.1.channels.0.followers', 1600),
+        ));
+});
+
 test('the workspaces tab counts the channels of each workspace by network', function () {
     $other = Workspace::factory()->create(['account_id' => $this->user->account_id, 'name' => 'Grace Labs']);
     $other->members()->attach($this->user->id, membershipPivot('admin'));
