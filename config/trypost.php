@@ -301,7 +301,7 @@ return [
     */
 
     'analytics' => [
-        'x_backfill_limit' => (int) env('X_PUBLICATION_BACKFILL_LIMIT', 50),
+        'x_backfill_limit' => transform(env('X_PUBLICATION_BACKFILL_LIMIT'), intval(...), 50),
         'discovery_interval_hours' => (int) env('PUBLICATION_DISCOVERY_INTERVAL_HOURS', 3),
         'x_discovery_interval_hours' => (int) env('X_PUBLICATION_DISCOVERY_INTERVAL_HOURS', 24),
         'discovery_overlap_hours' => (int) env('PUBLICATION_DISCOVERY_OVERLAP_HOURS', 6),
