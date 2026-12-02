@@ -57,6 +57,7 @@ return [
         'posts' => 'Publicaciones',
         'total_followers' => 'Total de seguidores',
         'total_posts' => 'Total de publicaciones',
+        'show_more_channels' => '{1} Mostrar :count canal más|[0,*] Mostrar :count canales más',
         'reactions' => 'Reacciones',
         'comments' => 'Comentarios',
         'engagement_rate' => 'Tasa de interacción',

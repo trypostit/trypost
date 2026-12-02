@@ -560,10 +560,10 @@ const display = (row: ChannelPublicationRow, key: SummaryMetric): string => {
             </template>
         </div>
         <TablePagination
-            :current-page="currentPage"
+            :page="currentPage"
             :last-page="lastPage"
             test-id-prefix="insights-posts"
-            @change="goToPage"
+            @update:page="goToPage"
         />
         <PublicationDetailsDialog
             v-if="detailsPublication"

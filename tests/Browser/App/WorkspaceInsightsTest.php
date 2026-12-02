@@ -923,3 +923,51 @@ test('the performance table shows ten channels per page, sorted across every pag
         ->assertSeeIn('@analytics-performance-row-0', 'Channel 12')
         ->assertNoJavaScriptErrors();
 });
+
+test('the followers chart shows the twenty largest channels first and twenty more at each click', function () {
+    Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
+    $user = workspaceInsightsBrowserUser();
+
+    foreach (range(1, 45) as $index) {
+        $account = SocialAccount::factory()->create([
+            'workspace_id' => $user->current_workspace_id,
+            'platform' => Platform::Instagram,
+            'username' => "channel{$index}",
+            'display_name' => "Channel {$index}",
+        ]);
+        AnalyticsAccountDailySnapshot::factory()->create([
+            'workspace_id' => $user->current_workspace_id,
+            'social_account_id' => $account->id,
+            'social_account_key' => $account->id,
+            'platform' => Platform::Instagram,
+            'network' => Platform::Instagram->network(),
+            'platform_user_id' => $account->platform_user_id,
+            'account_username' => "channel{$index}",
+            'account_display_name' => "Channel {$index}",
+            'date' => now()->subDay()->toDateString(),
+            'followers_count' => $index * 100,
+        ]);
+    }
+
+    $this->actingAs($user);
+    $page = visit(route('app.insights'));
+    waitForCount($page, '@analytics-axis-channel', 20);
+
+    $rows = collect(elementsMap($page, '@analytics-axis-channel', '[element.getBoundingClientRect().top, element.textContent.trim()]'))
+        ->sortBy(fn (array $row): float => $row[0])
+        ->map(fn (array $row): string => $row[1]);
+
+    expect($rows->first())->toContain('Channel 45')
+        ->and($rows->last())->toContain('Channel 26');
+
+    $page->assertSeeIn('@analytics-account-bars-show-more', 'Show 20 more channels')
+        ->click('@analytics-account-bars-show-more');
+    waitForCount($page, '@analytics-axis-channel', 40);
+
+    $page->assertSeeIn('@analytics-account-bars-show-more', 'Show 5 more channels')
+        ->click('@analytics-account-bars-show-more');
+    waitForCount($page, '@analytics-axis-channel', 45);
+
+    $page->assertMissing('@analytics-account-bars-show-more')
+        ->assertNoJavaScriptErrors();
+});

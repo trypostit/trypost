@@ -174,12 +174,12 @@ const metricCell = (row: PerformanceRow, key: PerformanceMetric): { value: strin
             <template #cell="{ row, column }">
                 <PerformanceMetricCell v-if="isMetric(column.key)" v-bind="metricCell(row, column.key)" />
             </template>
-            <template #pagination="{ currentPage, lastPage, goToPage }">
+            <template #pagination="{ page, lastPage, goToPage }">
                 <TablePagination
-                    :current-page="currentPage"
+                    :page="page"
                     :last-page="lastPage"
                     test-id-prefix="analytics-performance"
-                    @change="goToPage"
+                    @update:page="goToPage"
                 />
             </template>
         </SortableTable>

@@ -57,6 +57,7 @@ return [
         'posts' => 'المنشورات',
         'total_followers' => 'إجمالي المتابعين',
         'total_posts' => 'إجمالي المنشورات',
+        'show_more_channels' => '{1} عرض قناة واحدة أخرى|{2} عرض قناتين أخريين|[0,*] عرض :count قنوات أخرى',
         'reactions' => 'التفاعلات',
         'comments' => 'التعليقات',
         'engagement_rate' => 'معدل التفاعل',

@@ -101,7 +101,7 @@ test('the follower bar tooltip shows the verified mark of an X channel', functio
 
     $page = visit(route('app.insights'));
     waitFor($page, '@analytics-account-bar');
-    $page->hover('[data-testid="analytics-account-bar"] >> nth=1');
+    $page->hover('[data-testid="analytics-account-bar"] >> nth=0');
     waitFor($page, '@analytics-chart-tooltip [data-verified="blue"]');
 
     $page->assertPresent('[data-testid="analytics-chart-tooltip"] [data-verified="blue"]')

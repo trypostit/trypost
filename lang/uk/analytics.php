@@ -57,6 +57,7 @@ return [
         'posts' => 'Дописи',
         'total_followers' => 'Усього підписників',
         'total_posts' => 'Усього дописів',
+        'show_more_channels' => 'Показати ще :count канал|Показати ще :count канали|Показати ще :count каналів',
         'reactions' => 'Реакції',
         'comments' => 'Коментарі',
         'engagement_rate' => 'Рівень залученості',

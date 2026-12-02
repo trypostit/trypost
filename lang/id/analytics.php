@@ -57,6 +57,7 @@ return [
         'posts' => 'Postingan',
         'total_followers' => 'Total pengikut',
         'total_posts' => 'Total postingan',
+        'show_more_channels' => '{1} Tampilkan :count channel lagi|[0,*] Tampilkan :count channel lagi',
         'reactions' => 'Reaksi',
         'comments' => 'Komentar',
         'engagement_rate' => 'Tingkat interaksi',

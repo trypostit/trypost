@@ -57,6 +57,7 @@ return [
         'posts' => 'Δημοσιεύσεις',
         'total_followers' => 'Σύνολο ακολούθων',
         'total_posts' => 'Σύνολο δημοσιεύσεων',
+        'show_more_channels' => '{1} Εμφάνιση :count ακόμη καναλιού|[0,*] Εμφάνιση :count ακόμη καναλιών',
         'reactions' => 'Αντιδράσεις',
         'comments' => 'Σχόλια',
         'engagement_rate' => 'Ποσοστό αλληλεπίδρασης',

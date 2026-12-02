@@ -57,6 +57,7 @@ return [
         'posts' => '投稿',
         'total_followers' => 'フォロワー合計',
         'total_posts' => '投稿合計',
+        'show_more_channels' => '{1} さらに :count チャンネルを表示|[0,*] さらに :count チャンネルを表示',
         'reactions' => 'リアクション',
         'comments' => 'コメント',
         'engagement_rate' => 'エンゲージメント率',

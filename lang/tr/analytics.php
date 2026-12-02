@@ -57,6 +57,7 @@ return [
         'posts' => 'Gönderiler',
         'total_followers' => 'Toplam takipçi',
         'total_posts' => 'Toplam gönderi',
+        'show_more_channels' => '{1} :count kanal daha göster|[0,*] :count kanal daha göster',
         'reactions' => 'Tepkiler',
         'comments' => 'Yorumlar',
         'engagement_rate' => 'Etkileşim oranı',

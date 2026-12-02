@@ -114,35 +114,23 @@ const compareRows = (left: Row, right: Row): number => {
 
 const sorted = computed((): Row[] => [...props.rows].sort(compareRows));
 
-const currentPage = ref(1);
+const page = ref(1);
 
-const lastPage = computed((): number => {
-    const size = props.pageSize;
-
-    if (filled(size)) {
-        return Math.max(1, Math.ceil(props.rows.length / size));
+const rowsPerPage = computed((): number => {
+    if (filled(props.pageSize)) {
+        return props.pageSize;
     }
 
-    return 1;
+    return Math.max(1, props.rows.length);
 });
 
-const visibleRows = computed((): Row[] => {
-    const size = props.pageSize;
+const lastPage = computed((): number => Math.max(1, Math.ceil(props.rows.length / rowsPerPage.value)));
 
-    if (filled(size)) {
-        const start = (currentPage.value - 1) * size;
+const visibleRows = computed((): Row[] => sorted.value.slice((page.value - 1) * rowsPerPage.value, page.value * rowsPerPage.value));
 
-        return sorted.value.slice(start, start + size);
-    }
-
-    return sorted.value;
-});
-
-const goToPage = (page: number): void => {
-    currentPage.value = page;
+const goToPage = (target: number): void => {
+    page.value = target;
 };
-
-watch(() => props.rows, () => goToPage(1));
 
 const rowHeader = computed((): TableColumn<Key> => props.columns[0]);
 const otherColumns = computed((): TableColumn<Key>[] => props.columns.slice(1));
@@ -162,8 +150,9 @@ const nextDirection = (column: TableColumn<Key>): SortDirection => {
 const sortOn = (column: TableColumn<Key>): void => {
     sortDirection.value = nextDirection(column);
     chosenKey.value = column.key;
-    goToPage(1);
 };
+
+watch([() => props.rows, sortKey, sortDirection], () => goToPage(1));
 
 const ariaSort = (key: Key): SortDirection | 'none' => {
     if (sortKey.value === key) {
@@ -247,6 +236,6 @@ const cellText = (column: TableColumn<Key>, row: Row): string => {
             </TableBody>
         </Table>
         </div>
-        <slot name="pagination" :current-page="currentPage" :last-page="lastPage" :go-to-page="goToPage" />
+        <slot name="pagination" :page="page" :last-page="lastPage" :go-to-page="goToPage" />
     </div>
 </template>

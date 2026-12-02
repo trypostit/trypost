@@ -6,13 +6,14 @@ import {
     VisStackedBarSelectors,
     VisXYContainer,
 } from '@unovis/vue';
-import { computed, h, onBeforeUnmount, render, useTemplateRef } from 'vue';
+import { computed, h, onBeforeUnmount, ref, render, useTemplateRef, watch } from 'vue';
 
 import {
     formatCountTick,
     socialAccountChartConfig,
 } from '@/components/analytics/workspace/charts/socialAccountChart';
 import AxisChannelRow from '@/components/app/analytics/workspace/charts/AxisChannelRow.vue';
+import { Button } from '@/components/ui/button';
 import {
     ChartContainer,
     ChartTooltip,
@@ -38,32 +39,82 @@ const props = withDefaults(
     { detail: undefined, formatValue: formatNumberCompact },
 );
 
+const ROWS_PER_STEP = 20;
+
+type RankedRow = { row: AccountMetricRow; index: number };
+
+/** Channels without a number come last; equal numbers keep the order they came in. */
+const compareRanked = (left: RankedRow, right: RankedRow): number => {
+    const byValue = (right.row.value ?? -Infinity) - (left.row.value ?? -Infinity);
+
+    if (byValue !== 0 && !Number.isNaN(byValue)) {
+        return byValue;
+    }
+
+    return left.index - right.index;
+};
+
+const ranked = computed((): RankedRow[] =>
+    props.rows.map((row, index) => ({ row, index })).sort(compareRanked),
+);
+
+const shownCount = ref(ROWS_PER_STEP);
+
+watch(
+    () => props.rows,
+    () => {
+        shownCount.value = ROWS_PER_STEP;
+    },
+);
+
+const shown = computed((): RankedRow[] => ranked.value.slice(0, shownCount.value));
+const shownRows = computed((): AccountMetricRow[] => shown.value.map((item) => item.row));
+const hiddenCount = computed((): number => props.rows.length - shown.value.length);
+const hasHiddenRows = computed((): boolean => hiddenCount.value > 0);
+const nextStep = computed((): number => Math.min(ROWS_PER_STEP, hiddenCount.value));
+
+type TranslateChoice = (key: string, count: number, replacements: Record<string, string>) => string;
+
+const showMoreLabel = (translateChoice: TranslateChoice): string =>
+    translateChoice('analytics.dashboard.show_more_channels', nextStep.value, { count: String(nextStep.value) });
+
+const showMoreRows = (): void => {
+    shownCount.value += ROWS_PER_STEP;
+};
+
 type BarPoint = { index: number; value: number };
 const chartData = computed<BarPoint[]>(() =>
-    props.rows.map((row, index) => ({ index, value: row.value ?? 0 })),
+    shownRows.value.map((row, index) => ({ index, value: row.value ?? 0 })),
 );
 const chartConfig = computed(() =>
     socialAccountChartConfig(
-        props.rows.map((row) => row.account),
+        shownRows.value.map((row) => row.account),
         props.colors,
     ),
 );
 const chartHeight = computed(
-    () => `${Math.max(160, props.rows.length * 37 + 60)}px`,
+    () => `${Math.max(160, shownRows.value.length * 37 + 60)}px`,
 );
 const indexAccessor = (point: BarPoint): number => point.index;
 const valueAccessor = (point: BarPoint): number => point.value;
 const rowColor = (point: BarPoint): string => {
-    const key = props.rows[point.index]?.account.social_account_key;
+    const key = shownRows.value[point.index]?.account.social_account_key;
     return (key && props.colors[key]) || accountColor(point.index);
 };
 const rowAt = (index: number): AccountMetricRow | undefined =>
-    props.rows[Math.round(index)];
+    shownRows.value[Math.round(index)];
 /** The axis draws no text: each row's channel and number are laid over it as HTML. */
 const blankTick = (): string => '';
-const categoryTicks = computed(() => props.rows.map((_, index) => index));
-const detailFormatter = (key: string): ChartTooltipDetail[] =>
-    props.detail?.(Number(key.replace('account_', ''))) ?? [];
+const categoryTicks = computed(() => shownRows.value.map((_, index) => index));
+const detailFormatter = (key: string): ChartTooltipDetail[] => {
+    const item = shown.value[Number(key.replace('account_', ''))];
+
+    if (!item || !props.detail) {
+        return [];
+    }
+
+    return props.detail(item.index);
+};
 const tooltipTemplate = computed(() =>
     componentToString(
         chartConfig.value,
@@ -78,7 +129,7 @@ const tooltipTriggers = computed(() => ({
     }): string | undefined => {
         const point = bar.datum;
         return tooltipTemplate.value?.({
-            [`account_${point.index}`]: props.rows[point.index]?.value,
+            [`account_${point.index}`]: shownRows.value[point.index]?.value,
         });
     },
 }));
@@ -193,6 +244,7 @@ const barAttributes = {
 </script>
 
 <template>
+    <div class="min-w-0">
     <ChartContainer
         :config="chartConfig"
         class="relative w-full"
@@ -204,6 +256,7 @@ const barAttributes = {
             class="pointer-events-none absolute inset-0 z-10"
         />
         <VisXYContainer
+            :key="shownCount"
             :data="chartData"
             y-direction="south"
             :padding="chartPadding"
@@ -240,4 +293,15 @@ const barAttributes = {
             <ChartTooltip :triggers="tooltipTriggers" />
         </VisXYContainer>
     </ChartContainer>
+    <div v-if="hasHiddenRows" class="flex justify-center pt-3">
+        <Button
+            variant="outline"
+            size="sm"
+            data-testid="analytics-account-bars-show-more"
+            @click="showMoreRows"
+        >
+            {{ showMoreLabel($tChoice) }}
+        </Button>
+    </div>
+    </div>
 </template>

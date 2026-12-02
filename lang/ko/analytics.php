@@ -57,6 +57,7 @@ return [
         'posts' => '게시물',
         'total_followers' => '총 팔로워',
         'total_posts' => '총 게시물',
+        'show_more_channels' => '{1} 채널 :count개 더 보기|[0,*] 채널 :count개 더 보기',
         'reactions' => '반응',
         'comments' => '댓글',
         'engagement_rate' => '참여율',

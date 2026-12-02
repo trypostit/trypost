@@ -57,6 +57,7 @@ return [
         'posts' => 'Posty',
         'total_followers' => 'Łączna liczba obserwujących',
         'total_posts' => 'Łączna liczba postów',
+        'show_more_channels' => 'Pokaż jeszcze :count kanał|Pokaż jeszcze :count kanały|Pokaż jeszcze :count kanałów',
         'reactions' => 'Reakcje',
         'comments' => 'Komentarze',
         'engagement_rate' => 'Wskaźnik zaangażowania',

@@ -57,6 +57,7 @@ return [
         'posts' => 'Berichten',
         'total_followers' => 'Totaal aantal volgers',
         'total_posts' => 'Totaal aantal berichten',
+        'show_more_channels' => '{1} Toon nog :count kanaal|[0,*] Toon nog :count kanalen',
         'reactions' => 'Reacties',
         'comments' => 'Opmerkingen',
         'engagement_rate' => 'Betrokkenheidspercentage',
