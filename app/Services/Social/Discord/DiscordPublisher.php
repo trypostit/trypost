@@ -7,6 +7,7 @@ namespace App\Services\Social\Discord;
 use App\Dto\MediaItem;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\SocialAccount\Platform;
+use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\DiscordPublishException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
@@ -30,6 +31,8 @@ class DiscordPublisher
     private const MAX_MESSAGE_LENGTH = 2000;
 
     private const MAX_EMBED_COLOR = 0xFFFFFF;
+
+    private const int ATTACHMENT_DOWNLOAD_TIMEOUT_SECONDS = 120;
 
     public function publish(Post $post): array
     {
@@ -152,7 +155,13 @@ class DiscordPublisher
     {
         $tempFile = tempnam(sys_get_temp_dir(), 'discord_media_');
 
-        $response = $this->downloadMediaTo($item->url, $tempFile, 120);
+        try {
+            $response = $this->downloadMediaTo($item->url, $tempFile, self::ATTACHMENT_DOWNLOAD_TIMEOUT_SECONDS);
+        } catch (PlatformUnavailableException $exception) {
+            @unlink($tempFile);
+
+            throw $exception;
+        }
 
         if ($response->failed() || (filesize($tempFile) ?: 0) === 0) {
             @unlink($tempFile);

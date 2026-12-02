@@ -820,11 +820,41 @@ test('a retry ladder waits each delay in turn and fails once it is spent', funct
     }
 
     Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 4);
+    expect(Bus::dispatched(PublishToSocialPlatform::class)->pluck('uniqueAttempt')->all())->toBe([1, 2, 3, 4]);
 
     (new PublishToSocialPlatform($this->post->fresh()))->handle();
 
     expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Failed);
     Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 4);
+
+    Carbon::setTestNow();
+});
+
+test('earlier outages of the post do not spend its retry ladder', function () {
+    Bus::fake([PublishToSocialPlatform::class]);
+    Event::fake();
+    Mail::fake();
+
+    $now = now()->startOfSecond();
+    Carbon::setTestNow($now);
+
+    $this->post->update(['error_context' => ['retry_count' => PublishToSocialPlatform::MAX_PLATFORM_UNAVAILABLE_RETRIES - 1]]);
+
+    $publisher = Mockery::mock(LinkedInPublisher::class);
+    $publisher->shouldReceive('publish')->andThrow(new PlatformUnavailableException(
+        message: 'Media download dropped',
+        retryDelaysSeconds: [60, 120, 300, 600],
+    ));
+    $this->app->instance(LinkedInPublisher::class, $publisher);
+
+    (new PublishToSocialPlatform($this->post->fresh()))->handle();
+
+    expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Retrying)
+        ->and($this->post->fresh()->error_context)->toMatchArray([
+            'retry_count' => PublishToSocialPlatform::MAX_PLATFORM_UNAVAILABLE_RETRIES - 1,
+            'ladder_retry_count' => 1,
+            'next_attempt_at' => $now->copy()->addSeconds(60)->toIso8601String(),
+        ]);
 
     Carbon::setTestNow();
 });

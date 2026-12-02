@@ -48,10 +48,6 @@ trait HasSocialHttpClient
         )->timeout(120);
     }
 
-    /**
-     * A connection that drops or times out is an outage of our storage, not a
-     * refusal of the post: the publish job tries again on the ladder.
-     */
     protected function downloadMediaTo(string $url, string $path, int $timeoutSeconds = self::MEDIA_DOWNLOAD_TIMEOUT_SECONDS): Response
     {
         try {
@@ -60,7 +56,7 @@ trait HasSocialHttpClient
                 ->get($url);
         } catch (ConnectionException $exception) {
             throw new PlatformUnavailableException(
-                message: "Media download failed to connect: {$exception->getMessage()}",
+                message: "Media download dropped: {$exception->getMessage()}",
                 retryDelaysSeconds: self::MEDIA_DOWNLOAD_RETRY_DELAYS_SECONDS,
             );
         }

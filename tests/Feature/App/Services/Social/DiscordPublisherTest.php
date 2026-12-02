@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Media\MediaOptimizer;
 use App\Services\Social\Discord\DiscordPublisher;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
@@ -121,6 +122,34 @@ test('includes rich embeds with clamped color', function () {
             && data_get($embed, 'color') === hexdec('5865F2')
             && data_get($embed, 'image.url') === 'https://example.com/banner.png';
     });
+});
+
+test('a dropped attachment download removes its temp file and waits for the publish retry ladder', function () {
+    $this->post->update([
+        'media' => [[
+            'id' => 'm1', 'path' => 'media/2026-01/pic.jpg', 'url' => 'https://example.com/media/2026-01/pic.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'pic.jpg',
+        ]],
+    ]);
+    $tempFile = null;
+
+    Http::fake([
+        config('trypost.platforms.discord.api').'/guilds/*/channels' => Http::response([['id' => '444555666', 'name' => 'general', 'type' => 0]], 200),
+        config('trypost.platforms.discord.api').'/guilds/*/roles' => Http::response([['id' => '111222333', 'name' => '@everyone', 'permissions' => '3072']], 200),
+        config('trypost.platforms.discord.api').'/guilds/*/members/*' => Http::response(['roles' => []], 200),
+        'example.com/*' => function (Request $request, array $options) use (&$tempFile) {
+            $tempFile = $options['sink'];
+
+            return Http::failedConnection('cURL error 18: transfer closed with 33104435 bytes remaining to read');
+        },
+        config('trypost.platforms.discord.api').'/channels/*/messages' => Http::response(['id' => '901'], 200),
+    ]);
+
+    expect(fn () => $this->publisher->publish(($this->postWithMeta)()))
+        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->retryDelaysSeconds)->toBe([60, 120, 300, 600]));
+
+    expect($tempFile)->not->toBeNull();
+    $this->assertFileDoesNotExist($tempFile);
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/messages'));
 });
 
 test('uploads media as a multipart attachment', function () {

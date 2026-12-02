@@ -7,6 +7,7 @@ namespace App\Services\Social;
 use App\Dto\MediaItem;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\SocialAccount\Platform;
+use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\BlueskyPublishException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
@@ -464,6 +465,10 @@ class BlueskyPublisher
             }
 
             return $tempFile;
+        } catch (PlatformUnavailableException $e) {
+            @unlink($tempFile);
+
+            throw $e;
         } catch (Throwable $e) {
             Log::error('Bluesky media download failed', ['url' => $url, 'error' => $e->getMessage()]);
             @unlink($tempFile);

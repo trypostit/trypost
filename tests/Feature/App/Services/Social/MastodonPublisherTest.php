@@ -128,6 +128,24 @@ test('mastodon publisher uploads media', function () {
         && data_get($request->data(), 'media_ids') === ['media-123']);
 });
 
+test('a dropped mastodon media download waits for the publish retry ladder', function () {
+    $this->post->update([
+        'media' => [
+            ['id' => 'test-media-id', 'path' => 'media/2026-01/test-image.jpg', 'url' => 'https://example.com/media/2026-01/test-image.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'test.jpg'],
+        ],
+    ]);
+
+    Http::fake([
+        'https://example.com/*' => Http::failedConnection('cURL error 18: transfer closed with 33104435 bytes remaining to read'),
+        'https://mastodon.social/*' => Http::response(['id' => '109876543210'], 200),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->retryDelaysSeconds)->toBe([60, 120, 300, 600]));
+
+    Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/api/v1/'));
+});
+
 test('mastodon publisher sends capped alt text as media description', function () {
     // Minimal 1x1 JPEG bytes so mime_content_type() detects image/jpeg
     $minimalJpeg = "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"

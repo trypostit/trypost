@@ -18,9 +18,8 @@ class PlatformUnavailableException extends Exception
     /**
      * A `failure` is what the post fails with once the retries are spent,
      * in place of the generic "stayed unavailable" message. Retry delays
-     * replace the fixed delay and limit with a ladder: the n-th retry waits
-     * the n-th delay, on the outage counter, and the ladder's length is the
-     * limit.
+     * replace the fixed delay and limit with a ladder on its own counter: the
+     * n-th retry waits the n-th delay, and the ladder's length is the limit.
      *
      * @param  array<string, mixed>  $context
      * @param  list<int>  $retryDelaysSeconds

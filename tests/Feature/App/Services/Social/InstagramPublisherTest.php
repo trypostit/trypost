@@ -2470,6 +2470,26 @@ test('story image throws when the source image cannot be downloaded for fitting'
         ->toThrow(InstagramPublishException::class, 'Failed to download image for story fitting');
 });
 
+test('a dropped story image download fails the story instead of rescheduling the publish', function () {
+    Storage::fake();
+
+    $this->post->update(['content_type' => ContentType::InstagramStory]);
+    $this->post->update([
+        'media' => [
+            ['id' => 'm1', 'path' => 'media/a.jpg', 'url' => 'https://example.com/media/a.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'a.jpg'],
+        ],
+    ]);
+
+    Http::fake([
+        'https://example.com/media/a.jpg' => Http::failedConnection('cURL error 18: transfer closed with 33104435 bytes remaining to read'),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(InstagramPublishException::class, 'Failed to download image for story fitting');
+
+    Http::assertSentCount(1);
+});
+
 test('feed image publishes the original url and ignores a legacy aspect ratio', function (string $legacyRatio) {
     Storage::fake();
 

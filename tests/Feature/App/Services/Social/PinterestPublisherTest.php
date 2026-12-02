@@ -86,6 +86,24 @@ test('pinterest publisher can publish image pin', function () {
     });
 });
 
+test('a dropped pin media download waits for the publish retry ladder', function () {
+    $this->post->update([
+        'media' => [
+            ['id' => 'test-media-id', 'path' => 'media/2026-01/image.jpg', 'url' => 'https://example.com/media/2026-01/image.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'image.jpg'],
+        ],
+    ]);
+
+    Http::fake([
+        'https://example.com/*' => Http::failedConnection('cURL error 18: transfer closed with 33104435 bytes remaining to read'),
+        '*' => Http::response(['id' => 'pin_123456'], 200),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->retryDelaysSeconds)->toBe([60, 120, 300, 600]));
+
+    Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/v5/pins'));
+});
+
 test('pinterest publisher throws exception when no media for pin', function () {
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(Exception::class, 'Pinterest requires at least one image');

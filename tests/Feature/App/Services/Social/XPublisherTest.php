@@ -385,6 +385,41 @@ test('x publisher recovers a missing mime type from the downloaded bytes', funct
     Http::assertSent(fn ($request) => str_contains($request->url(), '/media/upload'));
 });
 
+test('a dropped media download keeps the media x already has for the retry', function () {
+    $this->post->update([
+        'media' => [
+            ['id' => 'm1', 'url' => 'https://cdn.example.com/one.png', 'mime_type' => 'image/png'],
+            ['id' => 'm2', 'url' => 'https://cdn.example.com/two.png', 'mime_type' => 'image/png'],
+        ],
+    ]);
+
+    $mockOptimizer = Mockery::mock(MediaOptimizer::class);
+    $mockOptimizer->shouldReceive('optimizeImage')->andReturnUsing(function (string $tempFile) {
+        $optimized = tempnam(sys_get_temp_dir(), 'x_opt_');
+        copy($tempFile, $optimized);
+
+        return $optimized;
+    });
+    app()->instance(MediaOptimizer::class, $mockOptimizer);
+
+    Http::fake(function (Request $request) {
+        if (str_contains($request->url(), 'two.png')) {
+            return Http::failedConnection('cURL error 18: transfer closed with 33104435 bytes remaining to read');
+        }
+
+        if (str_contains($request->url(), '/media/upload')) {
+            return Http::response(['data' => ['id' => 'media_id_111']], 200);
+        }
+
+        return Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png']);
+    });
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->context[PublishCheckpoint::X_MEDIA])->toBe(['m1' => 'media_id_111']));
+
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/2/tweets'));
+});
+
 test('x publisher sends image alt text to the media metadata endpoint', function () {
     $this->post->update([
         'media' => [

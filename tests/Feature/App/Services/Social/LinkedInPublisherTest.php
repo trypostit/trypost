@@ -1148,6 +1148,30 @@ test('linkedin publisher throws and does not post when document init fails', fun
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/rest/posts'));
 });
 
+test('a dropped linkedin media download waits for the publish retry ladder', function (string $mimeType, string $file) {
+    $this->post->update([
+        'media' => [[
+            'id' => 'media-1', 'path' => "media/2026-01/{$file}",
+            'url' => "https://example.com/media/2026-01/{$file}",
+            'mime_type' => $mimeType, 'original_filename' => $file,
+        ]],
+    ]);
+
+    Http::fake([
+        'https://example.com/*' => Http::failedConnection('cURL error 18: transfer closed with 33104435 bytes remaining to read'),
+        '*/rest/documents*' => Http::response(['value' => ['uploadUrl' => 'https://upload.example.test/doc', 'document' => 'urn:li:document:1']], 200),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->retryDelaysSeconds)->toBe([60, 120, 300, 600]));
+
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/rest/posts'));
+})->with([
+    'image' => ['image/jpeg', 'photo.jpg'],
+    'video' => ['video/mp4', 'clip.mp4'],
+    'document' => ['application/pdf', 'deck.pdf'],
+]);
+
 test('linkedin publisher retries a LinkedIn 5xx while uploading media before the post exists', function (string $initPath, string $mimeType, string $file) {
     $this->post->update([
         'media' => [[

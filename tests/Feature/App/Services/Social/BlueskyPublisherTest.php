@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\Media\Type as MediaType;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
+use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\BlueskyPublishException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\TokenExpiredException;
@@ -18,6 +19,7 @@ use App\Services\Social\LinkCard\LinkCardFetcher;
 use App\Services\Social\LinkCard\LinkCardMetadata;
 use App\Support\Social\ThreadProgress;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 
@@ -653,6 +655,32 @@ test('bluesky publisher optimizes images before upload', function () {
     $this->publisher->publish($this->post);
 
     @unlink($tempFile);
+});
+
+test('a dropped bluesky media download removes its temp file and waits for the publish retry ladder', function () {
+    $this->post->update([
+        'media' => [
+            ['id' => 'test-media-id', 'path' => 'media/2026-01/test-image.jpg', 'url' => 'https://example.com/media/2026-01/test-image.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'test.jpg'],
+        ],
+    ]);
+    $tempFile = null;
+
+    Http::fake(function (Request $request, array $options) use (&$tempFile) {
+        if (str_contains($request->url(), 'example.com')) {
+            $tempFile = $options['sink'];
+
+            return Http::failedConnection('cURL error 18: transfer closed with 33104435 bytes remaining to read');
+        }
+
+        return Http::response(['uri' => 'at://did:plc:testuser123/app.bsky.feed.post/3textonly', 'cid' => 'bafyreiabc123'], 200);
+    });
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->retryDelaysSeconds)->toBe([60, 120, 300, 600]));
+
+    expect($tempFile)->not->toBeNull();
+    $this->assertFileDoesNotExist($tempFile);
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'createRecord'));
 });
 
 test('bluesky publisher stops publication when an image download fails', function () {

@@ -333,8 +333,8 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
     private function rescheduleForRetry(PlatformUnavailableException $e): void
     {
         $previousContext = self::withSeparateRetryCounters($this->post->error_context ?? []);
-        $hasOwnPolicy = $e->maxRetries !== null || $e->retryDelaySeconds !== null;
-        $counterKey = $hasOwnPolicy ? 'processing_retry_count' : 'retry_count';
+        $counterKey = $this->retryCounterKey($e);
+        $hasOwnPolicy = $counterKey === 'processing_retry_count';
         $retryCount = (int) data_get($previousContext, $counterKey, 0) + 1;
         $maxRetries = $this->maxRetriesFor($e);
         $retryDelaySeconds = $this->retryDelayFor($e, $retryCount);
@@ -389,8 +389,23 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
 
         self::dispatch(
             $this->post,
-            (int) data_get($context, 'retry_count', 0) + (int) data_get($context, 'processing_retry_count', 0),
+            (int) data_get($context, 'retry_count', 0)
+                + (int) data_get($context, 'processing_retry_count', 0)
+                + (int) data_get($context, 'ladder_retry_count', 0),
         )->delay($nextAttemptAt);
+    }
+
+    private function retryCounterKey(PlatformUnavailableException $e): string
+    {
+        if (filled($e->retryDelaysSeconds)) {
+            return 'ladder_retry_count';
+        }
+
+        if ($e->maxRetries !== null || $e->retryDelaySeconds !== null) {
+            return 'processing_retry_count';
+        }
+
+        return 'retry_count';
     }
 
     private function maxRetriesFor(PlatformUnavailableException $e): int

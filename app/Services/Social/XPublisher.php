@@ -284,6 +284,17 @@ class XPublisher
         }
     }
 
+    private function downloadKeepingUploadedMedia(string $url, string $path): Response
+    {
+        try {
+            return $this->downloadMediaTo($url, $path);
+        } catch (PlatformUnavailableException $exception) {
+            $exception->context[PublishCheckpoint::X_MEDIA] = $this->uploadedMedia;
+
+            throw $exception;
+        }
+    }
+
     private function uploadMedia($mediaItem): ?array
     {
         $mimeType = $mediaItem->mime_type;
@@ -292,7 +303,7 @@ class XPublisher
         $tempFile = tempnam(sys_get_temp_dir(), 'x_media_');
 
         try {
-            $downloadResponse = $this->downloadMediaTo($mediaItem->url, $tempFile);
+            $downloadResponse = $this->downloadKeepingUploadedMedia($mediaItem->url, $tempFile);
 
             if ($downloadResponse->failed()) {
                 throw new XPublishException(

@@ -41,6 +41,8 @@ class TikTokPublisher
      * window closes. TikTok may not know a publish_id it has just returned
      * yet, so the first check waits a few seconds.
      */
+    private const int PHOTO_DOWNLOAD_TIMEOUT_SECONDS = 120;
+
     private const array STATUS_CHECKS_SECONDS = [5, 30, 60];
 
     private const int STATUS_CHECK_INTERVAL_SECONDS = 60;
@@ -381,7 +383,7 @@ class TikTokPublisher
         $tempInput = tempnam(sys_get_temp_dir(), 'tiktok_photo_');
 
         try {
-            $download = $this->downloadMediaTo($image->url, $tempInput, 120);
+            $download = $this->downloadMediaTo($image->url, $tempInput, self::PHOTO_DOWNLOAD_TIMEOUT_SECONDS);
 
             if ($download->failed()) {
                 throw new TikTokPublishException(
