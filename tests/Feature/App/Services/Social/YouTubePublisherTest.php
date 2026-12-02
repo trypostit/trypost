@@ -208,10 +208,26 @@ test('youtube publisher cleans up unusable downloads without starting an upload'
     Http::assertSentCount(1);
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/upload/youtube/v3/videos'));
 })->with([
-    'failed download' => [503, '', 'Failed to download video for YouTube upload: HTTP 503'],
-    'empty download' => [200, '', 'Downloaded video is too small or empty'],
+    'refused download' => [404, '', 'We could not fetch the media to send to YouTube Shorts. Please try again.'],
+    'empty download' => [200, '', 'We could not fetch the media to send to YouTube Shorts. Please try again.'],
     'incomplete download' => [200, 'video', 'Downloaded video is too small or empty'],
 ]);
+
+test('a dropped video download waits for the publish retry ladder', function () {
+    Log::spy();
+    $this->post->update(['media' => [[
+        'id' => 'v', 'url' => 'https://example.com/video.mp4', 'mime_type' => 'video/mp4', 'original_filename' => 'v.mp4',
+    ]]]);
+    $publisher = fakeYouTubeUpload([
+        'https://example.com/video.mp4' => Http::failedConnection('cURL error 18: transfer closed with 33104435 bytes remaining to read'),
+    ]);
+
+    expect(fn () => $publisher->publish($this->post->fresh()))
+        ->toThrow(PlatformUnavailableException::class, 'Media download dropped');
+
+    Http::assertSentCount(1);
+    Log::shouldNotHaveReceived('error', ['YouTube upload failed', Mockery::any()]);
+});
 
 test('youtube publisher throws exception for non-video content', function () {
     $this->post->update([

@@ -18,13 +18,13 @@ use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\PublishesThreads;
 use App\Services\Social\Mastodon\MastodonApi;
 use App\Support\Social\MastodonPoll;
+use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishContentValidator;
 use App\Support\Social\ThreadProgress;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -196,26 +196,22 @@ class MastodonPublisher
      */
     private function uploadMedia(SocialAccount $account, string $instance, string $url, ?string $filename, ?string $altText): string
     {
-        $tempFile = tempnam(sys_get_temp_dir(), 'masto_media_');
+        $tempFile = MediaDownload::toTempFile($url, 'masto_media_');
+
+        if (blank($tempFile)) {
+            throw new MastodonPublishException(
+                userMessage: __('posts.errors.media_unavailable', ['platform' => Platform::Mastodon->label()]),
+                category: ErrorCategory::ServerError,
+            );
+        }
 
         try {
-            $downloadResponse = Http::withOptions(['sink' => $tempFile])->timeout(600)->get($url);
-
-            if ($downloadResponse->failed() || filesize($tempFile) === 0) {
-                Log::error('Mastodon failed to download media', ['url' => $url, 'status' => $downloadResponse->status()]);
-
-                throw new MastodonPublishException(
-                    userMessage: __('posts.errors.media_unavailable', ['platform' => Platform::Mastodon->label()]),
-                    category: ErrorCategory::ServerError,
-                );
-            }
-
             // Optimize images (skip GIFs)
             $detectedMime = File::mimeType($tempFile) ?: '';
             if (MediaType::classify($detectedMime) === MediaType::Image && ! MediaType::isGif($detectedMime)) {
                 $optimizer = app(MediaOptimizer::class);
                 $optimizedPath = $optimizer->optimizeImage($tempFile, Platform::Mastodon);
-                @unlink($tempFile);
+                File::delete($tempFile);
                 $tempFile = $optimizedPath;
             }
 
@@ -268,7 +264,7 @@ class MastodonPublisher
 
             return (string) $mediaId;
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
     }
 

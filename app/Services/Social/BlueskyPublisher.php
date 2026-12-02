@@ -17,6 +17,7 @@ use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\PublishesThreads;
 use App\Services\Social\LinkCard\LinkCardFetcher;
 use App\Services\Social\LinkCard\LinkCardMetadata;
+use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishContentValidator;
 use App\Support\Social\ThreadProgress;
 use App\Support\UrlDetector;
@@ -24,7 +25,7 @@ use Carbon\CarbonInterface;
 use Exception;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Throwable;
@@ -33,9 +34,6 @@ class BlueskyPublisher
 {
     use HasSocialHttpClient;
     use PublishesThreads;
-
-    /** Seconds allowed for a remote media download (large videos need time). */
-    private const DOWNLOAD_TIMEOUT = 600;
 
     /** Short timeout for the card thumbnail download (attacker-influenceable og:image, not a large media upload). */
     private const THUMB_DOWNLOAD_TIMEOUT = 15;
@@ -193,7 +191,7 @@ class BlueskyPublisher
             '$type' => BlueskyLexicon::EMBED_IMAGES,
             'images' => $images->map(fn (MediaItem $image): array => [
                 'alt' => $image->altTextFor(Platform::Bluesky) ?? '',
-                'image' => $this->uploadBlob($account, $service, $image->url, $image->mime_type) ?? throw $this->mediaUploadFailed(),
+                'image' => $this->uploadImage($account, $service, $image),
                 ...$this->aspectRatio($image),
             ])->values()->all(),
         ];
@@ -354,38 +352,62 @@ class BlueskyPublisher
     }
 
     /**
-     * Download the card's og:image and upload it as a blob for the thumb.
-     * Returns null (card renders without a thumbnail) when there is no image or
-     * the upload fails. A JPEG hint routes it through the image optimizer, which
-     * re-encodes any static image and enforces Bluesky's 1MB blob limit.
+     * @return array<string, mixed>
      */
+    private function uploadImage(SocialAccount $account, string $service, MediaItem $image): array
+    {
+        $tempFile = MediaDownload::toTempFile($image->url, 'bsky_blob_');
+
+        if (blank($tempFile)) {
+            throw $this->mediaUploadFailed();
+        }
+
+        $blob = $this->uploadBlob($account, $service, $tempFile, $image->mime_type);
+
+        if (blank($blob)) {
+            throw $this->mediaUploadFailed();
+        }
+
+        return $blob;
+    }
+
     private function safeHttp(): SafeHttpFetcher
     {
         return app(SafeHttpFetcher::class);
     }
 
+    /**
+     * Download the card's og:image and upload it as a blob for the thumb.
+     * Returns null (card renders without a thumbnail) when there is no image or
+     * the upload fails. A JPEG hint routes it through the image optimizer, which
+     * re-encodes any static image and enforces Bluesky's 1MB blob limit.
+     */
     private function uploadCardThumb(SocialAccount $account, string $service, LinkCardMetadata $card): ?array
     {
         if ($card->imageUrl === null) {
             return null;
         }
 
-        return $this->uploadBlob($account, $service, $card->imageUrl, 'image/jpeg', self::THUMB_DOWNLOAD_TIMEOUT, untrusted: true);
-    }
+        $tempFile = $this->downloadCardThumb($card->imageUrl);
 
-    private function uploadBlob(SocialAccount $account, string $service, string $url, string $mimeType, int $downloadTimeout = self::DOWNLOAD_TIMEOUT, bool $untrusted = false): ?array
-    {
-        $tempFile = $this->downloadToTempFile($url, 'bsky_blob_', $downloadTimeout, $untrusted);
-
-        if ($tempFile === null) {
+        if (blank($tempFile)) {
             return null;
         }
 
+        return $this->uploadBlob($account, $service, $tempFile, 'image/jpeg');
+    }
+
+    /**
+     * Uploads the file as a blob and deletes it, or returns null when Bluesky
+     * refuses it.
+     */
+    private function uploadBlob(SocialAccount $account, string $service, string $tempFile, string $mimeType): ?array
+    {
         try {
             // Optimize images for Bluesky's 1MB limit (GIFs are passed through untouched).
             if (MediaType::classify($mimeType) === MediaType::Image && ! MediaType::isGif($mimeType)) {
                 $optimizedPath = app(MediaOptimizer::class)->optimizeImage($tempFile, Platform::Bluesky);
-                @unlink($tempFile);
+                File::delete($tempFile);
                 $tempFile = $optimizedPath;
                 $mimeType = 'image/jpeg';
             }
@@ -420,28 +442,22 @@ class BlueskyPublisher
         } catch (Throwable $e) {
             Log::error('Bluesky blob upload exception', [
                 'error' => $e->getMessage(),
-                'url' => $url,
             ]);
 
             return null;
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
     }
 
     /**
-     * Download a remote media file to a temp file. Returns the temp path, or
-     * null (after cleaning up) if the temp file can't be created, the download
-     * fails, or the downloaded file is empty.
-     *
-     * The media/video paths download from our own storage/CDN URLs. The card
-     * thumb is an attacker-influenceable og:image, so `$untrusted` sends it
-     * through SafeHttpFetcher: SSRF guard with the address pinned, no
-     * redirects, and the image size cap (the thumb degrades to null instead).
+     * The card thumb is an attacker-influenceable og:image, so it goes through
+     * SafeHttpFetcher (SSRF guard with the address pinned, no redirects, the
+     * image size cap) and any failure leaves the card without a thumbnail.
      */
-    private function downloadToTempFile(string $url, string $prefix, int $timeoutSeconds = self::DOWNLOAD_TIMEOUT, bool $untrusted = false): ?string
+    private function downloadCardThumb(string $url): ?string
     {
-        $tempFile = tempnam(sys_get_temp_dir(), $prefix);
+        $tempFile = tempnam(sys_get_temp_dir(), 'bsky_thumb_');
 
         if ($tempFile === false) {
             Log::error('Bluesky could not create temp file for download', ['url' => $url]);
@@ -450,24 +466,25 @@ class BlueskyPublisher
         }
 
         try {
-            $response = $untrusted
-                ? $this->safeHttp()->limitTransfer($this->safeHttp()->guardedRequest($url, followRedirects: false), MediaType::Image->maxSizeInBytes(), timeoutSeconds: $timeoutSeconds)->sink($tempFile)->get($url)
-                : Http::withOptions(['sink' => $tempFile])->timeout($timeoutSeconds)->get($url);
+            $safeHttp = $this->safeHttp();
+
+            $response = $safeHttp
+                ->limitTransfer($safeHttp->guardedRequest($url, followRedirects: false), MediaType::Image->maxSizeInBytes(), timeoutSeconds: self::THUMB_DOWNLOAD_TIMEOUT)
+                ->sink($tempFile)
+                ->get($url);
 
             if ($response->failed()) {
-                throw new Exception('HTTP '.$response->status());
+                throw new Exception("HTTP {$response->status()}");
             }
 
-            $size = filesize($tempFile);
-
-            if ($size === false || $size === 0) {
+            if (File::size($tempFile) === 0) {
                 throw new Exception('downloaded file is empty');
             }
 
             return $tempFile;
         } catch (Throwable $e) {
             Log::error('Bluesky media download failed', ['url' => $url, 'error' => $e->getMessage()]);
-            @unlink($tempFile);
+            File::delete($tempFile);
 
             return null;
         }
@@ -493,14 +510,14 @@ class BlueskyPublisher
      */
     private function uploadVideo(SocialAccount $account, string $service, string $url, ?string $mimeType): ?array
     {
-        $tempFile = $this->downloadToTempFile($url, 'bsky_video_');
+        $tempFile = MediaDownload::toTempFile($url, 'bsky_video_');
 
-        if ($tempFile === null) {
+        if (blank($tempFile)) {
             return null;
         }
 
         try {
-            $fileSize = filesize($tempFile);
+            $fileSize = File::size($tempFile);
 
             // Skip oversized files rather than burning an upload the service will reject.
             if ($fileSize > (int) config('trypost.platforms.bluesky.video_max_bytes')) {
@@ -564,7 +581,7 @@ class BlueskyPublisher
 
             return null;
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
     }
 

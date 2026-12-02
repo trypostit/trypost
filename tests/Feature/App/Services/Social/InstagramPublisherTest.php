@@ -1426,18 +1426,15 @@ test('instagram retries long interruptions without abandoning or duplicating the
     $job = new PublishToSocialPlatform($this->post);
 
     for ($minute = 0; $minute < $minutes; $minute++) {
-        $job->handle();
+        $job->withFakeQueueInteractions()->handle();
 
         expect($this->post->refresh()->publish_status)->toBe(PublishStatus::Retrying)
             ->and($this->post->error_context['instagram_workflow'])->toBe($workflow)
             ->and($this->post->error_context['processing_retry_count'])->toBe($minute + 1);
 
-        $job = Queue::pushed(PublishToSocialPlatform::class)->last();
+        $job->assertReleased(delay: 60);
 
-        expect($job->uniqueAttempt)->toBe($minute + 1)
-            ->and($job->delay->equalTo(now()->addMinute()))->toBeTrue();
-
-        $this->travelTo($job->delay);
+        $this->travel(1)->minute();
 
         if ($minute >= 59) {
             $this->artisan('social:recover-stuck-posts')->assertSuccessful();
@@ -1452,7 +1449,7 @@ test('instagram retries long interruptions without abandoning or duplicating the
 
     expect($this->post->refresh()->publish_status)->toBe($recovers ? PublishStatus::Published : PublishStatus::Failed)
         ->and($this->post->refresh()->status)->toBe($recovers ? PostStatus::Published : PostStatus::Failed);
-    Queue::assertPushed(PublishToSocialPlatform::class, $minutes);
+    Queue::assertNotPushed(PublishToSocialPlatform::class);
     Http::assertNotSent(fn (Request $request) => str_ends_with($request->url(), '/media'));
     expect(Http::recorded(fn (Request $request, $response) => str_ends_with($request->url(), '/media_publish')
         && $response->successful()))->toHaveCount($recovers ? 1 : 0);
@@ -2468,6 +2465,26 @@ test('story image throws when the source image cannot be downloaded for fitting'
 
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(InstagramPublishException::class, 'Failed to download image for story fitting');
+});
+
+test('a dropped story image download fails the story instead of rescheduling the publish', function () {
+    Storage::fake();
+
+    $this->post->update(['content_type' => ContentType::InstagramStory]);
+    $this->post->update([
+        'media' => [
+            ['id' => 'm1', 'path' => 'media/a.jpg', 'url' => 'https://example.com/media/a.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'a.jpg'],
+        ],
+    ]);
+
+    Http::fake([
+        'https://example.com/media/a.jpg' => Http::failedConnection('cURL error 18: transfer closed with 33104435 bytes remaining to read'),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(InstagramPublishException::class, 'Failed to download image for story fitting');
+
+    Http::assertSentCount(1);
 });
 
 test('feed image publishes the original url and ignores a legacy aspect ratio', function (string $legacyRatio) {

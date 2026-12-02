@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
+use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\ContentLimitException;
 use App\Exceptions\Social\ErrorCategory;
@@ -23,6 +24,7 @@ use App\Support\Social\XPoll;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
@@ -383,6 +385,41 @@ test('x publisher recovers a missing mime type from the downloaded bytes', funct
 
     expect($result['id'])->toBe('1212121212');
     Http::assertSent(fn ($request) => str_contains($request->url(), '/media/upload'));
+});
+
+test('a dropped media download keeps the media x already has for the retry', function () {
+    $this->post->update([
+        'media' => [
+            ['id' => 'm1', 'url' => 'https://cdn.example.com/one.png', 'mime_type' => 'image/png'],
+            ['id' => 'm2', 'url' => 'https://cdn.example.com/two.png', 'mime_type' => 'image/png'],
+        ],
+    ]);
+
+    $mockOptimizer = Mockery::mock(MediaOptimizer::class);
+    $mockOptimizer->shouldReceive('optimizeImage')->andReturnUsing(function (string $tempFile) {
+        $optimized = tempnam(sys_get_temp_dir(), 'x_opt_');
+        File::copy($tempFile, $optimized);
+
+        return $optimized;
+    });
+    app()->instance(MediaOptimizer::class, $mockOptimizer);
+
+    Http::fake(function (Request $request) {
+        if (Str::contains($request->url(), 'two.png')) {
+            return Http::failedConnection('cURL error 18: transfer closed with 33104435 bytes remaining to read');
+        }
+
+        if (Str::contains($request->url(), '/media/upload')) {
+            return Http::response(['data' => ['id' => 'media_id_111']], 200);
+        }
+
+        return Http::response(File::get(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png']);
+    });
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->context[PublishCheckpoint::X_MEDIA])->toBe(['m1' => 'media_id_111']));
+
+    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/2/tweets'));
 });
 
 test('x publisher sends image alt text to the media metadata endpoint', function () {
@@ -834,7 +871,7 @@ test('x publisher fails cleanly when media cannot be downloaded', function () {
     Http::fake(['cdn.example.com/listing' => Http::response(null, 404)]);
 
     expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(XPublishException::class, 'Could not fetch the media to upload to X');
+        ->toThrow(XPublishException::class, __('posts.errors.media_unavailable', ['platform' => Platform::X->label()]));
 });
 
 test('x publisher uses simple upload for small images and skips chunked finalize', function () {
@@ -1401,16 +1438,16 @@ test('x status connection failures reschedule and resume the uploaded media', fu
         return Http::response('fake-video-content');
     });
 
-    (new PublishToSocialPlatform($this->post))->handle();
+    $job = (new PublishToSocialPlatform($this->post))->withFakeQueueInteractions();
+    $job->handle();
 
     expect($this->post->refresh()->publish_status)->toBe(PublishStatus::Retrying)
         ->and($this->post->error_context[PublishCheckpoint::X_MEDIA])->toBe(['test-media-video' => 'media_ready'])
         ->and($this->post->error_context['retry_count'])->toBe(1);
-    Queue::assertPushed(PublishToSocialPlatform::class, fn ($job) => $job->post->is($this->post)
-        && $job->delay->isFuture());
+    $job->assertReleased(delay: 600);
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/2/tweets'));
 
-    (new PublishToSocialPlatform($this->post, 1))->handle();
+    $job->withFakeQueueInteractions()->handle();
 
     expect($this->post->refresh()->publish_status)->toBe(PublishStatus::Published);
     expect(Http::recorded(fn ($request) => str_contains($request->url(), '/initialize')))->toHaveCount($checkpointed ? 0 : 1);

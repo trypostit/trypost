@@ -13,11 +13,12 @@ use App\Models\Post;
 use App\Services\Media\MediaOptimizer;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\ContentSanitizer;
+use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishContentValidator;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\File;
 use Throwable;
 
 class DiscordPublisher
@@ -144,23 +145,19 @@ class DiscordPublisher
             ]));
         } finally {
             foreach ($tempFiles as $tempFile) {
-                @unlink($tempFile);
+                File::delete($tempFile);
             }
         }
     }
 
     private function downloadMedia(MediaItem $item): string
     {
-        $tempFile = tempnam(sys_get_temp_dir(), 'discord_media_');
+        $tempFile = MediaDownload::toTempFile($item->url, 'discord_media_', MediaDownload::SMALL_FILE_TIMEOUT_SECONDS);
 
-        $response = Http::withOptions(['sink' => $tempFile])->timeout(120)->get($item->url);
-
-        if ($response->failed() || (filesize($tempFile) ?: 0) === 0) {
-            @unlink($tempFile);
-
+        if (blank($tempFile)) {
             throw new DiscordPublishException(
-                userMessage: 'Failed to download a media file for this Discord post.',
-                category: ErrorCategory::MediaFormat,
+                userMessage: __('posts.errors.media_unavailable', ['platform' => Platform::Discord->label()]),
+                category: ErrorCategory::ServerError,
             );
         }
 
@@ -174,7 +171,7 @@ class DiscordPublisher
                     category: ErrorCategory::MediaFormat,
                 );
             } finally {
-                @unlink($tempFile);
+                File::delete($tempFile);
             }
         }
 

@@ -57,7 +57,7 @@ test('it queues a fresh attempt for a failed post and clears its stale result', 
     Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 1);
     Bus::assertDispatched(
         PublishToSocialPlatform::class,
-        fn (PublishToSocialPlatform $job): bool => $job->post->is($failedThreads) && $job->uniqueAttempt === 0,
+        fn (PublishToSocialPlatform $job): bool => $job->post->is($failedThreads),
     );
 });
 
