@@ -14,7 +14,7 @@ const props = withDefaults(
         config?: ChartConfig;
         labelFormatter?: (value: number | Date) => string;
         /** The labelled numbers listed under an entry, such as where it started and what it gained. */
-        detailFormatter?: (key: string, value: number) => ChartTooltipDetail[];
+        detailFormatter?: (key: string, value: number, x?: number | Date) => ChartTooltipDetail[];
         valueFormatter?: (key: string, value: number, x?: number | Date) => string;
         /** A labelled total for the whole point, shown under its heading, such as a day's posts. */
         totalFormatter?: (x: number | Date) => ChartTooltipDetail | null;
@@ -40,7 +40,7 @@ const entries = computed(() =>
                       key,
                       item,
                       display: displayValue(key, value),
-                      details: props.detailFormatter?.(key, value) ?? [],
+                      details: props.detailFormatter?.(key, value, props.x) ?? [],
                   },
               ]
             : [];

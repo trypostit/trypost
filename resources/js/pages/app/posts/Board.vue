@@ -6,7 +6,6 @@ import { computed, onUnmounted, provide, ref, watch } from 'vue';
 
 import { destroy as destroyPost } from '@/actions/App/Http/Controllers/App/PostController';
 import AppHeaderActions from '@/components/app/AppHeaderActions.vue';
-import ConfirmDeleteModal from '@/components/app/ConfirmDeleteModal.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import LabelFilter from '@/components/app/labels/LabelFilter.vue';
 import InviteMemberDialog from '@/components/app/members/InviteMemberDialog.vue';
@@ -18,6 +17,7 @@ import NewPostButton from '@/components/app/publish/NewPostButton.vue';
 import PublishEmptyIllustration from '@/components/app/publish/PublishEmptyIllustration.vue';
 import PublishFilterMenu from '@/components/app/publish/PublishFilterMenu.vue';
 import PublishHeader from '@/components/app/publish/PublishHeader.vue';
+import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import { Button } from '@/components/ui/button';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useWorkspaceEcho } from '@/composables/app/echo/useWorkspaceEcho';

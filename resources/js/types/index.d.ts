@@ -13,7 +13,8 @@ import type { AuthPlan, Features, PlanOption } from '@/types/app/plan';
 import type { PostingStreak } from '@/types/app/posting-streak';
 import type { ScrollChangelogEntries, SharedChangelog } from '@/types/changelog';
 
-export type { AuthPlan, BillingInterval, Features, PlanOption } from '@/types/app/plan';
+export type { AuthPlan, Features, PlanOption } from '@/types/app/plan';
+export type { BillingInterval } from '@/types/billing';
 export type { WelcomeStep } from '@/types/app/welcome';
 
 export interface Workspace {

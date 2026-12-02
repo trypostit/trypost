@@ -3,7 +3,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { IconAlertTriangle } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 
-import ConfirmDeleteModal from '@/components/app/ConfirmDeleteModal.vue';
+import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Button } from '@/components/ui/button';
 import { index as billingIndex } from '@/routes/app/billing';

@@ -7,6 +7,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Models\Account;
 use App\Models\ChangelogEntry;
 use App\Models\ChangelogEntryView;
+use App\Models\Offer;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use Stripe\ApiRequestor;
@@ -19,6 +20,7 @@ beforeEach(function () {
     $channel = SocialAccount::factory()->create(['workspace_id' => $this->owner->current_workspace_id, 'platform' => Platform::X]);
     channelPostAt($channel, now()->subHour());
     Post::factory()->forAccount($channel)->failed()->create(['user_id' => $this->owner->id]);
+    Offer::factory()->create(['slug' => 'spring-sale']);
     fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
 });
 
@@ -40,6 +42,10 @@ test('every admin page opens without a JavaScript error', function (string $rout
     'failed posts' => ['admin.posts.failed.index', [], 'admin-failed-posts'],
     'networks' => ['admin.networks.index', [], 'admin-networks'],
     'quotas' => ['admin.quotas.index', [], 'admin-quotas'],
+    'subscriptions' => ['admin.billing.subscriptions.index', [], 'admin-subscriptions'],
+    'signup insights' => ['admin.billing.insights.index', [], 'admin-insights'],
+    'people insights' => ['admin.users.insights.index', [], 'admin-user-insights'],
+    'offers' => ['admin.billing.offers.index', [], 'admin-offers'],
 ]);
 
 test('each tab of a user page opens its content', function () {
@@ -157,6 +163,10 @@ test('the sidebar moves between the admin pages', function () {
     waitForPath($page, route('admin.networks.index', absolute: false));
     waitFor($page, '@admin-networks');
 
+    $page->click('@admin-nav-offers');
+    waitForPath($page, route('admin.billing.offers.index', absolute: false));
+    waitFor($page, '@admin-offers');
+
     $page->assertNoJavaScriptErrors();
 });
 
@@ -169,5 +179,73 @@ test('a scheduled post that never went out sends the dashboard to Horizon as a f
 
     $page->assertAttribute('@admin-attention-overdue-link', 'href', route('horizon.index'))
         ->assertMissing('@admin-attention-clear')
+        ->assertNoJavaScriptErrors();
+});
+
+test('the signup insights show the time to subscribe in hours past an hour and under two days', function () {
+    $this->travelTo(now()->subDays(2));
+    $owner = workspaceOwner(['name' => 'Quick Quinn'], ['name' => 'Quinn Co']);
+    $this->travelBack();
+    subscribeAccount($owner->account, ['stripe_price' => 'price_socials_monthly', 'created_at' => $owner->created_at->addHours(25)]);
+    $this->owner->account->subscriptions()->delete();
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.billing.insights.index'));
+
+    waitForText($page, '@admin-stat-insights-time', '25 h');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the people insights load each tab when it opens and keep it in the URL', function () {
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.users.insights.index'));
+    waitFor($page, '@admin-user-insights-overview');
+
+    $page->click('@admin-user-insights-tab-top');
+    waitForQueryParameter($page, 'tab', 'top');
+    waitForText($page, '@admin-user-insights-top-accounts', 'Grace');
+
+    $page->click('@admin-user-insights-tab-churn');
+    waitForQueryParameter($page, 'tab', 'churn');
+    waitFor($page, '@admin-user-insights-churn');
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a user profile shows the account health', function () {
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.users.show', $this->owner));
+
+    waitFor($page, '@admin-user-health');
+    waitForText($page, '@admin-user-health', 'Posts in 30 days');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the churn tab of the subscriptions opens from its tab and keeps it in the URL', function () {
+    $leaver = workspaceOwner(['name' => 'Leaver Lou'], ['name' => 'Lou Co']);
+    subscribeAccount($leaver->account, ['stripe_price' => 'price_socials_monthly', 'stripe_status' => StripeSubscription::STATUS_CANCELED, 'created_at' => now()->subDays(40), 'ends_at' => now()->subDays(2)]);
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.billing.subscriptions.index'));
+    waitFor($page, '@admin-subscriptions-overview');
+
+    $page->click('@admin-subscriptions-tab-churn');
+    waitFor($page, '@admin-subscriptions-churn');
+    waitForQueryParameter($page, 'tab', 'churn');
+    waitForText($page, '@admin-subscriptions-canceled', 'Leaver Lou');
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the overview shows the MRR after coupons as unread when Stripe is down', function () {
+    fakeStripeReads(down: true);
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.billing.subscriptions.index'));
+    waitForText($page, '@admin-stat-subs-mrr-net', "Couldn't read Stripe");
+
+    $page->assertSeeIn('@admin-stat-subs-mrr-net-value', '—')
         ->assertNoJavaScriptErrors();
 });

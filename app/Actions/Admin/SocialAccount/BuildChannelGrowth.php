@@ -31,27 +31,15 @@ class BuildChannelGrowth
 
         return [
             'days' => $days,
-            'total_by_day' => self::runningTotal($totalBefore, self::perDay($days, $connections->countBy('date'))),
+            'total_by_day' => self::runningTotal($totalBefore, $range->countsPerDay($connections->countBy('date'))),
             'by_network' => $connections
                 ->groupBy('network')
-                ->map(fn (Collection $networkConnections): array => self::perDay($days, $networkConnections->countBy('date')))
+                ->map(fn (Collection $networkConnections): array => $range->countsPerDay($networkConnections->countBy('date')))
                 ->sortByDesc(fn (array $perDay): int => (int) collect($perDay)->sum())
                 ->all(),
             'new_in_range' => $connections->count(),
             'total_now' => SocialAccount::query()->count(),
         ];
-    }
-
-    /**
-     * @param  list<string>  $days
-     * @param  Collection<string, int>  $countsByDate
-     * @return list<int>
-     */
-    private static function perDay(array $days, Collection $countsByDate): array
-    {
-        return collect($days)
-            ->map(fn (string $day): int => (int) $countsByDate->get($day, 0))
-            ->all();
     }
 
     /**

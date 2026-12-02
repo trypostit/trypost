@@ -53,7 +53,7 @@ test('the overview shows how the user signs in, came in and was last seen', func
         ->get(route('admin.users.show', $this->user))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('user.name', 'Grace')
-            ->where('overview.sign_in.methods', ['password', 'google'])
+            ->where('overview.sign_in.methods', ['google', 'email'])
             ->where('overview.attribution.utm_source', 'google')
             ->where('overview.last_seen.ip', '203.0.113.7')
             ->where('overview.last_seen.at', now()->startOfSecond()->toIso8601String()),
@@ -477,16 +477,15 @@ test('the billing tab names the plan interval and reads nothing from Stripe with
         ));
 });
 
-test('a user without an account has no billing', function () {
+test('a user without an account has no billing and no health', function () {
     $this->user->forceFill(['account_id' => null])->saveQuietly();
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'billing']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
-            'billing',
-            fn (AssertableInertia $reload) => $reload->where('billing.account', null),
-        ));
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('overview.health', null)
+            ->reloadOnly('billing', fn (AssertableInertia $reload) => $reload->where('billing.account', null)));
 });
 
 test('the posts tab counts a draft without a channel apart from the networks', function () {

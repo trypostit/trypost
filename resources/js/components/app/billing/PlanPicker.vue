@@ -10,9 +10,9 @@ import { Button } from '@/components/ui/button';
 import {
     PLAN_CHANGE_LABELS,
     planChangeAction,
-    type BillingInterval,
     type PlanOption,
 } from '@/types/app/plan';
+import type { BillingInterval } from '@/types/billing';
 
 export type { PlanOption };
 

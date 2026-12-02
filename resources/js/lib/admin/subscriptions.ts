@@ -1,6 +1,7 @@
 import type { BadgeVariant } from '@/components/ui/badge';
 import { humanize } from '@/lib/admin/format';
 import { filled } from '@/lib/helpers';
+import type { AdminSubscriptionPlan } from '@/types/admin/billing';
 
 const STATES: Record<string, { label: string; variant: BadgeVariant }> = {
     active: { label: 'Active', variant: 'success' },
@@ -23,3 +24,10 @@ export const subscriptionState = (state: string): { label: string; variant: Badg
     return { label: humanize(state), variant: 'secondary' };
 };
 
+export const subscriptionPlanLabel = (plan: AdminSubscriptionPlan): string => {
+    if (filled(plan.interval)) {
+        return `${plan.name} · ${plan.interval}`;
+    }
+
+    return plan.name;
+};

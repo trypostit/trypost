@@ -17,6 +17,7 @@ import { computed, type Component } from 'vue';
 import DetailList from '@/components/admin/shared/DetailList.vue';
 import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import StripeCustomerLink from '@/components/admin/users/profile/StripeCustomerLink.vue';
+import UserHealth from '@/components/admin/users/profile/UserHealth.vue';
 import SessionDevice from '@/components/settings/SessionDevice.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import date from '@/date';
@@ -33,9 +34,9 @@ const props = defineProps<{
 }>();
 
 const SIGN_IN_METHODS: Record<SignInMethod, { label: string; icon: Component; iconClass?: string }> = {
-    password: { label: 'Email', icon: IconMail, iconClass: 'text-muted-foreground' },
     google: { label: 'Google', icon: Google },
     github: { label: 'GitHub', icon: Github, iconClass: 'text-foreground [&_path]:fill-current' },
+    email: { label: 'Email', icon: IconMail, iconClass: 'text-muted-foreground' },
 };
 
 const account = computed((): AdminDetailRow[] => [
@@ -118,6 +119,8 @@ const attribution = computed((): AdminDetailRow[] =>
 
 <template>
     <div class="flex flex-col gap-10" data-testid="admin-user-overview">
+        <UserHealth v-if="filled(data.health)" :health="data.health" />
+
         <SettingsSection title="Account">
             <DetailList :rows="account">
                 <template #row-sign-in>

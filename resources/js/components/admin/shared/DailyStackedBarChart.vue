@@ -114,6 +114,16 @@ const barColors = computed(() => props.series.map((series) => series.color));
 
 const seriesByKey = computed(() => new Map(props.series.map((series) => [series.key, series])));
 
+const seriesDetails = (key: string, _value: number, x?: number | Date): ChartTooltipDetail[] => {
+    const details = transform(seriesByKey.value.get(key), (series) => series.details);
+
+    if (filled(details) && isNumber(x)) {
+        return details(x);
+    }
+
+    return [];
+};
+
 const formatSeriesValue = (key: string, value: number, x?: number | Date): string => {
     const format = transform(seriesByKey.value.get(key), (series) => series.format);
 
@@ -133,6 +143,7 @@ const tooltipTemplate = computed(() =>
             labelFormatter: formatDay,
             totalFormatter: formatDayTotal,
             valueFormatter: formatSeriesValue,
+            detailFormatter: seriesDetails,
         },
         appContext,
     ),

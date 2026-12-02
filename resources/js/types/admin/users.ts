@@ -5,6 +5,8 @@ import type {
     WeekStart,
 } from '@/preferences';
 import type { MediaSourceOption } from '@/types';
+import type { LifecycleStage } from '@/types/admin/shared';
+import type { ChurnSignal, RiskLevel } from '@/types/admin/userInsights';
 import type { Invoice, PaymentMethod, SubscriptionDiscount } from '@/types/billing';
 import type { ChangelogReaction } from '@/types/changelog';
 import type { GatedFeatureValue } from '@/types/channel-permission';
@@ -56,7 +58,7 @@ export interface AdminUserProfileData {
     activity?: AdminUserActivityData;
 }
 
-export type SignInMethod = 'password' | 'google' | 'github';
+export type SignInMethod = 'google' | 'github' | 'email';
 
 export interface AdminUserOverview {
     sign_in: {
@@ -84,6 +86,8 @@ export interface AdminUserOverview {
         week_starts_on: WeekStart | null;
         default_post_action: DefaultPostAction | null;
     };
+    /** Null for a user without an account. */
+    health: AdminUserHealth | null;
     lifecycle: {
         activated_at: string | null;
         first_paid_at: string | null;
@@ -224,4 +228,19 @@ export interface AdminChangelogView {
     cover_url: string | null;
     viewed_at: string | null;
     reaction: ChangelogReaction | null;
+}
+
+export interface AdminUserHealth {
+    stage: LifecycleStage;
+    last_published_at: string | null;
+    posts: {
+        sent: number;
+        change: number | null;
+        automated: number;
+        failed: number;
+        failure_rate: number;
+    };
+    channels: { total: number; disconnected: number };
+    /** Null for an account that pays nothing now. */
+    risk: { signals: ChurnSignal[]; level: RiskLevel | null; mrr_cents: number } | null;
 }

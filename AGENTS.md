@@ -515,9 +515,13 @@ end, no limit; `allow_promotion_codes`, `first_subscription_only` and
   any locale.
 - **Adding an offer.** Create its coupon in Stripe when it has one (no dates, no
   limit), add its
-  copy to all 16 locales and deploy, then insert the `offers` row in each
-  environment's database by hand (owner decision October 2026: no data
-  migration, since the coupon id differs between Stripe test and live). Locally,
+  copy to all 16 locales and deploy, then create the offer on the admin
+  Offers page (`admin.billing.offers.index`) of each environment (owner decision
+  November 2026; still no data migration, since the coupon id differs between
+  Stripe test and live). The page edits only the `offers` row: it refuses a
+  coupon its Stripe account does not have, shows the locales an offer's copy is
+  missing in, never changes a slug, ends an offer at once, and deletes only one
+  nobody redeemed. Every change is in the admin activity log. Locally,
   `php artisan db:seed --class=OfferSeeder` adds the test-mode offers; it is not
   part of `DatabaseSeeder`, so tests never start with them.
 
@@ -540,7 +544,8 @@ The in-app admin lives at `/admin` (`routes/admin.php`, pages under `resources/j
 - **Stopping an impersonation** (`DELETE /admin/impersonation`, `admin.impersonation.destroy`) is the one admin route without `EnsureCanAccessAdmin`: the signed-in user is then the impersonated one. It keeps `EnsureAdminEnabled` and `auth`, and `AdminGuardsTest` holds it to exactly that.
 - **Nothing is tracked on an admin page or while impersonating** (owner decision December 2026): the shared `tracking` prop (`HandleInertiaRequests`) is the one rule, read by PostHog (`syncPostHogTracking()`, before each page shows), the data layer (`initializeDataLayer()`) and the GTM partials in `app.blade.php`. The server's PostHog events stop through `PostHogService` while impersonating. Never add a second check.
 - **An admin's history is encrypted** (`EncryptAdminHistory`, on every web request of a user who can access the admin or is impersonating), and a suspended account's tabs clear theirs once, on the way to the suspension screen, which shares nothing of theirs (`HandleInertiaRequests::sharedUser()`).
-- **Every admin action is in the activity log** (`RecordAction`, log `admin`): blocking and unblocking a user, starting and stopping impersonation, and retrying a failed post. The log keeps 365 days: the daily `activitylog:clean` deletes older entries (`clean_after_days` in `config/activitylog.php`), the admin's included.
+- **People → Insights** (`admin.users.insights.index`): Overview (usage against the period before, customers by lifecycle stage worked out live through `ResolveLifecycleStage`, channels and posts per account), Top accounts (one sortable table: posts sent, via API and MCP, channels connected, posts failed) and Churn risk, the last two loaded when their tab opens. Churn risk reads the paying accounts (`Subscription::scopePaying`); its signals (stopped posting, never posted or no channel a week after subscribing, posting halved, failing, channels broken, cancelling, past due) each weigh into a risk level (`BuildChurnRisk::assess()`), which a user's profile reads too (`BuildHealth`).
+- **Every admin action is in the activity log** (`RecordAction`, log `admin`): blocking and unblocking a user, starting and stopping impersonation, retrying a failed post, and creating, editing, ending or deleting an offer. The log keeps 365 days: the daily `activitylog:clean` deletes older entries (`clean_after_days` in `config/activitylog.php`), the admin's included.
 
 ## Multiple social accounts per network
 

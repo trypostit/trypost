@@ -8,9 +8,9 @@ import {
 } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 
-import ConfirmDeleteModal from '@/components/app/ConfirmDeleteModal.vue';
 import EditMemberDialog from '@/components/app/members/EditMemberDialog.vue';
 import InviteMemberDialog from '@/components/app/members/InviteMemberDialog.vue';
+import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
