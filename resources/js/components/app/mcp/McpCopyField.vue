@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { IconCheck, IconCopy } from '@tabler/icons-vue';
-import { onBeforeUnmount, ref } from 'vue';
 
+import CopyButton from '@/components/CopyButton.vue';
 import { Button } from '@/components/ui/button';
-import { copyToClipboard } from '@/lib/utils';
 
-const props = defineProps<{
+defineProps<{
     label: string;
     value: string;
     testid: string;
@@ -14,35 +13,6 @@ const props = defineProps<{
     /** Shows a multi-line value, such as a config file, in a code block. */
     multiline?: boolean;
 }>();
-
-const copied = ref(false);
-let copiedTimeout: ReturnType<typeof setTimeout> | null = null;
-
-const copyValue = async (): Promise<void> => {
-    const didCopy = await copyToClipboard(props.value, undefined, {
-        showSuccessToast: false,
-    });
-
-    if (!didCopy) {
-        return;
-    }
-
-    copied.value = true;
-
-    if (copiedTimeout) {
-        clearTimeout(copiedTimeout);
-    }
-
-    copiedTimeout = setTimeout(() => {
-        copied.value = false;
-    }, 2000);
-};
-
-onBeforeUnmount(() => {
-    if (copiedTimeout) {
-        clearTimeout(copiedTimeout);
-    }
-});
 </script>
 
 <template>
@@ -69,19 +39,18 @@ onBeforeUnmount(() => {
                 :data-testid="testid"
                 >{{ value }}</span
             >
-            <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                class="h-7 shrink-0"
-                :data-testid="`${testid}-copy`"
-                @mousedown.prevent
-                @click="copyValue"
-            >
-                <IconCheck v-if="copied" class="size-3.5 text-green-500" />
-                <IconCopy v-else class="size-3.5" />
-                {{ copied ? $t('mcp.copied') : $t('mcp.copy') }}
-            </Button>
+            <CopyButton v-slot="{ copied }" :value="value" as-child>
+                <Button
+                    variant="secondary"
+                    size="sm"
+                    class="h-7 shrink-0"
+                    :data-testid="`${testid}-copy`"
+                >
+                    <IconCheck v-if="copied" class="size-3.5 text-green-500" />
+                    <IconCopy v-else class="size-3.5" />
+                    {{ copied ? $t('mcp.copied') : $t('mcp.copy') }}
+                </Button>
+            </CopyButton>
         </div>
     </div>
 </template>

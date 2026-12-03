@@ -13,12 +13,12 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import ConnectHelpMenu, {
     type ConnectHelpLink,
 } from '@/components/app/channels/ConnectHelpMenu.vue';
+import CopyButton from '@/components/CopyButton.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useWorkspaceEcho } from '@/composables/app/echo/useWorkspaceEcho';
 import dayjs from '@/dayjs';
-import { copyToClipboard } from '@/lib/utils';
 import { connect as connectTelegram } from '@/routes/app/social/telegram';
 
 const props = defineProps<{
@@ -39,7 +39,6 @@ interface ConnectResponse {
     expires_at: string;
 }
 
-const COPIED_RESET_DELAY_MS = 2000;
 const BOT_PLACEHOLDER = '{bot}';
 
 const HELP_LINKS: readonly ConnectHelpLink[] = [
@@ -66,12 +65,10 @@ const nonce = ref('');
 const botUsername = ref('');
 const botUrl = ref<string | null>(null);
 const errorMessage = ref('');
-const copied = ref(false);
 
 const httpConnect = useHttp<Record<string, never>, ConnectResponse>({});
 
 let expiryTimer: ReturnType<typeof setTimeout> | null = null;
-let copiedTimer: ReturnType<typeof setTimeout> | null = null;
 let isUnmounted = false;
 
 const clearExpiry = () => {
@@ -120,7 +117,6 @@ const start = async () => {
     phase.value = 'loading';
     errorMessage.value = '';
     code.value = '';
-    copied.value = false;
 
     try {
         const response = await httpConnect.post(
@@ -170,36 +166,11 @@ const splitAroundBot = (text: string): [string, string] => {
     return [before, after.join('')];
 };
 
-const copyCommand = async () => {
-    const didCopy = await copyToClipboard(command.value, undefined, {
-        showSuccessToast: false,
-    });
-
-    if (!didCopy) {
-        return;
-    }
-
-    copied.value = true;
-
-    if (copiedTimer !== null) {
-        clearTimeout(copiedTimer);
-    }
-
-    copiedTimer = setTimeout(() => {
-        copied.value = false;
-    }, COPIED_RESET_DELAY_MS);
-};
-
 onMounted(start);
 
 onUnmounted(() => {
     isUnmounted = true;
     clearExpiry();
-
-    if (copiedTimer !== null) {
-        clearTimeout(copiedTimer);
-        copiedTimer = null;
-    }
 });
 </script>
 
@@ -313,40 +284,39 @@ onUnmounted(() => {
                                             data-testid="telegram-connect-command"
                                             >{{ command }}</code
                                         >
-                                        <span
-                                            v-if="copied"
-                                            class="flex h-7 shrink-0 items-center gap-1 px-2 text-sm font-medium text-success-text"
-                                            role="status"
-                                            data-testid="telegram-connect-copied"
-                                        >
-                                            <IconCircleCheck
-                                                class="size-4"
-                                                aria-hidden="true"
-                                            />
-                                            {{ $t('common.actions.copied') }}
-                                        </span>
-                                        <Button
-                                            v-else
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            class="shrink-0"
-                                            :aria-label="
-                                                $t(
-                                                    'accounts.telegram.copy_command',
-                                                )
-                                            "
-                                            :disabled="phase !== 'ready'"
-                                            data-testid="telegram-connect-copy"
-                                            @mousedown.prevent
-                                            @click="copyCommand"
-                                        >
-                                            <IconCopy
-                                                class="size-4"
-                                                aria-hidden="true"
-                                            />
-                                            {{ $t('common.actions.copy') }}
-                                        </Button>
+                                        <CopyButton :value="command" as-child>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                class="shrink-0"
+                                                :aria-label="
+                                                    $t(
+                                                        'accounts.telegram.copy_command',
+                                                    )
+                                                "
+                                                :disabled="phase !== 'ready'"
+                                                data-testid="telegram-connect-copy"
+                                            >
+                                                <IconCopy
+                                                    class="size-4"
+                                                    aria-hidden="true"
+                                                />
+                                                {{ $t('common.actions.copy') }}
+                                            </Button>
+                                            <template #copied>
+                                                <span
+                                                    class="flex h-7 shrink-0 items-center gap-1 px-2 text-sm font-medium text-success-text"
+                                                    role="status"
+                                                    data-testid="telegram-connect-copied"
+                                                >
+                                                    <IconCircleCheck
+                                                        class="size-4"
+                                                        aria-hidden="true"
+                                                    />
+                                                    {{ $t('common.actions.copied') }}
+                                                </span>
+                                            </template>
+                                        </CopyButton>
                                     </div>
                                 </div>
                             </li>

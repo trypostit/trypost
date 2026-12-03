@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { IconCheck, IconCopy, IconPencil } from '@tabler/icons-vue';
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed } from 'vue';
 
+import CopyButton from '@/components/CopyButton.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -11,7 +12,6 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
-import { copyToClipboard } from '@/lib/utils';
 import {
     isLibraryTemplate,
     type LibraryTemplate,
@@ -25,9 +25,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{ edit: []; close: [] }>();
 
-const copied = ref(false);
-let copiedTimeout: ReturnType<typeof setTimeout> | null = null;
-
 const library = computed(() =>
     isLibraryTemplate(props.template) ? props.template : null,
 );
@@ -36,26 +33,6 @@ const onOpenChange = (value: boolean): void => {
     if (!value) {
         emit('close');
     }
-};
-
-const copy = async (): Promise<void> => {
-    const didCopy = await copyToClipboard(props.template.body, undefined, {
-        showSuccessToast: false,
-    });
-
-    if (!didCopy) {
-        return;
-    }
-
-    copied.value = true;
-
-    if (copiedTimeout) {
-        clearTimeout(copiedTimeout);
-    }
-
-    copiedTimeout = setTimeout(() => {
-        copied.value = false;
-    }, 2000);
 };
 
 const use = (): void => {
@@ -69,12 +46,6 @@ const use = (): void => {
     emit('close');
     openPostComposer({ draft });
 };
-
-onBeforeUnmount(() => {
-    if (copiedTimeout) {
-        clearTimeout(copiedTimeout);
-    }
-});
 </script>
 
 <template>
@@ -107,23 +78,26 @@ onBeforeUnmount(() => {
             <div
                 class="relative min-h-0 flex-1 overflow-y-auto rounded-xl bg-primary-subtle p-4"
             >
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    class="absolute end-3 top-3 bg-card"
-                    data-testid="template-copy"
-                    @mousedown.prevent
-                    @click="copy"
+                <CopyButton
+                    v-slot="{ copied }"
+                    :value="template.body"
+                    as-child
                 >
-                    <IconCheck v-if="copied" class="size-4" />
-                    <IconCopy v-else class="size-4" />
-                    {{
-                        copied
-                            ? $t('create.templates.copied')
-                            : $t('create.templates.copy')
-                    }}
-                </Button>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        class="absolute end-3 top-3 bg-card"
+                        data-testid="template-copy"
+                    >
+                        <IconCheck v-if="copied" class="size-4" />
+                        <IconCopy v-else class="size-4" />
+                        {{
+                            copied
+                                ? $t('create.templates.copied')
+                                : $t('create.templates.copy')
+                        }}
+                    </Button>
+                </CopyButton>
                 <p
                     class="pt-10 text-sm leading-relaxed whitespace-pre-wrap text-foreground"
                     data-testid="template-detail-body"
