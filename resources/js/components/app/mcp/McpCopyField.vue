@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { IconCheck, IconCopy } from '@tabler/icons-vue';
 
-import CopyButton from '@/components/CopyButton.vue';
 import { Button } from '@/components/ui/button';
 
 defineProps<{
@@ -39,18 +38,18 @@ defineProps<{
                 :data-testid="testid"
                 >{{ value }}</span
             >
-            <CopyButton v-slot="{ copied }" :value="value" as-child>
-                <Button
-                    variant="secondary"
-                    size="sm"
-                    class="h-7 shrink-0"
-                    :data-testid="`${testid}-copy`"
-                >
-                    <IconCheck v-if="copied" class="size-3.5 text-green-500" />
-                    <IconCopy v-else class="size-3.5" />
-                    {{ copied ? $t('mcp.copied') : $t('mcp.copy') }}
-                </Button>
-            </CopyButton>
+            <Button
+                v-slot="{ copied }"
+                :copy="value"
+                variant="secondary"
+                size="sm"
+                class="h-7 shrink-0"
+                :data-testid="`${testid}-copy`"
+            >
+                <IconCheck v-if="copied" class="size-3.5 text-green-500" />
+                <IconCopy v-else class="size-3.5" />
+                {{ copied ? $t('mcp.copied') : $t('mcp.copy') }}
+            </Button>
         </div>
     </div>
 </template>

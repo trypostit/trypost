@@ -13,7 +13,6 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import ConnectHelpMenu, {
     type ConnectHelpLink,
 } from '@/components/app/channels/ConnectHelpMenu.vue';
-import CopyButton from '@/components/CopyButton.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -284,25 +283,24 @@ onUnmounted(() => {
                                             data-testid="telegram-connect-command"
                                             >{{ command }}</code
                                         >
-                                        <CopyButton :value="command" as-child>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                class="shrink-0"
-                                                :aria-label="
-                                                    $t(
-                                                        'accounts.telegram.copy_command',
-                                                    )
-                                                "
-                                                :disabled="phase !== 'ready'"
-                                                data-testid="telegram-connect-copy"
-                                            >
-                                                <IconCopy
-                                                    class="size-4"
-                                                    aria-hidden="true"
-                                                />
-                                                {{ $t('common.actions.copy') }}
-                                            </Button>
+                                        <Button
+                                            :copy="command"
+                                            variant="outline"
+                                            size="sm"
+                                            class="shrink-0"
+                                            :aria-label="
+                                                $t(
+                                                    'accounts.telegram.copy_command',
+                                                )
+                                            "
+                                            :disabled="phase !== 'ready'"
+                                            data-testid="telegram-connect-copy"
+                                        >
+                                            <IconCopy
+                                                class="size-4"
+                                                aria-hidden="true"
+                                            />
+                                            {{ $t('common.actions.copy') }}
                                             <template #copied>
                                                 <span
                                                     class="flex h-7 shrink-0 items-center gap-1 px-2 text-sm font-medium text-success-text"
@@ -316,7 +314,7 @@ onUnmounted(() => {
                                                     {{ $t('common.actions.copied') }}
                                                 </span>
                                             </template>
-                                        </CopyButton>
+                                        </Button>
                                     </div>
                                 </div>
                             </li>

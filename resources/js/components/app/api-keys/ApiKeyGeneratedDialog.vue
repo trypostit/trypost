@@ -3,7 +3,6 @@ import { IconAlertTriangle, IconCircleCheck, IconCopy } from '@tabler/icons-vue'
 import { computed } from 'vue';
 
 
-import CopyButton from '@/components/CopyButton.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -60,16 +59,15 @@ const visibleTail = computed(() => props.apiKey.slice(-VISIBLE_CHARS));
                         }}</span>
                         <span class="shrink-0">{{ visibleTail }}</span>
                     </div>
-                    <CopyButton :value="apiKey" as-child>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            class="shrink-0 text-muted-foreground"
-                            data-testid="api-key-generated-copy"
-                            :aria-label="$t('settings.api_keys.copy')"
-                        >
-                            <IconCopy class="size-4" />
-                        </Button>
+                    <Button
+                        :copy="apiKey"
+                        variant="ghost"
+                        size="icon"
+                        class="shrink-0 text-muted-foreground"
+                        data-testid="api-key-generated-copy"
+                        :aria-label="$t('settings.api_keys.copy')"
+                    >
+                        <IconCopy class="size-4" />
                         <template #copied>
                             <span
                                 class="flex h-8 shrink-0 items-center gap-1 px-1 text-sm font-medium text-success-text"
@@ -80,7 +78,7 @@ const visibleTail = computed(() => props.apiKey.slice(-VISIBLE_CHARS));
                                 {{ $t('common.actions.copied') }}
                             </span>
                         </template>
-                    </CopyButton>
+                    </Button>
                 </div>
             </div>
 

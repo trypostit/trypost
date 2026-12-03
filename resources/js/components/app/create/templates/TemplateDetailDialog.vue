@@ -2,7 +2,6 @@
 import { IconCheck, IconCopy, IconPencil } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
-import CopyButton from '@/components/CopyButton.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -78,26 +77,22 @@ const use = (): void => {
             <div
                 class="relative min-h-0 flex-1 overflow-y-auto rounded-xl bg-primary-subtle p-4"
             >
-                <CopyButton
+                <Button
                     v-slot="{ copied }"
-                    :value="template.body"
-                    as-child
+                    :copy="template.body"
+                    variant="outline"
+                    size="sm"
+                    class="absolute end-3 top-3 bg-card"
+                    data-testid="template-copy"
                 >
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        class="absolute end-3 top-3 bg-card"
-                        data-testid="template-copy"
-                    >
-                        <IconCheck v-if="copied" class="size-4" />
-                        <IconCopy v-else class="size-4" />
-                        {{
-                            copied
-                                ? $t('create.templates.copied')
-                                : $t('create.templates.copy')
-                        }}
-                    </Button>
-                </CopyButton>
+                    <IconCheck v-if="copied" class="size-4" />
+                    <IconCopy v-else class="size-4" />
+                    {{
+                        copied
+                            ? $t('create.templates.copied')
+                            : $t('create.templates.copy')
+                    }}
+                </Button>
                 <p
                     class="pt-10 text-sm leading-relaxed whitespace-pre-wrap text-foreground"
                     data-testid="template-detail-body"

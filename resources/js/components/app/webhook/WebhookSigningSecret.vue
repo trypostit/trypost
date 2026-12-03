@@ -2,7 +2,6 @@
 import { IconCopy, IconEye, IconEyeOff } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 
-import CopyButton from '@/components/CopyButton.vue';
 import { Button } from '@/components/ui/button';
 import {
     Tooltip,
@@ -67,21 +66,17 @@ const displaySecret = computed((): string =>
             </Tooltip>
             <Tooltip>
                 <TooltipTrigger as-child>
-                    <CopyButton
-                        :value="secret"
-                        :success-message="$t('webhooks.copied.secret')"
-                        as-child
+                    <Button
+                        :copy="secret"
+                        :copy-success-message="$t('webhooks.copied.secret')"
+                        variant="ghost"
+                        size="icon"
+                        class="shrink-0 text-muted-foreground"
+                        :aria-label="$t('webhooks.actions.copy_secret')"
+                        data-testid="copy-secret"
                     >
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            class="shrink-0 text-muted-foreground"
-                            :aria-label="$t('webhooks.actions.copy_secret')"
-                            data-testid="copy-secret"
-                        >
-                            <IconCopy class="size-4" />
-                        </Button>
-                    </CopyButton>
+                        <IconCopy class="size-4" />
+                    </Button>
                 </TooltipTrigger>
                 <TooltipContent>
                     {{ $t('webhooks.actions.copy_secret') }}
