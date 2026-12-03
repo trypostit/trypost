@@ -130,7 +130,7 @@ class AdvanceAnalyticsSyncState
             $pageSize = null;
 
             if ($state->isXBackfill()) {
-                $pageSize = XPublicationCollector::backfillPageSize($checkpoint['read_count']);
+                $pageSize = XPublicationCollector::backfillPageSize((int) data_get($checkpoint, 'read_count'));
 
                 if ($pageSize > 0) {
                     $checkpoint['reserved_reads'] = $pageSize;
@@ -305,7 +305,7 @@ class AdvanceAnalyticsSyncState
             }
 
             if ($releaseReservedReads) {
-                $state->checkpoint = collect($state->checkpoint)->except('reserved_reads')->all();
+                $state->checkpoint = Arr::except(Arr::wrap($state->checkpoint), 'reserved_reads');
             }
 
             $state->update([
@@ -333,7 +333,7 @@ class AdvanceAnalyticsSyncState
                     'status' => $state->collector === SyncCollector::PublicationBackfill
                         ? SyncStatus::Partial
                         : SyncStatus::Failed,
-                    'checkpoint' => collect($state->checkpoint)->except('reserved_reads')->all(),
+                    'checkpoint' => Arr::except(Arr::wrap($state->checkpoint), 'reserved_reads'),
                     'last_error_category' => 'invalid_cursor_repeated',
                 ]);
 
@@ -585,7 +585,7 @@ class AdvanceAnalyticsSyncState
             return $oldest;
         }
 
-        return transform(data_get($state->checkpoint, 'discovery_floor_at'), CarbonImmutable::parse(...), $state->created_at);
+        return transform(data_get($state->checkpoint, 'discovery_floor_at'), fn (string $floor): CarbonImmutable => CarbonImmutable::parse($floor, 'UTC'), $state->created_at);
     }
 
     private function earlier(?CarbonImmutable $current, mixed $candidate): ?CarbonImmutable

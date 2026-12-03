@@ -26,6 +26,11 @@ class BootstrapAccountAnalytics implements ShouldQueue
 
     private const string PRIOR_CHECKPOINT_UNAVAILABLE = 'prior_checkpoint_unavailable';
 
+    private const array FINAL_PARTIAL_REASONS = [
+        self::PRIOR_CHECKPOINT_UNAVAILABLE,
+        AdvanceAnalyticsSyncState::X_BACKFILL_LIMIT_REACHED,
+    ];
+
     public int $tries = 3;
 
     private ?CarbonImmutable $requestedAt = null;
@@ -130,6 +135,7 @@ class BootstrapAccountAnalytics implements ShouldQueue
         }
     }
 
+    /** A job queued before requestedAt existed carries only the queue's createdAt. */
     private function requestedAt(): ?CarbonImmutable
     {
         if (filled($this->requestedAt)) {
@@ -171,7 +177,7 @@ class BootstrapAccountAnalytics implements ShouldQueue
             return;
         }
 
-        if (collect([self::PRIOR_CHECKPOINT_UNAVAILABLE, AdvanceAnalyticsSyncState::X_BACKFILL_LIMIT_REACHED])->containsStrict($backfill->last_error_category)) {
+        if (collect(self::FINAL_PARTIAL_REASONS)->containsStrict($backfill->last_error_category)) {
             return;
         }
 

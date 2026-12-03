@@ -28,9 +28,11 @@ use App\Services\Analytics\Collectors\Publications\PublicationHistoryCollectorFa
 use Carbon\CarbonImmutable;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\ResponseSequence;
 use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Collection;
@@ -44,6 +46,7 @@ use Illuminate\Support\Uri;
 
 beforeEach(fn () => Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]));
 
+/** @param Closure|PromiseInterface|ResponseSequence $response */
 function fakeXTimeline(SocialAccount $account, mixed $response): void
 {
     Http::fake([config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets?*" => $response]);

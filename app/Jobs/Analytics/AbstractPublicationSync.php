@@ -42,6 +42,8 @@ abstract class AbstractPublicationSync implements ShouldQueue
 
     private const int MAX_TRANSIENT_RETRIES = 5;
 
+    private const array ERRORS_BEFORE_THE_REQUEST = [CURLE_COULDNT_RESOLVE_HOST, CURLE_COULDNT_CONNECT, CURLE_SSL_CONNECT_ERROR];
+
     public int $transientRetries = 0;
 
     public function __construct(
@@ -110,7 +112,7 @@ abstract class AbstractPublicationSync implements ShouldQueue
         }
 
         $collector = $this->collector()->value;
-        $cursorLabel = blank($capture['cursor']) ? 'cursor:start' : 'cursor:'.hash('sha256', $capture['cursor']);
+        $cursorLabel = self::cursorLabel($capture['cursor']);
         $log->record($channel, $collector, $cursorLabel, $this->attempts(), 'started');
 
         try {
@@ -158,6 +160,17 @@ abstract class AbstractPublicationSync implements ShouldQueue
         return $collector->pageOfSize($channel, $capture['cursor'], $capture['cutoff'], $capture['page_size']);
     }
 
+    private static function cursorLabel(?string $cursor): string
+    {
+        if (blank($cursor)) {
+            return 'cursor:start';
+        }
+
+        $hash = hash('sha256', $cursor);
+
+        return "cursor:{$hash}";
+    }
+
     private static function neverReachedProvider(ConnectionException $exception): bool
     {
         $connectionFailure = $exception->getPrevious();
@@ -165,7 +178,7 @@ abstract class AbstractPublicationSync implements ShouldQueue
             return false;
         }
 
-        return collect([CURLE_COULDNT_RESOLVE_HOST, CURLE_COULDNT_CONNECT, CURLE_SSL_CONNECT_ERROR])
+        return collect(self::ERRORS_BEFORE_THE_REQUEST)
             ->containsStrict(data_get($connectionFailure->getHandlerContext(), 'errno'));
     }
 

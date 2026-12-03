@@ -14,7 +14,6 @@ use App\Support\Social\XPoll;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Number;
 
 class XPublicationCollector extends AbstractPublicationHistoryCollector
 {
@@ -29,7 +28,7 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
             return 0;
         }
 
-        return Number::clamp($remaining, self::MIN_PAGE_SIZE, self::PAGE_SIZE);
+        return min($remaining, self::PAGE_SIZE);
     }
 
     public function page(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff): PublicationPage
