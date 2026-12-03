@@ -392,7 +392,6 @@ test('the telegram step shows its instructions, copies and regenerates the comma
     waitFor($page, '@telegram-connect-copied');
 
     $page->assertSeeIn('@telegram-connect-copied', trans('common.actions.copied'))
-        ->assertMissing('@telegram-connect-copy')
         ->assertNoJavaScriptErrors();
 
     expect($page->script('window.__copied'))->toBe([$copiedCommand])

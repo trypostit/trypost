@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { IconCheck, IconCopy } from '@tabler/icons-vue';
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, ref } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,6 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
-import { copyToClipboard } from '@/lib/utils';
 import { disconnect } from '@/routes/app/channels';
 import { accountTypeKey, type ConnectedAccount } from '@/types/app/social-account';
 
@@ -47,34 +46,6 @@ const typeKey = computed(() =>
 
 const isConfirmed = computed(() => confirmation.value.trim() === props.keyword);
 
-const keywordCopied = ref(false);
-let keywordCopiedTimeout: ReturnType<typeof setTimeout> | null = null;
-
-const copyKeyword = async (): Promise<void> => {
-    const didCopy = await copyToClipboard(props.keyword, undefined, {
-        showSuccessToast: false,
-    });
-
-    if (!didCopy) {
-        return;
-    }
-
-    keywordCopied.value = true;
-
-    if (keywordCopiedTimeout) {
-        clearTimeout(keywordCopiedTimeout);
-    }
-
-    keywordCopiedTimeout = setTimeout(() => {
-        keywordCopied.value = false;
-    }, 2000);
-};
-
-onBeforeUnmount(() => {
-    if (keywordCopiedTimeout) {
-        clearTimeout(keywordCopiedTimeout);
-    }
-});
 
 const open = (target: ConnectedAccount): void => {
     channel.value = target;
@@ -206,20 +177,21 @@ defineExpose({ open, close });
                                 <TooltipProvider>
                                     <Tooltip>
                                         <TooltipTrigger as-child>
-                                            <button
-                                                type="button"
+                                            <Button
+                                                v-slot="{ copied }"
+                                                :copy="keyword"
+                                                variant="ghost"
                                                 tabindex="-1"
-                                                class="inline-flex shrink-0 cursor-pointer items-center rounded text-muted-foreground hover:text-foreground"
+                                                class="h-auto rounded p-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
                                                 data-testid="confirm-delete-copy-keyword"
-                                                @click="copyKeyword"
                                             >
                                                 <IconCheck
-                                                    v-if="keywordCopied"
+                                                    v-if="copied"
                                                     class="size-3 text-success-text"
                                                     data-testid="confirm-delete-keyword-copied"
                                                 />
                                                 <IconCopy v-else class="size-3" />
-                                            </button>
+                                            </Button>
                                         </TooltipTrigger>
                                         <TooltipContent>
                                             <p>

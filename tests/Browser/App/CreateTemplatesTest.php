@@ -478,3 +478,20 @@ test('clicking the active scope again does not duplicate its templates', functio
 
     $page->assertNoJavaScriptErrors();
 })->with(['team']);
+
+test('copying a template copies its body and says it was copied', function () {
+    [$user] = createTemplatesSetup();
+    $this->actingAs($user);
+
+    $page = visit(route('app.create.templates.index'));
+    waitFor($page, '@template-card-origin_story');
+    $page->click('@template-card-origin_story');
+    waitForOpen($page, '@template-detail');
+    $page->script('window.__copied = []; navigator.clipboard.writeText = async (text) => { window.__copied.push(text); }; true;');
+
+    $page->click('@template-copy');
+    waitForText($page, '@template-copy', __('create.templates.copied'));
+
+    expect($page->script('window.__copied'))->toBe([__('template_library.origin_story.body')]);
+    $page->assertNoJavaScriptErrors();
+});
