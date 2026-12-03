@@ -38,9 +38,9 @@ class FacebookPublicationMetricsCollector extends AbstractMetaPublicationMetrics
     protected function mayBeDeleted(AnalyticsCollectionException $exception, AnalyticsPublication $publication): bool
     {
         return parent::mayBeDeleted($exception, $publication)
-            || ($exception->category === 'permission'
-                && filled($this->refusals)
-                && $this->isReadByVideoId($publication));
+            || ($this->isReadByVideoId($publication)
+                && ($exception->category === 'malformed'
+                    || ($exception->category === 'permission' && filled($this->refusals))));
     }
 
     /**
