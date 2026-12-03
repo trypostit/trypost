@@ -248,7 +248,7 @@ test('the signing secret and a delivery\'s payload copy with a toast', function 
     [$copiedSecret, $copiedPayload] = $page->script('window.__copied');
 
     expect($copiedSecret)->toBe($webhook->signing_secret)
-        ->and(json_decode($copiedPayload, true))->toEqual(['type' => 'post.published', 'data' => ['marker' => 'copied-delivery']]);
+        ->and($copiedPayload)->json()->toEqual(['type' => 'post.published', 'data' => ['marker' => 'copied-delivery']]);
     waitForText($page, '[data-sonner-toast]', __('common.actions.copied'));
     $page->assertNoJavaScriptErrors();
 });

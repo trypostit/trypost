@@ -45,11 +45,11 @@ const keepFocus = (event: MouseEvent): void => {
 const copyBindings = computed(() => {
   const text = props.copy
 
-  if (text === undefined) {
-    return {}
+  if (filled(text)) {
+    return { type: "button", onMousedown: keepFocus, onClick: () => copyText(text) }
   }
 
-  return { type: "button", onMousedown: keepFocus, onClick: () => copyText(text) }
+  return {}
 })
 </script>
 
