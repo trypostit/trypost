@@ -24,6 +24,8 @@ return [
         'checkout_button' => 'Gratis proberen',
     ],
     'ytcreator7d' => [
+        'name' => 'Creator-aanbod',
+        'headline' => 'Een speciaal aanbod voor jou 💜',
         'price' => 'Gratis',
         'period' => 'voor 7 dagen',
         'checkout_button' => 'Gratis proberen',

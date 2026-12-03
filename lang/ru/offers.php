@@ -24,6 +24,8 @@ return [
         'checkout_button' => 'Начать бесплатно',
     ],
     'ytcreator7d' => [
+        'name' => 'От автора',
+        'headline' => 'Специальное предложение для вас 💜',
         'price' => 'Бесплатно',
         'period' => 'на 7 дней',
         'checkout_button' => 'Начать бесплатно',

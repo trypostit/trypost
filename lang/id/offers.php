@@ -24,6 +24,8 @@ return [
         'checkout_button' => 'Mulai uji coba gratis',
     ],
     'ytcreator7d' => [
+        'name' => 'Penawaran kreator',
+        'headline' => 'Penawaran spesial untukmu 💜',
         'price' => 'Gratis',
         'period' => 'selama 7 hari',
         'checkout_button' => 'Mulai uji coba gratis',

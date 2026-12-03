@@ -24,6 +24,8 @@ return [
         'checkout_button' => 'Δωρεάν δοκιμή',
     ],
     'ytcreator7d' => [
+        'name' => 'Από τον δημιουργό',
+        'headline' => 'Μια ειδική προσφορά για εσένα 💜',
         'price' => 'Δωρεάν',
         'period' => 'για 7 ημέρες',
         'checkout_button' => 'Δωρεάν δοκιμή',

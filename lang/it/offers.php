@@ -24,6 +24,8 @@ return [
         'checkout_button' => 'Inizia la prova gratis',
     ],
     'ytcreator7d' => [
+        'name' => 'Offerta creator',
+        'headline' => 'Un\'offerta speciale per te 💜',
         'price' => 'Gratis',
         'period' => 'per 7 giorni',
         'checkout_button' => 'Inizia la prova gratis',

@@ -83,6 +83,7 @@ return [
     'offers.fm1.name' => 16,
     'offers.fm1.checkout_button' => 24,
     'offers.ft7d.checkout_button' => 22,
+    'offers.ytcreator7d.name' => 17,
     'offers.ytcreator7d.checkout_button' => 22,
     'offers.ft7dnc.checkout_button' => 22,
     'offers.bipcom.name' => 17,

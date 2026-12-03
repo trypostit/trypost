@@ -24,6 +24,8 @@ return [
         'checkout_button' => 'Wypróbuj za darmo',
     ],
     'ytcreator7d' => [
+        'name' => 'Oferta twórcy',
+        'headline' => 'Specjalna oferta dla Ciebie 💜',
         'price' => 'Za darmo',
         'period' => 'przez 7 dni',
         'checkout_button' => 'Wypróbuj za darmo',

@@ -24,6 +24,8 @@ return [
         'checkout_button' => 'ابدأ التجربة المجانية',
     ],
     'ytcreator7d' => [
+        'name' => 'عرض المبدعين',
+        'headline' => 'عرض خاص لك 💜',
         'price' => 'مجانًا',
         'period' => 'لمدة 7 أيام',
         'checkout_button' => 'ابدأ التجربة المجانية',

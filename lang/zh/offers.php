@@ -24,6 +24,8 @@ return [
         'checkout_button' => '开始免费试用',
     ],
     'ytcreator7d' => [
+        'name' => '创作者专属',
+        'headline' => '专属于你的特别优惠 💜',
         'price' => '免费',
         'period' => '7 天内',
         'checkout_button' => '开始免费试用',

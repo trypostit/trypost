@@ -24,6 +24,8 @@ return [
         'checkout_button' => 'Kostenlos testen',
     ],
     'ytcreator7d' => [
+        'name' => 'Creator-Angebot',
+        'headline' => 'Ein besonderes Angebot für dich 💜',
         'price' => 'Kostenlos',
         'period' => 'für 7 Tage',
         'checkout_button' => 'Kostenlos testen',

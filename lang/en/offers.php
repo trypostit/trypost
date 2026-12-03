@@ -24,6 +24,8 @@ return [
         'checkout_button' => 'Start free trial',
     ],
     'ytcreator7d' => [
+        'name' => 'Creator offer',
+        'headline' => 'A special offer just for you 💜',
         'price' => 'Free',
         'period' => 'for 7 days',
         'checkout_button' => 'Start free trial',
