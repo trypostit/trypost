@@ -55,7 +55,7 @@ class ImportExternalPosts
      */
     public static function execute(SocialAccount $account): array
     {
-        $limit = self::importLimit($account->platform);
+        $limit = config()->integer('trypost.external_posts.import_limit');
 
         if ($limit < 1 || ! $account->platform->isIncludedInAnalytics()) {
             return [];
@@ -78,15 +78,6 @@ class ImportExternalPosts
         }
 
         return $created;
-    }
-
-    private static function importLimit(Platform $platform): int
-    {
-        if ($platform === Platform::X) {
-            return config()->integer('trypost.external_posts.x_import_limit');
-        }
-
-        return config()->integer('trypost.external_posts.import_limit');
     }
 
     /**
@@ -118,8 +109,6 @@ class ImportExternalPosts
                 fn (Builder $query): Builder => $query->where('content_type', PublicationContentType::Story),
                 fn (Builder $query): Builder => $query->where('content_type', '!=', PublicationContentType::Story),
             )
-            ->when($account->platform === Platform::X, fn (Builder $query): Builder => $query
-                ->where('provider_published_at', '>=', now()->subDays((int) config('trypost.external_posts.x_import_days'))))
             ->orderByDesc('provider_published_at')
             ->orderByDesc('id')
             ->limit($limit)

@@ -318,7 +318,7 @@ test('x backfill counts provider rows that the collector skips toward the read b
 test('x backfill stops at its limit and counts the rows it skipped', function () {
     config()->set([
         'trypost.analytics.x_backfill_limit' => 50,
-        'trypost.external_posts.x_import_limit' => 0,
+        'trypost.external_posts.import_limit' => 0,
     ]);
     Bus::fake([BackfillAccountPublications::class, CollectPublicationMetrics::class]);
     $account = SocialAccount::factory()->x()->create();
@@ -561,7 +561,7 @@ test('x scheduled discovery keeps its overlap within the history read by a cappe
     config()->set([
         'trypost.analytics.x_backfill_limit' => 5,
         'trypost.analytics.discovery_overlap_hours' => 6,
-        'trypost.external_posts.x_import_limit' => 0,
+        'trypost.external_posts.import_limit' => 0,
     ]);
     $connectedAt = now('UTC')->startOfDay()->addHours(8);
     $this->travelTo($connectedAt);
@@ -604,7 +604,7 @@ test('x scheduled discovery keeps its overlap within the history read by a cappe
 test('x scheduled discovery starts when bootstrap was queued with backfill disabled', function (int $connectionAgeDays, bool $queuedBeforeDeploy = false) {
     config()->set([
         'trypost.analytics.x_backfill_limit' => 0,
-        'trypost.external_posts.x_import_limit' => 1,
+        'trypost.external_posts.import_limit' => 1,
     ]);
     $queuedAt = now('UTC')->startOfDay()->addHours(8);
     $this->travelTo($queuedAt);
@@ -679,7 +679,7 @@ test('x reauthorization skips capped backfill and keeps incremental discovery in
 test('scheduled discovery still paginates and imports Sent for an X channel backfilled before deployment', function () {
     config()->set([
         'trypost.analytics.x_backfill_limit' => 0,
-        'trypost.external_posts.x_import_limit' => 2,
+        'trypost.external_posts.import_limit' => 2,
     ]);
     $this->freezeTime();
     Bus::fake([BackfillAccountPublications::class, DiscoverAccountPublications::class, CollectPublicationMetrics::class, ImportExternalPostMedia::class]);
@@ -848,7 +848,7 @@ test('an X backfill releases its reservation when X refuses the timeline for goo
 test('a capped X backfill keeps its discovery floor until it closes', function (?string $cursor, array $responses) {
     config()->set([
         'trypost.analytics.x_backfill_limit' => 10,
-        'trypost.external_posts.x_import_limit' => 0,
+        'trypost.external_posts.import_limit' => 0,
     ]);
     Bus::fake([BackfillAccountPublications::class, CollectPublicationMetrics::class]);
     $account = SocialAccount::factory()->x()->create();

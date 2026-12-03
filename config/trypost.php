@@ -277,14 +277,12 @@ return [
     |
     | Posts published directly on a network become posts in Sent. Only the
     | newest `import_limit` publications of a channel are imported (0 turns
-    | importing off); on X only those from the last `x_import_days` days.
+    | importing off).
     |
     */
 
     'external_posts' => [
         'import_limit' => (int) env('EXTERNAL_POSTS_IMPORT_LIMIT', 50),
-        'x_import_limit' => (int) env('X_EXTERNAL_POSTS_IMPORT_LIMIT', 50),
-        'x_import_days' => (int) env('X_EXTERNAL_POSTS_IMPORT_DAYS', 30),
         'match_window_minutes' => (int) env('EXTERNAL_POSTS_MATCH_WINDOW_MINUTES', 120),
         'media_requests_per_network_per_minute' => (int) env('EXTERNAL_POSTS_MEDIA_REQUESTS_PER_MINUTE', 30),
     ],
