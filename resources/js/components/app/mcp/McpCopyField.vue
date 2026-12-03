@@ -75,6 +75,7 @@ onBeforeUnmount(() => {
                 size="sm"
                 class="h-7 shrink-0"
                 :data-testid="`${testid}-copy`"
+                @mousedown.prevent
                 @click="copyValue"
             >
                 <IconCheck v-if="copied" class="size-3.5 text-green-500" />

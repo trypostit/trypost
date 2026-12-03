@@ -149,20 +149,13 @@ export const formatMoneyCompact = (cents: number): string => {
     }).format(dollars);
 };
 
-/** Safari refuses `writeText` in these clicks but accepts a `ClipboardItem` written synchronously in the handler. */
 export const copyToClipboard = async (
     text: string,
     message?: string,
     { showSuccessToast = true }: { showSuccessToast?: boolean } = {},
 ): Promise<boolean> => {
     try {
-        await navigator.clipboard.write([
-            new ClipboardItem({
-                'text/plain': Promise.resolve(
-                    new Blob([text], { type: 'text/plain' }),
-                ),
-            }),
-        ]);
+        await navigator.clipboard.writeText(text);
     } catch {
         toast.error(trans('common.actions.copy_failed'));
 

@@ -113,6 +113,7 @@ onBeforeUnmount(() => {
                     size="sm"
                     class="absolute end-3 top-3 bg-card"
                     data-testid="template-copy"
+                    @mousedown.prevent
                     @click="copy"
                 >
                     <IconCheck v-if="copied" class="size-4" />

@@ -266,6 +266,7 @@ const createPost = async (): Promise<void> => {
                     variant="outline"
                     class="max-sm:flex-1"
                     data-testid="share-chart-copy"
+                    @mousedown.prevent
                     @click="copyImage"
                 >
                     <IconCopy aria-hidden="true" />

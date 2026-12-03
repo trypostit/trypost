@@ -78,6 +78,7 @@ const displaySecret = computed((): string =>
                         class="shrink-0 text-muted-foreground"
                         :aria-label="$t('webhooks.actions.copy_secret')"
                         data-testid="copy-secret"
+                        @mousedown.prevent
                         @click="copySecret"
                     >
                         <IconCopy class="size-4" />

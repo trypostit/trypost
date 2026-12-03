@@ -45,6 +45,7 @@ const highlighted = computed(() => {
                             type="button"
                             class="inline-flex size-7 items-center justify-center rounded-md border border-border bg-card text-muted-foreground shadow-xs transition hover:bg-accent hover:text-foreground"
                             :aria-label="$t('common.actions.copy')"
+                            @mousedown.prevent
                             @click="copyToClipboard(serialized)"
                         >
                             <IconCopy class="size-3.5" />

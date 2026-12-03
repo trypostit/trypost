@@ -195,12 +195,12 @@ test('the post details opened from insights copy the link of the sent post', fun
     $page->click("@insights-posts-link-{$this->mostReactions->id}");
     waitFor($page, "@post-card-menu-details-{$post->id}");
 
-    spyOnClipboard($page);
+    recordClipboardWrites($page);
     $page->click("@post-card-menu-details-{$post->id}");
     waitFor($page, "@post-copy-link-details-{$post->id}");
     $page->click("@post-copy-link-details-{$post->id}");
 
-    expect(copiedText($page))->toBe('https://www.instagram.com/p/COPY/');
+    expect(lastCopiedText($page))->toBe('https://www.instagram.com/p/COPY/');
     $page->assertNoJavaScriptErrors();
 });
 

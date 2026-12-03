@@ -106,6 +106,7 @@ onBeforeUnmount(() => {
                         class="shrink-0 text-muted-foreground"
                         data-testid="api-key-generated-copy"
                         :aria-label="$t('settings.api_keys.copy')"
+                        @mousedown.prevent
                         @click="copyKey"
                     >
                         <IconCopy class="size-4" />

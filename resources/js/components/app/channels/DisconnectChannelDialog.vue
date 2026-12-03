@@ -211,6 +211,7 @@ defineExpose({ open, close });
                                                 tabindex="-1"
                                                 class="inline-flex shrink-0 cursor-pointer items-center rounded text-muted-foreground hover:text-foreground"
                                                 data-testid="confirm-delete-copy-keyword"
+                                                @mousedown.prevent
                                                 @click="copyKeyword"
                                             >
                                                 <IconCheck

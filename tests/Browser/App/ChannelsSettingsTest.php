@@ -162,15 +162,15 @@ test('the disconnect dialog shows the keyword with a copy button, like the other
 
     expect($page->script("document.querySelector('[data-testid=\"confirm-delete-modal\"] code')?.textContent.trim()"))->toBe($keyword);
 
-    spyOnClipboard($page);
+    recordClipboardWrites($page);
     $page->click('@confirm-delete-copy-keyword')
         ->assertVisible('@confirm-delete-keyword-copied');
 
-    expect(copiedText($page))->toBe($keyword);
+    expect(lastCopiedText($page))->toBe($keyword);
     $page->assertNoJavaScriptErrors();
 });
 
-test('a copy the browser refuses says so and does not mark the keyword as copied', function () {
+test('copying the disconnect keyword leaves the focus in the confirmation field, which safari needs to allow the copy', function () {
     $user = channelsSettingsAdmin();
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -180,14 +180,15 @@ test('a copy the browser refuses says so and does not mark the keyword as copied
     $page->click("@channel-menu-{$channel->id}");
     waitFor($page, "@channel-disconnect-{$channel->id}");
     $page->click("@channel-disconnect-{$channel->id}");
-    waitFor($page, '@confirm-delete-copy-keyword');
+    waitFor($page, '@confirm-delete-input');
+    $page->click('@confirm-delete-input');
 
-    $page->script("navigator.clipboard.write = () => Promise.reject(new DOMException('Refused', 'NotAllowedError')); true;");
+    recordClipboardWrites($page);
     $page->click('@confirm-delete-copy-keyword');
-    waitForText($page, '[data-sonner-toast]', __('common.actions.copy_failed'));
 
-    $page->assertMissing('@confirm-delete-keyword-copied')
-        ->assertNoJavaScriptErrors();
+    expect(lastCopiedText($page))->toBe(__('channels.disconnect_modal.keyword'));
+    waitForState($page, '@confirm-delete-input', 'element === document.activeElement');
+    $page->assertNoJavaScriptErrors();
 });
 
 test('an instagram login channel offers to link a facebook page, which reconnects that card through facebook', function () {

@@ -338,6 +338,7 @@ onUnmounted(() => {
                                             "
                                             :disabled="phase !== 'ready'"
                                             data-testid="telegram-connect-copy"
+                                            @mousedown.prevent
                                             @click="copyCommand"
                                         >
                                             <IconCopy

@@ -1232,23 +1232,18 @@ function letPageRun(mixed $page, int $milliseconds): void
 
 /**
  * Records every text the page writes to the clipboard in `window.__copied`;
- * `copiedText()` reads the last one.
+ * `lastCopiedText()` reads the last one.
  */
-function spyOnClipboard(mixed $page): void
+function recordClipboardWrites(mixed $page): void
 {
     $page->script(<<<'JS'
         window.__copied = [];
-        navigator.clipboard.write = async (items) => {
-            for (const item of items) {
-                const blob = await item.getType('text/plain');
-                window.__copied.push(await blob.text());
-            }
-        };
+        navigator.clipboard.writeText = async (text) => { window.__copied.push(text); };
         true;
     JS);
 }
 
-function copiedText(mixed $page): ?string
+function lastCopiedText(mixed $page): ?string
 {
     waitForCondition($page, 'window.__copied.length > 0');
 

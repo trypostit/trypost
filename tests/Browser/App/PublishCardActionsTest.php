@@ -276,9 +276,9 @@ test('a sent post with a link offers to share it in a new post and to copy it', 
         'post-copy-link',
     ]);
 
-    spyOnClipboard($page);
+    recordClipboardWrites($page);
     $page->click("@post-copy-link-{$published->id}");
-    expect(copiedText($page))->toBe($url);
+    expect(lastCopiedText($page))->toBe($url);
 
     openCardActionsMenu($page, $published->id);
     $page->click("@post-share-link-{$published->id}");
