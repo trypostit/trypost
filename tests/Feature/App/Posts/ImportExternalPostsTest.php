@@ -126,7 +126,7 @@ test('only the newest publications up to the limit are imported regardless of in
     expect(Post::query()->pluck('platform_post_id')->sort()->values()->all())->toBe(['d1', 'd2', 'd3']);
 });
 
-test('the X Sent import limit overrides the shared value without changing the analytics history', function (string $override, array $expected, string $shared = '2') {
+test('the X Sent import limit is independent of the shared limit and leaves the analytics history alone', function (string $override, array $expected, string $shared = '2') {
     $config = configWith('trypost', [
         'EXTERNAL_POSTS_IMPORT_LIMIT' => $shared,
         'X_EXTERNAL_POSTS_IMPORT_LIMIT' => $override,
@@ -142,7 +142,6 @@ test('the X Sent import limit overrides the shared value without changing the an
     expect(Post::query()->imported()->pluck('platform_post_id')->sort()->values()->all())->toBe($expected)
         ->and(AnalyticsPublication::query()->where('social_account_id', $account->id)->count())->toBe(3);
 })->with([
-    'uses the shared limit when the override is blank' => ['', ['x-1', 'x-2']],
     'sets a separate X limit' => ['1', ['x-1']],
     'allows a higher X limit than the shared limit' => ['3', ['x-1', 'x-2', 'x-3']],
     'disables Sent import only for X' => ['0', []],

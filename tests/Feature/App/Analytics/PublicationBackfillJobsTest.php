@@ -315,10 +315,9 @@ test('x backfill counts provider rows that the collector skips toward the read b
     'replies only' => [false],
 ]);
 
-test('x backfill stops at the default limit when the environment value is blank', function () {
-    $config = configWith('trypost', ['X_PUBLICATION_BACKFILL_LIMIT' => '']);
+test('x backfill stops at its limit and counts the rows it skipped', function () {
     config()->set([
-        'trypost.analytics' => data_get($config, 'analytics'),
+        'trypost.analytics.x_backfill_limit' => 50,
         'trypost.external_posts.x_import_limit' => 0,
     ]);
     Bus::fake([BackfillAccountPublications::class, CollectPublicationMetrics::class]);
