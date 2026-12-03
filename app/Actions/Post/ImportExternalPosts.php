@@ -82,11 +82,15 @@ class ImportExternalPosts
 
     private static function importLimit(Platform $platform): int
     {
-        if ($platform === Platform::X && filled(config('trypost.external_posts.x_import_limit'))) {
-            return config()->integer('trypost.external_posts.x_import_limit');
+        if ($platform !== Platform::X) {
+            return config()->integer('trypost.external_posts.import_limit');
         }
 
-        return config()->integer('trypost.external_posts.import_limit');
+        if (blank(config('trypost.external_posts.x_import_limit'))) {
+            return config()->integer('trypost.external_posts.import_limit');
+        }
+
+        return config()->integer('trypost.external_posts.x_import_limit');
     }
 
     /**

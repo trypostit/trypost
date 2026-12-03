@@ -18,8 +18,6 @@ use Illuminate\Support\Number;
 
 class XPublicationCollector extends AbstractPublicationHistoryCollector
 {
-    public const string BACKFILL_LIMIT_REACHED = 'x_backfill_limit';
-
     private const PAGE_SIZE = 100;
 
     private const MIN_PAGE_SIZE = 5;
@@ -36,10 +34,10 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
 
     public function page(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff): PublicationPage
     {
-        return $this->backfillPage($account, $cursor, $cutoff, self::PAGE_SIZE);
+        return $this->pageOfSize($account, $cursor, $cutoff, self::PAGE_SIZE);
     }
 
-    public function backfillPage(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, int $pageSize): PublicationPage
+    public function pageOfSize(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, int $pageSize): PublicationPage
     {
         if (! ChannelPermissions::permits($account, GatedFeature::PostHistory)) {
             return PublicationPage::scopeMissing();
@@ -63,7 +61,7 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         $media = collect((array) $response->json('includes.media', []))->keyBy('media_key');
         $publications = [];
         $crossedCutoff = false;
-        $rows = (array) $response->json('data', []);
+        $rows = $response->collect('data');
         $providerLimited = false;
 
         foreach ($rows as $row) {
@@ -111,18 +109,17 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
             );
         }
 
-        $nextCursor = data_get($response->json(), 'meta.next_token');
-        $providerExhausted = ! is_string($nextCursor) || blank($nextCursor) || $crossedCutoff;
-        if ($providerExhausted) {
+        $nextCursor = $response->json('meta.next_token');
+        if ($crossedCutoff || blank($nextCursor)) {
             $nextCursor = null;
         }
 
         return new PublicationPage(
             $publications,
             $nextCursor,
-            $providerExhausted,
+            blank($nextCursor),
             $providerLimited,
-            providerRowCount: count($rows),
+            providerRowCount: $rows->count(),
         );
     }
 

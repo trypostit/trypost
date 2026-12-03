@@ -54,13 +54,18 @@ class AnalyticsSyncState extends Model
         return $this->belongsTo(SocialAccount::class);
     }
 
+    public function resolvedNetwork(): ?string
+    {
+        return $this->network ?? $this->socialAccount?->platform->network();
+    }
+
     public function isXBackfill(): bool
     {
         if ($this->collector !== SyncCollector::PublicationBackfill) {
             return false;
         }
 
-        return ($this->network ?? $this->socialAccount?->platform->network()) === Platform::X->network();
+        return $this->resolvedNetwork() === Platform::X->network();
     }
 
     /** A reserved page counts as read: X may have billed it even when the worker never saw the answer. */
@@ -76,7 +81,7 @@ class AnalyticsSyncState extends Model
     {
         return [
             'read_count' => $this->chargedBackfillReads(),
-            ...Arr::only($this->checkpoint ?? [], ['discovery_floor_at']),
+            ...Arr::only(Arr::wrap($this->checkpoint), ['discovery_floor_at']),
         ];
     }
 

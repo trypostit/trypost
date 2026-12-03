@@ -16,7 +16,7 @@ abstract class AbstractPublicationHistoryCollector extends AbstractApiPublicatio
         CarbonImmutable $cutoff,
     ): PublicationPage;
 
-    public function backfillPage(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, int $pageSize): PublicationPage
+    public function pageOfSize(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, int $pageSize): PublicationPage
     {
         return $this->page($account, $cursor, $cutoff);
     }

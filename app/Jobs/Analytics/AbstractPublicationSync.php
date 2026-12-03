@@ -110,7 +110,7 @@ abstract class AbstractPublicationSync implements ShouldQueue
         }
 
         $collector = $this->collector()->value;
-        $cursorLabel = $capture['cursor'] === null ? 'cursor:start' : 'cursor:'.hash('sha256', $capture['cursor']);
+        $cursorLabel = blank($capture['cursor']) ? 'cursor:start' : 'cursor:'.hash('sha256', $capture['cursor']);
         $log->record($channel, $collector, $cursorLabel, $this->attempts(), 'started');
 
         try {
@@ -123,29 +123,11 @@ abstract class AbstractPublicationSync implements ShouldQueue
                 return;
             }
 
-            $this->recordFailure(
-                $sync,
-                $log,
-                $channel,
-                $capture['revision'],
-                $cursorLabel,
-                $exception->category,
-                $exception->retryAt,
-                releaseBackfillReservation: true,
-            );
+            $this->recordFailure($sync, $log, $channel, $capture['revision'], $cursorLabel, $exception->category, $exception->retryAt, releaseReservedReads: true);
 
             return;
         } catch (ConnectionException $exception) {
-            $this->recordFailure(
-                $sync,
-                $log,
-                $channel,
-                $capture['revision'],
-                $cursorLabel,
-                'transient',
-                null,
-                releaseBackfillReservation: self::neverReachedProvider($exception),
-            );
+            $this->recordFailure($sync, $log, $channel, $capture['revision'], $cursorLabel, 'transient', null, releaseReservedReads: self::neverReachedProvider($exception));
 
             return;
         }
@@ -165,7 +147,7 @@ abstract class AbstractPublicationSync implements ShouldQueue
     /** @param array{cursor: ?string, revision: int, cutoff: CarbonImmutable, page_size: ?int} $capture */
     private function readPage(AbstractPublicationHistoryCollector $collector, SocialAccount $channel, array $capture): PublicationPage
     {
-        if ($capture['page_size'] === null) {
+        if (blank($capture['page_size'])) {
             return $collector->page($channel, $capture['cursor'], $capture['cutoff']);
         }
 
@@ -173,7 +155,7 @@ abstract class AbstractPublicationSync implements ShouldQueue
             return PublicationPage::notRequested();
         }
 
-        return $collector->backfillPage($channel, $capture['cursor'], $capture['cutoff'], $capture['page_size']);
+        return $collector->pageOfSize($channel, $capture['cursor'], $capture['cutoff'], $capture['page_size']);
     }
 
     private static function neverReachedProvider(ConnectionException $exception): bool
@@ -213,7 +195,7 @@ abstract class AbstractPublicationSync implements ShouldQueue
         string $cursorLabel,
         string $category,
         ?CarbonImmutable $providerRetryAt,
-        bool $releaseBackfillReservation = false,
+        bool $releaseReservedReads = false,
     ): void {
         $collector = $this->collector()->value;
         $transient = in_array($category, ['transient', 'rate_limited'], true);
@@ -224,7 +206,7 @@ abstract class AbstractPublicationSync implements ShouldQueue
             $failureCategory = 'queue_failed';
         }
 
-        $sync->recordFailure($this->syncStateId, $revision, $failureCategory, $terminal, $account->id, $releaseBackfillReservation);
+        $sync->recordFailure($this->syncStateId, $revision, $failureCategory, $terminal, $account->id, $releaseReservedReads);
 
         if ($terminal) {
             $log->record($account, $collector, $cursorLabel, $this->attempts(), $category);

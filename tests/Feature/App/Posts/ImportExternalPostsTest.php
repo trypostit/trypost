@@ -114,10 +114,7 @@ test('an image-only publication without text imports with empty content', functi
 });
 
 test('only the newest publications up to the limit are imported regardless of insert order', function () {
-    config()->set([
-        'trypost.external_posts.import_limit' => 3,
-        'trypost.external_posts.x_import_limit' => 0,
-    ]);
+    config()->set('trypost.external_posts.import_limit', 3);
     $account = SocialAccount::factory()->instagram()->create();
 
     foreach ([3, 1, 5, 2, 4] as $daysAgo) {

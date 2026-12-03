@@ -13,7 +13,6 @@ use App\Models\AnalyticsPublication;
 use App\Models\AnalyticsSyncState;
 use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Publications\PublicationHistoryCollectorFactory;
-use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
 use App\Support\ChannelPermissions;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -82,7 +81,7 @@ class BootstrapAccountAnalytics implements ShouldQueue
                 ->where('origin', PublicationOrigin::External)
                 ->whereNull('social_account_id');
             $historicalNewest = $historicalPublications->max('provider_published_at');
-            $recoveredWithoutCheckpoint = $historicalNewest !== null;
+            $recoveredWithoutCheckpoint = filled($historicalNewest);
         }
 
         if ($recoveredWithoutCheckpoint) {
@@ -133,7 +132,7 @@ class BootstrapAccountAnalytics implements ShouldQueue
 
     private function requestedAt(): ?CarbonImmutable
     {
-        if ($this->requestedAt !== null) {
+        if (filled($this->requestedAt)) {
             return $this->requestedAt;
         }
 
@@ -142,8 +141,16 @@ class BootstrapAccountAnalytics implements ShouldQueue
 
     private function markDiscoveryFloor(AnalyticsSyncState $backfill): void
     {
+        if (! $backfill->isXBackfill()) {
+            return;
+        }
+
+        if ($backfill->chargedBackfillReads() > 0) {
+            return;
+        }
+
         $requestedAt = $this->requestedAt();
-        if (! $backfill->isXBackfill() || $requestedAt === null || $backfill->chargedBackfillReads() > 0) {
+        if (blank($requestedAt)) {
             return;
         }
 
@@ -164,7 +171,7 @@ class BootstrapAccountAnalytics implements ShouldQueue
             return;
         }
 
-        if (collect([self::PRIOR_CHECKPOINT_UNAVAILABLE, XPublicationCollector::BACKFILL_LIMIT_REACHED])->containsStrict($backfill->last_error_category)) {
+        if (collect([self::PRIOR_CHECKPOINT_UNAVAILABLE, AdvanceAnalyticsSyncState::X_BACKFILL_LIMIT_REACHED])->containsStrict($backfill->last_error_category)) {
             return;
         }
 
@@ -214,7 +221,7 @@ class BootstrapAccountAnalytics implements ShouldQueue
             $checkpoint['cursor'] = $collector === SyncCollector::PublicationDiscovery ? null : $cursor;
             $checkpoint['revision'] = (int) data_get($checkpoint, 'revision', 0) + 1;
 
-            if ($collector === SyncCollector::PublicationBackfill && filled($cursor) && $state->oldest_reached_at !== null) {
+            if ($collector === SyncCollector::PublicationBackfill && filled($cursor) && filled($state->oldest_reached_at)) {
                 $checkpoint['resumed_after_disconnect'] = true;
             }
         }
@@ -255,6 +262,6 @@ class BootstrapAccountAnalytics implements ShouldQueue
         }
 
         return data_get($state->checkpoint, 'missing_history_grant')
-            ?? ($state->oldest_reached_at === null && $state->high_watermark_at === null && $state->chargedBackfillReads() === 0);
+            ?? (blank($state->oldest_reached_at) && blank($state->high_watermark_at) && $state->chargedBackfillReads() === 0);
     }
 }
