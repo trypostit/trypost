@@ -77,6 +77,7 @@ return [
     'actions' => [
         'copy' => 'Kopyala',
         'copied' => 'Kopyalandı',
+        'copy_failed' => 'Panoya kopyalanamadı',
     ],
 
     'media_lightbox' => [

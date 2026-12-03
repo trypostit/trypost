@@ -77,6 +77,7 @@ return [
     'actions' => [
         'copy' => 'コピー',
         'copied' => 'コピーしました',
+        'copy_failed' => 'クリップボードへのコピーに失敗しました',
     ],
 
     'media_lightbox' => [

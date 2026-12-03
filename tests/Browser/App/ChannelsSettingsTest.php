@@ -170,7 +170,7 @@ test('the disconnect dialog shows the keyword with a copy button, like the other
     $page->assertNoJavaScriptErrors();
 });
 
-test('the disconnect keyword is still copied when the browser refuses the clipboard api, as safari does', function () {
+test('a copy the browser refuses says so and does not mark the keyword as copied', function () {
     $user = channelsSettingsAdmin();
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -182,13 +182,12 @@ test('the disconnect keyword is still copied when the browser refuses the clipbo
     $page->click("@channel-disconnect-{$channel->id}");
     waitFor($page, '@confirm-delete-copy-keyword');
 
-    spyOnClipboard($page);
-    $page->script("navigator.clipboard.writeText = () => Promise.reject(new DOMException('Refused', 'NotAllowedError')); true;");
+    $page->script("navigator.clipboard.write = () => Promise.reject(new DOMException('Refused', 'NotAllowedError')); true;");
     $page->click('@confirm-delete-copy-keyword');
-    waitFor($page, '@confirm-delete-keyword-copied');
+    waitForText($page, '[data-sonner-toast]', __('common.actions.copy_failed'));
 
-    expect(copiedText($page))->toBe(__('channels.disconnect_modal.keyword'));
-    $page->assertNoJavaScriptErrors();
+    $page->assertMissing('@confirm-delete-keyword-copied')
+        ->assertNoJavaScriptErrors();
 });
 
 test('an instagram login channel offers to link a facebook page, which reconnects that card through facebook', function () {

@@ -77,6 +77,7 @@ return [
     'actions' => [
         'copy' => 'Salin',
         'copied' => 'Disalin',
+        'copy_failed' => 'Gagal menyalin ke clipboard',
     ],
 
     'media_lightbox' => [

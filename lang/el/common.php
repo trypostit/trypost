@@ -77,6 +77,7 @@ return [
     'actions' => [
         'copy' => 'Αντιγραφή',
         'copied' => 'Αντιγράφηκε',
+        'copy_failed' => 'Αποτυχία αντιγραφής στο πρόχειρο',
     ],
 
     'media_lightbox' => [

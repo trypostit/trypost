@@ -77,6 +77,7 @@ return [
     'actions' => [
         'copy' => 'Kopiuj',
         'copied' => 'Skopiowano',
+        'copy_failed' => 'Nie udało się skopiować do schowka',
     ],
 
     'media_lightbox' => [

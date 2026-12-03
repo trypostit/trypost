@@ -69,9 +69,13 @@ const keywordCopied = ref(false);
 let keywordCopiedTimeout: ReturnType<typeof setTimeout> | null = null;
 
 const copyKeyword = async () => {
-    await copyToClipboard(confirmText.value, undefined, {
+    const didCopy = await copyToClipboard(confirmText.value, undefined, {
         showSuccessToast: false,
     });
+
+    if (!didCopy) {
+        return;
+    }
 
     keywordCopied.value = true;
 

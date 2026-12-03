@@ -1,5 +1,4 @@
 import type { InertiaLinkProps } from '@inertiajs/vue3';
-import { useClipboard } from '@vueuse/core';
 import { clsx, type ClassValue } from 'clsx';
 import { trans } from 'laravel-vue-i18n';
 import { twMerge } from 'tailwind-merge';
@@ -150,18 +149,31 @@ export const formatMoneyCompact = (cents: number): string => {
     }).format(dollars);
 };
 
-const clipboard = useClipboard({ legacy: true });
-
+/** Safari refuses `writeText` in these clicks but accepts a `ClipboardItem` written synchronously in the handler. */
 export const copyToClipboard = async (
     text: string,
     message?: string,
     { showSuccessToast = true }: { showSuccessToast?: boolean } = {},
-): Promise<void> => {
-    await clipboard.copy(text);
+): Promise<boolean> => {
+    try {
+        await navigator.clipboard.write([
+            new ClipboardItem({
+                'text/plain': Promise.resolve(
+                    new Blob([text], { type: 'text/plain' }),
+                ),
+            }),
+        ]);
+    } catch {
+        toast.error(trans('common.actions.copy_failed'));
+
+        return false;
+    }
 
     if (showSuccessToast) {
         toast.success(message ?? trans('common.actions.copied'));
     }
+
+    return true;
 };
 
 /** How long a download's object URL lives: long enough for the browser to start saving the file. */

@@ -39,9 +39,13 @@ const onOpenChange = (value: boolean): void => {
 };
 
 const copy = async (): Promise<void> => {
-    await copyToClipboard(props.template.body, undefined, {
+    const didCopy = await copyToClipboard(props.template.body, undefined, {
         showSuccessToast: false,
     });
+
+    if (!didCopy) {
+        return;
+    }
 
     copied.value = true;
 

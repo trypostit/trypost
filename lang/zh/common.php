@@ -77,6 +77,7 @@ return [
     'actions' => [
         'copy' => '复制',
         'copied' => '已复制',
+        'copy_failed' => '复制到剪贴板失败',
     ],
 
     'media_lightbox' => [

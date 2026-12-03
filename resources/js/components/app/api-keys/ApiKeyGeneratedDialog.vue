@@ -35,9 +35,13 @@ const MASK = '•'.repeat(64);
 const visibleTail = computed(() => props.apiKey.slice(-VISIBLE_CHARS));
 
 const copyKey = async () => {
-    await copyToClipboard(props.apiKey, undefined, {
+    const didCopy = await copyToClipboard(props.apiKey, undefined, {
         showSuccessToast: false,
     });
+
+    if (!didCopy) {
+        return;
+    }
 
     copied.value = true;
 

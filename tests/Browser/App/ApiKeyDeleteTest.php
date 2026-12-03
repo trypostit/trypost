@@ -61,6 +61,8 @@ test('regenerating an api key asks for confirmation and shows the new key', func
         ->click("@regenerate-api-key-{$token->id}")
         ->assertVisible('@confirm-delete-modal');
 
+    spyOnClipboard($page);
+
     $page->click('@confirm-delete-copy-keyword')
         ->assertVisible('@confirm-delete-keyword-copied')
         ->assertScript("document.querySelector('[data-sonner-toast]') === null", true)

@@ -77,6 +77,7 @@ return [
     'actions' => [
         'copy' => 'Kopiëren',
         'copied' => 'Gekopieerd',
+        'copy_failed' => 'Kopiëren naar klembord mislukt',
     ],
 
     'media_lightbox' => [

@@ -1231,32 +1231,19 @@ function letPageRun(mixed $page, int $milliseconds): void
 }
 
 /**
- * Records every text the page copies, through the Clipboard API or the
- * `copy` command VueUse falls back to, in `window.__copied`; `copiedText()`
- * reads the last one.
+ * Records every text the page writes to the clipboard in `window.__copied`;
+ * `copiedText()` reads the last one.
  */
 function spyOnClipboard(mixed $page): void
 {
     $page->script(<<<'JS'
         window.__copied = [];
-        const select = HTMLTextAreaElement.prototype.select;
-        HTMLTextAreaElement.prototype.select = function () {
-            window.__selectedForCopy = this.value;
-
-            return select.call(this);
-        };
-        const execCommand = document.execCommand.bind(document);
-        document.execCommand = (command) => {
-            const copied = execCommand(command);
-
-            if (command === 'copy' && copied && window.__selectedForCopy !== undefined) {
-                window.__copied.push(window.__selectedForCopy);
-                window.__selectedForCopy = undefined;
+        navigator.clipboard.write = async (items) => {
+            for (const item of items) {
+                const blob = await item.getType('text/plain');
+                window.__copied.push(await blob.text());
             }
-
-            return copied;
         };
-        navigator.clipboard.writeText = async (text) => { window.__copied.push(text); };
         true;
     JS);
 }

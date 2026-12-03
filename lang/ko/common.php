@@ -77,6 +77,7 @@ return [
     'actions' => [
         'copy' => '복사',
         'copied' => '복사됨',
+        'copy_failed' => '클립보드에 복사하지 못했습니다',
     ],
 
     'media_lightbox' => [
