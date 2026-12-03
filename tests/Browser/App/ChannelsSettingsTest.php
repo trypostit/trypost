@@ -162,11 +162,11 @@ test('the disconnect dialog shows the keyword with a copy button, like the other
 
     expect($page->script("document.querySelector('[data-testid=\"confirm-delete-modal\"] code')?.textContent.trim()"))->toBe($keyword);
 
-    recordClipboardWrites($page);
+    $page->script("Object.defineProperty(navigator, 'clipboard', { value: { writeText: (text) => { window.__copied = text; return Promise.resolve(); } }, configurable: true })");
     $page->click('@confirm-delete-copy-keyword')
         ->assertVisible('@confirm-delete-keyword-copied');
 
-    expect(lastCopiedText($page))->toBe($keyword);
+    expect($page->script('window.__copied'))->toBe($keyword);
     $page->assertNoJavaScriptErrors();
 });
 
@@ -183,10 +183,11 @@ test('copying the disconnect keyword leaves the focus in the confirmation field,
     waitFor($page, '@confirm-delete-input');
     $page->click('@confirm-delete-input');
 
-    recordClipboardWrites($page);
+    $page->script("Object.defineProperty(navigator, 'clipboard', { value: { writeText: (text) => { window.__copied = text; return Promise.resolve(); } }, configurable: true })");
     $page->click('@confirm-delete-copy-keyword');
 
-    expect(lastCopiedText($page))->toBe(__('channels.disconnect_modal.keyword'));
+    waitForCondition($page, 'window.__copied !== undefined');
+    expect($page->script('window.__copied'))->toBe(__('channels.disconnect_modal.keyword'));
     waitForState($page, '@confirm-delete-input', 'element === document.activeElement');
     $page->assertNoJavaScriptErrors();
 });

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
+import { IconCheck, IconCopy } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
-import ConfirmKeywordField from '@/components/ConfirmKeywordField.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -12,6 +12,13 @@ import {
     DialogFooter,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { disconnect } from '@/routes/app/channels';
 import { accountTypeKey, type ConnectedAccount } from '@/types/app/social-account';
@@ -38,6 +45,7 @@ const typeKey = computed(() =>
 );
 
 const isConfirmed = computed(() => confirmation.value.trim() === props.keyword);
+
 
 const open = (target: ConnectedAccount): void => {
     channel.value = target;
@@ -157,12 +165,57 @@ defineExpose({ open, close });
                         {{ $t('channels.disconnect_modal.refresh_after') }}
                     </p>
 
-                    <ConfirmKeywordField
-                        v-model="confirmation"
-                        :keyword="keyword"
-                        :placeholder="keyword"
-                        class="mt-2"
-                    />
+                    <div class="mt-2 flex flex-col gap-2">
+                        <p
+                            class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
+                        >
+                            <span>{{ $t('common.confirm_modal.type') }}</span>
+                            <code
+                                class="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-medium break-all text-foreground"
+                            >
+                                {{ keyword }}
+                                <TooltipProvider>
+                                    <Tooltip>
+                                        <TooltipTrigger as-child>
+                                            <Button
+                                                v-slot="{ copied }"
+                                                :copy="keyword"
+                                                variant="ghost"
+                                                tabindex="-1"
+                                                class="h-auto rounded p-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
+                                                data-testid="confirm-delete-copy-keyword"
+                                            >
+                                                <IconCheck
+                                                    v-if="copied"
+                                                    class="size-3 text-success-text"
+                                                    data-testid="confirm-delete-keyword-copied"
+                                                />
+                                                <IconCopy v-else class="size-3" />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>
+                                                {{
+                                                    $t(
+                                                        'common.confirm_modal.copy_to_clipboard',
+                                                    )
+                                                }}
+                                            </p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
+                            </code>
+                            <span>{{ $t('common.confirm_modal.to_confirm') }}</span>
+                        </p>
+                        <Input
+                            v-model="confirmation"
+                            :placeholder="keyword"
+                            :aria-label="keyword"
+                            autocomplete="off"
+                            autofocus
+                            data-testid="confirm-delete-input"
+                        />
+                    </div>
                 </div>
 
                 <DialogFooter class="mx-2 mb-2">

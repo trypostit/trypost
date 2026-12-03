@@ -1231,26 +1231,6 @@ function letPageRun(mixed $page, int $milliseconds): void
 }
 
 /**
- * Records every text the page writes to the clipboard in `window.__copied`;
- * `lastCopiedText()` reads the last one.
- */
-function recordClipboardWrites(mixed $page): void
-{
-    $page->script(<<<'JS'
-        window.__copied = [];
-        navigator.clipboard.writeText = async (text) => { window.__copied.push(text); };
-        true;
-    JS);
-}
-
-function lastCopiedText(mixed $page): ?string
-{
-    waitForCondition($page, 'window.__copied.length > 0');
-
-    return $page->script('window.__copied.at(-1)');
-}
-
-/**
  * Fires a click on the element matching the selector without moving the
  * pointer there, for an element an open modal layer keeps out of the
  * pointer's reach (a click through `$page->click()` would never land).

@@ -195,12 +195,13 @@ test('the post details opened from insights copy the link of the sent post', fun
     $page->click("@insights-posts-link-{$this->mostReactions->id}");
     waitFor($page, "@post-card-menu-details-{$post->id}");
 
-    recordClipboardWrites($page);
+    $page->script('window.__copied = null; navigator.clipboard.writeText = async (text) => { window.__copied = text; };');
     $page->click("@post-card-menu-details-{$post->id}");
     waitFor($page, "@post-copy-link-details-{$post->id}");
     $page->click("@post-copy-link-details-{$post->id}");
+    waitForCondition($page, 'window.__copied !== null');
 
-    expect(lastCopiedText($page))->toBe('https://www.instagram.com/p/COPY/');
+    expect($page->script('window.__copied'))->toBe('https://www.instagram.com/p/COPY/');
     $page->assertNoJavaScriptErrors();
 });
 

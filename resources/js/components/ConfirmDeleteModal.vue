@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
+import { IconCheck, IconCopy } from '@tabler/icons-vue';
+import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
-import ConfirmKeywordField from '@/components/ConfirmKeywordField.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -12,6 +13,13 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 const props = defineProps({
     title: {
@@ -55,6 +63,7 @@ const confirmText = ref('');
 const payload = ref<Record<string, unknown>>({});
 const request = ref<(() => Promise<void>) | null>(null);
 const visit = ref<{ only?: string[]; reset?: string[] }>({});
+
 
 const requiresConfirmation = computed(() => confirmText.value.length > 0);
 const isConfirmed = computed(
@@ -162,11 +171,55 @@ defineExpose({
                 }}</DialogDescription>
             </DialogHeader>
 
-            <ConfirmKeywordField
-                v-if="requiresConfirmation"
-                v-model="confirmInput"
-                :keyword="confirmText"
-            />
+            <div v-if="requiresConfirmation" class="space-y-2">
+                <p
+                    class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
+                >
+                    <span>{{ trans('common.confirm_modal.type') }}</span>
+                    <code
+                        class="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-medium break-all text-foreground"
+                    >
+                        {{ confirmText }}
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger as-child>
+                                    <Button
+                                        v-slot="{ copied }"
+                                        :copy="confirmText"
+                                        variant="ghost"
+                                        tabindex="-1"
+                                        class="h-auto rounded p-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
+                                        data-testid="confirm-delete-copy-keyword"
+                                    >
+                                        <IconCheck
+                                            v-if="copied"
+                                            class="size-3 text-success-text"
+                                            data-testid="confirm-delete-keyword-copied"
+                                        />
+                                        <IconCopy v-else class="size-3" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>
+                                        {{
+                                            trans(
+                                                'common.confirm_modal.copy_to_clipboard',
+                                            )
+                                        }}
+                                    </p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                    </code>
+                    <span>{{ trans('common.confirm_modal.to_confirm') }}</span>
+                </p>
+                <Input
+                    v-model="confirmInput"
+                    autocomplete="off"
+                    autofocus
+                    data-testid="confirm-delete-input"
+                />
+            </div>
 
             <DialogFooter>
                 <Button

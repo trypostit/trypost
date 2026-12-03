@@ -3,10 +3,8 @@ import type { PrimitiveProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
 import type { ButtonVariants } from "."
 import { Primitive } from "reka-ui"
-import { computed, useSlots } from "vue"
-import { useCopyToClipboard } from "@/composables/useCopyToClipboard"
-import { filled } from "@/lib/helpers"
-import { cn } from "@/lib/utils"
+import { computed, onBeforeUnmount, ref, useSlots } from "vue"
+import { copyToClipboard, cn } from "@/lib/utils"
 import { buttonVariants } from "."
 import { IconLoader } from "@tabler/icons-vue"
 
@@ -27,22 +25,36 @@ const props = withDefaults(defineProps<Props>(), {
 
 const slots = useSlots()
 
-const { copied, copy } = useCopyToClipboard(
-  () => props.copy,
-  () => props.copySuccessMessage,
-)
+const COPIED_DURATION_MS = 2000
+
+const copied = ref(false)
+let copiedTimeout: ReturnType<typeof setTimeout> | undefined
+
+const copyText = async (): Promise<void> => {
+  const didCopy = await copyToClipboard(props.copy ?? "", props.copySuccessMessage, {
+    showSuccessToast: props.copySuccessMessage !== undefined,
+  })
+
+  if (!didCopy) {
+    return
+  }
+
+  clearTimeout(copiedTimeout)
+  copied.value = true
+  copiedTimeout = setTimeout(() => {
+    copied.value = false
+  }, COPIED_DURATION_MS)
+}
+
+onBeforeUnmount(() => clearTimeout(copiedTimeout))
 
 const showsCopiedSlot = computed((): boolean => {
   if (!copied.value) {
     return false
   }
 
-  return filled(slots.copied)
+  return slots.copied !== undefined
 })
-
-const keepFocus = (event: MouseEvent): void => {
-  event.preventDefault()
-}
 
 /** Safari refuses the clipboard when the click moves the focus out of a text field, so a copy button never takes it. */
 const copyListeners = computed(() => {
@@ -50,7 +62,7 @@ const copyListeners = computed(() => {
     return {}
   }
 
-  return { mousedown: keepFocus, click: copy }
+  return { mousedown: (event: MouseEvent) => event.preventDefault(), click: copyText }
 })
 </script>
 

@@ -56,7 +56,7 @@ test('a generated key shows only its last four characters and copies without a t
         ->assertScript("(() => { const dialog = document.querySelector('[data-testid=\"api-key-generated-dialog\"]'); const field = document.querySelector('[data-testid=\"api-key-generated-input\"]'); return dialog.scrollWidth <= dialog.clientWidth && field.getBoundingClientRect().right <= dialog.getBoundingClientRect().right; })()", true)
         ->assertScript("document.querySelector('[data-testid=\"api-key-generated-dialog\"] [data-slot=\"dialog-close\"]') === null", true);
 
-    recordClipboardWrites($page);
+    $page->script('navigator.clipboard.writeText = async () => {};');
     $page->click('@api-key-generated-copy');
     waitFor($page, '@api-key-generated-copied');
 

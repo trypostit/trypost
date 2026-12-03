@@ -276,9 +276,10 @@ test('a sent post with a link offers to share it in a new post and to copy it', 
         'post-copy-link',
     ]);
 
-    recordClipboardWrites($page);
+    $page->script('window.__copied = null; navigator.clipboard.writeText = async (text) => { window.__copied = text; };');
     $page->click("@post-copy-link-{$published->id}");
-    expect(lastCopiedText($page))->toBe($url);
+    waitForCondition($page, 'window.__copied !== null');
+    expect($page->script('window.__copied'))->toBe($url);
 
     openCardActionsMenu($page, $published->id);
     $page->click("@post-share-link-{$published->id}");

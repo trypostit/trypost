@@ -346,7 +346,7 @@ function openTelegramConnectStep(): mixed
 {
     $page = visit(route('app.workspace.channels'));
     waitFor($page, '@channels-empty-connect');
-    recordClipboardWrites($page);
+    $page->script('window.__copied = []; navigator.clipboard.writeText = async (text) => { window.__copied.push(text); }; true;');
     $page->click('@channels-empty-connect');
     waitFor($page, '@connect-channel-telegram');
     $page->click('@connect-channel-telegram');
