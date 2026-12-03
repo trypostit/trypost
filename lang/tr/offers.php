@@ -23,6 +23,13 @@ return [
         'period' => '7 gün boyunca',
         'checkout_button' => 'Ücretsiz dene',
     ],
+    'ytcreator7d' => [
+        'name' => 'Kreatör teklifi',
+        'headline' => 'Sana özel bir teklif 💜',
+        'price' => 'Ücretsiz',
+        'period' => '7 gün boyunca',
+        'checkout_button' => 'Ücretsiz dene',
+    ],
     'ft7dnc' => [
         'price' => 'Ücretsiz',
         'period' => '7 gün boyunca',
