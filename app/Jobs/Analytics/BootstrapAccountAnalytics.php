@@ -136,13 +136,13 @@ class BootstrapAccountAnalytics implements ShouldQueue
     }
 
     /** A job queued before requestedAt existed carries only the queue's createdAt. */
-    private function requestedAt(): ?CarbonImmutable
+    private function requestedAt(): CarbonImmutable
     {
         if (filled($this->requestedAt)) {
             return $this->requestedAt;
         }
 
-        return transform(data_get($this->job?->payload(), 'createdAt'), CarbonImmutable::createFromTimestampUTC(...));
+        return CarbonImmutable::createFromTimestampUTC(data_get($this->job->payload(), 'createdAt'));
     }
 
     private function markDiscoveryFloor(AnalyticsSyncState $backfill): void
@@ -155,14 +155,9 @@ class BootstrapAccountAnalytics implements ShouldQueue
             return;
         }
 
-        $requestedAt = $this->requestedAt();
-        if (blank($requestedAt)) {
-            return;
-        }
-
         AnalyticsSyncState::query()
             ->whereKey($backfill->id)
-            ->update(['checkpoint->discovery_floor_at' => $requestedAt->toIso8601String()]);
+            ->update(['checkpoint->discovery_floor_at' => $this->requestedAt()->toIso8601String()]);
     }
 
     private function retryBackfill(AnalyticsSyncState $backfill, bool $canRestartPartial): void
