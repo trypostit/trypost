@@ -1020,14 +1020,17 @@ test('a finished backfill gives a legacy discovery row its identity', function (
     expect($discovery->fresh()->toArray())->toMatchArray(AnalyticsSyncState::identityFor($account));
 });
 
-test('an empty stored cursor starts the backfill from the first page', function () {
+test('a stored cursor that is not a provider token starts the backfill from the first page', function (mixed $cursor) {
     $account = SocialAccount::factory()->instagram()->create();
     $state = AnalyticsSyncState::factory()->forAccount($account)->create([
-        'checkpoint' => ['cursor' => '', 'revision' => 0],
+        'checkpoint' => ['cursor' => $cursor, 'revision' => 0],
     ]);
 
     expect(app(AdvanceAnalyticsSyncState::class)->begin($state->id)['cursor'])->toBeNull();
-});
+})->with([
+    'empty' => [''],
+    'numeric' => [1234],
+]);
 
 test('an X page started before read counts existed adds its rows to the legacy count', function () {
     $account = SocialAccount::factory()->x()->create();

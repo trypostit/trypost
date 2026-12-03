@@ -144,9 +144,12 @@ class AdvanceAnalyticsSyncState
             ]);
 
             $cursor = data_get($checkpoint, 'cursor');
+            if (! is_string($cursor) || blank($cursor)) {
+                $cursor = null;
+            }
 
             return [
-                'cursor' => filled($cursor) ? $cursor : null,
+                'cursor' => $cursor,
                 'revision' => $checkpoint['revision'],
                 'cutoff' => $this->cutoffForRun($state),
                 'page_size' => $pageSize,
