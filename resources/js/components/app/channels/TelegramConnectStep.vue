@@ -284,6 +284,7 @@ onUnmounted(() => {
                                             >{{ command }}</code
                                         >
                                         <Button
+                                            v-slot="{ copied }"
                                             :copy="command"
                                             variant="outline"
                                             size="sm"
@@ -296,23 +297,24 @@ onUnmounted(() => {
                                             :disabled="phase !== 'ready'"
                                             data-testid="telegram-connect-copy"
                                         >
-                                            <IconCopy
-                                                class="size-4"
-                                                aria-hidden="true"
-                                            />
-                                            {{ $t('common.actions.copy') }}
-                                            <template #copied>
-                                                <span
-                                                    class="flex h-7 shrink-0 items-center gap-1 px-2 text-sm font-medium text-success-text"
-                                                    role="status"
-                                                    data-testid="telegram-connect-copied"
-                                                >
-                                                    <IconCircleCheck
-                                                        class="size-4"
-                                                        aria-hidden="true"
-                                                    />
-                                                    {{ $t('common.actions.copied') }}
-                                                </span>
+                                            <span
+                                                v-if="copied"
+                                                class="flex items-center gap-1 text-success-text"
+                                                role="status"
+                                                data-testid="telegram-connect-copied"
+                                            >
+                                                <IconCircleCheck
+                                                    class="size-4"
+                                                    aria-hidden="true"
+                                                />
+                                                {{ $t('common.actions.copied') }}
+                                            </span>
+                                            <template v-else>
+                                                <IconCopy
+                                                    class="size-4"
+                                                    aria-hidden="true"
+                                                />
+                                                {{ $t('common.actions.copy') }}
                                             </template>
                                         </Button>
                                     </div>

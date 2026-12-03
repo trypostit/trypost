@@ -60,6 +60,7 @@ const visibleTail = computed(() => props.apiKey.slice(-VISIBLE_CHARS));
                         <span class="shrink-0">{{ visibleTail }}</span>
                     </div>
                     <Button
+                        v-slot="{ copied }"
                         :copy="apiKey"
                         variant="ghost"
                         size="icon"
@@ -67,17 +68,12 @@ const visibleTail = computed(() => props.apiKey.slice(-VISIBLE_CHARS));
                         data-testid="api-key-generated-copy"
                         :aria-label="$t('settings.api_keys.copy')"
                     >
-                        <IconCopy class="size-4" />
-                        <template #copied>
-                            <span
-                                class="flex h-8 shrink-0 items-center gap-1 px-1 text-sm font-medium text-success-text"
-                                data-testid="api-key-generated-copied"
-                                role="status"
-                            >
-                                <IconCircleCheck class="size-4" />
-                                {{ $t('common.actions.copied') }}
-                            </span>
-                        </template>
+                        <IconCircleCheck
+                            v-if="copied"
+                            class="size-4 text-success-text"
+                            data-testid="api-key-generated-copied"
+                        />
+                        <IconCopy v-else class="size-4" />
                     </Button>
                 </div>
             </div>

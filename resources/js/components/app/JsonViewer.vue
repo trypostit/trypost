@@ -48,6 +48,7 @@ const highlighted = computed(() => {
                             size="icon-sm"
                             class="border-border bg-card text-muted-foreground shadow-xs hover:text-foreground"
                             :aria-label="$t('common.actions.copy')"
+                            data-testid="json-viewer-copy"
                         >
                             <IconCopy class="size-3.5" />
                         </Button>

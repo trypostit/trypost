@@ -170,7 +170,7 @@ test('the disconnect dialog shows the keyword with a copy button, like the other
     $page->assertNoJavaScriptErrors();
 });
 
-test('copying the disconnect keyword leaves the focus in the confirmation field, which safari needs to allow the copy', function () {
+test('copying the disconnect keyword keeps the focus in the confirmation field, which safari needs to allow the copy', function () {
     $user = channelsSettingsAdmin();
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -181,14 +181,39 @@ test('copying the disconnect keyword leaves the focus in the confirmation field,
     waitFor($page, "@channel-disconnect-{$channel->id}");
     $page->click("@channel-disconnect-{$channel->id}");
     waitFor($page, '@confirm-delete-input');
-    $page->click('@confirm-delete-input');
+    $page->type('@confirm-delete-input', __('channels.disconnect_modal.keyword'));
 
-    $page->script("Object.defineProperty(navigator, 'clipboard', { value: { writeText: (text) => { window.__copied = text; return Promise.resolve(); } }, configurable: true })");
+    $page->script('window.__copied = []; navigator.clipboard.writeText = async (text) => { window.__copied.push(text); }; true;');
     $page->click('@confirm-delete-copy-keyword');
+    waitFor($page, '@confirm-delete-keyword-copied');
 
-    waitForCondition($page, 'window.__copied !== undefined');
-    expect($page->script('window.__copied'))->toBe(__('channels.disconnect_modal.keyword'));
+    expect($page->script('window.__copied'))->toBe([__('channels.disconnect_modal.keyword')]);
     waitForState($page, '@confirm-delete-input', 'element === document.activeElement');
+    $page->assertVisible('@confirm-delete-modal');
+    expect($channel->fresh())->not->toBeNull();
+
+    waitForGone($page, '@confirm-delete-keyword-copied');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a refused copy of the disconnect keyword says it failed and shows nothing as copied', function () {
+    $user = channelsSettingsAdmin();
+    $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.workspace.channels'));
+    waitFor($page, "@channel-row-{$channel->id}");
+    $page->click("@channel-menu-{$channel->id}");
+    waitFor($page, "@channel-disconnect-{$channel->id}");
+    $page->click("@channel-disconnect-{$channel->id}");
+    waitFor($page, '@confirm-delete-input');
+
+    $page->script("navigator.clipboard.writeText = async () => { throw new DOMException('denied', 'NotAllowedError'); }; true;");
+    $page->click('@confirm-delete-copy-keyword');
+    waitForText($page, '[data-sonner-toast]', __('common.actions.copy_failed'));
+    letPageRun($page, 500);
+
+    expect($page->script('document.querySelectorAll(\'[data-testid="confirm-delete-keyword-copied"]\').length'))->toBe(0);
     $page->assertNoJavaScriptErrors();
 });
 

@@ -226,3 +226,29 @@ test('a live delivery update never shows the same delivery twice', function () {
 
     $page->assertNoJavaScriptErrors();
 });
+
+test('the signing secret and a delivery\'s payload copy with a toast', function () {
+    [$user, $webhook] = webhookShowFixture();
+    WebhookLog::factory()->create([
+        'webhook_id' => $webhook->id,
+        'payload' => ['type' => 'post.published', 'data' => ['marker' => 'copied-delivery']],
+    ]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.webhooks.show', $webhook));
+    waitFor($page, '@webhook-log-payload');
+    $page->script('window.__copied = []; navigator.clipboard.writeText = async (text) => { window.__copied.push(text); }; true;');
+
+    $page->click('@copy-secret');
+    waitForText($page, '[data-sonner-toast]', __('webhooks.copied.secret'));
+
+    $page->click('[data-testid="webhook-log-payload"] [data-testid="json-viewer-copy"]');
+    waitForCondition($page, 'window.__copied.length === 2');
+
+    [$copiedSecret, $copiedPayload] = $page->script('window.__copied');
+
+    expect($copiedSecret)->toBe($webhook->signing_secret)
+        ->and(json_decode($copiedPayload, true))->toEqual(['type' => 'post.published', 'data' => ['marker' => 'copied-delivery']]);
+    waitForText($page, '[data-sonner-toast]', __('common.actions.copied'));
+    $page->assertNoJavaScriptErrors();
+});
