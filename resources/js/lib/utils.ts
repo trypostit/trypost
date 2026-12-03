@@ -1,4 +1,5 @@
 import type { InertiaLinkProps } from '@inertiajs/vue3';
+import { useClipboard } from '@vueuse/core';
 import { clsx, type ClassValue } from 'clsx';
 import { trans } from 'laravel-vue-i18n';
 import { twMerge } from 'tailwind-merge';
@@ -149,24 +150,18 @@ export const formatMoneyCompact = (cents: number): string => {
     }).format(dollars);
 };
 
+const clipboard = useClipboard({ legacy: true });
+
 export const copyToClipboard = async (
     text: string,
     message?: string,
     { showSuccessToast = true }: { showSuccessToast?: boolean } = {},
-): Promise<boolean> => {
-    try {
-        await navigator.clipboard.writeText(text);
-    } catch {
-        toast.error(trans('common.actions.copy_failed'));
-
-        return false;
-    }
+): Promise<void> => {
+    await clipboard.copy(text);
 
     if (showSuccessToast) {
         toast.success(message ?? trans('common.actions.copied'));
     }
-
-    return true;
 };
 
 /** How long a download's object URL lives: long enough for the browser to start saving the file. */

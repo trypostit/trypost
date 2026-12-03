@@ -77,7 +77,6 @@ return [
     'actions' => [
         'copy' => 'Копировать',
         'copied' => 'Скопировано',
-        'copy_failed' => 'Не удалось скопировать в буфер обмена',
     ],
 
     'media_lightbox' => [

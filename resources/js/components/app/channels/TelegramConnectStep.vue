@@ -171,13 +171,9 @@ const splitAroundBot = (text: string): [string, string] => {
 };
 
 const copyCommand = async () => {
-    const didCopy = await copyToClipboard(command.value, undefined, {
+    await copyToClipboard(command.value, undefined, {
         showSuccessToast: false,
     });
-
-    if (!didCopy) {
-        return;
-    }
 
     copied.value = true;
 

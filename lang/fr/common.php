@@ -77,7 +77,6 @@ return [
     'actions' => [
         'copy' => 'Copier',
         'copied' => 'Copié',
-        'copy_failed' => 'Échec de la copie dans le presse-papiers',
     ],
 
     'media_lightbox' => [

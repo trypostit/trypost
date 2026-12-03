@@ -77,7 +77,6 @@ return [
     'actions' => [
         'copy' => 'Kopieren',
         'copied' => 'Kopiert',
-        'copy_failed' => 'Kopieren in die Zwischenablage fehlgeschlagen',
     ],
 
     'media_lightbox' => [

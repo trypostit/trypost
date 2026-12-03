@@ -1231,6 +1231,44 @@ function letPageRun(mixed $page, int $milliseconds): void
 }
 
 /**
+ * Records every text the page copies, through the Clipboard API or the
+ * `copy` command VueUse falls back to, in `window.__copied`; `copiedText()`
+ * reads the last one.
+ */
+function spyOnClipboard(mixed $page): void
+{
+    $page->script(<<<'JS'
+        window.__copied = [];
+        const select = HTMLTextAreaElement.prototype.select;
+        HTMLTextAreaElement.prototype.select = function () {
+            window.__selectedForCopy = this.value;
+
+            return select.call(this);
+        };
+        const execCommand = document.execCommand.bind(document);
+        document.execCommand = (command) => {
+            const copied = execCommand(command);
+
+            if (command === 'copy' && copied && window.__selectedForCopy !== undefined) {
+                window.__copied.push(window.__selectedForCopy);
+                window.__selectedForCopy = undefined;
+            }
+
+            return copied;
+        };
+        navigator.clipboard.writeText = async (text) => { window.__copied.push(text); };
+        true;
+    JS);
+}
+
+function copiedText(mixed $page): ?string
+{
+    waitForCondition($page, 'window.__copied.length > 0');
+
+    return $page->script('window.__copied.at(-1)');
+}
+
+/**
  * Fires a click on the element matching the selector without moving the
  * pointer there, for an element an open modal layer keeps out of the
  * pointer's reach (a click through `$page->click()` would never land).

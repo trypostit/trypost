@@ -77,7 +77,6 @@ return [
     'actions' => [
         'copy' => 'Copy',
         'copied' => 'Copied',
-        'copy_failed' => 'Failed to copy to clipboard',
     ],
 
     'media_lightbox' => [

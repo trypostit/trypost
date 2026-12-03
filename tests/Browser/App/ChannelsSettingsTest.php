@@ -162,11 +162,32 @@ test('the disconnect dialog shows the keyword with a copy button, like the other
 
     expect($page->script("document.querySelector('[data-testid=\"confirm-delete-modal\"] code')?.textContent.trim()"))->toBe($keyword);
 
-    $page->script("Object.defineProperty(navigator, 'clipboard', { value: { writeText: (text) => { window.__copied = text; return Promise.resolve(); } }, configurable: true })");
+    spyOnClipboard($page);
     $page->click('@confirm-delete-copy-keyword')
         ->assertVisible('@confirm-delete-keyword-copied');
 
-    expect($page->script('window.__copied'))->toBe($keyword);
+    expect(copiedText($page))->toBe($keyword);
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the disconnect keyword is still copied when the browser refuses the clipboard api, as safari does', function () {
+    $user = channelsSettingsAdmin();
+    $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.workspace.channels'));
+    waitFor($page, "@channel-row-{$channel->id}");
+    $page->click("@channel-menu-{$channel->id}");
+    waitFor($page, "@channel-disconnect-{$channel->id}");
+    $page->click("@channel-disconnect-{$channel->id}");
+    waitFor($page, '@confirm-delete-copy-keyword');
+
+    spyOnClipboard($page);
+    $page->script("navigator.clipboard.writeText = () => Promise.reject(new DOMException('Refused', 'NotAllowedError')); true;");
+    $page->click('@confirm-delete-copy-keyword');
+    waitFor($page, '@confirm-delete-keyword-copied');
+
+    expect(copiedText($page))->toBe(__('channels.disconnect_modal.keyword'));
     $page->assertNoJavaScriptErrors();
 });
 

@@ -77,7 +77,6 @@ return [
     'actions' => [
         'copy' => 'Copia',
         'copied' => 'Copiato',
-        'copy_failed' => 'Impossibile copiare negli appunti',
     ],
 
     'media_lightbox' => [

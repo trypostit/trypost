@@ -77,7 +77,6 @@ return [
     'actions' => [
         'copy' => 'نسخ',
         'copied' => 'تم النسخ',
-        'copy_failed' => 'فشل النسخ إلى الحافظة',
     ],
 
     'media_lightbox' => [
