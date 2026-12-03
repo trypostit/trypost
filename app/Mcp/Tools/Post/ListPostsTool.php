@@ -54,7 +54,7 @@ class ListPostsTool extends Tool
 
         $user = $request->user();
 
-        $query = $workspace
+        $posts = $workspace
             ->posts()
             ->visiblePendingApprovalsFor(BuildPublishPageProps::pendingApprovalsRequester($user, $workspace))
             ->onChannels(RequestIds::uuidList(collect((array) data_get($validated, 'channels'))->unique()) ?: null)
@@ -62,22 +62,10 @@ class ListPostsTool extends Tool
                 RequestIds::uuidList(collect((array) data_get($validated, 'labels'))),
                 filter_var(data_get($validated, 'untagged'), FILTER_VALIDATE_BOOLEAN),
             )
-            ->with(['socialAccount', 'user', 'approvalRequestedBy', 'approver', 'labels']);
-
-        $query = match (data_get($validated, 'status')) {
-            Status::Draft->value => $query->draft(),
-            Status::Scheduled->value => $query->scheduled(),
-            Status::Published->value => $query->published(),
-            Status::Failed->value => $query->failed(),
-            Status::PendingApproval->value => $query->pendingApproval(),
-            default => $query,
-        };
-
-        if ($search = data_get($validated, 'search')) {
-            $query->whereLike('content', '%'.$search.'%');
-        }
-
-        $posts = $query->latestScheduledFirst()
+            ->withStatus(Status::tryFrom((string) data_get($validated, 'status')))
+            ->contentContains(data_get($validated, 'search'))
+            ->with(['socialAccount', 'user', 'approvalRequestedBy', 'approver', 'labels'])
+            ->latestScheduledFirst()
             ->paginate((int) config('app.pagination.default'), page: (int) data_get($validated, 'page', 1));
 
         return Response::structured([

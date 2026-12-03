@@ -217,19 +217,54 @@ test('labels set through the api and through mcp end up on the post', function (
         ->and($mcpPost->labels()->pluck('workspace_labels.id')->all())->toBe([$label->id]);
 });
 
-test('listing posts: the api has no status filter while mcp filters by status', function () {
-    $draft = Post::factory()->draft()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
-    $published = Post::factory()->published()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
+test('filtering posts by status and content returns the same posts on the api and mcp', function () {
+    $post = fn (string $state, string $content): Post => Post::factory()->forAccount($this->account)->{$state}()->create(['user_id' => $this->user->id, 'content' => $content]);
 
+    $draft = $post('draft', 'Launch week starts Monday');
+    $scheduled = $post('scheduled', 'Our launch is next week');
+    $pendingApproval = $post('pendingApproval', 'Team offsite photos');
+    $published = $post('published', 'Thanks for a great LAUNCH');
+    $failed = $post('failed', 'Weekly tips');
+
+    $cases = [
+        'draft' => [['status' => 'draft'], [$draft]],
+        'scheduled' => [['status' => 'scheduled'], [$scheduled]],
+        'pending approval' => [['status' => 'pending_approval'], [$pendingApproval]],
+        'published' => [['status' => 'published'], [$published]],
+        'failed' => [['status' => 'failed'], [$failed]],
+        'search ignores case' => [['search' => 'launch'], [$draft, $scheduled, $published]],
+        'status and search' => [['status' => 'published', 'search' => 'launch'], [$published]],
+        'search without a match' => [['search' => 'nothing like this'], []],
+    ];
+
+    foreach ($cases as $name => [$filters, $posts]) {
+        $expected = collect($posts)->pluck('id')->sort()->values()->all();
+
+        auth()->forgetGuards();
+        $apiIds = collect($this->withHeaders(parityApi($this->token))->getJson(route('api.posts.index', $filters))->assertOk()->json('data'))->pluck('id')->sort()->values()->all();
+
+        $mcpIds = null;
+        TryPostServer::actingAs($this->user)
+            ->tool(ListPostsTool::class, $filters)
+            ->assertOk()
+            ->assertStructuredContent(function (AssertableJson $json) use (&$mcpIds) {
+                $mcpIds = collect($json->toArray()['posts'])->pluck('id')->sort()->values()->all();
+
+                return $json->etc();
+            });
+
+        expect($apiIds)->toBe($expected, "api: {$name}")
+            ->and($mcpIds)->toBe($expected, "mcp: {$name}");
+    }
+});
+
+test('an unknown status is refused by the api and mcp post lists', function () {
     $this->withHeaders(parityApi($this->token))
-        ->getJson(route('api.posts.index', ['status' => 'draft']))
-        ->assertOk()
-        ->assertJsonCount(2, 'data');
+        ->getJson(route('api.posts.index', ['status' => 'publishing']))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('status');
 
-    TryPostServer::actingAs($this->user)->tool(ListPostsTool::class, ['status' => 'draft'])
-        ->assertOk()
-        ->assertSee($draft->id)
-        ->assertDontSee($published->id);
+    TryPostServer::actingAs($this->user)->tool(ListPostsTool::class, ['status' => 'publishing'])->assertHasErrors();
 });
 
 test('deleting a publishing, published or failed post is refused with the web message on the api and mcp', function (Status $status) {
