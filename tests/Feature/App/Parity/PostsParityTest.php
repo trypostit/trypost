@@ -225,15 +225,19 @@ test('filtering posts by status and content returns the same posts on the api an
     $pendingApproval = $post('pendingApproval', 'Team offsite photos');
     $published = $post('published', 'Thanks for a great LAUNCH');
     $failed = $post('failed', 'Weekly tips');
+    $publishing = $post('publishing', 'Launch recap going out');
+    $otherChannel = Post::factory()->forAccount($this->second)->draft()->create(['user_id' => $this->user->id, 'content' => 'Launch teaser']);
 
     $cases = [
-        'draft' => [['status' => 'draft'], [$draft]],
+        'no filter' => [[], [$draft, $scheduled, $pendingApproval, $published, $failed, $publishing, $otherChannel]],
+        'draft' => [['status' => 'draft'], [$draft, $otherChannel]],
         'scheduled' => [['status' => 'scheduled'], [$scheduled]],
         'pending approval' => [['status' => 'pending_approval'], [$pendingApproval]],
         'published' => [['status' => 'published'], [$published]],
         'failed' => [['status' => 'failed'], [$failed]],
-        'search ignores case' => [['search' => 'launch'], [$draft, $scheduled, $published]],
+        'search ignores case' => [['search' => 'launch'], [$draft, $scheduled, $published, $publishing, $otherChannel]],
         'status and search' => [['status' => 'published', 'search' => 'launch'], [$published]],
+        'status and channel' => [['status' => 'draft', 'channels' => [$this->second->id]], [$otherChannel]],
         'search without a match' => [['search' => 'nothing like this'], []],
     ];
 
@@ -256,6 +260,15 @@ test('filtering posts by status and content returns the same posts on the api an
         expect($apiIds)->toBe($expected, "api: {$name}")
             ->and($mcpIds)->toBe($expected, "mcp: {$name}");
     }
+});
+
+test('an empty status or search on the api post list returns every post', function () {
+    $draft = Post::factory()->forAccount($this->account)->draft()->create(['user_id' => $this->user->id]);
+    $published = Post::factory()->forAccount($this->account)->published()->create(['user_id' => $this->user->id]);
+
+    $ids = collect($this->withHeaders(parityApi($this->token))->getJson(route('api.posts.index').'?status=&search=')->assertOk()->json('data'))->pluck('id')->sort()->values()->all();
+
+    expect($ids)->toBe(collect([$draft->id, $published->id])->sort()->values()->all());
 });
 
 test('an unknown status is refused by the api and mcp post lists', function () {

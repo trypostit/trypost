@@ -24,14 +24,14 @@ class ListPostsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['sometimes', 'string', Rule::in([
+            'status' => ['sometimes', 'nullable', 'string', Rule::in([
                 Status::Draft->value,
                 Status::Scheduled->value,
                 Status::Published->value,
                 Status::Failed->value,
                 Status::PendingApproval->value,
             ])],
-            'search' => ['sometimes', 'string', 'max:255'],
+            'search' => ['sometimes', 'nullable', 'string', 'max:255'],
             'channels' => ['sometimes', 'nullable', 'array'],
             'labels' => ['sometimes', 'nullable', 'array'],
             'untagged' => ['sometimes', 'nullable'],
@@ -46,7 +46,7 @@ class ListPostsRequest extends FormRequest
         $validated = $this->validated();
 
         return [
-            'status' => Status::tryFrom((string) data_get($validated, 'status')),
+            'status' => $this->enum('status', Status::class),
             'search' => data_get($validated, 'search'),
             'channels' => RequestIds::uuidList(collect((array) data_get($validated, 'channels'))->unique()),
             'labels' => RequestIds::uuidList(collect((array) data_get($validated, 'labels'))),
