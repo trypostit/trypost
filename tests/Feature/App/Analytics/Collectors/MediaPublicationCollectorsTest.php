@@ -437,21 +437,22 @@ test('x tracks a post, never a reply, so a thread is its root', function () {
     Http::assertSent(fn (Request $request): bool => str_contains((string) $request['tweet.fields'], 'referenced_tweets'));
 });
 
-test('x counts toward the timeline cap only the rows it walked before the cutoff', function () {
+test('x counts every returned post when a page crosses the history cutoff', function () {
+    $cutoff = now('UTC')->toImmutable()->subDays(10)->startOfDay();
     Http::fake(['*' => Http::response([
         'data' => [
-            ['id' => 'inside', 'text' => 'inside', 'created_at' => '2026-10-09T12:00:00.000Z'],
-            ['id' => 'outside', 'text' => 'outside', 'created_at' => '2026-09-01T12:00:00.000Z'],
-            ['id' => 'older', 'text' => 'older', 'created_at' => '2026-08-01T12:00:00.000Z'],
+            ['id' => 'inside', 'text' => 'inside', 'created_at' => $cutoff->addDay()->toIso8601ZuluString()],
+            ['id' => 'outside', 'text' => 'outside', 'created_at' => $cutoff->subDay()->toIso8601ZuluString()],
+            ['id' => 'older', 'text' => 'older', 'created_at' => $cutoff->subDays(2)->toIso8601ZuluString()],
         ],
         'meta' => ['result_count' => 3, 'next_token' => 'more'],
     ])]);
-    $account = SocialAccount::factory()->create(['platform' => Platform::X]);
+    $account = SocialAccount::factory()->x()->create();
 
-    $page = app(XPublicationCollector::class)->page($account, null, CarbonImmutable::parse('2026-10-01', 'UTC'));
+    $page = app(XPublicationCollector::class)->page($account, null, $cutoff);
 
     expect(collect($page->publications)->pluck('providerPostId')->all())->toBe(['inside'])
-        ->and($page->providerRowCount)->toBe(1)
+        ->and($page->providerRowCount)->toBe(3)
         ->and($page->nextCursor)->toBeNull();
 });
 
