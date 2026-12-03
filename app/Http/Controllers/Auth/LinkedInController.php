@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Auth;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Models\SocialAccount;
+use App\Services\Social\LinkedInOrganizations;
 use App\Support\ChannelPermissions;
 use App\Support\Social\PendingConnection;
 use Exception;
@@ -127,7 +128,7 @@ class LinkedInController extends SocialController
         }
 
         if ($platforms->contains(SocialPlatform::LinkedInPage)) {
-            foreach ($this->fetchOrganizations($member->token) as $organization) {
+            foreach (LinkedInOrganizations::administeredBy($member->token) ?? [] as $organization) {
                 $identities[] = $this->organizationIdentity($organization, $member, $credentials);
             }
         }
@@ -220,35 +221,5 @@ class LinkedInController extends SocialController
         }
 
         return null;
-    }
-
-    /**
-     * Organizations the authenticated member administers, used to offer company
-     * pages as a posting identity alongside their personal profile.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function fetchOrganizations(string $accessToken): array
-    {
-        $response = Http::withToken($accessToken)
-            ->get(config('trypost.platforms.linkedin.api').'/v2/organizationAcls', [
-                'q' => 'roleAssignee',
-                'role' => 'ADMINISTRATOR',
-                'projection' => '(elements*(organization~(id,localizedName,vanityName,logoV2(original~:playableStreams))))',
-            ]);
-
-        if ($response->failed()) {
-            Log::error('LinkedIn Organizations fetch error', [
-                'error' => $response->body(),
-            ]);
-
-            return [];
-        }
-
-        return $response->collect('elements')
-            ->filter(fn (array $entry): bool => filled(data_get($entry, 'organization~.id')))
-            ->pluck('organization~')
-            ->values()
-            ->all();
     }
 }

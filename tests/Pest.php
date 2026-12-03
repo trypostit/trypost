@@ -9,6 +9,7 @@ use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
+use App\Jobs\RevokeGoogleGrant;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Post\UpdatePostTool;
 use App\Models\AccessToken;
@@ -58,7 +59,7 @@ pest()->extend(TestCase::class)
         Http::preventStrayRequests();
         fakePwnedPasswords();
         fakeChatGptEgressRanges();
-        Queue::fake([BootstrapAccountAnalytics::class]);
+        Queue::fake([BootstrapAccountAnalytics::class, RevokeGoogleGrant::class]);
     })
     ->in('Feature', 'Unit');
 
@@ -74,7 +75,7 @@ pest()->in('Feature/Admin', 'Browser/Admin')
     ->beforeEach(fn () => config()->set('trypost.self_hosted', false));
 
 pest()->in('Feature/App/Social')
-    ->beforeEach(fn () => Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]));
+    ->beforeEach(fn () => Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class, RevokeGoogleGrant::class]));
 
 /*
 |--------------------------------------------------------------------------
