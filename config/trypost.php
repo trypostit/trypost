@@ -548,7 +548,11 @@ return [
             ],
             'api' => ConfigEnvironment::baseUrl('LINKEDIN_PAGE_API', 'https://api.linkedin.com'),
             // Scopes for LinkedIn Page authentication
-            'scopes' => ConfigEnvironment::oauthScopes('LINKEDIN_PAGE_SCOPES', 'openid,profile,email,w_organization_social,r_organization_social,rw_organization_admin,w_member_social'),
+            // With an app of its own (LINKEDIN_PAGE_CLIENT_ID) only the Community
+            // Management scopes are asked for: that app cannot grant openid.
+            'scopes' => ConfigEnvironment::oauthScopes('LINKEDIN_PAGE_SCOPES', filled(env('LINKEDIN_PAGE_CLIENT_ID'))
+                ? 'r_basicprofile,w_organization_social,r_organization_social,rw_organization_admin'
+                : 'openid,profile,email,w_organization_social,r_organization_social,rw_organization_admin,w_member_social'),
             'required_scopes' => ['rw_organization_admin'],
             'replies' => ['max' => 1],
         ],

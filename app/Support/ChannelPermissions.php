@@ -77,7 +77,8 @@ class ChannelPermissions
     }
 
     /**
-     * LinkedIn offers the enabled profile and Page identities in a single consent screen.
+     * LinkedIn offers the enabled profile and Page identities in a single consent screen,
+     * unless the Page has an app of its own (Community Management cannot share one).
      *
      * @return list<string>
      */
@@ -89,6 +90,7 @@ class ChannelPermissions
 
         return collect([Platform::LinkedIn, Platform::LinkedInPage])
             ->filter->isEnabled()
+            ->reject->hasOwnApp()
             ->flatMap(self::requestedScopes(...))
             ->unique()
             ->values()

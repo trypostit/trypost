@@ -294,12 +294,14 @@ class ConnectionVerifier
             throw new TokenExpiredException("No refresh token available for {$account->platform->label()} account");
         }
 
+        $app = $account->platform->hasOwnApp() ? 'linkedin-page' : 'linkedin';
+
         $response = TokenRefreshClient::for($account->platform)->send(fn () => $this->refreshHttp()->asForm()
             ->post(config('trypost.platforms.linkedin.oauth_api').'/oauth/v2/accessToken', [
                 'grant_type' => 'refresh_token',
                 'refresh_token' => $account->refresh_token,
-                'client_id' => config('services.linkedin.client_id'),
-                'client_secret' => config('services.linkedin.client_secret'),
+                'client_id' => config("services.{$app}.client_id"),
+                'client_secret' => config("services.{$app}.client_secret"),
             ]));
 
         $data = $response->json();

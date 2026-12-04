@@ -72,6 +72,7 @@ use App\Http\Controllers\Auth\GoogleBusinessController;
 use App\Http\Controllers\Auth\InstagramController;
 use App\Http\Controllers\Auth\InstagramFacebookController;
 use App\Http\Controllers\Auth\LinkedInController;
+use App\Http\Controllers\Auth\LinkedInPageController;
 use App\Http\Controllers\Auth\MastodonController;
 use App\Http\Controllers\Auth\PinterestController;
 use App\Http\Controllers\Auth\SocialConnectionController;
@@ -130,6 +131,7 @@ Route::middleware(['auth'])->group(function () {
     // subscription exists; the controller still authorizes workspace ownership.
     Route::middleware(EnsureHasWorkspace::class)->group(function () {
         Route::get('connect/linkedin', [LinkedInController::class, 'connect'])->name('app.social.linkedin.connect');
+        Route::get('connect/linkedin-page', [LinkedInPageController::class, 'connect'])->name('app.social.linkedin-page.connect');
         Route::post('channels/{account}/posting-schedule/generate', [ChannelPostingScheduleController::class, 'generate'])->name('app.channels.posting-schedule.generate');
         Route::get('connect/x', [XController::class, 'connect'])->name('app.social.x.connect');
         Route::get('connect/tiktok', [TikTokController::class, 'connect'])->name('app.social.tiktok.connect');
@@ -158,6 +160,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('connect/{platform}/finish', [SocialConnectionController::class, 'store'])->name('app.social.connect.finish');
 
     Route::get('accounts/linkedin/callback', [LinkedInController::class, 'callback'])->name('app.social.linkedin.callback');
+
+    Route::get('accounts/linkedin-page/callback', [LinkedInPageController::class, 'callback'])->name('app.social.linkedin-page.callback');
 
     Route::get('accounts/x/callback', [XController::class, 'callback'])->name('app.social.x.callback');
 
