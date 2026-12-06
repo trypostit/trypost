@@ -1081,6 +1081,18 @@ function metaMissingObject(string $id): array
     ]];
 }
 
+/**
+ * @return array{error: array{message: string, type: string, code: int}}
+ */
+function metaNonexistingVideoInsights(): array
+{
+    return ['error' => [
+        'message' => '(#100) Tried accessing nonexisting field (video_insights)',
+        'type' => 'OAuthException',
+        'code' => 100,
+    ]];
+}
+
 function metaGraphBase(Platform $platform): string
 {
     return match ($platform) {
@@ -1198,7 +1210,10 @@ test('a Meta post is not reported deleted when reading it fails for another reas
 ]);
 
 test('a Facebook post whose metrics are refused for another reason never checks whether it was deleted', function () {
-    $publication = metaMetricsPublication(Platform::Facebook);
+    $publication = metaMetricsPublication(Platform::Facebook, [
+        'remote_id' => '17841400000000001_17897891718416700',
+        'content_type' => PublicationContentType::Image,
+    ]);
     Http::fake(['*' => Http::response(['error' => ['code' => 100, 'message' => 'Unsupported metric']], 400)]);
 
     expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->deletedOnNetwork)->toBeFalse());
@@ -1276,6 +1291,41 @@ test('a Facebook reel without insights stays published when the video still read
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/published_posts'));
 });
 
+test('a Facebook reel whose insights answer a nonexisting field is reported deleted when the video itself is missing', function () {
+    $publication = metaMetricsPublication(Platform::Facebook);
+    $graph = metaGraphBase(Platform::Facebook);
+    Http::fake([
+        "{$graph}/17897891718416700/video_insights*" => Http::response(metaNonexistingVideoInsights(), 400),
+        "{$graph}/17841400000000001/published_posts*" => Http::response(['data' => [['id' => '1']]]),
+        '*' => Http::response(metaMissingObject('17897891718416700'), 400),
+    ]);
+
+    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->deletedOnNetwork)->toBeTrue());
+});
+
+test('a Facebook reel whose insights answer a nonexisting field stays published unless its deletion is confirmed', function (array $video, array $posts) {
+    $publication = metaMetricsPublication(Platform::Facebook);
+    $graph = metaGraphBase(Platform::Facebook);
+    Http::fake([
+        "{$graph}/17897891718416700/video_insights*" => Http::response(metaNonexistingVideoInsights(), 400),
+        "{$graph}/17897891718416700*" => Http::response(...$video),
+        "{$graph}/17841400000000001/published_posts*" => Http::response(...$posts),
+    ]);
+
+    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('malformed')->and($exception->deletedOnNetwork)->toBeFalse());
+})->with([
+    'the video still reads' => [[['id' => '17897891718416700']], [['data' => [['id' => '1']]]]],
+    'the Page posts cannot be read either' => [[metaMissingObject('17897891718416700'), 400], [['error' => ['code' => 10]], 403]],
+]);
+
+test('a Facebook reel whose insights are rate limited never checks whether it was deleted', function () {
+    $publication = metaMetricsPublication(Platform::Facebook);
+    Http::fake(['*' => Http::response(['error' => ['code' => 4]], 400)]);
+
+    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('rate_limited'));
+    Http::assertNotSent(fn (Request $request): bool => data_get($request->data(), 'fields') === 'id');
+});
+
 test('a Facebook reel on a Page that never granted reading it never checks whether it was deleted', function () {
     $publication = metaMetricsPublication(Platform::Facebook);
     $publication->socialAccount->update(['scopes' => ['read_insights']]);
@@ -1314,13 +1364,13 @@ test('a Meta read refused for permission never checks whether the post was delet
     Http::assertSentCount(1);
 });
 
-test('a story is never reported deleted, since stories expire on their own', function () {
-    $publication = metaMetricsPublication(Platform::InstagramFacebook, ['content_type' => PublicationContentType::Story]);
+test('a story is never reported deleted, since stories expire on their own', function (Platform $platform) {
+    $publication = metaMetricsPublication($platform, ['content_type' => PublicationContentType::Story]);
     Http::fake(['*' => Http::response(metaMissingObject('17897891718416700'), 400)]);
 
     expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->deletedOnNetwork)->toBeFalse());
-    Http::assertSentCount(1);
-});
+    Http::assertNotSent(fn (Request $request): bool => data_get($request->data(), 'fields') === 'id');
+})->with([Platform::InstagramFacebook, Platform::Facebook]);
 
 /**
  * @return array<string, mixed>

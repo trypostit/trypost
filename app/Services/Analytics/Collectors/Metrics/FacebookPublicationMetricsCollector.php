@@ -30,17 +30,22 @@ class FacebookPublicationMetricsCollector extends AbstractMetaPublicationMetrics
     }
 
     /**
-     * A post read by its bare video id makes no other read of the post, so a
-     * permission refusal there may hide a deleted video: the confirmation reads it.
-     * Only once its reads were refused, never when the Page did not grant reading
-     * it at all, since nothing was read then.
+     * A post read by its bare video id makes no other read of the post, so a read that
+     * measured nothing, or whose reads were all refused, may hide a deleted video (Graph
+     * can answer a deleted Reel's insights with "nonexisting field" instead of "does not
+     * exist"): its own node confirms it. Never when the Page did not grant reading it.
      */
     protected function mayBeDeleted(AnalyticsCollectionException $exception, AnalyticsPublication $publication): bool
     {
-        return parent::mayBeDeleted($exception, $publication)
-            || ($exception->category === 'permission'
-                && filled($this->refusals)
-                && $this->isReadByVideoId($publication));
+        if (! $this->isReadByVideoId($publication)) {
+            return parent::mayBeDeleted($exception, $publication);
+        }
+
+        if ($exception->category === 'malformed') {
+            return true;
+        }
+
+        return $exception->category === 'permission' && filled($this->refusals);
     }
 
     /**
