@@ -1318,6 +1318,14 @@ test('a Facebook reel whose insights answer a nonexisting field stays published 
     'the Page posts cannot be read either' => [[metaMissingObject('17897891718416700'), 400], [['error' => ['code' => 10]], 403]],
 ]);
 
+test('a Facebook reel whose insights are rate limited never checks whether it was deleted', function () {
+    $publication = metaMetricsPublication(Platform::Facebook);
+    Http::fake(['*' => Http::response(['error' => ['code' => 4]], 400)]);
+
+    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('rate_limited'));
+    Http::assertNotSent(fn (Request $request): bool => data_get($request->data(), 'fields') === 'id');
+});
+
 test('a Facebook reel on a Page that never granted reading it never checks whether it was deleted', function () {
     $publication = metaMetricsPublication(Platform::Facebook);
     $publication->socialAccount->update(['scopes' => ['read_insights']]);
@@ -1356,13 +1364,13 @@ test('a Meta read refused for permission never checks whether the post was delet
     Http::assertSentCount(1);
 });
 
-test('a story is never reported deleted, since stories expire on their own', function () {
-    $publication = metaMetricsPublication(Platform::InstagramFacebook, ['content_type' => PublicationContentType::Story]);
+test('a story is never reported deleted, since stories expire on their own', function (Platform $platform) {
+    $publication = metaMetricsPublication($platform, ['content_type' => PublicationContentType::Story]);
     Http::fake(['*' => Http::response(metaMissingObject('17897891718416700'), 400)]);
 
     expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->deletedOnNetwork)->toBeFalse());
-    Http::assertSentCount(1);
-});
+    Http::assertNotSent(fn (Request $request): bool => data_get($request->data(), 'fields') === 'id');
+})->with([Platform::InstagramFacebook, Platform::Facebook]);
 
 /**
  * @return array<string, mixed>
