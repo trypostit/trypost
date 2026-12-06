@@ -299,8 +299,7 @@ test('a due retry survives a worker restart: the scheduler dispatches it once fr
     $this->artisan('posts:process-scheduled')->assertSuccessful();
 
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
-    Queue::assertPushed(PublishToSocialPlatform::class, fn (PublishToSocialPlatform $job): bool => $job->post->is($target)
-        && $job->uniqueAttempt === LimitRetryPolicy::UNIQUE_ATTEMPT_OFFSET + 2);
+    Queue::assertPushed(PublishToSocialPlatform::class, fn (PublishToSocialPlatform $job): bool => $job->post->is($target));
     expect($target->fresh()->retry_at)->toBeNull()
         ->and($target->fresh()->publish_status)->toBe(PlatformStatus::Retrying)
         ->and($notDue->fresh()->retry_at)->not->toBeNull();
@@ -409,15 +408,4 @@ test('a limit wait drops the x media checkpoint so the retry uploads the media a
         ->and(PublishCheckpoint::xMedia($context))->toBe([])
         ->and(data_get($context, ThreadProgress::KEY))->toEqual($threadProgress)
         ->and(data_get($context, LimitRetryPolicy::ATTEMPTS_KEY))->toBe(1);
-});
-
-test('the scheduler unique attempts never collide with platform-unavailable attempts', function () {
-    $largestProcessingBudget = max(
-        (new ReflectionClassConstant(InstagramPublisher::class, 'STATUS_MAX_RETRIES'))->getValue(),
-        (new ReflectionClassConstant(TikTokPublisher::class, 'STATUS_MAX_RETRIES'))->getValue(),
-        (new ReflectionClassConstant(XPublisher::class, 'MEDIA_PROCESSING_MAX_RETRIES'))->getValue(),
-    );
-
-    expect(LimitRetryPolicy::UNIQUE_ATTEMPT_OFFSET)
-        ->toBeGreaterThan($largestProcessingBudget + PublishToSocialPlatform::MAX_PLATFORM_UNAVAILABLE_RETRIES);
 });

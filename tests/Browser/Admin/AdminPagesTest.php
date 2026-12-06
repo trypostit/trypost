@@ -5,8 +5,10 @@ declare(strict_types=1);
 use App\Enums\Changelog\Reaction;
 use App\Enums\SocialAccount\Platform;
 use App\Models\Account;
+use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\ChangelogEntry;
 use App\Models\ChangelogEntryView;
+use App\Models\Invoice;
 use App\Models\Offer;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -21,6 +23,7 @@ beforeEach(function () {
     channelPostAt($channel, now()->subHour());
     Post::factory()->forAccount($channel)->failed()->create(['user_id' => $this->owner->id]);
     Offer::factory()->create(['slug' => 'spring-sale']);
+    Invoice::factory()->refunded(1900)->create(['account_id' => $this->owner->account_id, 'customer_country' => 'BR']);
     fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
 });
 
@@ -43,6 +46,7 @@ test('every admin page opens without a JavaScript error', function (string $rout
     'networks' => ['admin.networks.index', [], 'admin-networks'],
     'quotas' => ['admin.quotas.index', [], 'admin-quotas'],
     'subscriptions' => ['admin.billing.subscriptions.index', [], 'admin-subscriptions'],
+    'revenue' => ['admin.billing.revenue.index', [], 'admin-revenue'],
     'signup insights' => ['admin.billing.insights.index', [], 'admin-insights'],
     'people insights' => ['admin.users.insights.index', [], 'admin-user-insights'],
     'offers' => ['admin.billing.offers.index', [], 'admin-offers'],
@@ -61,6 +65,36 @@ test('each tab of a user page opens its content', function () {
     }
 
     $page->assertNoJavaScriptErrors();
+});
+
+test('the channels table opens on the channel with the most followers and links each channel to its profile', function () {
+    $unnamed = SocialAccount::query()->where('workspace_id', $this->owner->current_workspace_id)->sole();
+    $unnamed->update(['username' => null]);
+    $instagram = SocialAccount::factory()->create([
+        'workspace_id' => $this->owner->current_workspace_id,
+        'platform' => Platform::Instagram,
+        'username' => 'gracehopper',
+    ]);
+    AnalyticsAccountDailySnapshot::factory()->create([
+        'workspace_id' => $instagram->workspace_id,
+        'social_account_id' => $instagram->id,
+        'social_account_key' => $instagram->id,
+        'network' => 'instagram',
+        'platform' => Platform::Instagram,
+        'platform_user_id' => $instagram->platform_user_id,
+        'followers_count' => 5000,
+    ]);
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.users.show', ['user' => $this->owner, 'tab' => 'workspaces']));
+    $table = "@admin-user-workspace-channels-{$this->owner->current_workspace_id}";
+
+    waitForText($page, "{$table}-row-0 {$table}-cell-followers", '5,000');
+    $page->assertAttribute("{$table}-header-followers", 'aria-sort', 'descending')
+        ->assertAttribute("@admin-user-channel-profile-{$instagram->id}", 'href', 'https://instagram.com/gracehopper')
+        ->assertAttribute("@admin-user-channel-profile-{$instagram->id}", 'target', '_blank')
+        ->assertMissing("@admin-user-channel-profile-{$unnamed->id}")
+        ->assertNoJavaScriptErrors();
 });
 
 test('the posts by network table sorts counts and names', function () {

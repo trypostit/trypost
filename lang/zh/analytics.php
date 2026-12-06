@@ -57,6 +57,7 @@ return [
         'posts' => '帖子',
         'total_followers' => '粉丝总数',
         'total_posts' => '帖子总数',
+        'show_more_channels' => '{1} 再显示 :count 个频道|[0,*] 再显示 :count 个频道',
         'reactions' => '回应',
         'comments' => '评论',
         'engagement_rate' => '互动率',
@@ -115,6 +116,13 @@ return [
         'label' => '日期范围',
     ],
 
+    'pagination' => [
+        'label' => '分页',
+        'previous' => '上一页',
+        'next' => '下一页',
+        'page' => '第 :page 页',
+    ],
+
     'channel' => [
         'title' => '全部洞察',
         'page_title' => 'Insights · :channel',
@@ -127,12 +135,6 @@ return [
         'posts_count' => '帖子 · :count',
         'no_posts' => '此期间没有已发布的帖子。',
         'columns' => '列',
-        'pagination' => [
-            'label' => '分页',
-            'previous' => '上一页',
-            'next' => '下一页',
-            'page' => '第 :page 页',
-        ],
         'row' => [
             'actions' => '更多操作',
             'details' => '查看详情',

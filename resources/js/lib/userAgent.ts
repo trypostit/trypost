@@ -1,3 +1,5 @@
+import { filled } from '@/lib/helpers';
+
 /**
  * Best-effort browser/OS detection from a user-agent string.
  *
@@ -211,3 +213,17 @@ export const osIconUrl = (userAgent: string | null): string => {
  */
 export const isMonochromeOsIcon = (userAgent: string | null): boolean =>
     MONOCHROME_OS.has(parseOsName(userAgent) ?? '');
+
+const APPLE_OPERATING_SYSTEMS = ['macOS', 'iOS', 'iPadOS'];
+
+export const currentOsName = (): string | null => parseOsName(navigator.userAgent);
+
+export const isAppleOs = (): boolean => {
+    const osName = currentOsName();
+
+    if (filled(osName)) {
+        return APPLE_OPERATING_SYSTEMS.includes(osName);
+    }
+
+    return false;
+};

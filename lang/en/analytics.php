@@ -57,6 +57,7 @@ return [
         'posts' => 'Posts',
         'total_followers' => 'Total Followers',
         'total_posts' => 'Total Posts',
+        'show_more_channels' => '{1} Show :count more channel|[0,*] Show :count more channels',
         'reactions' => 'Reactions',
         'comments' => 'Comments',
         'engagement_rate' => 'Eng. Rate',
@@ -115,6 +116,13 @@ return [
         'label' => 'Date range',
     ],
 
+    'pagination' => [
+        'label' => 'Pagination',
+        'previous' => 'Previous page',
+        'next' => 'Next page',
+        'page' => 'Page :page',
+    ],
+
     'channel' => [
         'title' => 'All Insights',
         'page_title' => 'Insights · :channel',
@@ -127,12 +135,6 @@ return [
         'posts_count' => 'Posts · :count',
         'no_posts' => 'No posts published in this period.',
         'columns' => 'Columns',
-        'pagination' => [
-            'label' => 'Pagination',
-            'previous' => 'Previous page',
-            'next' => 'Next page',
-            'page' => 'Page :page',
-        ],
         'row' => [
             'actions' => 'More actions',
             'details' => 'View details',

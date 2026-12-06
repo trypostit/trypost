@@ -23,6 +23,13 @@ return [
         'period' => '7일 동안',
         'checkout_button' => '무료 체험 시작',
     ],
+    'ytcreator7d' => [
+        'name' => '크리에이터 혜택',
+        'headline' => '당신만을 위한 특별 혜택 💜',
+        'price' => '무료',
+        'period' => '7일 동안',
+        'checkout_button' => '무료 체험 시작',
+    ],
     'ft7dnc' => [
         'price' => '무료',
         'period' => '7일 동안',

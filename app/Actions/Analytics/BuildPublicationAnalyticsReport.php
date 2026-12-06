@@ -42,8 +42,6 @@ class BuildPublicationAnalyticsReport
      */
     public function execute(Workspace $workspace, DateRange $previous, DateRange $current, ?array $accountKeys = null, WeekStart $weekStart = WeekStart::DEFAULT, ?PublicationFilter $filter = null): array
     {
-        $currentTotals = $this->emptyTotals();
-        $previousTotals = $this->emptyTotals();
         $currentAccounts = [];
         $previousAccounts = [];
         $topReactions = [];
@@ -62,7 +60,6 @@ class BuildPublicationAnalyticsReport
             $key = $row->social_account_key;
 
             if (! $current->contains($row->provider_published_at)) {
-                $previousTotals = $this->addTotals($previousTotals, $row);
                 $previousAccounts[$key] = $this->addTotals(
                     data_get($previousAccounts, $key, $this->emptyTotals()),
                     $row,
@@ -71,7 +68,6 @@ class BuildPublicationAnalyticsReport
                 continue;
             }
 
-            $currentTotals = $this->addTotals($currentTotals, $row);
             $account = data_get($currentAccounts, $key, ['row' => $row, 'totals' => $this->emptyTotals()]);
             $account['totals'] = $this->addTotals(data_get($account, 'totals'), $row);
             $currentAccounts[$key] = $account;
@@ -85,6 +81,8 @@ class BuildPublicationAnalyticsReport
             }
         }
 
+        $currentTotals = $this->combinedTotals(collect($currentAccounts)->pluck('totals')->all());
+        $previousTotals = $this->combinedTotals(collect($previousAccounts)->values()->all());
         $postAccounts = [];
 
         foreach ($currentAccounts as $key => $account) {
@@ -239,6 +237,21 @@ class BuildPublicationAnalyticsReport
         }
 
         return $totals;
+    }
+
+    /**
+     * @param  list<array<string, int|bool>>  $accounts
+     * @return array<string, int|bool>
+     */
+    private function combinedTotals(array $accounts): array
+    {
+        $accounts = collect($accounts);
+        [$flags, $counts] = collect($this->emptyTotals())->partition(fn (int|bool $empty): bool => is_bool($empty));
+
+        return [
+            ...$counts->map(fn (int $empty, string $field): int => $accounts->sum($field)),
+            ...$flags->map(fn (bool $empty, string $field): bool => $accounts->contains($field, true)),
+        ];
     }
 
     /** @param array<string, mixed> $metrics */

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { IconAlertTriangle, IconCircleCheck, IconCopy } from '@tabler/icons-vue';
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed } from 'vue';
 
 
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,6 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { copyToClipboard } from '@/lib/utils';
 
 interface Props {
     apiKey: string;
@@ -26,39 +25,10 @@ const closeDialog = (): void => {
     open.value = false;
 };
 
-const copied = ref(false);
-let copiedTimeout: ReturnType<typeof setTimeout> | null = null;
-
 const VISIBLE_CHARS = 4;
 const MASK = '•'.repeat(64);
 
 const visibleTail = computed(() => props.apiKey.slice(-VISIBLE_CHARS));
-
-const copyKey = async () => {
-    const didCopy = await copyToClipboard(props.apiKey, undefined, {
-        showSuccessToast: false,
-    });
-
-    if (!didCopy) {
-        return;
-    }
-
-    copied.value = true;
-
-    if (copiedTimeout) {
-        clearTimeout(copiedTimeout);
-    }
-
-    copiedTimeout = setTimeout(() => {
-        copied.value = false;
-    }, 2000);
-};
-
-onBeforeUnmount(() => {
-    if (copiedTimeout) {
-        clearTimeout(copiedTimeout);
-    }
-});
 </script>
 
 <template>
@@ -89,26 +59,21 @@ onBeforeUnmount(() => {
                         }}</span>
                         <span class="shrink-0">{{ visibleTail }}</span>
                     </div>
-                    <span
-                        v-if="copied"
-                        class="flex h-8 shrink-0 items-center gap-1 px-1 text-sm font-medium text-success-text"
-                        data-testid="api-key-generated-copied"
-                        role="status"
-                    >
-                        <IconCircleCheck class="size-4" />
-                        {{ $t('common.actions.copied') }}
-                    </span>
                     <Button
-                        v-else
-                        type="button"
+                        v-slot="{ copied }"
+                        :copy="apiKey"
                         variant="ghost"
                         size="icon"
                         class="shrink-0 text-muted-foreground"
                         data-testid="api-key-generated-copy"
                         :aria-label="$t('settings.api_keys.copy')"
-                        @click="copyKey"
                     >
-                        <IconCopy class="size-4" />
+                        <IconCircleCheck
+                            v-if="copied"
+                            class="size-4 text-success-text"
+                            data-testid="api-key-generated-copied"
+                        />
+                        <IconCopy v-else class="size-4" />
                     </Button>
                 </div>
             </div>

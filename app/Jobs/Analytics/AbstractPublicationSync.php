@@ -7,6 +7,7 @@ namespace App\Jobs\Analytics;
 use App\Actions\Analytics\AdvanceAnalyticsSyncState;
 use App\Actions\Analytics\QueuePublicationMetricsForPage;
 use App\Actions\Post\ImportExternalPosts;
+use App\Dto\Analytics\PublicationPage;
 use App\Enums\Analytics\SyncCollector;
 use App\Enums\Analytics\SyncStatus;
 use App\Enums\SocialAccount\GatedFeature;
@@ -14,11 +15,13 @@ use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Jobs\Post\ImportExternalPostMedia;
 use App\Models\AnalyticsSyncState;
 use App\Models\SocialAccount;
+use App\Services\Analytics\Collectors\Publications\AbstractPublicationHistoryCollector;
 use App\Services\Analytics\Collectors\Publications\PublicationHistoryCollectorFactory;
 use App\Support\Analytics\AnalyticsJobLog;
 use App\Support\Analytics\AnalyticsRateLimits;
 use App\Support\ChannelPermissions;
 use Carbon\CarbonImmutable;
+use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -38,6 +41,8 @@ abstract class AbstractPublicationSync implements ShouldQueue
     public int $timeout = 180;
 
     private const int MAX_TRANSIENT_RETRIES = 5;
+
+    private const array ERRORS_BEFORE_THE_REQUEST = [CURLE_COULDNT_RESOLVE_HOST, CURLE_COULDNT_CONNECT, CURLE_SSL_CONNECT_ERROR];
 
     public int $transientRetries = 0;
 
@@ -107,12 +112,11 @@ abstract class AbstractPublicationSync implements ShouldQueue
         }
 
         $collector = $this->collector()->value;
-        $cursorLabel = $capture['cursor'] === null ? 'cursor:start' : 'cursor:'.hash('sha256', $capture['cursor']);
+        $cursorLabel = self::cursorLabel($capture['cursor']);
         $log->record($channel, $collector, $cursorLabel, $this->attempts(), 'started');
 
         try {
-            $page = $collectors->for($channel)->page($channel, $capture['cursor'], $capture['cutoff']);
-            $result = $sync->handle($this->syncStateId, $capture['revision'], $channel, $page);
+            $page = $this->readPage($collectors->for($channel), $channel, $capture);
         } catch (AnalyticsCollectionException $exception) {
             if ($exception->category === 'invalid_cursor') {
                 $log->record($channel, $collector, $cursorLabel, $this->attempts(), $exception->category);
@@ -121,15 +125,16 @@ abstract class AbstractPublicationSync implements ShouldQueue
                 return;
             }
 
-            $this->recordFailure($sync, $log, $channel, $capture['revision'], $cursorLabel, $exception->category, $exception->retryAt);
+            $this->recordFailure($sync, $log, $channel, $capture['revision'], $cursorLabel, $exception->category, $exception->retryAt, releaseReservedReads: true);
 
             return;
-        } catch (ConnectionException) {
-            $this->recordFailure($sync, $log, $channel, $capture['revision'], $cursorLabel, 'transient', null);
+        } catch (ConnectionException $exception) {
+            $this->recordFailure($sync, $log, $channel, $capture['revision'], $cursorLabel, 'transient', null, releaseReservedReads: self::neverReachedProvider($exception));
 
             return;
         }
 
+        $result = $sync->handle($this->syncStateId, $capture['revision'], $channel, $page);
         $log->record($channel, $collector, $cursorLabel, $this->attempts(), $result['terminal'] ? 'completed' : 'page_advanced');
         foreach (rescue(fn (): array => ImportExternalPosts::execute($channel), []) as $postId) {
             ImportExternalPostMedia::dispatch($postId);
@@ -139,6 +144,42 @@ abstract class AbstractPublicationSync implements ShouldQueue
         if ($result['advanced'] && ! $result['terminal']) {
             static::dispatch($channel->id, $this->syncStateId)->afterCommit();
         }
+    }
+
+    /** @param array{cursor: ?string, revision: int, cutoff: CarbonImmutable, page_size: ?int} $capture */
+    private function readPage(AbstractPublicationHistoryCollector $collector, SocialAccount $channel, array $capture): PublicationPage
+    {
+        if (blank($capture['page_size'])) {
+            return $collector->page($channel, $capture['cursor'], $capture['cutoff']);
+        }
+
+        if ($capture['page_size'] === 0) {
+            return PublicationPage::notRequested();
+        }
+
+        return $collector->pageOfSize($channel, $capture['cursor'], $capture['cutoff'], $capture['page_size']);
+    }
+
+    private static function cursorLabel(?string $cursor): string
+    {
+        if (blank($cursor)) {
+            return 'cursor:start';
+        }
+
+        $hash = hash('sha256', $cursor);
+
+        return "cursor:{$hash}";
+    }
+
+    private static function neverReachedProvider(ConnectionException $exception): bool
+    {
+        $connectionFailure = $exception->getPrevious();
+        if (! $connectionFailure instanceof ConnectException) {
+            return false;
+        }
+
+        return collect(self::ERRORS_BEFORE_THE_REQUEST)
+            ->containsStrict(data_get($connectionFailure->getHandlerContext(), 'errno'));
     }
 
     public function failed(?Throwable $exception): void
@@ -167,18 +208,24 @@ abstract class AbstractPublicationSync implements ShouldQueue
         string $cursorLabel,
         string $category,
         ?CarbonImmutable $providerRetryAt,
+        bool $releaseReservedReads = false,
     ): void {
         $collector = $this->collector()->value;
         $transient = in_array($category, ['transient', 'rate_limited'], true);
 
-        if (! $transient || $this->transientRetries >= self::MAX_TRANSIENT_RETRIES) {
-            $sync->recordFailure($this->syncStateId, $revision, $transient ? 'queue_failed' : $category, true, $account->id);
+        $terminal = ! $transient || $this->transientRetries >= self::MAX_TRANSIENT_RETRIES;
+        $failureCategory = $category;
+        if ($terminal && $transient) {
+            $failureCategory = 'queue_failed';
+        }
+
+        $sync->recordFailure($this->syncStateId, $revision, $failureCategory, $terminal, $account->id, $releaseReservedReads);
+
+        if ($terminal) {
             $log->record($account, $collector, $cursorLabel, $this->attempts(), $category);
 
             return;
         }
-
-        $sync->recordFailure($this->syncStateId, $revision, $category, false, $account->id);
 
         $delay = $this->transientDelaySeconds($providerRetryAt);
         $log->record($account, $collector, $cursorLabel, $this->attempts(), $category, CarbonImmutable::now('UTC')->addSeconds($delay)->toIso8601String());

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Enums\Plan\Slug;
+use App\Models\Plan;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -26,26 +28,45 @@ test('lists users newest first', function () {
             ->where('users.data.1.id', $this->admin->id)
             ->where('users.data.2.id', $older->id)
             ->has('users.meta')
-            ->where('filters.status', 'all'),
+            ->where('filters', ['status' => 'all', 'plan' => 'any', 'search' => '']),
         );
 });
 
-test('old search links still open the full users list', function (string $search) {
-    User::factory()->create(['name' => 'Grace Hopper']);
-    User::factory()->create(['name' => 'Ada Lovelace']);
+test('the search matches a user by name or email, ignoring case', function (string $search, array $names) {
+    User::factory()->create(['name' => 'Grace Hopper', 'email' => 'grace@navy.test']);
+    User::factory()->create(['name' => 'Ada Lovelace', 'email' => 'ada@math.test']);
+    User::factory()->create(['name' => 'Agent 007', 'email' => 'bond@mi6.test']);
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.index', ['search' => $search]))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('users.data', 3)
-            ->missing('filters.search'),
+            ->where('users.data', fn ($users) => collect($users)->pluck('name')->sort()->values()->all() === $names)
+            ->where('filters.search', $search),
         );
-})->with(['HoPPer', 'ana_silva', 'ana%silva', '0']);
+})->with([
+    'name, any case' => ['HoPPer', ['Grace Hopper']],
+    'email' => ['navy.test', ['Grace Hopper']],
+    'a lone zero' => ['0', ['Agent 007']],
+    'nobody' => ['turing', []],
+]);
 
-test('the status filter shows either everyone or only blocked users', function (string $status, array $names) {
+test('the search narrows the blocked tab too', function () {
     User::factory()->blocked()->create(['name' => 'Grace Hopper']);
     User::factory()->create(['name' => 'Hopper Active']);
     User::factory()->blocked()->create(['name' => 'Ada Lovelace']);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.index', ['status' => 'blocked', 'search' => 'hopper']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('users.data', 1)
+            ->where('users.data.0.name', 'Grace Hopper')
+            ->where('filters', ['status' => 'blocked', 'plan' => 'any', 'search' => 'hopper']),
+        );
+});
+
+test('the status tabs show everyone, the active or the blocked users', function (string $status, array $names) {
+    User::factory()->blocked()->create(['name' => 'Grace Hopper']);
+    User::factory()->create(['name' => 'Hopper Active']);
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.index', ['status' => $status]))
@@ -54,8 +75,29 @@ test('the status filter shows either everyone or only blocked users', function (
             ->where('filters.status', $status),
         );
 })->with([
-    'everyone' => ['all', ['Ada Lovelace', 'Admin', 'Grace Hopper', 'Hopper Active']],
-    'only the blocked' => ['blocked', ['Ada Lovelace', 'Grace Hopper']],
+    'everyone' => ['all', ['Admin', 'Grace Hopper', 'Hopper Active']],
+    'only the active' => ['active', ['Admin', 'Hopper Active']],
+    'only the blocked' => ['blocked', ['Grace Hopper']],
+]);
+
+test('the plan filter keeps the users with or without a plan, inside the tab picked', function (string $status, string $plan, array $names) {
+    $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
+    User::factory()->blocked()->create(['name' => 'Grace Hopper'])->account->update(['plan_id' => $socials->id]);
+    User::factory()->create(['name' => 'Hopper Active'])->account->update(['plan_id' => $socials->id]);
+    User::factory()->blocked()->create(['name' => 'Ada Lovelace']);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.index', ['status' => $status, 'plan' => $plan]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('users.data', fn ($users) => collect($users)->pluck('name')->sort()->values()->all() === $names)
+            ->where('filters.plan', $plan),
+        );
+})->with([
+    'any plan' => ['all', 'any', ['Ada Lovelace', 'Admin', 'Grace Hopper', 'Hopper Active']],
+    'with a plan' => ['all', 'with_plan', ['Grace Hopper', 'Hopper Active']],
+    'without a plan' => ['all', 'no_plan', ['Ada Lovelace', 'Admin']],
+    'blocked with a plan' => ['blocked', 'with_plan', ['Grace Hopper']],
+    'active without a plan' => ['active', 'no_plan', ['Admin']],
 ]);
 
 test('a user who is not an admin cannot list or open users', function () {

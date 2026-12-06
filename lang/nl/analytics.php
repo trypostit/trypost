@@ -57,6 +57,7 @@ return [
         'posts' => 'Berichten',
         'total_followers' => 'Totaal aantal volgers',
         'total_posts' => 'Totaal aantal berichten',
+        'show_more_channels' => '{1} Toon nog :count kanaal|[0,*] Toon nog :count kanalen',
         'reactions' => 'Reacties',
         'comments' => 'Opmerkingen',
         'engagement_rate' => 'Betrokkenheidspercentage',
@@ -115,6 +116,13 @@ return [
         'label' => 'Datumbereik',
     ],
 
+    'pagination' => [
+        'label' => 'Paginering',
+        'previous' => 'Vorige pagina',
+        'next' => 'Volgende pagina',
+        'page' => 'Pagina :page',
+    ],
+
     'channel' => [
         'title' => 'Alle inzichten',
         'page_title' => 'Insights · :channel',
@@ -127,12 +135,6 @@ return [
         'posts_count' => 'Berichten · :count',
         'no_posts' => 'Geen berichten gepubliceerd in deze periode.',
         'columns' => 'Kolommen',
-        'pagination' => [
-            'label' => 'Paginering',
-            'previous' => 'Vorige pagina',
-            'next' => 'Volgende pagina',
-            'page' => 'Pagina :page',
-        ],
         'row' => [
             'actions' => 'Meer acties',
             'details' => 'Details bekijken',

@@ -57,6 +57,7 @@ return [
         'posts' => 'Publications',
         'total_followers' => 'Total des abonnés',
         'total_posts' => 'Total des publications',
+        'show_more_channels' => '{1} Afficher :count canal de plus|[0,*] Afficher :count canaux de plus',
         'reactions' => 'Réactions',
         'comments' => 'Commentaires',
         'engagement_rate' => 'Taux d’engagement',
@@ -115,6 +116,13 @@ return [
         'label' => 'Période',
     ],
 
+    'pagination' => [
+        'label' => 'Pagination',
+        'previous' => 'Page précédente',
+        'next' => 'Page suivante',
+        'page' => 'Page :page',
+    ],
+
     'channel' => [
         'title' => 'Tous les insights',
         'page_title' => 'Insights · :channel',
@@ -127,12 +135,6 @@ return [
         'posts_count' => 'Publications · :count',
         'no_posts' => 'Aucune publication sur cette période.',
         'columns' => 'Colonnes',
-        'pagination' => [
-            'label' => 'Pagination',
-            'previous' => 'Page précédente',
-            'next' => 'Page suivante',
-            'page' => 'Page :page',
-        ],
         'row' => [
             'actions' => 'Plus d’actions',
             'details' => 'Voir les détails',

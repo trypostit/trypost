@@ -1551,13 +1551,45 @@ test('tiktok publisher fails clearly when an oversized photo cannot be downloade
     app()->instance(MediaOptimizer::class, $mockOptimizer);
 
     Http::fake([
-        '*' => Http::response('not found', 500),
+        '*' => Http::response('not found', 404),
     ]);
 
     expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(TikTokPublishException::class, 'Failed to download image for TikTok resizing');
+        ->toThrow(TikTokPublishException::class, __('posts.errors.media_unavailable', ['platform' => Platform::TikTok->label()]));
 
     // Nothing should be left hosted when resizing never completes.
+    expect(Storage::allFiles('social-tiktok-photos'))->toBeEmpty();
+});
+
+test('a dropped oversized photo download waits for the publish retry ladder', function () {
+    Storage::fake();
+
+    $this->post->update(['meta' => ['privacy_level' => PrivacyLevel::SelfOnly->value]]);
+    $this->post->update([
+        'media' => [
+            [
+                'id' => 'test-media-oversized',
+                'path' => 'media/2026-01/big.jpg',
+                'url' => 'https://example.com/media/2026-01/big.jpg',
+                'mime_type' => 'image/jpeg',
+                'original_filename' => 'big.jpg',
+                'meta' => ['width' => 1254, 'height' => 1254],
+            ],
+        ],
+    ]);
+
+    $mockOptimizer = Mockery::mock(MediaOptimizer::class);
+    $mockOptimizer->shouldReceive('maxWidthForPlatform')->with(Platform::TikTok)->andReturn(1080);
+    app()->instance(MediaOptimizer::class, $mockOptimizer);
+
+    Http::fake([
+        '*' => Http::failedConnection('cURL error 18: transfer closed'),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(PlatformUnavailableException::class, 'Media download dropped');
+
+    Http::assertSentCount(1);
     expect(Storage::allFiles('social-tiktok-photos'))->toBeEmpty();
 });
 

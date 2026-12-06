@@ -23,6 +23,13 @@ return [
         'period' => 'pendant 7 jours',
         'checkout_button' => 'Commencer l\'essai',
     ],
+    'ytcreator7d' => [
+        'name' => 'Offre créateur',
+        'headline' => 'Une offre spéciale pour vous 💜',
+        'price' => 'Gratuit',
+        'period' => 'pendant 7 jours',
+        'checkout_button' => 'Commencer l\'essai',
+    ],
     'ft7dnc' => [
         'price' => 'Gratuit',
         'period' => 'pendant 7 jours',

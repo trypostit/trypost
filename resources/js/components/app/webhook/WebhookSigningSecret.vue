@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { IconCopy, IconEye, IconEyeOff } from '@tabler/icons-vue';
-import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
 import { Button } from '@/components/ui/button';
@@ -10,7 +9,6 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { copyToClipboard } from '@/lib/utils';
 
 const props = defineProps<{
     secret: string;
@@ -20,10 +18,6 @@ const secretVisible = ref(false);
 
 const toggleSecretVisibility = (): void => {
     secretVisible.value = !secretVisible.value;
-};
-
-const copySecret = (): void => {
-    copyToClipboard(props.secret, trans('webhooks.copied.secret'));
 };
 
 const displaySecret = computed((): string =>
@@ -73,12 +67,13 @@ const displaySecret = computed((): string =>
             <Tooltip>
                 <TooltipTrigger as-child>
                     <Button
+                        :copy="secret"
+                        :copy-success-message="$t('webhooks.copied.secret')"
                         variant="ghost"
                         size="icon"
                         class="shrink-0 text-muted-foreground"
                         :aria-label="$t('webhooks.actions.copy_secret')"
                         data-testid="copy-secret"
-                        @click="copySecret"
                     >
                         <IconCopy class="size-4" />
                     </Button>

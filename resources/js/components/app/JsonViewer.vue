@@ -4,13 +4,13 @@ import hljs from 'highlight.js/lib/core';
 import jsonLang from 'highlight.js/lib/languages/json';
 import { computed } from 'vue';
 
+import { Button } from '@/components/ui/button';
 import {
     Tooltip,
     TooltipContent,
     TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { copyToClipboard } from '@/lib/utils';
 
 hljs.registerLanguage('json', jsonLang);
 
@@ -41,14 +41,17 @@ const highlighted = computed(() => {
             >
                 <Tooltip>
                     <TooltipTrigger as-child>
-                        <button
-                            type="button"
-                            class="inline-flex size-7 items-center justify-center rounded-md border border-border bg-card text-muted-foreground shadow-xs transition hover:bg-accent hover:text-foreground"
+                        <Button
+                            :copy="serialized"
+                            :copy-success-message="$t('common.actions.copied')"
+                            variant="outline"
+                            size="icon-sm"
+                            class="border-border bg-card text-muted-foreground shadow-xs hover:text-foreground"
                             :aria-label="$t('common.actions.copy')"
-                            @click="copyToClipboard(serialized)"
+                            data-testid="json-viewer-copy"
                         >
                             <IconCopy class="size-3.5" />
-                        </button>
+                        </Button>
                     </TooltipTrigger>
                     <TooltipContent>{{
                         $t('common.actions.copy')
