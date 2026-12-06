@@ -38,7 +38,6 @@ beforeEach(function () {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $this->travelTo(CarbonImmutable::parse('2026-10-01 12:00:00', 'UTC'));
     config()->set('trypost.external_posts.import_limit', 50);
-    config()->set('trypost.external_posts.x_import_days', 30);
 });
 
 function externalPublication(SocialAccount $account, array $attributes = []): AnalyticsPublication
@@ -157,14 +156,16 @@ test('discovery imports newer posts and never removes older imports', function (
     expect(Post::query()->pluck('platform_post_id')->sort()->values()->all())->toBe(['new-1', 'new-2', 'old-1', 'old-2']);
 });
 
-test('x imports only publications inside the configured day window', function () {
+test('x imports its newest publications however old, like every other network', function () {
+    config()->set('trypost.external_posts.import_limit', 2);
     $account = SocialAccount::factory()->x()->create();
-    externalPublication($account, ['remote_id' => 'recent', 'provider_published_at' => now()->subDays(10)]);
-    externalPublication($account, ['remote_id' => 'stale', 'provider_published_at' => now()->subDays(40)]);
+    foreach ([10, 40, 90] as $daysAgo) {
+        externalPublication($account, ['remote_id' => "x-{$daysAgo}", 'provider_published_at' => now()->subDays($daysAgo)]);
+    }
 
     ImportExternalPosts::execute($account);
 
-    expect(Post::query()->pluck('platform_post_id')->all())->toBe(['recent']);
+    expect(Post::query()->pluck('platform_post_id')->sort()->values()->all())->toBe(['x-10', 'x-40']);
 });
 
 test('running the import twice creates each post once', function () {

@@ -38,7 +38,7 @@
     "dependencies": {
         "@atlaskit/pragmatic-drag-and-drop": "^4.0.0",
         "@atlaskit/pragmatic-drag-and-drop-hitbox": "^3.0.0",
-        "@inertiajs/vue3": "^3.8.0",
+        "@inertiajs/vue3": "^3.11.0",
         "@tabler/icons-vue": "^3.50.0",
         "@tailwindcss/typography": "^0.5.19",
         "@thesvg/vue": "^4.0.0",

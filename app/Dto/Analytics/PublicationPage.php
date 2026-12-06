@@ -8,7 +8,7 @@ final readonly class PublicationPage
 {
     /**
      * @param  list<DiscoveredPublication>  $publications
-     * @param  int|null  $providerRowCount  Rows the network returned, including the replies left out of $publications; a provider cap counts these.
+     * @param  int|null  $providerRowCount  Rows returned by the provider, including rows skipped during publication import.
      */
     public function __construct(
         public array $publications,
@@ -18,6 +18,7 @@ final readonly class PublicationPage
         public ?string $partialReason = null,
         public bool $canStopAtTarget = true,
         public ?int $providerRowCount = null,
+        public bool $requested = true,
     ) {}
 
     /**
@@ -27,5 +28,10 @@ final readonly class PublicationPage
     public static function scopeMissing(): self
     {
         return new self([], null, true, true);
+    }
+
+    public static function notRequested(): self
+    {
+        return new self([], null, false, requested: false);
     }
 }

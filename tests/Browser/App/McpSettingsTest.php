@@ -168,3 +168,30 @@ test('a new connection closes the connect dialog and shows the connected tab', f
         ->assertAttribute('@mcp-tab-connected', 'aria-selected', 'true')
         ->assertNoJavaScriptErrors();
 });
+
+test('copying the MCP URL from the connect dialog copies it and says it was copied', function () {
+    $user = User::factory()->create();
+    $workspace = Workspace::factory()->create([
+        'account_id' => $user->account_id,
+        'user_id' => $user->id,
+    ]);
+    $workspace->members()->attach($user->id, membershipPivot('admin'));
+    $user->update(['current_workspace_id' => $workspace->id]);
+    subscribeAccount($user->account);
+
+    $this->actingAs($user->fresh());
+
+    $page = visit(route('app.mcp.index'));
+    waitFor($page, '@mcp-connected-empty-connect');
+    $page->click('@mcp-connected-empty-connect');
+    waitFor($page, '@mcp-connect-claude');
+    $page->click('@mcp-connect-claude');
+    waitFor($page, '@mcp-dialog-url-copy');
+    $page->script('window.__copied = []; navigator.clipboard.writeText = async (text) => { window.__copied.push(text); }; true;');
+
+    $page->click('@mcp-dialog-url-copy');
+    waitForText($page, '@mcp-dialog-url-copy', __('mcp.copied'));
+
+    expect($page->script('window.__copied'))->toBe([route('mcp.trypost')]);
+    $page->assertNoJavaScriptErrors();
+});

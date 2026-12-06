@@ -55,6 +55,7 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Client\Request;
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Queue\Attributes\CountCrashesAsExceptions;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
@@ -472,7 +473,6 @@ test('publish reports an unexpected error from the token refresh once', function
 });
 
 test('publish does not report a platform-unavailable retry', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     Exceptions::fake();
     Mail::fake();
@@ -535,7 +535,6 @@ test('publish log includes media so Nightwatch can tell a CDN miss from an API r
 });
 
 test('publish reports when platform-unavailable retries are exhausted', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     Exceptions::fake();
     Mail::fake();
@@ -607,8 +606,7 @@ test('publish to social platform marks account as token expired on auth failure'
     expect($this->socialAccount->status)->toBe(AccountStatus::TokenExpired);
 });
 
-test('publish reschedules platform unavailable retry via Bus dispatch (not marked Failed, not expired)', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
+test('publish releases a platform unavailable retry back to the queue (not marked Failed, not expired)', function () {
     Event::fake();
     Mail::fake();
 
@@ -623,7 +621,8 @@ test('publish reschedules platform unavailable retry via Bus dispatch (not marke
 
     $this->app->instance(LinkedInPublisher::class, $publisher);
 
-    (new PublishToSocialPlatform($this->post))->handle();
+    $job = (new PublishToSocialPlatform($this->post))->withFakeQueueInteractions();
+    $job->handle();
 
     $this->post->refresh();
     $this->socialAccount->refresh();
@@ -637,15 +636,10 @@ test('publish reschedules platform unavailable retry via Bus dispatch (not marke
     expect($this->post->error_context['detail'] ?? null)->toContain('LinkedIn API returned 503');
     expect($this->socialAccount->status)->toBe(AccountStatus::Connected);
 
-    Bus::assertDispatched(PublishToSocialPlatform::class, function ($job) {
-        return $job->post->id === $this->post->id
-            && $job->uniqueAttempt === 1
-            && $job->uniqueId() === "{$this->post->id}:1";
-    });
+    $job->assertReleased(delay: 600);
 });
 
 test('publish reschedules when pinterest video processing times out', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     Mail::fake();
     $this->post->update(['media' => [[
@@ -677,7 +671,8 @@ test('publish reschedules when pinterest video processing times out', function (
     );
     $this->app->instance(PinterestPublisher::class, $publisher);
 
-    (new PublishToSocialPlatform($channelPost))->handle();
+    $job = (new PublishToSocialPlatform($channelPost))->withFakeQueueInteractions();
+    $job->handle();
 
     $channelPost->refresh();
 
@@ -686,14 +681,10 @@ test('publish reschedules when pinterest video processing times out', function (
         ->and($channelPost->error_message)->toBe(__('posts.errors.platform_unavailable'))
         ->and($channelPost->error_context['detail'] ?? null)->toContain('Pinterest media processing timeout');
 
-    Bus::assertDispatched(PublishToSocialPlatform::class, function ($job) use ($channelPost) {
-        return $job->post->id === $channelPost->id
-            && $job->uniqueAttempt === 1;
-    });
+    $job->assertReleased(delay: 600);
 });
 
 test('publish reschedules retry when retry-refresh path hits platform unavailable', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     Mail::fake();
 
@@ -711,7 +702,8 @@ test('publish reschedules retry when retry-refresh path hits platform unavailabl
     $this->app->instance(LinkedInPublisher::class, $publisher);
     $this->app->instance(ConnectionVerifier::class, $verifier);
 
-    (new PublishToSocialPlatform($this->post))->handle();
+    $job = (new PublishToSocialPlatform($this->post))->withFakeQueueInteractions();
+    $job->handle();
 
     $this->post->refresh();
     $this->socialAccount->refresh();
@@ -720,11 +712,10 @@ test('publish reschedules retry when retry-refresh path hits platform unavailabl
     expect($this->post->error_context['category'] ?? null)->toBe('platform_unavailable');
     expect($this->socialAccount->status)->toBe(AccountStatus::Connected);
 
-    Bus::assertDispatched(PublishToSocialPlatform::class);
+    $job->assertReleased();
 });
 
 test('publish reschedules retry exactly 10 minutes into the future', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     Mail::fake();
 
@@ -737,7 +728,8 @@ test('publish reschedules retry exactly 10 minutes into the future', function ()
     );
     $this->app->instance(LinkedInPublisher::class, $publisher);
 
-    (new PublishToSocialPlatform($this->post))->handle();
+    $job = (new PublishToSocialPlatform($this->post))->withFakeQueueInteractions();
+    $job->handle();
 
     $this->post->refresh();
 
@@ -745,22 +737,12 @@ test('publish reschedules retry exactly 10 minutes into the future', function ()
     expect($this->post->error_context['next_attempt_at'] ?? null)
         ->toBe($now->copy()->addMinutes(10)->toIso8601String());
 
-    // The actual dispatched job carries the same delay
-    Bus::assertDispatched(PublishToSocialPlatform::class, function ($job) use ($now) {
-        // $job->delay is a Carbon|DateInterval|int set by ->delay(...)
-        $delayAt = $job->delay instanceof DateTimeInterface
-            ? Carbon::instance($job->delay)
-            : null;
-
-        return $delayAt !== null
-            && $delayAt->equalTo($now->copy()->addMinutes(10));
-    });
+    $job->assertReleased(delay: 600);
 
     Carbon::setTestNow();
 });
 
 test('publish honors a platform-specific retry delay and retry limit', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     Mail::fake();
 
@@ -776,17 +758,15 @@ test('publish honors a platform-specific retry delay and retry limit', function 
     ));
     $this->app->instance(LinkedInPublisher::class, $publisher);
 
-    (new PublishToSocialPlatform($this->post))->handle();
+    $job = (new PublishToSocialPlatform($this->post))->withFakeQueueInteractions();
+    $job->handle();
 
     $this->post->refresh();
 
     expect($this->post->error_context['next_attempt_at'] ?? null)
         ->toBe($now->copy()->addSeconds(30)->toIso8601String());
 
-    Bus::assertDispatched(PublishToSocialPlatform::class, function ($job) use ($now) {
-        return $job->delay instanceof DateTimeInterface
-            && Carbon::instance($job->delay)->equalTo($now->copy()->addSeconds(30));
-    });
+    $job->assertReleased(delay: 30);
 
     $this->post->update(['error_context' => [...$this->post->error_context, 'processing_retry_count' => 2]]);
     (new PublishToSocialPlatform($this->post->fresh()))->handle();
@@ -796,8 +776,64 @@ test('publish honors a platform-specific retry delay and retry limit', function 
     Carbon::setTestNow();
 });
 
+test('a retry ladder waits each delay in turn and fails once it is spent', function () {
+    Event::fake();
+    Mail::fake();
+
+    $this->freezeSecond();
+
+    $publisher = Mockery::mock(LinkedInPublisher::class);
+    $publisher->shouldReceive('publish')->andThrow(new PlatformUnavailableException(
+        message: 'Media download failed to connect',
+        retryLadderSeconds: [60, 120, 300, 600],
+    ));
+    $this->app->instance(LinkedInPublisher::class, $publisher);
+
+    $job = new PublishToSocialPlatform($this->post);
+
+    foreach ([60, 120, 300, 600] as $delay) {
+        $job->withFakeQueueInteractions()->handle();
+
+        $job->assertReleased(delay: $delay);
+        expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Retrying)
+            ->and(data_get($this->post->fresh()->error_context, 'next_attempt_at'))
+            ->toBe(now()->addSeconds($delay)->toIso8601String());
+    }
+
+    $job->withFakeQueueInteractions()->handle();
+
+    expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Failed);
+    $job->assertNotReleased();
+
+});
+
+test('earlier outages of the post do not spend its retry ladder', function () {
+    Event::fake();
+    Mail::fake();
+
+    $this->freezeSecond();
+
+    $this->post->update(['error_context' => ['retry_count' => PublishToSocialPlatform::MAX_PLATFORM_UNAVAILABLE_RETRIES - 1]]);
+
+    $publisher = Mockery::mock(LinkedInPublisher::class);
+    $publisher->shouldReceive('publish')->andThrow(new PlatformUnavailableException(
+        message: 'Media download dropped',
+        retryLadderSeconds: [60, 120, 300, 600],
+    ));
+    $this->app->instance(LinkedInPublisher::class, $publisher);
+
+    (new PublishToSocialPlatform($this->post->fresh()))->handle();
+
+    expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Retrying)
+        ->and($this->post->fresh()->error_context)->toMatchArray([
+            'retry_count' => PublishToSocialPlatform::MAX_PLATFORM_UNAVAILABLE_RETRIES - 1,
+            'ladder_retry_count' => 1,
+            'next_attempt_at' => now()->addSeconds(60)->toIso8601String(),
+        ]);
+
+});
+
 test('publish fails with the failure the platform gave once its retries are spent', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     Mail::fake();
 
@@ -864,7 +900,6 @@ function publishJobPinterestCarousel(Post $post, Workspace $workspace): Post
 }
 
 test('a pin pinterest keeps refusing fails with pinterest message once the retries are spent', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     Mail::fake();
 
@@ -874,13 +909,16 @@ test('a pin pinterest keeps refusing fails with pinterest message once the retri
         '*/v5/pins' => Http::response(['code' => 1, 'message' => "Sorry! This site doesn't allow you to save Pins."], 400),
     ]);
 
-    foreach (range(1, 5) as $retry) {
-        (new PublishToSocialPlatform($carousel->fresh()))->handle();
+    $job = new PublishToSocialPlatform($carousel);
 
+    foreach (range(1, 5) as $retry) {
+        $job->withFakeQueueInteractions()->handle();
+
+        $job->assertReleased(delay: 120);
         expect($carousel->fresh()->publish_status)->toBe(PlatformStatus::Retrying);
     }
 
-    (new PublishToSocialPlatform($carousel->fresh()))->handle();
+    $job->withFakeQueueInteractions()->handle();
 
     $carousel = $carousel->fresh();
 
@@ -889,12 +927,11 @@ test('a pin pinterest keeps refusing fails with pinterest message once the retri
         ->and($carousel->error_message)->toBe("Sorry! This site doesn't allow you to save Pins.")
         ->and($carousel->error_context['category'] ?? null)->toBe(ErrorCategory::Refused->value);
 
-    Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 5);
+    $job->assertNotReleased();
     Http::assertSentCount(6);
 });
 
 test('a pin pinterest refuses once is published on the next try', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     Mail::fake();
 
@@ -922,7 +959,6 @@ test('a pin pinterest refuses once is published on the next try', function () {
 });
 
 test('publish records last_attempt_at when rescheduling for retry', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     Mail::fake();
 
@@ -946,7 +982,6 @@ test('publish records last_attempt_at when rescheduling for retry', function () 
 });
 
 test('publish preserves resumable context when a later transient error has no context', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     Mail::fake();
 
@@ -979,7 +1014,6 @@ test('publish preserves resumable context when a later transient error has no co
 });
 
 test('an unrelated outage after a processing reschedule does not inherit the processing retry policy', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     Mail::fake();
     $this->freezeTime();
@@ -1016,7 +1050,6 @@ test('an unrelated outage after a processing reschedule does not inherit the pro
 });
 
 test('a processing reschedule keeps counting against its own retry policy', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     $this->freezeTime();
 
@@ -1043,7 +1076,6 @@ test('a processing reschedule keeps counting against its own retry policy', func
 });
 
 test('alternating processing reschedules and outages still exhausts the outage retries', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     Mail::fake();
 
@@ -1057,14 +1089,14 @@ test('alternating processing reschedules and outages still exhausts the outage r
     );
     $this->app->instance(LinkedInPublisher::class, $publisher);
 
-    (new PublishToSocialPlatform($this->post->fresh()))->handle();
+    $job = (new PublishToSocialPlatform($this->post->fresh()))->withFakeQueueInteractions();
+    $job->handle();
 
     expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Failed);
-    Bus::assertNotDispatched(PublishToSocialPlatform::class);
+    $job->assertNotReleased();
 });
 
-test('an outage after a processing reschedule is dispatched under a new unique attempt', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
+test('an outage after a processing reschedule is released for the outage delay', function () {
     Event::fake();
 
     $this->post->update([
@@ -1077,13 +1109,13 @@ test('an outage after a processing reschedule is dispatched under a new unique a
     );
     $this->app->instance(LinkedInPublisher::class, $publisher);
 
-    (new PublishToSocialPlatform($this->post->fresh(), 1))->handle();
+    $job = (new PublishToSocialPlatform($this->post->fresh()))->withFakeQueueInteractions();
+    $job->handle();
 
-    Bus::assertDispatched(PublishToSocialPlatform::class, fn (PublishToSocialPlatform $job): bool => $job->uniqueAttempt === 2);
+    $job->assertReleased(delay: 600);
 });
 
 test('an outage on a status poll rescheduled before 2.0 restarts the outage retries', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     Mail::fake();
     $this->freezeTime();
@@ -1098,7 +1130,8 @@ test('an outage on a status poll rescheduled before 2.0 restarts the outage retr
     );
     $this->app->instance(LinkedInPublisher::class, $publisher);
 
-    (new PublishToSocialPlatform($this->post->fresh(), 40))->handle();
+    $job = (new PublishToSocialPlatform($this->post->fresh()))->withFakeQueueInteractions();
+    $job->handle();
 
     $context = $this->post->fresh()->error_context;
 
@@ -1108,11 +1141,10 @@ test('an outage on a status poll rescheduled before 2.0 restarts the outage retr
         ->and($context)->not->toHaveKey('max_retries')
         ->and($context['next_attempt_at'] ?? null)->toBe(now()->addSeconds(600)->toIso8601String());
 
-    Bus::assertDispatched(PublishToSocialPlatform::class, fn (PublishToSocialPlatform $job): bool => $job->uniqueAttempt > 40);
+    $job->assertReleased(delay: 600);
 });
 
 test('a status poll rescheduled before 2.0 keeps counting its poll budget', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     $this->freezeTime();
 
@@ -1126,7 +1158,8 @@ test('a status poll rescheduled before 2.0 keeps counting its poll budget', func
     );
     $this->app->instance(LinkedInPublisher::class, $publisher);
 
-    (new PublishToSocialPlatform($this->post->fresh(), 40))->handle();
+    $job = (new PublishToSocialPlatform($this->post->fresh()))->withFakeQueueInteractions();
+    $job->handle();
 
     $context = $this->post->fresh()->error_context;
 
@@ -1135,7 +1168,7 @@ test('a status poll rescheduled before 2.0 keeps counting its poll budget', func
         ->and((int) ($context['retry_count'] ?? 0))->toBe(0)
         ->and($context['max_retries'] ?? null)->toBe(90);
 
-    Bus::assertDispatched(PublishToSocialPlatform::class, fn (PublishToSocialPlatform $job): bool => $job->uniqueAttempt > 40);
+    $job->assertReleased(delay: 10);
 });
 
 test('successful publish after a retry transitions the platform to Published', function () {
@@ -1163,7 +1196,6 @@ test('successful publish after a retry transitions the platform to Published', f
 });
 
 test('publish retry count increments across successive platform_unavailable attempts', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     Mail::fake();
 
@@ -1187,7 +1219,6 @@ test('publish retry count increments across successive platform_unavailable atte
 });
 
 test('publish hard-fails when platform unavailable retries are exhausted', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     Mail::fake();
 
@@ -1201,7 +1232,8 @@ test('publish hard-fails when platform unavailable retries are exhausted', funct
         'error_context' => ['retry_count' => PublishToSocialPlatform::MAX_PLATFORM_UNAVAILABLE_RETRIES],
     ]);
 
-    (new PublishToSocialPlatform($this->post))->handle();
+    $job = (new PublishToSocialPlatform($this->post))->withFakeQueueInteractions();
+    $job->handle();
 
     $this->post->refresh();
 
@@ -1211,11 +1243,10 @@ test('publish hard-fails when platform unavailable retries are exhausted', funct
         ->and($this->post->error_context['retry_count'] ?? null)->toBe(PublishToSocialPlatform::MAX_PLATFORM_UNAVAILABLE_RETRIES + 1)
         ->and($this->post->error_context['detail'] ?? null)->toContain('LinkedIn 503');
 
-    Bus::assertNotDispatched(PublishToSocialPlatform::class);
+    $job->assertNotReleased();
 });
 
 test('publish keeps a resumable checkpoint when platform unavailable retries are exhausted', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     Mail::fake();
 
@@ -1237,7 +1268,8 @@ test('publish keeps a resumable checkpoint when platform unavailable retries are
     );
     $this->app->instance(LinkedInPublisher::class, $publisher);
 
-    (new PublishToSocialPlatform($this->post->fresh()))->handle();
+    $job = (new PublishToSocialPlatform($this->post->fresh()))->withFakeQueueInteractions();
+    $job->handle();
 
     $context = $this->post->fresh()->error_context;
 
@@ -1246,7 +1278,7 @@ test('publish keeps a resumable checkpoint when platform unavailable retries are
         ->and($context['instagram_workflow'] ?? null)->toBe($workflow)
         ->and($context['category'] ?? null)->toBe('platform_unavailable');
 
-    Bus::assertNotDispatched(PublishToSocialPlatform::class);
+    $job->assertNotReleased();
 });
 
 test('publish skips platforms that are already failed', function () {
@@ -1284,16 +1316,16 @@ test('publish job timeout leaves headroom above the pinterest media poll budget'
         ->and($job->uniqueFor)->toBeGreaterThanOrEqual($job->timeout);
 });
 
-test('publish job unique id includes the platform and attempt', function () {
-    $job = new PublishToSocialPlatform($this->post, 3);
+test('publish job unique id is the post', function () {
+    $job = new PublishToSocialPlatform($this->post);
 
     expect($job)->toBeInstanceOf(ShouldBeUnique::class)
-        ->and($job->uniqueId())->toBe("{$this->post->id}:3")
+        ->and($job->uniqueId())->toBe((string) $this->post->id)
         ->and($job->uniqueFor)->toBe(960);
 });
 
-test('publish job prevents concurrent execution across different attempts', function () {
-    $job = new PublishToSocialPlatform($this->post, 3);
+test('publish job prevents concurrent execution and counts its own retries', function () {
+    $job = new PublishToSocialPlatform($this->post);
     $middleware = $job->middleware();
 
     expect($middleware)->toHaveCount(1)
@@ -1301,13 +1333,14 @@ test('publish job prevents concurrent execution across different attempts', func
         ->and($middleware[0]->key)->toBe("social-publish:{$this->post->id}")
         ->and($middleware[0]->releaseAfter)->toBe(60)
         ->and($middleware[0]->expiresAfter)->toBe($job->timeout + 60)
-        ->and($job->tries)->toBe(20)
+        ->and($job->tries)->toBe(0)
+        ->and((new ReflectionClass($job))->getAttributes(CountCrashesAsExceptions::class))->toHaveCount(1)
         ->and($job->maxExceptions)->toBe(1);
 });
 
 test('publish job releases an overlapping execution for the same platform', function () {
-    $runningJob = new PublishToSocialPlatform($this->post, 0);
-    $overlappingJob = (new PublishToSocialPlatform($this->post, 1))->withFakeQueueInteractions();
+    $runningJob = new PublishToSocialPlatform($this->post);
+    $overlappingJob = (new PublishToSocialPlatform($this->post))->withFakeQueueInteractions();
     /** @var WithoutOverlapping $middleware */
     $middleware = $overlappingJob->middleware()[0];
     $lock = Cache::lock($middleware->getLockKey($runningJob), $runningJob->timeout + 60);
@@ -1334,24 +1367,13 @@ test('publish job releases an overlapping execution for the same platform', func
     expect($handled)->toBeTrue();
 });
 
-test('publish job unique lock drops a duplicate dispatch for the same platform attempt', function () {
+test('publish job unique lock drops a duplicate dispatch for the same post', function () {
     Bus::fake([PublishToSocialPlatform::class]);
 
-    PublishToSocialPlatform::dispatch($this->post, 0);
-    PublishToSocialPlatform::dispatch($this->post, 0);
+    PublishToSocialPlatform::dispatch($this->post);
+    PublishToSocialPlatform::dispatch($this->post);
 
     Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 1);
-});
-
-test('publish job unique lock allows concurrent dispatches for different attempts', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
-
-    PublishToSocialPlatform::dispatch($this->post, 0);
-    PublishToSocialPlatform::dispatch($this->post, 1);
-
-    Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 2);
-    Bus::assertDispatched(PublishToSocialPlatform::class, fn ($job) => $job->uniqueAttempt === 0);
-    Bus::assertDispatched(PublishToSocialPlatform::class, fn ($job) => $job->uniqueAttempt === 1);
 });
 
 test('failed hook skips platforms that are already failed', function () {
@@ -1641,7 +1663,8 @@ test('a tiktok publish whose status TikTok refuses right after accepting it wait
         ], 400),
     ]);
 
-    (new PublishToSocialPlatform($platform))->handle();
+    $job = (new PublishToSocialPlatform($platform))->withFakeQueueInteractions();
+    $job->handle();
 
     $platform->refresh();
 
@@ -1652,7 +1675,7 @@ test('a tiktok publish whose status TikTok refuses right after accepting it wait
 
     Mail::assertNothingQueued();
     Mail::assertNothingSent();
-    Queue::assertPushed(PublishToSocialPlatform::class, fn (PublishToSocialPlatform $job): bool => $acceptedAt->addSeconds(30)->equalTo($job->delay));
+    $job->assertReleased(delay: $acceptedAt->addSeconds(30));
 });
 
 test('a tiktok publish TikTok still refuses to report five minutes after accepting it fails without being sent again', function () {
@@ -2834,7 +2857,6 @@ test('a linkedin post whose comment fails is marked failed with the thread progr
 });
 
 test('a linkedin comment refused because the post is not ready yet is retried from the queue and only comments', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     $now = now()->startOfSecond();
     Carbon::setTestNow($now);
@@ -2846,13 +2868,14 @@ test('a linkedin comment refused because the post is not ready yet is retried fr
     ]);
     $this->post->forceFill(['meta' => ['thread_replies' => ['Link below']]])->save();
 
-    (new PublishToSocialPlatform($this->post->fresh()))->handle();
+    $job = (new PublishToSocialPlatform($this->post->fresh()))->withFakeQueueInteractions();
+    $job->handle();
 
     $waiting = $this->post->fresh();
     expect($waiting->publish_status)->toBe(PlatformStatus::Retrying)
         ->and(data_get($waiting->error_context, 'thread_progress.0.id'))->toBe('urn:li:share:123')
         ->and($waiting->error_context['next_attempt_at'])->toBe($now->copy()->addSeconds(30)->toIso8601String());
-    Bus::assertDispatched(PublishToSocialPlatform::class, fn ($job) => Carbon::instance($job->delay)->equalTo($now->copy()->addSeconds(30)));
+    $job->assertReleased(delay: 30);
 
     (new PublishToSocialPlatform($waiting))->handle();
 
@@ -2865,7 +2888,6 @@ test('a linkedin comment refused because the post is not ready yet is retried fr
 });
 
 test('a linkedin comment still refused after five minutes fails the publish with the thread progress', function () {
-    Bus::fake([PublishToSocialPlatform::class]);
     Event::fake();
     Http::fake([
         config('trypost.platforms.linkedin.api').'/v2/socialActions/*' => Http::response(['message' => 'Unable to obtain activity', 'status' => 404], 404),
@@ -2880,7 +2902,8 @@ test('a linkedin comment still refused after five minutes fails the publish with
         ],
     ])->save();
 
-    (new PublishToSocialPlatform($this->post->fresh()))->handle();
+    $job = (new PublishToSocialPlatform($this->post->fresh()))->withFakeQueueInteractions();
+    $job->handle();
 
     $failed = $this->post->fresh();
     expect($failed->status)->toBe(PostStatus::Failed)
@@ -2889,7 +2912,7 @@ test('a linkedin comment still refused after five minutes fails the publish with
             'total' => 2,
             'error' => __('posts.errors.platform_unavailable_exhausted'),
         ]));
-    Bus::assertNotDispatched(PublishToSocialPlatform::class);
+    $job->assertNotReleased();
 });
 
 test('a thread on a channel without the replies scope fails as a permission before anything goes out', function () {

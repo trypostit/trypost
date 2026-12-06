@@ -57,6 +57,7 @@ return [
         'posts' => 'Дописи',
         'total_followers' => 'Усього підписників',
         'total_posts' => 'Усього дописів',
+        'show_more_channels' => 'Показати ще :count канал|Показати ще :count канали|Показати ще :count каналів',
         'reactions' => 'Реакції',
         'comments' => 'Коментарі',
         'engagement_rate' => 'Рівень залученості',
@@ -115,6 +116,13 @@ return [
         'label' => 'Період',
     ],
 
+    'pagination' => [
+        'label' => 'Пагінація',
+        'previous' => 'Попередня сторінка',
+        'next' => 'Наступна сторінка',
+        'page' => 'Сторінка :page',
+    ],
+
     'channel' => [
         'title' => 'Уся статистика',
         'page_title' => 'Insights · :channel',
@@ -127,12 +135,6 @@ return [
         'posts_count' => 'Публікації · :count',
         'no_posts' => 'За цей період немає опублікованих постів.',
         'columns' => 'Стовпці',
-        'pagination' => [
-            'label' => 'Пагінація',
-            'previous' => 'Попередня сторінка',
-            'next' => 'Наступна сторінка',
-            'page' => 'Сторінка :page',
-        ],
         'row' => [
             'actions' => 'Інші дії',
             'details' => 'Детальніше',

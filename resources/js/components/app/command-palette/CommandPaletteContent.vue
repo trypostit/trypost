@@ -34,6 +34,7 @@ import { usePublishView } from '@/composables/app/usePublishView';
 import { useSettingsNavigation } from '@/composables/app/useSettingsNavigation';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
+import { MODIFIER_KEY_LABEL } from '@/lib/app/keyboard';
 import { toUrl } from '@/lib/utils';
 import { insights as insightsIndex } from '@/routes/app';
 import { insights } from '@/routes/app/channels';
@@ -50,7 +51,6 @@ import type {
 
 const RECENT_LIMIT = 3;
 
-const isMacPlatform = /Mac|iPhone|iPad/.test(navigator.platform);
 
 const props = defineProps<{
     recentIds: string[];
@@ -318,7 +318,7 @@ onMounted(() => {
         data-testid="command-palette-input"
     >
         <span class="hidden shrink-0 items-center gap-1.5 sm:flex" aria-hidden="true" data-testid="command-palette-shortcut">
-            <Kbd class="h-4 min-w-4 rounded px-1 text-[11px]">{{ isMacPlatform ? '⌘' : 'Ctrl' }}</Kbd>
+            <Kbd class="h-4 min-w-4 rounded px-1 text-[11px]">{{ MODIFIER_KEY_LABEL }}</Kbd>
             <Kbd class="h-4 min-w-4 rounded px-1 text-[11px]">K</Kbd>
         </span>
     </CommandInput>

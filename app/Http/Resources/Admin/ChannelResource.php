@@ -11,6 +11,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * @mixin SocialAccount
+ *
+ * @property-read int|null $latest_followers
  */
 class ChannelResource extends JsonResource
 {
@@ -23,6 +25,8 @@ class ChannelResource extends JsonResource
             'id' => $this->id,
             'platform' => $this->platform->value,
             'name' => $this->display_name,
+            'profile_url' => $this->profile_url,
+            'followers' => $this->latest_followers,
             'status' => $this->status->value,
             'last_verified_at' => $this->last_verified_at?->toIso8601String(),
             'missing_permissions' => collect(ChannelPermissions::missing($this->resource))->keys()->all(),

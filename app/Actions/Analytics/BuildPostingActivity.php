@@ -36,7 +36,8 @@ final class BuildPostingActivity
         $published = $this->publications->query($workspace, $range->startsAt(), $range->endsAt(), $accountKeys, $filter)
             ->select('publication.provider_published_at')
             ->cursor()
-            ->countBy(fn (object $row): string => $range->localDate($row->provider_published_at));
+            ->countBy(fn (object $row): string => $range->localDate($row->provider_published_at))
+            ->collect();
 
         $days = collect(CarbonPeriod::create($range->start, $range->end))
             ->map(fn (CarbonInterface $day): array => [

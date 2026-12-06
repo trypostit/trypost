@@ -16,7 +16,9 @@ use App\Models\Workspace;
 use App\Services\Media\MediaOptimizer;
 use App\Services\Social\MastodonPublisher;
 use App\Support\Social\ThreadProgress;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -126,6 +128,24 @@ test('mastodon publisher uploads media', function () {
 
     Http::assertSent(fn ($request): bool => str_contains($request->url(), '/api/v1/statuses')
         && data_get($request->data(), 'media_ids') === ['media-123']);
+});
+
+test('a dropped mastodon media download waits for the publish retry ladder', function () {
+    $this->post->update([
+        'media' => [
+            ['id' => 'test-media-id', 'path' => 'media/2026-01/test-image.jpg', 'url' => 'https://example.com/media/2026-01/test-image.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'test.jpg'],
+        ],
+    ]);
+
+    Http::fake([
+        'https://example.com/*' => Http::failedConnection('cURL error 18: transfer closed with 33104435 bytes remaining to read'),
+        'https://mastodon.social/*' => Http::response(['id' => '109876543210'], 200),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(PlatformUnavailableException::class, 'Media download dropped');
+
+    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/api/v1/'));
 });
 
 test('mastodon publisher sends capped alt text as media description', function () {

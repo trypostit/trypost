@@ -57,6 +57,7 @@ return [
         'posts' => '게시물',
         'total_followers' => '총 팔로워',
         'total_posts' => '총 게시물',
+        'show_more_channels' => '{1} 채널 :count개 더 보기|[0,*] 채널 :count개 더 보기',
         'reactions' => '반응',
         'comments' => '댓글',
         'engagement_rate' => '참여율',
@@ -115,6 +116,13 @@ return [
         'label' => '기간',
     ],
 
+    'pagination' => [
+        'label' => '페이지 이동',
+        'previous' => '이전 페이지',
+        'next' => '다음 페이지',
+        'page' => ':page페이지',
+    ],
+
     'channel' => [
         'title' => '모든 인사이트',
         'page_title' => 'Insights · :channel',
@@ -127,12 +135,6 @@ return [
         'posts_count' => '게시물 · :count',
         'no_posts' => '이 기간에 게시된 게시물이 없습니다.',
         'columns' => '열',
-        'pagination' => [
-            'label' => '페이지 이동',
-            'previous' => '이전 페이지',
-            'next' => '다음 페이지',
-            'page' => ':page페이지',
-        ],
         'row' => [
             'actions' => '추가 작업',
             'details' => '세부 정보 보기',

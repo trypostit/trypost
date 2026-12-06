@@ -19,6 +19,7 @@ use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\PublishesThreads;
 use App\Services\Social\LinkCard\LinkCardFetcher;
 use App\Services\Social\LinkCard\LinkCardMetadata;
+use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishContentValidator;
 use App\Support\Social\ThreadProgress;
 use Illuminate\Http\Client\PendingRequest;
@@ -267,7 +268,7 @@ abstract class AbstractLinkedInPublisher
 
             return null;
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
     }
 
@@ -290,9 +291,9 @@ abstract class AbstractLinkedInPublisher
             throw new RuntimeException("og:image responded with HTTP {$response->status()}");
         }
 
-        $size = filesize($tempFile);
+        $size = File::size($tempFile);
 
-        if ($size === false || $size === 0) {
+        if ($size === 0) {
             throw new RuntimeException('og:image is empty');
         }
 
@@ -489,21 +490,12 @@ abstract class AbstractLinkedInPublisher
 
     private function uploadImage($mediaItem): ?string
     {
-        $tempFile = tempnam(sys_get_temp_dir(), 'li_image_');
-
-        if ($tempFile === false) {
-            throw new LinkedInPublishException(
-                userMessage: "Could not prepare the image for {$this->label()}. Please try again.",
-                category: ErrorCategory::ServerError,
-            );
-        }
+        $tempFile = $this->downloadToTempFile($mediaItem->url, 'li_image_');
 
         try {
-            $this->downloadToTempFile($mediaItem->url, $tempFile);
-
             return $this->uploadLocalImage($tempFile);
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
     }
 
@@ -525,7 +517,7 @@ abstract class AbstractLinkedInPublisher
         try {
             return $this->uploadImageFile($optimized);
         } finally {
-            @unlink($optimized);
+            File::delete($optimized);
         }
     }
 
@@ -583,20 +575,18 @@ abstract class AbstractLinkedInPublisher
 
     private function uploadVideo($mediaItem): ?string
     {
-        $tempFile = tempnam(sys_get_temp_dir(), 'li_video_');
+        $tempFile = $this->downloadToTempFile($mediaItem->url, 'li_video_');
 
         try {
             return $this->doUploadVideo($tempFile, $mediaItem);
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
     }
 
     private function doUploadVideo(string $tempFile, $mediaItem): ?string
     {
-        $this->downloadToTempFile($mediaItem->url, $tempFile);
-
-        $fileSize = (int) filesize($tempFile);
+        $fileSize = File::size($tempFile);
 
         $initResponse = $this->getHttpClient()
             ->post("{$this->baseUrl()}/rest/videos?action=initializeUpload", [
@@ -706,11 +696,9 @@ abstract class AbstractLinkedInPublisher
         }
 
         // The Documents API is not chunked — upload the PDF in a single request.
-        $tempFile = tempnam(sys_get_temp_dir(), 'li_document_');
+        $tempFile = $this->downloadToTempFile($mediaItem->url, 'li_document_');
 
         try {
-            $this->downloadToTempFile($mediaItem->url, $tempFile);
-
             $stream = fopen($tempFile, 'r');
 
             $uploadResponse = Http::withToken($this->accessToken)
@@ -728,7 +716,7 @@ abstract class AbstractLinkedInPublisher
                 $this->handleMediaApiError($uploadResponse);
             }
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
 
         $this->waitForProcessing('documents', $documentUrn, 'document');
@@ -794,16 +782,18 @@ abstract class AbstractLinkedInPublisher
         return 5;
     }
 
-    private function downloadToTempFile(string $url, string $tempFile): void
+    private function downloadToTempFile(string $url, string $prefix): string
     {
-        $response = Http::withOptions(['sink' => $tempFile])->timeout(600)->get($url);
+        $tempFile = MediaDownload::toTempFile($url, $prefix);
 
-        if ($response->failed()) {
+        if (blank($tempFile)) {
             throw new LinkedInPublishException(
-                userMessage: "Could not fetch the media to upload to {$this->label()}. Please try again.",
+                userMessage: __('posts.errors.media_unavailable', ['platform' => $this->label()]),
                 category: ErrorCategory::ServerError,
             );
         }
+
+        return $tempFile;
     }
 
     private function getHttpClient(): PendingRequest

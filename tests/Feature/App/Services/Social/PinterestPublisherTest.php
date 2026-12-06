@@ -15,8 +15,10 @@ use App\Models\Workspace;
 use App\Services\Media\MediaOptimizer;
 use App\Services\Social\PinterestPublisher;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -85,6 +87,49 @@ test('pinterest publisher can publish image pin', function () {
         return str_contains($request->url(), '/v5/pins');
     });
 });
+
+test('a dropped pin media download waits for the publish retry ladder', function () {
+    $this->post->update([
+        'media' => [
+            ['id' => 'test-media-id', 'path' => 'media/2026-01/image.jpg', 'url' => 'https://example.com/media/2026-01/image.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'image.jpg'],
+        ],
+    ]);
+
+    Http::fake([
+        'https://example.com/*' => Http::failedConnection('cURL error 18: transfer closed with 33104435 bytes remaining to read'),
+        '*' => Http::response(['id' => 'pin_123456'], 200),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(PlatformUnavailableException::class, 'Media download dropped');
+
+    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/v5/pins'));
+});
+
+test('a pin whose media download is refused fails without creating the pin', function (ContentType $contentType, string $mimeType, int $status, string $body) {
+    $this->post->update([
+        'content_type' => $contentType,
+        'media' => [
+            ['id' => 'test-media-id', 'path' => 'media/2026-01/file', 'url' => 'https://example.com/media/2026-01/file', 'mime_type' => $mimeType, 'original_filename' => 'file'],
+        ],
+    ]);
+
+    Http::fake([
+        'https://example.com/*' => Http::response($body, $status),
+        '*/v5/media' => Http::response(['media_id' => 'media_video_789', 'upload_url' => 'https://pinterest-media-upload.s3.amazonaws.com/upload', 'upload_parameters' => []], 201),
+        '*' => Http::response(['id' => 'pin_123456'], 200),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(PinterestPublishException::class, __('posts.errors.media_unavailable', ['platform' => Platform::Pinterest->label()]));
+
+    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), ['/v5/media', '/v5/pins', 'pinterest-media-upload']));
+})->with([
+    'image refused' => [ContentType::PinterestPin, 'image/jpeg', 404, 'missing'],
+    'image empty' => [ContentType::PinterestPin, 'image/jpeg', 200, ''],
+    'video refused' => [ContentType::PinterestVideoPin, 'video/mp4', 404, 'missing'],
+    'video empty' => [ContentType::PinterestVideoPin, 'video/mp4', 200, ''],
+]);
 
 test('pinterest publisher throws exception when no media for pin', function () {
     expect(fn () => $this->publisher->publish($this->post))
@@ -777,6 +822,10 @@ test('pinterest publisher can publish video pin', function () {
     Http::assertSent(fn ($request) => $request->url() === config('trypost.platforms.pinterest.api').'/pins'
         && data_get($request->data(), 'media_source.source_type') === 'video_id'
         && data_get($request->data(), 'media_source.cover_image_key_frame_time') === 0);
+    Http::assertSent(fn (Request $request): bool => $request->url() === $s3UploadUrl
+        && $request->isMultipart()
+        && collect($request->data())->pluck('name')->all() === ['key', 'AWSAccessKeyId', 'file']
+        && data_get(collect($request->data())->firstWhere('name', 'file'), 'filename') === 'video.mp4');
 });
 
 test('pinterest publisher includes title description and link on video pins', function () {

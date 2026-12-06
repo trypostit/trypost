@@ -40,9 +40,4 @@ class IndexSubscriptionRequest extends FormRequest
     {
         return $this->enum('status', SubscriptionStatusFilter::class) ?? SubscriptionStatusFilter::All;
     }
-
-    public function search(): ?string
-    {
-        return $this->validated('search');
-    }
 }

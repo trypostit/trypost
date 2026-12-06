@@ -7,5 +7,6 @@ namespace App\Enums\Admin;
 enum UserStatusFilter: string
 {
     case All = 'all';
+    case Active = 'active';
     case Blocked = 'blocked';
 }

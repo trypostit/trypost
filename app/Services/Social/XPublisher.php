@@ -16,6 +16,7 @@ use App\Models\Post;
 use App\Services\Media\MediaOptimizer;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\PublishesThreads;
+use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\PublishContentValidator;
 use App\Support\Social\ThreadProgress;
@@ -25,7 +26,6 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Throwable;
@@ -285,23 +285,31 @@ class XPublisher
         }
     }
 
+    private function downloadKeepingUploadedMedia(string $url): ?string
+    {
+        try {
+            return MediaDownload::toTempFile($url, 'x_media_');
+        } catch (PlatformUnavailableException $exception) {
+            $exception->context[PublishCheckpoint::X_MEDIA] = $this->uploadedMedia;
+
+            throw $exception;
+        }
+    }
+
     private function uploadMedia($mediaItem): ?array
     {
         $mimeType = $mediaItem->mime_type;
 
-        // Download to temp file (memory-safe)
-        $tempFile = tempnam(sys_get_temp_dir(), 'x_media_');
+        $tempFile = $this->downloadKeepingUploadedMedia($mediaItem->url);
+
+        if (blank($tempFile)) {
+            throw new XPublishException(
+                userMessage: __('posts.errors.media_unavailable', ['platform' => Platform::X->label()]),
+                category: ErrorCategory::ServerError,
+            );
+        }
 
         try {
-            $downloadResponse = Http::withOptions(['sink' => $tempFile])->timeout(600)->get($mediaItem->url);
-
-            if ($downloadResponse->failed()) {
-                throw new XPublishException(
-                    userMessage: 'Could not fetch the media to upload to X. Please try again.',
-                    category: ErrorCategory::ServerError,
-                );
-            }
-
             if (blank($mimeType)) {
                 $mimeType = File::mimeType($tempFile) ?: null;
             }
@@ -317,12 +325,12 @@ class XPublisher
             if (MediaType::classify($mimeType) === MediaType::Image && ! MediaType::isGif($mimeType)) {
                 $optimizer = app(MediaOptimizer::class);
                 $optimizedPath = $optimizer->optimizeImage($tempFile, Platform::X);
-                @unlink($tempFile);
+                File::delete($tempFile);
                 $tempFile = $optimizedPath;
                 $mimeType = 'image/jpeg';
             }
 
-            $fileSize = filesize($tempFile);
+            $fileSize = File::size($tempFile);
             $mediaCategory = $this->getMediaCategory($mimeType);
 
             $isVideo = MediaType::classify($mimeType) === MediaType::Video;
@@ -361,7 +369,7 @@ class XPublisher
 
             return $response->json();
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
     }
 

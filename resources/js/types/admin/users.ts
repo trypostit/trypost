@@ -16,7 +16,10 @@ import type { SocialAccountStatusValue } from '@/types/social-account-status';
 import type { WebhookStatusValue } from '@/types/webhook-status';
 
 /** Mirrors `App\Enums\Admin\UserStatusFilter`. */
-export type UserStatusFilter = 'all' | 'blocked';
+export type UserStatusFilter = 'all' | 'active' | 'blocked';
+
+/** Mirrors `App\Enums\Admin\UserPlanFilter`. */
+export type UserPlanFilter = 'any' | 'with_plan' | 'no_plan';
 
 export interface AdminUser {
     id: string;
@@ -100,6 +103,8 @@ export interface AdminUserChannel {
     id: string;
     platform: string;
     name: string | null;
+    profile_url: string | null;
+    followers: number | null;
     status: SocialAccountStatusValue;
     last_verified_at: string | null;
     missing_permissions: GatedFeatureValue[];
@@ -114,6 +119,7 @@ export interface AdminUserWorkspaceDetail {
     created_at: string;
     members: { id: string; name: string; email: string; is_owner: boolean }[];
     channels: AdminUserChannel[];
+    channels_by_network: Record<string, number>;
 }
 
 export interface AdminUserWorkspacesData {

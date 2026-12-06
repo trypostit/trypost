@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Services\Social\Concerns;
 
 use App\Enums\SocialAccount\Platform;
+use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\SocialPublishException;
 use App\Services\Media\MediaOptimizer;
+use App\Support\Social\MediaDownload;
 use Closure;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -139,26 +139,17 @@ trait HostsProcessedImages
 
     /**
      * Downloads the image to a temporary file and returns its path (the
-     * caller deletes it), or null when the download fails, the host not
-     * answering included.
+     * caller deletes it), or null when the download fails. A dropped download
+     * is a failure here too, not a publish retry: a cover is set after its
+     * video is live, so retrying the publish would upload the video again.
      */
     protected function downloadImage(string $imageUrl): ?string
     {
-        $path = tempnam(sys_get_temp_dir(), 'image_in_');
-
         try {
-            $failed = Http::sink($path)->timeout(120)->get($imageUrl)->failed();
-        } catch (ConnectionException) {
-            $failed = true;
-        }
-
-        if ($failed) {
-            File::delete($path);
-
+            return MediaDownload::toTempFile($imageUrl, 'image_in_', MediaDownload::SMALL_FILE_TIMEOUT_SECONDS);
+        } catch (PlatformUnavailableException) {
             return null;
         }
-
-        return $path;
     }
 
     /**

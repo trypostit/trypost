@@ -876,3 +876,203 @@ test('on a phone the custom range stays off until the workspace has data', funct
     $page->assertAttribute('@insights-range-mobile-custom', 'data-disabled', '')
         ->assertNoJavaScriptErrors();
 });
+
+test('the performance table shows ten channels per page, sorted across every page', function () {
+    Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
+    $user = workspaceInsightsBrowserUser();
+
+    foreach (range(1, 12) as $index) {
+        $account = SocialAccount::factory()->create([
+            'workspace_id' => $user->current_workspace_id,
+            'platform' => Platform::Instagram,
+            'username' => "channel{$index}",
+            'display_name' => "Channel {$index}",
+        ]);
+        $publication = AnalyticsPublication::factory()->create([
+            'workspace_id' => $user->current_workspace_id,
+            'social_account_id' => $account->id,
+            'social_account_key' => $account->id,
+            'platform' => Platform::Instagram,
+            'network' => Platform::Instagram->network(),
+            'account_username' => "channel{$index}",
+            'account_display_name' => "Channel {$index}",
+            'provider_published_at' => now()->subDays(3)->setTime(10, 0),
+        ]);
+        AnalyticsPublicationDailySnapshot::factory()->create([
+            'publication_id' => $publication->id,
+            'reactions_count' => $index,
+        ]);
+    }
+
+    $this->actingAs($user);
+    $page = visit(route('app.insights'));
+    waitFor($page, '@analytics-performance-pagination');
+
+    $page->assertCount('[data-testid^="analytics-performance-row-"]', 10)
+        ->assertAttribute('@analytics-performance-page-1', 'aria-current', 'page')
+        ->assertMissing('@analytics-performance-page-3')
+        ->click('@analytics-performance-page-2');
+    waitForCount($page, '[data-testid^="analytics-performance-row-"]', 2);
+
+    $page->assertAttribute('@analytics-performance-page-2', 'aria-current', 'page')
+        ->assertAttribute('@analytics-performance-page-next', 'disabled', '')
+        ->click('@analytics-performance-sort-reactions');
+    waitForCount($page, '[data-testid^="analytics-performance-row-"]', 10);
+
+    $page->assertAttribute('@analytics-performance-page-1', 'aria-current', 'page')
+        ->assertSeeIn('@analytics-performance-row-0', 'Channel 12')
+        ->assertNoJavaScriptErrors();
+});
+
+test('the followers chart shows the twenty largest channels first and twenty more at each click', function () {
+    Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
+    $user = workspaceInsightsBrowserUser();
+
+    foreach (range(1, 45) as $index) {
+        $account = SocialAccount::factory()->create([
+            'workspace_id' => $user->current_workspace_id,
+            'platform' => Platform::Instagram,
+            'username' => "channel{$index}",
+            'display_name' => "Channel {$index}",
+        ]);
+        AnalyticsAccountDailySnapshot::factory()->create([
+            'workspace_id' => $user->current_workspace_id,
+            'social_account_id' => $account->id,
+            'social_account_key' => $account->id,
+            'platform' => Platform::Instagram,
+            'network' => Platform::Instagram->network(),
+            'platform_user_id' => $account->platform_user_id,
+            'account_username' => "channel{$index}",
+            'account_display_name' => "Channel {$index}",
+            'date' => now()->subDay()->toDateString(),
+            'followers_count' => $index * 100,
+        ]);
+    }
+
+    $this->actingAs($user);
+    $page = visit(route('app.insights'));
+    waitForCount($page, '@analytics-axis-channel', 20);
+
+    $rows = collect(elementsMap($page, '@analytics-axis-channel', '[element.getBoundingClientRect().top, element.textContent.trim()]'))
+        ->sortBy(fn (array $row): float => $row[0])
+        ->map(fn (array $row): string => $row[1]);
+
+    expect($rows->first())->toContain('Channel 45')
+        ->and($rows->last())->toContain('Channel 26');
+
+    $page->assertSeeIn('@analytics-account-bars-show-more', 'Show 20 more channels')
+        ->click('@analytics-account-bars-show-more');
+    waitForCount($page, '@analytics-axis-channel', 40);
+
+    $page->assertSeeIn('@analytics-account-bars-show-more', 'Show 5 more channels')
+        ->click('@analytics-account-bars-show-more');
+    waitForCount($page, '@analytics-axis-channel', 45);
+
+    $page->assertMissing('@analytics-account-bars-show-more')
+        ->assertNoJavaScriptErrors();
+});
+
+function workspaceInsightsRankedChannel(User $user, int $index, int $postedDaysAgo): SocialAccount
+{
+    $account = SocialAccount::factory()->create([
+        'workspace_id' => $user->current_workspace_id,
+        'platform' => Platform::Instagram,
+        'username' => "channel{$index}",
+        'display_name' => "Channel {$index}",
+    ]);
+    $identity = [
+        'workspace_id' => $user->current_workspace_id,
+        'social_account_id' => $account->id,
+        'social_account_key' => $account->id,
+        'platform' => Platform::Instagram,
+        'network' => Platform::Instagram->network(),
+        'account_username' => "channel{$index}",
+        'account_display_name' => "Channel {$index}",
+    ];
+    $publication = AnalyticsPublication::factory()->create([
+        ...$identity,
+        'provider_published_at' => now()->subDays($postedDaysAgo)->setTime(10, 0),
+    ]);
+    AnalyticsPublicationDailySnapshot::factory()->create(['publication_id' => $publication->id, 'reactions_count' => $index]);
+    AnalyticsAccountDailySnapshot::factory()->create([
+        ...$identity,
+        'platform_user_id' => $account->platform_user_id,
+        'date' => now()->subDay()->toDateString(),
+        'followers_count' => $index * 100,
+    ]);
+
+    return $account;
+}
+
+test('a poll that brings the same channels keeps the performance page and the extra bars', function () {
+    Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
+    $user = workspaceInsightsBrowserUser();
+    $followers = '[data-testid="analytics-section"]:has([data-testid="analytics-followers-about"])';
+
+    foreach (range(1, 25) as $index) {
+        workspaceInsightsRankedChannel($user, $index, 3);
+    }
+
+    $this->actingAs($user);
+    $page = visit(route('app.insights'));
+    waitFor($page, '@analytics-performance-pagination');
+
+    $page->click('@analytics-performance-page-3')
+        ->click("{$followers} [data-testid=\"analytics-account-bars-show-more\"]");
+    waitForCount($page, '[data-testid^="analytics-performance-row-"]', 5);
+    waitForCount($page, "{$followers} [data-testid=\"analytics-axis-channel\"]", 25);
+
+    AnalyticsPublicationDailySnapshot::query()->update(['reactions_count' => 777]);
+    waitForState($page, '@analytics-performance', "element.textContent.includes('777')", seconds: 40);
+
+    $page->assertAttribute('@analytics-performance-page-3', 'aria-current', 'page')
+        ->assertCount('[data-testid^="analytics-performance-row-"]', 5)
+        ->assertCount("{$followers} [data-testid=\"analytics-axis-channel\"]", 25)
+        ->assertNoJavaScriptErrors();
+});
+
+test('the performance table goes back to page one when a filter leaves other channels', function () {
+    Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
+    $user = workspaceInsightsBrowserUser();
+
+    foreach (range(1, 12) as $index) {
+        workspaceInsightsRankedChannel($user, $index, $index > 10 ? 15 : 3);
+    }
+
+    $this->actingAs($user);
+    $page = visit(route('app.insights'));
+    waitFor($page, '@analytics-performance-pagination');
+
+    $page->click('@analytics-performance-page-2');
+    waitForCount($page, '[data-testid^="analytics-performance-row-"]', 2);
+
+    $page->click('@insights-range-7d');
+    waitForQueryParameter($page, 'range', '7d');
+    waitForCount($page, '[data-testid^="analytics-performance-row-"]', 10);
+
+    $page->assertMissing('@analytics-performance-pagination')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a channel without a number goes after the twenty channels with the most followers', function () {
+    Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
+    $user = workspaceInsightsBrowserUser();
+    $followers = '[data-testid="analytics-section"]:has([data-testid="analytics-followers-about"])';
+
+    foreach (range(1, 21) as $index) {
+        workspaceInsightsRankedChannel($user, $index, 3);
+    }
+
+    $unmeasured = workspaceInsightsRankedChannel($user, 22, 3);
+    AnalyticsAccountDailySnapshot::query()->where('social_account_id', $unmeasured->id)->update(['followers_count' => null]);
+
+    $this->actingAs($user);
+    $page = visit(route('app.insights'));
+    waitForCount($page, "{$followers} [data-testid=\"analytics-axis-channel\"]", 20);
+
+    $names = elementsMap($page, "{$followers} [data-testid=\"analytics-account-name\"]", 'element.textContent.trim()');
+
+    expect($names)->toHaveCount(20)->not->toContain('Channel 22');
+    $page->assertSeeIn("{$followers} [data-testid=\"analytics-account-bars-show-more\"]", 'Show 2 more channels')
+        ->assertNoJavaScriptErrors();
+});

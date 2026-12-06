@@ -101,7 +101,7 @@ test('the follower bar tooltip shows the verified mark of an X channel', functio
 
     $page = visit(route('app.insights'));
     waitFor($page, '@analytics-account-bar');
-    $page->hover('[data-testid="analytics-account-bar"] >> nth=1');
+    $page->hover('[data-testid="analytics-account-bar"] >> nth=0');
     waitFor($page, '@analytics-chart-tooltip [data-verified="blue"]');
 
     $page->assertPresent('[data-testid="analytics-chart-tooltip"] [data-verified="blue"]')
@@ -482,4 +482,23 @@ test('a deleted label in the url keeps the workspace insights open and matches n
     waitForState($page, '@analytics-summary-posts .font-heading', "element.textContent.trim() === '2'");
 
     $page->assertNoJavaScriptErrors();
+});
+
+test('the follower bar tooltip shows the hovered channel once a larger one moves above it', function () {
+    [$user, $accounts] = insightsChannelFilterFixture();
+    AnalyticsAccountDailySnapshot::query()
+        ->where('social_account_id', $accounts[1]->id)
+        ->where('date', now('UTC')->subDays(2)->toDateString())
+        ->update(['followers_count' => 300]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.insights'));
+    waitFor($page, '@analytics-account-bar');
+
+    $page->hover('[data-testid="analytics-account-bar"] >> nth=1');
+    waitFor($page, '@analytics-tooltip-detail');
+
+    $page->assertScript('document.querySelector("[data-testid=analytics-tooltip-value]")?.innerText', '120')
+        ->assertScript('document.querySelector("[data-testid=analytics-tooltip-detail-value]")?.innerText', '110')
+        ->assertNoJavaScriptErrors();
 });

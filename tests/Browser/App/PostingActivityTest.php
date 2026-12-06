@@ -143,7 +143,7 @@ test('hovering a day shows its posts and the day', function () {
     $page->hover('[data-testid="posting-activity-cell"]:nth-of-type(364)');
     waitForText($page, '@posting-activity-tooltip', '2 posts');
 
-    $page->assertSeeIn('@posting-activity-tooltip', $this->today->subDays(1)->format('j'))
+    $page->assertSeeIn('@posting-activity-tooltip', $this->today->subDays(1)->format('F j'))
         ->assertNoJavaScriptErrors();
 });
 

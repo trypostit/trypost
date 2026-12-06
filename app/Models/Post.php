@@ -541,6 +541,16 @@ class Post extends Model
             ->when($untagged, fn (Builder $none): Builder => $none->orWhereDoesntHave('labels'))));
     }
 
+    public function scopeWithStatus(Builder $query, ?PostStatus $status): Builder
+    {
+        return $query->when($status, fn (Builder $filtered): Builder => $filtered->where('status', $status));
+    }
+
+    public function scopeContentContains(Builder $query, ?string $search): Builder
+    {
+        return $query->when(filled($search), fn (Builder $filtered): Builder => $filtered->whereLike('content', "%{$search}%"));
+    }
+
     public function markAsPublishing(): void
     {
         $this->update(['status' => PostStatus::Publishing]);

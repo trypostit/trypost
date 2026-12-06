@@ -441,3 +441,56 @@ test('a long channel name stops before its post count and ends in an ellipsis', 
     expect($layout)->toBe(['clearsCount' => true, 'ellipsis' => true]);
     $page->assertNoJavaScriptErrors();
 });
+
+test('the sidebar shows twenty-five channels and loads twenty-five more as the list scrolls', function () {
+    $user = sidebarChannelsUser('admin');
+    $channels = SocialAccount::factory()->linkedin()->count(30)
+        ->sequence(fn ($sequence): array => ['position' => $sequence->index])
+        ->create(['workspace_id' => $user->current_workspace_id]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.posts.index'))->resize(1280, 700);
+    waitFor($page, "@sidebar-channel-{$channels->first()->id}");
+
+    waitForCount($page, '@sidebar-channels-list > [data-testid^="sidebar-channel-row-"]', 25);
+    $page->assertMissing("@sidebar-channel-row-{$channels->get(25)->id}")
+        ->assertSeeIn('@sidebar-channels-label', '30');
+
+    $page->script("document.querySelector('[data-testid=\"sidebar-channels-list\"]').scrollTop = 10000");
+
+    waitForCount($page, '@sidebar-channels-list > [data-testid^="sidebar-channel-row-"]', 30);
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the current channel shows in the sidebar when it is the twenty-sixth', function () {
+    $user = sidebarChannelsUser('admin');
+    $channels = SocialAccount::factory()->linkedin()->count(30)
+        ->sequence(fn ($sequence): array => ['position' => $sequence->index])
+        ->create(['workspace_id' => $user->current_workspace_id]);
+    $current = $channels->get(25);
+    $this->actingAs($user);
+
+    $page = visit(route('app.channels.publish', $current));
+
+    waitFor($page, "@sidebar-channel-row-{$current->id}");
+    $page->assertNoJavaScriptErrors();
+});
+
+test('reordering while only part of the sidebar is drawn keeps every channel in the saved order', function () {
+    $user = sidebarChannelsUser('admin');
+    $channels = SocialAccount::factory()->linkedin()->count(30)
+        ->sequence(fn ($sequence): array => ['position' => $sequence->index])
+        ->create(['workspace_id' => $user->current_workspace_id]);
+    $first = $channels->first();
+    $this->actingAs($user);
+
+    $page = visit(route('app.posts.index'));
+    waitFor($page, "@sidebar-channel-row-{$first->id}");
+    $page->hover("@sidebar-channel-row-{$first->id}");
+    $page->keys("@sidebar-channel-handle-{$first->id}", 'ArrowDown');
+    waitForDatabase($page, fn (): bool => $first->refresh()->position === 1);
+
+    expect($user->currentWorkspace->socialAccounts()->pluck('id')->all())
+        ->toBe([$channels->get(1)->id, $first->id, ...$channels->slice(2)->pluck('id')->all()]);
+    $page->assertNoJavaScriptErrors();
+});

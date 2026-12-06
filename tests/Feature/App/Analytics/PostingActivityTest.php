@@ -15,6 +15,7 @@ use App\Models\Workspace;
 use App\Models\WorkspaceLabel;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     Bus::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
@@ -178,4 +179,13 @@ test('a viewer ahead of utc gets their own today, which may be the next utc day'
     expect($activity['end'])->toBe($this->today->addDay()->toDateString())
         ->and($activity['days'][364])->toBe(['date' => $this->today->addDay()->toDateString(), 'count' => 1])
         ->and($activity['current_streak'])->toBe(1);
+});
+
+test('it reads the publications once, whatever the number of days', function () {
+    postingActivityPostsOn($this->account, $this->today, [0, 1, 2]);
+    DB::enableQueryLog();
+
+    postingActivity($this->workspace);
+
+    expect(DB::getQueryLog())->toHaveCount(1);
 });

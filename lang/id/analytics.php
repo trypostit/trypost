@@ -57,6 +57,7 @@ return [
         'posts' => 'Postingan',
         'total_followers' => 'Total pengikut',
         'total_posts' => 'Total postingan',
+        'show_more_channels' => '{1} Tampilkan :count channel lagi|[0,*] Tampilkan :count channel lagi',
         'reactions' => 'Reaksi',
         'comments' => 'Komentar',
         'engagement_rate' => 'Tingkat interaksi',
@@ -115,6 +116,13 @@ return [
         'label' => 'Rentang tanggal',
     ],
 
+    'pagination' => [
+        'label' => 'Paginasi',
+        'previous' => 'Halaman sebelumnya',
+        'next' => 'Halaman berikutnya',
+        'page' => 'Halaman :page',
+    ],
+
     'channel' => [
         'title' => 'Semua insight',
         'page_title' => 'Insight · :channel',
@@ -127,12 +135,6 @@ return [
         'posts_count' => 'Postingan · :count',
         'no_posts' => 'Tidak ada postingan yang diterbitkan di periode ini.',
         'columns' => 'Kolom',
-        'pagination' => [
-            'label' => 'Paginasi',
-            'previous' => 'Halaman sebelumnya',
-            'next' => 'Halaman berikutnya',
-            'page' => 'Halaman :page',
-        ],
         'row' => [
             'actions' => 'Aksi lainnya',
             'details' => 'Lihat detail',
