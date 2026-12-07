@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    $this->admin = admin(['name' => 'Admin']);
+    $this->admin = admin(['name' => 'Admin', 'email' => 'admin@trypost.test']);
 });
 
 test('lists users newest first', function () {
