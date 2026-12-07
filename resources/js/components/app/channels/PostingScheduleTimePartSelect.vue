@@ -9,18 +9,23 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import type { TimePartOption } from '@/types/app/posting-schedule';
 
-defineProps<{
-    value: string;
-    label: string;
-    options: TimePartOption[];
-    editLabel: string;
-    testId: string;
-}>();
+withDefaults(
+    defineProps<{
+        value: string;
+        label: string;
+        options: string[];
+        editLabel: string;
+        testId: string;
+        formatOption?: (option: string) => string;
+    }>(),
+    {
+        formatOption: (option: string) => option,
+    },
+);
 
 const emit = defineEmits<{
-    change: [value: AcceptableValue];
+    change: [value: string];
 }>();
 
 const isOpen = ref(false);
@@ -39,7 +44,7 @@ const setOpen = (open: boolean): void => {
 };
 
 const select = (value: AcceptableValue): void => {
-    emit('change', value);
+    emit('change', String(value));
 };
 </script>
 
@@ -64,10 +69,10 @@ const select = (value: AcceptableValue): void => {
             <template v-if="rendersOptions">
                 <SelectItem
                     v-for="option in options"
-                    :key="option.value"
-                    :value="option.value"
+                    :key="option"
+                    :value="option"
                 >
-                    {{ option.label }}
+                    {{ formatOption(option) }}
                 </SelectItem>
             </template>
         </SelectContent>

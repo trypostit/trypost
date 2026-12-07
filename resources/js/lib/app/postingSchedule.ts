@@ -5,6 +5,11 @@ export const MAX_GOAL = MAX_TIMES_PER_DAY * 7;
 
 export type DayTarget = 'every_day' | 'weekdays' | 'weekends' | number;
 
+const twoDigits = (value: number): string => String(value).padStart(2, '0');
+
+export const HOURS = Array.from({ length: 24 }, (_, hour) => twoDigits(hour));
+export const MINUTES = Array.from({ length: 60 }, (_, minute) => twoDigits(minute));
+
 export const emptySchedule = (): PostingSchedule =>
     [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, enabled: true, times: [] }));
 
@@ -55,7 +60,7 @@ export const hourWindow = (time: string): { start: string; end: string } => {
     const hour = Number(time.slice(0, 2));
 
     return {
-        start: `${String(hour).padStart(2, '0')}:00`,
-        end: `${String((hour + 1) % 24).padStart(2, '0')}:00`,
+        start: `${twoDigits(hour)}:00`,
+        end: `${twoDigits((hour + 1) % 24)}:00`,
     };
 };
