@@ -344,11 +344,7 @@ const rows = computed(() =>
                         </p>
                     </div>
 
-                    <ul
-                        class="mt-6 max-h-[min(24rem,28dvh)] w-full max-w-[530px] space-y-2 overflow-y-auto overscroll-contain rounded-lg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-                        tabindex="0"
-                        :aria-label="$t('channels.goal_dialog.recommended_title')"
-                    >
+                    <ul class="mt-6 w-full max-w-[530px] space-y-2">
                         <li
                             v-for="row in rows"
                             :key="row.key"

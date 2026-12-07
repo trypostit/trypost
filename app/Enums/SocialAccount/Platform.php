@@ -615,9 +615,12 @@ enum Platform: string
 
     /**
      * Recommended posting windows for this network, best first, as [day, hour]
-     * pairs (day 0 = Sunday, local to the channel time zone). The ranked hours
-     * from the network studies (2024-2025) rotate across the week. For larger
-     * goals, each block fills one more hour per day near the ranked hours.
+     * pairs (day 0 = Sunday, local to the channel time zone). Built from a
+     * ranked day order and four ranked hours, rotated so the first week does not
+     * repeat one hour: block r (0..3) gives every day one window at
+     * hours[(r + dayRank) % 4]. Day and hour rankings follow the published
+     * "best time to post" industry studies
+     * (2024-2025 editions) for each network.
      *
      * @return list<array{0: int, 1: int}>
      */
@@ -641,38 +644,13 @@ enum Platform: string
         };
 
         $windows = [];
-        $rankedHourCount = count($hours);
 
-        foreach (range(0, $rankedHourCount - 1) as $block) {
+        foreach (range(0, 3) as $block) {
             foreach ($days as $rank => $day) {
-                $windows[] = [$day, $hours[($block + $rank) % $rankedHourCount]];
-            }
-        }
-
-        foreach ($this->nearbyPostingHours($hours) as $hour) {
-            foreach ($days as $day) {
-                $windows[] = [$day, $hour];
+                $windows[] = [$day, $hours[($block + $rank) % 4]];
             }
         }
 
         return $windows;
-    }
-
-    /**
-     * @param  list<int>  $rankedHours
-     * @return list<int>
-     */
-    private function nearbyPostingHours(array $rankedHours): array
-    {
-        $hours = array_fill_keys($rankedHours, true);
-
-        foreach (range(1, 12) as $distance) {
-            foreach ($rankedHours as $hour) {
-                $hours[($hour + $distance) % 24] = true;
-                $hours[($hour - $distance + 24) % 24] = true;
-            }
-        }
-
-        return array_slice(array_keys($hours), count($rankedHours));
     }
 }

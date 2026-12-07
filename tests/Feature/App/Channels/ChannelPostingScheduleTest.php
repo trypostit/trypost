@@ -80,7 +80,7 @@ test('update rejects invalid input and saves nothing', function (array $override
     expect($this->channel->fresh()->timezone)->toBe('UTC');
 })->with([
     'bad timezone' => [['timezone' => 'Mars/Base'], 'timezone'],
-    'goal too high' => [['posting_goal' => 141], 'posting_goal'],
+    'goal too high' => [['posting_goal' => 29], 'posting_goal'],
     'six days' => [['posting_schedule' => array_slice(PostingSchedule::empty()->toArray(), 0, 6)], 'posting_schedule'],
     'bad time' => [['posting_schedule' => array_replace(PostingSchedule::empty()->toArray(), [1 => ['day' => 1, 'enabled' => true, 'times' => ['9:7']]])], 'posting_schedule.1.times.0'],
     'duplicate time' => [['posting_schedule' => array_replace(PostingSchedule::empty()->toArray(), [1 => ['day' => 1, 'enabled' => true, 'times' => ['09:00', '09:00']]])], 'posting_schedule.1.times.0'],

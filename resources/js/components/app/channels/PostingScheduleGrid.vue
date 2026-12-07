@@ -20,17 +20,14 @@ import {
     withTime,
 } from '@/lib/app/postingSchedule';
 import { orderedWeekdays } from '@/preferences';
-import type {
-    PostingSchedule,
-    PostingScheduleUpdate,
-} from '@/types/app/posting-schedule';
+import type { PostingSchedule } from '@/types/app/posting-schedule';
 
 const props = defineProps<{
     schedule: PostingSchedule;
 }>();
 
 const emit = defineEmits<{
-    change: [applyChanges: PostingScheduleUpdate];
+    change: [schedule: PostingSchedule];
 }>();
 
 const dayName = (day: number): string =>
@@ -55,11 +52,11 @@ const partTriggerClass =
     'h-6 cursor-pointer gap-0 rounded-md border-0 bg-transparent px-2.5 text-sm font-medium text-muted-foreground tabular-nums shadow-none transition-control hover:bg-accent data-[state=open]:bg-accent data-[size=sm]:h-6 [&>svg]:hidden';
 
 const toggle = (day: number, enabled: boolean): void => {
-    emit('change', (schedule) => withDayEnabled(schedule, day, enabled));
+    emit('change', withDayEnabled(props.schedule, day, enabled));
 };
 
 const remove = (day: number, time: string): void => {
-    emit('change', (schedule) => withoutTime(schedule, day, time));
+    emit('change', withoutTime(props.schedule, day, time));
 };
 
 const commitEdit = (
@@ -76,13 +73,7 @@ const commitEdit = (
         return;
     }
 
-    emit('change', (schedule) => {
-        if (!schedule[day].times.includes(time)) {
-            return schedule;
-        }
-
-        return withTime(withoutTime(schedule, day, time), day, next);
-    });
+    emit('change', withTime(withoutTime(props.schedule, day, time), day, next));
 };
 </script>
 
