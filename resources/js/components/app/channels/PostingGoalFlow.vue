@@ -277,12 +277,12 @@ const rows = computed(() =>
                         <div
                             v-for="option in options"
                             :key="option.value"
-                            class="flex min-h-[62px] items-center gap-4 rounded-lg border border-border-strong pe-6 transition-control has-[[data-state=checked]]:border-primary-strong"
+                            class="flex items-center gap-4 rounded-lg border border-border-strong pe-6 transition-control has-[[data-state=checked]]:border-primary-strong"
                             :data-testid="`goal-option-${option.value}`"
                         >
                             <Label
                                 :for="`goal-radio-${option.value}`"
-                                class="flex min-w-0 flex-1 cursor-pointer items-center gap-4 self-stretch py-2 ps-2"
+                                class="flex min-h-[62px] min-w-0 flex-1 cursor-pointer items-center gap-4 self-stretch py-2 ps-2"
                             >
                                 <span
                                     class="flex size-11 shrink-0 items-center justify-center rounded-md text-lg font-normal"
