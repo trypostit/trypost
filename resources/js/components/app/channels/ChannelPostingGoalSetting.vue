@@ -22,6 +22,7 @@ const goal = defineModel<number>({ required: true });
             :max="MAX_GOAL"
             :decrease-label="$t('channels.settings_page.goal_decrease')"
             :increase-label="$t('channels.settings_page.goal_increase')"
+            :value-label="$t('channels.settings_page.goal_title')"
             decrease-test-id="channel-goal-decrease"
             increase-test-id="channel-goal-increase"
             value-test-id="channel-goal-value"

@@ -170,7 +170,7 @@ test('a newly created channel opens the goal flow and saves the chosen goal', fu
     $page->assertMissing('@goal-flow')->assertNoJavaScriptErrors();
 });
 
-test('a custom goal uses the stepper', function () {
+test('a custom goal can be stepped or typed before generating its schedule', function () {
     [$user, $channel] = postingGoalSetup();
     $this->actingAs($user);
 
@@ -178,11 +178,13 @@ test('a custom goal uses the stepper', function () {
     waitForPostingGoalTestId($page, 'goal-option-custom');
     $page->click('@goal-option-custom');
     waitForPostingGoalTestId($page, 'goal-custom-increase');
-    $page->click('@goal-custom-increase')->click('@goal-next');
+    $page->click('@goal-custom-increase')->assertValue('@goal-custom-value', '7');
+    $page->fill('@goal-custom-value', '30')->click('@goal-next');
     waitForPostingGoalTestId($page, 'goal-recommended');
 
-    expect($channel->fresh()->posting_goal)->toBe(7);
-    $page->assertNoJavaScriptErrors();
+    expect($channel->fresh()->posting_goal)->toBe(30)
+        ->and($channel->fresh()->posting_schedule->slotCount())->toBe(30);
+    $page->assertCount('@goal-recommended-row', 30)->assertNoJavaScriptErrors();
 });
 
 test('customize goes to the channel settings page', function () {

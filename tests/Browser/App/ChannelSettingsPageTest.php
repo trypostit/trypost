@@ -98,6 +98,30 @@ test('the time zone and goal save from the page', function () {
     $page->assertNoJavaScriptErrors();
 });
 
+test('a typed posting goal saves on Enter or blur and is limited to one through 140', function () {
+    [$user, $channel] = channelSettingsPageSetup();
+    $this->actingAs($user);
+
+    $page = visit(route('app.channels.settings', $channel));
+    waitFor($page, '@channel-goal-value');
+
+    $page->fill('@channel-goal-value', '120')->keys('@channel-goal-value', 'Enter');
+    waitForChannelSaved($page, $channel, fn (SocialAccount $c): bool => $c->posting_goal === 120);
+
+    $page->fill('@channel-goal-value', '141')->keys('@channel-goal-value', 'Tab');
+    waitForChannelSaved($page, $channel, fn (SocialAccount $c): bool => $c->posting_goal === 140);
+    $page->assertValue('@channel-goal-value', '140')->assertDisabled('@channel-goal-increase');
+
+    $page->fill('@channel-goal-value', '')->keys('@channel-goal-value', 'Tab');
+    $page->assertValue('@channel-goal-value', '140');
+
+    $page->fill('@channel-goal-value', '0')->keys('@channel-goal-value', 'Enter');
+    waitForChannelSaved($page, $channel, fn (SocialAccount $c): bool => $c->posting_goal === 1);
+    $page->assertValue('@channel-goal-value', '1')->assertDisabled('@channel-goal-decrease')->assertNoJavaScriptErrors();
+
+    expect($channel->fresh()->posting_schedule->slotCount())->toBe(1);
+});
+
 test('clear all, generate from goal and copy from another channel', function () {
     [$user, $channel] = channelSettingsPageSetup();
     $other = SocialAccount::factory()->x()->create([
@@ -166,20 +190,24 @@ test('the copy from channel search filters the list and a pick asks to confirm',
         ->assertNoJavaScriptErrors();
 });
 
-test('a fifth time on a day is blocked', function () {
-    [$user, $channel] = channelSettingsPageSetup(
-        PostingSchedule::empty()->withTime(2, '08:00')->withTime(2, '09:00')->withTime(2, '10:00')->withTime(2, '11:00'),
-    );
+test('a twentieth time is saved and a twenty-first time on the same day is blocked', function () {
+    $schedule = PostingSchedule::empty()->toArray();
+    $schedule[2]['times'] = array_map(fn (int $hour): string => sprintf('%02d:00', $hour), range(0, 18));
+    [$user, $channel] = channelSettingsPageSetup(PostingSchedule::fromArray($schedule));
     $this->actingAs($user);
 
     $page = visit(route('app.channels.settings', $channel));
     waitFor($page, '@schedule-add-target');
     pickChannelSettingsOption($page, 'schedule-add-target', '2');
+    pickChannelSettingsOption($page, 'schedule-add-hour', '19');
+    pickChannelSettingsOption($page, 'schedule-add-minute', '30');
+    $page->click('@schedule-add-submit');
+    waitFor($page, '@schedule-day-2-time-1930');
+    waitForChannelSaved($page, $channel, fn (SocialAccount $c): bool => $c->posting_schedule->slotCount() === 20);
     waitFor($page, '@schedule-add-limit');
 
-    $page->assertVisible('@schedule-add-limit')->assertMissing('@schedule-add-submit');
-    expect($channel->fresh()->posting_schedule->days()[2]['times'])->toHaveCount(4);
-    $page->assertNoJavaScriptErrors();
+    expect($channel->fresh()->posting_schedule->days()[2]['times'])->toBe([...$schedule[2]['times'], '19:30']);
+    $page->assertSee('Up to 20 times per day')->assertMissing('@schedule-add-submit')->assertNoJavaScriptErrors();
 });
 
 test('a channel without a schedule shows the empty state', function () {

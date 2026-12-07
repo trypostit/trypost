@@ -301,11 +301,12 @@ const rows = computed(() =>
                                     :max="MAX_GOAL"
                                     :decrease-label="$t('channels.settings_page.goal_decrease')"
                                     :increase-label="$t('channels.settings_page.goal_increase')"
+                                    :value-label="$t('channels.settings_page.goal_title')"
                                     decrease-test-id="goal-custom-decrease"
                                     increase-test-id="goal-custom-increase"
                                     value-test-id="goal-custom-value"
                                     :aria-label="perWeek(custom)"
-                                    @click.prevent
+                                    @click.stop
                                 />
                                 <RadioGroupItem
                                     :id="`goal-radio-${option.value}`"

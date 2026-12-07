@@ -1,7 +1,7 @@
 import type { PostingSchedule } from '@/types/app/posting-schedule';
 
-export const MAX_TIMES_PER_DAY = 4;
-export const MAX_GOAL = 28;
+export const MAX_TIMES_PER_DAY = 20;
+export const MAX_GOAL = MAX_TIMES_PER_DAY * 7;
 
 export type DayTarget = 'every_day' | 'weekdays' | 'weekends' | number;
 

@@ -20,7 +20,7 @@ test('the goal decides how many times are generated', function (int $goal) {
     $schedule = app(GeneratePostingSchedule::class)->handle(Platform::Instagram, $goal);
 
     expect($schedule->slotCount())->toBe($goal);
-})->with([1, 3, 7, 10, 28]);
+})->with([1, 3, 7, 10, 28, 29, 139, 140]);
 
 test('up to seven posts land on distinct days', function () {
     $days = app(GeneratePostingSchedule::class)->handle(Platform::LinkedIn, 7)->days();
@@ -37,9 +37,9 @@ test('times follow the best windows with the random minute', function () {
     }
 });
 
-test('goals outside 1..28 are clamped', function () {
+test('goals outside 1..140 are clamped', function () {
     $action = app(GeneratePostingSchedule::class);
 
     expect($action->handle(Platform::X, 0)->slotCount())->toBe(1)
-        ->and($action->handle(Platform::X, 99)->slotCount())->toBe(28);
+        ->and($action->handle(Platform::X, 141)->slotCount())->toBe(140);
 });
