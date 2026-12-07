@@ -180,12 +180,32 @@ test('a custom goal can be stepped or typed before generating its schedule', fun
     waitForPostingGoalTestId($page, 'goal-custom-increase');
     expect(elementsMap($page, '@goal-custom-value', 'element.closest("label") === null'))->toBe([true]);
     $page->click('@goal-custom-increase')->assertValue('@goal-custom-value', '7');
-    $page->fill('@goal-custom-value', '20')->click('@goal-next');
+    $page->fill('@goal-custom-value', '30')->click('@goal-next');
     waitForPostingGoalTestId($page, 'goal-recommended');
 
-    expect($channel->fresh()->posting_goal)->toBe(20)
-        ->and($channel->fresh()->posting_schedule->slotCount())->toBe(20);
-    $page->assertCount('@goal-recommended-row', 20)->assertNoJavaScriptErrors();
+    expect($channel->fresh()->posting_goal)->toBe(30)
+        ->and($channel->fresh()->posting_schedule->slotCount())->toBe(30);
+    $page->assertCount('@goal-recommended-row', 30)->assertNoJavaScriptErrors();
+});
+
+test('a phone can reach the confirmation buttons without scrolling through 140 recommended times', function () {
+    [$user] = postingGoalSetup();
+    $this->actingAs($user);
+
+    [$page, $channel] = connectPostingGoalChannel();
+    $page->resize(390, 844);
+    waitForPostingGoalTestId($page, 'goal-option-custom');
+    $page->click('@goal-option-custom');
+    waitForPostingGoalTestId($page, 'goal-custom-value');
+    $page->fill('@goal-custom-value', '140')->click('@goal-next');
+    waitForPostingGoalTestId($page, 'goal-recommended');
+
+    $footer = postingGoalRect($page, 'goal-footer');
+    expect($footer['bottom'])->toBeLessThanOrEqual(844)
+        ->and($channel->fresh()->posting_schedule->slotCount())->toBe(140);
+
+    expect(elementsMap($page, '@goal-recommended-list', 'element.scrollHeight > element.clientHeight'))->toBe([true]);
+    $page->assertCount('@goal-recommended-row', 140)->assertNoJavaScriptErrors();
 });
 
 test('customize goes to the channel settings page', function () {

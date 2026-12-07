@@ -83,7 +83,11 @@ class UpdatePostingScheduleTool extends Tool
         return [
             'account_id' => $schema->string()->required()->description('The UUID of the connected social account.'),
             'timezone' => $schema->string()->required()->description('IANA time zone of the channel, e.g. America/Sao_Paulo.'),
-            'posting_goal' => $schema->integer()->nullable()->description('Weekly posting goal, 1 to 28 posts, or null.'),
+            'posting_goal' => $schema->integer()
+                ->min(1)
+                ->max(PostingSchedule::MAX_GOAL)
+                ->nullable()
+                ->description('Weekly posting goal, 1 to '.PostingSchedule::MAX_GOAL.' posts, or null.'),
             'posting_schedule' => $schema->array()->nullable()->items($schema->object([
                 'day' => $schema->integer()->required()->description('0 (Sunday) to 6 (Saturday).'),
                 'enabled' => $schema->boolean()->required(),
