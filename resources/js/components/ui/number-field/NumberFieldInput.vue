@@ -11,6 +11,6 @@ const props = defineProps<{
 <template>
   <NumberFieldInput
     data-slot="input"
-    :class="cn('h-full w-10 bg-transparent px-1 text-center text-sm text-foreground tabular-nums outline-hidden disabled:cursor-not-allowed disabled:opacity-50', props.class)"
+    :class="cn('h-full w-9 bg-transparent text-center text-sm text-foreground tabular-nums outline-none disabled:cursor-not-allowed disabled:opacity-50', props.class)"
   />
 </template>

@@ -10,8 +10,8 @@ const props = defineProps<{
 <template>
   <div
     :class="cn(
-      'flex h-8 w-fit items-center overflow-hidden rounded-md border border-border-strong bg-card',
-      'has-[[data-slot=input]:focus]:border-ring has-[[data-slot=input]:focus]:ring-2 has-[[data-slot=input]:focus]:ring-ring/30',
+      'flex h-8 w-fit items-center gap-0.5 rounded-md border border-input bg-card px-1 transition-[color,box-shadow] dark:bg-input/30',
+      'has-[[data-slot=input]:focus-visible]:outline-2 has-[[data-slot=input]:focus-visible]:outline-offset-1 has-[[data-slot=input]:focus-visible]:outline-ring',
       props.class,
     )"
   >
