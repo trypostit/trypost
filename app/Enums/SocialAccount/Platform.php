@@ -11,6 +11,7 @@ use App\Support\Hashtags;
 use App\Support\Social\MastodonPoll;
 use App\Support\Social\ThreadsPoll;
 use App\Support\Social\XPoll;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Str;
 
 enum Platform: string
@@ -640,22 +641,19 @@ enum Platform: string
             default => [[2, 3, 4, 1, 5, 6, 0], [9, 12, 15, 18]],
         };
 
-        $windows = [];
         $rankedHourCount = count($hours);
 
-        foreach (range(0, $rankedHourCount - 1) as $block) {
-            foreach ($days as $rank => $day) {
-                $windows[] = [$day, $hours[($block + $rank) % $rankedHourCount]];
-            }
-        }
+        $rankedWindows = collect(range(0, $rankedHourCount - 1))->flatMap(
+            fn (int $block): array => collect($days)
+                ->map(fn (int $day, int $rank): array => [$day, $hours[($block + $rank) % $rankedHourCount]])
+                ->all(),
+        );
 
-        foreach ($this->nearbyPostingHours($hours) as $hour) {
-            foreach ($days as $day) {
-                $windows[] = [$day, $hour];
-            }
-        }
+        $nearbyWindows = collect($this->nearbyPostingHours($hours))->flatMap(
+            fn (int $hour): array => collect($days)->map(fn (int $day): array => [$day, $hour])->all(),
+        );
 
-        return $windows;
+        return $rankedWindows->concat($nearbyWindows)->values()->all();
     }
 
     /**
@@ -664,15 +662,16 @@ enum Platform: string
      */
     private function nearbyPostingHours(array $rankedHours): array
     {
-        $hours = array_fill_keys($rankedHours, true);
-
-        foreach (range(1, 12) as $distance) {
-            foreach ($rankedHours as $hour) {
-                $hours[($hour + $distance) % 24] = true;
-                $hours[($hour - $distance + 24) % 24] = true;
-            }
-        }
-
-        return array_slice(array_keys($hours), count($rankedHours));
+        return collect(range(1, CarbonInterface::HOURS_PER_DAY / 2))
+            ->flatMap(fn (int $distance): array => collect($rankedHours)
+                ->flatMap(fn (int $hour): array => [
+                    ($hour + $distance) % CarbonInterface::HOURS_PER_DAY,
+                    ($hour - $distance + CarbonInterface::HOURS_PER_DAY) % CarbonInterface::HOURS_PER_DAY,
+                ])
+                ->all())
+            ->diff($rankedHours)
+            ->unique()
+            ->values()
+            ->all();
     }
 }
