@@ -121,11 +121,19 @@ fi
 echo "[entrypoint] ensuring Passport personal access client"
 php artisan db:seed --class='Database\Seeders\PassportSeeder' --force
 
-# 11) Wayfinder TS regen — Vite needs the files before it boots.
+# 11) First account. With TRYPOST_ADMIN_EMAIL / TRYPOST_ADMIN_PASSWORD set,
+# create that account while the install has no users, so a fresh deploy can
+# sign in without a manual db:seed. UserSeeder skips once any user exists.
+if [ -n "${TRYPOST_ADMIN_EMAIL:-}" ]; then
+    echo "[entrypoint] ensuring the first account (TRYPOST_ADMIN_EMAIL)"
+    php artisan db:seed --class='Database\Seeders\UserSeeder' --force
+fi
+
+# 12) Wayfinder TS regen — Vite needs the files before it boots.
 echo "[entrypoint] regenerating wayfinder helpers"
 php artisan wayfinder:generate --with-form || true
 
-# 12) Cache strategy: prod = pre-cache; dev = clear.
+# 13) Cache strategy: prod = pre-cache; dev = clear.
 if [ "${TARGET}" = "production" ]; then
     php artisan config:cache
     php artisan route:cache
@@ -138,7 +146,7 @@ else
     php artisan event:clear
 fi
 
-# 13) Permissions. Production php-fpm pool runs as www-data (Alpine default),
+# 14) Permissions. Production php-fpm pool runs as www-data (Alpine default),
 # so storage and bootstrap/cache must be writable by that user — Laravel
 # needs to write session files, view cache, log files, etc.
 if [ "${TARGET}" = "production" ]; then

@@ -23,6 +23,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | First account
+    |--------------------------------------------------------------------------
+    |
+    | The account UserSeeder creates on an install with no users. Self-hosted
+    | signup needs an invite, so this is how a fresh install gets its first
+    | sign-in. With TRYPOST_ADMIN_EMAIL set, the Docker entrypoint runs the
+    | seeder on boot and it needs a password that passes the signup rules.
+    | Unset, the seeder keeps the admin@trypost.it / password dev account.
+    |
+    */
+
+    'first_user' => [
+        'name' => env('TRYPOST_ADMIN_NAME', 'Admin'),
+        'email' => env('TRYPOST_ADMIN_EMAIL'),
+        'password' => env('TRYPOST_ADMIN_PASSWORD'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Changelog ("What's New")
     |--------------------------------------------------------------------------
     |

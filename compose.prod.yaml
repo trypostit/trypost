@@ -66,6 +66,15 @@ services:
       PASSPORT_PRIVATE_KEY: ""
       PASSPORT_PUBLIC_KEY: ""
 
+      # ===== First account =====
+      # Self-hosted signup needs an invite. With these set, the first boot
+      # creates this account (only while the install has no users). The
+      # password must pass the signup rules: 12+ characters, mixed case, a
+      # number and a symbol. Unset, run UserSeeder by hand instead.
+      # TRYPOST_ADMIN_NAME: Admin
+      # TRYPOST_ADMIN_EMAIL: you@example.com
+      # TRYPOST_ADMIN_PASSWORD: ""
+
       # ===== Storage =====
       # Default: local disk, persisted in the "storage" volume below.
       FILESYSTEM_DISK: public
