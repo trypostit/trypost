@@ -52,12 +52,12 @@ services:
       REVERB_SCHEME: http
 
       # ===== Passport (OAuth / API keys / MCP) =====
-      # REQUIRED for any durable deploy (and always for multi-node / load
-      # balancers). File keys under storage/ are NOT persisted by the volumes
-      # below — without these env vars a container recreate issues new keys and
-      # invalidates every API/MCP token. Generate a pair once — the command
-      # writes files under storage/, so generate and print in the same
-      # container, otherwise --rm takes them away:
+      # Optional on a single node: left empty, the first boot generates a pair
+      # into the "storage" volume (storage/app/passport) and reuses it, so API
+      # and MCP tokens survive container recreates. Set both for multi-node /
+      # load balancers, so every node signs with the same pair. To generate a
+      # pair yourself — the command writes files under storage/, so generate
+      # and print in the same container, otherwise --rm takes them away:
       #   docker compose -f compose.prod.yaml run --rm --no-deps app sh -c \
       #     'php artisan passport:keys --force >/dev/null && cat storage/oauth-private.key storage/oauth-public.key'
       # PASSPORT_PRIVATE_KEY prints first, PASSPORT_PUBLIC_KEY second. Paste

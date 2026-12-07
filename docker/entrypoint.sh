@@ -87,17 +87,30 @@ if [ ! -L public/storage ]; then
     php artisan storage:link --force || true
 fi
 
-# 9) Passport keys. Prefer PASSPORT_PRIVATE_KEY / PASSPORT_PUBLIC_KEY from
-# the environment (required for durable / multi-node deploys — storage/oauth-*
-# is not on a persisted volume in compose.prod.yaml). Fall back to generating
-# files under storage/ only for local/dev when those env vars are unset.
+# 9) Passport keys. PASSPORT_PRIVATE_KEY / PASSPORT_PUBLIC_KEY from the
+# environment always win (set them for multi-node deploys, so every node signs
+# with the same pair). In production without them, generate a pair once into
+# storage/app/passport — the "storage" volume in compose.prod.yaml — and load
+# it from there on every boot, so API keys and MCP tokens survive container
+# recreates and upgrades. Dev keeps passport:keys' files under storage/.
+PASSPORT_KEY_DIR="${TRYPOST_PASSPORT_KEY_DIR:-storage/app/passport}"
 if [ -n "${PASSPORT_PRIVATE_KEY:-}" ] && [ -n "${PASSPORT_PUBLIC_KEY:-}" ]; then
     echo "[entrypoint] using Passport keys from environment"
 elif [ "${TRYPOST_TARGET:-}" = "production" ] || [ "${APP_ENV:-}" = "production" ]; then
-    echo "[entrypoint] ERROR: PASSPORT_PRIVATE_KEY and PASSPORT_PUBLIC_KEY must be set in production." >&2
-    echo "[entrypoint] Generate once with: php artisan passport:keys --force" >&2
-    echo "[entrypoint] then read storage/oauth-private.key and storage/oauth-public.key. passport:keys has no --show flag." >&2
-    exit 1
+    if [ ! -s "${PASSPORT_KEY_DIR}/oauth-private.key" ] || [ ! -s "${PASSPORT_KEY_DIR}/oauth-public.key" ]; then
+        echo "[entrypoint] generating Passport keys in ${PASSPORT_KEY_DIR} (keep this directory on a persistent volume)"
+        mkdir -p "${PASSPORT_KEY_DIR}"
+        rm -f "${PASSPORT_KEY_DIR}/oauth-private.key.tmp" "${PASSPORT_KEY_DIR}/oauth-public.key.tmp"
+        (umask 077 && openssl genrsa -out "${PASSPORT_KEY_DIR}/oauth-private.key.tmp" 4096 2>/dev/null)
+        openssl rsa -in "${PASSPORT_KEY_DIR}/oauth-private.key.tmp" -pubout -out "${PASSPORT_KEY_DIR}/oauth-public.key.tmp" 2>/dev/null
+        mv "${PASSPORT_KEY_DIR}/oauth-public.key.tmp" "${PASSPORT_KEY_DIR}/oauth-public.key"
+        mv "${PASSPORT_KEY_DIR}/oauth-private.key.tmp" "${PASSPORT_KEY_DIR}/oauth-private.key"
+    else
+        echo "[entrypoint] using Passport keys from ${PASSPORT_KEY_DIR}"
+    fi
+    PASSPORT_PRIVATE_KEY="$(cat "${PASSPORT_KEY_DIR}/oauth-private.key")"
+    PASSPORT_PUBLIC_KEY="$(cat "${PASSPORT_KEY_DIR}/oauth-public.key")"
+    export PASSPORT_PRIVATE_KEY PASSPORT_PUBLIC_KEY
 elif [ ! -f storage/oauth-private.key ] || [ ! -f storage/oauth-public.key ]; then
     echo "[entrypoint] generating Passport keys (dev fallback)"
     php artisan passport:keys --force
