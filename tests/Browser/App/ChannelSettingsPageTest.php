@@ -98,7 +98,7 @@ test('the time zone and goal save from the page', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a typed posting goal saves on Enter or blur and is limited to one through 28', function () {
+test('a typed posting goal saves on Enter, blur or a step, is rounded to a whole number and is limited to one through 28', function () {
     [$user, $channel] = channelSettingsPageSetup();
     $this->actingAs($user);
 
@@ -107,6 +107,14 @@ test('a typed posting goal saves on Enter or blur and is limited to one through 
 
     $page->fill('@channel-goal-value', '20')->keys('@channel-goal-value', 'Enter');
     waitForChannelSaved($page, $channel, fn (SocialAccount $c): bool => $c->posting_goal === 20);
+
+    $page->fill('@channel-goal-value', '12')->click('@channel-goal-increase');
+    waitForChannelSaved($page, $channel, fn (SocialAccount $c): bool => $c->posting_goal === 13);
+    $page->assertValue('@channel-goal-value', '13');
+
+    $page->fill('@channel-goal-value', '2.5')->keys('@channel-goal-value', 'Enter');
+    waitForChannelSaved($page, $channel, fn (SocialAccount $c): bool => $c->posting_goal === 3);
+    $page->assertValue('@channel-goal-value', '3');
 
     $page->fill('@channel-goal-value', '29')->keys('@channel-goal-value', 'Tab');
     waitForChannelSaved($page, $channel, fn (SocialAccount $c): bool => $c->posting_goal === 28);

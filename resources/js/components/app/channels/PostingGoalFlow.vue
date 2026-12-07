@@ -14,6 +14,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
+import PostingGoalField from '@/components/app/channels/PostingGoalField.vue';
 import { Button } from '@/components/ui/button';
 import { DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
@@ -23,13 +24,12 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Stepper } from '@/components/ui/stepper';
 import date from '@/date';
 import dayjs from '@/dayjs';
 import { activeLocale } from '@/language';
 import { fireCelebration } from '@/lib/app/confetti';
 import { DOCS_URL } from '@/lib/app/docs';
-import { hourWindow, MAX_GOAL } from '@/lib/app/postingSchedule';
+import { hourWindow } from '@/lib/app/postingSchedule';
 import { orderedWeekdays } from '@/preferences';
 import { generate } from '@/routes/app/channels/posting-schedule';
 import type { SidebarChannel } from '@/types/app/channel';
@@ -159,7 +159,7 @@ const setChoice = (value: unknown): void => {
     choice.value = value === 'custom' ? 'custom' : (Number(value) as Choice);
 };
 
-const showCustomGoalStepper = (option: Choice): boolean => {
+const showCustomGoalField = (option: Choice): boolean => {
     if (option !== 'custom') {
         return false;
     }
@@ -304,16 +304,10 @@ const rows = computed(() =>
                                     ><span class="hidden sm:inline"> · </span>{{ perWeek(option.value) }}</span>
                                 </span>
                             </Label>
-                            <Stepper
-                                v-if="showCustomGoalStepper(option.value)"
+                            <PostingGoalField
+                                v-if="showCustomGoalField(option.value)"
                                 v-model="custom"
-                                :max="MAX_GOAL"
-                                :decrease-label="$t('channels.settings_page.goal_decrease')"
-                                :increase-label="$t('channels.settings_page.goal_increase')"
-                                :value-label="$t('channels.settings_page.goal_title')"
-                                decrease-test-id="goal-custom-decrease"
-                                increase-test-id="goal-custom-increase"
-                                value-test-id="goal-custom-value"
+                                test-id-prefix="goal-custom"
                             />
                             <RadioGroupItem
                                 :id="`goal-radio-${option.value}`"

@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\PostingSchedule;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -69,6 +70,18 @@ test('updating saves time zone, goal and schedule', function () {
     expect($fresh->timezone)->toBe('Europe/Warsaw')
         ->and($fresh->posting_goal)->toBe(4)
         ->and($fresh->posting_schedule->toArray())->toEqual(schedulePayload()['posting_schedule']);
+});
+
+test('a stored day above the per-day limit still loads on the settings page', function () {
+    $stored = PostingSchedule::empty()->toArray();
+    $stored[1]['times'] = array_map(fn (int $hour): string => sprintf('%02d:00', $hour), range(0, PostingSchedule::MAX_TIMES_PER_DAY));
+    DB::table('social_accounts')->where('id', $this->channel->id)->update(['posting_schedule' => json_encode($stored)]);
+
+    expect($this->channel->fresh()->posting_schedule->toArray())->toEqual($stored);
+
+    $this->actingAs($this->user)
+        ->get(route('app.channels.settings', $this->channel))
+        ->assertOk();
 });
 
 test('update rejects invalid input and saves nothing', function (array $overrides, string $errorKey) {
