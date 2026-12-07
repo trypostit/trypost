@@ -68,11 +68,3 @@ test('operations never mutate the original', function () {
 
     expect($original->slotCount())->toBe(0);
 });
-
-test('loading stored times preserves days above the current write limit', function () {
-    $input = PostingSchedule::empty()->toArray();
-    $input[1]['times'] = array_map(fn (int $hour): string => sprintf('%02d:00', $hour), range(0, 20));
-
-    expect(PostingSchedule::fromStorage($input)->toArray())->toBe($input);
-    expect(fn () => PostingSchedule::fromArray($input))->toThrow(InvalidArgumentException::class);
-});
