@@ -3,13 +3,7 @@ import { IconX } from '@tabler/icons-vue';
 import type { AcceptableValue } from 'reka-ui';
 import { computed } from 'vue';
 
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import PostingScheduleTimePartSelect from '@/components/app/channels/PostingScheduleTimePartSelect.vue';
 import { Switch } from '@/components/ui/switch';
 import date from '@/date';
 import dayjs from '@/dayjs';
@@ -20,7 +14,10 @@ import {
     withTime,
 } from '@/lib/app/postingSchedule';
 import { orderedWeekdays } from '@/preferences';
-import type { PostingSchedule } from '@/types/app/posting-schedule';
+import type {
+    PostingSchedule,
+    TimePartOption,
+} from '@/types/app/posting-schedule';
 
 const props = defineProps<{
     schedule: PostingSchedule;
@@ -41,15 +38,23 @@ const orderedSchedule = computed(() =>
 
 const testTime = (time: string): string => time.replace(':', '');
 
-const hours = Array.from({ length: 24 }, (_, hour) =>
-    String(hour).padStart(2, '0'),
-);
-const minutes = Array.from({ length: 60 }, (_, minute) =>
-    String(minute).padStart(2, '0'),
+const twoDigits = (value: number): string => String(value).padStart(2, '0');
+
+const hourOptions = computed<TimePartOption[]>(() =>
+    Array.from({ length: 24 }, (_, hour) => ({
+        value: twoDigits(hour),
+        label: date.formatHourOption(twoDigits(hour)),
+    })),
 );
 
-const partTriggerClass =
-    'h-6 cursor-pointer gap-0 rounded-md border-0 bg-transparent px-2.5 text-sm font-medium text-muted-foreground tabular-nums shadow-none transition-control hover:bg-accent data-[state=open]:bg-accent data-[size=sm]:h-6 [&>svg]:hidden';
+const minuteOptions: TimePartOption[] = Array.from({ length: 60 }, (_, minute) => ({
+    value: twoDigits(minute),
+    label: twoDigits(minute),
+}));
+
+const hourOf = (time: string): string => time.slice(0, 2);
+
+const minuteOf = (time: string): string => time.slice(3, 5);
 
 const toggle = (day: number, enabled: boolean): void => {
     emit('change', withDayEnabled(props.schedule, day, enabled));
@@ -145,74 +150,34 @@ const commitEdit = (
                         :data-testid="`schedule-day-${entry.day}-time-${testTime(time)}`"
                     >
                         <div class="flex items-center">
-                            <Select
-                                :model-value="time.slice(0, 2)"
-                                @update:model-value="
-                                    commitEdit(entry.day, time, 'hour', $event)
+                            <PostingScheduleTimePartSelect
+                                :value="hourOf(time)"
+                                :label="date.formatHourPart(hourOf(time))"
+                                :options="hourOptions"
+                                :edit-label="
+                                    $t('channels.settings_page.edit_hour', {
+                                        time,
+                                    })
                                 "
-                            >
-                                <SelectTrigger
-                                    size="sm"
-                                    :class="partTriggerClass"
-                                    :aria-label="
-                                        $t('channels.settings_page.edit_hour', {
-                                            time,
-                                        })
-                                    "
-                                    :data-testid="`schedule-day-${entry.day}-time-${testTime(time)}-hour`"
-                                >
-                                    <SelectValue>{{
-                                        date.formatHourPart(time.slice(0, 2))
-                                    }}</SelectValue>
-                                </SelectTrigger>
-                                <SelectContent class="max-h-[359px]">
-                                    <SelectItem
-                                        v-for="hour in hours"
-                                        :key="hour"
-                                        :value="hour"
-                                    >
-                                        {{ date.formatHourOption(hour) }}
-                                    </SelectItem>
-                                </SelectContent>
-                            </Select>
+                                :test-id="`schedule-day-${entry.day}-time-${testTime(time)}-hour`"
+                                @change="commitEdit(entry.day, time, 'hour', $event)"
+                            />
                             <span
                                 class="px-0.5 text-sm font-medium text-muted-foreground"
                                 >:</span
                             >
-                            <Select
-                                :model-value="time.slice(3, 5)"
-                                @update:model-value="
-                                    commitEdit(
-                                        entry.day,
+                            <PostingScheduleTimePartSelect
+                                :value="minuteOf(time)"
+                                :label="minuteOf(time)"
+                                :options="minuteOptions"
+                                :edit-label="
+                                    $t('channels.settings_page.edit_minute', {
                                         time,
-                                        'minute',
-                                        $event,
-                                    )
+                                    })
                                 "
-                            >
-                                <SelectTrigger
-                                    size="sm"
-                                    :class="partTriggerClass"
-                                    :aria-label="
-                                        $t(
-                                            'channels.settings_page.edit_minute',
-                                            { time },
-                                        )
-                                    "
-                                    :data-testid="`schedule-day-${entry.day}-time-${testTime(time)}-minute`"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent class="max-h-[359px]">
-                                    <SelectItem
-                                        v-for="minute in minutes"
-                                        :key="minute"
-                                        :value="minute"
-                                    >
-                                        {{ minute }}
-                                    </SelectItem>
-                                </SelectContent>
-                            </Select>
+                                :test-id="`schedule-day-${entry.day}-time-${testTime(time)}-minute`"
+                                @change="commitEdit(entry.day, time, 'minute', $event)"
+                            />
                             <span
                                 v-if="date.formatMeridiem(time.slice(0, 2))"
                                 class="ps-1 text-sm font-medium text-muted-foreground"

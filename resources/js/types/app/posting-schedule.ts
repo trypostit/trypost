@@ -8,6 +8,11 @@ export interface PostingScheduleDay {
 
 export type PostingSchedule = PostingScheduleDay[];
 
+export interface TimePartOption {
+    value: string;
+    label: string;
+}
+
 export interface ChannelScheduleState {
     timezone: string;
     posting_goal: number | null;
