@@ -178,6 +178,7 @@ test('a custom goal can be stepped or typed before generating its schedule', fun
     waitForPostingGoalTestId($page, 'goal-option-custom');
     $page->click('@goal-option-custom');
     waitForPostingGoalTestId($page, 'goal-custom-increase');
+    $page->assertScript('document.querySelector(\'[data-testid="goal-custom-value"]\').closest("label") === null', true);
     $page->click('@goal-custom-increase')->assertValue('@goal-custom-value', '7');
     $page->fill('@goal-custom-value', '30')->click('@goal-next');
     waitForPostingGoalTestId($page, 'goal-recommended');
@@ -185,6 +186,32 @@ test('a custom goal can be stepped or typed before generating its schedule', fun
     expect($channel->fresh()->posting_goal)->toBe(30)
         ->and($channel->fresh()->posting_schedule->slotCount())->toBe(30);
     $page->assertCount('@goal-recommended-row', 30)->assertNoJavaScriptErrors();
+});
+
+test('a phone can reach the confirmation buttons without scrolling through 140 recommended times', function () {
+    [$user] = postingGoalSetup();
+    $this->actingAs($user);
+
+    [$page, $channel] = connectPostingGoalChannel();
+    $page->resize(390, 844);
+    waitForPostingGoalTestId($page, 'goal-option-custom');
+    $page->click('@goal-option-custom');
+    waitForPostingGoalTestId($page, 'goal-custom-value');
+    $page->fill('@goal-custom-value', '140')->click('@goal-next');
+    waitForPostingGoalTestId($page, 'goal-recommended');
+
+    $footer = postingGoalRect($page, 'goal-footer');
+    expect($footer['bottom'])->toBeLessThanOrEqual(844)
+        ->and($channel->fresh()->posting_schedule->slotCount())->toBe(140);
+
+    $page->assertScript('document.querySelectorAll(\'[data-testid="goal-recommended-row"]\').length', 140)
+        ->assertScript(<<<'JS'
+            (() => {
+                const list = document.querySelector('[data-testid="goal-recommended-row"]').parentElement;
+                return list.scrollHeight > list.clientHeight;
+            })()
+        JS, true)
+        ->assertNoJavaScriptErrors();
 });
 
 test('customize goes to the channel settings page', function () {

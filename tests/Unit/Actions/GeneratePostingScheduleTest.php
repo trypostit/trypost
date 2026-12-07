@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\SocialAccount\GeneratePostingSchedule;
 use App\Enums\SocialAccount\Platform;
 use App\Support\RandomMinute;
+use Carbon\CarbonImmutable;
 
 beforeEach(function () {
     $this->app->instance(RandomMinute::class, new class extends RandomMinute
@@ -26,6 +27,17 @@ test('up to seven posts land on distinct days', function () {
     $days = app(GeneratePostingSchedule::class)->handle(Platform::LinkedIn, 7)->days();
 
     expect(array_map(fn (array $d): int => count($d['times']), $days))->toBe([1, 1, 1, 1, 1, 1, 1]);
+});
+
+test('a generated schedule keeps its configured times when the spring-forward week has a collision', function () {
+    $schedule = app(GeneratePostingSchedule::class)->handle(Platform::Facebook, 140);
+    $timezone = 'America/New_York';
+    $after = CarbonImmutable::parse('2027-03-14 00:00', $timezone)->subSecond();
+    $until = CarbonImmutable::parse('2027-03-21 00:00', $timezone)->subSecond();
+
+    expect($schedule->slotCount())->toBe(140)
+        ->and($schedule->slotsBetween($after, $until, $timezone))->toHaveCount(139)
+        ->and($schedule->slotsBetween($until, $until->addWeek(), $timezone))->toHaveCount(140);
 });
 
 test('times follow the best windows with the random minute', function () {

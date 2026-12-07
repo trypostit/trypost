@@ -25,6 +25,7 @@ import type {
     ChannelScheduleState,
     OtherChannel,
     PostingSchedule,
+    PostingScheduleUpdate,
     ScheduleGenerateAction,
     TimezoneOption,
 } from '@/types/app/posting-schedule';
@@ -89,33 +90,34 @@ const send = (
     return queue;
 };
 
-const save = (next: ChannelScheduleState): Promise<void> =>
+const save = (
+    applyChanges: (current: ChannelScheduleState) => ChannelScheduleState,
+): Promise<void> =>
     send(
         () =>
             http
-                .transform(() => ({
-                    timezone: next.timezone,
-                    posting_goal: next.posting_goal,
-                    posting_schedule: next.posting_schedule,
-                }))
+                .transform(() => applyChanges(confirmed))
                 .put(update.url(props.channel.id)),
-        next,
+        applyChanges(state.value),
     );
 
 const goal = computed({
     get: () => state.value.posting_goal ?? DEFAULT_GOAL,
     set: (value: number) => {
-        void save({ ...state.value, posting_goal: value });
+        void save((current) => ({ ...current, posting_goal: value }));
     },
 });
 const goalMet = computed(() => slotCount(currentSchedule.value) >= goal.value);
 
 const changeTimezone = (timezone: string): void => {
-    void save({ ...state.value, timezone });
+    void save((current) => ({ ...current, timezone }));
 };
 
-const changeSchedule = (next: PostingSchedule): void => {
-    void save({ ...state.value, posting_schedule: next });
+const changeSchedule = (applyChanges: PostingScheduleUpdate): void => {
+    void save((current) => ({
+        ...current,
+        posting_schedule: applyChanges(current.posting_schedule ?? emptySchedule()),
+    }));
 };
 
 const generateSchedule = (action: ScheduleGenerateAction): void => {
@@ -129,24 +131,26 @@ const generateSchedule = (action: ScheduleGenerateAction): void => {
         return;
     }
 
+    const targetGoal = goal.value;
+
     void send(() =>
         http
-            .transform(() => ({ mode: action.kind, goal: goal.value }))
+            .transform(() => ({ mode: action.kind, goal: targetGoal }))
             .post(generate.url(props.channel.id)),
     );
 };
 
 const addSlot = (days: number[], time: string): void => {
-    changeSchedule(
+    changeSchedule((schedule) =>
         days.reduce(
-            (schedule, day) => withTime(schedule, day, time),
-            currentSchedule.value,
+            (current, day) => withTime(current, day, time),
+            schedule,
         ),
     );
 };
 
 const clearAll = (): void => {
-    changeSchedule(cleared(currentSchedule.value));
+    changeSchedule(cleared);
 };
 </script>
 

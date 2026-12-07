@@ -122,6 +122,47 @@ test('a typed posting goal saves on Enter or blur and is limited to one through 
     expect($channel->fresh()->posting_schedule->slotCount())->toBe(1);
 });
 
+test('editing the posting goal during generation preserves the generated schedule', function () {
+    [$user, $channel] = channelSettingsPageSetup();
+    $channel->update(['posting_goal' => 140]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.channels.settings', $channel));
+    waitFor($page, '@channel-goal-value');
+
+    $page->script(<<<'JS'
+        (() => {
+            const open = XMLHttpRequest.prototype.open;
+            const send = XMLHttpRequest.prototype.send;
+            XMLHttpRequest.prototype.open = function (method, url, ...args) {
+                this.isScheduleGeneration = new URL(url, location.href).pathname.endsWith('/posting-schedule/generate');
+                return open.call(this, method, url, ...args);
+            };
+            XMLHttpRequest.prototype.send = function (...args) {
+                if (this.isScheduleGeneration) {
+                    window.releaseScheduleGeneration = () => send.apply(this, args);
+                    return;
+                }
+                return send.apply(this, args);
+            };
+        })()
+    JS);
+
+    $page->click('@schedule-generate');
+    waitFor($page, '@schedule-generate-goal');
+    $page->click('@schedule-generate-goal');
+    waitFor($page, '@schedule-generate-confirm');
+    $page->click('@schedule-generate-confirm');
+    $page->assertScript('typeof window.releaseScheduleGeneration', 'function');
+
+    $page->fill('@channel-goal-value', '139')->keys('@channel-goal-value', 'Enter');
+    $page->script('window.releaseScheduleGeneration()');
+    waitForChannelSaved($page, $channel, fn (SocialAccount $c): bool => $c->posting_goal === 139);
+
+    expect($channel->fresh()->posting_schedule->slotCount())->toBe(140);
+    $page->assertNoJavaScriptErrors();
+});
+
 test('clear all, generate from goal and copy from another channel', function () {
     [$user, $channel] = channelSettingsPageSetup();
     $other = SocialAccount::factory()->x()->create([

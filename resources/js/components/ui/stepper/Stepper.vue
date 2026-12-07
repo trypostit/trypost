@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { IconMinus, IconPlus } from "@tabler/icons-vue"
-import { useTemplateRef, type HTMLAttributes } from "vue"
+import { computed, useTemplateRef, type HTMLAttributes } from "vue"
 import { Button } from "@/components/ui/button"
 import { clamp } from "@/lib/helpers"
 import { cn } from "@/lib/utils"
@@ -21,6 +21,8 @@ const props = withDefaults(defineProps<{
 
 const model = defineModel<number>({ required: true })
 const valueInput = useTemplateRef<HTMLInputElement>("valueInput")
+const atMinimum = computed(() => model.value <= props.min)
+const atMaximum = computed(() => model.value >= props.max)
 
 const step = (delta: number): void => {
   model.value = clamp(model.value + delta, props.min, props.max)
@@ -73,7 +75,7 @@ const blurValue = (): void => {
       variant="ghost"
       size="icon"
       class="rounded-none"
-      :disabled="model <= min"
+      :disabled="atMinimum"
       :aria-label="decreaseLabel"
       :data-testid="decreaseTestId"
       @click="decrease"
@@ -101,7 +103,7 @@ const blurValue = (): void => {
       variant="ghost"
       size="icon"
       class="rounded-none"
-      :disabled="model >= max"
+      :disabled="atMaximum"
       :aria-label="increaseLabel"
       :data-testid="increaseTestId"
       @click="increase"

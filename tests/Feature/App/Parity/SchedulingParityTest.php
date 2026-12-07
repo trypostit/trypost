@@ -502,6 +502,41 @@ function schedulingParityQueueOrder(SocialAccount $account): array
     return Post::query()->queuedOn($account->id, now())->orderBy('scheduled_at')->pluck('id')->all();
 }
 
+test('the next post in a full weekly schedule skips occupied and pending slots across batches', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-07 00:00:00', 'UTC'));
+    $times = array_map(fn (int $hour): string => sprintf('%02d:00', $hour), range(0, 19));
+    $schedule = PostingSchedule::fromArray(array_map(fn (int $day): array => ['day' => $day, 'enabled' => true, 'times' => $times], range(0, 6)));
+    $this->account->update(['posting_schedule' => $schedule]);
+    $slots = $schedule->nextSlots(now(), 'UTC', 65);
+
+    foreach (array_slice($slots, 0, 64) as $slot) {
+        Post::factory()->forAccount($this->account, ContentType::LinkedInPost)->create([
+            'workspace_id' => $this->workspace->id,
+            'user_id' => $this->user->id,
+            'status' => Status::Scheduled,
+            'schedule_mode' => ScheduleMode::Queue,
+            'scheduled_at' => $slot,
+        ]);
+    }
+
+    $pending = schedulingParityDraft($this->account, $this->workspace->id, $this->user->id);
+    $pending->update(['status' => Status::PendingApproval, 'schedule_mode' => ScheduleMode::Queue, 'scheduled_at' => $slots[64]]);
+
+    $this->withHeaders(parityApi($this->token))->postJson(route('api.posts.store'), [
+        ...$this->destination,
+        'content' => 'Beyond the first slot batch',
+        'status' => 'scheduled',
+        'queue' => 'next',
+    ])->assertCreated();
+
+    $queued = Post::query()->queuedOn($this->account->id, now())->orderBy('scheduled_at')->get();
+
+    expect($queued->take(64)->map->scheduled_at->map->toIso8601String()->all())
+        ->toBe(array_map(fn (CarbonImmutable $slot): string => $slot->toIso8601String(), array_slice($slots, 0, 64)))
+        ->and($queued->last()->scheduled_at->toIso8601String())->toBe('2026-12-10T06:00:00+00:00')
+        ->and($pending->fresh()->scheduled_at->toIso8601String())->toBe('2026-12-10T05:00:00+00:00');
+});
+
 test('reordering the queue through the web, the api and the mcp tool swaps the posts among their slots', function () {
     [$a, $b, $c] = schedulingParityQueued($this->account, $this->workspace->id, $this->user->id, 3);
     $slots = collect([$a, $b, $c])->map->scheduled_at->map->toIso8601String()->all();
