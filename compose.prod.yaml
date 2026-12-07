@@ -40,9 +40,10 @@ services:
       BROADCAST_CONNECTION: reverb
 
       # ===== WebSockets (Reverb) =====
-      # The published image bakes the client at localhost:8080. For a custom
-      # domain, rebuild the image with --build-arg VITE_REVERB_HOST=<domain>
-      # VITE_REVERB_PORT=443 VITE_REVERB_SCHEME=https.
+      # The browser opens the socket on the page's own host and scheme, and the
+      # in-container nginx proxies /app/ to Reverb, so any domain works with no
+      # rebuild. REVERB_HOST/PORT/SCHEME below are the app's own server-side
+      # connection to Reverb inside the container.
       REVERB_APP_ID: "1001"
       REVERB_APP_KEY: trypost-reverb-key           # must match the key baked into the published image
       REVERB_APP_SECRET: change-me-reverb-secret   # <- change me
