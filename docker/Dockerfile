@@ -151,6 +151,22 @@ RUN composer dump-autoload --no-scripts --optimize \
     && npm run build
 
 # ----------------------------------------------------------------------------
+# Stage 5: app-files — the built app without the dev-equipped vendor/
+#
+# Drops vendor/ (production deps replace it) and bootstrap/cache/*.php —
+# package:discover ran with dev deps and recorded providers (Pail, Telescope
+# etc) that no longer exist; Laravel rediscovers cleanly at first boot.
+# Deleting here, not in the production stage, keeps the deletions out of the
+# published layers: COPY --from takes this stage's final filesystem, so the
+# image carries no whiteout files. A runtime that mishandles whiteouts
+# (seen on Railway) would otherwise bring the stale manifest back and every
+# boot would die with 'Class "Laravel\Pail\PailServiceProvider" not found'.
+# ----------------------------------------------------------------------------
+FROM asset-build AS app-files
+
+RUN rm -rf /var/www/html/vendor /var/www/html/bootstrap/cache/*.php
+
+# ----------------------------------------------------------------------------
 # Stage 6: dev — local development image (bind-mount the source at runtime)
 # ----------------------------------------------------------------------------
 FROM system-base AS dev
@@ -197,17 +213,13 @@ COPY docker/supervisord.prod.conf /etc/supervisor/conf.d/supervisord.conf
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
-# Application source + generated wayfinder TS + built assets — all from
-# asset-build (the merged stage that ran php artisan wayfinder:generate
-# and npm run build).
-COPY --from=asset-build /var/www/html /var/www/html
+# Application source + generated wayfinder TS + built assets — from
+# app-files (asset-build, which ran php artisan wayfinder:generate and
+# npm run build, minus its dev vendor/ and stale provider manifests).
+COPY --from=app-files /var/www/html /var/www/html
 
-# Replace the dev-equipped vendor/ with production-only deps. composer-deps-prod
-# is built independently and is much smaller (no phpunit, no debugbar, no pail,
-# no pint). Also wipe bootstrap/cache/*.php — package:discover ran with dev
-# deps and recorded providers (Pail, Telescope etc) that no longer exist;
-# Laravel rediscovers cleanly at first boot.
-RUN rm -rf /var/www/html/vendor /var/www/html/bootstrap/cache/*.php
+# Production-only deps. composer-deps-prod is built independently and is much
+# smaller (no phpunit, no debugbar, no pail, no pint).
 COPY --from=composer-deps-prod /var/www/html/vendor /var/www/html/vendor
 
 RUN composer dump-autoload --optimize --classmap-authoritative --no-scripts \
