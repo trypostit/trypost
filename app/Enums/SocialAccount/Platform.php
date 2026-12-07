@@ -11,6 +11,7 @@ use App\Support\Hashtags;
 use App\Support\Social\MastodonPoll;
 use App\Support\Social\ThreadsPoll;
 use App\Support\Social\XPoll;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Str;
 
 enum Platform: string
@@ -615,12 +616,9 @@ enum Platform: string
 
     /**
      * Recommended posting windows for this network, best first, as [day, hour]
-     * pairs (day 0 = Sunday, local to the channel time zone). Built from a
-     * ranked day order and four ranked hours, rotated so the first week does not
-     * repeat one hour: block r (0..3) gives every day one window at
-     * hours[(r + dayRank) % 4]. Day and hour rankings follow the published
-     * "best time to post" industry studies
-     * (2024-2025 editions) for each network.
+     * pairs (day 0 = Sunday, local to the channel time zone). The ranked hours
+     * from the network studies (2024-2025) rotate across the week. For larger
+     * goals, each block fills one more hour per day near the ranked hours.
      *
      * @return list<array{0: int, 1: int}>
      */
@@ -643,14 +641,37 @@ enum Platform: string
             default => [[2, 3, 4, 1, 5, 6, 0], [9, 12, 15, 18]],
         };
 
-        $windows = [];
+        $rankedHourCount = count($hours);
 
-        foreach (range(0, 3) as $block) {
-            foreach ($days as $rank => $day) {
-                $windows[] = [$day, $hours[($block + $rank) % 4]];
-            }
-        }
+        $rankedWindows = collect(range(0, $rankedHourCount - 1))->flatMap(
+            fn (int $block): array => collect($days)
+                ->map(fn (int $day, int $rank): array => [$day, $hours[($block + $rank) % $rankedHourCount]])
+                ->all(),
+        );
 
-        return $windows;
+        $nearbyWindows = collect($this->nearbyPostingHours($hours))->flatMap(
+            fn (int $hour): array => collect($days)->map(fn (int $day): array => [$day, $hour])->all(),
+        );
+
+        return $rankedWindows->concat($nearbyWindows)->values()->all();
+    }
+
+    /**
+     * @param  list<int>  $rankedHours
+     * @return list<int>
+     */
+    private function nearbyPostingHours(array $rankedHours): array
+    {
+        return collect(range(1, CarbonInterface::HOURS_PER_DAY / 2))
+            ->flatMap(fn (int $distance): array => collect($rankedHours)
+                ->flatMap(fn (int $hour): array => [
+                    ($hour + $distance) % CarbonInterface::HOURS_PER_DAY,
+                    ($hour - $distance + CarbonInterface::HOURS_PER_DAY) % CarbonInterface::HOURS_PER_DAY,
+                ])
+                ->all())
+            ->diff($rankedHours)
+            ->unique()
+            ->values()
+            ->all();
     }
 }

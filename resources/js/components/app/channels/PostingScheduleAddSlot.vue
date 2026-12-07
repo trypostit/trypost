@@ -23,7 +23,9 @@ import dayjs from '@/dayjs';
 import { activeLocale } from '@/language';
 import {
     canAddTo,
+    HOURS,
     MAX_TIMES_PER_DAY,
+    MINUTES,
     targetDays,
     type DayTarget,
 } from '@/lib/app/postingSchedule';
@@ -60,26 +62,19 @@ const selectedTarget = computed(() =>
     addTargets.value.find((option) => option.value === addTarget.value),
 );
 const currentTime = () => dayjs().tz(props.timezone);
-const addHour = ref(String(currentTime().hour()).padStart(2, '0'));
-const addMinute = ref(String(currentTime().minute()).padStart(2, '0'));
+const addHour = ref(currentTime().format('HH'));
+const addMinute = ref(currentTime().format('mm'));
 
 watch(
     () => props.timezone,
     () => {
-        addHour.value = String(currentTime().hour()).padStart(2, '0');
-        addMinute.value = String(currentTime().minute()).padStart(2, '0');
+        addHour.value = currentTime().format('HH');
+        addMinute.value = currentTime().format('mm');
     },
 );
 
 const addTriggerClass =
     'h-10 gap-2 rounded-lg border-border-strong data-[size=default]:h-10 max-md:w-full bg-transparent px-4 font-medium transition-control hover:bg-accent data-[state=open]:bg-accent [&_svg]:opacity-100';
-
-const hours = Array.from({ length: 24 }, (_, hour) =>
-    String(hour).padStart(2, '0'),
-);
-const minutes = Array.from({ length: 60 }, (_, minute) =>
-    String(minute).padStart(2, '0'),
-);
 
 const addDays = computed(() =>
     targetDays(
@@ -153,7 +148,7 @@ const clearAll = (): void => {
             </SelectTrigger>
             <SelectContent class="max-h-[359px]">
                 <SelectItem
-                    v-for="hour in hours"
+                    v-for="hour in HOURS"
                     :key="hour"
                     :value="hour"
                     :data-testid="`schedule-add-hour-option-${hour}`"
@@ -172,7 +167,7 @@ const clearAll = (): void => {
             </SelectTrigger>
             <SelectContent class="max-h-[359px]">
                 <SelectItem
-                    v-for="minute in minutes"
+                    v-for="minute in MINUTES"
                     :key="minute"
                     :value="minute"
                     :data-testid="`schedule-add-minute-option-${minute}`"

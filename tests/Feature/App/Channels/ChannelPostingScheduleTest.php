@@ -80,11 +80,11 @@ test('update rejects invalid input and saves nothing', function (array $override
     expect($this->channel->fresh()->timezone)->toBe('UTC');
 })->with([
     'bad timezone' => [['timezone' => 'Mars/Base'], 'timezone'],
-    'goal too high' => [['posting_goal' => 29], 'posting_goal'],
+    'goal too high' => [['posting_goal' => 141], 'posting_goal'],
     'six days' => [['posting_schedule' => array_slice(PostingSchedule::empty()->toArray(), 0, 6)], 'posting_schedule'],
     'bad time' => [['posting_schedule' => array_replace(PostingSchedule::empty()->toArray(), [1 => ['day' => 1, 'enabled' => true, 'times' => ['9:7']]])], 'posting_schedule.1.times.0'],
     'duplicate time' => [['posting_schedule' => array_replace(PostingSchedule::empty()->toArray(), [1 => ['day' => 1, 'enabled' => true, 'times' => ['09:00', '09:00']]])], 'posting_schedule.1.times.0'],
-    'five times' => [['posting_schedule' => array_replace(PostingSchedule::empty()->toArray(), [1 => ['day' => 1, 'enabled' => true, 'times' => ['01:00', '02:00', '03:00', '04:00', '05:00']]])], 'posting_schedule.1.times'],
+    'twenty-one times' => [['posting_schedule' => array_replace(PostingSchedule::empty()->toArray(), [1 => ['day' => 1, 'enabled' => true, 'times' => array_map(fn (int $hour): string => sprintf('%02d:00', $hour), range(0, 20))]])], 'posting_schedule.1.times'],
     'duplicate day' => [['posting_schedule' => array_replace(PostingSchedule::empty()->toArray(), [2 => ['day' => 1, 'enabled' => true, 'times' => []]])], 'posting_schedule.2.day'],
 ]);
 

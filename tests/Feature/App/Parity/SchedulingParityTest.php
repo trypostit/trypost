@@ -502,6 +502,41 @@ function schedulingParityQueueOrder(SocialAccount $account): array
     return Post::query()->queuedOn($account->id, now())->orderBy('scheduled_at')->pluck('id')->all();
 }
 
+test('the next post in a full weekly schedule skips occupied and pending slots across batches', function () {
+    $this->travelTo(now('UTC')->startOfDay());
+    $times = array_map(fn (int $hour): string => sprintf('%02d:00', $hour), range(0, 19));
+    $schedule = PostingSchedule::fromArray(array_map(fn (int $day): array => ['day' => $day, 'enabled' => true, 'times' => $times], range(0, 6)));
+    $this->account->update(['posting_schedule' => $schedule]);
+    $slots = $schedule->nextSlots(now(), 'UTC', 66);
+
+    foreach (array_slice($slots, 0, 64) as $slot) {
+        Post::factory()->forAccount($this->account, ContentType::LinkedInPost)->create([
+            'workspace_id' => $this->workspace->id,
+            'user_id' => $this->user->id,
+            'status' => Status::Scheduled,
+            'schedule_mode' => ScheduleMode::Queue,
+            'scheduled_at' => $slot,
+        ]);
+    }
+
+    $pending = schedulingParityDraft($this->account, $this->workspace->id, $this->user->id);
+    $pending->update(['status' => Status::PendingApproval, 'schedule_mode' => ScheduleMode::Queue, 'scheduled_at' => $slots[64]]);
+
+    $this->withHeaders(parityApi($this->token))->postJson(route('api.posts.store'), [
+        ...$this->destination,
+        'content' => 'Beyond the first slot batch',
+        'status' => 'scheduled',
+        'queue' => 'next',
+    ])->assertCreated();
+
+    $queued = Post::query()->queuedOn($this->account->id, now())->orderBy('scheduled_at')->get();
+
+    expect($queued->take(64)->map->scheduled_at->map->toIso8601String()->all())
+        ->toBe(array_map(fn (CarbonImmutable $slot): string => $slot->toIso8601String(), array_slice($slots, 0, 64)))
+        ->and($queued->last()->scheduled_at->toIso8601String())->toBe($slots[65]->toIso8601String())
+        ->and($pending->fresh()->scheduled_at->toIso8601String())->toBe($slots[64]->toIso8601String());
+});
+
 test('reordering the queue through the web, the api and the mcp tool swaps the posts among their slots', function () {
     [$a, $b, $c] = schedulingParityQueued($this->account, $this->workspace->id, $this->user->id, 3);
     $slots = collect([$a, $b, $c])->map->scheduled_at->map->toIso8601String()->all();
@@ -873,11 +908,13 @@ test('a busy channel lock fails a posting schedule change on the api and the mcp
     expect(schedulingParityStored($this->account))->toEqual($before);
 });
 
-test('updating the posting schedule stores the same schedule and zone on the web, the api and the mcp tool', function () {
+test('updating the posting schedule stores twenty times per day and the same zone on the web, the api and the mcp tool', function () {
+    $times = array_map(fn (int $hour): string => sprintf('%02d:00', $hour), range(0, 19));
+    $schedule = array_map(fn (int $day): array => ['day' => $day, 'enabled' => true, 'times' => $times], range(0, 6));
     $payload = [
         'timezone' => 'America/Sao_Paulo',
-        'posting_goal' => 2,
-        'posting_schedule' => PostingSchedule::empty()->withTime(2, '11:00')->withTime(4, '17:30')->toArray(),
+        'posting_goal' => 140,
+        'posting_schedule' => $schedule,
     ];
     $web = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
     $api = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
@@ -891,9 +928,28 @@ test('updating the posting schedule stores the same schedule and zone on the web
 
     expect(schedulingParityStored($api))->toEqual(schedulingParityStored($web))
         ->and(schedulingParityStored($mcp))->toEqual(schedulingParityStored($web))
-        ->and(schedulingParityStored($web)[0])->toBe('America/Sao_Paulo')
+        ->and(schedulingParityStored($web))->toBe(['America/Sao_Paulo', 140, $schedule])
         ->and($response->json('timezone'))->toBe('America/Sao_Paulo')
+        ->and($response->json('posting_schedule'))->toBe($schedule)
         ->and($response->json('id'))->toBe($api->id);
+});
+
+test('twenty-one times on one day are refused on the web, the api and the mcp tool without changing the schedule', function () {
+    $schedule = $this->account->posting_schedule->toArray();
+    $schedule[2]['times'] = array_map(fn (int $hour): string => sprintf('%02d:00', $hour), range(0, 20));
+    $payload = ['timezone' => 'UTC', 'posting_schedule' => $schedule];
+    $before = schedulingParityStored($this->account);
+
+    $web = $this->actingAs($this->user)->putJson(route('app.channels.posting-schedule.update', $this->account), $payload)
+        ->assertUnprocessable()->assertJsonValidationErrors('posting_schedule.2.times');
+    auth()->forgetGuards();
+    $this->withHeaders(parityApi($this->token))->putJson(route('api.channels.posting-schedule.update', $this->account), $payload)
+        ->assertUnprocessable()->assertJsonValidationErrors('posting_schedule.2.times');
+    auth()->forgetGuards();
+    TryPostServer::actingAs($this->user)->tool(UpdatePostingScheduleTool::class, ['account_id' => $this->account->id, ...$payload])
+        ->assertHasErrors([$web->json('errors')['posting_schedule.2.times'][0]]);
+
+    expect(schedulingParityStored($this->account))->toBe($before);
 });
 
 test('a legacy time zone alias is refused for a posting schedule on every surface, and nothing is stored', function () {
@@ -915,7 +971,7 @@ test('a legacy time zone alias is refused for a posting schedule on every surfac
 });
 
 test('an invalid posting schedule is refused with the web messages on every surface', function () {
-    $payload = ['timezone' => 'Nope/Zone', 'posting_goal' => 99, 'posting_schedule' => [['day' => 1]]];
+    $payload = ['timezone' => 'Nope/Zone', 'posting_goal' => 141, 'posting_schedule' => [['day' => 1]]];
 
     $web = $this->actingAs($this->user)->putJson(route('app.channels.posting-schedule.update', $this->account), $payload)->assertUnprocessable()->json('errors');
     auth()->forgetGuards();
@@ -972,7 +1028,7 @@ test('a schedule change through the api and the mcp tool re-places only the post
         ->and(schedulingParityQueueInstants($mcp))->toBe($expected);
 });
 
-test('generating a posting schedule stores the same schedule on the web, the api and the mcp tool', function () {
+test('generating a posting schedule stores the same schedule on the web, the api and the mcp tool', function (int $goal) {
     $this->app->instance(RandomMinute::class, new class extends RandomMinute
     {
         public function __invoke(): int
@@ -983,17 +1039,17 @@ test('generating a posting schedule stores the same schedule on the web, the api
     $bare = fn () => SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn, 'posting_schedule' => null, 'posting_goal' => null]);
     [$web, $api, $mcp] = [$bare(), $bare(), $bare()];
 
-    $this->actingAs($this->user)->postJson(route('app.channels.posting-schedule.generate', $web), ['mode' => 'goal', 'goal' => 4])->assertOk();
+    $this->actingAs($this->user)->postJson(route('app.channels.posting-schedule.generate', $web), ['mode' => 'goal', 'goal' => $goal])->assertOk();
     auth()->forgetGuards();
-    $this->withHeaders(parityApi($this->token))->postJson(route('api.channels.posting-schedule.generate', $api), ['mode' => 'goal', 'goal' => 4])->assertOk();
+    $this->withHeaders(parityApi($this->token))->postJson(route('api.channels.posting-schedule.generate', $api), ['mode' => 'goal', 'goal' => $goal])->assertOk();
     auth()->forgetGuards();
-    TryPostServer::actingAs($this->user)->tool(GeneratePostingScheduleTool::class, ['account_id' => $mcp->id, 'mode' => 'goal', 'goal' => 4])->assertOk();
+    TryPostServer::actingAs($this->user)->tool(GeneratePostingScheduleTool::class, ['account_id' => $mcp->id, 'mode' => 'goal', 'goal' => $goal])->assertOk();
 
     expect(schedulingParityStored($api)[2])->toEqual(schedulingParityStored($web)[2])
         ->and(schedulingParityStored($mcp)[2])->toEqual(schedulingParityStored($web)[2])
-        ->and(schedulingParityStored($web)[1])->toBe(4)
-        ->and(schedulingParityStored($web)[2])->not->toBeNull();
-});
+        ->and($web->fresh()->posting_goal)->toBe($goal)
+        ->and($web->fresh()->posting_schedule->slotCount())->toBe($goal);
+})->with([4, 140]);
 
 test('an invalid generate request is refused with the web messages on every surface and stores nothing', function (array $payload) {
     $before = $this->account->fresh()->posting_schedule;
@@ -1011,7 +1067,7 @@ test('an invalid generate request is refused with the web messages on every surf
     expect($this->account->fresh()->posting_schedule)->toEqual($before);
 })->with([
     'unknown mode' => [['mode' => 'weekly']],
-    'goal above the cap' => [['mode' => 'goal', 'goal' => 999]],
+    'goal above the cap' => [['mode' => 'goal', 'goal' => 141]],
     'goal below one' => [['mode' => 'goal', 'goal' => 0]],
 ]);
 

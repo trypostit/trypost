@@ -14,6 +14,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
+import PostingGoalField from '@/components/app/channels/PostingGoalField.vue';
 import { Button } from '@/components/ui/button';
 import { DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
@@ -23,13 +24,12 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Stepper } from '@/components/ui/stepper';
 import date from '@/date';
 import dayjs from '@/dayjs';
 import { activeLocale } from '@/language';
 import { fireCelebration } from '@/lib/app/confetti';
 import { DOCS_URL } from '@/lib/app/docs';
-import { hourWindow, MAX_GOAL } from '@/lib/app/postingSchedule';
+import { hourWindow } from '@/lib/app/postingSchedule';
 import { orderedWeekdays } from '@/preferences';
 import { generate } from '@/routes/app/channels/posting-schedule';
 import type { SidebarChannel } from '@/types/app/channel';
@@ -159,6 +159,14 @@ const setChoice = (value: unknown): void => {
     choice.value = value === 'custom' ? 'custom' : (Number(value) as Choice);
 };
 
+const showCustomGoalField = (option: Choice): boolean => {
+    if (option !== 'custom') {
+        return false;
+    }
+
+    return choice.value === 'custom';
+};
+
 const save = async (): Promise<void> => {
     saving.value = true;
 
@@ -269,12 +277,12 @@ const rows = computed(() =>
                         <div
                             v-for="option in options"
                             :key="option.value"
-                            class="rounded-lg border border-border-strong transition-control has-[[data-state=checked]]:border-primary-strong"
+                            class="flex items-center gap-4 rounded-lg border border-border-strong pe-6 transition-control has-[[data-state=checked]]:border-primary-strong"
                             :data-testid="`goal-option-${option.value}`"
                         >
                             <Label
                                 :for="`goal-radio-${option.value}`"
-                                class="flex min-h-[62px] cursor-pointer items-center gap-4 py-2 ps-2 pe-6"
+                                class="flex min-h-[62px] min-w-0 flex-1 cursor-pointer items-center gap-4 self-stretch py-2 ps-2"
                             >
                                 <span
                                     class="flex size-11 shrink-0 items-center justify-center rounded-md text-lg font-normal"
@@ -295,24 +303,17 @@ const rows = computed(() =>
                                         class="text-sm font-normal whitespace-nowrap text-muted-foreground sm:text-base sm:font-medium sm:text-foreground"
                                     ><span class="hidden sm:inline"> · </span>{{ perWeek(option.value) }}</span>
                                 </span>
-                                <Stepper
-                                    v-if="option.value === 'custom' && choice === 'custom'"
-                                    v-model="custom"
-                                    :max="MAX_GOAL"
-                                    :decrease-label="$t('channels.settings_page.goal_decrease')"
-                                    :increase-label="$t('channels.settings_page.goal_increase')"
-                                    decrease-test-id="goal-custom-decrease"
-                                    increase-test-id="goal-custom-increase"
-                                    value-test-id="goal-custom-value"
-                                    :aria-label="perWeek(custom)"
-                                    @click.prevent
-                                />
-                                <RadioGroupItem
-                                    :id="`goal-radio-${option.value}`"
-                                    :value="String(option.value)"
-                                    data-testid="goal-option-radio"
-                                />
                             </Label>
+                            <PostingGoalField
+                                v-if="showCustomGoalField(option.value)"
+                                v-model="custom"
+                                test-id-prefix="goal-custom"
+                            />
+                            <RadioGroupItem
+                                :id="`goal-radio-${option.value}`"
+                                :value="String(option.value)"
+                                data-testid="goal-option-radio"
+                            />
                         </div>
                     </RadioGroup>
                 </template>
@@ -337,7 +338,12 @@ const rows = computed(() =>
                         </p>
                     </div>
 
-                    <ul class="mt-6 w-full max-w-[530px] space-y-2">
+                    <ul
+                        class="mt-6 max-h-[min(24rem,28dvh)] w-full max-w-[530px] space-y-2 overflow-y-auto overscroll-contain rounded-lg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                        tabindex="0"
+                        :aria-label="$t('channels.goal_dialog.recommended_title')"
+                        data-testid="goal-recommended-list"
+                    >
                         <li
                             v-for="row in rows"
                             :key="row.key"
