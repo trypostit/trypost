@@ -1,11 +1,3 @@
-/**
- * Runs `reverbConnection()` of `resources/js/lib/app/reverbConnection.ts` over
- * the build settings and page locations given as one JSON list of cases, and
- * prints the answers as JSON, so `ReverbConnectionTest.php` can check them.
- *
- * Node strips type annotations on import; the resolve hook maps the `@/` alias
- * onto `resources/js/**.ts`.
- */
 import { registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';

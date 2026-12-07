@@ -158,7 +158,7 @@ RUN composer dump-autoload --no-scripts --optimize \
 # etc) that no longer exist; Laravel rediscovers cleanly at first boot.
 # Deleting here, not in the production stage, keeps the deletions out of the
 # published layers: COPY --from takes this stage's final filesystem, so the
-# image carries no whiteout files. A runtime that mishandles whiteouts
+# app tree carries no whiteout files. A runtime that mishandles whiteouts
 # (seen on Railway) would otherwise bring the stale manifest back and every
 # boot would die with 'Class "Laravel\Pail\PailServiceProvider" not found'.
 # ----------------------------------------------------------------------------

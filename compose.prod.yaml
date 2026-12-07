@@ -54,7 +54,8 @@ services:
       # ===== Passport (OAuth / API keys / MCP) =====
       # Optional on a single node: left empty, the first boot generates a pair
       # into the "storage" volume (storage/app/passport) and reuses it, so API
-      # and MCP tokens survive container recreates. Set both for multi-node /
+      # and MCP tokens survive container recreates. Keep the storage volume
+      # attached when upgrading; back up the private key. Set both for multi-node /
       # load balancers, so every node signs with the same pair. To generate a
       # pair yourself — the command writes files under storage/, so generate
       # and print in the same container, otherwise --rm takes them away:

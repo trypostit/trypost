@@ -68,6 +68,19 @@ test('seeder refuses a configured first account with an invalid email', function
         ->and(User::count())->toBe(0);
 });
 
+test('automatic bootstrap never creates the development account for a blank email', function (?string $email) {
+    config(['trypost.first_user.email' => $email]);
+
+    putenv('TRYPOST_BOOTSTRAP_FIRST_USER=1');
+
+    try {
+        expect(fn () => $this->seed(UserSeeder::class))->toThrow(ValidationException::class)
+            ->and(User::count())->toBe(0);
+    } finally {
+        putenv('TRYPOST_BOOTSTRAP_FIRST_USER');
+    }
+})->with([null, '   ']);
+
 test('seeder leaves an install with users alone even when the configured account is invalid', function () {
     User::factory()->create();
 

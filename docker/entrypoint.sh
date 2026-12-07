@@ -93,24 +93,9 @@ fi
 # storage/app/passport — the "storage" volume in compose.prod.yaml — and load
 # it from there on every boot, so API keys and MCP tokens survive container
 # recreates and upgrades. Dev keeps passport:keys' files under storage/.
-PASSPORT_KEY_DIR="${TRYPOST_PASSPORT_KEY_DIR:-storage/app/passport}"
-if [ -n "${PASSPORT_PRIVATE_KEY:-}" ] && [ -n "${PASSPORT_PUBLIC_KEY:-}" ]; then
-    echo "[entrypoint] using Passport keys from environment"
-elif [ "${TRYPOST_TARGET:-}" = "production" ] || [ "${APP_ENV:-}" = "production" ]; then
-    if [ ! -s "${PASSPORT_KEY_DIR}/oauth-private.key" ] || [ ! -s "${PASSPORT_KEY_DIR}/oauth-public.key" ]; then
-        echo "[entrypoint] generating Passport keys in ${PASSPORT_KEY_DIR} (keep this directory on a persistent volume)"
-        mkdir -p "${PASSPORT_KEY_DIR}"
-        rm -f "${PASSPORT_KEY_DIR}/oauth-private.key.tmp" "${PASSPORT_KEY_DIR}/oauth-public.key.tmp"
-        (umask 077 && openssl genrsa -out "${PASSPORT_KEY_DIR}/oauth-private.key.tmp" 4096 2>/dev/null)
-        openssl rsa -in "${PASSPORT_KEY_DIR}/oauth-private.key.tmp" -pubout -out "${PASSPORT_KEY_DIR}/oauth-public.key.tmp" 2>/dev/null
-        mv "${PASSPORT_KEY_DIR}/oauth-public.key.tmp" "${PASSPORT_KEY_DIR}/oauth-public.key"
-        mv "${PASSPORT_KEY_DIR}/oauth-private.key.tmp" "${PASSPORT_KEY_DIR}/oauth-private.key"
-    else
-        echo "[entrypoint] using Passport keys from ${PASSPORT_KEY_DIR}"
-    fi
-    PASSPORT_PRIVATE_KEY="$(cat "${PASSPORT_KEY_DIR}/oauth-private.key")"
-    PASSPORT_PUBLIC_KEY="$(cat "${PASSPORT_KEY_DIR}/oauth-public.key")"
-    export PASSPORT_PRIVATE_KEY PASSPORT_PUBLIC_KEY
+if [ "$TARGET" = "production" ] || [ "${APP_ENV:-}" = "production" ] ||
+    [ -n "${PASSPORT_PRIVATE_KEY:-}" ] || [ -n "${PASSPORT_PUBLIC_KEY:-}" ]; then
+    . ./docker/passport-keys.sh
 elif [ ! -f storage/oauth-private.key ] || [ ! -f storage/oauth-public.key ]; then
     echo "[entrypoint] generating Passport keys (dev fallback)"
     php artisan passport:keys --force
@@ -124,9 +109,9 @@ php artisan db:seed --class='Database\Seeders\PassportSeeder' --force
 # 11) First account. With TRYPOST_ADMIN_EMAIL / TRYPOST_ADMIN_PASSWORD set,
 # create that account while the install has no users, so a fresh deploy can
 # sign in without a manual db:seed. UserSeeder skips once any user exists.
-if [ -n "${TRYPOST_ADMIN_EMAIL:-}" ]; then
+if [ -n "${TRYPOST_ADMIN_EMAIL:-}" ] || [ -n "${TRYPOST_ADMIN_PASSWORD:-}" ]; then
     echo "[entrypoint] ensuring the first account (TRYPOST_ADMIN_EMAIL)"
-    php artisan db:seed --class='Database\Seeders\UserSeeder' --force
+    TRYPOST_BOOTSTRAP_FIRST_USER=1 php artisan db:seed --class='Database\Seeders\UserSeeder' --force
 fi
 
 # 12) Wayfinder TS regen — Vite needs the files before it boots.

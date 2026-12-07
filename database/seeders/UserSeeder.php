@@ -20,7 +20,7 @@ class UserSeeder extends Seeder
             return;
         }
 
-        if (filled(config('trypost.first_user.email'))) {
+        if (getenv('TRYPOST_BOOTSTRAP_FIRST_USER') === '1' || filled(config('trypost.first_user.email'))) {
             $this->createConfiguredUser();
 
             return;
@@ -38,10 +38,6 @@ class UserSeeder extends Seeder
         $this->command->line('  password: password');
     }
 
-    /**
-     * Creates the account TRYPOST_ADMIN_* configure, held to the same email and
-     * password rules as signup.
-     */
     private function createConfiguredUser(): void
     {
         /** @var array{name: string, email: string, password: string} $firstUser */
