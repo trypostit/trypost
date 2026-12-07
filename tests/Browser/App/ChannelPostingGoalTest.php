@@ -205,7 +205,8 @@ test('a phone can reach the confirmation buttons without scrolling through 140 r
         ->and($channel->fresh()->posting_schedule->slotCount())->toBe(140);
 
     expect(elementsMap($page, '@goal-recommended-list', 'element.scrollHeight > element.clientHeight'))->toBe([true]);
-    $page->assertCount('@goal-recommended-row', 140)->assertNoJavaScriptErrors();
+    waitForCount($page, '@goal-recommended-row', 140);
+    $page->assertNoJavaScriptErrors();
 });
 
 test('customize goes to the channel settings page', function () {
