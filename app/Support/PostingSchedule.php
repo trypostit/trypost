@@ -40,6 +40,22 @@ final class PostingSchedule
      */
     public static function fromArray(array $days): self
     {
+        $schedule = self::fromStorage($days);
+
+        foreach ($schedule->days as $day) {
+            if (count($day['times']) > self::MAX_TIMES_PER_DAY) {
+                throw new InvalidArgumentException('Too many times for one day.');
+            }
+        }
+
+        return $schedule;
+    }
+
+    /**
+     * @param  array<int, array{day?: mixed, enabled?: mixed, times?: mixed}>  $days
+     */
+    public static function fromStorage(array $days): self
+    {
         if (count($days) !== 7) {
             throw new InvalidArgumentException('A posting schedule has exactly seven days.');
         }
@@ -65,10 +81,6 @@ final class PostingSchedule
 
             $times = array_values(array_unique($times));
             sort($times);
-
-            if (count($times) > self::MAX_TIMES_PER_DAY) {
-                throw new InvalidArgumentException('Too many times for one day.');
-            }
 
             $byDay[$day] = ['day' => $day, 'enabled' => (bool) data_get($entry, 'enabled', true), 'times' => $times];
         }

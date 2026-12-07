@@ -23,7 +23,7 @@ class PostingScheduleCast implements CastsAttributes
             return null;
         }
 
-        return PostingSchedule::fromArray(json_decode((string) $value, true, flags: JSON_THROW_ON_ERROR));
+        return PostingSchedule::fromStorage(json_decode((string) $value, true, flags: JSON_THROW_ON_ERROR));
     }
 
     /**
