@@ -1,4 +1,5 @@
 import dayjs from '@/dayjs';
+import { range } from '@/lib/helpers';
 import type { PostingSchedule } from '@/types/app/posting-schedule';
 
 export const MAX_TIMES_PER_DAY = 20;
@@ -8,10 +9,10 @@ export type DayTarget = 'every_day' | 'weekdays' | 'weekends' | number;
 
 const MIDNIGHT = dayjs.utc().startOf('day');
 
-export const HOURS = Array.from({ length: 24 }, (_, hour) =>
+export const HOURS = range(0, 23).map((hour) =>
     MIDNIGHT.hour(hour).format('HH'),
 );
-export const MINUTES = Array.from({ length: 60 }, (_, minute) =>
+export const MINUTES = range(0, 59).map((minute) =>
     MIDNIGHT.minute(minute).format('mm'),
 );
 
