@@ -15,7 +15,7 @@ const forwarded = useForwardProps(delegatedProps)
 </script>
 
 <template>
-  <NumberFieldIncrement data-slot="increment" v-bind="forwarded" :class="cn(buttonVariants({ variant: 'ghost', size: 'icon-xs' }), props.class)">
+  <NumberFieldIncrement data-slot="increment" v-bind="forwarded" :class="cn(buttonVariants({ variant: 'outline', size: 'icon' }), props.class)">
     <slot>
       <IconPlus class="size-4" />
     </slot>
