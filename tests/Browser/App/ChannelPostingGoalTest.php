@@ -170,7 +170,7 @@ test('a newly created channel opens the goal flow and saves the chosen goal', fu
     $page->assertMissing('@goal-flow')->assertNoJavaScriptErrors();
 });
 
-test('a custom goal uses the stepper', function () {
+test('a custom goal can be stepped or typed before generating its schedule', function () {
     [$user, $channel] = postingGoalSetup();
     $this->actingAs($user);
 
@@ -178,10 +178,34 @@ test('a custom goal uses the stepper', function () {
     waitForPostingGoalTestId($page, 'goal-option-custom');
     $page->click('@goal-option-custom');
     waitForPostingGoalTestId($page, 'goal-custom-increase');
-    $page->click('@goal-custom-increase')->click('@goal-next');
+    expect(elementsMap($page, '@goal-custom-value', 'element.closest("label") === null'))->toBe([true]);
+    $page->click('@goal-custom-increase')->assertValue('@goal-custom-value', '7');
+    $page->fill('@goal-custom-value', '30')->click('@goal-next');
     waitForPostingGoalTestId($page, 'goal-recommended');
 
-    expect($channel->fresh()->posting_goal)->toBe(7);
+    expect($channel->fresh()->posting_goal)->toBe(30)
+        ->and($channel->fresh()->posting_schedule->slotCount())->toBe(30);
+    $page->assertCount('@goal-recommended-row', 30)->assertNoJavaScriptErrors();
+});
+
+test('a phone can reach the confirmation buttons without scrolling through 140 recommended times', function () {
+    [$user] = postingGoalSetup();
+    $this->actingAs($user);
+
+    [$page, $channel] = connectPostingGoalChannel();
+    $page->resize(390, 844);
+    waitForPostingGoalTestId($page, 'goal-option-custom');
+    $page->click('@goal-option-custom');
+    waitForPostingGoalTestId($page, 'goal-custom-value');
+    $page->fill('@goal-custom-value', '140')->click('@goal-next');
+    waitForPostingGoalTestId($page, 'goal-recommended');
+
+    $footer = postingGoalRect($page, 'goal-footer');
+    expect($footer['bottom'])->toBeLessThanOrEqual(844)
+        ->and($channel->fresh()->posting_schedule->slotCount())->toBe(140);
+
+    expect(elementsMap($page, '@goal-recommended-list', 'element.scrollHeight > element.clientHeight'))->toBe([true]);
+    waitForCount($page, '@goal-recommended-row', 140);
     $page->assertNoJavaScriptErrors();
 });
 

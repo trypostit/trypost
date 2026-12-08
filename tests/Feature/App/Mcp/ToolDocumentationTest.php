@@ -143,8 +143,12 @@ test('the server instructions mention threads, the queue and approvals', functio
 });
 
 test('the posting schedule tools state their limits', function () {
-    expect(mcpToolText(UpdatePostingScheduleTool::class))->toContain('at most 4')->toContain('1 to 28')
-        ->and(mcpToolText(GeneratePostingScheduleTool::class))->toContain('1 to 28');
+    expect(mcpToolText(UpdatePostingScheduleTool::class))->toContain('at most 20', 'At most 20')->toContain('1 to 140')
+        ->and(mcpToolText(GeneratePostingScheduleTool::class))->toContain('1 to 140');
+
+    expect(data_get(app(UpdatePostingScheduleTool::class)->toArray(), 'inputSchema.properties.posting_schedule.items.properties.times.maxItems'))->toBe(20);
+    expect(data_get(app(UpdatePostingScheduleTool::class)->toArray(), 'inputSchema.properties.posting_goal.maximum'))->toBe(140);
+    expect(data_get(app(GeneratePostingScheduleTool::class)->toArray(), 'inputSchema.properties.goal.maximum'))->toBe(140);
 });
 
 test('the queue tools state how many items they take', function () {

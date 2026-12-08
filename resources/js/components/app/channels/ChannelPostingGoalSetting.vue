@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { Stepper } from '@/components/ui/stepper';
-import { MAX_GOAL } from '@/lib/app/postingSchedule';
+import PostingGoalField from '@/components/app/channels/PostingGoalField.vue';
 
 const goal = defineModel<number>({ required: true });
 </script>
@@ -17,14 +16,9 @@ const goal = defineModel<number>({ required: true });
                 {{ $t('channels.settings_page.goal_description') }}
             </p>
         </div>
-        <Stepper
+        <PostingGoalField
             v-model="goal"
-            :max="MAX_GOAL"
-            :decrease-label="$t('channels.settings_page.goal_decrease')"
-            :increase-label="$t('channels.settings_page.goal_increase')"
-            decrease-test-id="channel-goal-decrease"
-            increase-test-id="channel-goal-increase"
-            value-test-id="channel-goal-value"
+            test-id-prefix="channel-goal"
             class="shrink-0 self-start md:self-auto"
         />
     </section>

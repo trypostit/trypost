@@ -1,9 +1,20 @@
+import dayjs from '@/dayjs';
+import { range } from '@/lib/helpers';
 import type { PostingSchedule } from '@/types/app/posting-schedule';
 
-export const MAX_TIMES_PER_DAY = 4;
-export const MAX_GOAL = 28;
+export const MAX_TIMES_PER_DAY = 20;
+export const MAX_GOAL = MAX_TIMES_PER_DAY * 7;
 
 export type DayTarget = 'every_day' | 'weekdays' | 'weekends' | number;
+
+const MIDNIGHT = dayjs.utc().startOf('day');
+
+export const HOURS = range(0, 23).map((hour) =>
+    MIDNIGHT.hour(hour).format('HH'),
+);
+export const MINUTES = range(0, 59).map((minute) =>
+    MIDNIGHT.minute(minute).format('mm'),
+);
 
 export const emptySchedule = (): PostingSchedule =>
     [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, enabled: true, times: [] }));
@@ -52,10 +63,10 @@ export const canAddTo = (schedule: PostingSchedule, days: number[]): boolean =>
     days.every((day) => schedule[day].times.length < MAX_TIMES_PER_DAY);
 
 export const hourWindow = (time: string): { start: string; end: string } => {
-    const hour = Number(time.slice(0, 2));
+    const start = dayjs.utc(time, 'HH:mm').startOf('hour');
 
     return {
-        start: `${String(hour).padStart(2, '0')}:00`,
-        end: `${String((hour + 1) % 24).padStart(2, '0')}:00`,
+        start: start.format('HH:mm'),
+        end: start.add(1, 'hour').format('HH:mm'),
     };
 };
