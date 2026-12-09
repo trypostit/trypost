@@ -7,14 +7,15 @@ namespace App\Listeners;
 use App\Enums\Wallet\WalletTransactionType;
 use App\Jobs\Wallet\ProcessWalletStripeEvent;
 use App\Support\Wallet\WalletStripeMetadata;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Arr;
 use Laravel\Cashier\Events\WebhookReceived;
 use Stripe\Dispute as StripeDispute;
 use Stripe\Event as StripeEvent;
-use Throwable;
 
 class StripeWalletListener
 {
+    private const array FIELDS = ['id', 'payment_intent', 'payment_method', 'metadata', 'currency', 'payment_status', 'status', 'amount', 'amount_refunded'];
+
     /**
      * @return list<string>
      */
@@ -29,35 +30,49 @@ class StripeWalletListener
         ];
     }
 
+    /**
+     * A dispatch that fails is not caught: the webhook answers 500 and Stripe
+     * sends it again, so a paid top-up is never lost to a queue outage.
+     */
     public function handle(WebhookReceived $event): void
     {
-        try {
-            if ($this->concernsWallet($event->payload)) {
-                ProcessWalletStripeEvent::dispatch($event->payload);
-            }
-        } catch (Throwable $e) {
-            Log::error("Stripe wallet webhook error: {$e->getMessage()}", [
-                'exception' => $e,
-                'payload' => $event->payload,
-            ]);
+        $type = (string) data_get($event->payload, 'type');
+
+        if (! collect(self::events())->contains($type)) {
+            return;
         }
+
+        $object = $this->readObject($event->payload);
+
+        if (! $this->concernsWallet($type, $object)) {
+            return;
+        }
+
+        ProcessWalletStripeEvent::dispatch($type, $object);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function readObject(array $payload): array
+    {
+        $object = (array) data_get($payload, 'data.object', []);
+
+        return [
+            ...Arr::only($object, self::FIELDS),
+            'source_currency' => data_get($object, 'currency_conversion.source_currency'),
+        ];
     }
 
     /**
      * A dispute carries no metadata of its payment, so a lost one goes to the
      * job, which reads its PaymentIntent to tell a top-up from a subscription.
      *
-     * @param  array<string, mixed>  $payload
+     * @param  array<string, mixed>  $object
      */
-    private function concernsWallet(array $payload): bool
+    private function concernsWallet(string $type, array $object): bool
     {
-        $type = data_get($payload, 'type');
-
-        if (! collect(self::events())->contains($type)) {
-            return false;
-        }
-
-        $object = (array) data_get($payload, 'data.object', []);
         $metadata = (array) data_get($object, 'metadata', []);
 
         return match ($type) {

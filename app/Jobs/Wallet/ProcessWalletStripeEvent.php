@@ -24,16 +24,14 @@ class ProcessWalletStripeEvent implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable;
 
-    private const string CURRENCY = 'usd';
-
     public int $tries = 8;
 
     public int $timeout = 30;
 
     /**
-     * @param  array<string, mixed>  $payload
+     * @param  array<string, mixed>  $object
      */
-    public function __construct(public array $payload) {}
+    public function __construct(public string $type, public array $object) {}
 
     /**
      * @return list<int>
@@ -45,14 +43,12 @@ class ProcessWalletStripeEvent implements ShouldQueue
 
     public function handle(): void
     {
-        $object = (array) data_get($this->payload, 'data.object', []);
-
-        match (data_get($this->payload, 'type')) {
-            StripeEvent::TYPE_CHECKOUT_SESSION_COMPLETED => $this->creditCheckout($object),
-            StripeEvent::TYPE_PAYMENT_INTENT_SUCCEEDED => $this->creditPaymentIntent($object),
+        match ($this->type) {
+            StripeEvent::TYPE_CHECKOUT_SESSION_COMPLETED => $this->creditCheckout($this->object),
+            StripeEvent::TYPE_PAYMENT_INTENT_SUCCEEDED => $this->creditPaymentIntent($this->object),
             StripeEvent::TYPE_PAYMENT_INTENT_PAYMENT_FAILED => null,
-            StripeEvent::TYPE_CHARGE_REFUNDED => $this->debitRefund($object),
-            StripeEvent::TYPE_CHARGE_DISPUTE_CLOSED => $this->debitLostDispute($object),
+            StripeEvent::TYPE_CHARGE_REFUNDED => $this->debitRefund($this->object),
+            StripeEvent::TYPE_CHARGE_DISPUTE_CLOSED => $this->debitLostDispute($this->object),
         };
     }
 
@@ -129,7 +125,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
     {
         $account = self::account($metadata);
 
-        if (blank($account)) {
+        if (blank($account) || ! WalletStripeMetadata::isDollars($metadata)) {
             return;
         }
 
@@ -145,7 +141,8 @@ class ProcessWalletStripeEvent implements ShouldQueue
 
     /**
      * Adaptive Pricing may charge the customer in their own currency; the
-     * session then names it and keeps the dollars as the source currency.
+     * session then names it and keeps the dollars as the source currency
+     * (the listener flattens `currency_conversion.source_currency`).
      *
      * @param  array<string, mixed>  $session
      */
@@ -155,7 +152,9 @@ class ProcessWalletStripeEvent implements ShouldQueue
             return false;
         }
 
-        return data_get($session, 'currency_conversion.source_currency', data_get($session, 'currency')) === self::CURRENCY;
+        $chargedIn = data_get($session, 'source_currency') ?? data_get($session, 'currency');
+
+        return $chargedIn === WalletStripeMetadata::DOLLARS;
     }
 
     /**

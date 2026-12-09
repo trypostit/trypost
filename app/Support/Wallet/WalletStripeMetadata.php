@@ -16,6 +16,10 @@ final class WalletStripeMetadata
 
     public const string ACTOR_ID = 'trypost_wallet_actor_id';
 
+    public const string CURRENCY = 'trypost_wallet_currency';
+
+    public const string DOLLARS = 'usd';
+
     /**
      * @return array<string, string|int>
      */
@@ -26,6 +30,7 @@ final class WalletStripeMetadata
             self::AMOUNT_MICROS => $amountMicros,
             self::TYPE => $type->value,
             self::ACTOR_ID => $actorId,
+            self::CURRENCY => self::DOLLARS,
         ], filled(...));
     }
 
@@ -35,5 +40,13 @@ final class WalletStripeMetadata
     public static function isWallet(array $metadata): bool
     {
         return filled(data_get($metadata, self::ACCOUNT_ID));
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
+    public static function isDollars(array $metadata): bool
+    {
+        return data_get($metadata, self::CURRENCY) === self::DOLLARS;
     }
 }

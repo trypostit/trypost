@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Wallet\CreditWalletTopUp;
 use App\Enums\PostHog\WalletEvent;
 use App\Enums\Wallet\WalletTransactionType;
 use App\Jobs\PostHog\TrackWalletToppedUp;
@@ -12,6 +13,7 @@ use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -65,6 +67,7 @@ function walletMetadata(Wallet $wallet, int $amountMicros = 25_000_000, string $
         'trypost_wallet_amount_micros' => (string) $amountMicros,
         'trypost_wallet_type' => $type,
         'trypost_wallet_actor_id' => $actorId ?? $wallet->account->owner_id,
+        'trypost_wallet_currency' => 'usd',
     ];
 }
 
@@ -141,8 +144,10 @@ test('the owner adds funds through a Stripe Checkout for the exact dollars', fun
         'trypost_wallet_amount_micros' => 25_000_000,
         'trypost_wallet_type' => 'top_up',
         'trypost_wallet_actor_id' => $this->owner->id,
+        'trypost_wallet_currency' => 'usd',
     ];
 
+    expect(data_get($session, 'params.payment_method_types'))->toBe(['card']);
     expect(data_get($session, 'params.metadata'))->toEqual($metadata)
         ->and(data_get($session, 'params.payment_intent_data.metadata'))->toEqual($metadata);
 });
@@ -267,7 +272,8 @@ test('a session in another currency reaching the job credits nothing', function 
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
-    (new ProcessWalletStripeEvent(sessionCompleted($this->wallet, ['currency' => 'brl'])))->handle();
+    $event = sessionCompleted($this->wallet, ['currency' => 'brl']);
+    (new ProcessWalletStripeEvent($event['type'], $event['data']['object']))->handle();
 
     expect($this->wallet->fresh()->balance_micros)->toBe(0);
     Mail::assertNothingQueued();
@@ -407,4 +413,63 @@ test('a top-up is tracked in PostHog without revenue', function () {
         && $job->amountMicros === 25_000_000
         && $job->type === WalletTransactionType::TopUp
         && $job->event() === WalletEvent::ToppedUp);
+});
+
+test('a top-up the queue cannot take fails the webhook so Stripe sends it again', function () {
+    failDispatchOf(ProcessWalletStripeEvent::class);
+
+    expect(fn () => event(new WebhookReceived(sessionCompleted($this->wallet))))->toThrow(RuntimeException::class, 'Queue is down.');
+});
+
+test('a payment intent whose metadata does not say dollars credits nothing', function () {
+    Mail::fake();
+    fakeWalletStripe();
+    $paymentIntent = walletPaymentIntent($this->wallet);
+    unset($paymentIntent['metadata']['trypost_wallet_currency']);
+
+    stripeWebhook('payment_intent.succeeded', $paymentIntent);
+
+    expect($this->wallet->fresh()->balance_micros)->toBe(0)
+        ->and(WalletTransaction::query()->count())->toBe(0);
+});
+
+test('a refund and a lost dispute together never take back more than the top-up credited', function () {
+    Mail::fake();
+    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
+    event(new WebhookReceived(sessionCompleted($this->wallet)));
+
+    stripeWebhook('charge.refunded', ['id' => 'ch_wallet', 'object' => 'charge', 'payment_intent' => 'pi_wallet', 'amount' => 2500, 'amount_refunded' => 1000, 'currency' => 'usd', 'metadata' => walletMetadata($this->wallet)]);
+    stripeWebhook('charge.dispute.closed', ['id' => 'dp_wallet', 'object' => 'dispute', 'charge' => 'ch_wallet', 'payment_intent' => 'pi_wallet', 'amount' => 2500, 'currency' => 'usd', 'status' => 'lost', 'metadata' => []]);
+
+    expect(WalletTransaction::query()->where('type', WalletTransactionType::Adjustment)->pluck('amount_micros')->sort()->values()->all())
+        ->toBe([-15_000_000, -10_000_000])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(0);
+});
+
+test('the job carries only the fields it reads from the event', function () {
+    Queue::fake();
+    $event = sessionCompleted($this->wallet, ['customer_details' => ['email' => 'owner@example.com', 'address' => ['line1' => 'Main St']]]);
+
+    event(new WebhookReceived($event));
+
+    Queue::assertPushed(ProcessWalletStripeEvent::class, fn (ProcessWalletStripeEvent $job): bool => $job->type === 'checkout.session.completed'
+        && data_get($job->object, 'payment_intent') === 'pi_wallet'
+        && blank(data_get($job->object, 'customer_details')));
+});
+
+test('the email and the PostHog event go out once the credit commits', function () {
+    enablePostHog();
+    Mail::fake();
+    Bus::fake([TrackWalletToppedUp::class]);
+    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
+
+    DB::transaction(function (): void {
+        app(CreditWalletTopUp::class)->execute($this->account, 'pi_wallet', 25_000_000, WalletTransactionType::TopUp, $this->owner->id, null);
+
+        Mail::assertNothingQueued();
+        Bus::assertNotDispatched(TrackWalletToppedUp::class);
+    });
+
+    Mail::assertQueued(WalletToppedUp::class);
+    Bus::assertDispatched(TrackWalletToppedUp::class);
 });

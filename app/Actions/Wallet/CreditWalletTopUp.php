@@ -23,7 +23,7 @@ class CreditWalletTopUp
     {
         $walletId = $account->walletOrCreate()->id;
 
-        $transaction = DB::transaction(function () use ($walletId, $paymentIntentId, $amountMicros, $type, $actorId, $paymentMethodId): ?WalletTransaction {
+        return DB::transaction(function () use ($account, $walletId, $paymentIntentId, $amountMicros, $type, $actorId, $paymentMethodId): ?WalletTransaction {
             $wallet = Wallet::query()->lockForUpdate()->findOrFail($walletId);
 
             if ($wallet->transactions()->where('stripe_payment_intent_id', $paymentIntentId)->exists()) {
@@ -46,16 +46,10 @@ class CreditWalletTopUp
 
             $wallet->save();
 
+            DB::afterCommit(fn () => $this->notify($account, $transaction));
+
             return $transaction;
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
-
-        if (blank($transaction)) {
-            return null;
-        }
-
-        $this->notify($account, $transaction);
-
-        return $transaction;
     }
 
     private function notify(Account $account, WalletTransaction $transaction): void

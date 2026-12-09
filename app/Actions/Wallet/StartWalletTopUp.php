@@ -13,8 +13,6 @@ use Laravel\Cashier\Cashier;
 
 class StartWalletTopUp
 {
-    private const string CURRENCY = 'usd';
-
     public function execute(Account $account, int $dollars, User $actor): string
     {
         $amountMicros = Micros::fromDollars($dollars);
@@ -24,11 +22,12 @@ class StartWalletTopUp
         $session = Cashier::stripe()->checkout->sessions->create([
             'customer' => $account->createOrGetStripeCustomer()->id,
             'mode' => 'payment',
-            'currency' => self::CURRENCY,
+            'payment_method_types' => ['card'],
+            'currency' => WalletStripeMetadata::DOLLARS,
             'line_items' => [[
                 'quantity' => 1,
                 'price_data' => [
-                    'currency' => self::CURRENCY,
+                    'currency' => WalletStripeMetadata::DOLLARS,
                     'unit_amount' => Micros::toCents($amountMicros),
                     'product_data' => ['name' => __('billing.wallet.checkout_item')],
                 ],
