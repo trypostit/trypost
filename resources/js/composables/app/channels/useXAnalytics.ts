@@ -5,12 +5,19 @@ import { toast } from 'vue-sonner';
 
 import { update } from '@/routes/app/channels/x-analytics';
 
-export const useXAnalytics = (channelId: string, initiallyEnabled: boolean) => {
+export const useXAnalytics = (
+    channelId: () => string,
+    initiallyEnabled: boolean,
+) => {
     const enabled = ref(initiallyEnabled);
     const saving = ref(false);
     const http = useHttp<Record<string, any>>({});
 
     const setEnabled = async (next: boolean): Promise<boolean> => {
+        if (saving.value) {
+            return false;
+        }
+
         const previous = enabled.value;
         enabled.value = next;
         saving.value = true;
@@ -18,7 +25,7 @@ export const useXAnalytics = (channelId: string, initiallyEnabled: boolean) => {
         try {
             await http
                 .transform(() => ({ enabled: next }))
-                .put(update.url(channelId));
+                .put(update.url(channelId()));
 
             return true;
         } catch {

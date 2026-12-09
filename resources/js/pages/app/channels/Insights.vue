@@ -86,9 +86,13 @@ const xAnalyticsOff = computed((): boolean => {
 
     return props.channel.x_analytics_enabled !== true;
 });
-const showsXAnalyticsEmpty = computed(
-    (): boolean => xAnalyticsOff.value && props.hasStoredXReads === false,
-);
+const showsXAnalyticsEmpty = computed((): boolean => {
+    if (props.xAnalyticsEstimate === null) {
+        return false;
+    }
+
+    return xAnalyticsOff.value && props.hasStoredXReads === false;
+});
 const showsXAnalyticsNotice = computed(
     (): boolean => xAnalyticsOff.value && props.hasStoredXReads === true,
 );
@@ -291,9 +295,9 @@ watch(selectedTypes, applyFilters, { deep: true });
             />
 
             <XAnalyticsInsightsEmpty
-                v-else-if="showsXAnalyticsEmpty && xAnalyticsEstimate"
+                v-else-if="showsXAnalyticsEmpty"
                 :channel="channel"
-                :estimate="xAnalyticsEstimate"
+                :estimate="xAnalyticsEstimate!"
             />
 
             <template v-else-if="report">

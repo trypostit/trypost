@@ -18,6 +18,10 @@ class SetXAnalytics
 {
     public function execute(SocialAccount $account, bool $enabled, User $actor): void
     {
+        if (filled($account->x_analytics_enabled_at) === $enabled) {
+            return;
+        }
+
         DB::transaction(function () use ($account, $enabled): void {
             if ($enabled) {
                 $account->forceFill(['x_analytics_enabled_at' => now()])->save();

@@ -172,3 +172,24 @@ test('insights says whether an X channel with analytics off ever had a read', fu
         ->get(route('app.channels.insights', $this->channel))
         ->assertInertia(fn ($page) => $page->where('hasStoredXReads', true));
 });
+
+test('setting the state it already has changes nothing and tracks nothing', function () {
+    enablePostHog();
+    Bus::fake([TrackXAnalyticsToggled::class]);
+
+    $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => true])->assertOk();
+    $enabledAt = $this->channel->fresh()->x_analytics_enabled_at;
+    $watermark = AnalyticsSyncState::query()->where('social_account_id', $this->channel->id)->forCollector(SyncCollector::PublicationDiscovery)->value('high_watermark_at');
+
+    $this->travel(5)->minutes();
+    $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => true])->assertOk();
+
+    expect($this->channel->fresh()->x_analytics_enabled_at->equalTo($enabledAt))->toBeTrue()
+        ->and(AnalyticsSyncState::query()->where('social_account_id', $this->channel->id)->forCollector(SyncCollector::PublicationDiscovery)->value('high_watermark_at'))->toEqual($watermark);
+    Bus::assertDispatchedTimes(TrackXAnalyticsToggled::class, 1);
+
+    $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => false])->assertOk();
+    $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => false])->assertOk();
+
+    Bus::assertDispatchedTimes(TrackXAnalyticsToggled::class, 2);
+});

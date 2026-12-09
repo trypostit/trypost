@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\SocialAccount\Platform;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Models\AnalyticsAccountDailySnapshot;
@@ -88,4 +89,32 @@ test('a workspace admin sees who can turn analytics on in insights', function ()
     waitFor($page, '@x-analytics-owner-only');
 
     $page->assertMissing('@x-analytics-enable')->assertNoJavaScriptErrors();
+});
+
+test('a save the server refuses puts the toggle back and says so', function () {
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.settings', $this->channel));
+    waitFor($page, '@x-analytics-toggle');
+    $this->channel->forceFill(['platform' => Platform::LinkedIn])->save();
+
+    $page->click('@x-analytics-toggle');
+    waitForText($page, '[data-sonner-toast]', trans('channels.x_analytics.save_failed'));
+    waitForState($page, '@x-analytics-toggle', "element.getAttribute('aria-checked') === 'false' && !element.disabled");
+
+    expect($this->channel->fresh()->x_analytics_enabled_at)->toBeNull();
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the toggle is disabled while a save is in flight', function () {
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.settings', $this->channel));
+    waitFor($page, '@x-analytics-toggle');
+    $page->script("document.querySelector('[data-testid=\"x-analytics-toggle\"]').addEventListener('click', () => { window.__disabledAfterClick = null; setTimeout(() => { window.__disabledAfterClick = document.querySelector('[data-testid=\"x-analytics-toggle\"]').disabled; }, 0); })");
+
+    $page->click('@x-analytics-toggle');
+    waitForCondition($page, 'window.__disabledAfterClick === true || window.__disabledAfterClick === false');
+
+    $page->assertScript('window.__disabledAfterClick', true);
 });

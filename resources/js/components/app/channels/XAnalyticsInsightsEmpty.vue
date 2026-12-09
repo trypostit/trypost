@@ -12,7 +12,7 @@ const props = defineProps<{
     estimate: XAnalyticsEstimate;
 }>();
 
-const { saving, setEnabled } = useXAnalytics(props.channel.id, false);
+const { saving, setEnabled } = useXAnalytics(() => props.channel.id, false);
 
 const enable = async (): Promise<void> => {
     if (await setEnabled(true)) {

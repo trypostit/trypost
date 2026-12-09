@@ -8,8 +8,8 @@ const props = defineProps<{
     estimate: XAnalyticsEstimate;
 }>();
 
-const { enabled, setEnabled } = useXAnalytics(
-    props.channel.id,
+const { enabled, saving, setEnabled } = useXAnalytics(
+    () => props.channel.id,
     props.channel.x_analytics_enabled === true,
 );
 
@@ -45,6 +45,7 @@ const change = (value: boolean): void => {
         <Switch
             v-if="channel.can_toggle_x_analytics"
             :model-value="enabled"
+            :disabled="saving"
             :aria-label="$t('channels.x_analytics.title')"
             data-testid="x-analytics-toggle"
             @update:model-value="change"
