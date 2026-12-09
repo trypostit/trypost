@@ -35,29 +35,28 @@ final class Micros
 
     public static function format(int $micros): string
     {
-        $absolute = abs($micros);
-        $text = self::formatAbsolute($absolute);
-        $isZero = $text === '$0.00';
+        $text = self::formatAbsolute(abs($micros));
 
-        return $micros < 0 && ! $isZero ? "-{$text}" : $text;
+        if ($micros >= 0 || $text === '$0.00') {
+            return $text;
+        }
+
+        return "-{$text}";
     }
 
     private static function formatAbsolute(int $absolute): string
     {
-        $isSubDollarFraction = $absolute < self::PER_DOLLAR && $absolute % self::PER_CENT !== 0;
+        $mills = intdiv($absolute + self::PER_MILL / 2, self::PER_MILL);
+        $dollars = number_format(intdiv($mills, 1000));
 
-        if ($isSubDollarFraction) {
-            $mills = intdiv($absolute + self::PER_MILL / 2, self::PER_MILL);
+        if ($mills % 10 !== 0) {
+            $fraction = str_pad((string) ($mills % 1000), 3, '0', STR_PAD_LEFT);
 
-            if ($mills % 10 !== 0) {
-                return '$0.'.str_pad((string) $mills, 3, '0', STR_PAD_LEFT);
-            }
+            return "\${$dollars}.{$fraction}";
         }
 
-        $cents = intdiv($absolute + self::PER_CENT / 2, self::PER_CENT);
-        $dollars = number_format(intdiv($cents, 100));
-        $remainder = str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+        $cents = str_pad((string) intdiv($mills % 1000, 10), 2, '0', STR_PAD_LEFT);
 
-        return "\${$dollars}.{$remainder}";
+        return "\${$dollars}.{$cents}";
     }
 }
