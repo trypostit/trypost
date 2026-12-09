@@ -61,7 +61,7 @@ class ChargeWallet
                     $standingCharge = $previousCharges->where('wallet_id', $lockedWallet->id)->last();
 
                     if ($reusesStandingCharge && filled($standingCharge) && $this->refundWalletCharge->remainingMicros($standingCharge) > 0) {
-                        return $standingCharge;
+                        return $this->markResent($standingCharge);
                     }
 
                     $storedKey = $this->keyForAttempt($idempotencyKey, $previousCharges->count() + 1);
@@ -128,6 +128,16 @@ class ChargeWallet
         }
 
         return abs($standingCharge->amount_micros) > $standingCharge->refundedMicros();
+    }
+
+    /** Its request goes out again, so a confirmation that the first one never reached X no longer covers it. */
+    private function markResent(WalletTransaction $charge): WalletTransaction
+    {
+        if (blank($charge->settled_at)) {
+            $charge->update(['meta' => [...($charge->meta ?? []), WalletTransaction::RESENT => true]]);
+        }
+
+        return $charge;
     }
 
     /** Someone checked on X that the create under this key never went out. */

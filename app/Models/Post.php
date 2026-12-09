@@ -17,6 +17,8 @@ use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\TikTok\PrivacyLevel;
+use App\Enums\Wallet\WalletOperation;
+use App\Enums\Wallet\WalletTransactionType;
 use App\Exceptions\Social\ErrorCategory;
 use App\Observers\PostObserver;
 use App\Support\Media\MediaCopyBatch;
@@ -332,6 +334,24 @@ class Post extends Model
             ->orderByDesc('posts.scheduled_at')
             ->orderByDesc('posts.created_at')
             ->orderByDesc('posts.id');
+    }
+
+    /**
+     * `paid_x_segments`: how many segments of the post an X create charge or
+     * adjustment still pays for. Distinct segments, since a segment may have
+     * been paid twice while another was not.
+     */
+    public function scopeWithPaidXSegments(Builder $query): Builder
+    {
+        return $query->withCount(['walletTransactions as paid_x_segments' => function (Builder $charges): void {
+            $segment = $charges->getQuery()->getGrammar()->wrap($charges->qualifyColumn('meta->segment'));
+
+            $charges
+                ->whereIn('type', [WalletTransactionType::Charge, WalletTransactionType::Adjustment])
+                ->whereIn('operation', [WalletOperation::XPostCreate, WalletOperation::XPostCreateWithUrl])
+                ->whereDoesntHave('refunds')
+                ->select(DB::raw("count(distinct {$segment})"));
+        }]);
     }
 
     public function scopeCreatedInTryPost(Builder $query): Builder

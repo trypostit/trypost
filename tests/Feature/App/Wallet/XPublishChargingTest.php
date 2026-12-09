@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Actions\Post\RetryFailedPost;
+use App\Actions\Wallet\ReconcileXCharges;
+use App\Console\Commands\Wallet\ReconcileWallet;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
@@ -350,6 +352,21 @@ test('a confirmed retry of an unconfirmed create reuses its charge', function ()
         ->and($charge->settled_at)->not->toBeNull()
         ->and(refundedMicrosOf($charge))->toBe(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000);
+});
+
+test('a create resent after a confirmed retry stays paid when the resend gets no answer and the post is deleted', function () {
+    fakeXForCharging([new ConnectionException('Timed out'), new ConnectionException('Timed out')]);
+    runPublishJob($this->post);
+    app(RetryFailedPost::class)->execute($this->post->fresh(), confirmedMissingOnNetwork: true);
+    $charge = chargesOf($this->post)->sole();
+    $this->post->delete();
+
+    $this->travel(2)->hours();
+    app(ReconcileXCharges::class)->execute(now()->subMinutes(ReconcileWallet::GRACE_MINUTES));
+
+    expect($charge->fresh()->meta)->toMatchArray(['confirmed_missing' => true, 'resent' => true])
+        ->and($charge->fresh()->settled_at)->not->toBeNull()
+        ->and(refundedMicrosOf($charge))->toBe(0);
 });
 
 test('a post X answered is never sent or charged again when the job dies before recording it', function () {

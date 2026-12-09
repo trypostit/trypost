@@ -19,7 +19,6 @@ use App\Support\ThreadReplies;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XPublishCost;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -68,8 +67,8 @@ class ReconcileXCharges
      * A read nobody settled has no confirmed answer, so it is refunded. A write
      * reached X, so it is kept unless something proves X never acted on it: a
      * create waits while its pending marker holds it, and is refunded only
-     * once confirmed missing on X, or when its post shows it neither went out
-     * nor went unanswered (a refusal whose settlement was lost). A post deleted
+     * once confirmed missing on X (and not sent again), or when its post shows
+     * it neither owns a live segment nor went unanswered (a refusal whose settlement was lost). A post deleted
      * since proves nothing, so its charge stays.
      *
      * @return array{0: ?ChargeOutcome, 1: ?string}
@@ -96,24 +95,29 @@ class ReconcileXCharges
             return [null, null];
         }
 
-        if ($this->neverReachedX($charge, $post, $liveId)) {
+        if ($this->neverReachedX($charge, $post)) {
             return [ChargeOutcome::Failed, null];
         }
 
         return [ChargeOutcome::Succeeded, null];
     }
 
-    private function neverReachedX(WalletTransaction $charge, ?Post $post, ?string $liveId): bool
+    /**
+     * A create sent again after it was confirmed missing may have reached X the
+     * second time. Without a post there is nothing to tell. With one, a charge
+     * that never went unanswered and does not own a live segment was refused.
+     */
+    private function neverReachedX(WalletTransaction $charge, ?Post $post): bool
     {
-        if (data_get($charge->meta, WalletTransaction::CONFIRMED_MISSING) === true) {
+        if (data_get($charge->meta, WalletTransaction::CONFIRMED_MISSING) === true && data_get($charge->meta, WalletTransaction::RESENT) !== true) {
             return true;
         }
 
-        if (blank($post) || data_get($charge->meta, WalletTransaction::UNCONFIRMED) === true) {
+        if (blank($post)) {
             return false;
         }
 
-        return blank($liveId);
+        return data_get($charge->meta, WalletTransaction::UNCONFIRMED) !== true;
     }
 
     private function postOf(WalletTransaction $charge): ?Post
@@ -212,13 +216,10 @@ class ReconcileXCharges
             ->onPlatforms([Platform::X])
             ->wentOut()
             ->where('posts.published_at', '>=', $since)
-            ->withCount(['walletTransactions as paid_creates' => fn (Builder $query): Builder => $query
-                ->whereIn('type', [WalletTransactionType::Charge, WalletTransactionType::Adjustment])
-                ->whereIn('operation', self::CREATE_OPERATIONS)
-                ->whereDoesntHave('refunds')])
+            ->withPaidXSegments()
             ->with('workspace.account.wallet')
             ->lazyById()
-            ->filter(fn (Post $post): bool => $post->paid_creates < count($this->textsSent($post)))
+            ->filter(fn (Post $post): bool => $post->paid_x_segments < count($this->textsSent($post)))
             ->sum(fn (Post $post): int => $this->chargeUnbilledSegmentsOf($post));
     }
 

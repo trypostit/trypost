@@ -148,6 +148,18 @@ test('a create confirmed missing whose marker moved on is refunded once the segm
         ->and($live->refundedMicros())->toBe(0);
 });
 
+test('an earlier attempt whose refusal was never settled is refunded once the segment went out on another charge', function () {
+    $post = failedXPost($this->account, [ThreadProgress::KEY => [['hash' => 'second', 'id' => '1900']]]);
+    $refused = xCreateChargeAt($this->now->subMinutes(85), $post, key: "x_post:{$post->id}:0:first");
+    $live = xCreateChargeAt($this->now->subMinutes(75), $post, key: "x_post:{$post->id}:0:second");
+    SettleWalletCharge::dispatchSync($live, ChargeOutcome::Succeeded, 0, '1900');
+
+    reconcileNow();
+
+    expect($refused->fresh()->refundedMicros())->toBe(15_000)
+        ->and($live->fresh()->refundedMicros())->toBe(0);
+});
+
 test('a create without an answer stays paid after its post is deleted, since X may have billed it', function () {
     $post = failedXPost($this->account);
     $charge = xCreateChargeAt($this->now->subMinutes(70), $post, key: "x_post:{$post->id}:0:sent");
@@ -284,6 +296,23 @@ test('a live segment with a link is charged at the price with a link', function 
 
     expect(WalletTransaction::query()->where('type', WalletTransactionType::Adjustment)->whereMorphedTo('chargeable', $post)->sole()->amount_micros)
         ->toBe(-WalletOperation::XPostCreateWithUrl->priceMicros());
+});
+
+test('two paid charges on one segment do not hide an unpaid one', function () {
+    $post = Post::factory()->forAccount($this->account)->published()->create([
+        'content' => 'Plain text',
+        'published_at' => $this->now->subHours(2),
+        'meta' => ['thread_replies' => [['text' => 'Second', 'media' => []]]],
+        'thread_reply_ids' => ['1901'],
+    ]);
+    foreach (['first', 'second'] as $attempt) {
+        $charge = xCreateChargeAt($this->now->subHours(2), $post, key: "x_post:{$post->id}:0:{$attempt}");
+        SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Succeeded, 0, "x-{$attempt}");
+    }
+
+    expect(reconcileNow()['charged'])->toBe(1)
+        ->and(WalletTransaction::query()->where('type', WalletTransactionType::Adjustment)->whereMorphedTo('chargeable', $post)->sole()->meta)
+        ->toEqual(['segment' => 1, 'reconciled' => true]);
 });
 
 test('back-charging locks no wallet when every live segment is paid', function () {

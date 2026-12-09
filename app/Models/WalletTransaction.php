@@ -28,7 +28,9 @@ class WalletTransaction extends Model
 
     public const string CONFIRMED_MISSING = 'confirmed_missing';
 
-    private const array STAMPS = [self::UNCONFIRMED, self::CONFIRMED_MISSING];
+    public const string RESENT = 'resent';
+
+    private const array STAMPS = [self::UNCONFIRMED, self::CONFIRMED_MISSING, self::RESENT];
 
     protected $fillable = [
         'wallet_id',
