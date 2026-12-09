@@ -8,6 +8,7 @@ use App\Actions\Wallet\RefundWalletCharge;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use App\Support\Wallet\WalletBilling;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
@@ -59,7 +60,7 @@ class SettleWalletCharge implements ShouldQueue
             }
 
             $charge->update(['settled_at' => now(), 'meta' => $this->settledMeta($charge)]);
-        });
+        }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
     }
 
     private function staysUnsettled(WalletTransaction $charge): bool

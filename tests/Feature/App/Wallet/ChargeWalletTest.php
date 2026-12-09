@@ -356,20 +356,15 @@ test('an idempotent charge reads its earlier charges with a lock', function () {
 });
 
 test('an idempotency key is only matched within its own wallet', function () {
-    $otherWallet = walletWithBalance(1_000_000);
-    $other = chargeWallet($otherWallet, idempotencyKey: 'x_post:1:0:abc');
-    app(RefundWalletCharge::class)->execute($other, 200_000, 'failed');
+    $otherCharge = chargeWallet(walletWithBalance(1_000_000), idempotencyKey: 'x_post:1:0:abc');
     $wallet = walletWithBalance(1_000_000);
-    $lookups = collect();
-    DB::listen(function (QueryExecuted $query) use ($lookups): void {
-        if (Str::contains($query->sql, 'idempotency_key') && Str::startsWith(Str::lower($query->sql), 'select')) {
-            $lookups->push(Str::lower($query->sql));
-        }
-    });
 
-    chargeWallet($wallet, idempotencyKey: 'x_post:1:0:xyz');
+    $charge = chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
 
-    expect($lookups->first())->toContain('wallet_id');
+    expect($charge->id)->not->toBe($otherCharge->id)
+        ->and($charge->wallet_id)->toBe($wallet->id)
+        ->and($wallet->fresh()->balance_micros)->toBe(800_000)
+        ->and(chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc')->id)->toBe($charge->id);
 });
 
 test('only X post creation carries the X post id', function (WalletOperation $operation, bool $isXPostCreate) {

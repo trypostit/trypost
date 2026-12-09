@@ -56,8 +56,8 @@ class ChargeWallet
                 $storedKey = null;
 
                 if (filled($idempotencyKey)) {
-                    $previousCharges = $this->chargesFor($lockedWallet, $idempotencyKey);
-                    $standingCharge = $previousCharges->last();
+                    $previousCharges = $this->chargesFor($idempotencyKey);
+                    $standingCharge = $previousCharges->where('wallet_id', $lockedWallet->id)->last();
 
                     if (filled($standingCharge) && $this->refundWalletCharge->remainingMicros($standingCharge) > 0) {
                         return $standingCharge;
@@ -84,7 +84,7 @@ class ChargeWallet
                 CheckWalletBalance::dispatch($lockedWallet)->afterCommit();
 
                 return $charge;
-            });
+            }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
         } catch (InsufficientBalanceException $exception) {
             CheckWalletBalance::dispatch($wallet);
 
@@ -102,14 +102,15 @@ class ChargeWallet
     }
 
     /**
-     * A key stays unique in the ledger: the charge made after its earlier
-     * charge was fully refunded stores the key with `#2`, `#3`, ...
+     * A key is unique across the whole ledger: the charge made after its
+     * earlier charge was fully refunded, or after another wallet used it,
+     * stores the key with `#2`, `#3`, ...
      *
      * @return Collection<int, WalletTransaction>
      */
-    private function chargesFor(Wallet $wallet, string $idempotencyKey): Collection
+    private function chargesFor(string $idempotencyKey): Collection
     {
-        return $wallet->transactions()
+        return WalletTransaction::query()
             ->where('type', WalletTransactionType::Charge)
             ->where(fn (Builder $query) => $query
                 ->where('idempotency_key', $idempotencyKey)

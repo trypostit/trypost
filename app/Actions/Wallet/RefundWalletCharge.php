@@ -7,6 +7,7 @@ namespace App\Actions\Wallet;
 use App\Enums\Wallet\WalletTransactionType;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use App\Support\Wallet\WalletBilling;
 use Illuminate\Support\Facades\DB;
 
 class RefundWalletCharge
@@ -32,7 +33,7 @@ class RefundWalletCharge
                 'refunds_id' => $charge->id,
                 'meta' => ['reason' => $reason],
             ]);
-        });
+        }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
     }
 
     public function remainingMicros(WalletTransaction $charge): int
