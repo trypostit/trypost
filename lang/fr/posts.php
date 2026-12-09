@@ -979,7 +979,7 @@ return [
             'comment_unconfirmed' => 'Instagram n’a pas confirmé le commentaire. Vérifiez la publication sur Instagram avant de réessayer.',
         ],
         'x' => [
-            'create_unconfirmed' => 'X n’a pas confirmé la publication. Vérifiez votre profil sur X avant de réessayer.',
+            'create_unconfirmed' => 'X n’a pas confirmé cette publication. Vérifiez votre profil X et, si elle n’y est pas, contactez le support pour la republier.',
         ],
         'x_insufficient_balance' => 'Votre portefeuille n’a pas assez de fonds pour publier ce post sur X. Ajoutez des fonds, puis publiez à nouveau.',
         'content_too_long' => 'Cette publication contient :provided caractères, mais :platform en autorise :max.',

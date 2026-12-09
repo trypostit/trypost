@@ -92,13 +92,49 @@ class ChargeWallet
         }
     }
 
+    /** A refusal asks the wallet to top up, as a refused charge does. */
     public function covers(Account $account, int $micros): bool
     {
         if (! WalletBilling::applies()) {
             return true;
         }
 
-        return (int) $account->wallet()->value('balance_micros') >= $micros;
+        $wallet = $account->wallet()->first();
+
+        if ((int) $wallet?->balance_micros >= $micros) {
+            return true;
+        }
+
+        if (filled($wallet)) {
+            CheckWalletBalance::dispatch($wallet);
+        }
+
+        return false;
+    }
+
+    public function assertCovers(Account $account, int $micros): void
+    {
+        if ($this->covers($account, $micros)) {
+            return;
+        }
+
+        throw new InsufficientBalanceException($micros, (int) $account->wallet()->value('balance_micros'));
+    }
+
+    /** Whether the key's last charge still holds money, so charging it again returns that charge. */
+    public function hasStandingCharge(Account $account, string $idempotencyKey): bool
+    {
+        if (! WalletBilling::applies()) {
+            return false;
+        }
+
+        $standingCharge = $this->chargesFor($idempotencyKey)->where('wallet_id', $account->wallet()->value('id'))->last();
+
+        if (blank($standingCharge)) {
+            return false;
+        }
+
+        return abs($standingCharge->amount_micros) > $standingCharge->refundedMicros();
     }
 
     /**

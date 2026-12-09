@@ -979,7 +979,7 @@ return [
             'comment_unconfirmed' => 'Instagram에서 댓글을 확인하지 못했습니다. 다시 시도하기 전에 Instagram에서 게시물을 확인하세요.',
         ],
         'x' => [
-            'create_unconfirmed' => 'X에서 게시물을 확인하지 못했습니다. 다시 시도하기 전에 X 프로필을 확인하세요.',
+            'create_unconfirmed' => 'X에서 이 게시물을 확인하지 못했습니다. X 프로필을 확인하고, 게시물이 없으면 지원팀에 문의해 다시 게시하세요.',
         ],
         'x_insufficient_balance' => '지갑 잔액이 부족해 이 게시물을 X에 게시할 수 없습니다. 잔액을 충전한 뒤 다시 게시하세요.',
         'content_too_long' => '이 게시물은 :provided자이지만 :platform에서는 최대 :max자까지 허용됩니다.',

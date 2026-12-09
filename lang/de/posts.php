@@ -979,7 +979,7 @@ return [
             'comment_unconfirmed' => 'Instagram hat den Kommentar nicht bestätigt. Prüfe den Beitrag auf Instagram, bevor du es erneut versuchst.',
         ],
         'x' => [
-            'create_unconfirmed' => 'X hat den Beitrag nicht bestätigt. Prüfe dein Profil auf X, bevor du es erneut versuchst.',
+            'create_unconfirmed' => 'X hat diesen Beitrag nicht bestätigt. Prüfe dein X-Profil und kontaktiere den Support, falls er dort fehlt, damit er erneut veröffentlicht wird.',
         ],
         'x_insufficient_balance' => 'Dein Guthaben reicht nicht, um diesen Beitrag auf X zu veröffentlichen. Lade Guthaben auf und veröffentliche erneut.',
         'content_too_long' => 'Dieser Beitrag hat :provided Zeichen, :platform erlaubt aber nur :max.',

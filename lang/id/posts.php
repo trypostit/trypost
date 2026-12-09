@@ -979,7 +979,7 @@ return [
             'comment_unconfirmed' => 'Instagram belum mengonfirmasi komentar. Periksa postingan di Instagram sebelum mencoba lagi.',
         ],
         'x' => [
-            'create_unconfirmed' => 'X belum mengonfirmasi postingan. Periksa profil Anda di X sebelum mencoba lagi.',
+            'create_unconfirmed' => 'X belum mengonfirmasi postingan ini. Periksa profil X Anda, dan jika tidak ada di sana, hubungi dukungan agar dipublikasikan lagi.',
         ],
         'x_insufficient_balance' => 'Saldo dompet Anda tidak cukup untuk memublikasikan postingan ini di X. Tambahkan saldo, lalu publikasikan lagi.',
         'content_too_long' => 'Postingan ini berisi :provided karakter, tapi :platform hanya mengizinkan :max.',

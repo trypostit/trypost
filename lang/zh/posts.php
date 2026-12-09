@@ -979,7 +979,7 @@ return [
             'comment_unconfirmed' => 'Instagram 未确认评论。请先在 Instagram 查看帖子，再重试。',
         ],
         'x' => [
-            'create_unconfirmed' => 'X 未确认该帖子。请先在 X 上查看你的主页，再重试。',
+            'create_unconfirmed' => 'X 未确认此帖子。请查看你的 X 主页，如果帖子不在，请联系支持团队重新发布。',
         ],
         'x_insufficient_balance' => '钱包余额不足，无法在 X 上发布此帖子。请充值后再次发布。',
         'content_too_long' => '此帖子有 :provided 个字符，但 :platform 最多允许 :max 个。',

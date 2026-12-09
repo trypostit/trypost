@@ -165,6 +165,18 @@ test('a charge of nothing writes nothing', function () {
         ->and($wallet->transactions()->count())->toBe(0);
 });
 
+test('a balance check that refuses asks the wallet to top up', function () {
+    Queue::fake([CheckWalletBalance::class]);
+    $wallet = walletWithBalance(100_000);
+
+    app(ChargeWallet::class)->covers($wallet->account, 100_000);
+    Queue::assertNothingPushed();
+
+    expect(fn () => app(ChargeWallet::class)->assertCovers($wallet->account, 100_001))
+        ->toThrow(InsufficientBalanceException::class);
+    Queue::assertPushed(CheckWalletBalance::class, fn (CheckWalletBalance $job): bool => $job->wallet->is($wallet));
+});
+
 test('covers compares the balance and always passes on self-hosted', function () {
     $wallet = walletWithBalance(200_000);
     $chargeWallet = app(ChargeWallet::class);

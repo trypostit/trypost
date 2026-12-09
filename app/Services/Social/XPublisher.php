@@ -15,7 +15,6 @@ use App\Enums\X\MediaProcessingState;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\XPublishException;
-use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Jobs\Wallet\SettleWalletCharge;
 use App\Models\Post;
 use App\Models\WalletTransaction;
@@ -25,7 +24,6 @@ use App\Services\Social\Concerns\PublishesThreads;
 use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\PublishContentValidator;
-use App\Support\Social\ThreadProgress;
 use App\Support\Social\XPoll;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XPublishCost;
@@ -96,7 +94,7 @@ class XPublisher
         $this->accessToken = $account->access_token;
         $this->uploadedMedia = PublishCheckpoint::xMedia($post->error_context);
 
-        $rootHash = ThreadProgress::hash((string) $content, $post->mediaItems->map(fn (MediaItem $item): string => $item->id)->all());
+        $rootHash = XPublishCost::rootHash($post);
 
         return $this->publishThread(
             $post,
@@ -117,14 +115,7 @@ class XPublisher
             return;
         }
 
-        $neededMicros = XPublishCost::remainingMicros($this->post);
-        $account = $this->post->workspace->account;
-
-        if (app(ChargeWallet::class)->covers($account, $neededMicros)) {
-            return;
-        }
-
-        throw new InsufficientBalanceException($neededMicros, (int) $account->wallet()->value('balance_micros'));
+        app(ChargeWallet::class)->assertCovers($this->post->workspace->account, XPublishCost::remainingMicros($this->post));
     }
 
     /**
@@ -315,7 +306,7 @@ class XPublisher
         }
 
         return DB::transaction(function () use ($text, $segment, $hash): ?WalletTransaction {
-            $charge = $this->charge(XPublishCost::segmentOperation($text), $segment, "x_post:{$this->post->id}:segment:{$segment}");
+            $charge = $this->charge(XPublishCost::segmentOperation($text), $segment, XPublishCost::createKey($this->post, $segment, $hash));
 
             $this->post->writePublication([
                 'error_context' => [
@@ -328,7 +319,7 @@ class XPublisher
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
     }
 
-    private function charge(WalletOperation $operation, int $segment, string $idempotencyKey): ?WalletTransaction
+    private function charge(WalletOperation $operation, int $segment, ?string $idempotencyKey = null): ?WalletTransaction
     {
         return app(ChargeWallet::class)->execute(
             $this->post->workspace->account,
@@ -365,13 +356,7 @@ class XPublisher
         return ChargeOutcome::Failed;
     }
 
-    /**
-     * A refused request is refunded before the publisher moves on: the next
-     * attempt of the same segment (after a token refresh) must find its charge
-     * refunded and pay again, not reuse it while a queued refund is pending.
-     * Run in place, not through `dispatchSync()`, which a faked or
-     * reconfigured queue can still hold back.
-     */
+    /** A refused request is refunded in place, so the next attempt of its segment pays again. */
     private function settle(?WalletTransaction $charge, ChargeOutcome $outcome, ?string $xPostId = null): void
     {
         if (blank($charge)) {
@@ -423,7 +408,7 @@ class XPublisher
             return;
         }
 
-        $charge = $this->chargeAltText($mediaItem, $segment);
+        $charge = $this->chargeAltText($segment);
 
         try {
             $response = $this->getHttpClient()->post("{$this->baseUrl}/media/metadata", [
@@ -443,13 +428,13 @@ class XPublisher
         $this->settle($charge, $this->outcomeOf($response));
     }
 
-    private function chargeAltText(MediaItem $mediaItem, int $segment): ?WalletTransaction
+    private function chargeAltText(int $segment): ?WalletTransaction
     {
         if (! $this->billsWallet) {
             return null;
         }
 
-        return $this->charge(WalletOperation::XMediaMetadataCreate, $segment, "x_post:{$this->post->id}:segment:{$segment}:alt:{$mediaItem->id}");
+        return $this->charge(WalletOperation::XMediaMetadataCreate, $segment);
     }
 
     private function downloadKeepingUploadedMedia(string $url): ?string

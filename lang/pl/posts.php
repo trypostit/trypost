@@ -979,7 +979,7 @@ return [
             'comment_unconfirmed' => 'Instagram nie potwierdził komentarza. Sprawdź post na Instagramie przed ponowną próbą.',
         ],
         'x' => [
-            'create_unconfirmed' => 'X nie potwierdził posta. Sprawdź swój profil na X przed ponowną próbą.',
+            'create_unconfirmed' => 'X nie potwierdził tego posta. Sprawdź swój profil na X, a jeśli go tam nie ma, skontaktuj się z pomocą, aby opublikować go ponownie.',
         ],
         'x_insufficient_balance' => 'W portfelu brakuje środków na publikację tego posta na X. Doładuj portfel i opublikuj ponownie.',
         'content_too_long' => 'Ten post ma :provided znaków, a :platform pozwala na :max.',

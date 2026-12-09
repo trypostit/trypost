@@ -979,7 +979,7 @@ return [
             'comment_unconfirmed' => 'Instagram heeft de reactie niet bevestigd. Controleer je bericht op Instagram voordat je het opnieuw probeert.',
         ],
         'x' => [
-            'create_unconfirmed' => 'X heeft het bericht niet bevestigd. Controleer je profiel op X voordat je het opnieuw probeert.',
+            'create_unconfirmed' => 'X heeft dit bericht niet bevestigd. Controleer je X-profiel en neem contact op met support als het er niet staat, zodat het opnieuw wordt gepubliceerd.',
         ],
         'x_insufficient_balance' => 'Je tegoed is niet genoeg om dit bericht op X te publiceren. Voeg tegoed toe en publiceer opnieuw.',
         'content_too_long' => 'Deze post heeft :provided tekens, maar :platform staat er :max toe.',
