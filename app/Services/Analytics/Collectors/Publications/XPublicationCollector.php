@@ -8,15 +8,21 @@ use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Analytics\PublicationPage;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\SocialAccount\GatedFeature;
+use App\Enums\Wallet\WalletOperation;
 use App\Models\SocialAccount;
+use App\Services\Analytics\Collectors\Concerns\ChargesXReads;
 use App\Support\ChannelPermissions;
 use App\Support\Social\XPoll;
+use App\Support\Wallet\WalletBilling;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 class XPublicationCollector extends AbstractPublicationHistoryCollector
 {
+    use ChargesXReads;
+
     private const PAGE_SIZE = 100;
 
     private const MIN_PAGE_SIZE = 5;
@@ -42,7 +48,9 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
             return PublicationPage::scopeMissing();
         }
 
-        $response = $this->get(
+        $pageSize = $this->affordablePageSize($account, $pageSize);
+        $charge = $this->chargeRead($account, WalletOperation::XPostRead, $pageSize, meta: ['endpoint' => 'GET /2/users/:id/tweets']);
+        $response = $this->chargedRead($charge, fn (): Response => $this->get(
             $account,
             config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets",
             [
@@ -55,12 +63,13 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
                 'media.fields' => 'media_key,type,preview_image_url,url,variants',
                 'poll.fields' => XPoll::LOOKUP_FIELDS,
             ],
-        );
+        ));
+        $rows = $response->collect('data');
+        $this->settleRead($charge, $rows->count());
         $polls = $response->collect('includes.polls')->keyBy('id');
         $media = collect((array) $response->json('includes.media', []))->keyBy('media_key');
         $publications = [];
         $crossedCutoff = false;
-        $rows = $response->collect('data');
         $providerLimited = false;
 
         foreach ($rows as $row) {
@@ -120,6 +129,26 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
             $providerLimited,
             providerRowCount: $rows->count(),
         );
+    }
+
+    /**
+     * The largest page, in steps of the smallest one X serves, the wallet
+     * covers; a wallet that covers none keeps the smallest, which the charge refuses.
+     */
+    private function affordablePageSize(SocialAccount $account, int $pageSize): int
+    {
+        if (! WalletBilling::applies()) {
+            return $pageSize;
+        }
+
+        $balanceMicros = (int) $account->workspace->account->wallet()->value('balance_micros');
+        $affordable = intdiv($balanceMicros, WalletOperation::XPostRead->priceMicros());
+
+        if ($affordable >= $pageSize) {
+            return $pageSize;
+        }
+
+        return max(self::MIN_PAGE_SIZE, intdiv($affordable, self::MIN_PAGE_SIZE) * self::MIN_PAGE_SIZE);
     }
 
     /**

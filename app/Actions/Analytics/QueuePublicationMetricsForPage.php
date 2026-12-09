@@ -25,6 +25,10 @@ class QueuePublicationMetricsForPage
             return;
         }
 
+        if (! $account->xAnalyticsEnabled()) {
+            return;
+        }
+
         AnalyticsPublication::query()
             ->available()
             ->where('social_account_id', $account->id)
@@ -38,9 +42,15 @@ class QueuePublicationMetricsForPage
      */
     public function queue(AnalyticsPublication $publication): void
     {
-        if (! $publication->dailySnapshots()->exists()) {
-            $this->dispatchFirstRead($publication);
+        if ($publication->dailySnapshots()->exists()) {
+            return;
         }
+
+        if (! $publication->mayBeRead()) {
+            return;
+        }
+
+        $this->dispatchFirstRead($publication);
     }
 
     private function dispatchFirstRead(AnalyticsPublication $publication): void

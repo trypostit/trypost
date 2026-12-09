@@ -7,10 +7,12 @@ namespace App\Services\Analytics\Collectors\Metrics;
 use App\Dto\Analytics\PublicationMetricObservation;
 use App\Enums\Analytics\MetricKey;
 use App\Enums\SocialAccount\GatedFeature;
+use App\Enums\Wallet\WalletOperation;
 use App\Enums\X\ProblemType;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\AnalyticsPublication;
 use App\Models\SocialAccount;
+use App\Services\Analytics\Collectors\Concerns\ChargesXReads;
 use App\Support\Social\XPoll;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
@@ -18,6 +20,8 @@ use Illuminate\Support\Arr;
 
 class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
 {
+    use ChargesXReads;
+
     public function collect(AnalyticsPublication $publication, CarbonImmutable $date): PublicationMetricObservation
     {
         $account = $this->account($publication);
@@ -60,10 +64,10 @@ class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
         $replyPolls = $this->replyPollIds($publication);
 
         if (blank($replyPolls)) {
-            return $this->readPost($account, $publication->remote_id, $fields);
+            return $this->readPost($account, $publication, $fields);
         }
 
-        return $this->readThread($account, $publication->remote_id, $replyPolls, $fields);
+        return $this->readThread($account, $publication, $replyPolls, $fields);
     }
 
     /**
@@ -72,9 +76,12 @@ class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
      * @param  list<string>  $fields
      * @return array{0: mixed, 1: mixed, 2: list<array<string, mixed>>}
      */
-    private function readPost(SocialAccount $account, string $id, array $fields): array
+    private function readPost(SocialAccount $account, AnalyticsPublication $publication, array $fields): array
     {
-        $response = $this->get($account, config('trypost.platforms.x.api')."/tweets/{$id}", $this->lookupParameters($fields));
+        $id = $publication->remote_id;
+        $charge = $this->chargeRead($account, WalletOperation::XPostRead, 1, $publication, ['endpoint' => 'GET /2/tweets/:id']);
+        $response = $this->chargedRead($charge, fn (): Response => $this->get($account, config('trypost.platforms.x.api')."/tweets/{$id}", $this->lookupParameters($fields)));
+        $this->settleRead($charge, filled($response->json('data')) ? 1 : 0);
 
         return [$this->postTweet($response, $id, $response->json('data')), $response->json('includes.polls.0'), []];
     }
@@ -87,13 +94,17 @@ class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
      * @param  list<string>  $fields
      * @return array{0: mixed, 1: mixed, 2: list<array<string, mixed>>}
      */
-    private function readThread(SocialAccount $account, string $id, array $replyPolls, array $fields): array
+    private function readThread(SocialAccount $account, AnalyticsPublication $publication, array $replyPolls, array $fields): array
     {
-        $response = $this->get($account, config('trypost.platforms.x.api').'/tweets', [
+        $id = $publication->remote_id;
+        $ids = [$id, ...$replyPolls];
+        $charge = $this->chargeRead($account, WalletOperation::XPostRead, count($ids), $publication, ['endpoint' => 'GET /2/tweets']);
+        $response = $this->chargedRead($charge, fn (): Response => $this->get($account, config('trypost.platforms.x.api').'/tweets', [
             ...$this->lookupParameters([...$fields, 'attachments']),
-            'ids' => Arr::join([$id, ...$replyPolls], ','),
-        ]);
+            'ids' => Arr::join($ids, ','),
+        ]));
         $tweets = $response->collect('data')->keyBy('id');
+        $this->settleRead($charge, $tweets->count());
         $polls = $response->collect('includes.polls')->keyBy('id');
         $pollOf = fn (mixed $tweet): mixed => $polls->get((string) data_get($tweet, 'attachments.poll_ids.0'));
         $threadPolls = $this->threadPolls($replyPolls, fn (string $replyId): mixed => $pollOf($tweets->get($replyId)), XPoll::class);

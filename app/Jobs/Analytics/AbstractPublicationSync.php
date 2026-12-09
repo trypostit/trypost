@@ -89,6 +89,7 @@ abstract class AbstractPublicationSync implements ShouldQueue
         $channel = SocialAccount::query()
             ->connected()
             ->includedInAnalytics()
+            ->withXReadsAllowed()
             ->find($this->socialAccountId);
 
         if (! $channel?->workspace->account->hasAppAccess() || ! $this->mayStart($channel)) {
@@ -118,6 +119,12 @@ abstract class AbstractPublicationSync implements ShouldQueue
         try {
             $page = $this->readPage($collectors->for($channel), $channel, $capture);
         } catch (AnalyticsCollectionException $exception) {
+            if ($exception->isSkipped()) {
+                $sync->releaseReservedReads($this->syncStateId, $capture['revision'], $channel->id);
+
+                return;
+            }
+
             if ($exception->category === 'invalid_cursor') {
                 $log->record($channel, $collector, $cursorLabel, $this->attempts(), $exception->category);
                 $this->handleInvalidCursor($sync, $channel, $capture['revision']);

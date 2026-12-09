@@ -27,6 +27,7 @@ class DispatchPublicationMetrics extends Command
         SocialAccount::query()
             ->connected()
             ->includedInAnalytics()
+            ->withXReadsAllowed()
             ->with('workspace.account.subscriptions')
             ->lazyById(100)
             ->each(function (SocialAccount $channel) use ($now): void {

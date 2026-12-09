@@ -65,6 +65,7 @@ class BootstrapAccountAnalytics implements ShouldQueue
         $account = SocialAccount::query()
             ->connected()
             ->includedInAnalytics()
+            ->withXReadsAllowed()
             ->find($socialAccountId);
 
         if (! $account || ! app(PublicationHistoryCollectorFactory::class)->supports($account->platform)) {

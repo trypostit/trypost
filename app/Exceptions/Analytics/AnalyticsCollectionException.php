@@ -36,6 +36,20 @@ class AnalyticsCollectionException extends Exception
     }
 
     /**
+     * A paid read TryPost did not make (X analytics off for the channel, or a
+     * wallet that cannot cover it): the job ends without a retry, a failure or a log.
+     */
+    public static function skipped(string $message): self
+    {
+        return new self('skipped', $message);
+    }
+
+    public function isSkipped(): bool
+    {
+        return $this->category === 'skipped';
+    }
+
+    /**
      * The collector confirmed the network deleted the post, so the post itself is
      * marked deleted, not only its publication (a bare 404 or 410 is only `gone`).
      */

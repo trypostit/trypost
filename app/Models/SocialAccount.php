@@ -23,6 +23,7 @@ use App\Observers\SocialAccountObserver;
 use App\Support\ChannelPermissions;
 use App\Support\GoogleBusinessResourceName;
 use App\Support\Timezone;
+use App\Support\Wallet\WalletBilling;
 use Database\Factories\SocialAccountFactory;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -111,6 +112,7 @@ class SocialAccount extends Model
             'disconnected_at' => 'datetime',
             'last_used_at' => 'datetime',
             'last_verified_at' => 'datetime',
+            'x_analytics_enabled_at' => 'datetime',
             'scopes' => 'array',
             'meta' => 'array',
             'position' => 'integer',
@@ -622,5 +624,29 @@ class SocialAccount extends Model
     public function scopeIncludedInAnalytics(Builder $query): Builder
     {
         return $query->whereIn('platform', SocialPlatform::analyticsValues());
+    }
+
+    public function xAnalyticsEnabled(): bool
+    {
+        if ($this->platform !== SocialPlatform::X) {
+            return true;
+        }
+
+        if (! WalletBilling::applies()) {
+            return true;
+        }
+
+        return filled($this->x_analytics_enabled_at);
+    }
+
+    public function scopeWithXReadsAllowed(Builder $query): Builder
+    {
+        if (! WalletBilling::applies()) {
+            return $query;
+        }
+
+        return $query->where(fn (Builder $allowed): Builder => $allowed
+            ->where('platform', '!=', SocialPlatform::X)
+            ->orWhereNotNull('x_analytics_enabled_at'));
     }
 }
