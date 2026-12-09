@@ -6,25 +6,20 @@ namespace App\Jobs\Wallet;
 
 use App\Actions\Wallet\RefundWalletCharge;
 use App\Enums\Wallet\ChargeOutcome;
-use App\Enums\Wallet\WalletOperation;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
-class SettleWalletCharge implements ShouldBeUnique, ShouldQueue
+class SettleWalletCharge implements ShouldQueue
 {
     use Queueable;
-
-    private const array X_POST_OPERATIONS = [WalletOperation::XPostCreate, WalletOperation::XPostCreateWithUrl];
 
     public int $tries = 10;
 
     public bool $deleteWhenMissingModels = true;
-
-    public int $uniqueFor = 3600;
 
     public function __construct(
         public WalletTransaction $charge,
@@ -32,12 +27,11 @@ class SettleWalletCharge implements ShouldBeUnique, ShouldQueue
         public int $returnedQuantity = 0,
         public ?string $providerReference = null,
     ) {
-        $this->onQueue('wallet');
-    }
+        if ($outcome === ChargeOutcome::Partial && $charge->operation->isWrite()) {
+            throw new InvalidArgumentException("A {$charge->operation->value} charge cannot be settled as partial.");
+        }
 
-    public function uniqueId(): string
-    {
-        return $this->charge->id;
+        $this->onQueue('wallet');
     }
 
     /**
@@ -87,7 +81,7 @@ class SettleWalletCharge implements ShouldBeUnique, ShouldQueue
      */
     private function settledMeta(WalletTransaction $charge): ?array
     {
-        if (blank($this->providerReference) || ! in_array($charge->operation, self::X_POST_OPERATIONS, true)) {
+        if (blank($this->providerReference) || ! $charge->operation->isXPostCreate()) {
             return $charge->meta;
         }
 

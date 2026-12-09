@@ -58,4 +58,17 @@ enum WalletOperation: string
             self::XDmEventRead => false,
         };
     }
+
+    public function isXPostCreate(): bool
+    {
+        return match ($this) {
+            self::XPostCreate,
+            self::XPostCreateWithUrl => true,
+            self::XPostRead,
+            self::XUserRead,
+            self::XMediaMetadataCreate,
+            self::XDmCreate,
+            self::XDmEventRead => false,
+        };
+    }
 }

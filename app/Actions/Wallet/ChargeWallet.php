@@ -21,7 +21,10 @@ use Illuminate\Support\Str;
 
 class ChargeWallet
 {
-    public function __construct(private RecordWalletEntry $recordWalletEntry) {}
+    public function __construct(
+        private RecordWalletEntry $recordWalletEntry,
+        private RefundWalletCharge $refundWalletCharge,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $meta
@@ -53,10 +56,10 @@ class ChargeWallet
                 $storedKey = null;
 
                 if (filled($idempotencyKey)) {
-                    $previousCharges = $this->chargesFor($idempotencyKey);
+                    $previousCharges = $this->chargesFor($lockedWallet, $idempotencyKey);
                     $standingCharge = $previousCharges->last();
 
-                    if (filled($standingCharge) && $this->hasRemainder($standingCharge)) {
+                    if (filled($standingCharge) && $this->refundWalletCharge->remainingMicros($standingCharge) > 0) {
                         return $standingCharge;
                     }
 
@@ -104,13 +107,14 @@ class ChargeWallet
      *
      * @return Collection<int, WalletTransaction>
      */
-    private function chargesFor(string $idempotencyKey): Collection
+    private function chargesFor(Wallet $wallet, string $idempotencyKey): Collection
     {
-        return WalletTransaction::query()
+        return $wallet->transactions()
             ->where('type', WalletTransactionType::Charge)
             ->where(fn (Builder $query) => $query
                 ->where('idempotency_key', $idempotencyKey)
                 ->orWhereLike('idempotency_key', "{$this->retryPrefix($idempotencyKey)}%", caseSensitive: true))
+            ->lockForUpdate()
             ->get()
             ->filter(fn (WalletTransaction $charge): bool => filled($this->attemptOf($charge->idempotency_key, $idempotencyKey)))
             ->sortBy(fn (WalletTransaction $charge): int => $this->attemptOf($charge->idempotency_key, $idempotencyKey))
@@ -144,10 +148,5 @@ class ChargeWallet
     private function retryPrefix(string $idempotencyKey): string
     {
         return "{$idempotencyKey}#";
-    }
-
-    private function hasRemainder(WalletTransaction $charge): bool
-    {
-        return $charge->refundedMicros() < abs($charge->amount_micros);
     }
 }

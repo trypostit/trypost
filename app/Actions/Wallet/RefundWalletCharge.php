@@ -17,7 +17,7 @@ class RefundWalletCharge
     {
         return DB::transaction(function () use ($charge, $amountMicros, $reason): ?WalletTransaction {
             $wallet = Wallet::query()->lockForUpdate()->findOrFail($charge->wallet_id);
-            $refundMicros = min($amountMicros, abs($charge->amount_micros) - $charge->refundedMicros());
+            $refundMicros = min($amountMicros, $this->remainingMicros($charge));
 
             if ($refundMicros <= 0) {
                 return null;
@@ -33,5 +33,12 @@ class RefundWalletCharge
                 'meta' => ['reason' => $reason],
             ]);
         });
+    }
+
+    public function remainingMicros(WalletTransaction $charge): int
+    {
+        $refundedMicros = $charge->refunds()->lockForUpdate()->pluck('amount_micros')->sum();
+
+        return abs($charge->amount_micros) - $refundedMicros;
     }
 }

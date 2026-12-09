@@ -15,13 +15,30 @@ use App\Models\Post;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
 beforeEach(function (): void {
     config()->set('trypost.self_hosted', false);
 });
+
+function lockingSelectsOn(string $table): Collection
+{
+    $selects = collect();
+
+    DB::listen(function (QueryExecuted $query) use ($selects, $table): void {
+        $sql = Str::lower($query->sql);
+
+        if (Str::startsWith($sql, 'select') && Str::contains($sql, $table) && Str::contains($sql, 'for update')) {
+            $selects->push($sql);
+        }
+    });
+
+    return $selects;
+}
 
 function walletWithBalance(int $micros): Wallet
 {
@@ -276,12 +293,11 @@ test('a read without a response is refunded and settled', function () {
         ->and($wallet->fresh()->balance_micros)->toBe(1_000_000);
 });
 
-test('settlement runs on the wallet queue, unique per charge and retried', function () {
+test('settlement runs on the wallet queue and is retried', function () {
     $charge = chargeWallet(walletWithBalance(1_000_000));
     $job = new SettleWalletCharge($charge, ChargeOutcome::Succeeded);
 
     expect($job->queue)->toBe('wallet')
-        ->and($job->uniqueId())->toBe($charge->id)
         ->and($job->tries)->toBe(10)
         ->and($job->backoff())->not->toBeEmpty();
 });
@@ -293,6 +309,76 @@ test('every write operation is billed by X even without a response', function (W
     [WalletOperation::XPostCreateWithUrl, true],
     [WalletOperation::XMediaMetadataCreate, true],
     [WalletOperation::XDmCreate, true],
+    [WalletOperation::XPostRead, false],
+    [WalletOperation::XUserRead, false],
+    [WalletOperation::XDmEventRead, false],
+]);
+
+test('a write charge left unconfirmed is settled by a later success', function () {
+    Queue::fake([SettleWalletCharge::class]);
+    $wallet = walletWithBalance(1_000_000);
+    $charge = chargeWallet($wallet, WalletOperation::XPostCreate);
+
+    SettleWalletCharge::dispatch($charge, ChargeOutcome::NoResponse);
+    SettleWalletCharge::dispatch($charge, ChargeOutcome::Succeeded, 0, '1890000000000000000');
+
+    Queue::assertPushed(SettleWalletCharge::class, 2);
+    Queue::pushed(SettleWalletCharge::class)->each(fn (SettleWalletCharge $job) => app()->call([$job, 'handle']));
+
+    expect($charge->fresh()->settled_at)->not->toBeNull()
+        ->and($charge->fresh()->meta)->toEqual(['x_post_id' => '1890000000000000000'])
+        ->and($wallet->fresh()->balance_micros)->toBe(985_000);
+});
+
+test('a write charge cannot be settled as partial', function () {
+    $charge = chargeWallet(walletWithBalance(1_000_000), WalletOperation::XPostCreate);
+
+    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Partial, 0);
+})->throws(InvalidArgumentException::class);
+
+test('refunds read the earlier refunds of the charge with a lock', function () {
+    $charge = chargeWallet(walletWithBalance(1_000_000));
+    $lockingSelects = lockingSelectsOn('wallet_transactions');
+
+    app(RefundWalletCharge::class)->execute($charge, 10_000, 'partial');
+
+    expect($lockingSelects)->not->toBeEmpty();
+});
+
+test('an idempotent charge reads its earlier charges with a lock', function () {
+    $wallet = walletWithBalance(1_000_000);
+    chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+    $lockingSelects = lockingSelectsOn('wallet_transactions');
+
+    chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+
+    expect($lockingSelects)->toHaveCount(2);
+});
+
+test('an idempotency key is only matched within its own wallet', function () {
+    $otherWallet = walletWithBalance(1_000_000);
+    $other = chargeWallet($otherWallet, idempotencyKey: 'x_post:1:0:abc');
+    app(RefundWalletCharge::class)->execute($other, 200_000, 'failed');
+    $wallet = walletWithBalance(1_000_000);
+    $lookups = collect();
+    DB::listen(function (QueryExecuted $query) use ($lookups): void {
+        if (Str::contains($query->sql, 'idempotency_key') && Str::startsWith(Str::lower($query->sql), 'select')) {
+            $lookups->push(Str::lower($query->sql));
+        }
+    });
+
+    chargeWallet($wallet, idempotencyKey: 'x_post:1:0:xyz');
+
+    expect($lookups->first())->toContain('wallet_id');
+});
+
+test('only X post creation carries the X post id', function (WalletOperation $operation, bool $isXPostCreate) {
+    expect($operation->isXPostCreate())->toBe($isXPostCreate);
+})->with([
+    [WalletOperation::XPostCreate, true],
+    [WalletOperation::XPostCreateWithUrl, true],
+    [WalletOperation::XMediaMetadataCreate, false],
+    [WalletOperation::XDmCreate, false],
     [WalletOperation::XPostRead, false],
     [WalletOperation::XUserRead, false],
     [WalletOperation::XDmEventRead, false],
