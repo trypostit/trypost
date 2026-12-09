@@ -311,4 +311,15 @@ return [
             'member_message' => 'Untuk menambahkan sampul ke Reels di :network, admin workspace perlu menghubungkan kembali kanal ini.',
         ],
     ],
+
+    'x_analytics' => [
+        'title' => 'Analitik X',
+        'enable' => 'Aktifkan analitik X',
+        'description' => 'Membaca angka postingan dan pengikut channel ini dari X. X menagih setiap pembacaan, jadi saldo dompet Anda terpakai: sekitar :post per postingan dan :followers per bulan untuk pengikut.',
+        'empty_title' => 'Analitik X nonaktif untuk channel ini',
+        'empty_description' => 'Aktifkan untuk melihat perkembangan postingan dan pengikut Anda. Dimulai dari postingan yang Anda terbitkan mulai sekarang, dan X menagih setiap pembacaan: sekitar :post per postingan dan :followers per bulan untuk pengikut.',
+        'notice' => 'Analitik X nonaktif, jadi angka ini berhenti di pembacaan terakhir.',
+        'owner_only' => 'Untuk memakai analitik X, pemilik akun perlu mengaktifkannya di pengaturan channel ini.',
+        'save_failed' => 'Analitik X tidak dapat diperbarui. Coba lagi.',
+    ],
 ];

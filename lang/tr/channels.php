@@ -311,4 +311,15 @@ return [
             'member_message' => ':network\'te Reels\'e kapak eklemek için bir çalışma alanı yöneticisinin bu kanalı yeniden bağlaması gerekir.',
         ],
     ],
+
+    'x_analytics' => [
+        'title' => 'X analitiği',
+        'enable' => 'X analitiğini aç',
+        'description' => 'Bu kanalın gönderi ve takipçi rakamlarını X\'ten okur. X her okumayı ücretlendirir, bu yüzden cüzdanınızdan düşülür: gönderi başına yaklaşık :post, takipçiler için ayda :followers.',
+        'empty_title' => 'Bu kanal için X analitiği kapalı',
+        'empty_description' => 'Gönderilerinizin ve takipçilerinizin nasıl gittiğini görmek için açın. Şu andan sonra yayınlayacağınız gönderilerle başlar ve X her okumayı ücretlendirir: gönderi başına yaklaşık :post, takipçiler için ayda :followers.',
+        'notice' => 'X analitiği kapalı, bu yüzden bu rakamlar son okumada kalır.',
+        'owner_only' => 'X analitiğini kullanmak için hesap sahibinin bunu bu kanalın ayarlarından açması gerekir.',
+        'save_failed' => 'X analitiği güncellenemedi. Tekrar deneyin.',
+    ],
 ];

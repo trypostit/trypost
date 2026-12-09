@@ -311,4 +311,15 @@ return [
             'member_message' => 'Para añadir una portada a los Reels en :network, un administrador del workspace debe volver a conectar este canal.',
         ],
     ],
+
+    'x_analytics' => [
+        'title' => 'Analíticas de X',
+        'enable' => 'Activar analíticas de X',
+        'description' => 'Lee de X los datos de publicaciones y seguidores de este canal. X cobra cada lectura, así que se descuenta de tu monedero: unos :post por publicación y :followers al mes por los seguidores.',
+        'empty_title' => 'Las analíticas de X están desactivadas en este canal',
+        'empty_description' => 'Actívalas para ver cómo van tus publicaciones y seguidores. Empiezan con las publicaciones que hagas a partir de ahora, y X cobra cada lectura: unos :post por publicación y :followers al mes por los seguidores.',
+        'notice' => 'Las analíticas de X están desactivadas, así que estas cifras se quedan en la última lectura.',
+        'owner_only' => 'Para usar las analíticas de X, el propietario de la cuenta debe activarlas en los ajustes de este canal.',
+        'save_failed' => 'No se pudieron actualizar las analíticas de X. Inténtalo de nuevo.',
+    ],
 ];

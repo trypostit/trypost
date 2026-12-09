@@ -311,4 +311,15 @@ return [
             'member_message' => 'Para adicionar capa aos Reels no :network, um admin do workspace precisa reconectar este canal.',
         ],
     ],
+
+    'x_analytics' => [
+        'title' => 'Análises do X',
+        'enable' => 'Ativar análises do X',
+        'description' => 'Lê do X os números de posts e seguidores deste canal. O X cobra cada leitura, então o valor sai da sua carteira: cerca de :post por post e :followers por mês pelos seguidores.',
+        'empty_title' => 'As análises do X estão desativadas neste canal',
+        'empty_description' => 'Ative para ver como vão seus posts e seguidores. Elas começam pelos posts que você publicar a partir de agora, e o X cobra cada leitura: cerca de :post por post e :followers por mês pelos seguidores.',
+        'notice' => 'As análises do X estão desativadas, então estes números ficam na última leitura.',
+        'owner_only' => 'Para usar as análises do X, o dono da conta precisa ativá-las nas configurações deste canal.',
+        'save_failed' => 'Não foi possível atualizar as análises do X. Tente de novo.',
+    ],
 ];

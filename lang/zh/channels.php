@@ -311,4 +311,15 @@ return [
             'member_message' => '要为 :network 上的 Reels 添加封面，需要工作区管理员重新连接此频道。',
         ],
     ],
+
+    'x_analytics' => [
+        'title' => 'X 分析',
+        'enable' => '开启 X 分析',
+        'description' => '从 X 读取此频道的帖子和粉丝数据。X 每次读取都会收费，因此会从你的钱包扣款：每条帖子约 :post，粉丝数据每月约 :followers。',
+        'empty_title' => '此频道的 X 分析已关闭',
+        'empty_description' => '开启后即可查看帖子和粉丝的表现。它从你此刻起发布的帖子开始统计，X 每次读取都会收费：每条帖子约 :post，粉丝数据每月约 :followers。',
+        'notice' => 'X 分析已关闭，所以这些数据停留在上一次读取。',
+        'owner_only' => '要使用 X 分析，账户所有者需要在此频道的设置中开启。',
+        'save_failed' => '无法更新 X 分析。请重试。',
+    ],
 ];

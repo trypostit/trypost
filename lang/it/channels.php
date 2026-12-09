@@ -311,4 +311,15 @@ return [
             'member_message' => 'Per aggiungere una copertina ai Reel su :network, un amministratore del workspace deve ricollegare questo canale.',
         ],
     ],
+
+    'x_analytics' => [
+        'title' => 'Analisi di X',
+        'enable' => 'Attiva le analisi di X',
+        'description' => 'Legge da X i numeri di post e follower di questo canale. X addebita ogni lettura, quindi viene usato il tuo portafoglio: circa :post per post e :followers al mese per i follower.',
+        'empty_title' => 'Le analisi di X sono disattivate per questo canale',
+        'empty_description' => 'Attivale per vedere come vanno i tuoi post e i tuoi follower. Partono dai post che pubblichi da ora in poi, e X addebita ogni lettura: circa :post per post e :followers al mese per i follower.',
+        'notice' => 'Le analisi di X sono disattivate, quindi questi numeri si fermano all\'ultima lettura.',
+        'owner_only' => 'Per usare le analisi di X, il proprietario dell\'account deve attivarle nelle impostazioni di questo canale.',
+        'save_failed' => 'Impossibile aggiornare le analisi di X. Riprova.',
+    ],
 ];

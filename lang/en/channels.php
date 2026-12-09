@@ -311,4 +311,15 @@ return [
             'member_message' => 'To add a cover to Reels on :network, a workspace admin needs to reconnect this channel.',
         ],
     ],
+
+    'x_analytics' => [
+        'title' => 'X analytics',
+        'enable' => 'Turn on X analytics',
+        'description' => 'Reads this channel\'s post and follower numbers from X. X charges for each read, so it uses your wallet: about :post per post and :followers a month for followers.',
+        'empty_title' => 'X analytics is off for this channel',
+        'empty_description' => 'Turn it on to see how your posts and followers are doing. It starts with posts you publish from now on, and X charges for each read: about :post per post and :followers a month for followers.',
+        'notice' => 'X analytics is off, so these numbers stop at the last read.',
+        'owner_only' => 'To use X analytics, the account owner needs to turn it on in this channel\'s settings.',
+        'save_failed' => 'Couldn\'t update X analytics. Try again.',
+    ],
 ];

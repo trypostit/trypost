@@ -11,6 +11,7 @@ import ChannelTimezoneSetting from '@/components/app/channels/ChannelTimezoneSet
 import PostingScheduleAddSlot from '@/components/app/channels/PostingScheduleAddSlot.vue';
 import PostingScheduleGenerateMenu from '@/components/app/channels/PostingScheduleGenerateMenu.vue';
 import PostingScheduleGrid from '@/components/app/channels/PostingScheduleGrid.vue';
+import XAnalyticsToggle from '@/components/app/channels/XAnalyticsToggle.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import {
@@ -29,6 +30,7 @@ import type {
     TimezoneOption,
 } from '@/types/app/posting-schedule';
 import type { ConnectedAccount } from '@/types/app/social-account';
+import type { XAnalyticsEstimate } from '@/types/app/x-analytics';
 
 const DEFAULT_GOAL = 3;
 
@@ -37,6 +39,7 @@ const props = defineProps<{
     schedule: ChannelScheduleState;
     timezones: TimezoneOption[];
     otherChannels: OtherChannel[];
+    xAnalyticsEstimate: XAnalyticsEstimate | null;
 }>();
 
 const state = ref<ChannelScheduleState>({ ...props.schedule });
@@ -210,6 +213,15 @@ const clearAll = (): void => {
                     <hr class="border-border" />
 
                     <ChannelPostingGoalSetting v-model="goal" />
+
+                    <template v-if="xAnalyticsEstimate">
+                        <hr class="border-border" />
+
+                        <XAnalyticsToggle
+                            :channel="channel"
+                            :estimate="xAnalyticsEstimate"
+                        />
+                    </template>
 
                     <hr class="border-border" />
 

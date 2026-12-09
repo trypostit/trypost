@@ -311,4 +311,15 @@ return [
             'member_message' => 'Um Reels auf :network ein Vorschaubild zu geben, muss ein Workspace-Admin diesen Kanal erneut verbinden.',
         ],
     ],
+
+    'x_analytics' => [
+        'title' => 'X-Analysen',
+        'enable' => 'X-Analysen aktivieren',
+        'description' => 'Liest die Beitrags- und Follower-Zahlen dieses Kanals von X. X berechnet jeden Abruf, daher wird dein Guthaben belastet: etwa :post pro Beitrag und :followers im Monat für Follower.',
+        'empty_title' => 'X-Analysen sind für diesen Kanal aus',
+        'empty_description' => 'Aktiviere sie, um zu sehen, wie deine Beiträge und Follower laufen. Sie starten mit Beiträgen, die du ab jetzt veröffentlichst, und X berechnet jeden Abruf: etwa :post pro Beitrag und :followers im Monat für Follower.',
+        'notice' => 'X-Analysen sind aus, deshalb enden diese Zahlen beim letzten Abruf.',
+        'owner_only' => 'Um X-Analysen zu nutzen, muss der Kontoinhaber sie in den Einstellungen dieses Kanals aktivieren.',
+        'save_failed' => 'X-Analysen konnten nicht aktualisiert werden. Versuche es erneut.',
+    ],
 ];

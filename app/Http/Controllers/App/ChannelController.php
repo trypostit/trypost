@@ -19,8 +19,10 @@ use App\Actions\Post\BuildPublishPageProps;
 use App\Actions\SocialAccount\ListInstagramGridPosts;
 use App\Actions\SocialAccount\ListWorkspaceChannels;
 use App\Actions\SocialAccount\ReorderSocialAccounts;
+use App\Actions\Wallet\HasStoredXReads;
 use App\Enums\Analytics\ExportFormat;
 use App\Enums\PostPlatform\ContentType;
+use App\Enums\SocialAccount\Platform;
 use App\Http\Controllers\App\Concerns\EnsuresChannelInCurrentWorkspace;
 use App\Http\Controllers\App\Concerns\RendersPublishPage;
 use App\Http\Controllers\Concerns\FlashesToast;
@@ -37,6 +39,8 @@ use App\Support\Analytics\ChannelMetrics;
 use App\Support\Analytics\InsightsExportWriter;
 use App\Support\Analytics\SyncCadence;
 use App\Support\Timezone;
+use App\Support\Wallet\WalletBilling;
+use App\Support\Wallet\XAnalyticsEstimate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -165,6 +169,7 @@ class ChannelController extends Controller
         ResolveAnalyticsRangePreset $presets,
         ResolveAnalyticsAccountKey $accountKeys,
         BuildWorkspaceAnalyticsReport $analytics,
+        HasStoredXReads $stored,
         ListAvailableChannelMetrics $availableMetrics,
         ListChannelPublicationPerformance $performance,
         BuildChannelMetricSeries $series,
@@ -178,6 +183,8 @@ class ChannelController extends Controller
         $props = [
             'channel' => fn (): array => BuildPublishPageProps::channelHeader($account, $request->user()->week_starts_on),
             'supported' => $supported,
+            'xAnalyticsEstimate' => $this->xAnalyticsEstimate($account),
+            'hasStoredXReads' => fn (): ?bool => $account->platform === Platform::X ? $stored->execute($account) : null,
         ];
 
         if (! $supported) {
@@ -288,6 +295,7 @@ class ChannelController extends Controller
 
         return Inertia::render('app/channels/Settings', [
             'channel' => SocialAccountResource::make($account)->resolve(),
+            'xAnalyticsEstimate' => $this->xAnalyticsEstimate($account),
             'schedule' => ChannelPostingScheduleResource::make($account)->resolve(),
             'timezones' => Timezone::options(),
             'otherChannels' => $workspace->socialAccounts()
@@ -305,5 +313,17 @@ class ChannelController extends Controller
                 ->values()
                 ->all(),
         ]);
+    }
+
+    /**
+     * @return array{post: string, followers: string}|null
+     */
+    private function xAnalyticsEstimate(SocialAccount $account): ?array
+    {
+        if ($account->platform !== Platform::X || ! WalletBilling::applies()) {
+            return null;
+        }
+
+        return XAnalyticsEstimate::toArray();
     }
 }

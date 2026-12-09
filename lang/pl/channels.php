@@ -311,4 +311,15 @@ return [
             'member_message' => 'Aby dodać okładkę do Rolek w :network, administrator workspace\'u musi ponownie połączyć ten kanał.',
         ],
     ],
+
+    'x_analytics' => [
+        'title' => 'Analityka X',
+        'enable' => 'Włącz analitykę X',
+        'description' => 'Pobiera z X dane o postach i obserwujących tego kanału. X nalicza opłatę za każdy odczyt, więc koszt trafia do portfela: ok. :post za post i :followers miesięcznie za obserwujących.',
+        'empty_title' => 'Analityka X jest wyłączona dla tego kanału',
+        'empty_description' => 'Włącz ją, aby zobaczyć, jak radzą sobie posty i obserwujący. Obejmie posty publikowane od teraz, a X nalicza opłatę za każdy odczyt: ok. :post za post i :followers miesięcznie za obserwujących.',
+        'notice' => 'Analityka X jest wyłączona, więc te liczby kończą się na ostatnim odczycie.',
+        'owner_only' => 'Aby korzystać z analityki X, właściciel konta musi ją włączyć w ustawieniach tego kanału.',
+        'save_failed' => 'Nie udało się zmienić analityki X. Spróbuj ponownie.',
+    ],
 ];

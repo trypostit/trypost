@@ -311,4 +311,15 @@ return [
             'member_message' => 'Pour ajouter une couverture aux Reels sur :network, un administrateur de l\'espace de travail doit reconnecter ce canal.',
         ],
     ],
+
+    'x_analytics' => [
+        'title' => 'Statistiques X',
+        'enable' => 'Activer les statistiques X',
+        'description' => 'Lit depuis X les chiffres des publications et des abonnés de ce canal. X facture chaque lecture, elle est donc prélevée sur votre portefeuille : environ :post par publication et :followers par mois pour les abonnés.',
+        'empty_title' => 'Les statistiques X sont désactivées pour ce canal',
+        'empty_description' => 'Activez-les pour suivre vos publications et vos abonnés. Elles démarrent avec les publications que vous faites à partir de maintenant, et X facture chaque lecture : environ :post par publication et :followers par mois pour les abonnés.',
+        'notice' => 'Les statistiques X sont désactivées : ces chiffres s\'arrêtent à la dernière lecture.',
+        'owner_only' => 'Pour utiliser les statistiques X, le propriétaire du compte doit les activer dans les paramètres de ce canal.',
+        'save_failed' => 'Impossible de mettre à jour les statistiques X. Réessayez.',
+    ],
 ];

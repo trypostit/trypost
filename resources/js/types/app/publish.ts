@@ -37,6 +37,8 @@ export interface PublishSocialAccount {
     status?: SocialAccountStatusValue | null;
     /** The features the channel lacks a scope for (`ChannelPermissions::missing()`). */
     missing_permissions?: MissingPermissions;
+    x_analytics_enabled?: boolean;
+    can_toggle_x_analytics?: boolean;
 }
 
 export interface PublishChannel extends PublishSocialAccount {

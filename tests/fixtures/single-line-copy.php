@@ -120,6 +120,8 @@ return [
     'channels.settings_page.cancel' => 9,
     'channels.settings_page.timezone_confirm' => 22,
     'channels.set_goal' => 37,
+    'channels.x_analytics.title' => 15,
+    'channels.x_analytics.enable' => 26,
     'common.unsaved_changes.discard' => 17,
     'create.tabs.feeds' => 10,
     'create.tabs.ideas' => 8,
