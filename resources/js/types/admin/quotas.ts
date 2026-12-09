@@ -65,3 +65,14 @@ export interface AdminXCostDay {
     cost_plain: number;
     cost_with_link: number;
 }
+
+export interface AdminXChargeDay {
+    date: string;
+    charged_micros: number;
+    charged_read_micros: number;
+    x_debited_micros: number | null;
+    charged: string;
+    charged_reads: string;
+    x_debited: string | null;
+    difference: string | null;
+}

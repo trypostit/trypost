@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Changelog\Reaction;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\Wallet\WalletOperation;
 use App\Models\Account;
 use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\ChangelogEntry;
@@ -12,6 +13,8 @@ use App\Models\Invoice;
 use App\Models\Offer;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use App\Models\Wallet;
+use App\Models\WalletTransaction;
 use Stripe\ApiRequestor;
 use Stripe\Subscription as StripeSubscription;
 
@@ -51,6 +54,25 @@ test('every admin page opens without a JavaScript error', function (string $rout
     'people insights' => ['admin.users.insights.index', [], 'admin-user-insights'],
     'offers' => ['admin.billing.offers.index', [], 'admin-offers'],
 ]);
+
+test('the quotas page compares the X charges of each day with what X counted', function () {
+    config()->set('trypost.self_hosted', false);
+    $wallet = Wallet::factory()->create(['account_id' => $this->owner->account_id]);
+    WalletTransaction::factory()->create([
+        'wallet_id' => $wallet->id,
+        'operation' => WalletOperation::XPostRead,
+        'quantity' => 3,
+        'unit_price_micros' => WalletOperation::XPostRead->priceMicros(),
+        'amount_micros' => -WalletOperation::XPostRead->costOf(3),
+        'created_at' => now('UTC'),
+    ]);
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.quotas.index'));
+
+    waitForText($page, '@admin-quota-x-charged', '$0.015');
+    $page->assertNoJavaScriptErrors();
+});
 
 test('each tab of a user page opens its content', function () {
     $this->actingAs($this->admin);

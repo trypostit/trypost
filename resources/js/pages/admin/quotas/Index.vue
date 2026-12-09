@@ -4,6 +4,7 @@ import { computed } from 'vue';
 
 import QuotaBar from '@/components/admin/quotas/QuotaBar.vue';
 import QuotaSetupHint from '@/components/admin/quotas/QuotaSetupHint.vue';
+import XChargedVsX from '@/components/admin/quotas/XChargedVsX.vue';
 import XCostPerDay from '@/components/admin/quotas/XCostPerDay.vue';
 import XCreditBalance from '@/components/admin/quotas/XCreditBalance.vue';
 import XReadsPerDay from '@/components/admin/quotas/XReadsPerDay.vue';
@@ -19,7 +20,7 @@ import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { filled } from '@/lib/helpers';
 import { index as quotasIndex } from '@/routes/admin/quotas';
-import type { AdminQuotaUsage, QuotaSource } from '@/types/admin/quotas';
+import type { AdminQuotaUsage, AdminXChargeDay, QuotaSource } from '@/types/admin/quotas';
 import type { AdminRangeProps } from '@/types/admin/shared';
 
 const YOUTUBE_ENV_LINES = [
@@ -38,6 +39,7 @@ const props = defineProps<
     AdminRangeProps & {
         tab: string;
         quotas: AdminQuotaUsage;
+        xCharges: AdminXChargeDay[];
     }
 >();
 
@@ -156,6 +158,8 @@ const hasEstimate = computed(() => filled(props.quotas.x.estimate));
                     </AnalyticsSection>
 
                     <XCostPerDay v-if="hasEstimate" :estimate="quotas.x.estimate" :prices="quotas.x.prices" />
+
+                    <XChargedVsX :days="xCharges" />
 
                     <template v-if="quotas.x.configured">
                         <XReadsPerDay v-if="filled(quotas.x.usage)" :usage="quotas.x.usage" />
