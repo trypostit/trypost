@@ -281,17 +281,37 @@ test('a reply refused by X is refunded and nothing after it is charged', functio
         ->and($this->post->fresh()->publish_status)->toBe(PublishStatus::Failed);
 });
 
-test('the publish job settles a refused create on the queue instead of refunding it', function () {
-    Queue::fake([SettleWalletCharge::class]);
-    fakeXForCharging([403]);
+test('a refused create is refunded before the publisher moves on, while a success is settled on the queue', function () {
+    Queue::fake([BootstrapAccountAnalytics::class, CheckWalletBalance::class, SettleWalletCharge::class]);
+    $this->post->update(['meta' => ['thread_replies' => ['Second']]]);
+    fakeXForCharging([201, 403]);
 
     runPublishJob($this->post);
 
-    $charge = chargesOf($this->post)->sole();
+    [$root, $reply] = chargesOf($this->post)->all();
 
-    Queue::assertPushed(SettleWalletCharge::class, fn (SettleWalletCharge $job): bool => $job->charge->is($charge) && $job->outcome === ChargeOutcome::Failed);
-    expect(WalletTransaction::query()->where('type', WalletTransactionType::Refund)->count())->toBe(0)
-        ->and($charge->settled_at)->toBeNull();
+    expect(refundedMicrosOf($reply))->toBe(15_000)
+        ->and($reply->fresh()->settled_at)->not->toBeNull()
+        ->and($root->fresh()->settled_at)->toBeNull();
+    Queue::assertPushed(SettleWalletCharge::class, fn (SettleWalletCharge $job): bool => $job->charge->is($root) && $job->outcome === ChargeOutcome::Succeeded);
+    Queue::assertNotPushed(SettleWalletCharge::class, fn (SettleWalletCharge $job): bool => $job->outcome === ChargeOutcome::Failed);
+});
+
+test('the attempt after a refused create is charged again even when the queue has not run', function () {
+    Queue::fake([BootstrapAccountAnalytics::class, CheckWalletBalance::class, SettleWalletCharge::class]);
+    $verifier = Mockery::mock(ConnectionVerifier::class);
+    $verifier->shouldReceive('verify')->once();
+    app()->instance(ConnectionVerifier::class, $verifier);
+    fakeXForCharging([401, 201]);
+
+    runPublishJob($this->post);
+
+    $charges = chargesOf($this->post);
+
+    expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
+        ->and($charges)->toHaveCount(2)
+        ->and($charges->map(refundedMicrosOf(...))->all())->toBe([15_000, 0])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000);
 });
 
 test('a create X never answers keeps its charge and blocks every later attempt', function () {

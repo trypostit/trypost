@@ -365,9 +365,22 @@ class XPublisher
         return ChargeOutcome::Failed;
     }
 
+    /**
+     * A refused request is refunded before the publisher moves on: the next
+     * attempt of the same segment (after a token refresh) must find its charge
+     * refunded and pay again, not reuse it while a queued refund is pending.
+     * Run in place, not through `dispatchSync()`, which a faked or
+     * reconfigured queue can still hold back.
+     */
     private function settle(?WalletTransaction $charge, ChargeOutcome $outcome, ?string $xPostId = null): void
     {
         if (blank($charge)) {
+            return;
+        }
+
+        if ($outcome === ChargeOutcome::Failed) {
+            app()->call([new SettleWalletCharge($charge, $outcome), 'handle']);
+
             return;
         }
 
