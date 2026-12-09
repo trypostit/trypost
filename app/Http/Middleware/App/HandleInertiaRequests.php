@@ -29,6 +29,7 @@ use App\Models\Workspace;
 use App\Support\Admin\Impersonation;
 use App\Support\HeicConverter;
 use App\Support\LinkTlds;
+use App\Support\Wallet\WalletBilling;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
@@ -139,7 +140,7 @@ class HandleInertiaRequests extends Middleware
                 ],
             ] : []),
             ...(filled($workspace) ? ['composer' => ComposerResource::once($workspace)] : []),
-            ...(filled($user) && config('trypost.platforms.x.defuse_links') ? ['xLinkTlds' => fn (): array => LinkTlds::all()] : []),
+            ...(filled($user) && WalletBilling::applies() ? ['xLinkTlds' => fn (): array => LinkTlds::all()] : []),
         ];
     }
 

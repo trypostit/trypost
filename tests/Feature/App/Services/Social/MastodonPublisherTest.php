@@ -615,7 +615,6 @@ test('mastodon publisher defaults to mastodon.social if no instance in meta', fu
 });
 
 test('mastodon publisher keeps links intact', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
 
     $this->post->update(['content' => 'New post: https://acme.com/blog']);
 

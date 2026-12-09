@@ -68,8 +68,6 @@ test('a shortened caption that still overflows falls back to truncation', functi
 });
 
 test('truncation targets the text the publisher sends, not the raw caption', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
-
     $workspace = Workspace::factory()->create();
     $caption = str_repeat('a.b.c.d.e.f.g.h.com ', 40);
 

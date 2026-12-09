@@ -2720,7 +2720,6 @@ test('instagram publisher sends alt text on image carousel children but never on
 });
 
 test('instagram publisher keeps links intact', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
 
     $this->post->update([
         'content' => 'New post: https://acme.com/blog',

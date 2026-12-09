@@ -2100,7 +2100,6 @@ test('bluesky publisher publishes with only a facet when no card is available', 
 });
 
 test('bluesky publisher keeps links intact', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
 
     $this->post->update(['content' => 'New post: https://acme.com/blog']);
 

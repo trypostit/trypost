@@ -1390,7 +1390,6 @@ test('pinterest publisher treats media status connection errors as platform unav
 });
 
 test('pinterest publisher keeps links intact', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
 
     $this->post->update([
         'content' => 'New post: https://acme.com/blog',

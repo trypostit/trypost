@@ -70,8 +70,6 @@ function composerApiHeaders(TestCase $test): array
 }
 
 test('guests get no composer or tld list', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
-
     $props = data_get(composerPage($this, route('login')), 'props');
 
     expect($props)->not->toHaveKey('composer')
@@ -181,17 +179,18 @@ test('the composer key follows the workspace and the language', function () {
         ->and(ComposerResource::key($other))->not->toBe(ComposerResource::key($this->workspace));
 });
 
-test('the tld list is shared only while x link defusing is on', function (bool $enabled) {
-    config()->set('trypost.platforms.x.defuse_links', $enabled);
+test('the tld list is shared on cloud and not on self-hosted', function (bool $selfHosted) {
+    config()->set('trypost.self_hosted', $selfHosted);
+    subscribeAccount($this->user->account);
 
     $props = data_get($this->actingAs($this->user)->get(route('app.posts.index'))->assertOk()->viewData('page'), 'props');
 
-    if ($enabled) {
-        expect(data_get($props, 'xLinkTlds'))->toBe(LinkTlds::all());
-    } else {
+    if ($selfHosted) {
         expect($props)->not->toHaveKey('xLinkTlds');
+    } else {
+        expect(data_get($props, 'xLinkTlds'))->toBe(LinkTlds::all());
     }
-})->with(['enabled' => [true], 'disabled' => [false]]);
+})->with(['cloud' => [false], 'self-hosted' => [true]]);
 
 test('two edits of the same label within one second still change the key', function () {
     $this->freezeSecond();

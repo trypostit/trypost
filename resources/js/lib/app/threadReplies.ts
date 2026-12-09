@@ -60,20 +60,15 @@ export const threadRepliesOf = (
     meta: StoredThreadMeta | null | undefined,
 ): ThreadReply[] => (meta?.thread_replies ?? []).map(fromStored);
 
-/**
- * A reply's text as its network counts it: an Instagram comment as the
- * publisher sends it, any other reply through the composer's `contentFor`.
- */
 export const replyDisplayText = (
     text: string,
     platform: PlatformValue,
-    contentFor: (content: string, platform: PlatformValue) => string,
 ): string => {
     if (threadReplyPostType(platform) === ContentType.InstagramComment) {
         return plainText(text);
     }
 
-    return contentFor(text, platform);
+    return text;
 };
 
 /** The reply as a poll, which carries no media, or as a plain post without one. */

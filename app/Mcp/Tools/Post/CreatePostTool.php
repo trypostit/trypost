@@ -85,7 +85,7 @@ class CreatePostTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'content' => $schema->string()->description('The post text, in plain text; use \n for line breaks. When link defusing is on, an X post publishes its links non-clickable (example(.)com); preview-post-tool shows the exact text each network gets. The text must fit the account limit (max_content_length in list-social-accounts-tool; on X, 25000 for an account with long_posts, else 280), Instagram takes at most 5 hashtags, and stories publish no text.'),
+            'content' => $schema->string()->description('The post text, in plain text; use \n for line breaks. preview-post-tool shows the exact text each network gets. The text must fit the account limit (max_content_length in list-social-accounts-tool; on X, 25000 for an account with long_posts, else 280), Instagram takes at most 5 hashtags, and stories publish no text.'),
             'media' => $this->mediaSchema($schema, 'Media for the post.'),
             'status' => $schema->string()
                 ->enum([Status::Draft->value, Status::Scheduled->value, Status::Publishing->value])

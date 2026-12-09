@@ -174,16 +174,6 @@ test('a post with a link X counts is charged as a post with a URL', function (st
     'bare host' => 'Read acme.com',
 ]);
 
-test('a defused link is charged as a plain post', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
-    $this->post->update(['content' => 'Read https://acme.com']);
-    fakeXForCharging([201]);
-
-    runPublishJob($this->post);
-
-    expect(chargesOf($this->post)->pluck('operation')->all())->toBe([WalletOperation::XPostCreate]);
-});
-
 test('each request of a mixed thread is charged at its own price with its segment', function () {
     $this->post->update([
         'content' => 'Read https://acme.com',

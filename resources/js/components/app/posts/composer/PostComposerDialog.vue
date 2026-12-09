@@ -143,7 +143,6 @@ import {
 } from '@/composables/app/useMediaUpload';
 import { usePageErrors } from '@/composables/app/usePageErrors';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
-import { useXLinkDefuser } from '@/composables/app/useXLinkDefuser';
 import {
     type ContentTypeOption,
     getPickableContentTypeOptions,
@@ -353,7 +352,6 @@ if (
 ) {
     composition.scheduledAt.value = date.nextFullHour(composerTimezone.value);
 }
-const { contentFor } = useXLinkDefuser();
 const { requiresApproval, canManageAccounts } = useWorkspaceAbilities();
 const errors = usePageErrors();
 type ComposerSidePanel = 'templates' | 'assistant' | 'preview';
@@ -1183,7 +1181,7 @@ const remainingCharacters = (account: ComposerAccount): number | null => {
     return (
         limit -
         contentWarningLength(account) -
-        displayLength(contentFor(destination.content, account.platform))
+        displayLength(destination.content)
     );
 };
 const groupRemaining = (group: NetworkGroup): number | null => {
@@ -1294,9 +1292,9 @@ const activeRemaining = (group: NetworkGroup): number | null => {
     if (filled(reply)) {
         return transform(
             replyTextLimit(group, reply),
-            (limit) => limit - displayLength(
-                    replyDisplayText(reply.text, group.platform, contentFor),
-                ),
+            (limit) =>
+                limit -
+                displayLength(replyDisplayText(reply.text, group.platform)),
         );
     }
 
@@ -1521,7 +1519,7 @@ const remainingHashtags = (account: ComposerAccount): number | null => {
     return (
         limit -
         countHashtags(
-            htmlToPlainText(contentFor(destination.content, account.platform)),
+            htmlToPlainText(destination.content),
         )
     );
 };
@@ -1637,11 +1635,7 @@ const destinationIssues = (account: ComposerAccount): DestinationIssue[] => {
     if (replyContentType) {
         const limit = replyLimit(account);
         for (const reply of threadRepliesOf(destination.meta)) {
-            const text = replyDisplayText(
-                reply.text,
-                account.platform,
-                contentFor,
-            );
+            const text = replyDisplayText(reply.text, account.platform);
             const over = transform(limit, (max) => displayLength(text) - max, 0);
             const replyMediaWarning = transform(reply.media, (media) =>
                 getMediaValidationWarning(replyContentType, media),

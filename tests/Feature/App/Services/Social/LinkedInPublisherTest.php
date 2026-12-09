@@ -1357,7 +1357,6 @@ test('linkedin publisher falls back to an empty id and null url when the post id
 });
 
 test('linkedin publisher keeps links intact', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
 
     $this->post->update(['content' => 'New post: https://trypost.it/blog']);
 

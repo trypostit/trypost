@@ -7,7 +7,6 @@ namespace App\Services\Social;
 use App\Enums\SocialAccount\Platform;
 use App\Models\Post;
 use App\Support\LinkTlds;
-use Illuminate\Support\Str;
 
 class ContentSanitizer
 {
@@ -15,7 +14,7 @@ class ContentSanitizer
      * Splits a candidate URL into the character that precedes it, prefix (scheme,
      * optional userinfo and `www.`), host, the host's last label and the path. The
      * boundary is consumed rather than looked behind so the same expression runs on
-     * browsers without lookbehind, and it is put back untouched by the callback. An explicit scheme is proof on its
+     * browsers without lookbehind. An explicit scheme is proof on its
      * own that the token is a URL; a bare host only counts when its last label is a
      * delegated TLD, the single thing telling `acme.com` apart from `Node.js`.
      *
@@ -44,7 +43,6 @@ class ContentSanitizer
         return match ($platform) {
             Platform::LinkedIn, Platform::LinkedInPage => $this->convertBoldAndStrip($content),
             Platform::Telegram => $this->toTelegramHtml($content),
-            Platform::X => $this->defuseLinks($this->stripHtml($content)),
             default => $this->stripHtml($content),
         };
     }
@@ -56,8 +54,8 @@ class ContentSanitizer
      *
      * - Telegram is handed HTML with entities escaped for `parse_mode=HTML`, so its
      *   tags and entities both resolve away — `&amp;` renders as one character.
-     * - Everything else, X and Mastodon included, is already plain text: the
-     *   defused form is literally what gets posted, so it counts as-is.
+     * - Everything else, X and Mastodon included, is already plain text and
+     *   counts as-is.
      */
     public function displayText(string $content, Platform $platform): string
     {
@@ -88,48 +86,17 @@ class ContentSanitizer
         return preg_replace(self::TYPED_BRACKET_PATTERN, '&lt;', $content) ?? $content;
     }
 
-    /** Pass the text X receives (`sanitize()`): a defused link no longer matches. */
     public function containsXLink(string $text): bool
     {
-        return $this->withLinksDefused($text) !== $text;
-    }
+        preg_match_all(self::LINK_PATTERN, $text, $matches, PREG_SET_ORDER);
 
-    /**
-     * Rewrites every URL into a non-clickable form (`example.com` →
-     * `example(.)com`), dropping the scheme and any `www.` prefix and breaking
-     * every dot of the host — leaving one intact dot would still leave a
-     * resolvable domain for X to detect.
-     *
-     * X bills a post carrying a link at a much higher rate than a plain post, and
-     * its algorithm demotes link posts, so neither side of that wants the raw URL.
-     * Off by default; opt in with `X_DEFUSE_LINKS`.
-     */
-    private function defuseLinks(string $content): string
-    {
-        if (! config()->boolean('trypost.platforms.x.defuse_links')) {
-            return $content;
+        foreach ($matches as [, , $prefix, , $tld]) {
+            if ($this->isLink($prefix, $tld)) {
+                return true;
+            }
         }
 
-        return $this->withLinksDefused($content);
-    }
-
-    private function withLinksDefused(string $content): string
-    {
-        return Str::replaceMatches(self::LINK_PATTERN, fn (array $match): string => $this->defuse($match), $content) ?? $content;
-    }
-
-    /** @param  array<int, string>  $match */
-    private function defuse(array $match): string
-    {
-        [$whole, $boundary, $prefix, $host, $tld, $path] = $match;
-
-        if (! $this->isLink($prefix, $tld)) {
-            return $whole;
-        }
-
-        $brokenHost = Str::replace('.', '(.)', $host);
-
-        return "{$boundary}{$brokenHost}{$path}";
+        return false;
     }
 
     private function isLink(string $prefix, string $tld): bool

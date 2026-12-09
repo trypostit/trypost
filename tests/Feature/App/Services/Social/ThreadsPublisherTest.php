@@ -956,7 +956,6 @@ test('threads publisher can publish video with null content', function () {
 });
 
 test('threads publisher keeps links intact', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
 
     $this->post->update(['content' => 'New post: https://acme.com/blog']);
 

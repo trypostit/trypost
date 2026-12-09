@@ -433,7 +433,6 @@ test('linkedin page publisher throws and does not post when document processing 
 });
 
 test('linkedin page publisher keeps links intact', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
 
     $this->post->update(['content' => 'New post: https://acme.com/blog']);
 

@@ -563,7 +563,6 @@ return [
                 'post_history' => ['scopes' => ['tweet.read', 'users.read']],
             ],
             'api' => ConfigEnvironment::baseUrl('X_API', 'https://api.x.com/2'),
-            'defuse_links' => (bool) env('X_DEFUSE_LINKS', false),
             'replies' => ['max' => ThreadReplies::MAX_REPLIES],
         ],
         'tiktok' => [

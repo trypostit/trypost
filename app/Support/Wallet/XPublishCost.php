@@ -20,8 +20,7 @@ use Illuminate\Support\Collection;
 final class XPublishCost
 {
     /**
-     * Pass the text X receives (`ContentSanitizer::sanitize()`): a defused
-     * link is not a link. A segment with media and no link is a plain post
+     * Pass the text X receives (`ContentSanitizer::sanitize()`). A segment with media and no link is a plain post
      * until X confirms how it bills one.
      */
     public static function segmentOperation(string $sanitizedText): WalletOperation

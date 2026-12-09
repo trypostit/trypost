@@ -1752,7 +1752,6 @@ test('tiktok publisher still reports success when derivative cleanup throws on t
 });
 
 test('tiktok publisher keeps links intact', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
 
     $this->post->update([
         'content' => 'New post: https://acme.com/blog',

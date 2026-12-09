@@ -7,7 +7,7 @@ use App\Services\Social\ContentSanitizer;
 
 /**
  * Every platform except X. Derived from the enum so a network added later is covered
- * without anyone remembering to list it here — defusing must stay X-only.
+ * without anyone remembering to list it here.
  *
  * @return array<string, array<int, Platform>>
  */
@@ -20,10 +20,6 @@ function platformsThatKeepLinks(): array
         array_map(fn (Platform $platform): array => [$platform], $cases),
     );
 }
-
-beforeEach(function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
-});
 
 test('it strips html tags for plain text platforms', function () {
     $sanitizer = new ContentSanitizer;
@@ -118,213 +114,6 @@ test('it preserves @username mentions as plain text for telegram', function () {
     expect($result)->toBe('Hey @durov and @TryPostBot');
 });
 
-test('it defuses a bare link for x', function () {
-    $sanitizer = new ContentSanitizer;
-    $result = $sanitizer->sanitize('Check acme.com today', Platform::X);
-    expect($result)->toBe('Check acme(.)com today');
-});
-
-test('it strips the scheme when defusing a link for x', function () {
-    $sanitizer = new ContentSanitizer;
-    $result = $sanitizer->sanitize('New post: https://acme.com/post', Platform::X);
-    expect($result)->toBe('New post: acme(.)com/post');
-});
-
-test('it strips www when defusing a link for x', function () {
-    $sanitizer = new ContentSanitizer;
-    $result = $sanitizer->sanitize('See http://www.acme.com', Platform::X);
-    expect($result)->toBe('See acme(.)com');
-});
-
-test('it defuses every dot of a multi level host for x', function () {
-    $sanitizer = new ContentSanitizer;
-    $result = $sanitizer->sanitize('Read blog.acme.com.br/x', Platform::X);
-    expect($result)->toBe('Read blog(.)acme(.)com(.)br/x');
-});
-
-test('it keeps dots in the path when defusing for x', function () {
-    $sanitizer = new ContentSanitizer;
-    $result = $sanitizer->sanitize('Download acme.com/file.pdf', Platform::X);
-    expect($result)->toBe('Download acme(.)com/file.pdf');
-});
-
-test('it leaves text that only looks like a link untouched for x', function () {
-    $sanitizer = new ContentSanitizer;
-    $content = 'We run Node.js 3.5 here, e.g. in the final file.pdf.';
-    expect($sanitizer->sanitize($content, Platform::X))->toBe($content);
-});
-
-test('it defuses every link in the same post for x', function () {
-    $sanitizer = new ContentSanitizer;
-    $result = $sanitizer->sanitize('First acme.com then other.dev/a', Platform::X);
-    expect($result)->toBe('First acme(.)com then other(.)dev/a');
-});
-
-test('it does not defuse links for any platform other than x', function (Platform $platform) {
-    $sanitizer = new ContentSanitizer;
-
-    expect($sanitizer->sanitize('Check acme.com', $platform))->toContain('acme.com');
-})->with(platformsThatKeepLinks());
-
-test('it leaves links untouched for x when defusing is disabled', function () {
-    config()->set('trypost.platforms.x.defuse_links', false);
-
-    $sanitizer = new ContentSanitizer;
-    expect($sanitizer->sanitize('Check acme.com', Platform::X))->toBe('Check acme.com');
-});
-
-test('it defuses every host shape for x', function (string $input, string $expected) {
-    $sanitizer = new ContentSanitizer;
-
-    expect($sanitizer->sanitize("See {$input} now", Platform::X))
-        ->toBe("See {$expected} now");
-})->with([
-    // Bare host, no subdomain
-    'gTLD' => ['acme.com', 'acme(.)com'],
-    'ccTLD' => ['acme.br', 'acme(.)br'],
-    'new gTLD' => ['acme.dev', 'acme(.)dev'],
-    'two-level TLD' => ['acme.com.br', 'acme(.)com(.)br'],
-    'two-level TLD (uk)' => ['acme.co.uk', 'acme(.)co(.)uk'],
-    'two-level TLD (au)' => ['acme.com.au', 'acme(.)com(.)au'],
-    'two-level TLD (org.br)' => ['acme.org.br', 'acme(.)org(.)br'],
-
-    // One subdomain
-    'sub + gTLD' => ['blog.acme.com', 'blog(.)acme(.)com'],
-    'sub + ccTLD' => ['blog.acme.io', 'blog(.)acme(.)io'],
-    'sub + two-level TLD' => ['blog.acme.com.br', 'blog(.)acme(.)com(.)br'],
-    'sub + two-level TLD (uk)' => ['blog.acme.co.uk', 'blog(.)acme(.)co(.)uk'],
-
-    // Two subdomains
-    'sub.sub + gTLD' => ['org.blog.acme.com', 'org(.)blog(.)acme(.)com'],
-    'sub.sub + two-level TLD' => ['org.blog.acme.com.br', 'org(.)blog(.)acme(.)com(.)br'],
-
-    // Three subdomains
-    'sub.sub.sub + gTLD' => ['a.org.blog.acme.com', 'a(.)org(.)blog(.)acme(.)com'],
-    'sub.sub.sub + two-level TLD' => ['a.org.blog.acme.com.br', 'a(.)org(.)blog(.)acme(.)com(.)br'],
-
-    // Scheme is dropped
-    'https + bare' => ['https://acme.com', 'acme(.)com'],
-    'http + bare' => ['http://acme.com', 'acme(.)com'],
-    'https + two-level TLD' => ['https://acme.com.br', 'acme(.)com(.)br'],
-    'https + sub' => ['https://blog.acme.com', 'blog(.)acme(.)com'],
-    'https + sub.sub + two-level TLD' => ['https://org.blog.acme.com.br', 'org(.)blog(.)acme(.)com(.)br'],
-
-    // www is dropped, everything else defused
-    'www + bare' => ['www.acme.com', 'acme(.)com'],
-    'www + two-level TLD' => ['www.acme.com.br', 'acme(.)com(.)br'],
-    'https + www + bare' => ['https://www.acme.com', 'acme(.)com'],
-    'https + www + two-level TLD' => ['https://www.acme.com.br', 'acme(.)com(.)br'],
-    'www + sub' => ['www.blog.acme.com', 'blog(.)acme(.)com'],
-
-    // Path, query and fragment survive untouched
-    'path' => ['acme.com/post', 'acme(.)com/post'],
-    'nested path' => ['acme.com.br/blog/2026/x', 'acme(.)com(.)br/blog/2026/x'],
-    'path with dot' => ['acme.com/file.pdf', 'acme(.)com/file.pdf'],
-    'query string' => ['acme.com/a?b=c&d=e', 'acme(.)com/a?b=c&d=e'],
-    'fragment' => ['acme.com/a#section', 'acme(.)com/a#section'],
-    'https + sub.sub + two-level TLD + path + query + fragment' => [
-        'https://org.blog.acme.com.br/a/b?c=1#d',
-        'org(.)blog(.)acme(.)com(.)br/a/b?c=1#d',
-    ],
-
-    // Casing is preserved
-    'uppercase host' => ['ACME.COM', 'ACME(.)COM'],
-    'mixed case host' => ['Blog.Acme.Com.Br', 'Blog(.)Acme(.)Com(.)Br'],
-
-    // Hyphens are valid in labels
-    'hyphenated host' => ['my-blog.acme-corp.com.br', 'my-blog(.)acme-corp(.)com(.)br'],
-
-    // Surrounding punctuation must not be swallowed
-    'trailing period' => ['acme.com.', 'acme(.)com.'],
-    'trailing comma' => ['acme.com,', 'acme(.)com,'],
-    'wrapped in parentheses' => ['(acme.com)', '(acme(.)com)'],
-]);
-
-test('it defuses several links of different shapes in one post for x', function () {
-    $sanitizer = new ContentSanitizer;
-    $content = 'Read https://blog.acme.com.br/x, see www.acme.io and acme.dev/docs';
-
-    expect($sanitizer->sanitize($content, Platform::X))
-        ->toBe('Read blog(.)acme(.)com(.)br/x, see acme(.)io and acme(.)dev/docs');
-});
-
-test('it leaves email addresses untouched for x', function () {
-    $sanitizer = new ContentSanitizer;
-
-    expect($sanitizer->sanitize('Email contact@acme.com.br today', Platform::X))
-        ->toBe('Email contact@acme.com.br today');
-});
-
-test('it leaves non-link text untouched for x', function (string $input) {
-    $sanitizer = new ContentSanitizer;
-
-    expect($sanitizer->sanitize("About {$input} here", Platform::X))
-        ->toBe("About {$input} here");
-})->with([
-    'js library' => ['Node.js'],
-    'abbreviation' => ['e.g.'],
-    'abbreviation (latin)' => ['i.e.'],
-    'decimal number' => ['3.5'],
-    'version number' => ['8.5.1'],
-    'pdf file' => ['file.pdf'],
-    'image file' => ['photo.png'],
-    'ellipsis' => ['wait...'],
-]);
-
-test('it keeps every host shape intact on every platform other than x', function (string $input) {
-    $sanitizer = new ContentSanitizer;
-
-    foreach (platformsThatKeepLinks() as [$platform]) {
-        expect($sanitizer->sanitize("See {$input}", $platform))->toContain($input);
-    }
-})->with([
-    'bare' => ['acme.com'],
-    'two-level TLD' => ['acme.com.br'],
-    'sub' => ['blog.acme.com'],
-    'sub.sub + two-level TLD' => ['org.blog.acme.com.br'],
-    'full url' => ['https://org.blog.acme.com.br/a?b=c'],
-]);
-
-test('it returns the original content for x when the regex engine bails out', function (string $content) {
-    $sanitizer = new ContentSanitizer;
-
-    expect($sanitizer->sanitize($content, Platform::X))->toBe($content);
-})->with([
-    'catastrophic backtracking' => [str_repeat('a.a', 5000)],
-    'invalid utf-8' => ["acme.com \xC3\x28 broken"],
-]);
-
-test('it defuses the same content the same way when run again', function () {
-    $sanitizer = new ContentSanitizer;
-    $once = $sanitizer->sanitize('See https://acme.com/x now', Platform::X);
-
-    expect($sanitizer->sanitize($once, Platform::X))->toBe($once);
-});
-
-test('it defuses a file name whose extension is a delegated tld for x', function (string $input, string $expected) {
-    $sanitizer = new ContentSanitizer;
-
-    expect($sanitizer->sanitize("See {$input} here", Platform::X))->toBe("See {$expected} here");
-})->with([
-    'zip is a delegated tld' => ['backup.zip', 'backup(.)zip'],
-    'mov is a delegated tld' => ['clip.mov', 'clip(.)mov'],
-    'md is a delegated tld' => ['README.md', 'README(.)md'],
-]);
-
-test('it defuses a url with an explicit scheme even when the tld is unknown', function () {
-    $sanitizer = new ContentSanitizer;
-
-    expect($sanitizer->sanitize('See https://intranet.acme.internal/x', Platform::X))
-        ->toBe('See intranet(.)acme(.)internal/x');
-});
-
-test('it leaves a bare host with an unknown tld untouched for x', function () {
-    $sanitizer = new ContentSanitizer;
-
-    expect($sanitizer->sanitize('See intranet.acme.internal here', Platform::X))
-        ->toBe('See intranet.acme.internal here');
-});
-
 test('it measures a platform limit against the rendered text, not the markup', function () {
     $sanitizer = new ContentSanitizer;
     $content = implode(' & ', array_fill(0, 900, 'a'));
@@ -333,49 +122,6 @@ test('it measures a platform limit against the rendered text, not the markup', f
         ->and(mb_strlen($sanitizer->displayText($content, Platform::Telegram)))
         ->toBeLessThanOrEqual(Platform::Telegram->maxContentLength());
 });
-
-test('it counts the defused form for x because those characters are visible', function () {
-    $sanitizer = new ContentSanitizer;
-    config()->set('trypost.platforms.x.defuse_links', true);
-
-    expect($sanitizer->displayText('acme.com', Platform::X))->toBe('acme(.)com');
-});
-
-test('it defuses a url that carries userinfo for x', function () {
-    $sanitizer = new ContentSanitizer;
-
-    expect($sanitizer->sanitize('See https://user@acme.com/x now', Platform::X))
-        ->toBe('See acme(.)com/x now');
-});
-
-test('it still leaves a plain email address untouched for x', function () {
-    $sanitizer = new ContentSanitizer;
-
-    expect($sanitizer->sanitize('Email contact@acme.com.br today', Platform::X))
-        ->toBe('Email contact@acme.com.br today');
-});
-
-test('it defuses an internationalised host for x', function (string $input, string $expected) {
-    $sanitizer = new ContentSanitizer;
-
-    expect($sanitizer->sanitize("See {$input} now", Platform::X))->toBe("See {$expected} now");
-})->with([
-    'unicode label, ascii tld' => ['café.com', 'café(.)com'],
-    'unicode subdomain' => ['blog.café.com.br', 'blog(.)café(.)com(.)br'],
-    'unicode tld' => ['пример.рф', 'пример(.)рф'],
-    'punycode host' => ['acme.xn--p1ai', 'acme(.)xn--p1ai'],
-    'unicode with scheme' => ['https://café.com/menü', 'café(.)com/menü'],
-]);
-
-test('it defuses tlds written in scripts that use combining marks for x', function (string $input, string $expected) {
-    $sanitizer = new ContentSanitizer;
-
-    expect($sanitizer->sanitize("See {$input} now", Platform::X))->toBe("See {$expected} now");
-})->with([
-    'devanagari' => ['उदाहरण.भारत', 'उदाहरण(.)भारत'],
-    'sinhala' => ['උදාහරණ.ලංකා', 'උදාහරණ(.)ලංකා'],
-    'tamil' => ['உதாரணம்.இந்தியா', 'உதாரணம்(.)இந்தியா'],
-]);
 
 test('it does not decode entities twice when the platform already resolved them', function (Platform $platform) {
     $sanitizer = new ContentSanitizer;
@@ -422,9 +168,32 @@ test('containsXLink sees a scheme, a www. prefix or a bare host on a delegated T
     'no link at all' => ['Just words here', false],
 ]);
 
-test('containsXLink no longer sees a link the X sanitizer defused', function () {
-    $sanitizer = new ContentSanitizer;
+test('x content keeps its links as written', function (string $content) {
+    expect(app(ContentSanitizer::class)->sanitize($content, Platform::X))->toBe($content);
+})->with([
+    'url with a path' => ['See https://blog.acme.com/a now'],
+    'bare host' => ['Check acme.com today'],
+    'www host' => ['See www.acme.com'],
+    'email address' => ['Email contact@acme.com.br today'],
+    'text that only looks like a link' => ['We run Node.js 3.5 here, e.g. in the final file.pdf.'],
+    'unknown tld' => ['See intranet.acme.internal here'],
+    'catastrophic backtracking' => [str_repeat('a.a', 5000)],
+]);
 
-    expect($sanitizer->containsXLink($sanitizer->sanitize('Read https://acme.com/post', Platform::X)))->toBeFalse()
-        ->and($sanitizer->containsXLink($sanitizer->sanitize('Read https://acme.com/post', Platform::LinkedIn)))->toBeTrue();
+test('x content with a link is still counted at its written length', function () {
+    expect(app(ContentSanitizer::class)->displayText('acme.com', Platform::X))->toBe('acme.com');
 });
+
+test('containsXLink sees a link in the text X receives', function () {
+    $sanitizer = app(ContentSanitizer::class);
+
+    expect($sanitizer->containsXLink($sanitizer->sanitize('Read https://acme.com/post', Platform::X)))->toBeTrue()
+        ->and($sanitizer->containsXLink('Read acme.com'))->toBeTrue()
+        ->and($sanitizer->containsXLink('Node.js rocks'))->toBeFalse();
+});
+
+test('every platform keeps its links as written', function (Platform $platform) {
+    expect(app(ContentSanitizer::class)->sanitize('Check https://blog.acme.com.br/a?b=c and acme.com', $platform))
+        ->toContain('https://blog.acme.com.br/a?b=c')
+        ->toContain('acme.com');
+})->with(platformsThatKeepLinks());
