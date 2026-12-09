@@ -37,6 +37,7 @@ class ChargeWallet
         ?Workspace $workspace = null,
         array $meta = [],
         ?string $idempotencyKey = null,
+        bool $reusesStandingCharge = true,
     ): ?WalletTransaction {
         if (! WalletBilling::applies()) {
             return null;
@@ -51,7 +52,7 @@ class ChargeWallet
         $wallet = $account->walletOrCreate();
 
         try {
-            return DB::transaction(function () use ($wallet, $operation, $quantity, $costMicros, $chargeable, $workspace, $meta, $idempotencyKey): WalletTransaction {
+            return DB::transaction(function () use ($wallet, $operation, $quantity, $costMicros, $chargeable, $workspace, $meta, $idempotencyKey, $reusesStandingCharge): WalletTransaction {
                 $lockedWallet = Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
                 $storedKey = null;
 
@@ -59,7 +60,7 @@ class ChargeWallet
                     $previousCharges = $this->chargesFor($idempotencyKey, forUpdate: true);
                     $standingCharge = $previousCharges->where('wallet_id', $lockedWallet->id)->last();
 
-                    if (filled($standingCharge) && $this->refundWalletCharge->remainingMicros($standingCharge) > 0) {
+                    if ($reusesStandingCharge && filled($standingCharge) && $this->refundWalletCharge->remainingMicros($standingCharge) > 0) {
                         return $standingCharge;
                     }
 

@@ -49,8 +49,9 @@ final class XPublishCost
     }
 
     /**
-     * The next segment to go out is paid already when it is the create X never
-     * confirmed and its kept charge is the one the publisher will reuse.
+     * The next segment to go out is paid already when it is the create
+     * confirmed missing on X and its kept charge is the one the publisher
+     * will reuse.
      */
     public static function remainingMicros(Post $post): int
     {
@@ -77,7 +78,7 @@ final class XPublishCost
      */
     private static function nextCreateIsPaid(Post $post, array $live, array $segments): bool
     {
-        $pendingKey = PublishCheckpoint::xPendingCreateKey($post->error_context);
+        $pendingKey = PublishCheckpoint::xConfirmedMissingCreateKey($post->error_context);
         $next = count($live);
 
         if (blank($pendingKey) || ! isset($segments[$next])) {

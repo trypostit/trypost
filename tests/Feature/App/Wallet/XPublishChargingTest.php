@@ -520,3 +520,55 @@ test('replies sent again under an edited reply are charged again', function () {
         ->and($secondReply->map(refundedMicrosOf(...))->values()->all())->toBe([0, 0])
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 6 * 15_000);
 });
+
+test('a reply edited back to a text already live under the same post is charged again and only that charge is refunded', function () {
+    $this->post->update(['meta' => ['thread_replies' => ['First', 'Second', 'Third']]]);
+    fakeXForCharging([201, 201, 201, 403, 201, 403, 403]);
+    runPublishJob($this->post);
+
+    $this->post->update(['meta' => ['thread_replies' => ['First', 'Second, edited', 'Third']]]);
+    rescue(fn () => (new XPublisher)->publish($this->post->fresh()), report: false);
+
+    $this->post->update(['meta' => ['thread_replies' => ['First', 'Second', 'Third']]]);
+    rescue(fn () => (new XPublisher)->publish($this->post->fresh()), report: false);
+
+    $secondReply = chargesOf($this->post)->filter(fn (WalletTransaction $charge): bool => data_get($charge->meta, 'segment') === 2);
+
+    expect($secondReply->map(refundedMicrosOf(...))->values()->all())->toBe([0, 0, 15_000]);
+});
+
+test('an ordinary retry after a confirmed retry keeps reusing the kept charge', function () {
+    $this->post->update(['meta' => ['thread_replies' => ['First']]]);
+    fakeXForCharging([new ConnectionException('Timed out'), 201, 201]);
+    runPublishJob($this->post);
+    $this->wallet->forceFill(['balance_micros' => 0])->save();
+
+    app(RetryFailedPost::class)->execute($this->post->fresh(), confirmedMissingOnNetwork: true);
+    $this->wallet->forceFill(['balance_micros' => 10_000_000])->save();
+
+    expect(app(RetryFailedPost::class)->execute($this->post->fresh()))->toBe(RetryOutcome::Queued)
+        ->and($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
+        ->and(chargesOf($this->post)->filter(fn (WalletTransaction $charge): bool => data_get($charge->meta, 'segment') === 0))->toHaveCount(1);
+});
+
+test('a retry of a post whose first create X never confirmed starts over', function () {
+    fakeXForCharging([new ConnectionException('Timed out')]);
+    runPublishJob($this->post);
+
+    expect(app(RetryFailedPost::class)->resumesRemotePublish($this->post->fresh()))->toBeFalse();
+});
+
+test('a create X accepts without returning its id keeps its charge and waits for a check on X', function () {
+    $this->post->update(['meta' => ['thread_replies' => ['First']]]);
+    Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::response(['data' => []], 201)]);
+
+    runPublishJob($this->post);
+
+    $post = $this->post->fresh();
+
+    expect($post->publish_status)->toBe(PublishStatus::Failed)
+        ->and($post->error_message)->toBe(__('posts.errors.x.create_unconfirmed'))
+        ->and(PublishCheckpoint::xCreateIsUnconfirmed($post->error_context))->toBeTrue()
+        ->and(chargesOf($this->post)->sole()->refundedMicros())->toBe(0);
+    Http::assertSentCount(1);
+});

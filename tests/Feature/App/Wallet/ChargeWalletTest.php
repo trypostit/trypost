@@ -140,6 +140,17 @@ test('the same idempotency key charges again once the charge was fully refunded'
         ->and($wallet->fresh()->balance_micros)->toBe(800_000);
 });
 
+test('a charge that may not reuse its key charges again next to the standing charge', function () {
+    $wallet = walletWithBalance(1_000_000);
+    $first = chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+
+    $second = app(ChargeWallet::class)->execute($wallet->account, WalletOperation::XPostCreateWithUrl, 1, idempotencyKey: 'x_post:1:0:abc', reusesStandingCharge: false);
+
+    expect($second->id)->not->toBe($first->id)
+        ->and($second->idempotency_key)->toBe('x_post:1:0:abc#2')
+        ->and($wallet->fresh()->balance_micros)->toBe(600_000);
+});
+
 test('a partly refunded charge is still returned for its idempotency key', function () {
     $wallet = walletWithBalance(1_000_000);
     $first = chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');

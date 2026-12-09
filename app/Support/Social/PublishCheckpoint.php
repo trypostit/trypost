@@ -126,16 +126,20 @@ final class PublishCheckpoint
     }
 
     /**
-     * The charge key of the X create in flight, kept after an operator confirms
-     * it is missing so the retry finds the charge it already paid.
+     * The charge key of an X create someone confirmed is missing on X: the
+     * only charge the next attempt may reuse, since X never got its request.
      *
      * @param  array<string, mixed>|null  $context
      */
-    public static function xPendingCreateKey(?array $context): ?string
+    public static function xConfirmedMissingCreateKey(?array $context): ?string
     {
         $key = data_get($context, [self::X_CREATE_PENDING, 'key']);
 
-        return is_string($key) ? $key : null;
+        if (data_get($context, [self::X_CREATE_PENDING, 'confirmed_missing']) !== true || ! is_string($key)) {
+            return null;
+        }
+
+        return $key;
     }
 
     /**
@@ -146,11 +150,15 @@ final class PublishCheckpoint
     {
         $pending = data_get($context, self::X_CREATE_PENDING);
 
-        if (! self::xCreateIsUnconfirmed($context) || ! is_array($pending)) {
+        if (! is_array($pending)) {
             return null;
         }
 
-        return [...$pending, 'confirmed_missing' => true];
+        if (data_get($pending, 'confirmed_missing') === true || self::xCreateIsUnconfirmed($context)) {
+            return [...$pending, 'confirmed_missing' => true];
+        }
+
+        return null;
     }
 
     /**

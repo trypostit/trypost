@@ -66,6 +66,8 @@ class XPublisher
 
     private bool $billsWallet = false;
 
+    private ?string $reusableCreateKey = null;
+
     public function __construct()
     {
         $this->baseUrl = config('trypost.platforms.x.api');
@@ -81,6 +83,7 @@ class XPublisher
 
         $this->post = $post;
         $this->billsWallet = WalletBilling::applies();
+        $this->reusableCreateKey = PublishCheckpoint::xConfirmedMissingCreateKey($post->error_context);
         $this->ensureWalletCovers();
 
         $content = app(ContentSanitizer::class)->forPost($post);
@@ -272,7 +275,7 @@ class XPublisher
             throw $this->unconfirmedCreate();
         }
 
-        $outcome = $this->outcomeOf($response);
+        $outcome = $this->createOutcomeOf($response);
 
         if (filled($charge) && $outcome === ChargeOutcome::NoResponse) {
             $this->settle($charge, $outcome);
@@ -308,7 +311,7 @@ class XPublisher
         $key = XPublishCost::createKey($this->post, $segment, $hash, $parentId);
 
         return DB::transaction(function () use ($text, $segment, $hash, $key): ?WalletTransaction {
-            $charge = $this->charge(XPublishCost::segmentOperation($text), $segment, $key);
+            $charge = $this->charge(XPublishCost::segmentOperation($text), $segment, $key, reusesStandingCharge: $key === $this->reusableCreateKey);
 
             $this->post->writePublication([
                 'error_context' => [
@@ -321,7 +324,7 @@ class XPublisher
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
     }
 
-    private function charge(WalletOperation $operation, int $segment, ?string $idempotencyKey = null): ?WalletTransaction
+    private function charge(WalletOperation $operation, int $segment, ?string $idempotencyKey = null, bool $reusesStandingCharge = false): ?WalletTransaction
     {
         return app(ChargeWallet::class)->execute(
             $this->post->workspace->account,
@@ -331,6 +334,7 @@ class XPublisher
             $this->post->workspace,
             ['segment' => $segment],
             $idempotencyKey,
+            $reusesStandingCharge,
         );
     }
 
@@ -343,6 +347,16 @@ class XPublisher
         $this->post->writePublication([
             'error_context' => Arr::except($this->post->error_context ?? [], PublishCheckpoint::X_CREATE_PENDING),
         ]);
+    }
+
+    /** A create X accepts without naming the post it made cannot be found again, so it waits for a check on X. */
+    private function createOutcomeOf(Response $response): ChargeOutcome
+    {
+        if ($response->successful() && blank($response->json('data.id'))) {
+            return ChargeOutcome::NoResponse;
+        }
+
+        return $this->outcomeOf($response);
     }
 
     private function outcomeOf(Response $response): ChargeOutcome
