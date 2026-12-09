@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Actions\Admin\Quota;
 
 use App\Enums\SocialAccount\Platform;
+use App\Enums\Wallet\WalletOperation;
 use App\Models\Post;
 use App\Services\Social\ContentSanitizer;
-use App\Support\Admin\Quota\XPricing;
 use App\Support\ThreadReplies;
+use App\Support\Wallet\Micros;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -38,9 +39,9 @@ class BuildXCostEstimate
                     'reads' => $reads,
                     'plain' => $plain,
                     'with_link' => $withLink,
-                    'cost_reads' => round($reads * XPricing::POST_READ, 3),
-                    'cost_plain' => round($plain * XPricing::POST_CREATE_PLAIN, 3),
-                    'cost_with_link' => round($withLink * XPricing::POST_CREATE_WITH_LINK, 3),
+                    'cost_reads' => round(WalletOperation::XPostRead->costOf($reads) / Micros::PER_DOLLAR, 3),
+                    'cost_plain' => round(WalletOperation::XPostCreate->costOf($plain) / Micros::PER_DOLLAR, 3),
+                    'cost_with_link' => round(WalletOperation::XPostCreateWithUrl->costOf($withLink) / Micros::PER_DOLLAR, 3),
                 ];
             })
             ->values()

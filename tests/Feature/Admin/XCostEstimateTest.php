@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 use App\Actions\Admin\Quota\BuildXCostEstimate;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\Wallet\WalletOperation;
 use App\Models\Post;
 use App\Models\SocialAccount;
-use App\Support\Admin\Quota\XPricing;
+use App\Support\Wallet\Micros;
 use Carbon\CarbonImmutable;
 
 test('counts the posts TryPost created on X per UTC day, with and without a link', function () {
@@ -28,9 +29,9 @@ test('counts the posts TryPost created on X per UTC day, with and without a link
         'plain' => 2,
         'with_link' => 2,
     ])
-        ->and($estimate['cost_reads'])->toBe(round(100 * XPricing::POST_READ, 3))
-        ->and($estimate['cost_plain'])->toBe(round(2 * XPricing::POST_CREATE_PLAIN, 3))
-        ->and($estimate['cost_with_link'])->toBe(round(2 * XPricing::POST_CREATE_WITH_LINK, 3));
+        ->and($estimate['cost_reads'])->toBe(round(100 * WalletOperation::XPostRead->priceMicros() / Micros::PER_DOLLAR, 3))
+        ->and($estimate['cost_plain'])->toBe(round(2 * WalletOperation::XPostCreate->priceMicros() / Micros::PER_DOLLAR, 3))
+        ->and($estimate['cost_with_link'])->toBe(round(2 * WalletOperation::XPostCreateWithUrl->priceMicros() / Micros::PER_DOLLAR, 3));
 });
 
 test('a defused link is billed as a plain post', function () {
