@@ -115,4 +115,7 @@ return [
         'title' => '구독을 처리하는 중',
         'description' => '계정을 설정하는 동안 잠시 기다려 주세요. 잠깐이면 됩니다.',
     ],
+    'wallet' => [
+        'checkout_item' => 'TryPost 잔액',
+    ],
 ];

@@ -115,4 +115,7 @@ return [
         'title' => '正在处理你的订阅',
         'description' => '正在为你设置账户，请稍候。这只需片刻。',
     ],
+    'wallet' => [
+        'checkout_item' => 'TryPost 余额',
+    ],
 ];

@@ -115,4 +115,7 @@ return [
         'title' => 'Memproses langgananmu',
         'description' => 'Tunggu sebentar, kami sedang menyiapkan akunmu. Ini hanya butuh beberapa saat.',
     ],
+    'wallet' => [
+        'checkout_item' => 'Saldo TryPost',
+    ],
 ];

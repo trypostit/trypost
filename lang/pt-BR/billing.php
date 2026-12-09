@@ -115,4 +115,7 @@ return [
         'title' => 'Processando sua assinatura',
         'description' => 'Aguarde enquanto configuramos sua conta. Isso levará apenas um momento.',
     ],
+    'wallet' => [
+        'checkout_item' => 'Saldo TryPost',
+    ],
 ];

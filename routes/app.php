@@ -59,6 +59,7 @@ use App\Http\Controllers\App\Settings\ProfileController;
 use App\Http\Controllers\App\Settings\SessionController;
 use App\Http\Controllers\App\TourController;
 use App\Http\Controllers\App\UnsplashController;
+use App\Http\Controllers\App\WalletTopUpController;
 use App\Http\Controllers\App\WebhookController;
 use App\Http\Controllers\App\WelcomeController;
 use App\Http\Controllers\App\WorkspaceController;
@@ -437,6 +438,9 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::get('settings/account/billing/portal', [BillingController::class, 'portal'])->name('app.billing.portal');
     Route::post('settings/account/billing/change-plan', [BillingController::class, 'changePlan'])->name('app.billing.change-plan');
     Route::post('settings/account/billing/checkout', [BillingController::class, 'checkout'])->name('app.billing.checkout');
+    Route::post('settings/account/billing/wallet/top-up', [WalletTopUpController::class, 'store'])
+        ->middleware(EnsureWalletBilling::class)
+        ->name('app.wallet.top-up.store');
 
 });
 

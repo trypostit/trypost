@@ -115,4 +115,7 @@ return [
         'title' => 'Processing your subscription',
         'description' => 'Please wait while we set up your account. This will only take a moment.',
     ],
+    'wallet' => [
+        'checkout_item' => 'TryPost balance',
+    ],
 ];

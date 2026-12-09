@@ -115,4 +115,7 @@ return [
         'title' => 'Aboneliğiniz işleniyor',
         'description' => 'Hesabınızı ayarlarken lütfen bekleyin. Bu yalnızca bir an sürecek.',
     ],
+    'wallet' => [
+        'checkout_item' => 'TryPost bakiyesi',
+    ],
 ];

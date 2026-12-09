@@ -115,4 +115,7 @@ return [
         'title' => 'Elaborazione del tuo abbonamento',
         'description' => 'Attendi mentre configuriamo il tuo account. Ci vorrà solo un momento.',
     ],
+    'wallet' => [
+        'checkout_item' => 'Saldo TryPost',
+    ],
 ];

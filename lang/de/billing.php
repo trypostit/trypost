@@ -115,4 +115,7 @@ return [
         'title' => 'Dein Abonnement wird verarbeitet',
         'description' => 'Bitte warte, während wir dein Konto einrichten. Das dauert nur einen Moment.',
     ],
+    'wallet' => [
+        'checkout_item' => 'TryPost-Guthaben',
+    ],
 ];

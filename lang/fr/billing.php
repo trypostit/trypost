@@ -115,4 +115,7 @@ return [
         'title' => 'Traitement de votre abonnement',
         'description' => 'Veuillez patienter pendant que nous configurons votre compte. Cela ne prendra qu\'un instant.',
     ],
+    'wallet' => [
+        'checkout_item' => 'Solde TryPost',
+    ],
 ];

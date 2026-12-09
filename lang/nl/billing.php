@@ -115,4 +115,7 @@ return [
         'title' => 'Je abonnement wordt verwerkt',
         'description' => 'Wacht even terwijl we je account instellen. Dit duurt maar een moment.',
     ],
+    'wallet' => [
+        'checkout_item' => 'TryPost-tegoed',
+    ],
 ];

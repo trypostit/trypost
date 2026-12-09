@@ -115,4 +115,7 @@ return [
         'title' => 'Przetwarzanie Twojej subskrypcji',
         'description' => 'Poczekaj, aż skonfigurujemy Twoje konto. Zajmie to tylko chwilę.',
     ],
+    'wallet' => [
+        'checkout_item' => 'Saldo TryPost',
+    ],
 ];
