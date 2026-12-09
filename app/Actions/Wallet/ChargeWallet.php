@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Wallet;
+
+use App\Enums\Wallet\WalletOperation;
+use App\Enums\Wallet\WalletTransactionType;
+use App\Exceptions\Wallet\InsufficientBalanceException;
+use App\Jobs\Wallet\CheckWalletBalance;
+use App\Models\Account;
+use App\Models\Wallet;
+use App\Models\WalletTransaction;
+use App\Models\Workspace;
+use App\Support\Wallet\WalletBilling;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class ChargeWallet
+{
+    public function __construct(private RecordWalletEntry $recordWalletEntry) {}
+
+    /**
+     * @param  array<string, mixed>  $meta
+     */
+    public function execute(
+        Account $account,
+        WalletOperation $operation,
+        int $quantity,
+        ?Model $chargeable = null,
+        ?Workspace $workspace = null,
+        array $meta = [],
+        ?string $idempotencyKey = null,
+    ): ?WalletTransaction {
+        if (! WalletBilling::applies()) {
+            return null;
+        }
+
+        $costMicros = $operation->costOf($quantity);
+
+        if ($costMicros === 0) {
+            return null;
+        }
+
+        $wallet = $account->walletOrCreate();
+
+        try {
+            return DB::transaction(function () use ($wallet, $operation, $quantity, $costMicros, $chargeable, $workspace, $meta, $idempotencyKey): WalletTransaction {
+                $lockedWallet = Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
+                $storedKey = null;
+
+                if (filled($idempotencyKey)) {
+                    $previousCharges = $this->chargesFor($idempotencyKey);
+                    $standingCharge = $previousCharges->last();
+
+                    if (filled($standingCharge) && $this->hasRemainder($standingCharge)) {
+                        return $standingCharge;
+                    }
+
+                    $storedKey = $this->keyForAttempt($idempotencyKey, $previousCharges->count() + 1);
+                }
+
+                if ($lockedWallet->balance_micros < $costMicros) {
+                    throw new InsufficientBalanceException($costMicros, $lockedWallet->balance_micros);
+                }
+
+                $charge = $this->recordWalletEntry->execute($lockedWallet, WalletTransactionType::Charge, -$costMicros, [
+                    'workspace_id' => $workspace?->id,
+                    'operation' => $operation,
+                    'quantity' => $quantity,
+                    'unit_price_micros' => $operation->priceMicros(),
+                    'chargeable_type' => $chargeable?->getMorphClass(),
+                    'chargeable_id' => $chargeable?->getKey(),
+                    'idempotency_key' => $storedKey,
+                    'meta' => filled($meta) ? $meta : null,
+                ]);
+
+                CheckWalletBalance::dispatch($lockedWallet)->afterCommit();
+
+                return $charge;
+            });
+        } catch (InsufficientBalanceException $exception) {
+            CheckWalletBalance::dispatch($wallet);
+
+            throw $exception;
+        }
+    }
+
+    public function covers(Account $account, int $micros): bool
+    {
+        if (! WalletBilling::applies()) {
+            return true;
+        }
+
+        return (int) $account->wallet()->value('balance_micros') >= $micros;
+    }
+
+    /**
+     * A key stays unique in the ledger: the charge made after its earlier
+     * charge was fully refunded stores the key with `#2`, `#3`, ...
+     *
+     * @return Collection<int, WalletTransaction>
+     */
+    private function chargesFor(string $idempotencyKey): Collection
+    {
+        return WalletTransaction::query()
+            ->where('type', WalletTransactionType::Charge)
+            ->where(fn (Builder $query) => $query
+                ->where('idempotency_key', $idempotencyKey)
+                ->orWhereLike('idempotency_key', "{$this->retryPrefix($idempotencyKey)}%", caseSensitive: true))
+            ->get()
+            ->filter(fn (WalletTransaction $charge): bool => filled($this->attemptOf($charge->idempotency_key, $idempotencyKey)))
+            ->sortBy(fn (WalletTransaction $charge): int => $this->attemptOf($charge->idempotency_key, $idempotencyKey))
+            ->values();
+    }
+
+    private function attemptOf(string $storedKey, string $idempotencyKey): ?int
+    {
+        if ($storedKey === $idempotencyKey) {
+            return 1;
+        }
+
+        $suffix = Str::after($storedKey, $this->retryPrefix($idempotencyKey));
+
+        if (! ctype_digit($suffix)) {
+            return null;
+        }
+
+        return (int) $suffix;
+    }
+
+    private function keyForAttempt(string $idempotencyKey, int $attempt): string
+    {
+        if ($attempt === 1) {
+            return $idempotencyKey;
+        }
+
+        return "{$this->retryPrefix($idempotencyKey)}{$attempt}";
+    }
+
+    private function retryPrefix(string $idempotencyKey): string
+    {
+        return "{$idempotencyKey}#";
+    }
+
+    private function hasRemainder(WalletTransaction $charge): bool
+    {
+        return $charge->refundedMicros() < abs($charge->amount_micros);
+    }
+}

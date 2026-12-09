@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Wallet;
+
+use App\Enums\Wallet\WalletTransactionType;
+use App\Models\Wallet;
+use App\Models\WalletTransaction;
+use Illuminate\Support\Facades\DB;
+use LogicException;
+
+class RecordWalletEntry
+{
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    public function execute(Wallet $wallet, WalletTransactionType $type, int $amountMicros, array $attributes = []): WalletTransaction
+    {
+        if (DB::transactionLevel() === 0) {
+            throw new LogicException('Wallet entries are recorded inside a transaction holding the wallet lock.');
+        }
+
+        $balanceAfter = $wallet->balance_micros + $amountMicros;
+
+        $transaction = $wallet->transactions()->create([
+            ...$attributes,
+            'type' => $type,
+            'amount_micros' => $amountMicros,
+            'balance_after_micros' => $balanceAfter,
+        ]);
+
+        $wallet->forceFill(['balance_micros' => $balanceAfter])->save();
+
+        return $transaction;
+    }
+}

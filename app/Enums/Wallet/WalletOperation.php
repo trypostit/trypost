@@ -45,4 +45,17 @@ enum WalletOperation: string
             self::XDmEventRead => WalletProvider::X,
         };
     }
+
+    public function isWrite(): bool
+    {
+        return match ($this) {
+            self::XPostCreate,
+            self::XPostCreateWithUrl,
+            self::XMediaMetadataCreate,
+            self::XDmCreate => true,
+            self::XPostRead,
+            self::XUserRead,
+            self::XDmEventRead => false,
+        };
+    }
 }
