@@ -117,5 +117,8 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'Saldo TryPost',
+        'auto_top_up' => [
+            'needs_card' => 'Non hai ancora salvato una carta. Per attivare la ricarica automatica, aggiungi credito una volta con la tua carta.',
+        ],
     ],
 ];

@@ -117,5 +117,8 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'TryPost 余额',
+        'auto_top_up' => [
+            'needs_card' => '你还没有保存银行卡。要开启自动充值，请先用你的银行卡充值一次。',
+        ],
     ],
 ];

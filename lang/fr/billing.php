@@ -117,5 +117,8 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'Solde TryPost',
+        'auto_top_up' => [
+            'needs_card' => 'Vous n\'avez pas encore enregistré de carte. Pour activer la recharge automatique, ajoutez des fonds une fois avec votre carte.',
+        ],
     ],
 ];

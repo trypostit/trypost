@@ -118,7 +118,7 @@ class XPublisher
             return;
         }
 
-        app(ChargeWallet::class)->assertCovers($this->post->workspace->account, XPublishCost::remainingMicros($this->post));
+        app(ChargeWallet::class)->assertCovers($this->post->workspace->account, XPublishCost::remainingMicros($this->post), WalletOperation::XPostCreate);
     }
 
     /**

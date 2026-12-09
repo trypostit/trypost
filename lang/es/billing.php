@@ -117,5 +117,8 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'Saldo de TryPost',
+        'auto_top_up' => [
+            'needs_card' => 'Todavía no has guardado una tarjeta. Para activar la recarga automática, añade saldo una vez con tu tarjeta.',
+        ],
     ],
 ];

@@ -6,6 +6,7 @@ namespace App\Actions\Wallet;
 
 use App\Enums\Wallet\WalletTransactionType;
 use App\Jobs\PostHog\TrackWalletToppedUp;
+use App\Mail\WalletAutoToppedUp;
 use App\Mail\WalletToppedUp;
 use App\Models\Account;
 use App\Models\Wallet;
@@ -14,6 +15,7 @@ use App\Services\PostHogService;
 use App\Support\Wallet\WalletBilling;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Laravel\Cashier\Cashier;
 
 class CreditWalletTopUp
 {
@@ -46,17 +48,15 @@ class CreditWalletTopUp
 
             $wallet->save();
 
-            DB::afterCommit(fn () => $this->notify($account, $transaction));
+            DB::afterCommit(fn () => $this->notify($account, $transaction, $paymentMethodId));
 
             return $transaction;
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
     }
 
-    private function notify(Account $account, WalletTransaction $transaction): void
+    private function notify(Account $account, WalletTransaction $transaction, ?string $paymentMethodId): void
     {
-        if ($transaction->type === WalletTransactionType::TopUp && filled($account->owner)) {
-            Mail::to($account->owner)->send(new WalletToppedUp($transaction->wallet, $transaction->amount_micros));
-        }
+        $this->email($account, $transaction, $paymentMethodId);
 
         $distinctId = $transaction->actor_id ?? $account->owner_id;
 
@@ -69,5 +69,33 @@ class CreditWalletTopUp
                 $transaction->type,
             );
         });
+    }
+
+    private function email(Account $account, WalletTransaction $transaction, ?string $paymentMethodId): void
+    {
+        if (blank($account->owner)) {
+            return;
+        }
+
+        $wallet = $transaction->wallet;
+
+        if ($transaction->type === WalletTransactionType::TopUp) {
+            Mail::to($account->owner)->send(new WalletToppedUp($wallet, $transaction->amount_micros));
+
+            return;
+        }
+
+        if ($transaction->type === WalletTransactionType::AutoTopUp) {
+            Mail::to($account->owner)->send(new WalletAutoToppedUp($wallet, $transaction->amount_micros, $this->cardLast4($paymentMethodId), $wallet->autoTopUpMonthTotalMicros()));
+        }
+    }
+
+    private function cardLast4(?string $paymentMethodId): string
+    {
+        if (blank($paymentMethodId)) {
+            return '';
+        }
+
+        return (string) rescue(fn () => Cashier::stripe()->paymentMethods->retrieve($paymentMethodId)->card?->last4, '', report: false);
     }
 }

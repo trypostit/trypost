@@ -117,5 +117,8 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'Saldo TryPost',
+        'auto_top_up' => [
+            'needs_card' => 'Nie zapisano jeszcze karty. Aby włączyć automatyczne doładowanie, doładuj saldo raz swoją kartą.',
+        ],
     ],
 ];

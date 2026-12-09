@@ -7,15 +7,18 @@ namespace App\Actions\Wallet;
 use App\Enums\Wallet\WalletOperation;
 use App\Enums\Wallet\WalletTransactionType;
 use App\Exceptions\Wallet\InsufficientBalanceException;
+use App\Jobs\PostHog\TrackWalletBalanceBlocked;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\Account;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Models\Workspace;
+use App\Services\PostHogService;
 use App\Support\Wallet\WalletBilling;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -88,13 +91,14 @@ class ChargeWallet
             }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
         } catch (InsufficientBalanceException $exception) {
             CheckWalletBalance::dispatch($wallet);
+            $this->trackBalanceBlocked($wallet, $operation);
 
             throw $exception;
         }
     }
 
     /** A refusal asks the wallet to top up, as a refused charge does. */
-    public function assertCovers(Account $account, int $micros): void
+    public function assertCovers(Account $account, int $micros, WalletOperation $operation): void
     {
         if (! WalletBilling::applies()) {
             return;
@@ -109,9 +113,22 @@ class ChargeWallet
 
         if (filled($wallet)) {
             CheckWalletBalance::dispatch($wallet);
+            $this->trackBalanceBlocked($wallet, $operation);
         }
 
         throw new InsufficientBalanceException($micros, $balanceMicros);
+    }
+
+    /** A wallet at zero refuses every request; one event an hour says it was blocked. */
+    private function trackBalanceBlocked(Wallet $wallet, WalletOperation $operation): void
+    {
+        rescue(function () use ($wallet, $operation): void {
+            TrackWalletBalanceBlocked::dispatchIf(
+                PostHogService::isEnabled() && Cache::add("wallet:balance-blocked:{$wallet->id}", true, now()->addHour()),
+                (string) $wallet->account_id,
+                $operation,
+            );
+        });
     }
 
     /** Whether the key's last charge still holds money, so charging it again returns that charge. */

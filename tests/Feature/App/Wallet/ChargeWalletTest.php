@@ -181,18 +181,18 @@ test('a balance check that refuses names the shortfall and asks the wallet to to
     $wallet = walletWithBalance(100_000);
     $chargeWallet = app(ChargeWallet::class);
 
-    $chargeWallet->assertCovers($wallet->account, 100_000);
+    $chargeWallet->assertCovers($wallet->account, 100_000, WalletOperation::XPostCreate);
     Queue::assertNothingPushed();
 
-    expect(fn () => $chargeWallet->assertCovers($wallet->account, 100_001))
+    expect(fn () => $chargeWallet->assertCovers($wallet->account, 100_001, WalletOperation::XPostCreate))
         ->toThrow(fn (InsufficientBalanceException $exception) => expect([$exception->neededMicros, $exception->balanceMicros])->toBe([100_001, 100_000]));
     Queue::assertPushed(CheckWalletBalance::class, fn (CheckWalletBalance $job): bool => $job->wallet->is($wallet));
 
-    expect(fn () => $chargeWallet->assertCovers(Account::factory()->create(), 1))->toThrow(InsufficientBalanceException::class);
+    expect(fn () => $chargeWallet->assertCovers(Account::factory()->create(), 1, WalletOperation::XPostCreate))->toThrow(InsufficientBalanceException::class);
 
     config()->set('trypost.self_hosted', true);
 
-    $chargeWallet->assertCovers($wallet->account, 100_001);
+    $chargeWallet->assertCovers($wallet->account, 100_001, WalletOperation::XPostCreate);
 });
 
 test('a burst of balance checks on one wallet queues one', function () {

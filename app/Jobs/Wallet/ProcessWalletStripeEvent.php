@@ -6,6 +6,7 @@ namespace App\Jobs\Wallet;
 
 use App\Actions\Wallet\CreditWalletTopUp;
 use App\Actions\Wallet\DebitWalletRefund;
+use App\Actions\Wallet\FailWalletAutoTopUp;
 use App\Enums\Wallet\WalletTransactionType;
 use App\Models\Account;
 use App\Models\User;
@@ -46,7 +47,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
         match ($this->type) {
             StripeEvent::TYPE_CHECKOUT_SESSION_COMPLETED => $this->creditCheckout($this->object),
             StripeEvent::TYPE_PAYMENT_INTENT_SUCCEEDED => $this->creditPaymentIntent($this->object),
-            StripeEvent::TYPE_PAYMENT_INTENT_PAYMENT_FAILED => null,
+            StripeEvent::TYPE_PAYMENT_INTENT_PAYMENT_FAILED => $this->failAutoTopUp($this->object),
             StripeEvent::TYPE_CHARGE_REFUNDED => $this->debitRefund($this->object),
             StripeEvent::TYPE_CHARGE_DISPUTE_CLOSED => $this->debitLostDispute($this->object),
         };
@@ -72,6 +73,21 @@ class ProcessWalletStripeEvent implements ShouldQueue
     private function creditPaymentIntent(array $paymentIntent): void
     {
         $this->credit((array) data_get($paymentIntent, 'metadata', []), (string) data_get($paymentIntent, 'id'), data_get($paymentIntent, 'payment_method'));
+    }
+
+    /**
+     * @param  array<string, mixed>  $paymentIntent
+     */
+    private function failAutoTopUp(array $paymentIntent): void
+    {
+        $metadata = (array) data_get($paymentIntent, 'metadata', []);
+        $wallet = self::account($metadata)?->wallet;
+
+        if (blank($wallet) || data_get($metadata, WalletStripeMetadata::TYPE) !== WalletTransactionType::AutoTopUp->value) {
+            return;
+        }
+
+        app(FailWalletAutoTopUp::class)->execute($wallet, (string) data_get($paymentIntent, 'id'));
     }
 
     /**

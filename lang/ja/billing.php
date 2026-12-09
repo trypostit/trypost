@@ -117,5 +117,8 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'TryPost残高',
+        'auto_top_up' => [
+            'needs_card' => 'カードがまだ保存されていません。自動チャージをオンにするには、一度カードで残高を追加してください。',
+        ],
     ],
 ];

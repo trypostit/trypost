@@ -117,5 +117,8 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'Saldo TryPost',
+        'auto_top_up' => [
+            'needs_card' => 'Kamu belum menyimpan kartu. Untuk menyalakan isi ulang otomatis, tambahkan saldo sekali dengan kartumu.',
+        ],
     ],
 ];

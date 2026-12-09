@@ -1,0 +1,224 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Jobs\Wallet;
+
+use App\Actions\Wallet\FailWalletAutoTopUp;
+use App\Enums\Wallet\WalletTransactionType;
+use App\Mail\WalletAutoTopUpLimitReached;
+use App\Models\Wallet;
+use App\Support\Wallet\Micros;
+use App\Support\Wallet\WalletBilling;
+use App\Support\Wallet\WalletStripeMetadata;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Laravel\Cashier\Cashier;
+use Stripe\Exception\CardException;
+use Stripe\PaymentIntent;
+
+class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
+{
+    use Queueable;
+
+    private const array NEEDS_THE_CUSTOMER = [
+        PaymentIntent::STATUS_REQUIRES_ACTION,
+        PaymentIntent::STATUS_REQUIRES_PAYMENT_METHOD,
+        PaymentIntent::STATUS_CANCELED,
+    ];
+
+    public int $tries = 3;
+
+    public int $timeout = 30;
+
+    public bool $deleteWhenMissingModels = true;
+
+    public int $uniqueFor = 300;
+
+    public function __construct(public Wallet $wallet)
+    {
+        $this->onQueue('wallet');
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function backoff(): array
+    {
+        return [10, 60];
+    }
+
+    public function uniqueId(): string
+    {
+        return (string) $this->wallet->id;
+    }
+
+    public static function isArmed(Wallet $wallet): bool
+    {
+        if (! $wallet->auto_top_up_enabled || filled($wallet->auto_top_up_failed_at)) {
+            return false;
+        }
+
+        return filled($wallet->auto_top_up_payment_method_id);
+    }
+
+    public static function isDue(Wallet $wallet): bool
+    {
+        if (! self::isArmed($wallet) || filled($wallet->auto_top_up_pending_at)) {
+            return false;
+        }
+
+        return $wallet->balance_micros < (int) $wallet->auto_top_up_threshold_micros;
+    }
+
+    public function handle(FailWalletAutoTopUp $failAutoTopUp): void
+    {
+        if (! WalletBilling::applies()) {
+            return;
+        }
+
+        $attempt = $this->reserveAttempt();
+
+        if (blank($attempt)) {
+            return;
+        }
+
+        $this->pay($attempt, $failAutoTopUp);
+    }
+
+    /**
+     * The attempt is the moment it was reserved: a retry of this job sends its
+     * request again under the same Stripe idempotency key, so Stripe answers with
+     * the payment it already made instead of charging the card twice.
+     */
+    private function reserveAttempt(): ?Wallet
+    {
+        $limitReached = false;
+
+        $attempt = DB::transaction(function () use (&$limitReached): ?Wallet {
+            $wallet = Wallet::query()->lockForUpdate()->find($this->wallet->id);
+
+            if (blank($wallet) || filled($wallet->auto_top_up_pending_intent_id)) {
+                return null;
+            }
+
+            if (filled($wallet->auto_top_up_pending_at)) {
+                return $this->resumeAttempt($wallet);
+            }
+
+            if (! self::isDue($wallet)) {
+                return null;
+            }
+
+            if ($wallet->autoTopUpPassesMonthlyLimit()) {
+                $limitReached = true;
+
+                return null;
+            }
+
+            $wallet->forceFill(['auto_top_up_pending_at' => now()->startOfSecond()])->save();
+
+            return $wallet;
+        }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
+
+        if ($limitReached) {
+            $this->notifyLimitReached();
+        }
+
+        return $attempt;
+    }
+
+    private function resumeAttempt(Wallet $wallet): ?Wallet
+    {
+        if (self::isArmed($wallet)) {
+            return $wallet;
+        }
+
+        $wallet->forceFill(['auto_top_up_pending_at' => null])->save();
+
+        return null;
+    }
+
+    private function pay(Wallet $wallet, FailWalletAutoTopUp $failAutoTopUp): void
+    {
+        $attempt = $wallet->auto_top_up_pending_at->getTimestamp();
+        $amountMicros = (int) $wallet->auto_top_up_amount_micros;
+
+        try {
+            $intent = Cashier::stripe()->paymentIntents->create([
+                'amount' => Micros::toCents($amountMicros),
+                'currency' => WalletStripeMetadata::DOLLARS,
+                'customer' => $wallet->account->stripeId(),
+                'payment_method' => $wallet->auto_top_up_payment_method_id,
+                'payment_method_types' => ['card'],
+                'off_session' => true,
+                'confirm' => true,
+                'metadata' => WalletStripeMetadata::for($wallet->account_id, $amountMicros, WalletTransactionType::AutoTopUp, null),
+            ], ['idempotency_key' => "wallet-auto-top-up:{$wallet->id}:{$attempt}"]);
+        } catch (CardException $exception) {
+            $this->failDeclined($wallet, $attempt, data_get($exception->getError(), 'payment_intent.id'), $failAutoTopUp);
+
+            return;
+        }
+
+        $this->recordPayment($wallet, $attempt, $intent->id);
+
+        if (collect(self::NEEDS_THE_CUSTOMER)->contains($intent->status)) {
+            $failAutoTopUp->execute($wallet, $intent->id);
+        }
+    }
+
+    private function failDeclined(Wallet $wallet, int $attempt, ?string $paymentIntentId, FailWalletAutoTopUp $failAutoTopUp): void
+    {
+        if (blank($paymentIntentId)) {
+            $failAutoTopUp->forAttempt($wallet, $attempt);
+
+            return;
+        }
+
+        $this->recordPayment($wallet, $attempt, $paymentIntentId);
+        $failAutoTopUp->execute($wallet, $paymentIntentId);
+    }
+
+    /** Its webhook may already have credited it, before the payment was recorded here. */
+    private function recordPayment(Wallet $wallet, int $attempt, string $paymentIntentId): void
+    {
+        DB::transaction(function () use ($wallet, $attempt, $paymentIntentId): void {
+            $locked = Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
+
+            if ($locked->auto_top_up_pending_at?->getTimestamp() !== $attempt || filled($locked->auto_top_up_pending_intent_id)) {
+                return;
+            }
+
+            if ($locked->transactions()->where('stripe_payment_intent_id', $paymentIntentId)->exists()) {
+                $locked->forceFill(['auto_top_up_pending_at' => null])->save();
+
+                return;
+            }
+
+            $locked->forceFill(['auto_top_up_pending_intent_id' => $paymentIntentId])->save();
+        }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
+    }
+
+    private function notifyLimitReached(): void
+    {
+        $wallet = $this->wallet->fresh();
+        $owner = $wallet?->account->owner;
+
+        if (blank($owner)) {
+            return;
+        }
+
+        $month = now($owner->timezone)->format('Y-m');
+
+        if (! Cache::add("wallet:auto-top-up-limit:{$wallet->id}:{$month}", true, now()->addDays(32))) {
+            return;
+        }
+
+        Mail::to($owner)->send(new WalletAutoTopUpLimitReached($wallet));
+    }
+}

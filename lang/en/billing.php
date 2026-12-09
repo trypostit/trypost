@@ -117,5 +117,8 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'TryPost balance',
+        'auto_top_up' => [
+            'needs_card' => 'You haven\'t saved a card yet. To turn on auto top-up, add funds once with your card.',
+        ],
     ],
 ];

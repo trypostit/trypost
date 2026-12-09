@@ -117,5 +117,8 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'TryPost bakiyesi',
+        'auto_top_up' => [
+            'needs_card' => 'Henüz bir kart kaydetmedin. Otomatik yüklemeyi açmak için kartınla bir kez bakiye yükle.',
+        ],
     ],
 ];

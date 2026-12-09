@@ -117,5 +117,8 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'TryPost-tegoed',
+        'auto_top_up' => [
+            'needs_card' => 'Je hebt nog geen kaart opgeslagen. Om automatisch opwaarderen aan te zetten, waardeer je één keer op met je kaart.',
+        ],
     ],
 ];

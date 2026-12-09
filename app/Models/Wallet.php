@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\Wallet\WalletTransactionType;
 use Database\Factories\WalletFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -52,5 +53,35 @@ class Wallet extends Model
     public function transactions(): HasMany
     {
         return $this->hasMany(WalletTransaction::class);
+    }
+
+    public function autoTopUpMonthTotalMicros(): int
+    {
+        $monthStart = now($this->account->owner->timezone)->startOfMonth()->utc();
+
+        $creditedMicros = (int) $this->transactions()
+            ->where('type', WalletTransactionType::AutoTopUp)
+            ->where('created_at', '>=', $monthStart)
+            ->sum('amount_micros');
+
+        return $creditedMicros + $this->pendingAutoTopUpMicros();
+    }
+
+    public function autoTopUpPassesMonthlyLimit(): bool
+    {
+        if ($this->auto_top_up_monthly_limit_micros === null) {
+            return false;
+        }
+
+        return $this->autoTopUpMonthTotalMicros() + (int) $this->auto_top_up_amount_micros > $this->auto_top_up_monthly_limit_micros;
+    }
+
+    private function pendingAutoTopUpMicros(): int
+    {
+        if (blank($this->auto_top_up_pending_at)) {
+            return 0;
+        }
+
+        return (int) $this->auto_top_up_amount_micros;
     }
 }

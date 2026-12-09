@@ -59,6 +59,7 @@ use App\Http\Controllers\App\Settings\ProfileController;
 use App\Http\Controllers\App\Settings\SessionController;
 use App\Http\Controllers\App\TourController;
 use App\Http\Controllers\App\UnsplashController;
+use App\Http\Controllers\App\WalletAutoTopUpController;
 use App\Http\Controllers\App\WalletTopUpController;
 use App\Http\Controllers\App\WebhookController;
 use App\Http\Controllers\App\WelcomeController;
@@ -441,6 +442,9 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::post('settings/account/billing/wallet/top-up', [WalletTopUpController::class, 'store'])
         ->middleware(EnsureWalletBilling::class)
         ->name('app.wallet.top-up.store');
+    Route::put('settings/account/billing/wallet/auto-top-up', [WalletAutoTopUpController::class, 'update'])
+        ->middleware(EnsureWalletBilling::class)
+        ->name('app.wallet.auto-top-up.update');
 
 });
 
