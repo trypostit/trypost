@@ -171,4 +171,72 @@ return [
         'expiry' => 'Este convite expira em 7 dias.',
     ],
 
+    'wallet_topped_up' => [
+        'subject' => 'Adicionamos :amount à sua carteira',
+        'title' => 'Saldo adicionado',
+        'heading' => 'Saldo adicionado',
+        'intro' => 'Adicionamos :amount à sua carteira. Seu saldo agora é :balance.',
+        'usage' => 'Os posts e as análises do X são pagos com esse saldo. Cada cobrança aparece no seu histórico de saldo.',
+        'button' => 'Ver saldo',
+    ],
+
+    'wallet_auto_topped_up' => [
+        'subject' => 'Adicionamos :amount à sua carteira automaticamente',
+        'title' => 'Carteira recarregada automaticamente',
+        'heading' => 'Carteira recarregada automaticamente',
+        'intro' => 'Seu saldo estava baixo, então cobramos seu cartão :card e adicionamos :amount à sua carteira. Seu saldo agora é :balance.',
+        'month_with_limit' => 'Recargas automáticas neste mês: :total de :limit.',
+        'month_total' => 'Recargas automáticas neste mês: :total.',
+        'manage' => 'Você pode alterar ou desativar a recarga automática quando quiser.',
+        'button' => 'Alterar recarga automática',
+    ],
+
+    'wallet_auto_top_up_failed' => [
+        'subject' => 'A recarga automática falhou: adicione saldo à sua carteira',
+        'title' => 'A recarga automática falhou',
+        'heading' => 'A recarga automática falhou',
+        'intro' => 'Não conseguimos cobrar seu cartão para recarregar sua carteira, então a recarga automática foi desativada.',
+        'balance' => 'Seu saldo é :balance. Quando acabar, os posts e as análises do X param.',
+        'cta' => 'Adicione saldo para mantê-los funcionando e depois ative a recarga automática de novo.',
+        'button' => 'Adicionar saldo',
+    ],
+
+    'wallet_auto_top_up_limit_reached' => [
+        'subject' => 'Recarga automática pausada: limite mensal atingido',
+        'title' => 'Limite mensal de recarga automática atingido',
+        'heading' => 'Limite mensal de recarga automática atingido',
+        'intro' => 'Sua carteira atingiu o limite de :limit de recarga automática deste mês, então não cobraremos seu cartão de novo até o próximo mês.',
+        'balance' => 'Seu saldo é :balance. Quando acabar, os posts e as análises do X param.',
+        'cta' => 'Adicione saldo agora ou aumente o limite mensal nas configurações de cobrança.',
+        'button' => 'Adicionar saldo',
+    ],
+
+    'wallet_low_balance' => [
+        'subject' => 'O saldo da sua carteira está baixo: :balance',
+        'title' => 'Saldo baixo na carteira',
+        'heading' => 'Saldo baixo na carteira',
+        'intro' => 'O saldo da sua carteira é :balance. Os posts e as análises do X são pagos com ele.',
+        'cta' => 'Adicione saldo antes que acabe ou ative a recarga automática para ele se renovar sozinho.',
+        'button' => 'Adicionar saldo',
+    ],
+
+    'wallet_posts_at_risk' => [
+        'subject' => '{1} :count post agendado no X pode não ser publicado|[0,*] :count posts agendados no X podem não ser publicados',
+        'title' => 'Posts agendados no X podem não ser publicados',
+        'heading' => 'Posts agendados no X podem não ser publicados',
+        'intro' => 'Publicar os posts do X agendados para as próximas 24 horas custa :cost, e o saldo da sua carteira é :balance.',
+        'posts_label' => '{1} :count post agendado: :times (:timezone)|[0,*] :count posts agendados: :times (:timezone)',
+        'cta' => 'Adicione saldo para que sejam publicados no horário.',
+        'button' => 'Adicionar saldo',
+    ],
+
+    'x_post_blocked' => [
+        'subject' => '{1} :count post do X não foi publicado: saldo insuficiente|[0,*] :count posts do X não foram publicados: saldo insuficiente',
+        'title' => 'Posts do X não publicados',
+        'heading' => 'Posts do X não publicados',
+        'intro' => '{1} O saldo da sua carteira é :balance e publicar este post do X custa :cost, então ele não foi publicado.|[0,*] O saldo da sua carteira é :balance e publicar estes posts do X custa :cost, então eles não foram publicados.',
+        'cta' => 'Adicione saldo, depois abra cada post e escolha Publicar de novo.',
+        'button' => 'Adicionar saldo',
+    ],
+
 ];

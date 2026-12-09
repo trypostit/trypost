@@ -1,0 +1,22 @@
+<x-main>
+  <x-message authenticated="true">
+    <x-heading>
+      @{{ __('mail.wallet_auto_top_up_failed.heading') }}
+    </x-heading>
+
+    <p class="m-0 mt-4 leading-6">
+      @{{ __('mail.wallet_auto_top_up_failed.intro') }}
+    </p>
+    <p class="m-0 mt-4 leading-6">
+      @{{ __('mail.wallet_auto_top_up_failed.balance', ['balance' => $balance]) }}
+    </p>
+    <p class="m-0 mt-4 leading-6">
+      @{{ __('mail.wallet_auto_top_up_failed.cta') }}
+    </p>
+    <x-spacer height="24px" />
+
+    <x-button href="@{{ $url }}">
+      @{{ __('mail.wallet_auto_top_up_failed.button') }}
+    </x-button>
+  </x-message>
+</x-main>

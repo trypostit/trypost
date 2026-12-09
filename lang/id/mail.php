@@ -171,4 +171,72 @@ return [
         'expiry' => 'Undangan ini kedaluwarsa dalam 7 hari.',
     ],
 
+    'wallet_topped_up' => [
+        'subject' => 'Kami menambahkan :amount ke dompet Anda',
+        'title' => 'Saldo ditambahkan',
+        'heading' => 'Saldo ditambahkan',
+        'intro' => 'Kami menambahkan :amount ke dompet Anda. Saldo Anda sekarang :balance.',
+        'usage' => 'Postingan dan analitik X dibayar dari saldo ini. Setiap pemotongan tampil di riwayat saldo Anda.',
+        'button' => 'Lihat saldo',
+    ],
+
+    'wallet_auto_topped_up' => [
+        'subject' => 'Kami menambahkan :amount ke dompet Anda secara otomatis',
+        'title' => 'Dompet diisi ulang otomatis',
+        'heading' => 'Dompet diisi ulang otomatis',
+        'intro' => 'Saldo Anda menipis, jadi kami menagih kartu :card dan menambahkan :amount ke dompet Anda. Saldo Anda sekarang :balance.',
+        'month_with_limit' => 'Isi ulang otomatis bulan ini: :total dari :limit.',
+        'month_total' => 'Isi ulang otomatis bulan ini: :total.',
+        'manage' => 'Anda bisa mengubah atau mematikan isi ulang otomatis kapan saja.',
+        'button' => 'Ubah isi ulang otomatis',
+    ],
+
+    'wallet_auto_top_up_failed' => [
+        'subject' => 'Isi ulang otomatis gagal: tambahkan saldo',
+        'title' => 'Isi ulang otomatis gagal',
+        'heading' => 'Isi ulang otomatis gagal',
+        'intro' => 'Kami tidak bisa menagih kartu Anda untuk mengisi dompet, jadi isi ulang otomatis sekarang mati.',
+        'balance' => 'Saldo Anda :balance. Jika habis, postingan dan analitik X berhenti.',
+        'cta' => 'Tambahkan saldo agar tetap berjalan, lalu nyalakan lagi isi ulang otomatis.',
+        'button' => 'Tambah saldo',
+    ],
+
+    'wallet_auto_top_up_limit_reached' => [
+        'subject' => 'Isi ulang otomatis dijeda: batas bulanan tercapai',
+        'title' => 'Batas isi ulang otomatis bulanan tercapai',
+        'heading' => 'Batas isi ulang otomatis bulanan tercapai',
+        'intro' => 'Dompet Anda mencapai batas isi ulang otomatis :limit bulan ini, jadi kami tidak akan menagih kartu Anda lagi sampai bulan depan.',
+        'balance' => 'Saldo Anda :balance. Jika habis, postingan dan analitik X berhenti.',
+        'cta' => 'Tambahkan saldo sekarang, atau naikkan batas bulanan di pengaturan penagihan.',
+        'button' => 'Tambah saldo',
+    ],
+
+    'wallet_low_balance' => [
+        'subject' => 'Saldo dompet Anda menipis: :balance',
+        'title' => 'Saldo dompet menipis',
+        'heading' => 'Saldo dompet menipis',
+        'intro' => 'Saldo dompet Anda :balance. Postingan dan analitik X dibayar dari saldo ini.',
+        'cta' => 'Tambahkan saldo sebelum habis, atau nyalakan isi ulang otomatis.',
+        'button' => 'Tambah saldo',
+    ],
+
+    'wallet_posts_at_risk' => [
+        'subject' => '{1} :count postingan X terjadwal mungkin tidak terbit|[0,*] :count postingan X terjadwal mungkin tidak terbit',
+        'title' => 'Postingan X terjadwal mungkin tidak terbit',
+        'heading' => 'Postingan X terjadwal mungkin tidak terbit',
+        'intro' => 'Memublikasikan postingan X yang Anda jadwalkan dalam 24 jam ke depan membutuhkan :cost, sedangkan saldo dompet Anda :balance.',
+        'posts_label' => '{1} :count postingan terjadwal: :times (:timezone)|[0,*] :count postingan terjadwal: :times (:timezone)',
+        'cta' => 'Tambahkan saldo agar terbit tepat waktu.',
+        'button' => 'Tambah saldo',
+    ],
+
+    'x_post_blocked' => [
+        'subject' => '{1} :count postingan X tidak terbit: saldo tidak cukup|[0,*] :count postingan X tidak terbit: saldo tidak cukup',
+        'title' => 'Postingan X tidak terbit',
+        'heading' => 'Postingan X tidak terbit',
+        'intro' => '{1} Saldo dompet Anda :balance dan memublikasikan postingan X ini membutuhkan :cost, jadi tidak terbit.|[0,*] Saldo dompet Anda :balance dan memublikasikan postingan X ini membutuhkan :cost, jadi tidak terbit.',
+        'cta' => 'Tambahkan saldo, lalu buka setiap postingan dan pilih Publikasikan lagi.',
+        'button' => 'Tambah saldo',
+    ],
+
 ];

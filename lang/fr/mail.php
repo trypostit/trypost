@@ -171,4 +171,72 @@ return [
         'expiry' => 'Cette invitation expire dans 7 jours.',
     ],
 
+    'wallet_topped_up' => [
+        'subject' => 'Nous avons ajouté :amount à votre portefeuille',
+        'title' => 'Fonds ajoutés',
+        'heading' => 'Fonds ajoutés',
+        'intro' => 'Nous avons ajouté :amount à votre portefeuille. Votre solde est maintenant de :balance.',
+        'usage' => 'Les posts et les statistiques X sont payés avec ce solde. Chaque débit apparaît dans l’historique de votre solde.',
+        'button' => 'Voir le solde',
+    ],
+
+    'wallet_auto_topped_up' => [
+        'subject' => 'Nous avons ajouté :amount à votre portefeuille automatiquement',
+        'title' => 'Portefeuille rechargé automatiquement',
+        'heading' => 'Portefeuille rechargé automatiquement',
+        'intro' => 'Votre solde était bas : nous avons débité votre carte :card et ajouté :amount à votre portefeuille. Votre solde est maintenant de :balance.',
+        'month_with_limit' => 'Recharges automatiques ce mois-ci : :total sur :limit.',
+        'month_total' => 'Recharges automatiques ce mois-ci : :total.',
+        'manage' => 'Vous pouvez modifier ou désactiver la recharge automatique à tout moment.',
+        'button' => 'Modifier la recharge auto',
+    ],
+
+    'wallet_auto_top_up_failed' => [
+        'subject' => 'Échec de la recharge automatique : ajoutez des fonds',
+        'title' => 'Échec de la recharge automatique',
+        'heading' => 'Échec de la recharge automatique',
+        'intro' => 'Nous n’avons pas pu débiter votre carte pour recharger votre portefeuille : la recharge automatique est désormais désactivée.',
+        'balance' => 'Votre solde est de :balance. Quand il sera épuisé, les posts et les statistiques X s’arrêteront.',
+        'cta' => 'Ajoutez des fonds pour qu’ils continuent, puis réactivez la recharge automatique.',
+        'button' => 'Ajouter des fonds',
+    ],
+
+    'wallet_auto_top_up_limit_reached' => [
+        'subject' => 'Recharge automatique en pause : limite mensuelle atteinte',
+        'title' => 'Limite mensuelle de recharge atteinte',
+        'heading' => 'Limite mensuelle de recharge atteinte',
+        'intro' => 'Votre portefeuille a atteint sa limite de recharge automatique de :limit ce mois-ci : nous ne débiterons plus votre carte avant le mois prochain.',
+        'balance' => 'Votre solde est de :balance. Quand il sera épuisé, les posts et les statistiques X s’arrêteront.',
+        'cta' => 'Ajoutez des fonds maintenant ou augmentez la limite mensuelle dans vos réglages de facturation.',
+        'button' => 'Ajouter des fonds',
+    ],
+
+    'wallet_low_balance' => [
+        'subject' => 'Le solde de votre portefeuille est bas : :balance',
+        'title' => 'Solde du portefeuille bas',
+        'heading' => 'Solde du portefeuille bas',
+        'intro' => 'Le solde de votre portefeuille est de :balance. Les posts et les statistiques X sont payés avec ce solde.',
+        'cta' => 'Ajoutez des fonds avant qu’il soit épuisé, ou activez la recharge automatique pour qu’il se recharge seul.',
+        'button' => 'Ajouter des fonds',
+    ],
+
+    'wallet_posts_at_risk' => [
+        'subject' => '{1} :count post X programmé risque de ne pas être publié|[0,*] :count posts X programmés risquent de ne pas être publiés',
+        'title' => 'Des posts X risquent de ne pas être publiés',
+        'heading' => 'Des posts X risquent de ne pas être publiés',
+        'intro' => 'Publier les posts X programmés dans les prochaines 24 heures coûte :cost, et le solde de votre portefeuille est de :balance.',
+        'posts_label' => '{1} :count post programmé : :times (:timezone)|[0,*] :count posts programmés : :times (:timezone)',
+        'cta' => 'Ajoutez des fonds pour qu’ils soient publiés à l’heure.',
+        'button' => 'Ajouter des fonds',
+    ],
+
+    'x_post_blocked' => [
+        'subject' => '{1} :count post X n’a pas été publié : fonds insuffisants|[0,*] :count posts X n’ont pas été publiés : fonds insuffisants',
+        'title' => 'Posts X non publiés',
+        'heading' => 'Posts X non publiés',
+        'intro' => '{1} Le solde de votre portefeuille est de :balance et publier ce post X coûte :cost : il n’a pas été publié.|[0,*] Le solde de votre portefeuille est de :balance et publier ces posts X coûte :cost : ils n’ont pas été publiés.',
+        'cta' => 'Ajoutez des fonds, puis ouvrez chaque post et choisissez Publier à nouveau.',
+        'button' => 'Ajouter des fonds',
+    ],
+
 ];

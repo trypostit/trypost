@@ -1,0 +1,26 @@
+<x-main>
+  <x-message authenticated="true">
+    <x-heading>
+      @{{ __('mail.wallet_auto_topped_up.heading') }}
+    </x-heading>
+
+    <p class="m-0 mt-4 leading-6">
+      @{{ __('mail.wallet_auto_topped_up.intro', ['amount' => $amount, 'card' => $card, 'balance' => $balance]) }}
+    </p>
+    <p class="m-0 mt-4 leading-6">
+      @if($monthlyLimit !== null)
+      @{{ __('mail.wallet_auto_topped_up.month_with_limit', ['total' => $monthTotal, 'limit' => $monthlyLimit]) }}
+      @else
+      @{{ __('mail.wallet_auto_topped_up.month_total', ['total' => $monthTotal]) }}
+      @endif
+    </p>
+    <p class="m-0 mt-4 leading-6">
+      @{{ __('mail.wallet_auto_topped_up.manage') }}
+    </p>
+    <x-spacer height="24px" />
+
+    <x-button href="@{{ $url }}">
+      @{{ __('mail.wallet_auto_topped_up.button') }}
+    </x-button>
+  </x-message>
+</x-main>

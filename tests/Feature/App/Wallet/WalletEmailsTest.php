@@ -1,0 +1,220 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Actions\Post\FinalizePostPublication;
+use App\Enums\Post\PublishStatus;
+use App\Enums\Post\Status as PostStatus;
+use App\Enums\User\Locale;
+use App\Exceptions\Social\ErrorCategory;
+use App\Jobs\SendNotification;
+use App\Jobs\Wallet\SendXPostBlockedDigest;
+use App\Jobs\Wallet\WarnUnfundedXPosts;
+use App\Mail\WalletAutoToppedUp;
+use App\Mail\WalletAutoTopUpFailed;
+use App\Mail\WalletAutoTopUpLimitReached;
+use App\Mail\WalletLowBalance;
+use App\Mail\WalletPostsAtRisk;
+use App\Mail\WalletToppedUp;
+use App\Mail\XPostBlocked;
+use App\Models\Post;
+use App\Models\SocialAccount;
+use App\Models\User;
+use App\Models\Wallet;
+use App\Models\Workspace;
+use App\Support\Wallet\Micros;
+use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
+
+beforeEach(function (): void {
+    config()->set('trypost.self_hosted', false);
+    Cache::flush();
+});
+
+function walletEmailOwner(array $wallet = []): array
+{
+    $owner = User::factory()->create(['timezone' => 'UTC']);
+    $workspace = Workspace::factory()->create(['user_id' => $owner->id]);
+    $workspace->members()->attach($owner->id, membershipPivot('admin'));
+    $wallet = Wallet::factory()->create(['account_id' => $workspace->account_id, ...$wallet]);
+    $channel = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
+
+    return [$owner, $workspace, $wallet, $channel];
+}
+
+function blockedXPost(SocialAccount $channel, User $owner, CarbonImmutable $failedAt): Post
+{
+    $post = Post::factory()->forAccount($channel)->scheduled()->create(['user_id' => $owner->id, 'content' => '<p>Launch day</p>']);
+    $post->forceFill([
+        'status' => PostStatus::Failed,
+        'publish_status' => PublishStatus::Failed,
+        'error_message' => 'No funds',
+        'error_context' => ['category' => ErrorCategory::InsufficientBalance->value],
+        'publication_updated_at' => $failedAt,
+    ])->save();
+
+    return $post->fresh();
+}
+
+test('each wallet email renders its amounts in every checked locale', function (Locale $locale) {
+    [, , $wallet, $channel] = walletEmailOwner([
+        'balance_micros' => Micros::fromDollars(30),
+        'auto_top_up_monthly_limit_micros' => Micros::fromDollars(400),
+    ]);
+    $post = Post::factory()->forAccount($channel)->scheduled()->create(['content' => '<p>Hello</p>']);
+
+    $topUp = (new WalletToppedUp($wallet, Micros::fromDollars(25)))->locale($locale->value);
+    $topUp->assertSeeInHtml('$25.00');
+    $topUp->assertSeeInHtml('$30.00');
+
+    $auto = (new WalletAutoToppedUp($wallet, Micros::fromDollars(25), '4242', Micros::fromDollars(300)))->locale($locale->value);
+    $auto->assertSeeInHtml('•••• 4242');
+    $auto->assertSeeInHtml('$300.00');
+    $auto->assertSeeInHtml('$400.00');
+
+    (new WalletAutoTopUpFailed($wallet))->locale($locale->value)->assertSeeInHtml('$30.00');
+    (new WalletAutoTopUpLimitReached($wallet))->locale($locale->value)->assertSeeInHtml('$400.00');
+    (new WalletLowBalance($wallet))->locale($locale->value)->assertSeeInHtml('$30.00');
+
+    $atRisk = (new WalletPostsAtRisk($wallet, [$post->id], Micros::fromDollars(2)))->locale($locale->value);
+    $atRisk->assertSeeInHtml('$2.00');
+    $atRisk->assertSeeInHtml($channel->accountDisplayName());
+
+    $blocked = (new XPostBlocked($wallet, [$post->id]))->locale($locale->value);
+    $blocked->assertSeeInHtml('$30.00');
+    $blocked->assertSeeInHtml('Hello');
+})->with([Locale::English, Locale::PortugueseBrazil]);
+
+test('an automatic top-up without a monthly limit shows only the month total', function () {
+    [, , $wallet] = walletEmailOwner();
+
+    $mailable = new WalletAutoToppedUp($wallet, Micros::fromDollars(25), '4242', Micros::fromDollars(75));
+
+    $mailable->assertSeeInHtml('$75.00');
+    $mailable->assertDontSeeInHtml(' of $');
+});
+
+test('the wallet emails carry an English subject with the amount', function () {
+    [, , $wallet] = walletEmailOwner();
+
+    (new WalletToppedUp($wallet, Micros::fromDollars(25)))->assertHasSubject('We added $25.00 to your wallet');
+});
+
+test('three X posts blocked in one hour queue one digest and no failed-post email', function () {
+    Queue::fake();
+    $this->travelTo(CarbonImmutable::now('UTC')->startOfHour()->addMinutes(10));
+    [$owner, , $wallet, $channel] = walletEmailOwner();
+
+    foreach (range(1, 3) as $ignored) {
+        $post = Post::factory()->forAccount($channel)->scheduled()->create(['user_id' => $owner->id]);
+        $post->forceFill([
+            'status' => PostStatus::Publishing,
+            'publish_status' => PublishStatus::Failed,
+            'error_context' => ['category' => ErrorCategory::InsufficientBalance->value],
+        ])->save();
+
+        app(FinalizePostPublication::class)->handle($post);
+    }
+
+    Queue::assertPushed(SendXPostBlockedDigest::class, 1);
+    Queue::assertNotPushed(SendNotification::class);
+
+    $job = new SendXPostBlockedDigest($wallet->account, now()->startOfHour()->toIso8601String());
+    expect($job->uniqueId())->toBe("{$wallet->account_id}:".now()->startOfHour()->toIso8601String());
+});
+
+test('the digest lists the posts blocked in that hour in one email', function () {
+    Mail::fake();
+    $hour = CarbonImmutable::now('UTC')->startOfHour()->subHour();
+    [$owner, , $wallet, $channel] = walletEmailOwner();
+    blockedXPost($channel, $owner, $hour->addMinutes(5));
+    blockedXPost($channel, $owner, $hour->addMinutes(30));
+    blockedXPost($channel, $owner, $hour->addMinutes(55));
+    blockedXPost($channel, $owner, $hour->subMinutes(5));
+
+    (new SendXPostBlockedDigest($wallet->account, $hour->toIso8601String()))->handle();
+
+    Mail::assertQueued(XPostBlocked::class, 1);
+    Mail::assertQueued(XPostBlocked::class, fn (XPostBlocked $mail): bool => count($mail->postIds) === 3 && $mail->hasTo($owner->email));
+});
+
+test('the digest sends nothing when no post was blocked in that hour', function () {
+    Mail::fake();
+    [, , $wallet] = walletEmailOwner();
+
+    (new SendXPostBlockedDigest($wallet->account, CarbonImmutable::now('UTC')->startOfHour()->toIso8601String()))->handle();
+
+    Mail::assertNothingQueued();
+});
+
+test('scheduled X posts the balance cannot cover warn the owner once', function () {
+    Mail::fake();
+    [$owner, , $wallet, $channel] = walletEmailOwner(['balance_micros' => 100_000]);
+    $link = '<p>Read https://example.com/launch</p>';
+    $first = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3), 'content' => $link]);
+    $second = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(6), 'content' => $link]);
+    $later = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(30), 'content' => $link]);
+
+    (new WarnUnfundedXPosts)->handle();
+
+    Mail::assertQueued(WalletPostsAtRisk::class, 1);
+    Mail::assertQueued(WalletPostsAtRisk::class, fn (WalletPostsAtRisk $mail): bool => $mail->hasTo($owner->email)
+        && $mail->costMicros === 400_000
+        && collect($mail->postIds)->sort()->values()->all() === collect([$first->id, $second->id])->sort()->values()->all());
+
+    (new WarnUnfundedXPosts)->handle();
+
+    Mail::assertQueued(WalletPostsAtRisk::class, 1);
+    expect($later->id)->not->toBeNull();
+});
+
+test('a covered balance or a working auto top-up sends no warning', function (array $wallet) {
+    Mail::fake();
+    [, , , $channel] = walletEmailOwner($wallet);
+    Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
+
+    (new WarnUnfundedXPosts)->handle();
+
+    Mail::assertNothingQueued();
+})->with([
+    'balance covers it' => [['balance_micros' => 1_000_000]],
+    'auto top-up on' => [['balance_micros' => 0, 'auto_top_up_enabled' => true, 'auto_top_up_threshold_micros' => 5_000_000, 'auto_top_up_amount_micros' => 10_000_000]],
+]);
+
+test('a failed auto top-up still warns', function () {
+    Mail::fake();
+    [, , , $channel] = walletEmailOwner([
+        'balance_micros' => 0,
+        'auto_top_up_enabled' => true,
+        'auto_top_up_threshold_micros' => 5_000_000,
+        'auto_top_up_amount_micros' => 10_000_000,
+        'auto_top_up_failed_at' => now(),
+    ]);
+    Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
+
+    (new WarnUnfundedXPosts)->handle();
+
+    Mail::assertQueued(WalletPostsAtRisk::class, 1);
+});
+
+test('nothing is warned on a self-hosted install', function () {
+    config()->set('trypost.self_hosted', true);
+    Mail::fake();
+    [, , , $channel] = walletEmailOwner(['balance_micros' => 0]);
+    Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
+
+    (new WarnUnfundedXPosts)->handle();
+
+    Mail::assertNothingQueued();
+});
+
+test('the unfunded posts check runs every hour', function () {
+    $events = collect(app(Schedule::class)->events())
+        ->filter(fn ($event): bool => str_contains((string) $event->description, WarnUnfundedXPosts::class) || str_contains($event->command ?? '', WarnUnfundedXPosts::class));
+
+    expect($events)->toHaveCount(1)
+        ->and($events->first()->expression)->toBe('0 * * * *');
+});

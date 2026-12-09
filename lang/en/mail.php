@@ -171,4 +171,72 @@ return [
         'expiry' => 'This invite expires in 7 days.',
     ],
 
+    'wallet_topped_up' => [
+        'subject' => 'We added :amount to your wallet',
+        'title' => 'Funds added',
+        'heading' => 'Funds added',
+        'intro' => 'We added :amount to your wallet. Your balance is now :balance.',
+        'usage' => 'X posts and X analytics are paid from this balance. Every charge shows in your balance history.',
+        'button' => 'View balance',
+    ],
+
+    'wallet_auto_topped_up' => [
+        'subject' => 'We added :amount to your wallet automatically',
+        'title' => 'Wallet topped up automatically',
+        'heading' => 'Wallet topped up automatically',
+        'intro' => 'Your balance was running low, so we charged your card :card and added :amount to your wallet. Your balance is now :balance.',
+        'month_with_limit' => 'Automatic top-ups this month: :total of :limit.',
+        'month_total' => 'Automatic top-ups this month: :total.',
+        'manage' => 'You can change or turn off auto top-up whenever you want.',
+        'button' => 'Change auto top-up',
+    ],
+
+    'wallet_auto_top_up_failed' => [
+        'subject' => 'Auto top-up failed: add funds to your wallet',
+        'title' => 'Auto top-up failed',
+        'heading' => 'Auto top-up failed',
+        'intro' => 'We couldn\'t charge your card to top up your wallet, so auto top-up is now off.',
+        'balance' => 'Your balance is :balance. When it runs out, X posts and X analytics stop.',
+        'cta' => 'Add funds to keep them running, then turn auto top-up back on.',
+        'button' => 'Add funds',
+    ],
+
+    'wallet_auto_top_up_limit_reached' => [
+        'subject' => 'Auto top-up paused: monthly limit reached',
+        'title' => 'Monthly auto top-up limit reached',
+        'heading' => 'Monthly auto top-up limit reached',
+        'intro' => 'Your wallet has reached its :limit auto top-up limit for this month, so we won\'t charge your card again until next month.',
+        'balance' => 'Your balance is :balance. When it runs out, X posts and X analytics stop.',
+        'cta' => 'Add funds now, or raise the monthly limit in your billing settings.',
+        'button' => 'Add funds',
+    ],
+
+    'wallet_low_balance' => [
+        'subject' => 'Your wallet balance is low: :balance',
+        'title' => 'Low wallet balance',
+        'heading' => 'Low wallet balance',
+        'intro' => 'Your wallet balance is :balance. X posts and X analytics are paid from it.',
+        'cta' => 'Add funds before it runs out, or turn on auto top-up so it refills itself.',
+        'button' => 'Add funds',
+    ],
+
+    'wallet_posts_at_risk' => [
+        'subject' => '{1} :count scheduled X post may not publish|[0,*] :count scheduled X posts may not publish',
+        'title' => 'Scheduled X Posts May Not Publish',
+        'heading' => 'Scheduled X Posts May Not Publish',
+        'intro' => 'Publishing the X posts you scheduled in the next 24 hours costs :cost, and your wallet balance is :balance.',
+        'posts_label' => '{1} :count post scheduled: :times (:timezone)|[0,*] :count posts scheduled: :times (:timezone)',
+        'cta' => 'Add funds so they publish on time.',
+        'button' => 'Add funds',
+    ],
+
+    'x_post_blocked' => [
+        'subject' => '{1} :count X post wasn\'t published: not enough funds|[0,*] :count X posts weren\'t published: not enough funds',
+        'title' => 'X Posts Not Published',
+        'heading' => 'X Posts Not Published',
+        'intro' => '{1} Your wallet balance is :balance and publishing this X post costs :cost, so it wasn\'t published.|[0,*] Your wallet balance is :balance and publishing these X posts cost :cost, so they weren\'t published.',
+        'cta' => 'Add funds, then open each post and choose Publish again.',
+        'button' => 'Add funds',
+    ],
+
 ];

@@ -171,4 +171,72 @@ return [
         'expiry' => 'Questo invito scade tra 7 giorni.',
     ],
 
+    'wallet_topped_up' => [
+        'subject' => 'Abbiamo aggiunto :amount al tuo portafoglio',
+        'title' => 'Fondi aggiunti',
+        'heading' => 'Fondi aggiunti',
+        'intro' => 'Abbiamo aggiunto :amount al tuo portafoglio. Il tuo saldo ora è :balance.',
+        'usage' => 'I post e le analisi di X si pagano con questo saldo. Ogni addebito compare nella cronologia del saldo.',
+        'button' => 'Vedi saldo',
+    ],
+
+    'wallet_auto_topped_up' => [
+        'subject' => 'Abbiamo aggiunto :amount al tuo portafoglio in automatico',
+        'title' => 'Portafoglio ricaricato in automatico',
+        'heading' => 'Portafoglio ricaricato in automatico',
+        'intro' => 'Il saldo era basso, quindi abbiamo addebitato la tua carta :card e aggiunto :amount al portafoglio. Il tuo saldo ora è :balance.',
+        'month_with_limit' => 'Ricariche automatiche questo mese: :total su :limit.',
+        'month_total' => 'Ricariche automatiche questo mese: :total.',
+        'manage' => 'Puoi modificare o disattivare la ricarica automatica quando vuoi.',
+        'button' => 'Modifica ricarica',
+    ],
+
+    'wallet_auto_top_up_failed' => [
+        'subject' => 'Ricarica automatica non riuscita: aggiungi fondi',
+        'title' => 'Ricarica automatica non riuscita',
+        'heading' => 'Ricarica automatica non riuscita',
+        'intro' => 'Non siamo riusciti ad addebitare la tua carta per ricaricare il portafoglio, quindi la ricarica automatica ora è disattivata.',
+        'balance' => 'Il tuo saldo è :balance. Quando finisce, i post e le analisi di X si fermano.',
+        'cta' => 'Aggiungi fondi per farli proseguire, poi riattiva la ricarica automatica.',
+        'button' => 'Aggiungi fondi',
+    ],
+
+    'wallet_auto_top_up_limit_reached' => [
+        'subject' => 'Ricarica automatica in pausa: limite mensile raggiunto',
+        'title' => 'Limite mensile di ricarica raggiunto',
+        'heading' => 'Limite mensile di ricarica raggiunto',
+        'intro' => 'Il portafoglio ha raggiunto il limite di ricarica automatica di :limit per questo mese, quindi non addebiteremo di nuovo la tua carta fino al mese prossimo.',
+        'balance' => 'Il tuo saldo è :balance. Quando finisce, i post e le analisi di X si fermano.',
+        'cta' => 'Aggiungi fondi ora o alza il limite mensile nelle impostazioni di fatturazione.',
+        'button' => 'Aggiungi fondi',
+    ],
+
+    'wallet_low_balance' => [
+        'subject' => 'Il saldo del tuo portafoglio è basso: :balance',
+        'title' => 'Saldo del portafoglio basso',
+        'heading' => 'Saldo del portafoglio basso',
+        'intro' => 'Il saldo del tuo portafoglio è :balance. I post e le analisi di X si pagano con questo saldo.',
+        'cta' => 'Aggiungi fondi prima che finisca, oppure attiva la ricarica automatica.',
+        'button' => 'Aggiungi fondi',
+    ],
+
+    'wallet_posts_at_risk' => [
+        'subject' => '{1} :count post programmato su X potrebbe non essere pubblicato|[0,*] :count post programmati su X potrebbero non essere pubblicati',
+        'title' => 'I post programmati su X potrebbero non uscire',
+        'heading' => 'I post programmati su X potrebbero non uscire',
+        'intro' => 'Pubblicare i post su X programmati nelle prossime 24 ore costa :cost e il saldo del tuo portafoglio è :balance.',
+        'posts_label' => '{1} :count post programmato: :times (:timezone)|[0,*] :count post programmati: :times (:timezone)',
+        'cta' => 'Aggiungi fondi per pubblicarli in orario.',
+        'button' => 'Aggiungi fondi',
+    ],
+
+    'x_post_blocked' => [
+        'subject' => '{1} :count post su X non è stato pubblicato: fondi insufficienti|[0,*] :count post su X non sono stati pubblicati: fondi insufficienti',
+        'title' => 'Post su X non pubblicati',
+        'heading' => 'Post su X non pubblicati',
+        'intro' => '{1} Il saldo del tuo portafoglio è :balance e pubblicare questo post su X costa :cost, quindi non è stato pubblicato.|[0,*] Il saldo del tuo portafoglio è :balance e pubblicare questi post su X costa :cost, quindi non sono stati pubblicati.',
+        'cta' => 'Aggiungi fondi, poi apri ogni post e scegli Pubblica di nuovo.',
+        'button' => 'Aggiungi fondi',
+    ],
+
 ];

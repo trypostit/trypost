@@ -171,4 +171,72 @@ return [
         'expiry' => 'Esta invitación caduca en 7 días.',
     ],
 
+    'wallet_topped_up' => [
+        'subject' => 'Añadimos :amount a tu billetera',
+        'title' => 'Saldo añadido',
+        'heading' => 'Saldo añadido',
+        'intro' => 'Añadimos :amount a tu billetera. Tu saldo ahora es :balance.',
+        'usage' => 'Las publicaciones y analíticas de X se pagan con este saldo. Cada cargo aparece en tu historial de saldo.',
+        'button' => 'Ver saldo',
+    ],
+
+    'wallet_auto_topped_up' => [
+        'subject' => 'Añadimos :amount a tu billetera automáticamente',
+        'title' => 'Billetera recargada automáticamente',
+        'heading' => 'Billetera recargada automáticamente',
+        'intro' => 'Tu saldo estaba bajo, así que cobramos tu tarjeta :card y añadimos :amount a tu billetera. Tu saldo ahora es :balance.',
+        'month_with_limit' => 'Recargas automáticas este mes: :total de :limit.',
+        'month_total' => 'Recargas automáticas este mes: :total.',
+        'manage' => 'Puedes cambiar o desactivar la recarga automática cuando quieras.',
+        'button' => 'Cambiar recarga automática',
+    ],
+
+    'wallet_auto_top_up_failed' => [
+        'subject' => 'Falló la recarga automática: añade saldo a tu billetera',
+        'title' => 'Falló la recarga automática',
+        'heading' => 'Falló la recarga automática',
+        'intro' => 'No pudimos cobrar tu tarjeta para recargar tu billetera, así que la recarga automática quedó desactivada.',
+        'balance' => 'Tu saldo es :balance. Cuando se agote, las publicaciones y analíticas de X se detienen.',
+        'cta' => 'Añade saldo para que sigan funcionando y vuelve a activar la recarga automática.',
+        'button' => 'Añadir saldo',
+    ],
+
+    'wallet_auto_top_up_limit_reached' => [
+        'subject' => 'Recarga automática en pausa: límite mensual alcanzado',
+        'title' => 'Límite mensual de recarga automática alcanzado',
+        'heading' => 'Límite mensual de recarga automática alcanzado',
+        'intro' => 'Tu billetera alcanzó el límite de recarga automática de :limit de este mes, así que no volveremos a cobrar tu tarjeta hasta el mes que viene.',
+        'balance' => 'Tu saldo es :balance. Cuando se agote, las publicaciones y analíticas de X se detienen.',
+        'cta' => 'Añade saldo ahora o sube el límite mensual en los ajustes de facturación.',
+        'button' => 'Añadir saldo',
+    ],
+
+    'wallet_low_balance' => [
+        'subject' => 'El saldo de tu billetera es bajo: :balance',
+        'title' => 'Saldo bajo en la billetera',
+        'heading' => 'Saldo bajo en la billetera',
+        'intro' => 'El saldo de tu billetera es :balance. Las publicaciones y analíticas de X se pagan con él.',
+        'cta' => 'Añade saldo antes de que se agote o activa la recarga automática para que se rellene solo.',
+        'button' => 'Añadir saldo',
+    ],
+
+    'wallet_posts_at_risk' => [
+        'subject' => '{1} :count publicación programada en X podría no publicarse|[0,*] :count publicaciones programadas en X podrían no publicarse',
+        'title' => 'Publicaciones de X que podrían no publicarse',
+        'heading' => 'Publicaciones de X que podrían no publicarse',
+        'intro' => 'Publicar en X lo que programaste para las próximas 24 horas cuesta :cost, y el saldo de tu billetera es :balance.',
+        'posts_label' => '{1} :count publicación programada: :times (:timezone)|[0,*] :count publicaciones programadas: :times (:timezone)',
+        'cta' => 'Añade saldo para que se publiquen a tiempo.',
+        'button' => 'Añadir saldo',
+    ],
+
+    'x_post_blocked' => [
+        'subject' => '{1} :count publicación de X no se publicó: saldo insuficiente|[0,*] :count publicaciones de X no se publicaron: saldo insuficiente',
+        'title' => 'Publicaciones de X no publicadas',
+        'heading' => 'Publicaciones de X no publicadas',
+        'intro' => '{1} El saldo de tu billetera es :balance y publicar esta publicación de X cuesta :cost, así que no se publicó.|[0,*] El saldo de tu billetera es :balance y publicar estas publicaciones de X cuesta :cost, así que no se publicaron.',
+        'cta' => 'Añade saldo, abre cada publicación y elige Publicar de nuevo.',
+        'button' => 'Añadir saldo',
+    ],
+
 ];

@@ -171,4 +171,72 @@ return [
         'expiry' => 'Diese Einladung läuft in 7 Tagen ab.',
     ],
 
+    'wallet_topped_up' => [
+        'subject' => 'Wir haben :amount zu deinem Guthaben hinzugefügt',
+        'title' => 'Guthaben aufgeladen',
+        'heading' => 'Guthaben aufgeladen',
+        'intro' => 'Wir haben :amount zu deinem Guthaben hinzugefügt. Dein Guthaben beträgt jetzt :balance.',
+        'usage' => 'X-Beiträge und X-Analysen werden von diesem Guthaben bezahlt. Jede Abbuchung steht in deinem Guthabenverlauf.',
+        'button' => 'Guthaben ansehen',
+    ],
+
+    'wallet_auto_topped_up' => [
+        'subject' => 'Wir haben :amount automatisch aufgeladen',
+        'title' => 'Guthaben automatisch aufgeladen',
+        'heading' => 'Guthaben automatisch aufgeladen',
+        'intro' => 'Dein Guthaben war niedrig, deshalb haben wir deine Karte :card belastet und :amount aufgeladen. Dein Guthaben beträgt jetzt :balance.',
+        'month_with_limit' => 'Automatische Aufladungen diesen Monat: :total von :limit.',
+        'month_total' => 'Automatische Aufladungen diesen Monat: :total.',
+        'manage' => 'Du kannst die automatische Aufladung jederzeit ändern oder ausschalten.',
+        'button' => 'Aufladung ändern',
+    ],
+
+    'wallet_auto_top_up_failed' => [
+        'subject' => 'Automatische Aufladung fehlgeschlagen: Guthaben aufladen',
+        'title' => 'Automatische Aufladung fehlgeschlagen',
+        'heading' => 'Automatische Aufladung fehlgeschlagen',
+        'intro' => 'Wir konnten deine Karte nicht belasten, um dein Guthaben aufzuladen. Die automatische Aufladung ist jetzt aus.',
+        'balance' => 'Dein Guthaben beträgt :balance. Ist es aufgebraucht, stoppen X-Beiträge und X-Analysen.',
+        'cta' => 'Lade Guthaben auf, damit sie weiterlaufen, und schalte die automatische Aufladung dann wieder ein.',
+        'button' => 'Guthaben aufladen',
+    ],
+
+    'wallet_auto_top_up_limit_reached' => [
+        'subject' => 'Automatische Aufladung pausiert: Monatslimit erreicht',
+        'title' => 'Monatslimit für automatische Aufladung erreicht',
+        'heading' => 'Monatslimit für automatische Aufladung erreicht',
+        'intro' => 'Dein Guthaben hat dieses Monat das Limit von :limit für automatische Aufladungen erreicht. Wir belasten deine Karte erst nächsten Monat wieder.',
+        'balance' => 'Dein Guthaben beträgt :balance. Ist es aufgebraucht, stoppen X-Beiträge und X-Analysen.',
+        'cta' => 'Lade jetzt Guthaben auf oder erhöhe das Monatslimit in den Abrechnungseinstellungen.',
+        'button' => 'Guthaben aufladen',
+    ],
+
+    'wallet_low_balance' => [
+        'subject' => 'Dein Guthaben ist niedrig: :balance',
+        'title' => 'Niedriges Guthaben',
+        'heading' => 'Niedriges Guthaben',
+        'intro' => 'Dein Guthaben beträgt :balance. X-Beiträge und X-Analysen werden davon bezahlt.',
+        'cta' => 'Lade Guthaben auf, bevor es aufgebraucht ist, oder schalte die automatische Aufladung ein.',
+        'button' => 'Guthaben aufladen',
+    ],
+
+    'wallet_posts_at_risk' => [
+        'subject' => '{1} :count geplanter X-Beitrag wird möglicherweise nicht veröffentlicht|[0,*] :count geplante X-Beiträge werden möglicherweise nicht veröffentlicht',
+        'title' => 'Geplante X-Beiträge könnten ausfallen',
+        'heading' => 'Geplante X-Beiträge könnten ausfallen',
+        'intro' => 'Die X-Beiträge, die du für die nächsten 24 Stunden geplant hast, kosten :cost. Dein Guthaben beträgt :balance.',
+        'posts_label' => '{1} :count Beitrag geplant: :times (:timezone)|[0,*] :count Beiträge geplant: :times (:timezone)',
+        'cta' => 'Lade Guthaben auf, damit sie pünktlich erscheinen.',
+        'button' => 'Guthaben aufladen',
+    ],
+
+    'x_post_blocked' => [
+        'subject' => '{1} :count X-Beitrag wurde nicht veröffentlicht: zu wenig Guthaben|[0,*] :count X-Beiträge wurden nicht veröffentlicht: zu wenig Guthaben',
+        'title' => 'X-Beiträge nicht veröffentlicht',
+        'heading' => 'X-Beiträge nicht veröffentlicht',
+        'intro' => '{1} Dein Guthaben beträgt :balance, die Veröffentlichung dieses X-Beitrags kostet :cost. Er wurde nicht veröffentlicht.|[0,*] Dein Guthaben beträgt :balance, die Veröffentlichung dieser X-Beiträge kostet :cost. Sie wurden nicht veröffentlicht.',
+        'cta' => 'Lade Guthaben auf, öffne dann jeden Beitrag und wähle Erneut veröffentlichen.',
+        'button' => 'Guthaben aufladen',
+    ],
+
 ];

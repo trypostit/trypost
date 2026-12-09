@@ -171,4 +171,72 @@ return [
         'expiry' => 'Deze uitnodiging verloopt over 7 dagen.',
     ],
 
+    'wallet_topped_up' => [
+        'subject' => 'We hebben :amount aan je tegoed toegevoegd',
+        'title' => 'Tegoed toegevoegd',
+        'heading' => 'Tegoed toegevoegd',
+        'intro' => 'We hebben :amount aan je tegoed toegevoegd. Je tegoed is nu :balance.',
+        'usage' => 'X-berichten en X-statistieken worden van dit tegoed betaald. Elke afschrijving staat in je tegoedgeschiedenis.',
+        'button' => 'Tegoed bekijken',
+    ],
+
+    'wallet_auto_topped_up' => [
+        'subject' => 'We hebben :amount automatisch aan je tegoed toegevoegd',
+        'title' => 'Tegoed automatisch aangevuld',
+        'heading' => 'Tegoed automatisch aangevuld',
+        'intro' => 'Je tegoed was laag, dus hebben we je kaart :card belast en :amount toegevoegd. Je tegoed is nu :balance.',
+        'month_with_limit' => 'Automatische aanvullingen deze maand: :total van :limit.',
+        'month_total' => 'Automatische aanvullingen deze maand: :total.',
+        'manage' => 'Je kunt automatisch aanvullen altijd wijzigen of uitzetten.',
+        'button' => 'Aanvullen wijzigen',
+    ],
+
+    'wallet_auto_top_up_failed' => [
+        'subject' => 'Automatisch aanvullen mislukt: voeg tegoed toe',
+        'title' => 'Automatisch aanvullen mislukt',
+        'heading' => 'Automatisch aanvullen mislukt',
+        'intro' => 'We konden je kaart niet belasten om je tegoed aan te vullen, dus automatisch aanvullen staat nu uit.',
+        'balance' => 'Je tegoed is :balance. Als het op is, stoppen X-berichten en X-statistieken.',
+        'cta' => 'Voeg tegoed toe om ze draaiende te houden en zet automatisch aanvullen daarna weer aan.',
+        'button' => 'Tegoed toevoegen',
+    ],
+
+    'wallet_auto_top_up_limit_reached' => [
+        'subject' => 'Automatisch aanvullen gepauzeerd: maandlimiet bereikt',
+        'title' => 'Maandlimiet voor aanvullen bereikt',
+        'heading' => 'Maandlimiet voor aanvullen bereikt',
+        'intro' => 'Je tegoed heeft deze maand de limiet van :limit voor automatisch aanvullen bereikt, dus we belasten je kaart pas volgende maand weer.',
+        'balance' => 'Je tegoed is :balance. Als het op is, stoppen X-berichten en X-statistieken.',
+        'cta' => 'Voeg nu tegoed toe of verhoog de maandlimiet in je facturatie-instellingen.',
+        'button' => 'Tegoed toevoegen',
+    ],
+
+    'wallet_low_balance' => [
+        'subject' => 'Je tegoed is bijna op: :balance',
+        'title' => 'Laag tegoed',
+        'heading' => 'Laag tegoed',
+        'intro' => 'Je tegoed is :balance. X-berichten en X-statistieken worden hiervan betaald.',
+        'cta' => 'Voeg tegoed toe voordat het op is, of zet automatisch aanvullen aan.',
+        'button' => 'Tegoed toevoegen',
+    ],
+
+    'wallet_posts_at_risk' => [
+        'subject' => '{1} :count ingepland X-bericht wordt mogelijk niet gepubliceerd|[0,*] :count ingeplande X-berichten worden mogelijk niet gepubliceerd',
+        'title' => 'Ingeplande X-berichten komen mogelijk niet online',
+        'heading' => 'Ingeplande X-berichten komen mogelijk niet online',
+        'intro' => 'De X-berichten die je voor de komende 24 uur hebt ingepland, kosten :cost om te publiceren. Je tegoed is :balance.',
+        'posts_label' => '{1} :count bericht ingepland: :times (:timezone)|[0,*] :count berichten ingepland: :times (:timezone)',
+        'cta' => 'Voeg tegoed toe zodat ze op tijd verschijnen.',
+        'button' => 'Tegoed toevoegen',
+    ],
+
+    'x_post_blocked' => [
+        'subject' => '{1} :count X-bericht is niet gepubliceerd: te weinig tegoed|[0,*] :count X-berichten zijn niet gepubliceerd: te weinig tegoed',
+        'title' => 'X-berichten niet gepubliceerd',
+        'heading' => 'X-berichten niet gepubliceerd',
+        'intro' => '{1} Je tegoed is :balance en dit X-bericht publiceren kost :cost, dus het is niet gepubliceerd.|[0,*] Je tegoed is :balance en deze X-berichten publiceren kost :cost, dus ze zijn niet gepubliceerd.',
+        'cta' => 'Voeg tegoed toe, open dan elk bericht en kies Opnieuw publiceren.',
+        'button' => 'Tegoed toevoegen',
+    ],
+
 ];

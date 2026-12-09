@@ -1,0 +1,22 @@
+<x-main>
+  <x-message authenticated="true">
+    <x-heading>
+      @{{ __('mail.wallet_auto_top_up_limit_reached.heading') }}
+    </x-heading>
+
+    <p class="m-0 mt-4 leading-6">
+      @{{ __('mail.wallet_auto_top_up_limit_reached.intro', ['limit' => $limit]) }}
+    </p>
+    <p class="m-0 mt-4 leading-6">
+      @{{ __('mail.wallet_auto_top_up_limit_reached.balance', ['balance' => $balance]) }}
+    </p>
+    <p class="m-0 mt-4 leading-6">
+      @{{ __('mail.wallet_auto_top_up_limit_reached.cta') }}
+    </p>
+    <x-spacer height="24px" />
+
+    <x-button href="@{{ $url }}">
+      @{{ __('mail.wallet_auto_top_up_limit_reached.button') }}
+    </x-button>
+  </x-message>
+</x-main>

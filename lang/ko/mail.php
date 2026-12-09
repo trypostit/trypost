@@ -171,4 +171,72 @@ return [
         'expiry' => '이 초대는 7일 후 만료됩니다.',
     ],
 
+    'wallet_topped_up' => [
+        'subject' => '지갑에 :amount을(를) 추가했습니다',
+        'title' => '잔액이 추가되었습니다',
+        'heading' => '잔액이 추가되었습니다',
+        'intro' => '지갑에 :amount을(를) 추가했습니다. 현재 잔액은 :balance입니다.',
+        'usage' => 'X 게시물과 X 분석은 이 잔액에서 결제됩니다. 모든 결제 내역은 잔액 내역에서 볼 수 있습니다.',
+        'button' => '잔액 보기',
+    ],
+
+    'wallet_auto_topped_up' => [
+        'subject' => '지갑에 :amount이(가) 자동 충전되었습니다',
+        'title' => '지갑이 자동 충전되었습니다',
+        'heading' => '지갑이 자동 충전되었습니다',
+        'intro' => '잔액이 부족해 카드 :card에 결제하고 지갑에 :amount을(를) 추가했습니다. 현재 잔액은 :balance입니다.',
+        'month_with_limit' => '이번 달 자동 충전: :limit 중 :total',
+        'month_total' => '이번 달 자동 충전: :total',
+        'manage' => '자동 충전은 언제든 변경하거나 끌 수 있습니다.',
+        'button' => '자동 충전 변경',
+    ],
+
+    'wallet_auto_top_up_failed' => [
+        'subject' => '자동 충전 실패: 잔액을 추가하세요',
+        'title' => '자동 충전에 실패했습니다',
+        'heading' => '자동 충전에 실패했습니다',
+        'intro' => '지갑을 충전하려고 카드에 결제하지 못해 자동 충전을 껐습니다.',
+        'balance' => '현재 잔액은 :balance입니다. 잔액이 떨어지면 X 게시물과 X 분석이 멈춥니다.',
+        'cta' => '계속 사용하려면 잔액을 추가한 뒤 자동 충전을 다시 켜세요.',
+        'button' => '잔액 추가',
+    ],
+
+    'wallet_auto_top_up_limit_reached' => [
+        'subject' => '자동 충전 일시 중지: 월 한도에 도달했습니다',
+        'title' => '월 자동 충전 한도에 도달했습니다',
+        'heading' => '월 자동 충전 한도에 도달했습니다',
+        'intro' => '이번 달 자동 충전 한도 :limit에 도달해 다음 달까지 카드에 다시 결제하지 않습니다.',
+        'balance' => '현재 잔액은 :balance입니다. 잔액이 떨어지면 X 게시물과 X 분석이 멈춥니다.',
+        'cta' => '지금 잔액을 추가하거나 결제 설정에서 월 한도를 높이세요.',
+        'button' => '잔액 추가',
+    ],
+
+    'wallet_low_balance' => [
+        'subject' => '지갑 잔액이 부족합니다: :balance',
+        'title' => '지갑 잔액 부족',
+        'heading' => '지갑 잔액 부족',
+        'intro' => '지갑 잔액은 :balance입니다. X 게시물과 X 분석은 이 잔액에서 결제됩니다.',
+        'cta' => '잔액이 떨어지기 전에 추가하거나 자동 충전을 켜세요.',
+        'button' => '잔액 추가',
+    ],
+
+    'wallet_posts_at_risk' => [
+        'subject' => '{1} 예약된 X 게시물 :count개가 게시되지 않을 수 있습니다|[0,*] 예약된 X 게시물 :count개가 게시되지 않을 수 있습니다',
+        'title' => '예약된 X 게시물이 게시되지 않을 수 있습니다',
+        'heading' => '예약된 X 게시물이 게시되지 않을 수 있습니다',
+        'intro' => '앞으로 24시간 안에 예약한 X 게시물을 게시하는 데 :cost이(가) 들지만 지갑 잔액은 :balance입니다.',
+        'posts_label' => '{1} 예약된 게시물 :count개: :times(:timezone)|[0,*] 예약된 게시물 :count개: :times(:timezone)',
+        'cta' => '제시간에 게시되도록 잔액을 추가하세요.',
+        'button' => '잔액 추가',
+    ],
+
+    'x_post_blocked' => [
+        'subject' => '{1} X 게시물 :count개를 게시하지 못했습니다: 잔액 부족|[0,*] X 게시물 :count개를 게시하지 못했습니다: 잔액 부족',
+        'title' => 'X 게시물을 게시하지 못했습니다',
+        'heading' => 'X 게시물을 게시하지 못했습니다',
+        'intro' => '{1} 지갑 잔액은 :balance이고 이 X 게시물을 게시하는 데 :cost이(가) 들어 게시되지 않았습니다.|[0,*] 지갑 잔액은 :balance이고 이 X 게시물을 게시하는 데 :cost이(가) 들어 게시되지 않았습니다.',
+        'cta' => '잔액을 추가한 뒤 각 게시물을 열어 다시 게시를 선택하세요.',
+        'button' => '잔액 추가',
+    ],
+
 ];

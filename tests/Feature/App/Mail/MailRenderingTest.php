@@ -12,14 +12,22 @@ use App\Mail\PostApproved;
 use App\Mail\PostNoteAdded;
 use App\Mail\PostNoteMentioned;
 use App\Mail\PostRejected;
+use App\Mail\WalletAutoToppedUp;
+use App\Mail\WalletAutoTopUpFailed;
+use App\Mail\WalletAutoTopUpLimitReached;
+use App\Mail\WalletLowBalance;
+use App\Mail\WalletPostsAtRisk;
+use App\Mail\WalletToppedUp;
 use App\Mail\WorkspaceConnectionsDisconnected;
 use App\Mail\WorkspaceInvite;
+use App\Mail\XPostBlocked;
 use App\Models\Account;
 use App\Models\Invite;
 use App\Models\Post;
 use App\Models\PostNote;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Models\Wallet;
 use App\Models\Workspace;
 use App\Support\Mail\ApprovalEmailPost;
 use Carbon\CarbonImmutable;
@@ -499,3 +507,23 @@ test('approval emails show one channel card and escape its name', function () {
         ->and($html)->toContain('Studio &lt;Team&gt;')
         ->not->toContain('Studio <Team>');
 });
+
+test('every wallet email renders without a missing translation key in every locale', function (Locale $locale) {
+    $owner = User::factory()->create();
+    $wallet = Wallet::factory()->create(['account_id' => $owner->account_id, 'balance_micros' => 1_000_000, 'auto_top_up_monthly_limit_micros' => 400_000_000]);
+    $post = Post::factory()->x()->scheduled()->create(['workspace_id' => Workspace::factory()->create(['user_id' => $owner->id])->id]);
+
+    collect([
+        new WalletToppedUp($wallet, 25_000_000),
+        new WalletAutoToppedUp($wallet, 25_000_000, '4242', 300_000_000),
+        new WalletAutoTopUpFailed($wallet),
+        new WalletAutoTopUpLimitReached($wallet),
+        new WalletLowBalance($wallet),
+        new WalletPostsAtRisk($wallet, [$post->id], 400_000),
+        new XPostBlocked($wallet, [$post->id]),
+    ])->each(function ($mailable) use ($locale): void {
+        $html = $mailable->locale($locale->value)->render();
+
+        expect($html)->not->toContain('mail.wallet_', 'mail.x_post_blocked', ':amount', ':balance', ':count');
+    });
+})->with(Locale::cases());

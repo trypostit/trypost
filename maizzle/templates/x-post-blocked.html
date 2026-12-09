@@ -1,0 +1,36 @@
+<x-main>
+  <x-message authenticated="true">
+    <x-heading>
+      @{{ __('mail.x_post_blocked.heading') }}
+    </x-heading>
+
+    <p class="m-0 leading-6">
+      @{{ trans_choice('mail.x_post_blocked.intro', $count, ['balance' => $balance, 'cost' => $cost]) }}
+    </p>
+
+    @foreach($blockedGroups as $group)
+    <table role="presentation" class="w-full mt-4">
+      <tr>
+        <td class="rounded-xl border border-solid border-border p-5 sm:p-4">
+          <x-channel-identity platform="$group['account']->platform" account-name="$group['account']->accountDisplayName()" />
+          @foreach($group['excerpts'] as $excerpt)
+          <p class="m-0 mt-3 text-sm text-muted-foreground">
+            @{{ $excerpt }}
+          </p>
+          @endforeach
+        </td>
+      </tr>
+    </table>
+    @endforeach
+
+    <p class="m-0 mt-4 leading-6">
+      @{{ __('mail.x_post_blocked.cta') }}
+    </p>
+
+    <x-spacer height="24px" />
+
+    <x-button href="@{{ $url }}">
+      @{{ __('mail.x_post_blocked.button') }}
+    </x-button>
+  </x-message>
+</x-main>

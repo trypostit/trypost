@@ -1,0 +1,19 @@
+<x-main>
+  <x-message authenticated="true">
+    <x-heading>
+      @{{ __('mail.wallet_topped_up.heading') }}
+    </x-heading>
+
+    <p class="m-0 mt-4 leading-6">
+      @{{ __('mail.wallet_topped_up.intro', ['amount' => $amount, 'balance' => $balance]) }}
+    </p>
+    <p class="m-0 mt-4 leading-6">
+      @{{ __('mail.wallet_topped_up.usage') }}
+    </p>
+    <x-spacer height="24px" />
+
+    <x-button href="@{{ $url }}">
+      @{{ __('mail.wallet_topped_up.button') }}
+    </x-button>
+  </x-message>
+</x-main>
