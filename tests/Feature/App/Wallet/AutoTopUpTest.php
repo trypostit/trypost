@@ -428,15 +428,20 @@ test('a top-up reserved over an hour ago without a payment asks Stripe again und
         ->and($this->wallet->fresh()->auto_top_up_pending_intent_id)->toBe('pi_auto_2');
 });
 
-test('a reservation older than Stripe keeps its key is dropped instead of asked again', function () {
+test('a reservation Stripe never answered for a day turns auto top-up off instead of asking again', function () {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
-    $this->wallet->update(['balance_micros' => 159_000_000, 'auto_top_up_pending_at' => now()->subHours(23)->subMinute(), 'auto_top_up_pending_amount_micros' => 150_000_000]);
+    $this->wallet->update(['balance_micros' => 9_000_000, 'auto_top_up_pending_at' => now()->subHours(23)->subMinute(), 'auto_top_up_pending_amount_micros' => 150_000_000]);
 
     CheckWalletBalance::dispatchSync($this->wallet);
 
+    $wallet = $this->wallet->fresh();
+
     expect($stripe->paymentIntentRequests())->toBeEmpty()
-        ->and($this->wallet->fresh()->auto_top_up_pending_at)->toBeNull();
+        ->and($wallet->auto_top_up_pending_at)->toBeNull()
+        ->and($wallet->auto_top_up_enabled)->toBeFalse()
+        ->and($wallet->auto_top_up_failed_at)->not->toBeNull();
+    Mail::assertQueued(WalletAutoTopUpFailed::class, 1);
 });
 
 test('a top-up over an hour old that Stripe says succeeded is credited once and no other starts', function () {
@@ -506,10 +511,6 @@ test('a top-up that runs out of tries on a passing Stripe error keeps auto top-u
 
     foreach (range(1, $job->tries) as $try) {
         expect(fn () => $job->handle(app(FailWalletAutoTopUp::class)))->toThrow(Exception::class);
-    }
-
-    if (method_exists($job, 'failed')) {
-        $job->failed(new RuntimeException('Stripe is down'));
     }
 
     $wallet = $this->wallet->fresh();

@@ -19,7 +19,7 @@ class ResolveStaleAutoTopUp
 {
     public const int STALE_AFTER_MINUTES = 60;
 
-    /** Stripe forgets an idempotency key after 24 hours; past that, asking again would charge again. */
+    /** Stripe forgets an idempotency key after 24 hours; past that, asking again could charge twice, so the attempt fails. */
     public const int RESEND_WITHIN_HOURS = 23;
 
     public function __construct(private FailWalletAutoTopUp $failAutoTopUp) {}
@@ -47,11 +47,7 @@ class ResolveStaleAutoTopUp
             return;
         }
 
-        Wallet::query()
-            ->whereKey($wallet->id)
-            ->whereNull('auto_top_up_pending_intent_id')
-            ->where('auto_top_up_pending_at', $wallet->auto_top_up_pending_at)
-            ->update(Wallet::NO_PENDING_AUTO_TOP_UP);
+        $this->failAutoTopUp->forAttempt($wallet, $wallet->auto_top_up_pending_at->getTimestamp());
     }
 
     private function settle(Wallet $wallet, string $paymentIntentId): void
