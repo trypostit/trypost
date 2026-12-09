@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Arr;
 use LogicException;
 
 class WalletTransaction extends Model
@@ -22,6 +23,12 @@ class WalletTransaction extends Model
     use HasFactory, HasUuids;
 
     public const UPDATED_AT = null;
+
+    public const string UNCONFIRMED = 'unconfirmed';
+
+    public const string CONFIRMED_MISSING = 'confirmed_missing';
+
+    private const array STAMPS = [self::UNCONFIRMED, self::CONFIRMED_MISSING];
 
     protected $fillable = [
         'wallet_id',
@@ -94,35 +101,37 @@ class WalletTransaction extends Model
         return $query->whereNull('settled_at');
     }
 
+    /**
+     * The only writes after insert: settling once (an X create may then learn
+     * its X post id) and, before that, stamping what happened to the request.
+     */
     private function onlySettles(): bool
     {
-        $changes = $this->getDirty();
-
-        if (blank($changes) || ! array_key_exists('settled_at', $changes)) {
-            return false;
-        }
+        $changes = array_keys($this->getDirty());
 
         if ($this->getOriginal('settled_at') !== null) {
             return false;
         }
 
-        unset($changes['settled_at']);
-
-        if (array_keys($changes) === []) {
-            return true;
+        if (in_array('settled_at', $changes, true)) {
+            return blank(array_diff($changes, ['settled_at', 'meta'])) && $this->metaOnlyGains(['x_post_id']);
         }
 
-        return array_keys($changes) === ['meta'] && $this->metaOnlyGainsPostId();
+        return $changes === ['meta'] && $this->metaOnlyGains(self::STAMPS);
     }
 
-    private function metaOnlyGainsPostId(): bool
+    /**
+     * @param  list<string>  $keys
+     */
+    private function metaOnlyGains(array $keys): bool
     {
         $before = $this->getOriginal('meta');
-        $before = is_string($before) ? json_decode($before, true) : $before;
+        $before = (is_string($before) ? json_decode($before, true) : $before) ?? [];
         $after = $this->meta ?? [];
 
-        unset($after['x_post_id']);
+        $kept = Arr::only($after, array_keys($before)) == $before;
+        $gained = array_diff(array_keys($after), array_keys($before));
 
-        return ($before ?? []) == $after;
+        return $kept && blank(array_diff($gained, $keys));
     }
 }

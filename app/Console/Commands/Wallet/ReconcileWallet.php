@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ReconcileWallet extends Command
 {
-    public const int GRACE_MINUTES = 30;
+    public const int GRACE_MINUTES = 60;
 
     protected $signature = 'wallet:reconcile';
 

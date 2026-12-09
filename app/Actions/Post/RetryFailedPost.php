@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Post;
 
+use App\Actions\Wallet\ChargeWallet;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
@@ -21,6 +22,7 @@ class RetryFailedPost
 {
     public function __construct(
         private readonly TikTokPhotoDerivativeCleaner $tiktokPhotoDerivativeCleaner,
+        private readonly ChargeWallet $chargeWallet,
     ) {}
 
     public function isRetryable(Post $post): bool
@@ -83,6 +85,8 @@ class RetryFailedPost
 
         $post->refresh();
 
+        $this->stampConfirmedMissingCharge($post);
+
         if ($post->platform === SocialPlatform::TikTok && blank(PublishCheckpoint::tiktokPublishId($post->error_context))) {
             $this->tiktokPhotoDerivativeCleaner->cleanup($previousContext, $post->id);
         }
@@ -90,6 +94,15 @@ class RetryFailedPost
         PublishToSocialPlatform::dispatch($post);
 
         return RetryOutcome::Queued;
+    }
+
+    private function stampConfirmedMissingCharge(Post $post): void
+    {
+        $confirmedKey = PublishCheckpoint::xConfirmedMissingCreateKey($post->error_context);
+
+        if (filled($confirmedKey)) {
+            $this->chargeWallet->markConfirmedMissing($post->workspace->account, $confirmedKey);
+        }
     }
 
     /**

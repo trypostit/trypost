@@ -19,6 +19,7 @@ use App\Support\ThreadReplies;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XPublishCost;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -26,6 +27,8 @@ use Illuminate\Support\Str;
 class ReconcileXCharges
 {
     private const int UNCHARGED_LOOKBACK_DAYS = 7;
+
+    private const array CREATE_OPERATIONS = [WalletOperation::XPostCreate, WalletOperation::XPostCreateWithUrl];
 
     public function __construct(private RecordWalletEntry $recordWalletEntry) {}
 
@@ -63,8 +66,11 @@ class ReconcileXCharges
 
     /**
      * A read nobody settled has no confirmed answer, so it is refunded. A write
-     * reached X: an alt text is kept, a create is kept only when its segment is
-     * live, and waits while the pending marker holds it for the operator.
+     * reached X, so it is kept unless something proves X never acted on it: a
+     * create waits while its pending marker holds it, and is refunded only
+     * once confirmed missing on X, or when its post shows it neither went out
+     * nor went unanswered (a refusal whose settlement was lost). A post deleted
+     * since proves nothing, so its charge stays.
      *
      * @return array{0: ?ChargeOutcome, 1: ?string}
      */
@@ -79,23 +85,35 @@ class ReconcileXCharges
         }
 
         $post = $this->postOf($charge);
-
-        if (blank($post)) {
-            return [ChargeOutcome::Failed, null];
-        }
-
         $segment = (int) data_get($charge->meta, 'segment');
-        $liveId = $this->liveSegmentId($post, $segment);
+        $liveId = transform($post, fn (Post $post): ?string => $this->liveSegmentId($post, $segment));
 
         if (filled($liveId) && $this->ownsLiveSegment($charge, $post, $segment, $liveId)) {
             return [ChargeOutcome::Succeeded, $liveId];
         }
 
-        if ($this->heldByPendingMarker($charge, $post)) {
+        if (filled($post) && $this->heldByPendingMarker($charge, $post)) {
             return [null, null];
         }
 
-        return [ChargeOutcome::Failed, null];
+        if ($this->neverReachedX($charge, $post, $liveId)) {
+            return [ChargeOutcome::Failed, null];
+        }
+
+        return [ChargeOutcome::Succeeded, null];
+    }
+
+    private function neverReachedX(WalletTransaction $charge, ?Post $post, ?string $liveId): bool
+    {
+        if (data_get($charge->meta, WalletTransaction::CONFIRMED_MISSING) === true) {
+            return true;
+        }
+
+        if (blank($post) || data_get($charge->meta, WalletTransaction::UNCONFIRMED) === true) {
+            return false;
+        }
+
+        return blank($liveId);
     }
 
     private function postOf(WalletTransaction $charge): ?Post
@@ -168,7 +186,7 @@ class ReconcileXCharges
         return WalletTransaction::query()
             ->whereMorphedTo('chargeable', $post)
             ->whereIn('type', [WalletTransactionType::Charge, WalletTransactionType::Adjustment])
-            ->whereIn('operation', [WalletOperation::XPostCreate, WalletOperation::XPostCreateWithUrl])
+            ->whereIn('operation', self::CREATE_OPERATIONS)
             ->get();
     }
 
@@ -180,7 +198,7 @@ class ReconcileXCharges
     {
         $firstCharge = WalletTransaction::query()
             ->where('type', WalletTransactionType::Charge)
-            ->whereIn('operation', [WalletOperation::XPostCreate, WalletOperation::XPostCreateWithUrl])
+            ->whereIn('operation', self::CREATE_OPERATIONS)
             ->min('created_at');
 
         if (blank($firstCharge)) {
@@ -194,27 +212,44 @@ class ReconcileXCharges
             ->onPlatforms([Platform::X])
             ->wentOut()
             ->where('posts.published_at', '>=', $since)
-            ->with('workspace.account')
+            ->withCount(['walletTransactions as paid_creates' => fn (Builder $query): Builder => $query
+                ->whereIn('type', [WalletTransactionType::Charge, WalletTransactionType::Adjustment])
+                ->whereIn('operation', self::CREATE_OPERATIONS)
+                ->whereDoesntHave('refunds')])
+            ->with('workspace.account.wallet')
             ->lazyById()
+            ->filter(fn (Post $post): bool => $post->paid_creates < count($this->textsSent($post)))
             ->sum(fn (Post $post): int => $this->chargeUnbilledSegmentsOf($post));
     }
 
     private function chargeUnbilledSegmentsOf(Post $post): int
     {
-        $wallet = $post->workspace->account->walletOrCreate();
+        $wallet = $post->workspace->account->wallet;
+
+        if (blank($wallet) || blank($this->unbilledSegments($post))) {
+            return 0;
+        }
 
         return DB::transaction(function () use ($post, $wallet): int {
             $lockedWallet = Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
-            $billed = $this->createChargesOf($post)
-                ->filter(fn (WalletTransaction $charge): bool => abs($charge->amount_micros) > $charge->refundedMicros())
-                ->map(fn (WalletTransaction $charge): int => (int) data_get($charge->meta, 'segment'));
-
-            $unbilled = collect($this->textsSent($post))->reject(fn (string $text, int $segment): bool => $billed->contains($segment));
+            $unbilled = $this->unbilledSegments($post);
 
             $unbilled->each(fn (string $text, int $segment) => $this->chargeAsAdjustment($lockedWallet, $post, $segment, XPublishCost::segmentOperation($text)));
 
             return $unbilled->count();
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
+    }
+
+    /**
+     * @return Collection<int, string>
+     */
+    private function unbilledSegments(Post $post): Collection
+    {
+        $billed = $this->createChargesOf($post)
+            ->filter(fn (WalletTransaction $charge): bool => abs($charge->amount_micros) > $charge->refundedMicros())
+            ->map(fn (WalletTransaction $charge): int => (int) data_get($charge->meta, 'segment'));
+
+        return collect($this->textsSent($post))->reject(fn (string $text, int $segment): bool => $billed->contains($segment));
     }
 
     private function chargeAsAdjustment(Wallet $wallet, Post $post, int $segment, WalletOperation $operation): void

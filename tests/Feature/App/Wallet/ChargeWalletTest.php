@@ -354,7 +354,7 @@ test('a write charge left unconfirmed is settled by a later success', function (
     Queue::pushed(SettleWalletCharge::class)->each(fn (SettleWalletCharge $job) => app()->call([$job, 'handle']));
 
     expect($charge->fresh()->settled_at)->not->toBeNull()
-        ->and($charge->fresh()->meta)->toEqual(['x_post_id' => '1890000000000000000'])
+        ->and($charge->fresh()->meta)->toEqual(['unconfirmed' => true, 'x_post_id' => '1890000000000000000'])
         ->and($wallet->fresh()->balance_micros)->toBe(985_000);
 });
 

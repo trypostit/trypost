@@ -49,7 +49,13 @@ class SettleWalletCharge implements ShouldQueue
             Wallet::query()->lockForUpdate()->findOrFail($this->charge->wallet_id);
             $charge = $this->charge->fresh();
 
-            if (filled($charge->settled_at) || $this->staysUnsettled($charge)) {
+            if (filled($charge->settled_at)) {
+                return;
+            }
+
+            if ($this->staysUnsettled($charge)) {
+                $charge->update(['meta' => [...($charge->meta ?? []), WalletTransaction::UNCONFIRMED => true]]);
+
                 return;
             }
 

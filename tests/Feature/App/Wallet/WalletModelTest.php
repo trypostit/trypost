@@ -47,6 +47,40 @@ test('settling cannot change anything else in meta', function () {
     $transaction->update(['settled_at' => now(), 'meta' => ['segment' => 1]]);
 })->throws(LogicException::class);
 
+test('an unsettled charge may be stamped unconfirmed or confirmed missing, and keeps the stamps when it settles', function () {
+    $transaction = chargeFor(Wallet::factory()->create(), ['meta' => ['segment' => 0]]);
+
+    $transaction->update(['meta' => ['segment' => 0, 'unconfirmed' => true]]);
+    $transaction->update(['meta' => ['segment' => 0, 'unconfirmed' => true, 'confirmed_missing' => true]]);
+    $transaction->update(['settled_at' => now(), 'meta' => ['segment' => 0, 'unconfirmed' => true, 'confirmed_missing' => true, 'x_post_id' => '1']]);
+
+    expect($transaction->fresh()->meta)->toEqual(['segment' => 0, 'unconfirmed' => true, 'confirmed_missing' => true, 'x_post_id' => '1']);
+});
+
+test('a stamp cannot change the rest of the meta', function () {
+    $transaction = chargeFor(Wallet::factory()->create(), ['meta' => ['segment' => 0]]);
+
+    $transaction->update(['meta' => ['segment' => 1, 'unconfirmed' => true]]);
+})->throws(LogicException::class);
+
+test('a stamp cannot be removed', function () {
+    $transaction = chargeFor(Wallet::factory()->create(), ['meta' => ['segment' => 0, 'unconfirmed' => true]]);
+
+    $transaction->update(['meta' => ['segment' => 0]]);
+})->throws(LogicException::class);
+
+test('a settled charge cannot be stamped', function () {
+    $transaction = chargeFor(Wallet::factory()->create(), ['meta' => ['segment' => 0], 'settled_at' => now()]);
+
+    $transaction->update(['meta' => ['segment' => 0, 'confirmed_missing' => true]]);
+})->throws(LogicException::class);
+
+test('meta alone cannot gain any other key', function () {
+    $transaction = chargeFor(Wallet::factory()->create(), ['meta' => ['segment' => 0]]);
+
+    $transaction->update(['meta' => ['segment' => 0, 'x_post_id' => '1']]);
+})->throws(LogicException::class);
+
 test('a ledger row cannot be deleted', function () {
     chargeFor(Wallet::factory()->create())->delete();
 })->throws(LogicException::class);

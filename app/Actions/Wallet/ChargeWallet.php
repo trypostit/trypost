@@ -130,6 +130,25 @@ class ChargeWallet
         return abs($standingCharge->amount_micros) > $standingCharge->refundedMicros();
     }
 
+    /** Someone checked on X that the create under this key never went out. */
+    public function markConfirmedMissing(Account $account, string $idempotencyKey): void
+    {
+        $wallet = $account->wallet()->first();
+
+        if (! WalletBilling::applies() || blank($wallet)) {
+            return;
+        }
+
+        DB::transaction(function () use ($wallet, $idempotencyKey): void {
+            Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
+
+            $this->chargesFor($idempotencyKey, forUpdate: true)
+                ->where('wallet_id', $wallet->id)
+                ->whereNull('settled_at')
+                ->each(fn (WalletTransaction $charge) => $charge->update(['meta' => [...($charge->meta ?? []), WalletTransaction::CONFIRMED_MISSING => true]]));
+        }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
+    }
+
     /**
      * A key is unique across the whole ledger: the charge made after its
      * earlier charge was fully refunded, or after another wallet used it,
