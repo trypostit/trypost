@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs\Wallet;
 
+use App\Actions\Wallet\ResolveStaleAutoTopUp;
 use App\Mail\WalletLowBalance;
 use App\Models\Wallet;
 use App\Support\Wallet\WalletBilling;
@@ -15,8 +16,6 @@ use Illuminate\Support\Facades\Mail;
 class CheckWalletBalance implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
-
-    public const int STALE_PENDING_MINUTES = 60;
 
     public bool $deleteWhenMissingModels = true;
 
@@ -32,13 +31,11 @@ class CheckWalletBalance implements ShouldBeUnique, ShouldQueue
         return (string) $this->wallet->id;
     }
 
-    public function handle(): void
+    public function handle(ResolveStaleAutoTopUp $resolveStaleAutoTopUp): void
     {
         if (! WalletBilling::applies()) {
             return;
         }
-
-        $this->clearStalePending();
 
         $wallet = $this->wallet->fresh();
 
@@ -46,36 +43,18 @@ class CheckWalletBalance implements ShouldBeUnique, ShouldQueue
             return;
         }
 
+        $resolveStaleAutoTopUp->execute($wallet);
+        $wallet->refresh();
+
         if (TopUpWalletAutomatically::isDue($wallet)) {
             TopUpWalletAutomatically::dispatch($wallet);
         }
 
-        if ($this->autoTopUpCovers($wallet)) {
+        if ($wallet->autoTopUpCovers()) {
             return;
         }
 
         $this->warnLowBalance($wallet);
-    }
-
-    private function clearStalePending(): void
-    {
-        Wallet::query()
-            ->whereKey($this->wallet->id)
-            ->where('auto_top_up_pending_at', '<', now()->subMinutes(self::STALE_PENDING_MINUTES))
-            ->update(['auto_top_up_pending_intent_id' => null, 'auto_top_up_pending_at' => null]);
-    }
-
-    private function autoTopUpCovers(Wallet $wallet): bool
-    {
-        if (! TopUpWalletAutomatically::isArmed($wallet)) {
-            return false;
-        }
-
-        if (filled($wallet->auto_top_up_pending_at)) {
-            return true;
-        }
-
-        return ! $wallet->autoTopUpPassesMonthlyLimit();
     }
 
     private function warnLowBalance(Wallet $wallet): void

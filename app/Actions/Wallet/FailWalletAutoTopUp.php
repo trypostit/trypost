@@ -43,8 +43,7 @@ class FailWalletAutoTopUp
             $locked->forceFill([
                 'auto_top_up_enabled' => false,
                 'auto_top_up_failed_at' => now(),
-                'auto_top_up_pending_intent_id' => null,
-                'auto_top_up_pending_at' => null,
+                ...Wallet::NO_PENDING_AUTO_TOP_UP,
             ])->save();
 
             return $locked;

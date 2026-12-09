@@ -19,7 +19,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Cashier\Cashier;
 use Stripe\Exception\CardException;
+use Stripe\Exception\InvalidRequestException;
 use Stripe\PaymentIntent;
+use Throwable;
 
 class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
 {
@@ -57,18 +59,9 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
         return (string) $this->wallet->id;
     }
 
-    public static function isArmed(Wallet $wallet): bool
-    {
-        if (! $wallet->auto_top_up_enabled || filled($wallet->auto_top_up_failed_at)) {
-            return false;
-        }
-
-        return filled($wallet->auto_top_up_payment_method_id);
-    }
-
     public static function isDue(Wallet $wallet): bool
     {
-        if (! self::isArmed($wallet) || filled($wallet->auto_top_up_pending_at)) {
+        if (! $wallet->autoTopUpIsArmed() || filled($wallet->auto_top_up_pending_at)) {
             return false;
         }
 
@@ -91,9 +84,10 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
     }
 
     /**
-     * The attempt is the moment it was reserved: a retry of this job sends its
-     * request again under the same Stripe idempotency key, so Stripe answers with
-     * the payment it already made instead of charging the card twice.
+     * The attempt is the moment it was reserved, with its amount: a retry of this
+     * job, or of a reservation left over an hour, sends the same request under the
+     * same Stripe idempotency key, so Stripe answers with the payment it already
+     * made instead of charging the card twice.
      */
     private function reserveAttempt(): ?Wallet
     {
@@ -120,7 +114,10 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
                 return null;
             }
 
-            $wallet->forceFill(['auto_top_up_pending_at' => now()->startOfSecond()])->save();
+            $wallet->forceFill([
+                'auto_top_up_pending_at' => now()->startOfSecond(),
+                'auto_top_up_pending_amount_micros' => $wallet->auto_top_up_amount_micros,
+            ])->save();
 
             return $wallet;
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
@@ -134,11 +131,11 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
 
     private function resumeAttempt(Wallet $wallet): ?Wallet
     {
-        if (self::isArmed($wallet)) {
+        if ($wallet->autoTopUpIsArmed()) {
             return $wallet;
         }
 
-        $wallet->forceFill(['auto_top_up_pending_at' => null])->save();
+        $wallet->forceFill(Wallet::NO_PENDING_AUTO_TOP_UP)->save();
 
         return null;
     }
@@ -146,7 +143,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
     private function pay(Wallet $wallet, FailWalletAutoTopUp $failAutoTopUp): void
     {
         $attempt = $wallet->auto_top_up_pending_at->getTimestamp();
-        $amountMicros = (int) $wallet->auto_top_up_amount_micros;
+        $amountMicros = (int) $wallet->auto_top_up_pending_amount_micros;
 
         try {
             $intent = Cashier::stripe()->paymentIntents->create([
@@ -159,7 +156,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
                 'confirm' => true,
                 'metadata' => WalletStripeMetadata::for($wallet->account_id, $amountMicros, WalletTransactionType::AutoTopUp, null),
             ], ['idempotency_key' => "wallet-auto-top-up:{$wallet->id}:{$attempt}"]);
-        } catch (CardException $exception) {
+        } catch (CardException|InvalidRequestException $exception) {
             $this->failDeclined($wallet, $attempt, data_get($exception->getError(), 'payment_intent.id'), $failAutoTopUp);
 
             return;
@@ -170,6 +167,18 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
         if (collect(self::NEEDS_THE_CUSTOMER)->contains($intent->status)) {
             $failAutoTopUp->execute($wallet, $intent->id);
         }
+    }
+
+    /** A job out of tries never leaves its reservation looking like a top-up on its way. */
+    public function failed(?Throwable $exception): void
+    {
+        $wallet = $this->wallet->fresh();
+
+        if (blank($wallet?->auto_top_up_pending_at)) {
+            return;
+        }
+
+        app(FailWalletAutoTopUp::class)->forAttempt($wallet, $wallet->auto_top_up_pending_at->getTimestamp());
     }
 
     private function failDeclined(Wallet $wallet, int $attempt, ?string $paymentIntentId, FailWalletAutoTopUp $failAutoTopUp): void
@@ -195,7 +204,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             }
 
             if ($locked->transactions()->where('stripe_payment_intent_id', $paymentIntentId)->exists()) {
-                $locked->forceFill(['auto_top_up_pending_at' => null])->save();
+                $locked->forceFill(Wallet::NO_PENDING_AUTO_TOP_UP)->save();
 
                 return;
             }

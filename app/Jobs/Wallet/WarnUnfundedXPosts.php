@@ -9,7 +9,6 @@ use App\Enums\SocialAccount\Platform;
 use App\Mail\WalletPostsAtRisk;
 use App\Models\Account;
 use App\Models\Post;
-use App\Models\Wallet;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XPublishCost;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -54,7 +53,7 @@ class WarnUnfundedXPosts implements ShouldQueue
     {
         $wallet = $account->walletOrCreate();
 
-        if ($this->autoTopUpCovers($wallet)) {
+        if ($wallet->autoTopUpCovers()) {
             return;
         }
 
@@ -71,15 +70,6 @@ class WarnUnfundedXPosts implements ShouldQueue
         Mail::to($account->owner)->queue(new WalletPostsAtRisk($wallet, $posts->pluck('id')->all(), $costMicros));
 
         $posts->each(fn (Post $post): bool => Cache::put(self::warnedKey($post), true, now()->addHours(self::REMEMBER_HOURS)));
-    }
-
-    private function autoTopUpCovers(Wallet $wallet): bool
-    {
-        if (! $wallet->auto_top_up_enabled || filled($wallet->auto_top_up_failed_at)) {
-            return false;
-        }
-
-        return ! $wallet->autoTopUpPassesMonthlyLimit();
     }
 
     private static function warnedKey(Post $post): string

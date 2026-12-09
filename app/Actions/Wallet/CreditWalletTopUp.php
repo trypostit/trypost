@@ -43,7 +43,7 @@ class CreditWalletTopUp
             ]);
 
             if ($type === WalletTransactionType::AutoTopUp && $wallet->auto_top_up_pending_intent_id === $paymentIntentId) {
-                $wallet->forceFill(['auto_top_up_pending_intent_id' => null, 'auto_top_up_pending_at' => null]);
+                $wallet->forceFill(Wallet::NO_PENDING_AUTO_TOP_UP);
             }
 
             $wallet->save();
