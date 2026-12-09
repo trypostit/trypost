@@ -18,16 +18,19 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Cashier\Cashier;
+use Stripe\ErrorObject;
 use Stripe\Exception\CardException;
 use Stripe\Exception\InvalidRequestException;
+use Stripe\Exception\RateLimitException;
 use Stripe\PaymentIntent;
-use Throwable;
 
 class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    private const array NEEDS_THE_CUSTOMER = [
+    private const array LOST_CARD_PARAMS = ['payment_method', 'customer'];
+
+    public const array NEEDS_THE_CUSTOMER = [
         PaymentIntent::STATUS_REQUIRES_ACTION,
         PaymentIntent::STATUS_REQUIRES_PAYMENT_METHOD,
         PaymentIntent::STATUS_CANCELED,
@@ -156,7 +159,15 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
                 'confirm' => true,
                 'metadata' => WalletStripeMetadata::for($wallet->account_id, $amountMicros, WalletTransactionType::AutoTopUp, null),
             ], ['idempotency_key' => "wallet-auto-top-up:{$wallet->id}:{$attempt}"]);
-        } catch (CardException|InvalidRequestException $exception) {
+        } catch (CardException $exception) {
+            $this->failDeclined($wallet, $attempt, data_get($exception->getError(), 'payment_intent.id'), $failAutoTopUp);
+
+            return;
+        } catch (InvalidRequestException $exception) {
+            if (! self::isLostCard($exception)) {
+                throw $exception;
+            }
+
             $this->failDeclined($wallet, $attempt, data_get($exception->getError(), 'payment_intent.id'), $failAutoTopUp);
 
             return;
@@ -169,16 +180,17 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
         }
     }
 
-    /** A job out of tries never leaves its reservation looking like a top-up on its way. */
-    public function failed(?Throwable $exception): void
+    /**
+     * Only a card or customer Stripe no longer has is final; any other refusal,
+     * a rate limit above all, is retried and then left to the stale check.
+     */
+    private static function isLostCard(InvalidRequestException $exception): bool
     {
-        $wallet = $this->wallet->fresh();
-
-        if (blank($wallet?->auto_top_up_pending_at)) {
-            return;
+        if ($exception instanceof RateLimitException || $exception->getStripeCode() !== ErrorObject::CODE_RESOURCE_MISSING) {
+            return false;
         }
 
-        app(FailWalletAutoTopUp::class)->forAttempt($wallet, $wallet->auto_top_up_pending_at->getTimestamp());
+        return collect(self::LOST_CARD_PARAMS)->contains($exception->getStripeParam());
     }
 
     private function failDeclined(Wallet $wallet, int $attempt, ?string $paymentIntentId, FailWalletAutoTopUp $failAutoTopUp): void
