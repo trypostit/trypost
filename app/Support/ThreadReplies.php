@@ -9,11 +9,13 @@ use App\Dto\MediaItem;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
+use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Rules\ContentTypeCompatibleWithMedia;
 use App\Services\Social\ContentSanitizer;
 use App\Support\Social\Poll;
+use App\Support\Social\ThreadProgress;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -235,6 +237,32 @@ class ThreadReplies
     public static function mediaItems(array $reply): Collection
     {
         return collect($reply['media'])->map(fn (array $item): MediaItem => MediaItem::fromArray($item));
+    }
+
+    /**
+     * The replies as the publisher sends them, each with the hash its
+     * checkpoint (`ThreadProgress`) is kept under.
+     *
+     * @return list<array{text: string, media: Collection<int, MediaItem>, poll: ?array<string, mixed>, hash: string}>
+     */
+    public static function toPublish(Post $post): array
+    {
+        if (! self::supports($post->platform)) {
+            return [];
+        }
+
+        return array_map(function (array $reply) use ($post): array {
+            $text = app(ContentSanitizer::class)->sanitize($reply['text'], $post->platform);
+            $media = self::mediaItems($reply);
+            $poll = data_get($reply, 'poll');
+
+            return [
+                'text' => $text,
+                'media' => $media,
+                'poll' => $poll,
+                'hash' => ThreadProgress::hash($text, $media->map(fn (MediaItem $item): string => $item->id)->all(), $poll),
+            ];
+        }, self::of($post->meta));
     }
 
     /**

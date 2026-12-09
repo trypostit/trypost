@@ -30,9 +30,14 @@ class RetryFailedPost
             && $post->hasChannel();
     }
 
-    public function needsInstagramConfirmation(Post $post): bool
+    /** Something sent may be live on the network without TryPost knowing: someone must check it is missing first. */
+    public function needsNetworkConfirmation(Post $post): bool
     {
-        return PublishCheckpoint::instagramCommentIsUnconfirmed($post->error_context);
+        if (PublishCheckpoint::instagramCommentIsUnconfirmed($post->error_context)) {
+            return true;
+        }
+
+        return PublishCheckpoint::xCreateIsUnconfirmed($post->error_context);
     }
 
     /** What refuses the retry before anyone is asked anything; null when it may run. */
@@ -46,7 +51,7 @@ class RetryFailedPost
             return RetryOutcome::HeldByBlock;
         }
 
-        if ($this->needsInstagramConfirmation($post) && ! ThreadProgress::hasPublishedRoot($post->error_context)) {
+        if (PublishCheckpoint::instagramCommentIsUnconfirmed($post->error_context) && ! ThreadProgress::hasPublishedRoot($post->error_context)) {
             return RetryOutcome::CommentPendingWithoutPost;
         }
 
@@ -58,7 +63,7 @@ class RetryFailedPost
         return filled($this->contextForRetry($post->error_context));
     }
 
-    public function execute(Post $post, bool $instagramCommentChecked = false): RetryOutcome
+    public function execute(Post $post, bool $confirmedMissingOnNetwork = false): RetryOutcome
     {
         $blocker = $this->blocker($post);
 
@@ -66,8 +71,8 @@ class RetryFailedPost
             return $blocker;
         }
 
-        if ($this->needsInstagramConfirmation($post) && ! $instagramCommentChecked) {
-            return RetryOutcome::AwaitsCommentCheck;
+        if ($this->needsNetworkConfirmation($post) && ! $confirmedMissingOnNetwork) {
+            return RetryOutcome::AwaitsNetworkCheck;
         }
 
         $previousContext = $post->error_context;

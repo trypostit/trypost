@@ -6,6 +6,7 @@ namespace App\Support\Social;
 
 use App\Models\Post;
 use App\Support\ThreadReplies;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 /**
@@ -82,12 +83,15 @@ final class ThreadProgress
     }
 
     /**
+     * The X create in flight is answered by this write, so its pending marker
+     * goes in the same one: a crash between the two could never re-post it.
+     *
      * @param  list<array<string, mixed>>  $posted
      */
     public static function remember(Post $post, array $posted): void
     {
         $post->writePublication([
-            'error_context' => [...($post->error_context ?? []), self::KEY => $posted],
+            'error_context' => [...Arr::except($post->error_context ?? [], PublishCheckpoint::X_CREATE_PENDING), self::KEY => $posted],
         ]);
     }
 

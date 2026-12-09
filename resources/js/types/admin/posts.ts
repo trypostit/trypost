@@ -17,7 +17,8 @@ export type ErrorCategory =
     | 'permission'
     | 'platform_unavailable'
     | 'job_failed'
-    | 'refused';
+    | 'refused'
+    | 'insufficient_balance';
 
 export interface AdminPublishingDay {
     date: string;
@@ -71,5 +72,5 @@ export interface AdminFailedPost {
     scheduled_at: string | null;
     failed_at: string | null;
     retryable: boolean;
-    needs_instagram_confirmation: boolean;
+    needs_network_confirmation: boolean;
 }

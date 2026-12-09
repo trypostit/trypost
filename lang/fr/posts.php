@@ -978,6 +978,10 @@ return [
             'processing_failed' => 'Instagram n\'a pas pu traiter ce média. Essaie un autre fichier.',
             'comment_unconfirmed' => 'Instagram n’a pas confirmé le commentaire. Vérifiez la publication sur Instagram avant de réessayer.',
         ],
+        'x' => [
+            'create_unconfirmed' => 'X n’a pas confirmé la publication. Vérifiez votre profil sur X avant de réessayer.',
+        ],
+        'x_insufficient_balance' => 'Votre portefeuille n’a pas assez de fonds pour publier ce post sur X. Ajoutez des fonds, puis publiez à nouveau.',
         'content_too_long' => 'Cette publication contient :provided caractères, mais :platform en autorise :max.',
         'unrecognized_error' => ':platform a renvoyé une erreur que nous n\'avons pas pu identifier. Réessaie.',
         'media_unavailable' => 'Nous n\'avons pas pu récupérer le média à envoyer à :platform. Réessaie.',

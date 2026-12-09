@@ -29,6 +29,8 @@ final class PublishCheckpoint
 
     public const string X_MEDIA = 'x_media';
 
+    public const string X_CREATE_PENDING = 'x_create_pending';
+
     /**
      * @param  array<string, mixed>|null  $context
      */
@@ -104,6 +106,23 @@ final class PublishCheckpoint
         }
 
         return blank(data_get($context, [ThreadProgress::KEY, 1, 'id']));
+    }
+
+    /**
+     * A segment's create was sent and X never answered: it may be live, so
+     * nothing may send it again until an operator confirms it is missing.
+     *
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function xCreateIsUnconfirmed(?array $context): bool
+    {
+        $segment = data_get($context, [self::X_CREATE_PENDING, 'segment']);
+
+        if (! is_int($segment)) {
+            return false;
+        }
+
+        return blank(data_get($context, [ThreadProgress::KEY, $segment, 'id']));
     }
 
     /**

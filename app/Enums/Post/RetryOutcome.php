@@ -12,7 +12,7 @@ enum RetryOutcome: string
 
     case CommentPendingWithoutPost = 'comment_pending_without_post';
 
-    case AwaitsCommentCheck = 'awaits_comment_check';
+    case AwaitsNetworkCheck = 'awaits_network_check';
 
     case HeldByBlock = 'held_by_block';
 
@@ -21,7 +21,7 @@ enum RetryOutcome: string
     public function errorField(): string
     {
         return match ($this) {
-            self::AwaitsCommentCheck => 'instagram_comment_checked',
+            self::AwaitsNetworkCheck => 'confirmed_missing_on_network',
             self::Queued,
             self::NotRetryable,
             self::CommentPendingWithoutPost,
@@ -36,7 +36,7 @@ enum RetryOutcome: string
             self::Queued => 'A publish attempt was queued.',
             self::NotRetryable => 'Only a failed post with a channel can be retried.',
             self::CommentPendingWithoutPost => "Instagram didn't confirm the first comment. Check the post on Instagram before trying again.",
-            self::AwaitsCommentCheck => 'Check on Instagram that the first comment is missing, then confirm.',
+            self::AwaitsNetworkCheck => 'Check on the network that what TryPost sent is missing, then confirm.',
             self::HeldByBlock => 'The author or the account owner is blocked: unblock them to retry this post.',
             self::ChangedMeanwhile => 'The post changed meanwhile; nothing was retried.',
         };

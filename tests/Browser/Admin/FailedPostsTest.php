@@ -73,11 +73,11 @@ test('retrying an Instagram post asks first whether the first comment is missing
     $page = visit(route('admin.posts.failed.index'));
     waitFor($page, "@admin-retry-post-{$post->id}");
     $page->click("@admin-retry-post-{$post->id}");
-    waitForOpen($page, '@admin-retry-instagram-dialog');
+    waitForOpen($page, '@admin-retry-network-dialog');
 
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 
-    $page->click('@admin-retry-instagram-confirm');
+    $page->click('@admin-retry-network-confirm');
     waitForGone($page, "@admin-failed-post-{$post->id}");
 
     Queue::assertPushed(PublishToSocialPlatform::class, 1);

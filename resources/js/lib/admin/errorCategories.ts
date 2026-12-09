@@ -12,6 +12,7 @@ const ERROR_CATEGORY_LABELS: Record<ErrorCategory, string> = {
     platform_unavailable: 'Network down',
     job_failed: 'Job failed',
     refused: 'Refused',
+    insufficient_balance: 'Insufficient balance',
 };
 
 export const errorCategoryLabel = (category: ErrorCategory): string => ERROR_CATEGORY_LABELS[category];

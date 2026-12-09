@@ -313,7 +313,7 @@ test('manual retry refuses an unconfirmed instagram comment after an interrupted
 
     $failed = $this->post->fresh();
     expect($failed->status)->toBe(PostStatus::Failed);
-    expect(app(RetryFailedPost::class)->execute($failed->fresh()))->toBe(RetryOutcome::AwaitsCommentCheck);
+    expect(app(RetryFailedPost::class)->execute($failed->fresh()))->toBe(RetryOutcome::AwaitsNetworkCheck);
 
     expect($failed->fresh()->error_message)->toContain(__('posts.errors.instagram.comment_unconfirmed'))
         ->and($failed->fresh()->error_context)->toHaveKey(PublishCheckpoint::INSTAGRAM_COMMENT_PENDING, true);
@@ -348,7 +348,7 @@ test('manual retry refuses an unconfirmed instagram comment whose post was never
         'error_context' => [PublishCheckpoint::INSTAGRAM_COMMENT_PENDING => true],
     ])->save();
 
-    expect(app(RetryFailedPost::class)->execute($this->post->fresh(), instagramCommentChecked: true))->toBe(RetryOutcome::CommentPendingWithoutPost);
+    expect(app(RetryFailedPost::class)->execute($this->post->fresh(), confirmedMissingOnNetwork: true))->toBe(RetryOutcome::CommentPendingWithoutPost);
 
     expect($this->post->fresh()->status)->toBe(PostStatus::Failed);
     Queue::assertNotPushed(PublishToSocialPlatform::class);
@@ -385,8 +385,8 @@ test('manual retry uses the instagram comment checkpoint to choose the confirmat
 
     $retry = app(RetryFailedPost::class);
 
-    expect($retry->needsInstagramConfirmation($this->post))->toBe(! $commentAlreadyPublished)
-        ->and($retry->execute($this->post->fresh(), instagramCommentChecked: true))->toBe(RetryOutcome::Queued);
+    expect($retry->needsNetworkConfirmation($this->post))->toBe(! $commentAlreadyPublished)
+        ->and($retry->execute($this->post->fresh(), confirmedMissingOnNetwork: true))->toBe(RetryOutcome::Queued);
     Queue::pushed(PublishToSocialPlatform::class)->sole()->handle();
 
     $published = $this->post->fresh();

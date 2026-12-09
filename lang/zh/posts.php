@@ -978,6 +978,10 @@ return [
             'processing_failed' => 'Instagram 无法处理此媒体，请换一个文件。',
             'comment_unconfirmed' => 'Instagram 未确认评论。请先在 Instagram 查看帖子，再重试。',
         ],
+        'x' => [
+            'create_unconfirmed' => 'X 未确认该帖子。请先在 X 上查看你的主页，再重试。',
+        ],
+        'x_insufficient_balance' => '钱包余额不足，无法在 X 上发布此帖子。请充值后再次发布。',
         'content_too_long' => '此帖子有 :provided 个字符，但 :platform 最多允许 :max 个。',
         'unrecognized_error' => ':platform 返回了无法识别的错误，请重试。',
         'media_unavailable' => '无法获取要发送到 :platform 的媒体，请重试。',

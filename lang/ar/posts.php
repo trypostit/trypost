@@ -978,6 +978,10 @@ return [
             'processing_failed' => 'تعذّر على Instagram معالجة هذا الملف. جرّب ملفًا آخر.',
             'comment_unconfirmed' => 'لم يؤكد Instagram التعليق. تحقّق من المنشور على Instagram قبل المحاولة مجددًا.',
         ],
+        'x' => [
+            'create_unconfirmed' => 'لم يؤكد X المنشور. تحقّق من ملفك الشخصي على X قبل المحاولة مجددًا.',
+        ],
+        'x_insufficient_balance' => 'لا يكفي رصيد محفظتك لنشر هذا المنشور على X. أضف رصيدًا ثم انشر مجددًا.',
         'content_too_long' => 'يحتوي هذا المنشور على :provided حرفًا، لكن :platform يسمح بـ :max.',
         'unrecognized_error' => 'أعاد :platform خطأً لم نتمكن من تحديده. حاول مرة أخرى.',
         'media_unavailable' => 'تعذّر علينا جلب الوسائط لإرسالها إلى :platform. حاول مرة أخرى.',

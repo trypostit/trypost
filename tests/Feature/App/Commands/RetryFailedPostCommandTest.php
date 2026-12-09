@@ -71,6 +71,22 @@ test('posts:retry asks about the Instagram first comment and retries once it is 
     Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 1);
 });
 
+test('posts:retry asks whether an X post X never confirmed is missing before sending it again', function (string $answer, bool $retried) {
+    $owner = workspaceOwner();
+    $x = SocialAccount::factory()->x()->create(['workspace_id' => $owner->current_workspace_id]);
+    $post = Post::factory()->forAccount($x)->failed()->create(['user_id' => $owner->id]);
+    $post->forceFill(['error_context' => [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'root']]])->save();
+
+    $this->artisan('posts:retry', ['post' => $post->id])
+        ->expectsConfirmation('Did you check X and confirm the post is missing?', $answer)
+        ->assertExitCode($retried ? 0 : 1);
+
+    Bus::assertDispatchedTimes(PublishToSocialPlatform::class, $retried ? 1 : 0);
+})->with([
+    'confirmed missing' => ['yes', true],
+    'not confirmed' => ['no', false],
+]);
+
 test('posts:retry refuses a post held by a block before asking anything', function () {
     $this->post->user->forceFill(['blocked_at' => now()])->save();
 

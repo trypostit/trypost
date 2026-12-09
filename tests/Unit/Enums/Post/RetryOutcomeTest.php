@@ -11,7 +11,7 @@ test('every outcome names the field and the message the admin shows', function (
     'queued' => [RetryOutcome::Queued, 'post', 'A publish attempt was queued.'],
     'not retryable' => [RetryOutcome::NotRetryable, 'post', 'Only a failed post with a channel can be retried.'],
     'comment pending without the post' => [RetryOutcome::CommentPendingWithoutPost, 'post', "Instagram didn't confirm the first comment. Check the post on Instagram before trying again."],
-    'awaits the comment check' => [RetryOutcome::AwaitsCommentCheck, 'instagram_comment_checked', 'Check on Instagram that the first comment is missing, then confirm.'],
+    'awaits the network check' => [RetryOutcome::AwaitsNetworkCheck, 'confirmed_missing_on_network', 'Check on the network that what TryPost sent is missing, then confirm.'],
     'held by a block' => [RetryOutcome::HeldByBlock, 'post', 'The author or the account owner is blocked: unblock them to retry this post.'],
     'changed meanwhile' => [RetryOutcome::ChangedMeanwhile, 'post', 'The post changed meanwhile; nothing was retried.'],
 ]);

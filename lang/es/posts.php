@@ -978,6 +978,10 @@ return [
             'processing_failed' => 'Instagram no pudo procesar este archivo. Prueba con otro.',
             'comment_unconfirmed' => 'Instagram no confirmó el comentario. Revisa la publicación en Instagram antes de volver a intentarlo.',
         ],
+        'x' => [
+            'create_unconfirmed' => 'X no confirmó la publicación. Revisa tu perfil en X antes de volver a intentarlo.',
+        ],
+        'x_insufficient_balance' => 'Tu billetera no tiene saldo suficiente para publicar esto en X. Añade saldo y vuelve a publicar.',
         'content_too_long' => 'Esta publicación tiene :provided caracteres, pero :platform permite :max.',
         'unrecognized_error' => ':platform devolvió un error que no pudimos identificar. Inténtalo de nuevo.',
         'media_unavailable' => 'No pudimos obtener el archivo multimedia para enviarlo a :platform. Inténtalo de nuevo.',

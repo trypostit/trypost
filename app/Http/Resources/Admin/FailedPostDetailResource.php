@@ -47,7 +47,7 @@ class FailedPostDetailResource extends JsonResource
             'scheduled_at' => $this->scheduled_at?->toIso8601String(),
             'failed_at' => $this->publication_updated_at?->toIso8601String(),
             'retryable' => ! $this->resource->isHeldByLoadedBlock() && $retry->isRetryable($this->resource),
-            'needs_instagram_confirmation' => $retry->needsInstagramConfirmation($this->resource),
+            'needs_network_confirmation' => $retry->needsNetworkConfirmation($this->resource),
         ];
     }
 }

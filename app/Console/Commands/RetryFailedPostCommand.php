@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Actions\Post\RetryFailedPost;
 use App\Enums\Post\RetryOutcome;
+use App\Enums\SocialAccount\Platform;
 use App\Models\Post;
 use Illuminate\Console\Command;
 
@@ -36,13 +37,13 @@ class RetryFailedPostCommand extends Command
         }
 
         $this->showSummary($post, $retry->resumesRemotePublish($post));
-        $checksInstagram = $retry->needsInstagramConfirmation($post);
+        $checksNetwork = $retry->needsNetworkConfirmation($post);
 
-        if (! $this->confirm($this->confirmation($checksInstagram))) {
-            return $this->declined($checksInstagram);
+        if (! $this->confirm($this->confirmation($post, $checksNetwork))) {
+            return $this->declined($checksNetwork);
         }
 
-        $outcome = $retry->execute($post, instagramCommentChecked: $checksInstagram);
+        $outcome = $retry->execute($post, confirmedMissingOnNetwork: $checksNetwork);
 
         if ($outcome === RetryOutcome::Queued) {
             $this->info($outcome->message());
@@ -72,19 +73,23 @@ class RetryFailedPostCommand extends Command
         return 'New';
     }
 
-    /** Not confirming the Instagram comment is missing leaves it unknown, so it fails. */
-    private function declined(bool $checksInstagram): int
+    /** Not confirming that what was sent is missing leaves it unknown, so it fails. */
+    private function declined(bool $checksNetwork): int
     {
-        if ($checksInstagram) {
+        if ($checksNetwork) {
             return self::FAILURE;
         }
 
         return self::SUCCESS;
     }
 
-    private function confirmation(bool $checksInstagram): string
+    private function confirmation(Post $post, bool $checksNetwork): string
     {
-        if ($checksInstagram) {
+        if ($checksNetwork && $post->platform === Platform::X) {
+            return 'Did you check X and confirm the post is missing?';
+        }
+
+        if ($checksNetwork) {
             return 'Did you check Instagram and confirm the first comment is missing?';
         }
 

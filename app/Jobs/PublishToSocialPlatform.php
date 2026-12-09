@@ -16,6 +16,7 @@ use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\SocialPublishException;
 use App\Exceptions\TokenExpiredException;
+use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Models\Post;
 use App\Rules\ContentTypeCompatibleWithMedia;
 use App\Services\Social\BlueskyPublisher;
@@ -185,8 +186,16 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
 
                 $this->failWithPublishException($e);
                 break;
+            } catch (InsufficientBalanceException) {
+                $this->markPlatformAsFailed(__('posts.errors.x_insufficient_balance'), $this->failureContext([
+                    'category' => ErrorCategory::InsufficientBalance->value,
+                ]));
+                break;
             } catch (Throwable $e) {
                 $this->reportCaughtPublishFailure($e);
+                // A write that threw leaves its unsaved values on the model (a published
+                // result without its checkpoints): fail over what is stored instead.
+                $this->post->refresh();
                 $this->markPlatformAsFailed($this->safeFailureMessage($e), $this->failureContext([
                     'category' => ErrorCategory::Unknown->value,
                 ]));
@@ -601,6 +610,10 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
 
         if (PublishCheckpoint::instagramCommentIsUnconfirmed($failureContext)) {
             $message = __('posts.errors.instagram.comment_unconfirmed');
+        }
+
+        if (PublishCheckpoint::xCreateIsUnconfirmed($failureContext)) {
+            $message = __('posts.errors.x.create_unconfirmed');
         }
 
         $this->post->markPublicationFailed(

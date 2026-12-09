@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Admin\Post\RetryFailedPostAndRecord;
 use App\Actions\Admin\RecordAction;
+use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status as SocialAccountStatus;
@@ -138,15 +139,35 @@ test('an instagram post whose first comment may be live needs the admin to confi
 
     $this->actingAs($this->admin)
         ->post(route('admin.posts.retry.store', $post))
-        ->assertSessionHasErrors(['instagram_comment_checked' => 'Check on Instagram that the first comment is missing, then confirm.']);
+        ->assertSessionHasErrors(['confirmed_missing_on_network' => RetryOutcome::AwaitsNetworkCheck->message()]);
 
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 
     $this->actingAs($this->admin)
-        ->post(route('admin.posts.retry.store', $post), ['instagram_comment_checked' => true])
+        ->post(route('admin.posts.retry.store', $post), ['confirmed_missing_on_network' => true])
         ->assertRedirect();
 
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
+});
+
+test('an x post whose create may be live needs the admin to confirm, and the retry sends it again', function () {
+    Queue::fake();
+    $post = adminFailedPostOn(Platform::X, ['error_context' => [
+        PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'root-hash'],
+    ]]);
+
+    $this->actingAs($this->admin)
+        ->post(route('admin.posts.retry.store', $post))
+        ->assertSessionHasErrors(['confirmed_missing_on_network' => RetryOutcome::AwaitsNetworkCheck->message()]);
+
+    Queue::assertNotPushed(PublishToSocialPlatform::class);
+
+    $this->actingAs($this->admin)
+        ->post(route('admin.posts.retry.store', $post), ['confirmed_missing_on_network' => true])
+        ->assertRedirect();
+
+    Queue::assertPushed(PublishToSocialPlatform::class, 1);
+    expect($post->fresh()->error_context)->toBeNull();
 });
 
 test('a user who is not an admin cannot list or retry', function () {
@@ -164,7 +185,7 @@ test('an instagram post whose first comment may be live while the post is not ca
     ]]);
 
     $this->actingAs($this->admin)
-        ->post(route('admin.posts.retry.store', $post), ['instagram_comment_checked' => true])
+        ->post(route('admin.posts.retry.store', $post), ['confirmed_missing_on_network' => true])
         ->assertSessionHasErrors(['post' => "Instagram didn't confirm the first comment. Check the post on Instagram before trying again."]);
 
     Queue::assertNotPushed(PublishToSocialPlatform::class);

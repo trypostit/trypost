@@ -4,15 +4,21 @@ declare(strict_types=1);
 
 namespace App\Services\Social;
 
+use App\Actions\Wallet\ChargeWallet;
 use App\Dto\MediaItem;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\Wallet\ChargeOutcome;
+use App\Enums\Wallet\WalletOperation;
 use App\Enums\X\MediaProcessingState;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\XPublishException;
+use App\Exceptions\Wallet\InsufficientBalanceException;
+use App\Jobs\Wallet\SettleWalletCharge;
 use App\Models\Post;
+use App\Models\WalletTransaction;
 use App\Services\Media\MediaOptimizer;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\PublishesThreads;
@@ -21,14 +27,17 @@ use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\PublishContentValidator;
 use App\Support\Social\ThreadProgress;
 use App\Support\Social\XPoll;
+use App\Support\Wallet\WalletBilling;
+use App\Support\Wallet\XPublishCost;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
-use Throwable;
 
 class XPublisher
 {
@@ -55,6 +64,10 @@ class XPublisher
 
     private ?string $currentMediaItemId = null;
 
+    private Post $post;
+
+    private bool $billsWallet = false;
+
     public function __construct()
     {
         $this->baseUrl = config('trypost.platforms.x.api');
@@ -63,6 +76,14 @@ class XPublisher
     public function publish(Post $post): array
     {
         PublishContentValidator::validate($post);
+
+        if (PublishCheckpoint::xCreateIsUnconfirmed($post->error_context)) {
+            throw $this->unconfirmedCreate();
+        }
+
+        $this->post = $post;
+        $this->billsWallet = WalletBilling::applies();
+        $this->ensureWalletCovers();
 
         $content = app(ContentSanitizer::class)->forPost($post);
 
@@ -80,18 +101,39 @@ class XPublisher
         return $this->publishThread(
             $post,
             $rootHash,
-            fn (): array => $this->publishRoot($post, $content),
-            fn (string $text, Collection $media, array $parent, array $root, ?array $poll): array => $this->publishReply($text, $media, $parent, $poll, $account->username),
+            fn (): array => $this->publishRoot($post, $content, $rootHash),
+            fn (string $text, Collection $media, array $parent, array $root, ?array $poll, int $position, string $hash): array => $this->publishReply($text, $media, $parent, $poll, $account->username, $position, $hash),
         );
+    }
+
+    protected function checkpointsEveryRoot(): bool
+    {
+        return true;
+    }
+
+    private function ensureWalletCovers(): void
+    {
+        if (! $this->billsWallet) {
+            return;
+        }
+
+        $neededMicros = XPublishCost::remainingMicros($this->post);
+        $account = $this->post->workspace->account;
+
+        if (app(ChargeWallet::class)->covers($account, $neededMicros)) {
+            return;
+        }
+
+        throw new InsufficientBalanceException($neededMicros, (int) $account->wallet()->value('balance_micros'));
     }
 
     /**
      * @return array{id: string, url: ?string}
      */
-    private function publishRoot(Post $post, ?string $content): array
+    private function publishRoot(Post $post, ?string $content, string $hash): array
     {
         $isPoll = $post->content_type === ContentType::XPoll;
-        $data = $this->withText($content, $this->attachments($content, $post->mediaItems, $isPoll, $post->meta));
+        $data = $this->withText($content, $this->attachments($content, $post->mediaItems, $isPoll, $post->meta, 0));
 
         if (data_get($post->meta, 'is_ai_generated') === true) {
             $data['made_with_ai'] = true;
@@ -104,7 +146,7 @@ class XPublisher
             );
         }
 
-        return $this->createTweet($data, $post->socialAccount->username);
+        return $this->createTweet($data, $post->socialAccount->username, 0, $hash);
     }
 
     /**
@@ -115,14 +157,14 @@ class XPublisher
      * @param  array<string, mixed>|null  $poll
      * @return array{id: string, url: ?string}
      */
-    private function publishReply(string $text, Collection $media, array $parent, ?array $poll, string $username): array
+    private function publishReply(string $text, Collection $media, array $parent, ?array $poll, string $username, int $position, string $hash): array
     {
         $data = $this->withText($text, [
-            ...$this->attachments($text, $media, filled($poll), ['poll' => $poll]),
+            ...$this->attachments($text, $media, filled($poll), ['poll' => $poll], $position),
             'reply' => ['in_reply_to_tweet_id' => (string) data_get($parent, 'id')],
         ]);
 
-        return $this->createTweet($data, $username);
+        return $this->createTweet($data, $username, $position, $hash);
     }
 
     /**
@@ -146,13 +188,13 @@ class XPublisher
      * @param  Collection<int, MediaItem>  $media
      * @return array<string, mixed>
      */
-    private function attachments(?string $text, Collection $media, bool $isPoll, ?array $meta): array
+    private function attachments(?string $text, Collection $media, bool $isPoll, ?array $meta, int $segment): array
     {
         if ($isPoll) {
             return ['poll' => $this->pollPayload($text, $media, $meta)];
         }
 
-        return $this->mediaPayload($media);
+        return $this->mediaPayload($media, $segment);
     }
 
     /**
@@ -181,7 +223,7 @@ class XPublisher
      * @param  Collection<int, MediaItem>  $media
      * @return array{media?: array{media_ids: list<string>}}
      */
-    private function mediaPayload(Collection $media): array
+    private function mediaPayload(Collection $media, int $segment): array
     {
         $mediaIds = [];
 
@@ -210,22 +252,46 @@ class XPublisher
             $this->uploadedMedia[$mediaItem->id] = (string) $mediaId;
             // X expects media_ids as strings in the tweets payload.
             $mediaIds[] = (string) $mediaId;
-            $this->uploadAltText((string) $mediaId, $mediaItem);
+            $this->uploadAltText((string) $mediaId, $mediaItem, $segment);
         }
 
         return $mediaIds === [] ? [] : ['media' => ['media_ids' => $mediaIds]];
     }
 
     /**
+     * The create is paid for right before it goes out. Without an answer X may
+     * have posted it, so its charge stays and its pending marker blocks every
+     * later attempt until someone confirms on X that it is missing.
+     *
      * @param  array<string, mixed>  $data
      * @return array{id: string, url: ?string}
      */
-    private function createTweet(array $data, ?string $username): array
+    private function createTweet(array $data, ?string $username, int $segment, string $hash): array
     {
-        $response = $this->getHttpClient()
-            ->post("{$this->baseUrl}/tweets", $data);
+        $charge = $this->chargeCreate((string) data_get($data, 'text', ''), $segment, $hash);
+
+        try {
+            $response = $this->getHttpClient()
+                ->post("{$this->baseUrl}/tweets", $data);
+        } catch (ConnectionException $exception) {
+            throw_if(blank($charge), $exception);
+
+            $this->settle($charge, ChargeOutcome::NoResponse);
+
+            throw $this->unconfirmedCreate();
+        }
+
+        $outcome = $this->outcomeOf($response);
+
+        if (filled($charge) && $outcome === ChargeOutcome::NoResponse) {
+            $this->settle($charge, $outcome);
+
+            throw $this->unconfirmedCreate($response);
+        }
 
         if ($response->failed()) {
+            $this->clearPendingCreate();
+            $this->settle($charge, ChargeOutcome::Failed);
             Log::error('X post creation failed', [
                 'status' => $response->status(),
                 'body' => $this->redactResponseBody($response->body()),
@@ -234,11 +300,87 @@ class XPublisher
         }
 
         $tweetId = $response->json('data.id');
+        $this->settle($charge, ChargeOutcome::Succeeded, $tweetId);
 
         return [
             'id' => $tweetId ?? 'unknown',
             'url' => $tweetId ? "https://x.com/{$username}/status/{$tweetId}" : null,
         ];
+    }
+
+    private function chargeCreate(string $text, int $segment, string $hash): ?WalletTransaction
+    {
+        if (! $this->billsWallet) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($text, $segment, $hash): ?WalletTransaction {
+            $charge = $this->charge(XPublishCost::segmentOperation($text), $segment, "x_post:{$this->post->id}:segment:{$segment}");
+
+            $this->post->writePublication([
+                'error_context' => [
+                    ...($this->post->error_context ?? []),
+                    PublishCheckpoint::X_CREATE_PENDING => ['segment' => $segment, 'hash' => $hash],
+                ],
+            ]);
+
+            return $charge;
+        }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
+    }
+
+    private function charge(WalletOperation $operation, int $segment, string $idempotencyKey): ?WalletTransaction
+    {
+        return app(ChargeWallet::class)->execute(
+            $this->post->workspace->account,
+            $operation,
+            1,
+            $this->post,
+            $this->post->workspace,
+            ['segment' => $segment],
+            $idempotencyKey,
+        );
+    }
+
+    private function clearPendingCreate(): void
+    {
+        if (! $this->billsWallet) {
+            return;
+        }
+
+        $this->post->writePublication([
+            'error_context' => Arr::except($this->post->error_context ?? [], PublishCheckpoint::X_CREATE_PENDING),
+        ]);
+    }
+
+    private function outcomeOf(Response $response): ChargeOutcome
+    {
+        if ($response->successful()) {
+            return ChargeOutcome::Succeeded;
+        }
+
+        if ($response->serverError() || $response->requestTimeout()) {
+            return ChargeOutcome::NoResponse;
+        }
+
+        return ChargeOutcome::Failed;
+    }
+
+    private function settle(?WalletTransaction $charge, ChargeOutcome $outcome, ?string $xPostId = null): void
+    {
+        if (blank($charge)) {
+            return;
+        }
+
+        SettleWalletCharge::dispatch($charge, $outcome, providerReference: $xPostId);
+    }
+
+    private function unconfirmedCreate(?Response $response = null): XPublishException
+    {
+        return new XPublishException(
+            userMessage: __('posts.errors.x.create_unconfirmed'),
+            category: ErrorCategory::Timeout,
+            rawResponse: $response?->body(),
+        );
     }
 
     private function getHttpClient(): PendingRequest
@@ -256,7 +398,7 @@ class XPublisher
      * here never blocks the tweet — the media already uploaded and the post
      * should still go out without the description.
      */
-    private function uploadAltText(string $mediaId, MediaItem $mediaItem): void
+    private function uploadAltText(string $mediaId, MediaItem $mediaItem, int $segment): void
     {
         if (! $mediaItem->isImage()) {
             return;
@@ -268,8 +410,10 @@ class XPublisher
             return;
         }
 
+        $charge = $this->chargeAltText($mediaItem, $segment);
+
         try {
-            $this->getHttpClient()->post("{$this->baseUrl}/media/metadata", [
+            $response = $this->getHttpClient()->post("{$this->baseUrl}/media/metadata", [
                 'id' => $mediaId,
                 'metadata' => [
                     'alt_text' => [
@@ -277,12 +421,22 @@ class XPublisher
                     ],
                 ],
             ]);
-        } catch (Throwable $e) {
-            Log::warning('X alt text upload failed; posting the tweet without it', [
-                'media_id' => $mediaId,
-                'error' => $e->getMessage(),
-            ]);
+        } catch (ConnectionException) {
+            $this->settle($charge, ChargeOutcome::NoResponse);
+
+            return;
         }
+
+        $this->settle($charge, $this->outcomeOf($response));
+    }
+
+    private function chargeAltText(MediaItem $mediaItem, int $segment): ?WalletTransaction
+    {
+        if (! $this->billsWallet) {
+            return null;
+        }
+
+        return $this->charge(WalletOperation::XMediaMetadataCreate, $segment, "x_post:{$this->post->id}:segment:{$segment}:alt:{$mediaItem->id}");
     }
 
     private function downloadKeepingUploadedMedia(string $url): ?string

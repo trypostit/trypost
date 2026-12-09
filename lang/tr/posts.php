@@ -978,6 +978,10 @@ return [
             'processing_failed' => 'Instagram bu medyayı işleyemedi. Başka bir dosya deneyin.',
             'comment_unconfirmed' => 'Instagram yorumu onaylamadı. Tekrar denemeden önce gönderiyi Instagram’da kontrol et.',
         ],
+        'x' => [
+            'create_unconfirmed' => 'X gönderiyi onaylamadı. Tekrar denemeden önce X’teki profilini kontrol et.',
+        ],
+        'x_insufficient_balance' => 'Cüzdanında bu gönderiyi X’te yayınlamaya yetecek bakiye yok. Bakiye ekle ve yeniden yayınla.',
         'content_too_long' => 'Bu gönderi :provided karakter, ancak :platform en fazla :max karaktere izin veriyor.',
         'unrecognized_error' => ':platform tanımlayamadığımız bir hata döndürdü. Lütfen tekrar deneyin.',
         'media_unavailable' => ':platform platformuna gönderilecek medyayı alamadık. Lütfen tekrar deneyin.',

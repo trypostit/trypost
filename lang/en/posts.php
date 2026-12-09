@@ -978,6 +978,10 @@ return [
             'processing_failed' => 'Instagram could not process this media. Try another file.',
             'comment_unconfirmed' => 'Instagram didn\'t confirm the comment. Check the post on Instagram before trying again.',
         ],
+        'x' => [
+            'create_unconfirmed' => 'X didn\'t confirm the post. Check your profile on X before trying again.',
+        ],
+        'x_insufficient_balance' => 'Your wallet doesn\'t have enough funds to publish this post on X. Add funds, then publish again.',
         'content_too_long' => 'This post has :provided characters, but :platform allows :max.',
         'unrecognized_error' => ':platform returned an error we could not identify. Please try again.',
         'media_unavailable' => 'We could not fetch the media to send to :platform. Please try again.',

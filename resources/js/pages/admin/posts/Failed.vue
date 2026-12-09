@@ -202,13 +202,38 @@ const isConfirmDialogOpen = computed({
     },
 });
 
+const NETWORK_CHECK_COPY = {
+    instagram: {
+        title: 'Check the first comment on Instagram',
+        description:
+            'The post is live on Instagram and its first comment may be too. Retry only after checking that the comment is missing, or it will be posted twice.',
+        confirm: 'The comment is missing, retry',
+    },
+    x: {
+        title: 'Check the post on X',
+        description:
+            'X never answered when TryPost sent this post, so it may be live. Retry only after checking that it is missing on X, or it will be posted twice.',
+        confirm: 'The post is missing, retry',
+    },
+};
+
+const networkCheckCopy = computed(() => {
+    const post = confirmingPost.value;
+
+    if (filled(post) && post.platform === 'x') {
+        return NETWORK_CHECK_COPY.x;
+    }
+
+    return NETWORK_CHECK_COPY.instagram;
+});
+
 const sendRetry = (
     post: AdminFailedPost,
-    instagramCommentChecked: boolean,
+    confirmedMissingOnNetwork: boolean,
 ): void => {
     router.post(
         retryStore.url(post.id),
-        { instagram_comment_checked: instagramCommentChecked },
+        { confirmed_missing_on_network: confirmedMissingOnNetwork },
         {
             preserveScroll: true,
             onStart: () => {
@@ -229,7 +254,7 @@ const sendRetry = (
 };
 
 const retry = (post: AdminFailedPost): void => {
-    if (post.needs_instagram_confirmation) {
+    if (post.needs_network_confirmation) {
         confirmingPost.value = post;
 
         return;
@@ -454,31 +479,29 @@ const isRetryingAny = computed(() => filled(retryingId.value));
     <FailedPostDialog v-model:open="isPostDialogOpen" :post="viewedPost" />
 
     <Dialog v-model:open="isConfirmDialogOpen">
-        <DialogContent data-testid="admin-retry-instagram-dialog" class="gap-0 p-0 sm:max-w-lg">
+        <DialogContent data-testid="admin-retry-network-dialog" class="gap-0 p-0 sm:max-w-lg">
             <div class="flex flex-col gap-1.5 px-8 pt-7 pb-5">
                 <DialogTitle class="font-sans text-base font-emphasis">
-                    Check the first comment on Instagram
+                    {{ networkCheckCopy.title }}
                 </DialogTitle>
                 <DialogDescription class="text-sm text-muted-foreground">
-                    The post is live on Instagram and its first comment may be
-                    too. Retry only after checking that the comment is missing,
-                    or it will be posted twice.
+                    {{ networkCheckCopy.description }}
                 </DialogDescription>
             </div>
             <DialogFooter class="mx-2 mb-2">
                 <Button
                     variant="ghost"
-                    data-testid="admin-retry-instagram-cancel"
+                    data-testid="admin-retry-network-cancel"
                     @click="closeConfirmDialog"
                 >
                     Cancel
                 </Button>
                 <Button
-                    data-testid="admin-retry-instagram-confirm"
+                    data-testid="admin-retry-network-confirm"
                     :loading="isRetryingAny"
                     @click="confirmRetry"
                 >
-                    The comment is missing, retry
+                    {{ networkCheckCopy.confirm }}
                 </Button>
             </DialogFooter>
         </DialogContent>

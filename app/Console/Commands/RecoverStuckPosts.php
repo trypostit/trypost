@@ -43,10 +43,7 @@ class RecoverStuckPosts extends Command
                     $this->tiktokPhotoDerivativeCleaner->cleanupUnlessPublishInFlight($post->error_context, $post->id);
                     $this->googleBusinessDerivativeCleaner->cleanup($post);
 
-                    $messageKey = match (PublishCheckpoint::instagramCommentIsUnconfirmed($post->error_context)) {
-                        true => 'posts.errors.instagram.comment_unconfirmed',
-                        false => 'posts.errors.publishing_timed_out',
-                    };
+                    $messageKey = $this->timedOutMessageKey($post);
 
                     $post->writePublication([
                         'publish_status' => PublishStatus::Failed,
@@ -73,6 +70,19 @@ class RecoverStuckPosts extends Command
                     PostStatusUpdated::dispatch($post->fresh());
                 }
             });
+    }
+
+    private function timedOutMessageKey(Post $post): string
+    {
+        if (PublishCheckpoint::instagramCommentIsUnconfirmed($post->error_context)) {
+            return 'posts.errors.instagram.comment_unconfirmed';
+        }
+
+        if (PublishCheckpoint::xCreateIsUnconfirmed($post->error_context)) {
+            return 'posts.errors.x.create_unconfirmed';
+        }
+
+        return 'posts.errors.publishing_timed_out';
     }
 
     /**

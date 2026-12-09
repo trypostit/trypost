@@ -978,6 +978,10 @@ return [
             'processing_failed' => 'Instagram nie mógł przetworzyć tego pliku. Spróbuj innego.',
             'comment_unconfirmed' => 'Instagram nie potwierdził komentarza. Sprawdź post na Instagramie przed ponowną próbą.',
         ],
+        'x' => [
+            'create_unconfirmed' => 'X nie potwierdził posta. Sprawdź swój profil na X przed ponowną próbą.',
+        ],
+        'x_insufficient_balance' => 'W portfelu brakuje środków na publikację tego posta na X. Doładuj portfel i opublikuj ponownie.',
         'content_too_long' => 'Ten post ma :provided znaków, a :platform pozwala na :max.',
         'unrecognized_error' => ':platform zwrócił błąd, którego nie udało się rozpoznać. Spróbuj ponownie.',
         'media_unavailable' => 'Nie udało się pobrać multimediów do wysłania do :platform. Spróbuj ponownie.',

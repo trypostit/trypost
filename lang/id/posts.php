@@ -978,6 +978,10 @@ return [
             'processing_failed' => 'Instagram gagal memproses media ini. Coba file lain.',
             'comment_unconfirmed' => 'Instagram belum mengonfirmasi komentar. Periksa postingan di Instagram sebelum mencoba lagi.',
         ],
+        'x' => [
+            'create_unconfirmed' => 'X belum mengonfirmasi postingan. Periksa profil Anda di X sebelum mencoba lagi.',
+        ],
+        'x_insufficient_balance' => 'Saldo dompet Anda tidak cukup untuk memublikasikan postingan ini di X. Tambahkan saldo, lalu publikasikan lagi.',
         'content_too_long' => 'Postingan ini berisi :provided karakter, tapi :platform hanya mengizinkan :max.',
         'unrecognized_error' => ':platform mengembalikan error yang tidak bisa kami identifikasi. Coba lagi.',
         'media_unavailable' => 'Media untuk dikirim ke :platform gagal diambil. Coba lagi.',

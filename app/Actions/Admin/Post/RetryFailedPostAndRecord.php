@@ -18,9 +18,9 @@ class RetryFailedPostAndRecord
         private readonly RecordAction $recordAction,
     ) {}
 
-    public function execute(User $admin, Post $post, bool $instagramCommentChecked): RetryOutcome
+    public function execute(User $admin, Post $post, bool $confirmedMissingOnNetwork): RetryOutcome
     {
-        $outcome = $this->retryFailedPost->execute($post, $instagramCommentChecked);
+        $outcome = $this->retryFailedPost->execute($post, $confirmedMissingOnNetwork);
 
         if ($outcome === RetryOutcome::Queued) {
             $this->recordAction->execute($admin, ActionType::RetryPost, $post, ['platform' => $post->platform?->value]);
