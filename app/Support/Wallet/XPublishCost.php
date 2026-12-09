@@ -11,6 +11,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\WalletOperation;
 use App\Models\Post;
 use App\Services\Social\ContentSanitizer;
+use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use App\Support\ThreadReplies;
 use Illuminate\Support\Arr;
@@ -32,9 +33,14 @@ final class XPublishCost
         return WalletOperation::XPostCreate;
     }
 
-    public static function createKey(Post $post, int $segment, string $hash): string
+    /** A reply's key names the post it answers, so a reply sent under a new parent is a new charge. */
+    public static function createKey(Post $post, int $segment, string $hash, ?string $parentId): string
     {
-        return "x_post:{$post->id}:{$segment}:{$hash}";
+        if (blank($parentId)) {
+            return "x_post:{$post->id}:{$segment}:{$hash}";
+        }
+
+        return "x_post:{$post->id}:{$segment}:{$hash}:{$parentId}";
     }
 
     public static function rootHash(Post $post): string
@@ -42,20 +48,49 @@ final class XPublishCost
         return ThreadProgress::hash((string) app(ContentSanitizer::class)->forPost($post), $post->mediaItems->map(fn (MediaItem $item): string => $item->id)->all());
     }
 
-    /** A segment whose create still holds a charge (kept after X never answered) is paid already. */
+    /**
+     * The next segment to go out is paid already when it is the create X never
+     * confirmed and its kept charge is the one the publisher will reuse.
+     */
     public static function remainingMicros(Post $post): int
     {
         $replies = ThreadReplies::toPublish($post);
-        $live = count(ThreadProgress::resumable($post->error_context, Arr::pluck($replies, 'hash')));
+        $live = ThreadProgress::resumable($post->error_context, Arr::pluck($replies, 'hash'));
 
         $segments = [
             ['text' => (string) app(ContentSanitizer::class)->forPost($post), 'media' => $post->mediaItems, 'poll' => $post->content_type === ContentType::XPoll, 'hash' => self::rootHash($post)],
             ...Arr::map($replies, fn (array $reply): array => [...$reply, 'poll' => filled($reply['poll'])]),
         ];
 
-        return (int) collect($segments)
-            ->slice($live)
-            ->sum(fn (array $segment, int $position): int => self::segmentMicros($post, $position, $segment));
+        $micros = (int) collect($segments)->slice(count($live))->sum(fn (array $segment): int => self::segmentMicros($segment));
+
+        if (self::nextCreateIsPaid($post, $live, $segments)) {
+            return $micros - self::segmentOperation($segments[count($live)]['text'])->priceMicros();
+        }
+
+        return $micros;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $live
+     * @param  list<array{text: string, hash: string}>  $segments
+     */
+    private static function nextCreateIsPaid(Post $post, array $live, array $segments): bool
+    {
+        $pendingKey = PublishCheckpoint::xPendingCreateKey($post->error_context);
+        $next = count($live);
+
+        if (blank($pendingKey) || ! isset($segments[$next])) {
+            return false;
+        }
+
+        $parentId = data_get(Arr::last($live), 'id');
+
+        if ($pendingKey !== self::createKey($post, $next, $segments[$next]['hash'], $parentId)) {
+            return false;
+        }
+
+        return app(ChargeWallet::class)->hasStandingCharge($post->workspace->account, $pendingKey);
     }
 
     /**
@@ -63,9 +98,9 @@ final class XPublishCost
      *
      * @param  array{text: string, media: Collection<int, MediaItem>, poll: bool, hash: string}  $segment
      */
-    private static function segmentMicros(Post $post, int $position, array $segment): int
+    private static function segmentMicros(array $segment): int
     {
-        $create = self::createMicros($post, $position, $segment);
+        $create = self::segmentOperation($segment['text'])->priceMicros();
 
         if ($segment['poll']) {
             return $create;
@@ -74,17 +109,5 @@ final class XPublishCost
         $altTexts = $segment['media']->filter(fn (MediaItem $item): bool => $item->isImage() && filled($item->altTextFor(Platform::X)))->count();
 
         return $create + WalletOperation::XMediaMetadataCreate->costOf($altTexts);
-    }
-
-    /**
-     * @param  array{text: string, hash: string}  $segment
-     */
-    private static function createMicros(Post $post, int $position, array $segment): int
-    {
-        if (app(ChargeWallet::class)->hasStandingCharge($post->workspace->account, self::createKey($post, $position, $segment['hash']))) {
-            return 0;
-        }
-
-        return self::segmentOperation($segment['text'])->priceMicros();
     }
 }

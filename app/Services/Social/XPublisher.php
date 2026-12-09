@@ -155,7 +155,7 @@ class XPublisher
             'reply' => ['in_reply_to_tweet_id' => (string) data_get($parent, 'id')],
         ]);
 
-        return $this->createTweet($data, $username, $position, $hash);
+        return $this->createTweet($data, $username, $position, $hash, (string) data_get($parent, 'id'));
     }
 
     /**
@@ -257,9 +257,9 @@ class XPublisher
      * @param  array<string, mixed>  $data
      * @return array{id: string, url: ?string}
      */
-    private function createTweet(array $data, ?string $username, int $segment, string $hash): array
+    private function createTweet(array $data, ?string $username, int $segment, string $hash, ?string $parentId = null): array
     {
-        $charge = $this->chargeCreate((string) data_get($data, 'text', ''), $segment, $hash);
+        $charge = $this->chargeCreate((string) data_get($data, 'text', ''), $segment, $hash, $parentId);
 
         try {
             $response = $this->getHttpClient()
@@ -299,19 +299,21 @@ class XPublisher
         ];
     }
 
-    private function chargeCreate(string $text, int $segment, string $hash): ?WalletTransaction
+    private function chargeCreate(string $text, int $segment, string $hash, ?string $parentId): ?WalletTransaction
     {
         if (! $this->billsWallet) {
             return null;
         }
 
-        return DB::transaction(function () use ($text, $segment, $hash): ?WalletTransaction {
-            $charge = $this->charge(XPublishCost::segmentOperation($text), $segment, XPublishCost::createKey($this->post, $segment, $hash));
+        $key = XPublishCost::createKey($this->post, $segment, $hash, $parentId);
+
+        return DB::transaction(function () use ($text, $segment, $hash, $key): ?WalletTransaction {
+            $charge = $this->charge(XPublishCost::segmentOperation($text), $segment, $key);
 
             $this->post->writePublication([
                 'error_context' => [
                     ...($this->post->error_context ?? []),
-                    PublishCheckpoint::X_CREATE_PENDING => ['segment' => $segment, 'hash' => $hash],
+                    PublishCheckpoint::X_CREATE_PENDING => ['segment' => $segment, 'hash' => $hash, 'key' => $key],
                 ],
             ]);
 

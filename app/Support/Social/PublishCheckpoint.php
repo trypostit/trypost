@@ -118,11 +118,39 @@ final class PublishCheckpoint
     {
         $segment = data_get($context, [self::X_CREATE_PENDING, 'segment']);
 
-        if (! is_int($segment)) {
+        if (! is_int($segment) || data_get($context, [self::X_CREATE_PENDING, 'confirmed_missing']) === true) {
             return false;
         }
 
         return blank(data_get($context, [ThreadProgress::KEY, $segment, 'id']));
+    }
+
+    /**
+     * The charge key of the X create in flight, kept after an operator confirms
+     * it is missing so the retry finds the charge it already paid.
+     *
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function xPendingCreateKey(?array $context): ?string
+    {
+        $key = data_get($context, [self::X_CREATE_PENDING, 'key']);
+
+        return is_string($key) ? $key : null;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>|null
+     */
+    public static function xCreateConfirmedMissing(?array $context): ?array
+    {
+        $pending = data_get($context, self::X_CREATE_PENDING);
+
+        if (! self::xCreateIsUnconfirmed($context) || ! is_array($pending)) {
+            return null;
+        }
+
+        return [...$pending, 'confirmed_missing' => true];
     }
 
     /**

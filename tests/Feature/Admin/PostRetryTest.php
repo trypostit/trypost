@@ -167,7 +167,8 @@ test('an x post whose create may be live needs the admin to confirm, and the ret
         ->assertRedirect();
 
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
-    expect($post->fresh()->error_context)->toBeNull();
+    expect(PublishCheckpoint::xCreateIsUnconfirmed($post->fresh()->error_context))->toBeFalse()
+        ->and(data_get($post->fresh()->error_context, [PublishCheckpoint::X_CREATE_PENDING, 'confirmed_missing']))->toBeTrue();
 });
 
 test('a user who is not an admin cannot list or retry', function () {

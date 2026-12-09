@@ -143,6 +143,7 @@ class RetryFailedPost
             PublishCheckpoint::TIKTOK_PUBLISH_ID => $tiktokPublishId,
             PublishCheckpoint::INSTAGRAM_WORKFLOW => $instagramWorkflow,
             PublishCheckpoint::TIKTOK_DERIVATIVE_PATHS => filled($tiktokPaths) ? $tiktokPaths : null,
+            PublishCheckpoint::X_CREATE_PENDING => PublishCheckpoint::xCreateConfirmedMissing($context),
         ]);
 
         return filled($checkpoints) ? $checkpoints : null;

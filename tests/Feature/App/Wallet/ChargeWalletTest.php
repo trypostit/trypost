@@ -165,29 +165,34 @@ test('a charge of nothing writes nothing', function () {
         ->and($wallet->transactions()->count())->toBe(0);
 });
 
-test('a balance check that refuses asks the wallet to top up', function () {
+test('a balance check that refuses names the shortfall and asks the wallet to top up', function () {
     Queue::fake([CheckWalletBalance::class]);
     $wallet = walletWithBalance(100_000);
-
-    app(ChargeWallet::class)->covers($wallet->account, 100_000);
-    Queue::assertNothingPushed();
-
-    expect(fn () => app(ChargeWallet::class)->assertCovers($wallet->account, 100_001))
-        ->toThrow(InsufficientBalanceException::class);
-    Queue::assertPushed(CheckWalletBalance::class, fn (CheckWalletBalance $job): bool => $job->wallet->is($wallet));
-});
-
-test('covers compares the balance and always passes on self-hosted', function () {
-    $wallet = walletWithBalance(200_000);
     $chargeWallet = app(ChargeWallet::class);
 
-    expect($chargeWallet->covers($wallet->account, 200_000))->toBeTrue()
-        ->and($chargeWallet->covers($wallet->account, 200_001))->toBeFalse()
-        ->and($chargeWallet->covers(Account::factory()->create(), 1))->toBeFalse();
+    $chargeWallet->assertCovers($wallet->account, 100_000);
+    Queue::assertNothingPushed();
+
+    expect(fn () => $chargeWallet->assertCovers($wallet->account, 100_001))
+        ->toThrow(fn (InsufficientBalanceException $exception) => expect([$exception->neededMicros, $exception->balanceMicros])->toBe([100_001, 100_000]));
+    Queue::assertPushed(CheckWalletBalance::class, fn (CheckWalletBalance $job): bool => $job->wallet->is($wallet));
+
+    expect(fn () => $chargeWallet->assertCovers(Account::factory()->create(), 1))->toThrow(InsufficientBalanceException::class);
 
     config()->set('trypost.self_hosted', true);
 
-    expect($chargeWallet->covers($wallet->account, 200_001))->toBeTrue();
+    $chargeWallet->assertCovers($wallet->account, 100_001);
+});
+
+test('a burst of balance checks on one wallet queues one', function () {
+    Queue::fake([CheckWalletBalance::class]);
+    $wallet = walletWithBalance(0);
+
+    CheckWalletBalance::dispatch($wallet);
+    CheckWalletBalance::dispatch($wallet);
+    CheckWalletBalance::dispatch(walletWithBalance(0));
+
+    Queue::assertPushedTimes(CheckWalletBalance::class, 2);
 });
 
 test('refunds stop at what is left of the charge', function () {

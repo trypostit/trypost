@@ -56,7 +56,7 @@ class ChargeWallet
                 $storedKey = null;
 
                 if (filled($idempotencyKey)) {
-                    $previousCharges = $this->chargesFor($idempotencyKey);
+                    $previousCharges = $this->chargesFor($idempotencyKey, forUpdate: true);
                     $standingCharge = $previousCharges->where('wallet_id', $lockedWallet->id)->last();
 
                     if (filled($standingCharge) && $this->refundWalletCharge->remainingMicros($standingCharge) > 0) {
@@ -93,32 +93,24 @@ class ChargeWallet
     }
 
     /** A refusal asks the wallet to top up, as a refused charge does. */
-    public function covers(Account $account, int $micros): bool
+    public function assertCovers(Account $account, int $micros): void
     {
         if (! WalletBilling::applies()) {
-            return true;
+            return;
         }
 
         $wallet = $account->wallet()->first();
+        $balanceMicros = (int) $wallet?->balance_micros;
 
-        if ((int) $wallet?->balance_micros >= $micros) {
-            return true;
+        if ($balanceMicros >= $micros) {
+            return;
         }
 
         if (filled($wallet)) {
             CheckWalletBalance::dispatch($wallet);
         }
 
-        return false;
-    }
-
-    public function assertCovers(Account $account, int $micros): void
-    {
-        if ($this->covers($account, $micros)) {
-            return;
-        }
-
-        throw new InsufficientBalanceException($micros, (int) $account->wallet()->value('balance_micros'));
+        throw new InsufficientBalanceException($micros, $balanceMicros);
     }
 
     /** Whether the key's last charge still holds money, so charging it again returns that charge. */
@@ -128,7 +120,7 @@ class ChargeWallet
             return false;
         }
 
-        $standingCharge = $this->chargesFor($idempotencyKey)->where('wallet_id', $account->wallet()->value('id'))->last();
+        $standingCharge = $this->chargesFor($idempotencyKey, forUpdate: false)->where('wallet_id', $account->wallet()->value('id'))->last();
 
         if (blank($standingCharge)) {
             return false;
@@ -144,14 +136,14 @@ class ChargeWallet
      *
      * @return Collection<int, WalletTransaction>
      */
-    private function chargesFor(string $idempotencyKey): Collection
+    private function chargesFor(string $idempotencyKey, bool $forUpdate): Collection
     {
         return WalletTransaction::query()
             ->where('type', WalletTransactionType::Charge)
             ->where(fn (Builder $query) => $query
                 ->where('idempotency_key', $idempotencyKey)
                 ->orWhereLike('idempotency_key', "{$this->retryPrefix($idempotencyKey)}%", caseSensitive: true))
-            ->lockForUpdate()
+            ->when($forUpdate, fn (Builder $query): Builder => $query->lockForUpdate())
             ->get()
             ->filter(fn (WalletTransaction $charge): bool => filled($this->attemptOf($charge->idempotency_key, $idempotencyKey)))
             ->sortBy(fn (WalletTransaction $charge): int => $this->attemptOf($charge->idempotency_key, $idempotencyKey))

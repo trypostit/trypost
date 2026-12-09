@@ -505,3 +505,18 @@ test('a confirmed retry reusing the kept charge goes out from an empty wallet', 
     expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
         ->and(chargesOf($this->post))->toHaveCount(1);
 });
+
+test('replies sent again under an edited reply are charged again', function () {
+    $this->post->update(['meta' => ['thread_replies' => ['First', 'Second', 'Third']]]);
+    fakeXForCharging([201, 201, 201, 403, 201, 201, 201]);
+    runPublishJob($this->post);
+
+    $this->post->update(['meta' => ['thread_replies' => ['First, edited', 'Second', 'Third']]]);
+    (new XPublisher)->publish($this->post->fresh());
+
+    $secondReply = chargesOf($this->post)->filter(fn (WalletTransaction $charge): bool => data_get($charge->meta, 'segment') === 2);
+
+    expect($secondReply)->toHaveCount(2)
+        ->and($secondReply->map(refundedMicrosOf(...))->values()->all())->toBe([0, 0])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 6 * 15_000);
+});
