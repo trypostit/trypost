@@ -6,6 +6,7 @@ use App\Actions\Post\FinalizePostPublication;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\User\Locale;
+use App\Enums\Wallet\WalletTransactionType;
 use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\SendNotification;
 use App\Jobs\Wallet\SendXPostBlockedDigest;
@@ -21,6 +22,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Wallet;
+use App\Models\WalletTransaction;
 use App\Models\Workspace;
 use App\Support\Wallet\Micros;
 use Carbon\CarbonImmutable;
@@ -133,7 +135,7 @@ test('the digest lists the posts blocked in that hour in one email', function ()
     blockedXPost($channel, $owner, $hour->addMinutes(5));
     blockedXPost($channel, $owner, $hour->addMinutes(30));
     blockedXPost($channel, $owner, $hour->addMinutes(55));
-    blockedXPost($channel, $owner, $hour->subMinutes(5));
+    blockedXPost($channel, $owner, $hour->subHours(2));
 
     (new SendXPostBlockedDigest($wallet->account, $hour->toIso8601String()))->handle();
 
@@ -217,4 +219,81 @@ test('the unfunded posts check runs every hour', function () {
 
     expect($events)->toHaveCount(1)
         ->and($events->first()->expression)->toBe('0 * * * *');
+});
+
+test('a post failing just before the hour turns is reported once, by the digest that runs after it', function () {
+    Mail::fake();
+    $hour = CarbonImmutable::now('UTC')->startOfHour();
+    [$owner, , $wallet, $channel] = walletEmailOwner();
+    $late = blockedXPost($channel, $owner, $hour->subSecond());
+    $this->travelTo($hour->addMinutes(1));
+
+    (new SendXPostBlockedDigest($wallet->account, $hour->toIso8601String()))->handle();
+    (new SendXPostBlockedDigest($wallet->account, $hour->addHour()->toIso8601String()))->handle();
+
+    Mail::assertQueued(XPostBlocked::class, 1);
+    Mail::assertQueued(XPostBlocked::class, fn (XPostBlocked $mail): bool => $mail->postIds === [$late->id]);
+});
+
+test('two digests never repeat a post', function () {
+    Mail::fake();
+    $hour = CarbonImmutable::now('UTC')->startOfHour();
+    [$owner, , $wallet, $channel] = walletEmailOwner();
+    $first = blockedXPost($channel, $owner, $hour->subMinutes(10));
+    $this->travelTo($hour->addMinutes(5));
+    (new SendXPostBlockedDigest($wallet->account, $hour->toIso8601String()))->handle();
+
+    $this->travelTo($hour->addMinutes(20));
+    $second = blockedXPost($channel, $owner, $hour->addMinutes(10));
+    $this->travelTo($hour->addHour()->addMinutes(1));
+    (new SendXPostBlockedDigest($wallet->account, $hour->addHour()->toIso8601String()))->handle();
+
+    $sent = Mail::queued(XPostBlocked::class)->map(fn (XPostBlocked $mail): array => $mail->postIds)->all();
+    expect($sent)->toBe([[$first->id], [$second->id]]);
+});
+
+test('a new scheduled post is warned about together with the ones already warned', function () {
+    Mail::fake();
+    [, , $wallet, $channel] = walletEmailOwner(['balance_micros' => 500_000]);
+    $link = '<p>Read https://example.com/launch</p>';
+    $first = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3), 'content' => $link]);
+
+    (new WarnUnfundedXPosts)->handle();
+    Mail::assertNothingQueued();
+
+    $second = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(4), 'content' => $link]);
+    Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(5), 'content' => $link]);
+    $wallet->update(['balance_micros' => 500_000]);
+    (new WarnUnfundedXPosts)->handle();
+
+    Mail::assertQueued(WalletPostsAtRisk::class, fn (WalletPostsAtRisk $mail): bool => $mail->costMicros === 600_000 && count($mail->postIds) === 3);
+
+    $late = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(6), 'content' => $link]);
+    (new WarnUnfundedXPosts)->handle();
+
+    Mail::assertQueued(WalletPostsAtRisk::class, 2);
+    Mail::assertQueued(WalletPostsAtRisk::class, fn (WalletPostsAtRisk $mail): bool => $mail->costMicros === 800_000 && in_array($late->id, $mail->postIds, true));
+    expect([$first->id, $second->id])->each->not->toBeNull();
+});
+
+test('an auto top-up that would pass its monthly limit does not cover the posts', function () {
+    Mail::fake();
+    [, , $wallet, $channel] = walletEmailOwner([
+        'balance_micros' => 0,
+        'auto_top_up_enabled' => true,
+        'auto_top_up_threshold_micros' => 5_000_000,
+        'auto_top_up_amount_micros' => 10_000_000,
+        'auto_top_up_monthly_limit_micros' => 10_000_000,
+    ]);
+    WalletTransaction::factory()->create([
+        'wallet_id' => $wallet->id,
+        'type' => WalletTransactionType::AutoTopUp,
+        'operation' => null,
+        'amount_micros' => 10_000_000,
+    ]);
+    Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
+
+    (new WarnUnfundedXPosts)->handle();
+
+    Mail::assertQueued(WalletPostsAtRisk::class, 1);
 });

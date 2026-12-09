@@ -6,6 +6,7 @@ namespace App\Jobs\Wallet;
 
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\Wallet\WalletTransactionType;
 use App\Mail\WalletPostsAtRisk;
 use App\Models\Account;
 use App\Models\Post;
@@ -43,7 +44,6 @@ class WarnUnfundedXPosts implements ShouldQueue
             ->where('status', PostStatus::Scheduled)
             ->whereBetween('scheduled_at', [now(), now()->addHours(self::WINDOW_HOURS)])
             ->get()
-            ->reject(fn (Post $post): bool => Cache::has(self::warnedKey($post)))
             ->groupBy(fn (Post $post): string => (string) $post->workspace->account_id)
             ->each(fn (Collection $posts) => $this->warn($posts->first()->workspace->account, $posts));
     }
@@ -56,6 +56,10 @@ class WarnUnfundedXPosts implements ShouldQueue
         $wallet = $account->walletOrCreate();
 
         if ($this->autoTopUpCovers($wallet)) {
+            return;
+        }
+
+        if ($posts->every(fn (Post $post): bool => Cache::has(self::warnedKey($post)))) {
             return;
         }
 
@@ -72,7 +76,25 @@ class WarnUnfundedXPosts implements ShouldQueue
 
     private function autoTopUpCovers(Wallet $wallet): bool
     {
-        return $wallet->auto_top_up_enabled && blank($wallet->auto_top_up_failed_at);
+        if (! $wallet->auto_top_up_enabled || filled($wallet->auto_top_up_failed_at)) {
+            return false;
+        }
+
+        return ! $this->monthlyLimitReached($wallet);
+    }
+
+    private function monthlyLimitReached(Wallet $wallet): bool
+    {
+        if ($wallet->auto_top_up_monthly_limit_micros === null) {
+            return false;
+        }
+
+        $monthTotalMicros = (int) $wallet->transactions()
+            ->where('type', WalletTransactionType::AutoTopUp)
+            ->where('created_at', '>=', now()->startOfMonth())
+            ->sum('amount_micros');
+
+        return $monthTotalMicros + $wallet->auto_top_up_amount_micros > $wallet->auto_top_up_monthly_limit_micros;
     }
 
     private static function warnedKey(Post $post): string
