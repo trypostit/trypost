@@ -333,6 +333,12 @@ return [
     ],
 
     'form' => [
+        'x_balance' => [
+            'blocked' => 'Bakiyen X\'teki bu gönderiyi karşılamıyor',
+            'warning' => 'Bu gönderi X\'te :cost tutuyor ve bakiyen :balance. Hemen yayınlamak için önce bakiye yükle.',
+            'warning_member' => 'Bu gönderi X\'te :cost tutuyor ve bakiye :balance. Hemen yayınlamak için :owner bakiye yüklemeli.',
+            'add_funds' => 'Bakiye yükle',
+        ],
         'post_type' => 'Gönderi Türü',
         'board' => 'Pano',
         'select_board' => 'Bir pano seçin',

@@ -333,6 +333,12 @@ return [
     ],
 
     'form' => [
+        'x_balance' => [
+            'blocked' => 'Saldo kamu tidak cukup untuk postingan ini di X',
+            'warning' => 'Postingan ini berbiaya :cost di X dan saldo kamu :balance. Untuk menerbitkannya sekarang, tambah saldo dulu.',
+            'warning_member' => 'Postingan ini berbiaya :cost di X dan saldonya :balance. Untuk menerbitkannya sekarang, :owner perlu menambah saldo.',
+            'add_funds' => 'Tambah saldo',
+        ],
         'post_type' => 'Tipe postingan',
         'board' => 'Papan',
         'select_board' => 'Pilih papan',

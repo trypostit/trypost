@@ -117,6 +117,11 @@ return [
         'description' => 'アカウントを設定していますので、しばらくお待ちください。すぐに完了します。',
     ],
     'wallet' => [
+        'banner' => [
+            'owner' => '残高がなくなったため、X への投稿を公開できません。',
+            'member' => '残高がなくなったため、X への投稿を公開できません。:owner が残高を追加できます。',
+            'add_funds' => '残高を追加',
+        ],
         'checkout_item' => 'TryPost残高',
         'balance' => [
             'title' => '現在の残高',

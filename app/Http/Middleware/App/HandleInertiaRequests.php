@@ -7,6 +7,7 @@ namespace App\Http\Middleware\App;
 use App\Actions\AccessToken\HasConnectedMcpClient;
 use App\Actions\Analytics\ShowPostingStreak;
 use App\Actions\Changelog\BuildChangelogProps;
+use App\Actions\Wallet\ShowWalletStatus;
 use App\Enums\Auth\SocialAuthProvider;
 use App\Enums\Media\CropPreset;
 use App\Enums\Media\Source as MediaSource;
@@ -82,6 +83,7 @@ class HandleInertiaRequests extends Middleware
             'tracking' => Inertia::always(! $impersonating && ! $request->routeIs('admin.*')),
             'usage' => fn (): ?array => $account && ! $isSelfHosted ? $account->usage() : null,
             'features' => fn (): ?array => $account && ! $isSelfHosted ? $account->featureLimits() : null,
+            'walletStatus' => fn (): ?array => ShowWalletStatus::forPage($user),
             ...($user ? BuildChangelogProps::execute($user) : []),
             'flash' => Inertia::always(fn (): array => $request->session()->get('flash', [])),
             'applicationUrl' => config('app.url'),

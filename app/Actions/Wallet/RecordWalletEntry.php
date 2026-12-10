@@ -32,6 +32,8 @@ class RecordWalletEntry
 
         $wallet->forceFill(['balance_micros' => $balanceAfter])->save();
 
+        DB::afterCommit(fn () => ShowWalletStatus::forget($wallet->account_id));
+
         return $transaction;
     }
 }

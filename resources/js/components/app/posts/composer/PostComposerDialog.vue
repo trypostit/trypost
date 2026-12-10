@@ -68,6 +68,7 @@ import MediaEditorDialog, {
     type MediaEditChange,
 } from '@/components/app/posts/composer/MediaEditorDialog.vue';
 import PostComposerPermissionWarning from '@/components/app/posts/composer/PostComposerPermissionWarning.vue';
+import PostComposerXBalanceWarning from '@/components/app/posts/composer/PostComposerXBalanceWarning.vue';
 import ResumeUnfinishedPostDialog from '@/components/app/posts/composer/ResumeUnfinishedPostDialog.vue';
 import ThreadUnavailableWarning from '@/components/app/posts/composer/ThreadUnavailableWarning.vue';
 import ChannelMediaWarnings from '@/components/app/posts/editor/ChannelMediaWarnings.vue';
@@ -108,6 +109,7 @@ import {
 } from '@/composables/app/composer/usePostComposition';
 import { useSaveAndLinkFacebook } from '@/composables/app/composer/useSaveAndLinkFacebook';
 import { useSaveAndReconnect } from '@/composables/app/composer/useSaveAndReconnect';
+import { useXPublishBalance } from '@/composables/app/composer/useXPublishBalance';
 import { useAtLeastBreakpoint, useBelowBreakpoint } from '@/composables/app/useBreakpoint';
 import { useCanHover } from '@/composables/app/useCanHover';
 import {
@@ -219,6 +221,7 @@ import type {
 } from '@/types/app/post-composition';
 import type { ThreadReply } from '@/types/app/thread-reply';
 import type { TikTokPrivacyLevelValue } from '@/types/app/tiktok-privacy';
+import type { WalletStatus } from '@/types/app/wallet';
 import { GatedFeature } from '@/types/channel-permission';
 import {
     Platform,
@@ -1230,6 +1233,23 @@ const accountRepliesEnabled = (account: ComposerAccount): boolean =>
         props.platformConfigs[account.id],
         GatedFeature.ThreadReplies,
     );
+const xPublishBalance = useXPublishBalance(
+    composition,
+    selectedAccounts,
+    accountRepliesEnabled,
+);
+/** The balance an X card warns about when it does not cover publishing now. */
+const xBalanceWarning = (group: NetworkGroup): WalletStatus | null => {
+    if (group.platform !== Platform.X) {
+        return null;
+    }
+
+    if (!xPublishBalance.isShort.value) {
+        return null;
+    }
+
+    return xPublishBalance.wallet.value;
+};
 /** Use zero to prevent adding replies while keeping stored replies editable. */
 const groupReplyLimit = (group: NetworkGroup): number => {
     if (!supportsThread(group)) {
@@ -1535,6 +1555,8 @@ type DestinationIssue = {
     params: Record<string, string>;
     warning?: MediaValidationWarning;
     contentType: string;
+    /** Holds back publishing now only; scheduling still goes through. */
+    publishNowOnly?: boolean;
 };
 const destinationIssues = (account: ComposerAccount): DestinationIssue[] => {
     const destination = composition.resolvedDestination(account);
@@ -1631,6 +1653,17 @@ const destinationIssues = (account: ComposerAccount): DestinationIssue[] => {
             });
         }
     }
+    if (
+        account.platform === Platform.X &&
+        xPublishBalance.isShort.value
+    ) {
+        issues.push({
+            key: 'posts.form.x_balance.blocked',
+            params: {},
+            contentType,
+            publishNowOnly: true,
+        });
+    }
     const replyContentType = threadReplyPostType(account.platform);
     if (replyContentType) {
         const limit = replyLimit(account);
@@ -1684,9 +1717,24 @@ const groupIssueLabel = (group: NetworkGroup): string => {
         count: String(count),
     });
 };
+/** Whether the selected action publishes the post at once, which is when X is charged. */
+const publishesNow = computed((): boolean => {
+    if (requiresApproval.value) {
+        return false;
+    }
+
+    return scheduleMode.value === 'now';
+});
+const holdsSubmit = (issue: DestinationIssue): boolean => {
+    if (!issue.publishNowOnly) {
+        return true;
+    }
+
+    return publishesNow.value;
+};
 const blockingIssue = computed(() => {
     for (const account of selectedAccounts.value) {
-        const [issue] = destinationIssues(account);
+        const issue = destinationIssues(account).find(holdsSubmit);
         if (issue) return { ...issue, account };
     }
 
@@ -2971,6 +3019,11 @@ const onDialogOpenChange = (value: boolean): void => {
                                         "
                                         :meta="groupDestination(group).meta"
                                         :test-id="`thread-unavailable-warning-${group.anchor.id}`"
+                                    />
+                                    <PostComposerXBalanceWarning
+                                        v-if="xBalanceWarning(group)"
+                                        :wallet="xBalanceWarning(group)!"
+                                        :cost-micros="xPublishBalance.costMicros.value"
                                     />
                                     <PostComposerPermissionWarning
                                         :accounts="group.accounts"

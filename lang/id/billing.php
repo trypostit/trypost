@@ -117,6 +117,11 @@ return [
         'description' => 'Tunggu sebentar, kami sedang menyiapkan akunmu. Ini hanya butuh beberapa saat.',
     ],
     'wallet' => [
+        'banner' => [
+            'owner' => 'Saldo kamu habis, jadi postingan kamu di X tidak bisa terbit.',
+            'member' => 'Saldo habis, jadi postingan di X tidak bisa terbit. :owner bisa menambah saldo.',
+            'add_funds' => 'Tambah saldo',
+        ],
         'checkout_item' => 'Saldo TryPost',
         'balance' => [
             'title' => 'Saldo saat ini',

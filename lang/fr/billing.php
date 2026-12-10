@@ -117,6 +117,11 @@ return [
         'description' => 'Veuillez patienter pendant que nous configurons votre compte. Cela ne prendra qu\'un instant.',
     ],
     'wallet' => [
+        'banner' => [
+            'owner' => 'Votre solde est épuisé : vos posts sur X ne peuvent pas partir.',
+            'member' => 'Le solde est épuisé : les posts sur X ne peuvent pas partir. :owner peut ajouter des fonds.',
+            'add_funds' => 'Ajouter des fonds',
+        ],
         'checkout_item' => 'Solde TryPost',
         'balance' => [
             'title' => 'Solde actuel',

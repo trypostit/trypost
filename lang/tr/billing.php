@@ -117,6 +117,11 @@ return [
         'description' => 'Hesabınızı ayarlarken lütfen bekleyin. Bu yalnızca bir an sürecek.',
     ],
     'wallet' => [
+        'banner' => [
+            'owner' => 'Bakiyen bitti, bu yüzden X gönderilerin yayınlanamıyor.',
+            'member' => 'Bakiye bitti, bu yüzden X gönderileri yayınlanamıyor. Bakiyeyi :owner yükleyebilir.',
+            'add_funds' => 'Bakiye yükle',
+        ],
         'checkout_item' => 'TryPost bakiyesi',
         'balance' => [
             'title' => 'Güncel bakiye',

@@ -1,0 +1,125 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\Post\Status as PostStatus;
+use App\Models\Post;
+use App\Models\SocialAccount;
+use App\Models\User;
+use App\Models\Wallet;
+use Illuminate\Support\Facades\Http;
+
+beforeEach(function (): void {
+    config()->set('trypost.self_hosted', false);
+
+    $this->owner = workspaceOwner(['name' => 'Ana Owner']);
+    subscribeAccount($this->owner->account);
+    $this->x = SocialAccount::factory()->x()->create(['workspace_id' => $this->owner->current_workspace_id]);
+    Wallet::factory()->withBalance(100_000)->create(['account_id' => $this->owner->account_id]);
+    Http::fake();
+});
+
+function openXComposer(User $user, SocialAccount $x, string $text): mixed
+{
+    connectAiTo($user);
+    test()->actingAs($user->fresh());
+
+    $page = visit(route('app.posts.create'));
+    waitForOpen($page, '@post-composer-dialog');
+    waitFor($page, '@composer-add-account');
+    $page->click('@composer-add-account')
+        ->click("@composer-account-option-{$x->id}");
+    waitFor($page, "@composer-caption-{$x->id}");
+    $page->fill("@composer-caption-{$x->id}", $text);
+
+    return $page;
+}
+
+test('a post the balance does not cover holds back Publish now, and the owner can add funds in a new tab', function () {
+    $page = openXComposer($this->owner, $this->x, 'Read https://acme.com/post');
+    waitForText($page, '@x-balance-warning', '$0.20');
+
+    $page->assertSeeIn('@x-balance-warning', '$0.10')
+        ->assertVisible('@x-balance-add-funds');
+    waitForState($page, '@composer-submit', "element.dataset.scheduleMode === 'now' && element.getAttribute('aria-disabled') === 'true'");
+
+    $page->assertAttribute('@x-balance-add-funds', 'href', route('app.billing.index', ['tab' => 'balance'], absolute: false))
+        ->assertAttribute('@x-balance-add-funds', 'target', '_blank')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a post the balance does not cover can still be scheduled', function () {
+    $page = openXComposer($this->owner, $this->x, 'Read https://acme.com/post');
+    waitFor($page, '@x-balance-warning');
+
+    $page->click('@composer-schedule-trigger')
+        ->click('@composer-schedule-custom');
+    waitFor($page, '@composer-schedule-done');
+    $page->click('@composer-schedule-done');
+    waitForState($page, '@composer-submit', "element.dataset.scheduleMode === 'custom' && !element.hasAttribute('aria-disabled')");
+
+    $page->click('@composer-submit');
+    waitForDatabase($page, fn (): bool => Post::query()->where('status', PostStatus::Scheduled)->exists());
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a member is told who can add funds', function () {
+    $member = workspaceMember($this->owner->currentWorkspace, 'member');
+
+    $page = openXComposer($member, $this->x, 'Read acme.com');
+    waitForText($page, '@x-balance-warning', 'Ana Owner');
+
+    $page->assertMissing('@x-balance-add-funds')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a post the balance covers shows no warning', function () {
+    $page = openXComposer($this->owner, $this->x, 'Hello from X');
+    waitForState($page, "@composer-caption-{$this->x->id}", "element.value === 'Hello from X'");
+    letPageRun($page, 300);
+
+    $page->assertMissing('@x-balance-warning')
+        ->click('@composer-schedule-trigger')
+        ->click('@composer-schedule-now');
+    waitForState($page, '@composer-submit', "element.dataset.scheduleMode === 'now'");
+
+    $page->assertAttributeMissing('@composer-submit', 'aria-disabled')
+        ->assertNoJavaScriptErrors();
+});
+
+test('the empty balance banner shows on a workspace with an X channel, with add funds for the owner', function () {
+    Wallet::query()->update(['balance_micros' => 10_000]);
+    connectAiTo($this->owner);
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.calendar'));
+    waitFor($page, '@empty-wallet-banner');
+
+    $page->assertVisible('@empty-wallet-banner-add-funds')
+        ->click('@empty-wallet-banner-add-funds');
+    waitForCondition($page, "new URLSearchParams(location.search).get('tab') === 'balance'");
+
+    $page->assertMissing('@empty-wallet-banner')
+        ->assertNoJavaScriptErrors();
+});
+
+test('the banner names the owner for a member and stays away without an X channel', function () {
+    Wallet::query()->update(['balance_micros' => 0]);
+    $member = workspaceMember($this->owner->currentWorkspace, 'member');
+    connectAiTo($member);
+    $this->actingAs($member);
+
+    $page = visit(route('app.calendar'));
+    waitFor($page, '@empty-wallet-banner');
+    $page->assertSeeIn('@empty-wallet-banner', 'Ana Owner')
+        ->assertMissing('@empty-wallet-banner-add-funds');
+
+    $this->x->delete();
+
+    $page = visit(route('app.calendar'));
+    waitFor($page, '@app-content-shell');
+
+    $page->assertMissing('@empty-wallet-banner')
+        ->assertNoJavaScriptErrors();
+});

@@ -333,6 +333,12 @@ return [
     ],
 
     'form' => [
+        'x_balance' => [
+            'blocked' => 'Dein Guthaben reicht für diesen Beitrag auf X nicht',
+            'warning' => 'Dieser Beitrag kostet auf X :cost und dein Guthaben beträgt :balance. Um ihn jetzt zu veröffentlichen, lade zuerst Guthaben auf.',
+            'warning_member' => 'Dieser Beitrag kostet auf X :cost und das Guthaben beträgt :balance. Um ihn jetzt zu veröffentlichen, muss :owner Guthaben aufladen.',
+            'add_funds' => 'Guthaben aufladen',
+        ],
         'post_type' => 'Beitragstyp',
         'board' => 'Pinnwand',
         'select_board' => 'Pinnwand auswählen',

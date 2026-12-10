@@ -333,6 +333,12 @@ return [
     ],
 
     'form' => [
+        'x_balance' => [
+            'blocked' => 'Saldo nie pokrywa tego posta na X',
+            'warning' => 'Ten post kosztuje :cost na X, a saldo wynosi :balance. Aby opublikować go teraz, najpierw doładuj saldo.',
+            'warning_member' => 'Ten post kosztuje :cost na X, a saldo wynosi :balance. Aby opublikować go teraz, :owner musi doładować saldo.',
+            'add_funds' => 'Doładuj saldo',
+        ],
         'post_type' => 'Typ posta',
         'board' => 'Tablica',
         'select_board' => 'Wybierz tablicę',

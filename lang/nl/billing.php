@@ -117,6 +117,11 @@ return [
         'description' => 'Wacht even terwijl we je account instellen. Dit duurt maar een moment.',
     ],
     'wallet' => [
+        'banner' => [
+            'owner' => 'Je tegoed is op, dus je posts op X kunnen niet worden geplaatst.',
+            'member' => 'Het tegoed is op, dus posts op X kunnen niet worden geplaatst. :owner kan opwaarderen.',
+            'add_funds' => 'Opwaarderen',
+        ],
         'checkout_item' => 'TryPost-tegoed',
         'balance' => [
             'title' => 'Huidig tegoed',

@@ -11,6 +11,7 @@ import type {
 import type { CropPresetValue } from '@/types/app/crop-preset';
 import type { AuthPlan, Features, PlanOption } from '@/types/app/plan';
 import type { PostingStreak } from '@/types/app/posting-streak';
+import type { WalletStatus } from '@/types/app/wallet';
 import type { ScrollChangelogEntries, SharedChangelog } from '@/types/changelog';
 
 export type { AuthPlan, Features, PlanOption } from '@/types/app/plan';
@@ -122,6 +123,8 @@ export interface SharedData {
     changelogEntries?: ScrollChangelogEntries;
     mediaUploadLimits?: MediaUploadLimits | null;
     toursEnabled?: boolean;
+    walletStatus?: WalletStatus | null;
+    xLinkTlds?: string[];
     languages?: Language[];
     applicationUrl: string;
     env: string;

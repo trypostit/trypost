@@ -117,6 +117,11 @@ return [
         'description' => 'Bitte warte, während wir dein Konto einrichten. Das dauert nur einen Moment.',
     ],
     'wallet' => [
+        'banner' => [
+            'owner' => 'Dein Guthaben ist aufgebraucht, deshalb können deine Beiträge auf X nicht erscheinen.',
+            'member' => 'Das Guthaben ist aufgebraucht, deshalb können Beiträge auf X nicht erscheinen. :owner kann Guthaben aufladen.',
+            'add_funds' => 'Guthaben aufladen',
+        ],
         'checkout_item' => 'TryPost-Guthaben',
         'balance' => [
             'title' => 'Aktuelles Guthaben',

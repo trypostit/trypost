@@ -333,6 +333,12 @@ return [
     ],
 
     'form' => [
+        'x_balance' => [
+            'blocked' => 'Je tegoed is niet genoeg voor deze post op X',
+            'warning' => 'Deze post kost :cost op X en je tegoed is :balance. Waardeer eerst op om hem nu te publiceren.',
+            'warning_member' => 'Deze post kost :cost op X en het tegoed is :balance. Om hem nu te publiceren, moet :owner opwaarderen.',
+            'add_funds' => 'Opwaarderen',
+        ],
         'post_type' => 'Posttype',
         'board' => 'Bord',
         'select_board' => 'Selecteer een bord',

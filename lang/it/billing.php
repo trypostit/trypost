@@ -117,6 +117,11 @@ return [
         'description' => 'Attendi mentre configuriamo il tuo account. Ci vorrà solo un momento.',
     ],
     'wallet' => [
+        'banner' => [
+            'owner' => 'Il tuo credito è esaurito, quindi i tuoi post su X non possono uscire.',
+            'member' => 'Il credito è esaurito, quindi i post su X non possono uscire. :owner può aggiungere credito.',
+            'add_funds' => 'Aggiungi credito',
+        ],
         'checkout_item' => 'Saldo TryPost',
         'balance' => [
             'title' => 'Saldo attuale',

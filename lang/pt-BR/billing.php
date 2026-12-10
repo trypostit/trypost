@@ -117,6 +117,11 @@ return [
         'description' => 'Aguarde enquanto configuramos sua conta. Isso levará apenas um momento.',
     ],
     'wallet' => [
+        'banner' => [
+            'owner' => 'Seu saldo acabou, então seus posts no X não podem sair.',
+            'member' => 'O saldo acabou, então os posts no X não podem sair. :owner pode adicionar saldo.',
+            'add_funds' => 'Adicionar saldo',
+        ],
         'checkout_item' => 'Saldo TryPost',
         'balance' => [
             'title' => 'Saldo atual',

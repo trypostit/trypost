@@ -9,6 +9,7 @@ import { ref, watch } from 'vue';
 import AppHeader from '@/components/app/AppHeader.vue';
 import AppLogo from '@/components/app/AppLogo.vue';
 import AppSidebar from '@/components/app/AppSidebar.vue';
+import EmptyWalletBanner from '@/components/app/billing/wallet/EmptyWalletBanner.vue';
 import ChangelogDialog from '@/components/app/changelog/ChangelogDialog.vue';
 import ConnectChannelDialog from '@/components/app/channels/ConnectChannelDialog.vue';
 import CommandPalette from '@/components/app/command-palette/CommandPalette.vue';
@@ -72,6 +73,7 @@ watch(isCompactViewport, (isCompact) => {
             data-testid="app-content-shell"
         >
             <ImpersonationBanner />
+            <EmptyWalletBanner />
             <div
                 class="flex h-14 shrink-0 items-center gap-2 px-4 md:hidden"
                 data-testid="app-mobile-bar"

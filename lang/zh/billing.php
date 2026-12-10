@@ -117,6 +117,11 @@ return [
         'description' => '正在为你设置账户，请稍候。这只需片刻。',
     ],
     'wallet' => [
+        'banner' => [
+            'owner' => '你的余额已用完，X 上的帖子无法发出。',
+            'member' => '余额已用完，X 上的帖子无法发出。:owner 可以充值。',
+            'add_funds' => '充值',
+        ],
         'checkout_item' => 'TryPost 余额',
         'balance' => [
             'title' => '当前余额',

@@ -117,6 +117,11 @@ return [
         'description' => '계정을 설정하는 동안 잠시 기다려 주세요. 잠깐이면 됩니다.',
     ],
     'wallet' => [
+        'banner' => [
+            'owner' => '잔액이 모두 소진되어 X 게시물을 게시할 수 없습니다.',
+            'member' => '잔액이 모두 소진되어 X 게시물을 게시할 수 없습니다. :owner 님이 잔액을 추가할 수 있습니다.',
+            'add_funds' => '잔액 추가',
+        ],
         'checkout_item' => 'TryPost 잔액',
         'balance' => [
             'title' => '현재 잔액',

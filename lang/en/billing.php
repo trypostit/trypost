@@ -117,6 +117,11 @@ return [
         'description' => 'Please wait while we set up your account. This will only take a moment.',
     ],
     'wallet' => [
+        'banner' => [
+            'owner' => 'Your balance has run out, so your posts to X can\'t go out.',
+            'member' => 'The balance has run out, so posts to X can\'t go out. :owner can add funds.',
+            'add_funds' => 'Add funds',
+        ],
         'checkout_item' => 'TryPost balance',
         'balance' => [
             'title' => 'Current balance',

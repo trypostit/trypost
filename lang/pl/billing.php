@@ -117,6 +117,11 @@ return [
         'description' => 'Poczekaj, aż skonfigurujemy Twoje konto. Zajmie to tylko chwilę.',
     ],
     'wallet' => [
+        'banner' => [
+            'owner' => 'Saldo się wyczerpało, więc posty na X nie mogą zostać opublikowane.',
+            'member' => 'Saldo się wyczerpało, więc posty na X nie mogą zostać opublikowane. :owner może doładować saldo.',
+            'add_funds' => 'Doładuj saldo',
+        ],
         'checkout_item' => 'Saldo TryPost',
         'balance' => [
             'title' => 'Bieżące saldo',

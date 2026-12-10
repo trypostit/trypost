@@ -333,6 +333,12 @@ return [
     ],
 
     'form' => [
+        'x_balance' => [
+            'blocked' => 'Votre solde ne couvre pas ce post sur X',
+            'warning' => 'Ce post coûte :cost sur X et votre solde est de :balance. Pour le publier maintenant, ajoutez d’abord des fonds.',
+            'warning_member' => 'Ce post coûte :cost sur X et le solde est de :balance. Pour le publier maintenant, :owner doit ajouter des fonds.',
+            'add_funds' => 'Ajouter des fonds',
+        ],
         'post_type' => 'Type de publication',
         'board' => 'Tableau',
         'select_board' => 'Sélectionner un tableau',

@@ -117,6 +117,11 @@ return [
         'description' => 'Espera mientras configuramos tu cuenta. Solo tomará un momento.',
     ],
     'wallet' => [
+        'banner' => [
+            'owner' => 'Tu saldo se ha agotado, así que tus publicaciones en X no pueden salir.',
+            'member' => 'El saldo se ha agotado, así que las publicaciones en X no pueden salir. :owner puede añadir saldo.',
+            'add_funds' => 'Añadir saldo',
+        ],
         'checkout_item' => 'Saldo de TryPost',
         'balance' => [
             'title' => 'Saldo actual',

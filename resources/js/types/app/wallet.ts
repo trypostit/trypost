@@ -42,3 +42,10 @@ export interface WalletTransaction {
 export interface WalletLedger {
     data: WalletTransaction[];
 }
+
+export interface WalletStatus {
+    balance_micros: number;
+    can_fund: boolean;
+    owner_name: string;
+    has_x_channel: boolean;
+}
