@@ -179,6 +179,9 @@ return [
             'refund' => 'Terugbetaling',
             'refund_of' => 'Terugbetaling: :operation',
             'adjustment' => 'Correctie',
+            'card_refund' => 'Terugbetaling naar kaart',
+            'refund_canceled' => 'Terugbetaling geannuleerd',
+            'chargeback' => 'Terugboeking',
         ],
         'operations' => [
             'x_post_create' => 'Post op X',

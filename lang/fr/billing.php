@@ -179,6 +179,9 @@ return [
             'refund' => 'Remboursement',
             'refund_of' => 'Remboursement : :operation',
             'adjustment' => 'Ajustement',
+            'card_refund' => 'Remboursement sur carte',
+            'refund_canceled' => 'Remboursement annulé',
+            'chargeback' => 'Rétrofacturation',
         ],
         'operations' => [
             'x_post_create' => 'Publication sur X',

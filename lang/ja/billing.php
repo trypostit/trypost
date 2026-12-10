@@ -179,6 +179,9 @@ return [
             'refund' => '返金',
             'refund_of' => '返金: :operation',
             'adjustment' => '調整',
+            'card_refund' => 'カードへの返金',
+            'refund_canceled' => '返金の取り消し',
+            'chargeback' => 'チャージバック',
         ],
         'operations' => [
             'x_post_create' => 'Xへの投稿',

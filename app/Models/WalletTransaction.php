@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\Wallet\AdjustmentReason;
 use App\Enums\Wallet\WalletOperation;
 use App\Enums\Wallet\WalletTransactionType;
 use Database\Factories\WalletTransactionFactory;
@@ -29,6 +30,10 @@ class WalletTransaction extends Model
     public const string CONFIRMED_MISSING = 'confirmed_missing';
 
     public const string RESENT = 'resent';
+
+    public const string REFUNDED_PAYMENT_INTENT = 'refunded_payment_intent_id';
+
+    public const string DISPUTED_PAYMENT_INTENT = 'disputed_payment_intent_id';
 
     private const array STAMPS = [self::UNCONFIRMED, self::CONFIRMED_MISSING, self::RESENT];
 
@@ -121,6 +126,27 @@ class WalletTransaction extends Model
     public function wasUnconfirmed(): bool
     {
         return data_get($this->meta, self::UNCONFIRMED) === true;
+    }
+
+    public function adjustmentReason(): ?AdjustmentReason
+    {
+        if ($this->type !== WalletTransactionType::Adjustment) {
+            return null;
+        }
+
+        if (filled(data_get($this->meta, self::DISPUTED_PAYMENT_INTENT))) {
+            return AdjustmentReason::Chargeback;
+        }
+
+        if (blank(data_get($this->meta, self::REFUNDED_PAYMENT_INTENT))) {
+            return null;
+        }
+
+        if ($this->amount_micros < 0) {
+            return AdjustmentReason::CardRefund;
+        }
+
+        return AdjustmentReason::RefundCanceled;
     }
 
     public function wasResent(): bool

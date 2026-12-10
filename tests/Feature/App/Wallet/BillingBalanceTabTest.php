@@ -99,6 +99,46 @@ test('the balance tab loads the ledger newest first with signed amounts and the 
         );
 });
 
+test('an adjustment says whether it was a card refund, an undone refund, a chargeback or a manual change', function (int $amountMicros, array $meta, ?string $reason) {
+    $wallet = Wallet::factory()->create(['account_id' => $this->owner->account_id]);
+    WalletTransaction::factory()->create([
+        'wallet_id' => $wallet->id,
+        'type' => WalletTransactionType::Adjustment,
+        'operation' => null,
+        'unit_price_micros' => null,
+        'amount_micros' => $amountMicros,
+        'meta' => $meta,
+    ]);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.index', ['tab' => 'balance']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->loadDeferredProps(fn (AssertableInertia $reload) => $reload
+                ->where('balance.data.0.type', 'adjustment')
+                ->where('balance.data.0.adjustment_reason', $reason)
+            )
+        );
+})->with([
+    'card refund' => [-10_000_000, [WalletTransaction::REFUNDED_PAYMENT_INTENT => 'pi_refunded'], 'card_refund'],
+    'refund canceled' => [10_000_000, [WalletTransaction::REFUNDED_PAYMENT_INTENT => 'pi_refunded'], 'refund_canceled'],
+    'chargeback' => [-10_000_000, [WalletTransaction::DISPUTED_PAYMENT_INTENT => 'pi_disputed'], 'chargeback'],
+    'manual' => [5_000_000, [], null],
+]);
+
+test('a charge carries no adjustment reason', function () {
+    $wallet = Wallet::factory()->create(['account_id' => $this->owner->account_id]);
+    WalletTransaction::factory()->create(['wallet_id' => $wallet->id, 'meta' => [WalletTransaction::REFUNDED_PAYMENT_INTENT => 'pi_refunded']]);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.index', ['tab' => 'balance']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->loadDeferredProps(fn (AssertableInertia $reload) => $reload
+                ->where('balance.data.0.type', 'charge')
+                ->where('balance.data.0.adjustment_reason', null)
+            )
+        );
+});
+
 test('a charge whose post was deleted carries no post', function () {
     $wallet = Wallet::factory()->create(['account_id' => $this->owner->account_id]);
     $post = Post::factory()->create(['workspace_id' => $this->owner->current_workspace_id]);

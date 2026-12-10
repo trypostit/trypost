@@ -179,6 +179,9 @@ return [
             'refund' => 'استرداد',
             'refund_of' => 'استرداد: :operation',
             'adjustment' => 'تسوية',
+            'card_refund' => 'استرداد إلى البطاقة',
+            'refund_canceled' => 'إلغاء الاسترداد',
+            'chargeback' => 'اعتراض على الدفع',
         ],
         'operations' => [
             'x_post_create' => 'منشور على X',

@@ -179,6 +179,9 @@ return [
             'refund' => 'İade',
             'refund_of' => 'İade: :operation',
             'adjustment' => 'Düzeltme',
+            'card_refund' => 'Karta iade',
+            'refund_canceled' => 'İade iptal edildi',
+            'chargeback' => 'Ters ibraz',
         ],
         'operations' => [
             'x_post_create' => 'X\'te gönderi',

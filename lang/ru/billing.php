@@ -179,6 +179,9 @@ return [
             'refund' => 'Возврат',
             'refund_of' => 'Возврат: :operation',
             'adjustment' => 'Корректировка',
+            'card_refund' => 'Возврат на карту',
+            'refund_canceled' => 'Возврат отменён',
+            'chargeback' => 'Чарджбэк',
         ],
         'operations' => [
             'x_post_create' => 'Пост в X',

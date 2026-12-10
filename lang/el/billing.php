@@ -179,6 +179,9 @@ return [
             'refund' => 'Επιστροφή',
             'refund_of' => 'Επιστροφή: :operation',
             'adjustment' => 'Διόρθωση',
+            'card_refund' => 'Επιστροφή στην κάρτα',
+            'refund_canceled' => 'Ακύρωση επιστροφής',
+            'chargeback' => 'Αμφισβήτηση χρέωσης',
         ],
         'operations' => [
             'x_post_create' => 'Ανάρτηση στο X',

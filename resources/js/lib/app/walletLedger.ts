@@ -11,6 +11,11 @@ const baseLabel = (
     translate: Translate,
 ): string => {
     const operation = transaction.operation;
+    const adjustmentReason = transaction.adjustment_reason;
+
+    if (filled(adjustmentReason)) {
+        return translate(`billing.wallet.types.${adjustmentReason}`);
+    }
 
     if (transaction.type === 'charge' && filled(operation)) {
         return operationLabel(operation, translate);

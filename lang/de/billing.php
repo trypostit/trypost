@@ -179,6 +179,9 @@ return [
             'refund' => 'Erstattung',
             'refund_of' => 'Erstattung: :operation',
             'adjustment' => 'Korrektur',
+            'card_refund' => 'Erstattung auf Karte',
+            'refund_canceled' => 'Erstattung storniert',
+            'chargeback' => 'Rückbuchung',
         ],
         'operations' => [
             'x_post_create' => 'Beitrag auf X',

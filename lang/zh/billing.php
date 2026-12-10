@@ -179,6 +179,9 @@ return [
             'refund' => '退款',
             'refund_of' => '退款：:operation',
             'adjustment' => '调整',
+            'card_refund' => '退款至银行卡',
+            'refund_canceled' => '退款已取消',
+            'chargeback' => '拒付',
         ],
         'operations' => [
             'x_post_create' => 'X 帖子',

@@ -179,6 +179,9 @@ return [
             'refund' => 'Zwrot',
             'refund_of' => 'Zwrot: :operation',
             'adjustment' => 'Korekta',
+            'card_refund' => 'Zwrot na kartę',
+            'refund_canceled' => 'Zwrot anulowany',
+            'chargeback' => 'Obciążenie zwrotne',
         ],
         'operations' => [
             'x_post_create' => 'Post na X',

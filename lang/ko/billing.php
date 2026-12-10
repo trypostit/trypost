@@ -179,6 +179,9 @@ return [
             'refund' => '환불',
             'refund_of' => '환불: :operation',
             'adjustment' => '조정',
+            'card_refund' => '카드 환불',
+            'refund_canceled' => '환불 취소',
+            'chargeback' => '지불 거절',
         ],
         'operations' => [
             'x_post_create' => 'X 게시물',

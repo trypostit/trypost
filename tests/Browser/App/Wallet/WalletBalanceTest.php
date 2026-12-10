@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Wallet\WalletOperation;
+use App\Enums\Wallet\WalletTransactionType;
 use App\Models\Invoice;
 use App\Models\Post;
 use App\Models\Wallet;
@@ -45,6 +46,48 @@ test('the balance tab shows the balance and the ledger, each charge linking to i
         ->assertSeeIn('@wallet-ledger-row', 'Post with link')
         ->assertSeeIn('@wallet-ledger-row', '-$0.20')
         ->assertAttributeContains('@wallet-ledger-post-link', 'href', route('app.posts.edit', $post, absolute: false))
+        ->assertNoJavaScriptErrors();
+});
+
+test('the ledger names card refunds, undone refunds and chargebacks', function () {
+    WalletTransaction::factory()->create([
+        'wallet_id' => $this->wallet->id,
+        'type' => WalletTransactionType::Adjustment,
+        'operation' => null,
+        'unit_price_micros' => null,
+        'amount_micros' => -10_000_000,
+        'meta' => [WalletTransaction::REFUNDED_PAYMENT_INTENT => 'pi_refunded'],
+        'created_at' => now()->subMinutes(3),
+    ]);
+    WalletTransaction::factory()->create([
+        'wallet_id' => $this->wallet->id,
+        'type' => WalletTransactionType::Adjustment,
+        'operation' => null,
+        'unit_price_micros' => null,
+        'amount_micros' => 10_000_000,
+        'meta' => [WalletTransaction::REFUNDED_PAYMENT_INTENT => 'pi_refunded'],
+        'created_at' => now()->subMinutes(2),
+    ]);
+    WalletTransaction::factory()->create([
+        'wallet_id' => $this->wallet->id,
+        'type' => WalletTransactionType::Adjustment,
+        'operation' => null,
+        'unit_price_micros' => null,
+        'amount_micros' => -10_000_000,
+        'meta' => [WalletTransaction::DISPUTED_PAYMENT_INTENT => 'pi_disputed'],
+        'created_at' => now()->subMinute(),
+    ]);
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.billing.index', ['tab' => 'balance']));
+    waitForCount($page, '@wallet-ledger-row', 3);
+
+    $rows = elementsMap($page, '@wallet-ledger-row', 'element.innerText');
+
+    expect($rows[0])->toContain('Chargeback')
+        ->and($rows[1])->toContain('Refund canceled')
+        ->and($rows[2])->toContain('Card refund');
+    $page->assertDontSee('Adjustment')
         ->assertNoJavaScriptErrors();
 });
 

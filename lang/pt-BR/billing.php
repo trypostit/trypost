@@ -179,6 +179,9 @@ return [
             'refund' => 'Reembolso',
             'refund_of' => 'Reembolso: :operation',
             'adjustment' => 'Ajuste',
+            'card_refund' => 'Reembolso no cartão',
+            'refund_canceled' => 'Reembolso cancelado',
+            'chargeback' => 'Contestação',
         ],
         'operations' => [
             'x_post_create' => 'Post no X',

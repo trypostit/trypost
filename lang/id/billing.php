@@ -179,6 +179,9 @@ return [
             'refund' => 'Pengembalian dana',
             'refund_of' => 'Pengembalian dana: :operation',
             'adjustment' => 'Penyesuaian',
+            'card_refund' => 'Pengembalian dana ke kartu',
+            'refund_canceled' => 'Pengembalian dana dibatalkan',
+            'chargeback' => 'Chargeback',
         ],
         'operations' => [
             'x_post_create' => 'Postingan di X',

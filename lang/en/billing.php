@@ -179,6 +179,9 @@ return [
             'refund' => 'Refund',
             'refund_of' => 'Refund: :operation',
             'adjustment' => 'Adjustment',
+            'card_refund' => 'Card refund',
+            'refund_canceled' => 'Refund canceled',
+            'chargeback' => 'Chargeback',
         ],
         'operations' => [
             'x_post_create' => 'Post on X',

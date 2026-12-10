@@ -16,13 +16,14 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class WalletTransactionResource extends JsonResource
 {
     /**
-     * @return array{id: string, type: string, operation: string|null, quantity: int, amount: string, balance_after: string, post_id: string|null, created_at: string}
+     * @return array{id: string, type: string, adjustment_reason: string|null, operation: string|null, quantity: int, amount: string, balance_after: string, post_id: string|null, created_at: string}
      */
     public function toArray(Request $request): array
     {
         return [
             'id' => $this->id,
             'type' => $this->type->value,
+            'adjustment_reason' => $this->adjustmentReason()?->value,
             'operation' => $this->operation?->value,
             'quantity' => $this->quantity,
             'amount' => Micros::format($this->amount_micros),

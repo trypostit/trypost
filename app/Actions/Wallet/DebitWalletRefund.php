@@ -17,9 +17,9 @@ use Illuminate\Support\Facades\DB;
 
 class DebitWalletRefund
 {
-    private const string REFUNDED = 'refunded_payment_intent_id';
+    private const string REFUNDED = WalletTransaction::REFUNDED_PAYMENT_INTENT;
 
-    private const string DISPUTED = 'disputed_payment_intent_id';
+    private const string DISPUTED = WalletTransaction::DISPUTED_PAYMENT_INTENT;
 
     public function __construct(private RecordWalletEntry $recordEntry) {}
 

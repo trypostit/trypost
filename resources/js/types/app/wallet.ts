@@ -5,6 +5,11 @@ export type WalletTransactionType =
     | 'refund'
     | 'adjustment';
 
+export type WalletAdjustmentReason =
+    | 'card_refund'
+    | 'refund_canceled'
+    | 'chargeback';
+
 export interface WalletAutoTopUp {
     enabled: boolean;
     threshold: number | null;
@@ -37,6 +42,7 @@ export interface WalletTopUpQuote {
 export interface WalletTransaction {
     id: string;
     type: WalletTransactionType;
+    adjustment_reason: WalletAdjustmentReason | null;
     operation: string | null;
     quantity: number;
     amount: string;
