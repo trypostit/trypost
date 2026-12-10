@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Actions\Wallet\CreditWalletTopUp;
 use App\Enums\PostHog\WalletEvent;
 use App\Enums\Wallet\WalletTransactionType;
-use App\Jobs\PostHog\TrackWalletToppedUp;
+use App\Jobs\PostHog\CaptureAccountEvent;
 use App\Jobs\Wallet\ProcessWalletStripeEvent;
 use App\Listeners\StripeWalletListener;
 use App\Mail\WalletToppedUp;
@@ -523,16 +523,15 @@ test('a failed credit is retried and credits the wallet', function () {
 test('a top-up is tracked in PostHog without revenue', function () {
     enablePostHog();
     Mail::fake();
-    Bus::fake([TrackWalletToppedUp::class]);
+    Bus::fake([CaptureAccountEvent::class]);
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
     event(new WebhookReceived(sessionCompleted($this->wallet)));
 
-    Bus::assertDispatched(TrackWalletToppedUp::class, fn (TrackWalletToppedUp $job): bool => $job->userId === $this->owner->id
+    Bus::assertDispatched(CaptureAccountEvent::class, fn (CaptureAccountEvent $job): bool => $job->distinctId === $this->owner->id
         && $job->accountId === $this->account->id
-        && $job->amountMicros === 25_000_000
-        && $job->type === WalletTransactionType::TopUp
-        && $job->event() === WalletEvent::ToppedUp);
+        && $job->event === WalletEvent::ToppedUp
+        && $job->properties === ['amount_usd' => 25, 'type' => WalletTransactionType::TopUp->value]);
 });
 
 test('a top-up the queue cannot take fails the webhook so Stripe sends it again', function () {
@@ -587,16 +586,16 @@ test('the job carries only the fields it reads from the event', function () {
 test('the email and the PostHog event go out once the credit commits', function () {
     enablePostHog();
     Mail::fake();
-    Bus::fake([TrackWalletToppedUp::class]);
+    Bus::fake([CaptureAccountEvent::class]);
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
     DB::transaction(function (): void {
         app(CreditWalletTopUp::class)->execute($this->account, 'pi_wallet', 25_000_000, WalletTransactionType::TopUp, $this->owner->id, null);
 
         Mail::assertNothingQueued();
-        Bus::assertNotDispatched(TrackWalletToppedUp::class);
+        Bus::assertNotDispatched(CaptureAccountEvent::class);
     });
 
     Mail::assertQueued(WalletToppedUp::class);
-    Bus::assertDispatched(TrackWalletToppedUp::class);
+    Bus::assertDispatched(CaptureAccountEvent::class);
 });

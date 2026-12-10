@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Actions\Wallet;
 
+use App\Enums\PostHog\WalletEvent;
 use App\Enums\Wallet\WalletTransactionType;
-use App\Jobs\PostHog\TrackWalletToppedUp;
+use App\Jobs\PostHog\CaptureAccountEvent;
 use App\Mail\WalletAutoToppedUp;
 use App\Mail\WalletToppedUp;
 use App\Models\Account;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Services\PostHogService;
+use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletBilling;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -61,12 +63,12 @@ class CreditWalletTopUp
         $distinctId = $transaction->actor_id ?? $account->owner_id;
 
         rescue(function () use ($account, $transaction, $distinctId): void {
-            TrackWalletToppedUp::dispatchIf(
+            CaptureAccountEvent::dispatchIf(
                 PostHogService::isEnabled() && filled($distinctId),
                 (string) $distinctId,
                 (string) $account->id,
-                $transaction->amount_micros,
-                $transaction->type,
+                WalletEvent::ToppedUp,
+                ['amount_usd' => intdiv($transaction->amount_micros, Micros::PER_DOLLAR), 'type' => $transaction->type->value],
             );
         });
     }
