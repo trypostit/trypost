@@ -37,7 +37,9 @@ const closeDialog = (): void => {
 
 const submit = (): void => {
     form.post(adjustmentStore.url(props.userId), {
+        only: ['billing'],
         preserveScroll: true,
+        preserveState: true,
         onSuccess: closeDialog,
     });
 };
