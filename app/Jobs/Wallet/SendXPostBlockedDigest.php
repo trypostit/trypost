@@ -61,7 +61,7 @@ class SendXPostBlockedDigest implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        Mail::to($this->account->owner)->queue(new XPostBlocked($this->account->walletOrCreate(), $postIds));
+        Mail::to($this->account->owner)->send(new XPostBlocked($this->account->walletOrCreate(), $postIds));
 
         Cache::put($this->cutoffKey(), $until->toIso8601String(), now()->addDays(self::CUTOFF_REMEMBERED_DAYS));
     }

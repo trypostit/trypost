@@ -78,9 +78,11 @@ class WarnUnfundedXPosts implements ShouldQueue
             return;
         }
 
-        Mail::to($account->owner)->queue(new WalletPostsAtRisk($account, $posts->pluck('id')->all(), $costMicros, $balanceMicros));
+        Mail::to($account->owner)->send(new WalletPostsAtRisk($account, $posts->pluck('id')->all(), $costMicros, $balanceMicros));
 
-        $posts->each(fn (Post $post): bool => Cache::put(self::warnedKey($post), true, now()->addHours(self::REMEMBER_HOURS)));
+        $posts->each(function (Post $post): void {
+            Cache::put(self::warnedKey($post), true, now()->addHours(self::REMEMBER_HOURS));
+        });
     }
 
     private static function autoTopUpCanCharge(Wallet $wallet): bool
