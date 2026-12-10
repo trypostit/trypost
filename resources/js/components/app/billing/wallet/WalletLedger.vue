@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/table';
 import date from '@/date';
 import { transactionLabel } from '@/lib/app/walletLedger';
-import { blank } from '@/lib/helpers';
+import { blank, range } from '@/lib/helpers';
 import { edit as editPost } from '@/routes/app/posts';
 import type { WalletLedger } from '@/types/app/wallet';
 
@@ -34,9 +34,11 @@ const hasNoTransactions = computed((): boolean => blank(props.ledger?.data));
         aria-busy="true"
         data-testid="wallet-ledger-loading"
     >
-        <Skeleton class="h-11 w-full rounded-xl" />
-        <Skeleton class="h-11 w-full rounded-xl" />
-        <Skeleton class="h-11 w-full rounded-xl" />
+        <Skeleton
+            v-for="row in range(1, 3)"
+            :key="row"
+            class="h-11 w-full rounded-xl"
+        />
     </div>
 
     <div

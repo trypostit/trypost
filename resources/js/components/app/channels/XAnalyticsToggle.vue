@@ -10,7 +10,7 @@ const props = defineProps<{
 
 const { enabled, saving, setEnabled } = useXAnalytics(
     () => props.channel.id,
-    props.channel.x_analytics_enabled === true,
+    props.channel.x_analytics_enabled,
 );
 
 const change = (value: boolean): void => {

@@ -75,16 +75,10 @@ export const useXPublishBalance = (
             ),
     );
 
-    const balanceMicros = computed((): number => {
-        if (filled(wallet.value)) {
-            return wallet.value.balance_micros;
-        }
-
-        return 0;
-    });
-
     const isShort = computed((): boolean => {
-        if (blank(wallet.value)) {
+        const current = wallet.value;
+
+        if (!filled(current)) {
             return false;
         }
 
@@ -92,7 +86,7 @@ export const useXPublishBalance = (
             return false;
         }
 
-        return costMicros.value > balanceMicros.value;
+        return costMicros.value > current.balance_micros;
     });
 
     const showsCost = computed((): boolean => {
@@ -115,7 +109,6 @@ export const useXPublishBalance = (
     return {
         wallet,
         costMicros,
-        balanceMicros,
         isShort,
         showsCost,
         shortWallet,

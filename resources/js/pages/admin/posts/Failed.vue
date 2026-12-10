@@ -39,7 +39,7 @@ import { store as retryStore } from '@/routes/admin/posts/retry';
 import { show as userShow } from '@/routes/admin/users';
 import type { AdminFailedPost, ErrorCategory } from '@/types/admin/posts';
 import type { ScrollPage } from '@/types/admin/shared';
-import type { PlatformValue } from '@/types/platform';
+import { Platform, type PlatformValue } from '@/types/platform';
 import { isConnectionLost } from '@/types/social-account-status';
 
 const props = defineProps<{
@@ -220,7 +220,7 @@ const NETWORK_CHECK_COPY = {
 const networkCheckCopy = computed(() => {
     const post = confirmingPost.value;
 
-    if (filled(post) && post.platform === 'x') {
+    if (filled(post) && post.platform === Platform.X) {
         return NETWORK_CHECK_COPY.x;
     }
 

@@ -13,12 +13,10 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatMicros } from '@/lib/app/micros';
+import { formatMicros, MICROS_PER_DOLLAR } from '@/lib/app/micros';
 import { blank, filled } from '@/lib/helpers';
 import { store } from '@/routes/app/wallet/top-up';
 import type { Wallet } from '@/types/app/wallet';
-
-const MICROS_PER_DOLLAR = 1_000_000;
 
 const props = defineProps<{
     topUp: Wallet['top_up'];
@@ -66,10 +64,6 @@ watch(open, (isOpen) => {
 });
 
 const submit = (): void => {
-    if (form.processing) {
-        return;
-    }
-
     form.post(store.url());
 };
 </script>

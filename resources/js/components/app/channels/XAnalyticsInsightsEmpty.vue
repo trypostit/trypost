@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
 import { IconChartBarOff } from '@tabler/icons-vue';
 
 import EmptyState from '@/components/app/EmptyState.vue';
@@ -12,13 +11,7 @@ const props = defineProps<{
     estimate: XAnalyticsEstimate;
 }>();
 
-const { saving, setEnabled } = useXAnalytics(() => props.channel.id, false);
-
-const enable = async (): Promise<void> => {
-    if (await setEnabled(true)) {
-        router.reload();
-    }
-};
+const { saving, enableAndReload } = useXAnalytics(() => props.channel.id, false);
 </script>
 
 <template>
@@ -33,7 +26,7 @@ const enable = async (): Promise<void> => {
                 v-if="channel.can_toggle_x_analytics"
                 :loading="saving"
                 data-testid="x-analytics-enable"
-                @click="enable"
+                @click="enableAndReload"
             >
                 {{ $t('channels.x_analytics.enable') }}
             </Button>

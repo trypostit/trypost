@@ -1,26 +1,22 @@
 <script setup lang="ts">
 import { IconExternalLink } from '@tabler/icons-vue';
+import { computed } from 'vue';
 
 import WarningLine from '@/components/app/WarningLine.vue';
 import { formatMicros } from '@/lib/app/micros';
 import { index as billingIndex } from '@/routes/app/billing';
 import type { WalletStatus } from '@/types/app/wallet';
 
-/**
- * Why an X card cannot be published now: its posts cost more than the
- * balance. The owner adds funds in a new tab, so the post being written stays
- * open; anyone else is told who can.
- */
 const props = defineProps<{
     wallet: WalletStatus;
     costMicros: number;
 }>();
 
-const warningParams = (): Record<string, string> => ({
+const warningParams = computed((): Record<string, string> => ({
     cost: formatMicros(props.costMicros),
     balance: formatMicros(props.wallet.balance_micros),
     owner: props.wallet.owner_name,
-});
+}));
 
 const balanceUrl = billingIndex.url({ query: { tab: 'balance' } });
 </script>
@@ -28,7 +24,7 @@ const balanceUrl = billingIndex.url({ query: { tab: 'balance' } });
 <template>
     <WarningLine data-testid="x-balance-warning">
         <template v-if="wallet.can_fund">
-            {{ $t('posts.form.x_balance.warning', warningParams()) }}
+            {{ $t('posts.form.x_balance.warning', warningParams) }}
             {{ ' ' }}
             <a
                 :href="balanceUrl"
@@ -42,7 +38,7 @@ const balanceUrl = billingIndex.url({ query: { tab: 'balance' } });
             </a>
         </template>
         <template v-else>
-            {{ $t('posts.form.x_balance.warning_member', warningParams()) }}
+            {{ $t('posts.form.x_balance.warning_member', warningParams) }}
         </template>
     </WarningLine>
 </template>

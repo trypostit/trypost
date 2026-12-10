@@ -183,7 +183,7 @@ class ChannelController extends Controller
             'channel' => fn (): array => BuildPublishPageProps::channelHeader($account, $request->user()->week_starts_on),
             'supported' => $supported,
             'xAnalyticsEstimate' => $this->xAnalyticsEstimate($account),
-            'hasStoredXReads' => fn (): ?bool => $account->platform === Platform::X ? $hasStoredXReads->execute($account) : null,
+            'hasStoredXReads' => fn (): bool => $account->platform === Platform::X && $hasStoredXReads->execute($account),
         ];
 
         if (! $supported) {

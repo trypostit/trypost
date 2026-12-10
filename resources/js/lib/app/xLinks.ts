@@ -1,3 +1,5 @@
+import { filled } from '@/lib/helpers';
+
 const LINK_PATTERN =
     /(^|[^\p{L}\p{N}\p{M}_@/.])((?:https?:\/\/(?:[^\s/@]+@)?)?(?:www\.)?)((?:[\p{L}\p{N}](?:[\p{L}\p{N}\p{M}-]*[\p{L}\p{N}\p{M}])?\.)+([\p{L}\p{N}\p{M}-]{2,63}))(?![\p{L}\p{N}\p{M}-])((?:\/\S*)?)/giu;
 
@@ -9,7 +11,7 @@ export const containsXLink = (
         const prefix = match[2];
         const tld = match[4];
 
-        if (prefix !== '') {
+        if (filled(prefix)) {
             return true;
         }
 

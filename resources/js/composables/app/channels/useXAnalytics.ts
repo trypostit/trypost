@@ -1,6 +1,6 @@
-import { useHttp } from '@inertiajs/vue3';
+import { router, useHttp } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
 
 import { update } from '@/routes/app/channels/x-analytics';
@@ -10,22 +10,20 @@ export const useXAnalytics = (
     initiallyEnabled: boolean,
 ) => {
     const enabled = ref(initiallyEnabled);
-    const saving = ref(false);
-    const http = useHttp<Record<string, any>>({});
+    const http = useHttp<{ enabled: boolean }>({ enabled: initiallyEnabled });
+    const saving = computed(() => http.processing);
 
     const setEnabled = async (next: boolean): Promise<boolean> => {
-        if (saving.value) {
+        if (http.processing) {
             return false;
         }
 
         const previous = enabled.value;
         enabled.value = next;
-        saving.value = true;
+        http.enabled = next;
 
         try {
-            await http
-                .transform(() => ({ enabled: next }))
-                .put(update.url(channelId()));
+            await http.put(update.url(channelId()));
 
             return true;
         } catch {
@@ -33,10 +31,14 @@ export const useXAnalytics = (
             toast.error(trans('channels.x_analytics.save_failed'));
 
             return false;
-        } finally {
-            saving.value = false;
         }
     };
 
-    return { enabled, saving, setEnabled };
+    const enableAndReload = async (): Promise<void> => {
+        if (await setEnabled(true)) {
+            router.reload();
+        }
+    };
+
+    return { enabled, saving, setEnabled, enableAndReload };
 };

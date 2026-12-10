@@ -1,6 +1,6 @@
 import { plainText } from '@/lib/app/plainText';
-import { uuid } from '@/lib/app/uuid';
 import { blank, filled, isEmpty, isString } from '@/lib/helpers';
+import { uuid } from '@/lib/uuid';
 import {
     ContentType,
     type ContentTypeValue,

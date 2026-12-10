@@ -1,3 +1,5 @@
+export const MICROS_PER_DOLLAR = 1_000_000;
+
 const MICROS_PER_MILL = 1_000;
 
 const formatAbsolute = (absolute: number): string => {

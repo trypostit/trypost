@@ -108,7 +108,7 @@ const save = (): void => {
                 :disabled="!canTurnOn"
                 class="shrink-0"
                 data-testid="wallet-auto-top-up-enabled"
-                @update:model-value="toggle(Boolean($event))"
+                @update:model-value="toggle"
             />
         </div>
         <InputError :message="form.errors.enabled" />

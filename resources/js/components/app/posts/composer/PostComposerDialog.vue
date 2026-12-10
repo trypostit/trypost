@@ -1245,7 +1245,6 @@ const isXGroup = (group: NetworkGroup): boolean => {
 
     return false;
 };
-/** The X card's cost line, shown whenever the wallet is billed. */
 const showsXCostFor = (group: NetworkGroup): boolean => {
     if (!isXGroup(group)) {
         return false;
@@ -1253,7 +1252,6 @@ const showsXCostFor = (group: NetworkGroup): boolean => {
 
     return xPublishBalance.showsCost.value;
 };
-const xShortWallet = xPublishBalance.shortWallet;
 /** Use zero to prevent adding replies while keeping stored replies editable. */
 const groupReplyLimit = (group: NetworkGroup): number => {
     if (!supportsThread(group)) {
@@ -1711,7 +1709,10 @@ const groupIssues = (group: NetworkGroup): DestinationIssue[] => {
         .filter(holdsSubmit)
         .filter((issue) => {
             const id = `${issue.key}:${JSON.stringify(issue.params)}`;
-            if (seen.has(id)) return false;
+            if (seen.has(id)) {
+                return false;
+            }
+
             seen.add(id);
 
             return true;
@@ -3037,8 +3038,8 @@ const onDialogOpenChange = (value: boolean): void => {
                                     />
                                     <template v-if="isXGroup(group)">
                                         <PostComposerXBalanceWarning
-                                            v-if="xShortWallet"
-                                            :wallet="xShortWallet"
+                                            v-if="xPublishBalance.shortWallet.value"
+                                            :wallet="xPublishBalance.shortWallet.value"
                                             :cost-micros="xPublishBalance.costMicros.value"
                                         />
                                     </template>

@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
+import { uuid } from '@/lib/uuid';
 import { store as adjustmentStore } from '@/routes/admin/users/wallet/adjustments';
 
 const props = defineProps<{
@@ -18,7 +19,7 @@ const props = defineProps<{
 
 const open = defineModel<boolean>('open', { default: false });
 
-const form = useForm({ idempotency_key: crypto.randomUUID(), amount: '', direction: 'credit', reason: '' });
+const form = useForm({ idempotency_key: uuid(), amount: '', direction: 'credit', reason: '' });
 
 watch(open, (isOpen) => {
     if (isOpen) {
@@ -27,7 +28,7 @@ watch(open, (isOpen) => {
 
     form.reset();
     form.clearErrors();
-    form.idempotency_key = crypto.randomUUID();
+    form.idempotency_key = uuid();
 });
 
 const closeDialog = (): void => {

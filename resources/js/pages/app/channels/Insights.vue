@@ -23,6 +23,7 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { accountLabel } from '@/lib/app/analyticsAccounts';
 import { showsPostTypeFilter } from '@/lib/app/channelInsights';
+import { blank } from '@/lib/helpers';
 import { insights } from '@/routes/app/channels';
 import type {
     AnalyticsReport,
@@ -51,7 +52,7 @@ const props = defineProps<{
     channel: PublishChannel;
     supported: boolean;
     xAnalyticsEstimate: XAnalyticsEstimate | null;
-    hasStoredXReads: boolean | null;
+    hasStoredXReads: boolean;
     report?: AnalyticsReport;
     filters?: ChannelInsightsFilters;
     availableMetrics?: SummaryMetric[];
@@ -80,19 +81,18 @@ const xAnalyticsOff = computed((): boolean => {
         return false;
     }
 
-    if (props.xAnalyticsEstimate === null) {
+    if (blank(props.xAnalyticsEstimate)) {
         return false;
     }
 
-    return props.channel.x_analytics_enabled !== true;
+    return !props.channel.x_analytics_enabled;
 });
-/** The estimate the empty X analytics state shows, while nothing was read yet. */
 const xAnalyticsEmptyEstimate = computed((): XAnalyticsEstimate | null => {
     if (!xAnalyticsOff.value) {
         return null;
     }
 
-    if (props.hasStoredXReads !== false) {
+    if (props.hasStoredXReads) {
         return null;
     }
 
@@ -103,7 +103,7 @@ const showsXAnalyticsNotice = computed((): boolean => {
         return false;
     }
 
-    return props.hasStoredXReads === true;
+    return props.hasStoredXReads;
 });
 
 const url = computed(() => insights.url(props.channel.id));

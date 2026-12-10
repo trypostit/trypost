@@ -41,8 +41,8 @@ export interface ConnectedAccount {
     status: SocialAccountStatusValue | null;
     /** The features the channel lacks a scope for (`ChannelPermissions::missing()`). */
     missing_permissions?: MissingPermissions;
-    x_analytics_enabled?: boolean;
-    can_toggle_x_analytics?: boolean;
+    x_analytics_enabled: boolean;
+    can_toggle_x_analytics: boolean;
 }
 
 /** Networks connected in several ways, whose accounts name the way they were connected ("LinkedIn Page"). */
