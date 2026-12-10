@@ -330,6 +330,7 @@ return [
 
     'actions' => [
         'view' => 'Voir la publication',
+        'publish_again' => 'Publier à nouveau',
     ],
 
     'form' => [

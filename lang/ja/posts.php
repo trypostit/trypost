@@ -330,6 +330,7 @@ return [
 
     'actions' => [
         'view' => '投稿を表示',
+        'publish_again' => 'もう一度公開',
     ],
 
     'form' => [

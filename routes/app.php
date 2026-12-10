@@ -42,6 +42,7 @@ use App\Http\Controllers\App\PostLabelController;
 use App\Http\Controllers\App\PostNoteController;
 use App\Http\Controllers\App\PostNoteMentionableController;
 use App\Http\Controllers\App\PostNoteReactionController;
+use App\Http\Controllers\App\PostPublishAgainController;
 use App\Http\Controllers\App\PostRecurrenceController;
 use App\Http\Controllers\App\PostScheduleController;
 use App\Http\Controllers\App\PostTemplateController;
@@ -267,6 +268,9 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::put('posts/{post}/schedule', [PostScheduleController::class, 'update'])->name('app.posts.schedule.update');
     Route::put('posts/{post}/approve', [PostApprovalController::class, 'approve'])->name('app.posts.approve');
     Route::put('posts/{post}/reject', [PostApprovalController::class, 'reject'])->name('app.posts.reject');
+    Route::post('posts/{post}/publish-again', [PostPublishAgainController::class, 'store'])
+        ->middleware(EnsureWalletBilling::class)
+        ->name('app.posts.publish-again.store');
     Route::patch('posts/{post}/labels', [PostLabelController::class, 'update'])->name('app.posts.labels.update');
     Route::patch('posts/{post}/recurrence', [PostRecurrenceController::class, 'update'])->name('app.posts.recurrence.update');
     Route::delete('posts/{post}/recurrence', [PostRecurrenceController::class, 'destroy'])->name('app.posts.recurrence.destroy');

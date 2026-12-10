@@ -330,6 +330,7 @@ return [
 
     'actions' => [
         'view' => '게시물 보기',
+        'publish_again' => '다시 게시',
     ],
 
     'form' => [

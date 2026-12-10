@@ -90,9 +90,9 @@ $direction = Locale::tryFrom(app()->getLocale())?->direction() ?? 'ltr';
                           </td>
                         </tr>
                       </table>
-                      @foreach($group['excerpts'] as $excerpt)
+                      @foreach($group['posts'] as $blockedPost)
                       <p style="margin: 12px 0 0; font-size: 14px; color: #5a5a59">
-                        {{ $excerpt }}
+                        <a href="{{ $blockedPost['url'] }}" style="color: inherit; text-decoration: underline;">{{ $blockedPost['excerpt'] }}</a>
                       </p>
                       @endforeach
                     </td>

@@ -88,6 +88,7 @@ test('each wallet email renders its amounts in every checked locale', function (
     $blocked = (new XPostBlocked($wallet, [$post->id]))->locale($locale->value);
     $blocked->assertSeeInHtml('$30.00');
     $blocked->assertSeeInHtml('Hello');
+    $blocked->assertSeeInHtml(route('app.posts.index', ['tab' => 'sent', 'post' => $post->id]));
 })->with([Locale::English, Locale::PortugueseBrazil]);
 
 test('an automatic top-up without a monthly limit shows only the month total', function () {

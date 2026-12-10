@@ -330,6 +330,7 @@ return [
 
     'actions' => [
         'view' => 'Post bekijken',
+        'publish_again' => 'Opnieuw publiceren',
     ],
 
     'form' => [

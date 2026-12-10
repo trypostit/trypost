@@ -330,6 +330,7 @@ return [
 
     'actions' => [
         'view' => 'عرض المنشور',
+        'publish_again' => 'انشر مرة أخرى',
     ],
 
     'form' => [

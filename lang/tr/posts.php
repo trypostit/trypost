@@ -330,6 +330,7 @@ return [
 
     'actions' => [
         'view' => 'Gönderiyi görüntüle',
+        'publish_again' => 'Yeniden yayınla',
     ],
 
     'form' => [

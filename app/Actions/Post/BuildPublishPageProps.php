@@ -392,6 +392,8 @@ class BuildPublishPageProps
 
         $viewer = Auth::user();
         $deletable = [];
+        $publishesDirectly = [];
+        $publishAgain = app(PublishAgainAfterFunding::class);
 
         foreach ($posts as $post) {
             $authorship = implode(':', [
@@ -406,6 +408,8 @@ class BuildPublishPageProps
             $post->unsetRelation('approvalRequestedBy');
             $post->setAttribute('can_delete', $deletable[$authorship] && ! PostStatusRules::blocksDeletion($post));
 
+            $post->setAttribute('can_publish_again', $publishAgain->isBlockedForBalance($post) && self::publishesDirectly($viewer, $post->workspace_id, $publishesDirectly));
+
             $account = $post->socialAccount;
 
             if (filled($account)) {
@@ -413,6 +417,18 @@ class BuildPublishPageProps
                 $account->setAttribute('has_posting_schedule', $hasSchedule[$account->id]);
             }
         }
+    }
+
+    /**
+     * @param  array<string, bool>  $known
+     */
+    private static function publishesDirectly(?User $viewer, string $workspaceId, array &$known): bool
+    {
+        if (blank($viewer)) {
+            return false;
+        }
+
+        return $known[$workspaceId] ??= Gate::forUser($viewer)->allows('publishDirectly', Workspace::query()->findOrFail($workspaceId));
     }
 
     /**

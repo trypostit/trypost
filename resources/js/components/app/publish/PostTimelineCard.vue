@@ -40,6 +40,7 @@ import PostRecurrenceDialog from '@/components/app/publish/PostRecurrenceDialog.
 import PostRecurrenceSummary from '@/components/app/publish/PostRecurrenceSummary.vue';
 import PostStatusBadge from '@/components/app/publish/PostStatusBadge.vue';
 import PostWarningPopover from '@/components/app/publish/PostWarningPopover.vue';
+import PublishAgainButton from '@/components/app/publish/PublishAgainButton.vue';
 import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -842,6 +843,7 @@ const onMenuSelect = (action: PostCardMenuAction): void => {
                             :post="post"
                             :test-key="post.id"
                         />
+                        <PublishAgainButton :post="post" :test-key="post.id" />
                         <AddToQueueButton
                             v-if="canCreatePost && tab === 'drafts' && account"
                             :post="post"

@@ -330,6 +330,7 @@ return [
 
     'actions' => [
         'view' => 'Lihat postingan',
+        'publish_again' => 'Terbitkan lagi',
     ],
 
     'form' => [

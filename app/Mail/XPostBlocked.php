@@ -69,7 +69,7 @@ class XPostBlocked extends Mailable implements ShouldQueue
 
     /**
      * @param  Collection<int, Post>  $posts
-     * @return Collection<int, array{account: mixed, excerpts: list<string>}>
+     * @return Collection<int, array{account: mixed, posts: list<array{excerpt: string, url: string}>}>
      */
     private function blockedGroups(Collection $posts): Collection
     {
@@ -77,7 +77,10 @@ class XPostBlocked extends Mailable implements ShouldQueue
             ->filter(fn (Collection $group): bool => $group->first()->socialAccount !== null)
             ->map(fn (Collection $group): array => [
                 'account' => $group->first()->socialAccount,
-                'excerpts' => $group->map(fn (Post $post): string => Str::limit(trim(strip_tags((string) $post->content)), self::EXCERPT_LENGTH))->values()->all(),
+                'posts' => $group->map(fn (Post $post): array => [
+                    'excerpt' => Str::limit(trim(strip_tags((string) $post->content)), self::EXCERPT_LENGTH),
+                    'url' => route('app.posts.index', ['tab' => 'sent', 'post' => $post->id]),
+                ])->values()->all(),
             ])->values();
     }
 

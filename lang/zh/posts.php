@@ -330,6 +330,7 @@ return [
 
     'actions' => [
         'view' => '查看帖子',
+        'publish_again' => '重新发布',
     ],
 
     'form' => [

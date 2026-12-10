@@ -13,9 +13,9 @@
       <tr>
         <td class="rounded-xl border border-solid border-border p-5 sm:p-4">
           <x-channel-identity platform="$group['account']->platform" account-name="$group['account']->accountDisplayName()" />
-          @foreach($group['excerpts'] as $excerpt)
+          @foreach($group['posts'] as $blockedPost)
           <p class="m-0 mt-3 text-sm text-muted-foreground">
-            @{{ $excerpt }}
+            <a href="@{{ $blockedPost['url'] }}" style="color: inherit; text-decoration: underline;">@{{ $blockedPost['excerpt'] }}</a>
           </p>
           @endforeach
         </td>
