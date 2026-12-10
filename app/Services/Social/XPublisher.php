@@ -27,6 +27,7 @@ use App\Support\Social\PublishContentValidator;
 use App\Support\Social\XPoll;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XPublishCost;
+use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -45,6 +46,8 @@ class XPublisher
     private string $baseUrl;
 
     private string $accessToken;
+
+    private const array NEVER_SENT_CURL_ERRORS = [CURLE_COULDNT_RESOLVE_HOST, CURLE_COULDNT_CONNECT];
 
     private const int MEDIA_PROCESSING_RETRY_DELAY_SECONDS = 60;
 
@@ -270,6 +273,16 @@ class XPublisher
         } catch (ConnectionException $exception) {
             throw_if(blank($charge), $exception);
 
+            if (self::neverReachedX($exception)) {
+                $this->clearPendingCreate();
+                $this->settle($charge, ChargeOutcome::Failed);
+
+                throw new PlatformUnavailableException(
+                    message: "X post creation failed to connect: {$exception->getMessage()}",
+                    context: [PublishCheckpoint::X_MEDIA => $this->uploadedMedia],
+                );
+            }
+
             $this->settle($charge, ChargeOutcome::NoResponse);
 
             throw $this->unconfirmedCreate();
@@ -300,6 +313,18 @@ class XPublisher
             'id' => $tweetId ?? 'unknown',
             'url' => $tweetId ? "https://x.com/{$username}/status/{$tweetId}" : null,
         ];
+    }
+
+    /** cURL stops on these before a byte of the request leaves, so X cannot have posted it. */
+    private static function neverReachedX(ConnectionException $exception): bool
+    {
+        $previous = $exception->getPrevious();
+
+        if (! $previous instanceof ConnectException) {
+            return false;
+        }
+
+        return collect(self::NEVER_SENT_CURL_ERRORS)->containsStrict(data_get($previous->getHandlerContext(), 'errno'));
     }
 
     private function chargeCreate(string $text, int $segment, string $hash, ?string $parentId): ?WalletTransaction

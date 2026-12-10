@@ -31,6 +31,8 @@ use App\Services\Social\XPublisher;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use App\Support\Wallet\XPublishCost;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Psr7\Request as GuzzleRequest;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Collection;
@@ -131,6 +133,13 @@ function fakeXForCharging(array $tweets, int $metadataStatus = 200, bool $metada
     });
 
     return $sent;
+}
+
+function curlFailure(int $errno): ConnectionException
+{
+    $previous = new ConnectException("cURL error {$errno}", new GuzzleRequest('POST', config('trypost.platforms.x.api').'/2/tweets'), null, ['errno' => $errno]);
+
+    return new ConnectionException($previous->getMessage(), 0, $previous);
 }
 
 /**
@@ -347,6 +356,44 @@ test('a create X never answers keeps its charge and blocks every later attempt',
         ->and(chargesOf($this->post))->toHaveCount(1);
 });
 
+test('a create that never reached X is refunded and retried like any passing failure', function (int $errno) {
+    $sent = fakeXForCharging([curlFailure($errno), 201]);
+
+    runPublishJob($this->post);
+
+    $post = $this->post->fresh();
+    $refused = chargesOf($this->post)->sole();
+
+    expect($post->publish_status)->toBe(PublishStatus::Retrying)
+        ->and($post->error_context)->not->toHaveKey(PublishCheckpoint::X_CREATE_PENDING)
+        ->and(refundedMicrosOf($refused))->toBe(15_000);
+
+    runPublishJob($post);
+
+    expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
+        ->and($sent)->toHaveCount(2)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000);
+})->with([
+    'host not resolved' => [CURLE_COULDNT_RESOLVE_HOST],
+    'connection refused' => [CURLE_COULDNT_CONNECT],
+]);
+
+test('a create whose connection broke once it may have been sent keeps its charge and waits for a check on X', function (int $errno) {
+    fakeXForCharging([curlFailure($errno)]);
+
+    runPublishJob($this->post);
+
+    $post = $this->post->fresh();
+    $charge = chargesOf($this->post)->sole();
+
+    expect($post->error_message)->toBe(__('posts.errors.x.create_unconfirmed'))
+        ->and(PublishCheckpoint::xCreateIsUnconfirmed($post->error_context))->toBeTrue()
+        ->and(refundedMicrosOf($charge))->toBe(0);
+})->with([
+    'timed out' => [CURLE_OPERATION_TIMEDOUT],
+    'connection reset' => [CURLE_RECV_ERROR],
+]);
+
 test('a retry without confirming the post is missing on X is not queued', function () {
     $sent = fakeXForCharging([new ConnectionException('Timed out')]);
     runPublishJob($this->post);
@@ -487,8 +534,8 @@ test('a thread that runs out of funds midway keeps its live posts for the retry'
         ->and(chargesOf($this->post))->toHaveCount(1);
 });
 
-test('a create X answers with a server error keeps its charge and waits for a check on X', function () {
-    fakeXForCharging([503]);
+test('a create X answers with a server error or a timeout keeps its charge and waits for a check on X', function (int $status) {
+    fakeXForCharging([$status]);
 
     runPublishJob($this->post);
 
@@ -499,7 +546,7 @@ test('a create X answers with a server error keeps its charge and waits for a ch
         ->and(PublishCheckpoint::xCreateIsUnconfirmed($post->error_context))->toBeTrue()
         ->and($charge->settled_at)->toBeNull()
         ->and(refundedMicrosOf($charge))->toBe(0);
-});
+})->with([503, 408]);
 
 test('a live reply edited after the thread stopped is charged again at its new price', function () {
     $this->post->update(['meta' => ['thread_replies' => ['First', 'Second']]]);
