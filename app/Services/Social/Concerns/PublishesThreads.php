@@ -33,7 +33,7 @@ trait PublishesThreads
         if ($posted === []) {
             $posted[] = self::threadSegment($rootHash, $postRoot());
 
-            if ($replies !== [] || $this->checkpointsEveryRoot()) {
+            if (filled($replies) || $this->checkpointsEveryRoot()) {
                 ThreadProgress::remember($post, $posted);
             }
         }

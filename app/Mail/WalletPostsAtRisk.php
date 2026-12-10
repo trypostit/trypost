@@ -64,7 +64,7 @@ class WalletPostsAtRisk extends Mailable implements ShouldQueue
             ->whereIn('id', $this->postIds)
             ->get()
             ->groupBy('social_account_id')
-            ->filter(fn (Collection $group): bool => $group->first()->socialAccount !== null)
+            ->filter(fn (Collection $group): bool => filled($group->first()->socialAccount))
             ->map(fn (Collection $group): array => [
                 'account' => $group->first()->socialAccount,
                 'postCount' => $group->count(),

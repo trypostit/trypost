@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Jobs\Wallet;
 
-use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform;
 use App\Mail\WalletPostsAtRisk;
 use App\Models\Account;
@@ -38,8 +37,8 @@ class WarnUnfundedXPosts implements ShouldQueue
 
         Post::query()
             ->with('workspace.account.owner', 'workspace.account.wallet')
-            ->where('platform', Platform::X)
-            ->where('status', PostStatus::Scheduled)
+            ->onPlatforms([Platform::X])
+            ->scheduled()
             ->whereBetween('scheduled_at', [now(), now()->addHours(self::WINDOW_HOURS)])
             ->get()
             ->groupBy(fn (Post $post): string => (string) $post->workspace->account_id)

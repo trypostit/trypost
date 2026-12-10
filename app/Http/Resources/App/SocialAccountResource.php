@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\App;
 
-use App\Enums\SocialAccount\Platform;
 use App\Support\ChannelPermissions;
-use App\Support\Wallet\WalletBilling;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -43,10 +41,14 @@ class SocialAccountResource extends JsonResource
 
     private function canToggleXAnalytics(Request $request): bool
     {
-        if ($this->platform !== Platform::X || ! WalletBilling::applies()) {
+        if (! $this->resource->billsXReads()) {
             return false;
         }
 
-        return $request->user()?->can('manageBilling', $this->resource->loadMissing('workspace.account')->workspace->account) ?? false;
+        if (blank($request->user())) {
+            return false;
+        }
+
+        return $request->user()->can('manageBilling', $this->resource->loadMissing('workspace.account')->workspace->account);
     }
 }

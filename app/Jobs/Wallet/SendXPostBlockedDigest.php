@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Jobs\Wallet;
 
 use App\Enums\Post\PublishStatus;
-use App\Enums\Post\Status as PostStatus;
 use App\Exceptions\Social\ErrorCategory;
 use App\Mail\XPostBlocked;
 use App\Models\Account;
@@ -43,14 +42,14 @@ class SendXPostBlockedDigest implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $until = CarbonImmutable::now();
+        $until = now();
         $since = $this->lastCutoff() ?? CarbonImmutable::parse($this->hourStartsAt)->subHour();
 
         $postIds = Post::query()
             ->whereIn('workspace_id', $this->account->workspaces()->select('id'))
-            ->where('status', PostStatus::Failed)
-            ->where('publish_status', PublishStatus::Failed)
-            ->where('error_context->category', ErrorCategory::InsufficientBalance->value)
+            ->failed()
+            ->publicationIn(PublishStatus::Failed)
+            ->inErrorCategory(ErrorCategory::InsufficientBalance)
             ->where('publication_updated_at', '>', $since)
             ->where('publication_updated_at', '<=', $until)
             ->get(['id', 'error_context'])
@@ -58,7 +57,7 @@ class SendXPostBlockedDigest implements ShouldBeUnique, ShouldQueue
             ->pluck('id')
             ->all();
 
-        if ($postIds === []) {
+        if (blank($postIds)) {
             return;
         }
 

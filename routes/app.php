@@ -237,9 +237,6 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
         ->name('app.channels.insights.download');
     Route::get('channels/{account}/settings', [ChannelController::class, 'settings'])->name('app.channels.settings');
     Route::put('channels/{account}/posting-schedule', [ChannelPostingScheduleController::class, 'update'])->name('app.channels.posting-schedule.update');
-    Route::put('channels/{account}/x-analytics', [ChannelXAnalyticsController::class, 'update'])
-        ->middleware(EnsureWalletBilling::class)
-        ->name('app.channels.x-analytics.update');
     Route::post('channels/{account}/posting-schedule/copy', [ChannelPostingScheduleController::class, 'copy'])->name('app.channels.posting-schedule.copy');
     Route::put('channels/{account}/queue/order', [ChannelQueueController::class, 'reorder'])->name('app.channels.queue.order');
     Route::put('channels/{account}/queue/slot', [ChannelQueueController::class, 'moveToSlot'])->name('app.channels.queue.slot');
@@ -268,9 +265,6 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::put('posts/{post}/schedule', [PostScheduleController::class, 'update'])->name('app.posts.schedule.update');
     Route::put('posts/{post}/approve', [PostApprovalController::class, 'approve'])->name('app.posts.approve');
     Route::put('posts/{post}/reject', [PostApprovalController::class, 'reject'])->name('app.posts.reject');
-    Route::post('posts/{post}/publish-again', [PostPublishAgainController::class, 'store'])
-        ->middleware(EnsureWalletBilling::class)
-        ->name('app.posts.publish-again.store');
     Route::patch('posts/{post}/labels', [PostLabelController::class, 'update'])->name('app.posts.labels.update');
     Route::patch('posts/{post}/recurrence', [PostRecurrenceController::class, 'update'])->name('app.posts.recurrence.update');
     Route::delete('posts/{post}/recurrence', [PostRecurrenceController::class, 'destroy'])->name('app.posts.recurrence.destroy');
@@ -443,12 +437,12 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::get('settings/account/billing/portal', [BillingController::class, 'portal'])->name('app.billing.portal');
     Route::post('settings/account/billing/change-plan', [BillingController::class, 'changePlan'])->name('app.billing.change-plan');
     Route::post('settings/account/billing/checkout', [BillingController::class, 'checkout'])->name('app.billing.checkout');
-    Route::post('settings/account/billing/wallet/top-up', [WalletTopUpController::class, 'store'])
-        ->middleware(EnsureWalletBilling::class)
-        ->name('app.wallet.top-up.store');
-    Route::put('settings/account/billing/wallet/auto-top-up', [WalletAutoTopUpController::class, 'update'])
-        ->middleware(EnsureWalletBilling::class)
-        ->name('app.wallet.auto-top-up.update');
+    Route::middleware(EnsureWalletBilling::class)->group(function (): void {
+        Route::put('channels/{account}/x-analytics', [ChannelXAnalyticsController::class, 'update'])->name('app.channels.x-analytics.update');
+        Route::post('posts/{post}/publish-again', [PostPublishAgainController::class, 'store'])->name('app.posts.publish-again.store');
+        Route::post('settings/account/billing/wallet/top-up', [WalletTopUpController::class, 'store'])->name('app.wallet.top-up.store');
+        Route::put('settings/account/billing/wallet/auto-top-up', [WalletAutoTopUpController::class, 'update'])->name('app.wallet.auto-top-up.update');
+    });
 
 });
 

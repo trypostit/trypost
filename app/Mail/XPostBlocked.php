@@ -74,11 +74,11 @@ class XPostBlocked extends Mailable implements ShouldQueue
     private function blockedGroups(Collection $posts): Collection
     {
         return $posts->groupBy('social_account_id')
-            ->filter(fn (Collection $group): bool => $group->first()->socialAccount !== null)
+            ->filter(fn (Collection $group): bool => filled($group->first()->socialAccount))
             ->map(fn (Collection $group): array => [
                 'account' => $group->first()->socialAccount,
                 'posts' => $group->map(fn (Post $post): array => [
-                    'excerpt' => Str::limit(trim(strip_tags((string) $post->content)), self::EXCERPT_LENGTH),
+                    'excerpt' => Str::of((string) $post->content)->stripTags()->trim()->limit(self::EXCERPT_LENGTH)->toString(),
                     'url' => route('app.posts.index', ['tab' => 'sent', 'post' => $post->id]),
                 ])->values()->all(),
             ])->values();

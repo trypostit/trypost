@@ -118,7 +118,7 @@ final class PublishCheckpoint
     {
         $segment = data_get($context, [self::X_CREATE_PENDING, 'segment']);
 
-        if (! is_int($segment) || data_get($context, [self::X_CREATE_PENDING, 'confirmed_missing']) === true) {
+        if (! is_int($segment) || self::isConfirmedMissing($context)) {
             return false;
         }
 
@@ -135,7 +135,7 @@ final class PublishCheckpoint
     {
         $key = data_get($context, [self::X_CREATE_PENDING, 'key']);
 
-        if (data_get($context, [self::X_CREATE_PENDING, 'confirmed_missing']) !== true || ! is_string($key)) {
+        if (! self::isConfirmedMissing($context) || blank($key)) {
             return null;
         }
 
@@ -154,7 +154,7 @@ final class PublishCheckpoint
             return null;
         }
 
-        if (data_get($pending, 'confirmed_missing') === true || self::xCreateIsUnconfirmed($context)) {
+        if (self::isConfirmedMissing($context) || self::xCreateIsUnconfirmed($context)) {
             return [...$pending, 'confirmed_missing' => true];
         }
 
@@ -189,5 +189,13 @@ final class PublishCheckpoint
             array_map(fn (mixed $id): ?string => is_scalar($id) && (string) $id !== '' ? (string) $id : null, $media),
             fn (?string $id): bool => $id !== null,
         );
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     */
+    private static function isConfirmedMissing(?array $context): bool
+    {
+        return data_get($context, [self::X_CREATE_PENDING, 'confirmed_missing']) === true;
     }
 }

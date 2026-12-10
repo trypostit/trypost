@@ -44,7 +44,7 @@ class PublishAgainAfterFunding
             ->filter(fn (Post $post): bool => $this->failedForBalance($post))
             ->filter(fn (Post $post): bool => blank($this->retryFailedPost->commentBlocker($post)));
 
-        if ($candidates->isEmpty()) {
+        if (blank($candidates)) {
             return collect();
         }
 

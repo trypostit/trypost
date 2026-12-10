@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Wallet;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -35,7 +36,7 @@ final class ChargeKey
 
         $suffix = Str::after($storedKey, "{$key}#");
 
-        if (! ctype_digit($suffix)) {
+        if (! Str::isMatch('/^\d+$/', $suffix)) {
             return null;
         }
 
@@ -47,7 +48,7 @@ final class ChargeKey
      */
     public static function attempts(string $key, int $from, int $count): array
     {
-        return collect(range($from, $from + $count - 1))
+        return Collection::range($from, $from + $count - 1)
             ->map(fn (int $attempt): string => self::forAttempt($key, $attempt))
             ->all();
     }

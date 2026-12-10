@@ -10,12 +10,7 @@ use App\Models\User;
 use App\Support\Wallet\WalletBilling;
 use Illuminate\Support\Facades\Cache;
 
-/**
- * The balance every page shares for the composer and the empty-balance
- * banner, cached per account so a page change never reads the wallet. A ledger
- * write forgets it once it commits, so the next page shows the new balance.
- */
-final class ShowWalletStatus
+class ShowWalletStatus
 {
     private const int CACHE_SECONDS = 60;
 

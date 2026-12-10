@@ -133,7 +133,7 @@ class Wallet extends Model
 
     public function autoTopUpPassesMonthlyLimit(): bool
     {
-        if ($this->auto_top_up_monthly_limit_micros === null) {
+        if (blank($this->auto_top_up_monthly_limit_micros)) {
             return false;
         }
 

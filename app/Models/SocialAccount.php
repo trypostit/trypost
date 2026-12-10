@@ -626,13 +626,18 @@ class SocialAccount extends Model
         return $query->whereIn('platform', SocialPlatform::analyticsValues());
     }
 
-    public function xAnalyticsEnabled(): bool
+    public function billsXReads(): bool
     {
         if ($this->platform !== SocialPlatform::X) {
-            return true;
+            return false;
         }
 
-        if (! WalletBilling::applies()) {
+        return WalletBilling::applies();
+    }
+
+    public function xAnalyticsEnabled(): bool
+    {
+        if (! $this->billsXReads()) {
             return true;
         }
 

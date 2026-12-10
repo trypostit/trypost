@@ -13,11 +13,11 @@ use Illuminate\Support\Facades\Log;
 
 class VerifyWalletLedger
 {
-    public const string SUM = 'balance_is_the_sum_of_the_ledger';
+    private const string SUM = 'balance_is_the_sum_of_the_ledger';
 
-    public const string CHAIN = 'balance_after_follows_each_row';
+    private const string CHAIN = 'balance_after_follows_each_row';
 
-    public const string REFUNDS = 'refunds_stay_within_their_charges';
+    private const string REFUNDS = 'refunds_stay_within_their_charges';
 
     public function execute(Wallet $wallet): bool
     {

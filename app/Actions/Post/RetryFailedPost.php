@@ -68,7 +68,7 @@ class RetryFailedPost
 
     public function resumesRemotePublish(Post $post): bool
     {
-        return filled(Arr::except($this->contextForRetry($post->error_context) ?? [], PublishCheckpoint::X_CREATE_PENDING));
+        return filled(Arr::except((array) $this->contextForRetry($post->error_context), PublishCheckpoint::X_CREATE_PENDING));
     }
 
     public function execute(Post $post, bool $confirmedMissingOnNetwork = false): RetryOutcome

@@ -29,10 +29,11 @@ class BuildXChargeComparison
             return [];
         }
 
-        $charged = self::chargedByDay(collect($days)->min(), collect($days)->max());
+        $days = collect($days);
+        $charged = self::chargedByDay($days->min(), $days->max());
         $xReads = self::xReadsByDay();
 
-        return collect($days)
+        return $days
             ->map(function (string $day) use ($charged, $xReads): array {
                 $chargedMicros = (int) data_get($charged, "{$day}.all", 0);
                 $chargedReadMicros = (int) data_get($charged, "{$day}.reads", 0);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Wallet;
 
 use App\Enums\Wallet\WalletTransactionType;
+use Illuminate\Support\Arr;
 
 final class WalletStripeMetadata
 {
@@ -25,13 +26,13 @@ final class WalletStripeMetadata
      */
     public static function for(string $accountId, int $amountMicros, WalletTransactionType $type, ?string $actorId): array
     {
-        return array_filter([
+        return Arr::whereNotNull([
             self::ACCOUNT_ID => $accountId,
             self::AMOUNT_MICROS => $amountMicros,
             self::TYPE => $type->value,
             self::ACTOR_ID => $actorId,
             self::CURRENCY => self::DOLLARS,
-        ], filled(...));
+        ]);
     }
 
     /**

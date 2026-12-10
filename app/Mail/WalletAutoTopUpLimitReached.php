@@ -21,7 +21,7 @@ class WalletAutoTopUpLimitReached extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('mail.wallet_auto_top_up_limit_reached.subject', []));
+        return new Envelope(subject: __('mail.wallet_auto_top_up_limit_reached.subject'));
     }
 
     public function content(): Content
@@ -30,7 +30,7 @@ class WalletAutoTopUpLimitReached extends Mailable implements ShouldQueue
             view: 'mail.wallet-auto-top-up-limit-reached',
             with: [
                 'title' => __('mail.wallet_auto_top_up_limit_reached.title'),
-                'previewText' => __('mail.wallet_auto_top_up_limit_reached.subject', []),
+                'previewText' => __('mail.wallet_auto_top_up_limit_reached.subject'),
                 'url' => route('app.billing.index', ['tab' => 'balance']),
                 'limit' => Micros::format((int) $this->wallet->auto_top_up_monthly_limit_micros),
                 'balance' => Micros::format($this->wallet->balance_micros),

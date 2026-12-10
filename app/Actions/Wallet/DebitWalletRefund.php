@@ -110,7 +110,7 @@ class DebitWalletRefund
     {
         $credited = $wallet->transactions()->where('stripe_payment_intent_id', $paymentIntentId)->value('amount_micros');
 
-        if ($credited === null) {
+        if (blank($credited)) {
             return $wantedMicros;
         }
 

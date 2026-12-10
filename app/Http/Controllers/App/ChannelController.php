@@ -39,7 +39,6 @@ use App\Support\Analytics\ChannelMetrics;
 use App\Support\Analytics\InsightsExportWriter;
 use App\Support\Analytics\SyncCadence;
 use App\Support\Timezone;
-use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XAnalyticsEstimate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -169,7 +168,7 @@ class ChannelController extends Controller
         ResolveAnalyticsRangePreset $presets,
         ResolveAnalyticsAccountKey $accountKeys,
         BuildWorkspaceAnalyticsReport $analytics,
-        HasStoredXReads $stored,
+        HasStoredXReads $hasStoredXReads,
         ListAvailableChannelMetrics $availableMetrics,
         ListChannelPublicationPerformance $performance,
         BuildChannelMetricSeries $series,
@@ -184,7 +183,7 @@ class ChannelController extends Controller
             'channel' => fn (): array => BuildPublishPageProps::channelHeader($account, $request->user()->week_starts_on),
             'supported' => $supported,
             'xAnalyticsEstimate' => $this->xAnalyticsEstimate($account),
-            'hasStoredXReads' => fn (): ?bool => $account->platform === Platform::X ? $stored->execute($account) : null,
+            'hasStoredXReads' => fn (): ?bool => $account->platform === Platform::X ? $hasStoredXReads->execute($account) : null,
         ];
 
         if (! $supported) {
@@ -320,7 +319,7 @@ class ChannelController extends Controller
      */
     private function xAnalyticsEstimate(SocialAccount $account): ?array
     {
-        if ($account->platform !== Platform::X || ! WalletBilling::applies()) {
+        if (! $account->billsXReads()) {
             return null;
         }
 

@@ -32,7 +32,7 @@ class AdjustWallet
             $key = "admin-adjustment:{$idempotencyId}";
             $existing = $wallet->transactions()->where('idempotency_key', $key)->first();
 
-            if ($existing instanceof WalletTransaction) {
+            if (filled($existing)) {
                 return $existing;
             }
 

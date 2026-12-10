@@ -11,9 +11,9 @@ use App\Models\SocialAccount;
 
 class ChannelXAnalyticsController extends Controller
 {
-    public function update(UpdateChannelXAnalyticsRequest $request, SocialAccount $account, SetXAnalytics $set): SocialAccountResource
+    public function update(UpdateChannelXAnalyticsRequest $request, SocialAccount $account, SetXAnalytics $setXAnalytics): SocialAccountResource
     {
-        $set->execute($account, $request->boolean('enabled'), $request->user());
+        $setXAnalytics->execute($account, $request->boolean('enabled'), $request->user());
 
         return SocialAccountResource::make($account->refresh());
     }
