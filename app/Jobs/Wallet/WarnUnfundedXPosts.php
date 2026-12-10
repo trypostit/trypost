@@ -39,7 +39,7 @@ class WarnUnfundedXPosts implements ShouldQueue
         }
 
         Post::query()
-            ->with('workspace.account.owner', 'workspace.account.wallet')
+            ->with('workspace.account.owner', 'workspace.account.wallet', 'workspace.account.subscriptions')
             ->onPlatforms([Platform::X])
             ->scheduled()
             ->whereBetween('scheduled_at', [now(), now()->addHours(self::WINDOW_HOURS)])
@@ -55,7 +55,7 @@ class WarnUnfundedXPosts implements ShouldQueue
     {
         $wallet = $account->wallet;
 
-        if (blank($account->owner)) {
+        if (blank($account->owner) || ! $account->canFundWallet()) {
             return;
         }
 

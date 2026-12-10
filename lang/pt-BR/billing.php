@@ -117,7 +117,11 @@ return [
         'description' => 'Aguarde enquanto configuramos sua conta. Isso levará apenas um momento.',
     ],
     'wallet' => [
+        'subscription_required' => 'Você ainda não tem uma assinatura ativa. Para adicionar saldo para seus posts no X, assine seu plano.',
+        'subscribe' => 'Assinar agora',
         'banner' => [
+            'owner_unsubscribed' => 'Seu saldo acabou, então seus posts no X não podem sair. Para adicionar saldo, assine primeiro.',
+            'subscribe' => 'Assinar agora',
             'owner' => 'Seu saldo acabou, então seus posts no X não podem sair.',
             'member' => 'O saldo acabou, então os posts no X não podem sair. :owner pode adicionar saldo.',
             'add_funds' => 'Adicionar saldo',

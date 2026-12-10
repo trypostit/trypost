@@ -252,6 +252,12 @@ class Account extends Model
         return $this->subscriptions->first(fn (Subscription $subscription): bool => $subscription->isPaying());
     }
 
+    /** Adding funds, by hand or automatically, needs a Stripe subscription: the no-card trial never charges a card. */
+    public function canFundWallet(): bool
+    {
+        return $this->subscribed(self::SUBSCRIPTION_NAME);
+    }
+
     public function hasAppAccess(): bool
     {
         if (config('trypost.self_hosted')) {

@@ -9,6 +9,7 @@ use App\Enums\Billing\Currency;
 use App\Http\Resources\App\WalletTopUpQuoteResource;
 use App\Support\Wallet\UsdBrlRate;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class WalletTopUpQuoteController extends Controller
 {
@@ -17,6 +18,7 @@ class WalletTopUpQuoteController extends Controller
         $account = $request->user()->account;
 
         $this->authorize('manageBilling', $account);
+        abort_unless($account->canFundWallet(), Response::HTTP_FORBIDDEN);
 
         $currency = rescue(fn (): Currency => $resolveCurrency->execute($account), Currency::Usd, report: false);
 

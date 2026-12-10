@@ -117,7 +117,11 @@ return [
         'description' => 'Tunggu sebentar, kami sedang menyiapkan akunmu. Ini hanya butuh beberapa saat.',
     ],
     'wallet' => [
+        'subscription_required' => 'Kamu belum punya langganan aktif. Untuk menambah saldo bagi postingan kamu di X, berlangganan paket kamu.',
+        'subscribe' => 'Berlangganan',
         'banner' => [
+            'owner_unsubscribed' => 'Saldo kamu habis, jadi postingan kamu di X tidak bisa terbit. Untuk menambah saldo, berlangganan dulu.',
+            'subscribe' => 'Berlangganan',
             'owner' => 'Saldo kamu habis, jadi postingan kamu di X tidak bisa terbit.',
             'member' => 'Saldo habis, jadi postingan di X tidak bisa terbit. :owner bisa menambah saldo.',
             'add_funds' => 'Tambah saldo',

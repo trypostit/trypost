@@ -45,6 +45,12 @@ class UpdateWalletAutoTopUpRequest extends FormRequest
                     return;
                 }
 
+                if (! $this->user()->account->canFundWallet()) {
+                    $validator->errors()->add('enabled', __('billing.wallet.subscription_required'));
+
+                    return;
+                }
+
                 if (blank($this->user()->account->wallet()->value('auto_top_up_payment_method_id'))) {
                     $validator->errors()->add('enabled', __('billing.wallet.auto_top_up.needs_card'));
                 }

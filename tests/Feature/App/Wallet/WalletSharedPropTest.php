@@ -28,6 +28,7 @@ test('the owner gets the balance and may fund it', function () {
             ->where('walletStatus', [
                 'balance_micros' => 120_000,
                 'can_fund' => true,
+                'needs_subscription' => false,
                 'owner_name' => 'Ana Owner',
                 'has_x_channel' => true,
             ])
@@ -44,6 +45,29 @@ test('a member sees the balance and who can fund it', function () {
             ->where('walletStatus.can_fund', false)
             ->where('walletStatus.owner_name', 'Ana Owner')
             ->where('walletStatus.has_x_channel', false)
+        );
+});
+
+test('an owner without an active subscription cannot fund the wallet and is told to subscribe', function () {
+    withoutStripeSubscription($this->owner->account, 'generic_trial');
+
+    $this->actingAs($this->owner)
+        ->get(route('app.calendar'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('walletStatus.can_fund', false)
+            ->where('walletStatus.needs_subscription', true)
+        );
+});
+
+test('a member of an account without an active subscription is not told to subscribe', function () {
+    withoutStripeSubscription($this->owner->account, 'generic_trial');
+    $member = workspaceMember($this->workspace, 'admin');
+
+    $this->actingAs($member)
+        ->get(route('app.calendar'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('walletStatus.can_fund', false)
+            ->where('walletStatus.needs_subscription', false)
         );
 });
 

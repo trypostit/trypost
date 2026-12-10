@@ -335,6 +335,8 @@ return [
 
     'form' => [
         'x_balance' => [
+            'warning_unsubscribed' => 'この投稿は X で :cost かかり、残高は :balance です。今すぐ公開するには、プランに申し込んで残高を追加してください。',
+            'subscribe' => '今すぐ申し込む',
             'blocked' => '残高が X のこの投稿の料金に足りません',
             'cost' => 'X での公開には :cost かかります',
             'warning' => 'この投稿は X で :cost かかり、残高は :balance です。今すぐ公開するには、先に残高を追加してください。',

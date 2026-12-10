@@ -335,6 +335,8 @@ return [
 
     'form' => [
         'x_balance' => [
+            'warning_unsubscribed' => '这条帖子在 X 上需要 :cost，你的余额为 :balance。要立即发布，请订阅并充值。',
+            'subscribe' => '立即订阅',
             'blocked' => '你的余额不足以支付这条 X 帖子',
             'cost' => '在 X 上发布需要 :cost',
             'warning' => '这条帖子在 X 上需要 :cost，你的余额为 :balance。要立即发布，请先充值。',

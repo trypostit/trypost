@@ -117,7 +117,11 @@ return [
         'description' => 'Hesabınızı ayarlarken lütfen bekleyin. Bu yalnızca bir an sürecek.',
     ],
     'wallet' => [
+        'subscription_required' => 'Henüz aktif bir aboneliğin yok. X gönderilerin için bakiye yüklemek üzere planına abone ol.',
+        'subscribe' => 'Şimdi abone ol',
         'banner' => [
+            'owner_unsubscribed' => 'Bakiyen bitti, bu yüzden X gönderilerin yayınlanamıyor. Bakiye yüklemek için önce abone ol.',
+            'subscribe' => 'Şimdi abone ol',
             'owner' => 'Bakiyen bitti, bu yüzden X gönderilerin yayınlanamıyor.',
             'member' => 'Bakiye bitti, bu yüzden X gönderileri yayınlanamıyor. Bakiyeyi :owner yükleyebilir.',
             'add_funds' => 'Bakiye yükle',

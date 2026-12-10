@@ -335,6 +335,8 @@ return [
 
     'form' => [
         'x_balance' => [
+            'warning_unsubscribed' => 'Esta publicación cuesta :cost en X y tu saldo es :balance. Para publicarla ahora, suscríbete y añade saldo.',
+            'subscribe' => 'Suscribirse ahora',
             'blocked' => 'Tu saldo no cubre esta publicación en X',
             'cost' => 'Publicar cuesta :cost en X',
             'warning' => 'Esta publicación cuesta :cost en X y tu saldo es :balance. Para publicarla ahora, añade saldo antes.',

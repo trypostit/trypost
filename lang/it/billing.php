@@ -117,7 +117,11 @@ return [
         'description' => 'Attendi mentre configuriamo il tuo account. Ci vorrà solo un momento.',
     ],
     'wallet' => [
+        'subscription_required' => 'Non hai ancora un abbonamento attivo. Per aggiungere credito per i tuoi post su X, abbonati al tuo piano.',
+        'subscribe' => 'Abbonati ora',
         'banner' => [
+            'owner_unsubscribed' => 'Il tuo credito è esaurito, quindi i tuoi post su X non possono uscire. Per aggiungere credito, abbonati prima.',
+            'subscribe' => 'Abbonati ora',
             'owner' => 'Il tuo credito è esaurito, quindi i tuoi post su X non possono uscire.',
             'member' => 'Il credito è esaurito, quindi i post su X non possono uscire. :owner può aggiungere credito.',
             'add_funds' => 'Aggiungi credito',

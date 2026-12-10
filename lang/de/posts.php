@@ -335,6 +335,8 @@ return [
 
     'form' => [
         'x_balance' => [
+            'warning_unsubscribed' => 'Dieser Beitrag kostet auf X :cost und dein Guthaben beträgt :balance. Um ihn jetzt zu veröffentlichen, schließe ein Abo ab und lade Guthaben auf.',
+            'subscribe' => 'Jetzt abonnieren',
             'blocked' => 'Dein Guthaben reicht für diesen Beitrag auf X nicht',
             'cost' => 'Veröffentlichen kostet auf X :cost',
             'warning' => 'Dieser Beitrag kostet auf X :cost und dein Guthaben beträgt :balance. Um ihn jetzt zu veröffentlichen, lade zuerst Guthaben auf.',

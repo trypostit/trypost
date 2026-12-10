@@ -117,7 +117,11 @@ return [
         'description' => 'Veuillez patienter pendant que nous configurons votre compte. Cela ne prendra qu\'un instant.',
     ],
     'wallet' => [
+        'subscription_required' => 'Vous n’avez pas encore d’abonnement actif. Pour ajouter des fonds pour vos posts sur X, abonnez-vous à votre forfait.',
+        'subscribe' => 'S\'abonner',
         'banner' => [
+            'owner_unsubscribed' => 'Votre solde est épuisé : vos posts sur X ne peuvent pas partir. Pour ajouter des fonds, abonnez-vous d’abord.',
+            'subscribe' => 'S\'abonner',
             'owner' => 'Votre solde est épuisé : vos posts sur X ne peuvent pas partir.',
             'member' => 'Le solde est épuisé : les posts sur X ne peuvent pas partir. :owner peut ajouter des fonds.',
             'add_funds' => 'Ajouter des fonds',

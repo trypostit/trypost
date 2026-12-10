@@ -117,7 +117,11 @@ return [
         'description' => 'Espera mientras configuramos tu cuenta. Solo tomará un momento.',
     ],
     'wallet' => [
+        'subscription_required' => 'Todavía no tienes una suscripción activa. Para añadir saldo para tus publicaciones en X, suscríbete a tu plan.',
+        'subscribe' => 'Suscribirse ahora',
         'banner' => [
+            'owner_unsubscribed' => 'Tu saldo se ha agotado, así que tus publicaciones en X no pueden salir. Para añadir saldo, suscríbete primero.',
+            'subscribe' => 'Suscribirse ahora',
             'owner' => 'Tu saldo se ha agotado, así que tus publicaciones en X no pueden salir.',
             'member' => 'El saldo se ha agotado, así que las publicaciones en X no pueden salir. :owner puede añadir saldo.',
             'add_funds' => 'Añadir saldo',

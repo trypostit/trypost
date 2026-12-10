@@ -16,12 +16,13 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class WalletResource extends JsonResource
 {
     /**
-     * @return array{balance: string, has_card: bool, auto_top_up: array{enabled: bool, threshold: int|null, amount: int|null, monthly_limit: int|null, threshold_formatted: string|null, amount_formatted: string|null, monthly_limit_formatted: string|null, failed: bool, failed_at: string|null}, top_up: array{presets: list<int>, min: int, max: int}}
+     * @return array{balance: string, can_fund: bool, has_card: bool, auto_top_up: array{enabled: bool, threshold: int|null, amount: int|null, monthly_limit: int|null, threshold_formatted: string|null, amount_formatted: string|null, monthly_limit_formatted: string|null, failed: bool, failed_at: string|null}, top_up: array{presets: list<int>, min: int, max: int}}
      */
     public function toArray(Request $request): array
     {
         return [
             'balance' => Micros::format($this->balance_micros),
+            'can_fund' => $this->account->canFundWallet(),
             'has_card' => filled($this->auto_top_up_payment_method_id),
             'auto_top_up' => [
                 'enabled' => $this->auto_top_up_enabled,

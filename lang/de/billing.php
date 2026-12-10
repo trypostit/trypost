@@ -117,7 +117,11 @@ return [
         'description' => 'Bitte warte, während wir dein Konto einrichten. Das dauert nur einen Moment.',
     ],
     'wallet' => [
+        'subscription_required' => 'Du hast noch kein aktives Abo. Um Guthaben für deine Beiträge auf X aufzuladen, schließe dein Abo ab.',
+        'subscribe' => 'Jetzt abonnieren',
         'banner' => [
+            'owner_unsubscribed' => 'Dein Guthaben ist aufgebraucht, deshalb können deine Beiträge auf X nicht erscheinen. Um Guthaben aufzuladen, schließe zuerst ein Abo ab.',
+            'subscribe' => 'Jetzt abonnieren',
             'owner' => 'Dein Guthaben ist aufgebraucht, deshalb können deine Beiträge auf X nicht erscheinen.',
             'member' => 'Das Guthaben ist aufgebraucht, deshalb können Beiträge auf X nicht erscheinen. :owner kann Guthaben aufladen.',
             'add_funds' => 'Guthaben aufladen',

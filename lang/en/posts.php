@@ -335,6 +335,8 @@ return [
 
     'form' => [
         'x_balance' => [
+            'warning_unsubscribed' => 'This post costs :cost on X and your balance is :balance. To publish it now, subscribe and add funds.',
+            'subscribe' => 'Subscribe now',
             'blocked' => 'Your balance doesn\'t cover this post on X',
             'cost' => 'Publishing costs :cost on X',
             'warning' => 'This post costs :cost on X and your balance is :balance. To publish it now, add funds first.',

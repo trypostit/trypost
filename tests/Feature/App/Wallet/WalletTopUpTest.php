@@ -137,6 +137,29 @@ beforeEach(function (): void {
     $this->wallet = $this->account->walletOrCreate();
 });
 
+test('an account on the trial without a card cannot add funds', function () {
+    withoutStripeSubscription($this->owner->account, 'generic_trial');
+    $stripe = fakeWalletStripe();
+
+    $this->actingAs($this->owner)
+        ->postJson(route('app.wallet.top-up.store'), ['amount' => 25])
+        ->assertJsonValidationErrors(['amount' => 'You don\'t have an active subscription yet. To add funds for your posts on X, subscribe to your plan.']);
+
+    expect($stripe->requests)->toBeEmpty()
+        ->and(stripeFxQuoteRequests())->toBeEmpty();
+});
+
+test('an account on a Stripe trial adds funds', function () {
+    $this->account->subscriptions()->update(['stripe_status' => 'trialing', 'trial_ends_at' => now()->addDays(7)]);
+    $stripe = fakeWalletStripe();
+
+    $this->actingAs($this->owner)
+        ->post(route('app.wallet.top-up.store'), ['amount' => 25])
+        ->assertRedirect('https://checkout.stripe.test/cs_wallet');
+
+    expect(collect($stripe->requests)->where('path', 'v1/checkout/sessions'))->toHaveCount(1);
+});
+
 test('the owner adds funds through a Stripe Checkout for the exact dollars', function () {
     $stripe = fakeWalletStripe();
 

@@ -335,6 +335,8 @@ return [
 
     'form' => [
         'x_balance' => [
+            'warning_unsubscribed' => 'Postingan ini berbiaya :cost di X dan saldo kamu :balance. Untuk menerbitkannya sekarang, berlangganan lalu tambah saldo.',
+            'subscribe' => 'Berlangganan',
             'blocked' => 'Saldo kamu tidak cukup untuk postingan ini di X',
             'cost' => 'Menerbitkan berbiaya :cost di X',
             'warning' => 'Postingan ini berbiaya :cost di X dan saldo kamu :balance. Untuk menerbitkannya sekarang, tambah saldo dulu.',

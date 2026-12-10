@@ -290,6 +290,67 @@ test('a reservation made before charges were stored is dropped and the top-up re
         ->and($wallet->auto_top_up_failed_at)->toBeNull();
 });
 
+test('an automatic top-up never charges the card once the subscription is gone, and starts again on a new one', function (string $state) {
+    Mail::fake();
+    $stripe = fakeAutoTopUpStripe();
+    withoutStripeSubscription($this->account, $state);
+
+    chargeAutoTopUpWallet($this->wallet);
+
+    $wallet = $this->wallet->fresh();
+
+    expect($stripe->paymentIntentRequests())->toBeEmpty()
+        ->and(stripeFxQuoteRequests())->toBeEmpty()
+        ->and($wallet->auto_top_up_pending_at)->toBeNull()
+        ->and($wallet->auto_top_up_enabled)->toBeTrue()
+        ->and($wallet->auto_top_up_failed_at)->toBeNull();
+    Mail::assertNothingQueued();
+
+    $this->account->subscriptions()->delete();
+    subscribeAccount($this->account);
+    CheckWalletBalance::dispatchSync($this->wallet);
+
+    expect($stripe->paymentIntentRequests())->toHaveCount(1);
+})->with(['generic_trial', 'cancelled']);
+
+test('a reservation in flight when the subscription ends is dropped without charging or failing', function (string $pendingFor) {
+    Mail::fake();
+    $stripe = fakeAutoTopUpStripe();
+    $this->wallet->update(['balance_micros' => 9_000_000, 'auto_top_up_pending_at' => now()->sub($pendingFor), 'auto_top_up_pending_amount_micros' => 150_000_000, 'auto_top_up_pending_charge' => ['currency' => 'usd', 'amount' => 15000, 'rate' => null]]);
+    withoutStripeSubscription($this->account, 'cancelled');
+
+    CheckWalletBalance::dispatchSync($this->wallet);
+    (new TopUpWalletAutomatically($this->wallet))->handle(app(FailWalletAutoTopUp::class));
+
+    $wallet = $this->wallet->fresh();
+
+    expect($stripe->paymentIntentRequests())->toBeEmpty()
+        ->and($wallet->auto_top_up_pending_at)->toBeNull()
+        ->and($wallet->auto_top_up_pending_charge)->toBeNull()
+        ->and($wallet->auto_top_up_enabled)->toBeTrue()
+        ->and($wallet->auto_top_up_failed_at)->toBeNull();
+    Mail::assertNothingQueued();
+})->with([
+    'a few minutes' => ['5 minutes'],
+    'over an hour' => ['61 minutes'],
+    'nearly a day' => ['23 hours 1 minute'],
+]);
+
+test('an account on the trial without a card cannot turn auto top-up on, only off', function () {
+    withoutStripeSubscription($this->owner->account, 'generic_trial');
+    $this->wallet->update(['auto_top_up_enabled' => false]);
+
+    $this->actingAs($this->owner)
+        ->put(route('app.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => null])
+        ->assertSessionHasErrors(['enabled' => 'You don\'t have an active subscription yet. To add funds for your posts on X, subscribe to your plan.']);
+
+    $this->actingAs($this->owner)
+        ->put(route('app.wallet.auto-top-up.update'), ['enabled' => false])
+        ->assertSessionHasNoErrors();
+
+    expect($this->wallet->fresh()->auto_top_up_enabled)->toBeFalse();
+});
+
 test('a charge checks the balance once it commits', function () {
     Bus::fake([CheckWalletBalance::class]);
 

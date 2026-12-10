@@ -70,7 +70,11 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             return false;
         }
 
-        return $wallet->balance_micros < (int) $wallet->auto_top_up_threshold_micros;
+        if ($wallet->balance_micros >= (int) $wallet->auto_top_up_threshold_micros) {
+            return false;
+        }
+
+        return $wallet->account->canFundWallet();
     }
 
     public function handle(FailWalletAutoTopUp $failAutoTopUp): void
@@ -146,7 +150,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
     {
         $wallet = $this->wallet->fresh();
 
-        if (blank($wallet) || filled($wallet->auto_top_up_pending_charge)) {
+        if (blank($wallet) || filled($wallet->auto_top_up_pending_charge) || ! $wallet->account->canFundWallet()) {
             return null;
         }
 
@@ -160,7 +164,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
 
     private function resumeAttempt(Wallet $wallet): ?Wallet
     {
-        if ($wallet->autoTopUpIsArmed()) {
+        if ($wallet->autoTopUpIsArmed() && $wallet->account->canFundWallet()) {
             return $wallet;
         }
 

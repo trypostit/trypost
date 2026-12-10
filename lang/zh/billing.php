@@ -117,7 +117,11 @@ return [
         'description' => '正在为你设置账户，请稍候。这只需片刻。',
     ],
     'wallet' => [
+        'subscription_required' => '你还没有有效的订阅。要为 X 上的帖子充值，请先订阅你的套餐。',
+        'subscribe' => '立即订阅',
         'banner' => [
+            'owner_unsubscribed' => '你的余额已用完，X 上的帖子无法发出。要充值，请先订阅。',
+            'subscribe' => '立即订阅',
             'owner' => '你的余额已用完，X 上的帖子无法发出。',
             'member' => '余额已用完，X 上的帖子无法发出。:owner 可以充值。',
             'add_funds' => '充值',

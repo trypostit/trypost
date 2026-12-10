@@ -38,7 +38,7 @@ class SendXPostBlockedDigest implements ShouldBeUnique, ShouldQueue
 
     public function handle(): void
     {
-        if (blank($this->account->owner)) {
+        if (blank($this->account->owner) || ! $this->account->canFundWallet()) {
             return;
         }
 

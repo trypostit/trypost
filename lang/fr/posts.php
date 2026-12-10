@@ -335,6 +335,8 @@ return [
 
     'form' => [
         'x_balance' => [
+            'warning_unsubscribed' => 'Ce post coûte :cost sur X et votre solde est de :balance. Pour le publier maintenant, abonnez-vous et ajoutez des fonds.',
+            'subscribe' => 'S\'abonner',
             'blocked' => 'Votre solde ne couvre pas ce post sur X',
             'cost' => 'Publier coûte :cost sur X',
             'warning' => 'Ce post coûte :cost sur X et votre solde est de :balance. Pour le publier maintenant, ajoutez d’abord des fonds.',

@@ -335,6 +335,8 @@ return [
 
     'form' => [
         'x_balance' => [
+            'warning_unsubscribed' => 'Bu gönderi X\'te :cost tutuyor ve bakiyen :balance. Hemen yayınlamak için abone ol ve bakiye yükle.',
+            'subscribe' => 'Şimdi abone ol',
             'blocked' => 'Bakiyen X\'teki bu gönderiyi karşılamıyor',
             'cost' => 'X\'te yayınlamak :cost tutuyor',
             'warning' => 'Bu gönderi X\'te :cost tutuyor ve bakiyen :balance. Hemen yayınlamak için önce bakiye yükle.',

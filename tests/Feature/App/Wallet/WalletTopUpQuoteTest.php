@@ -119,3 +119,15 @@ test('a self-hosted install has no quote', function () {
         ->getJson(route('app.wallet.top-up.quote.show'))
         ->assertNotFound();
 });
+
+test('an account on the trial without a card gets no quote', function () {
+    Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->owner->account_id]);
+    withoutStripeSubscription($this->owner->account, 'generic_trial');
+    fakeStripeFxQuote();
+
+    $this->actingAs($this->owner)
+        ->getJson(route('app.wallet.top-up.quote.show'))
+        ->assertForbidden();
+
+    expect(stripeFxQuoteRequests())->toBeEmpty();
+});

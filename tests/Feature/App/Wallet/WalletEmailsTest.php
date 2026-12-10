@@ -11,6 +11,7 @@ use App\Enums\User\Locale;
 use App\Enums\Wallet\WalletTransactionType;
 use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\SendNotification;
+use App\Jobs\Wallet\CheckWalletBalance;
 use App\Jobs\Wallet\SendXPostBlockedDigest;
 use App\Jobs\Wallet\WarnUnfundedXPosts;
 use App\Mail\WalletAutoToppedUp;
@@ -45,6 +46,7 @@ function walletEmailOwner(array $wallet = []): array
     $workspace = Workspace::factory()->create(['user_id' => $owner->id]);
     $workspace->members()->attach($owner->id, membershipPivot('admin'));
     $wallet = Wallet::factory()->create(['account_id' => $workspace->account_id, ...$wallet]);
+    subscribeAccount($wallet->account);
     $channel = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
 
     return [$owner, $workspace, $wallet, $channel];
@@ -170,6 +172,23 @@ test('the digest lists the posts blocked in that hour in one email', function ()
     Mail::assertQueued(XPostBlocked::class, 1);
     Mail::assertQueued(XPostBlocked::class, fn (XPostBlocked $mail): bool => count($mail->postIds) === 3 && $mail->hasTo($owner->email));
 });
+
+test('an account without an active subscription is never asked by email to add funds', function (string $state) {
+    Mail::fake();
+    $hour = CarbonImmutable::now('UTC')->startOfHour();
+    [$owner, , $wallet, $channel] = walletEmailOwner(['balance_micros' => 100_000]);
+    WalletTransaction::factory()->create(['wallet_id' => $wallet->id, 'type' => WalletTransactionType::TopUp, 'operation' => null, 'unit_price_micros' => null, 'amount_micros' => 10_000_000, 'balance_after_micros' => 10_000_000]);
+    Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3), 'content' => '<p>Read https://example.com/launch</p>']);
+    blockedXPost($channel, $owner, $hour->addMinutes(5));
+    withoutStripeSubscription($wallet->account, $state);
+
+    CheckWalletBalance::dispatchSync($wallet);
+    (new WarnUnfundedXPosts)->handle();
+    (new SendXPostBlockedDigest($wallet->account->fresh(), $hour->toIso8601String()))->handle();
+
+    Mail::assertNothingQueued();
+    Mail::assertNothingSent();
+})->with(['generic_trial', 'cancelled']);
 
 test('the digest sends nothing when no post was blocked in that hour', function () {
     Mail::fake();

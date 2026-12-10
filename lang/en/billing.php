@@ -117,7 +117,11 @@ return [
         'description' => 'Please wait while we set up your account. This will only take a moment.',
     ],
     'wallet' => [
+        'subscription_required' => 'You don\'t have an active subscription yet. To add funds for your posts on X, subscribe to your plan.',
+        'subscribe' => 'Subscribe now',
         'banner' => [
+            'owner_unsubscribed' => 'Your balance has run out, so your posts to X can\'t go out. To add funds, subscribe first.',
+            'subscribe' => 'Subscribe now',
             'owner' => 'Your balance has run out, so your posts to X can\'t go out.',
             'member' => 'The balance has run out, so posts to X can\'t go out. :owner can add funds.',
             'add_funds' => 'Add funds',

@@ -117,7 +117,11 @@ return [
         'description' => 'Poczekaj, aż skonfigurujemy Twoje konto. Zajmie to tylko chwilę.',
     ],
     'wallet' => [
+        'subscription_required' => 'Subskrypcja nie jest jeszcze aktywna. Aby doładować saldo na posty na X, wykup subskrypcję planu.',
+        'subscribe' => 'Subskrybuj teraz',
         'banner' => [
+            'owner_unsubscribed' => 'Saldo się wyczerpało, więc posty na X nie mogą zostać opublikowane. Aby doładować saldo, najpierw wykup subskrypcję.',
+            'subscribe' => 'Subskrybuj teraz',
             'owner' => 'Saldo się wyczerpało, więc posty na X nie mogą zostać opublikowane.',
             'member' => 'Saldo się wyczerpało, więc posty na X nie mogą zostać opublikowane. :owner może doładować saldo.',
             'add_funds' => 'Doładuj saldo',

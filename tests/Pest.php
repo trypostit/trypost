@@ -392,6 +392,22 @@ function subscribeAccount(Account $account, array $attributes = []): Subscriptio
 }
 
 /**
+ * Takes the account's Stripe subscription away: `generic_trial` leaves it on
+ * the no-card trial, `cancelled` ends the subscription it had.
+ */
+function withoutStripeSubscription(Account $account, string $state): void
+{
+    if ($state === 'generic_trial') {
+        $account->subscriptions()->delete();
+        $account->forceFill(['trial_ends_at' => now()->addDays(7)])->save();
+
+        return;
+    }
+
+    $account->subscriptions()->update(['stripe_status' => StripeSubscription::STATUS_CANCELED, 'ends_at' => now()->subDay()]);
+}
+
+/**
  * @param  array<string, mixed>  $attributes
  * @param  array<string, mixed>  $workspaceAttributes
  */

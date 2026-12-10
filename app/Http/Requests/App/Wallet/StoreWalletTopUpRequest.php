@@ -7,6 +7,7 @@ namespace App\Http\Requests\App\Wallet;
 use App\Support\Wallet\WalletBilling;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class StoreWalletTopUpRequest extends FormRequest
 {
@@ -22,6 +23,20 @@ class StoreWalletTopUpRequest extends FormRequest
     {
         return [
             'amount' => ['required', 'integer', 'min:'.WalletBilling::TOP_UP_MIN_DOLLARS, 'max:'.WalletBilling::TOP_UP_MAX_DOLLARS],
+        ];
+    }
+
+    /**
+     * @return list<callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if (! $this->user()->account->canFundWallet()) {
+                    $validator->errors()->add('amount', __('billing.wallet.subscription_required'));
+                }
+            },
         ];
     }
 }

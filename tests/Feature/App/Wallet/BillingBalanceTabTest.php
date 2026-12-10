@@ -40,6 +40,7 @@ test('the owner sees the wallet balance and auto top-up settings', function () {
             ->where('wallet.top_up.presets', [10, 25, 50, 100])
             ->where('wallet.top_up.min', 10)
             ->where('wallet.top_up.max', 1000)
+            ->where('wallet.can_fund', true)
             ->missing('balance')
         );
 });
@@ -223,4 +224,13 @@ test('the billing page asks Stripe for no rate, even for an account billed in re
         ->assertInertia(fn (AssertableInertia $page) => $page->missing('wallet.top_up.brl_rate'));
 
     expect(stripeFxQuoteRequests())->toBeEmpty();
+});
+
+test('an account on the trial without a card cannot fund its wallet from the balance tab', function () {
+    withoutStripeSubscription($this->owner->account, 'generic_trial');
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.index'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('wallet.can_fund', false));
 });

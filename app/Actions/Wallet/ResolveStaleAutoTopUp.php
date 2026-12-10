@@ -30,6 +30,12 @@ class ResolveStaleAutoTopUp
             return;
         }
 
+        if (blank($wallet->auto_top_up_pending_intent_id) && ! $wallet->account->canFundWallet()) {
+            $wallet->forceFill(Wallet::NO_PENDING_AUTO_TOP_UP)->save();
+
+            return;
+        }
+
         if (blank($wallet->auto_top_up_pending_intent_id)) {
             $this->askAgain($wallet);
 

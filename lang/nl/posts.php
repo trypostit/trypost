@@ -335,6 +335,8 @@ return [
 
     'form' => [
         'x_balance' => [
+            'warning_unsubscribed' => 'Deze post kost :cost op X en je tegoed is :balance. Neem een abonnement en waardeer op om hem nu te publiceren.',
+            'subscribe' => 'Nu abonneren',
             'blocked' => 'Je tegoed is niet genoeg voor deze post op X',
             'cost' => 'Publiceren kost :cost op X',
             'warning' => 'Deze post kost :cost op X en je tegoed is :balance. Waardeer eerst op om hem nu te publiceren.',

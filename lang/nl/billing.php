@@ -117,7 +117,11 @@ return [
         'description' => 'Wacht even terwijl we je account instellen. Dit duurt maar een moment.',
     ],
     'wallet' => [
+        'subscription_required' => 'Je hebt nog geen actief abonnement. Neem je abonnement om op te waarderen voor je posts op X.',
+        'subscribe' => 'Nu abonneren',
         'banner' => [
+            'owner_unsubscribed' => 'Je tegoed is op, dus je posts op X kunnen niet worden geplaatst. Neem eerst een abonnement om op te waarderen.',
+            'subscribe' => 'Nu abonneren',
             'owner' => 'Je tegoed is op, dus je posts op X kunnen niet worden geplaatst.',
             'member' => 'Het tegoed is op, dus posts op X kunnen niet worden geplaatst. :owner kan opwaarderen.',
             'add_funds' => 'Opwaarderen',

@@ -335,6 +335,8 @@ return [
 
     'form' => [
         'x_balance' => [
+            'warning_unsubscribed' => 'Questo post costa :cost su X e il tuo credito è di :balance. Per pubblicarlo ora, abbonati e aggiungi credito.',
+            'subscribe' => 'Abbonati ora',
             'blocked' => 'Il tuo credito non copre questo post su X',
             'cost' => 'Pubblicare costa :cost su X',
             'warning' => 'Questo post costa :cost su X e il tuo credito è di :balance. Per pubblicarlo ora, aggiungi prima credito.',
