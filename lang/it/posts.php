@@ -989,6 +989,7 @@ return [
             'create_unconfirmed' => 'X non ha confermato questo post. Controlla il tuo profilo X e, se non c’è, contatta il supporto per pubblicarlo di nuovo.',
         ],
         'x_insufficient_balance' => 'Il tuo portafoglio non ha fondi sufficienti per pubblicare questo post su X. Aggiungi fondi e pubblica di nuovo.',
+        'publish_again_unavailable' => 'Questo post non può essere pubblicato di nuovo ora. Ricarica la pagina e controlla il suo stato.',
         'content_too_long' => 'Questo post ha :provided caratteri, ma :platform ne consente :max.',
         'unrecognized_error' => ':platform ha restituito un errore che non siamo riusciti a identificare. Riprova.',
         'media_unavailable' => 'Non siamo riusciti a recuperare il file multimediale da inviare a :platform. Riprova.',

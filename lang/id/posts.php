@@ -989,6 +989,7 @@ return [
             'create_unconfirmed' => 'X belum mengonfirmasi postingan ini. Periksa profil X Anda, dan jika tidak ada di sana, hubungi dukungan agar dipublikasikan lagi.',
         ],
         'x_insufficient_balance' => 'Saldo dompet Anda tidak cukup untuk memublikasikan postingan ini di X. Tambahkan saldo, lalu publikasikan lagi.',
+        'publish_again_unavailable' => 'Postingan ini tidak bisa diterbitkan lagi sekarang. Muat ulang halaman dan periksa statusnya.',
         'content_too_long' => 'Postingan ini berisi :provided karakter, tapi :platform hanya mengizinkan :max.',
         'unrecognized_error' => ':platform mengembalikan error yang tidak bisa kami identifikasi. Coba lagi.',
         'media_unavailable' => 'Media untuk dikirim ke :platform gagal diambil. Coba lagi.',

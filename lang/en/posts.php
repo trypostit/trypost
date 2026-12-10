@@ -989,6 +989,7 @@ return [
             'create_unconfirmed' => 'X didn\'t confirm this post. Check your X profile, and if it isn\'t there, contact support to publish it again.',
         ],
         'x_insufficient_balance' => 'Your wallet doesn\'t have enough funds to publish this post on X. Add funds, then publish again.',
+        'publish_again_unavailable' => 'This post can\'t be published again right now. Reload the page and check its status.',
         'content_too_long' => 'This post has :provided characters, but :platform allows :max.',
         'unrecognized_error' => ':platform returned an error we could not identify. Please try again.',
         'media_unavailable' => 'We could not fetch the media to send to :platform. Please try again.',

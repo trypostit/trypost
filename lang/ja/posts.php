@@ -989,6 +989,7 @@ return [
             'create_unconfirmed' => 'X でこの投稿を確認できませんでした。X のプロフィールを確認し、投稿がない場合はサポートに連絡して再公開してください。',
         ],
         'x_insufficient_balance' => 'ウォレットの残高が足りないため、この投稿を X に公開できません。残高を追加してから、もう一度公開してください。',
+        'publish_again_unavailable' => 'この投稿は今は再公開できません。ページを再読み込みして状態を確認してください。',
         'content_too_long' => 'この投稿は :provided 文字ですが、:platform の上限は :max 文字です。',
         'unrecognized_error' => ':platform で特定できないエラーが発生しました。もう一度お試しください。',
         'media_unavailable' => ':platform に送信するメディアを取得できませんでした。もう一度お試しください。',

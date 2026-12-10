@@ -989,6 +989,7 @@ return [
             'create_unconfirmed' => 'X에서 이 게시물을 확인하지 못했습니다. X 프로필을 확인하고, 게시물이 없으면 지원팀에 문의해 다시 게시하세요.',
         ],
         'x_insufficient_balance' => '지갑 잔액이 부족해 이 게시물을 X에 게시할 수 없습니다. 잔액을 충전한 뒤 다시 게시하세요.',
+        'publish_again_unavailable' => '지금은 이 게시물을 다시 게시할 수 없습니다. 페이지를 새로 고치고 상태를 확인하세요.',
         'content_too_long' => '이 게시물은 :provided자이지만 :platform에서는 최대 :max자까지 허용됩니다.',
         'unrecognized_error' => ':platform에서 확인할 수 없는 오류가 발생했습니다. 다시 시도하세요.',
         'media_unavailable' => ':platform에 보낼 미디어를 가져오지 못했습니다. 다시 시도하세요.',

@@ -989,6 +989,7 @@ return [
             'create_unconfirmed' => 'O X não confirmou este post. Confira seu perfil no X e, se ele não estiver lá, fale com o suporte para publicá-lo de novo.',
         ],
         'x_insufficient_balance' => 'Sua carteira não tem saldo suficiente para publicar este post no X. Adicione saldo e publique de novo.',
+        'publish_again_unavailable' => 'Não dá para publicar este post de novo agora. Recarregue a página e confira o status dele.',
         'content_too_long' => 'Este post tem :provided caracteres, mas o :platform permite :max.',
         'unrecognized_error' => 'O :platform retornou um erro que não conseguimos identificar. Tente novamente.',
         'media_unavailable' => 'Não conseguimos buscar a mídia para enviar ao :platform. Tente novamente.',

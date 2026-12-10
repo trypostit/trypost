@@ -989,6 +989,7 @@ return [
             'create_unconfirmed' => 'X hat diesen Beitrag nicht bestätigt. Prüfe dein X-Profil und kontaktiere den Support, falls er dort fehlt, damit er erneut veröffentlicht wird.',
         ],
         'x_insufficient_balance' => 'Dein Guthaben reicht nicht, um diesen Beitrag auf X zu veröffentlichen. Lade Guthaben auf und veröffentliche erneut.',
+        'publish_again_unavailable' => 'Dieser Beitrag kann gerade nicht erneut veröffentlicht werden. Lade die Seite neu und prüfe seinen Status.',
         'content_too_long' => 'Dieser Beitrag hat :provided Zeichen, :platform erlaubt aber nur :max.',
         'unrecognized_error' => ':platform hat einen Fehler gemeldet, den wir nicht zuordnen konnten. Versuche es erneut.',
         'media_unavailable' => 'Wir konnten die Medien für :platform nicht abrufen. Versuche es erneut.',

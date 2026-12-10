@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Actions\Post\PublishAgainAfterFunding;
+use App\Actions\Post\RetryFailedPost;
+use App\Actions\Wallet\ChargeWallet;
 use App\Enums\Post\PublishStatus;
+use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
 use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\PublishToSocialPlatform;
@@ -10,8 +14,10 @@ use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\Wallet;
+use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function (): void {
@@ -128,4 +134,45 @@ test('the cards say who can publish again', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->loadDeferredProps(fn ($reload) => $reload
                 ->where('posts.data', fn ($posts) => collect($posts)->every(fn (array $post): bool => $post['can_publish_again'] === false))));
+});
+
+test('a post held by a blocked author or with an unconfirmed X create is not offered Publish again', function () {
+    $held = failedForBalance($this->channel, $this->owner);
+    $held->user->forceFill(['blocked_at' => now()])->save();
+    $unconfirmed = failedForBalance(
+        $this->channel,
+        workspaceMember($this->workspace, 'member'),
+        ['category' => ErrorCategory::InsufficientBalance->value, PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'abc', 'key' => 'x_post:1:0:abc']],
+    );
+    $publishAgain = app(PublishAgainAfterFunding::class);
+
+    expect($publishAgain->isBlockedForBalance($held->fresh()))->toBeFalse()
+        ->and($publishAgain->isBlockedForBalance($unconfirmed->fresh()))->toBeFalse();
+
+    $this->actingAs(workspaceMember($this->workspace, 'admin'))->post(route('app.posts.publish-again.store', $unconfirmed))->assertForbidden();
+    Queue::assertNotPushed(PublishToSocialPlatform::class);
+});
+
+test('a retry the post changed under refuses with a translated message and checks no balance', function () {
+    $retry = Mockery::mock(RetryFailedPost::class);
+    $retry->shouldReceive('isRetryable')->andReturn(true);
+    $retry->shouldReceive('blocker')->andReturn(null);
+    $retry->shouldReceive('needsNetworkConfirmation')->andReturn(false);
+    $retry->shouldReceive('execute')->andReturn(RetryOutcome::ChangedMeanwhile);
+
+    try {
+        (new PublishAgainAfterFunding($retry, app(ChargeWallet::class)))->execute($this->post);
+        $this->fail('Expected a validation error.');
+    } catch (ValidationException $e) {
+        expect($e->errors()['post'])->toBe([__('posts.errors.publish_again_unavailable')]);
+    }
+});
+
+test('a refused retry queues no balance check', function () {
+    $this->wallet->forceFill(['balance_micros' => 1_000])->save();
+    $retry = Mockery::mock(RetryFailedPost::class);
+    $retry->shouldReceive('blocker')->andReturn(RetryOutcome::HeldByBlock);
+
+    expect(fn () => (new PublishAgainAfterFunding($retry, app(ChargeWallet::class)))->execute($this->post))->toThrow(ValidationException::class);
+    Queue::assertNotPushed(CheckWalletBalance::class);
 });

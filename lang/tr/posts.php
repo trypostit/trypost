@@ -989,6 +989,7 @@ return [
             'create_unconfirmed' => 'X bu gönderiyi onaylamadı. X profilini kontrol et; gönderi orada yoksa yeniden yayınlanması için destekle iletişime geç.',
         ],
         'x_insufficient_balance' => 'Cüzdanında bu gönderiyi X’te yayınlamaya yetecek bakiye yok. Bakiye ekle ve yeniden yayınla.',
+        'publish_again_unavailable' => 'Bu gönderi şu anda yeniden yayınlanamıyor. Sayfayı yenileyip durumunu kontrol et.',
         'content_too_long' => 'Bu gönderi :provided karakter, ancak :platform en fazla :max karaktere izin veriyor.',
         'unrecognized_error' => ':platform tanımlayamadığımız bir hata döndürdü. Lütfen tekrar deneyin.',
         'media_unavailable' => ':platform platformuna gönderilecek medyayı alamadık. Lütfen tekrar deneyin.',

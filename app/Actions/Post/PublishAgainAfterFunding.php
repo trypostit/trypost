@@ -27,7 +27,11 @@ class PublishAgainAfterFunding
             return false;
         }
 
-        return ErrorCategory::tryFromContext($post->error_context) === ErrorCategory::InsufficientBalance;
+        if (ErrorCategory::tryFromContext($post->error_context) !== ErrorCategory::InsufficientBalance) {
+            return false;
+        }
+
+        return blank($this->retryFailedPost->blocker($post)) && ! $this->retryFailedPost->needsNetworkConfirmation($post);
     }
 
     /**
@@ -35,6 +39,10 @@ class PublishAgainAfterFunding
      */
     public function execute(Post $post): void
     {
+        if (filled($this->retryFailedPost->blocker($post))) {
+            throw $this->unavailable();
+        }
+
         try {
             $this->chargeWallet->assertCovers($post->workspace->account, XPublishCost::remainingMicros($post), WalletOperation::XPostCreate);
         } catch (InsufficientBalanceException) {
@@ -47,6 +55,11 @@ class PublishAgainAfterFunding
             return;
         }
 
-        throw ValidationException::withMessages([$outcome->errorField() => $outcome->message()]);
+        throw $this->unavailable();
+    }
+
+    private function unavailable(): ValidationException
+    {
+        return ValidationException::withMessages(['post' => __('posts.errors.publish_again_unavailable')]);
     }
 }
