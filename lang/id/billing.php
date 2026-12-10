@@ -122,7 +122,7 @@ return [
             'member' => 'Saldo habis, jadi postingan di X tidak bisa terbit. :owner bisa menambah saldo.',
             'add_funds' => 'Tambah saldo',
         ],
-        'checkout_item' => 'Saldo TryPost',
+        'checkout_item' => 'Saldo TryPost: US$ :amount',
         'balance' => [
             'title' => 'Saldo saat ini',
             'description' => 'Membayar postingan dan analitikmu di X.',
@@ -132,6 +132,8 @@ return [
             'description' => 'Pilih jumlah dari :min sampai :max. Kamu membayar dengan kartu di Stripe.',
             'custom' => 'Jumlah lain',
             'submit' => 'Tambah :amount',
+            'charge_in_reais' => 'Kamu akan membayar :amount.',
+            'rate_unavailable' => 'Kurs untuk menagih dalam real tidak bisa didapat. Coba lagi.',
         ],
         'auto_top_up' => [
             'needs_card' => 'Kamu belum menyimpan kartu. Untuk menyalakan isi ulang otomatis, tambahkan saldo sekali dengan kartumu.',

@@ -122,7 +122,7 @@ return [
             'member' => 'Das Guthaben ist aufgebraucht, deshalb können Beiträge auf X nicht erscheinen. :owner kann Guthaben aufladen.',
             'add_funds' => 'Guthaben aufladen',
         ],
-        'checkout_item' => 'TryPost-Guthaben',
+        'checkout_item' => 'TryPost-Guthaben: :amount US$',
         'balance' => [
             'title' => 'Aktuelles Guthaben',
             'description' => 'Bezahlt deine Beiträge und Statistiken auf X.',
@@ -132,6 +132,8 @@ return [
             'description' => 'Wähle einen Betrag von :min bis :max. Du zahlst per Karte bei Stripe.',
             'custom' => 'Anderer Betrag',
             'submit' => ':amount aufladen',
+            'charge_in_reais' => 'Du zahlst :amount.',
+            'rate_unavailable' => 'Der Wechselkurs für die Zahlung in Real konnte nicht abgerufen werden. Versuche es erneut.',
         ],
         'auto_top_up' => [
             'needs_card' => 'Du hast noch keine Karte gespeichert. Um die automatische Aufladung einzuschalten, lade einmal Guthaben mit deiner Karte auf.',

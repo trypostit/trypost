@@ -11,6 +11,7 @@ use App\Enums\Wallet\WalletTransactionType;
 use App\Models\Account;
 use App\Models\User;
 use App\Support\Wallet\Micros;
+use App\Support\Wallet\TopUpCharge;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -59,7 +60,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
      */
     private function creditCheckout(array $session, CreditWalletTopUp $creditTopUp): void
     {
-        if (! WalletStripeMetadata::isPaidInDollars($session)) {
+        if (! WalletStripeMetadata::isPaidAsQuoted($session)) {
             return;
         }
 
@@ -73,6 +74,10 @@ class ProcessWalletStripeEvent implements ShouldQueue
      */
     private function creditPaymentIntent(array $paymentIntent, CreditWalletTopUp $creditTopUp): void
     {
+        if (! WalletStripeMetadata::isChargedAsQuoted($paymentIntent)) {
+            return;
+        }
+
         $this->credit(self::metadataOf($paymentIntent), (string) data_get($paymentIntent, 'id'), data_get($paymentIntent, 'payment_method'), $creditTopUp);
     }
 
@@ -191,6 +196,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
             WalletTransactionType::from((string) data_get($metadata, WalletStripeMetadata::TYPE)),
             User::query()->whereKey(data_get($metadata, WalletStripeMetadata::ACTOR_ID))->value('id'),
             $paymentMethodId,
+            TopUpCharge::fromMetadata($metadata),
         );
     }
 

@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Jobs\Wallet;
 
 use App\Actions\Wallet\FailWalletAutoTopUp;
+use App\Enums\Billing\Currency;
 use App\Enums\Wallet\WalletTransactionType;
 use App\Mail\WalletAutoTopUpLimitReached;
 use App\Models\Wallet;
-use App\Support\Wallet\Micros;
+use App\Support\Wallet\TopUpCharge;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -87,10 +88,11 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
     }
 
     /**
-     * The attempt is the moment it was reserved, with its amount: a retry of this
-     * job, or of a reservation left over an hour, sends the same request under the
-     * same Stripe idempotency key, so Stripe answers with the payment it already
-     * made instead of charging the card twice.
+     * The attempt is the moment it was reserved, with its amount and what it
+     * charges (in reais, at the rate of that moment): a retry of this job, or of a
+     * reservation left over an hour, sends the same request under the same Stripe
+     * idempotency key, so Stripe answers with the payment it already made instead
+     * of charging the card twice.
      */
     private function reserveAttempt(): ?Wallet
     {
@@ -120,6 +122,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             $wallet->forceFill([
                 'auto_top_up_pending_at' => now()->startOfSecond(),
                 'auto_top_up_pending_amount_micros' => $wallet->auto_top_up_amount_micros,
+                'auto_top_up_pending_charge' => TopUpCharge::quote($wallet->auto_top_up_amount_micros, $wallet->auto_top_up_currency ?? Currency::Usd)->toArray(),
             ])->save();
 
             return $wallet;
@@ -147,17 +150,18 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
     {
         $attempt = $wallet->auto_top_up_pending_at->getTimestamp();
         $amountMicros = (int) $wallet->auto_top_up_pending_amount_micros;
+        $charge = TopUpCharge::fromArray($wallet->auto_top_up_pending_charge);
 
         try {
             $intent = Cashier::stripe()->paymentIntents->create([
-                'amount' => Micros::toCents($amountMicros),
-                'currency' => WalletStripeMetadata::DOLLARS,
+                'amount' => $charge->amount,
+                'currency' => $charge->currency->value,
                 'customer' => $wallet->account->stripeId(),
                 'payment_method' => $wallet->auto_top_up_payment_method_id,
                 'payment_method_types' => ['card'],
                 'off_session' => true,
                 'confirm' => true,
-                'metadata' => WalletStripeMetadata::for($wallet->account_id, $amountMicros, WalletTransactionType::AutoTopUp, null),
+                'metadata' => WalletStripeMetadata::for($wallet->account_id, $amountMicros, WalletTransactionType::AutoTopUp, null, $charge),
             ], ['idempotency_key' => "wallet-auto-top-up:{$wallet->id}:{$attempt}"]);
         } catch (CardException $exception) {
             $this->failDeclined($wallet, $attempt, data_get($exception->getError(), 'payment_intent.id'), $failAutoTopUp);

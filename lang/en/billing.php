@@ -122,7 +122,7 @@ return [
             'member' => 'The balance has run out, so posts to X can\'t go out. :owner can add funds.',
             'add_funds' => 'Add funds',
         ],
-        'checkout_item' => 'TryPost balance',
+        'checkout_item' => 'TryPost balance: US$ :amount',
         'balance' => [
             'title' => 'Current balance',
             'description' => 'Pays for your posts and analytics on X.',
@@ -132,6 +132,8 @@ return [
             'description' => 'Choose an amount from :min to :max. You\'ll pay by card on Stripe.',
             'custom' => 'Other amount',
             'submit' => 'Add :amount',
+            'charge_in_reais' => 'You\'ll pay :amount.',
+            'rate_unavailable' => 'Couldn\'t get the exchange rate to charge in reais. Try again.',
         ],
         'auto_top_up' => [
             'needs_card' => 'You haven\'t saved a card yet. To turn on auto top-up, add funds once with your card.',

@@ -22,10 +22,16 @@ final class WalletStripeMetadata
 
     public const string DOLLARS = 'usd';
 
+    public const string CHARGED_CURRENCY = 'trypost_wallet_charged_currency';
+
+    public const string CHARGED_AMOUNT = 'trypost_wallet_charged_amount';
+
+    public const string RATE = 'trypost_wallet_rate';
+
     /**
      * @return array<string, string|int>
      */
-    public static function for(string $accountId, int $amountMicros, WalletTransactionType $type, ?string $actorId): array
+    public static function for(string $accountId, int $amountMicros, WalletTransactionType $type, ?string $actorId, TopUpCharge $charge): array
     {
         return Arr::whereNotNull([
             self::ACCOUNT_ID => $accountId,
@@ -33,6 +39,9 @@ final class WalletStripeMetadata
             self::TYPE => $type->value,
             self::ACTOR_ID => $actorId,
             self::CURRENCY => self::DOLLARS,
+            self::CHARGED_CURRENCY => $charge->currency->value,
+            self::CHARGED_AMOUNT => $charge->amount,
+            self::RATE => transform($charge->rate, fn (float $rate): string => (string) $rate),
         ]);
     }
 
@@ -53,20 +62,37 @@ final class WalletStripeMetadata
     }
 
     /**
-     * Adaptive Pricing may charge the customer in their own currency; the
-     * session then names it and keeps the dollars as the source currency
-     * (the listener flattens `currency_conversion.source_currency`).
-     *
      * @param  array<string, mixed>  $session
      */
-    public static function isPaidInDollars(array $session): bool
+    public static function isPaidAsQuoted(array $session): bool
     {
         if (data_get($session, 'payment_status') !== StripeCheckoutSession::PAYMENT_STATUS_PAID) {
             return false;
         }
 
-        $chargedIn = data_get($session, 'source_currency') ?? data_get($session, 'currency');
+        return self::chargedAsQuoted($session, (int) data_get($session, 'amount_total'));
+    }
 
-        return $chargedIn === self::DOLLARS;
+    /**
+     * @param  array<string, mixed>  $paymentIntent
+     */
+    public static function isChargedAsQuoted(array $paymentIntent): bool
+    {
+        return self::chargedAsQuoted($paymentIntent, (int) data_get($paymentIntent, 'amount'));
+    }
+
+    /**
+     * @param  array<string, mixed>  $object
+     */
+    private static function chargedAsQuoted(array $object, int $amount): bool
+    {
+        $metadata = (array) data_get($object, 'metadata', []);
+        $chargedCurrency = data_get($metadata, self::CHARGED_CURRENCY);
+
+        if (blank($chargedCurrency) || data_get($object, 'currency') !== $chargedCurrency) {
+            return false;
+        }
+
+        return $amount === (int) data_get($metadata, self::CHARGED_AMOUNT);
     }
 }

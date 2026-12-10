@@ -122,7 +122,7 @@ return [
             'member' => 'نفد الرصيد، لذا لا يمكن نشر المنشورات على X. يمكن لـ :owner إضافة رصيد.',
             'add_funds' => 'إضافة رصيد',
         ],
-        'checkout_item' => 'رصيد TryPost',
+        'checkout_item' => 'رصيد TryPost: :amount دولار أمريكي',
         'balance' => [
             'title' => 'الرصيد الحالي',
             'description' => 'يدفع تكلفة منشوراتك وإحصاءاتك على X.',
@@ -132,6 +132,8 @@ return [
             'description' => 'اختر مبلغًا من :min إلى :max. ستدفع بالبطاقة عبر Stripe.',
             'custom' => 'مبلغ آخر',
             'submit' => 'إضافة :amount',
+            'charge_in_reais' => 'ستدفع :amount.',
+            'rate_unavailable' => 'تعذّر الحصول على سعر الصرف للدفع بالريال البرازيلي. حاول مرة أخرى.',
         ],
         'auto_top_up' => [
             'needs_card' => 'لم تحفظ بطاقة بعد. لتفعيل الشحن التلقائي، أضف رصيدًا مرة واحدة باستخدام بطاقتك.',

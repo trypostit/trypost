@@ -122,7 +122,7 @@ return [
             'member' => 'Het tegoed is op, dus posts op X kunnen niet worden geplaatst. :owner kan opwaarderen.',
             'add_funds' => 'Opwaarderen',
         ],
-        'checkout_item' => 'TryPost-tegoed',
+        'checkout_item' => 'TryPost-tegoed: US$ :amount',
         'balance' => [
             'title' => 'Huidig tegoed',
             'description' => 'Betaalt je posts en statistieken op X.',
@@ -132,6 +132,8 @@ return [
             'description' => 'Kies een bedrag van :min tot :max. Je betaalt met je kaart bij Stripe.',
             'custom' => 'Ander bedrag',
             'submit' => ':amount opwaarderen',
+            'charge_in_reais' => 'Je betaalt :amount.',
+            'rate_unavailable' => 'Kon de wisselkoers voor betalen in reais niet ophalen. Probeer het opnieuw.',
         ],
         'auto_top_up' => [
             'needs_card' => 'Je hebt nog geen kaart opgeslagen. Om automatisch opwaarderen aan te zetten, waardeer je één keer op met je kaart.',

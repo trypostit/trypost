@@ -3,16 +3,20 @@
 declare(strict_types=1);
 
 use App\Actions\Wallet\CreditWalletTopUp;
+use App\Enums\Billing\Currency;
 use App\Enums\PostHog\WalletEvent;
 use App\Enums\Wallet\WalletTransactionType;
 use App\Jobs\PostHog\CaptureAccountEvent;
 use App\Jobs\Wallet\ProcessWalletStripeEvent;
 use App\Listeners\StripeWalletListener;
 use App\Mail\WalletToppedUp;
+use App\Models\Invoice;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Models\Workspace;
+use App\Support\Wallet\TopUpCharge;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -24,21 +28,21 @@ use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
 use Symfony\Component\HttpFoundation\Response;
 
-function fakeWalletStripe(array $paymentIntents = [], int $failuresFirst = 0, array $charges = []): object
+function fakeWalletStripe(array $paymentIntents = [], int $failuresFirst = 0, array $charges = [], ?string $customerCurrency = null, ?float $usdBrlRate = 5.4321): object
 {
     config(['cashier.secret' => 'sk_test_fake']);
 
-    $client = new class($paymentIntents, $failuresFirst, $charges) implements ClientInterface
+    $client = new class($paymentIntents, $failuresFirst, $charges, $customerCurrency, $usdBrlRate) implements ClientInterface
     {
-        /** @var list<array{method: string, path: string, params: array<string, mixed>}> */
+        /** @var list<array{method: string, path: string, params: array<string, mixed>, headers: list<string>}> */
         public array $requests = [];
 
-        public function __construct(public array $paymentIntents, public int $failuresLeft, public array $charges) {}
+        public function __construct(public array $paymentIntents, public int $failuresLeft, public array $charges, public ?string $customerCurrency, public ?float $usdBrlRate) {}
 
         public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
         {
             $segments = Uri::of($absUrl)->pathSegments();
-            $this->requests[] = ['method' => $method, 'path' => $segments->implode('/'), 'params' => $params];
+            $this->requests[] = ['method' => $method, 'path' => $segments->implode('/'), 'params' => $params, 'headers' => $headers];
 
             if ($this->failuresLeft > 0) {
                 $this->failuresLeft--;
@@ -46,8 +50,12 @@ function fakeWalletStripe(array $paymentIntents = [], int $failuresFirst = 0, ar
                 return [json_encode(['error' => ['type' => 'api_error', 'message' => 'Stripe is down']]), Response::HTTP_BAD_REQUEST, []];
             }
 
+            if ($segments->get(1) === 'fx_quotes') {
+                return stripeFxQuoteResponse($this->usdBrlRate);
+            }
+
             $body = match ($segments->get(1)) {
-                'customers' => ['id' => 'cus_wallet', 'object' => 'customer'],
+                'customers' => ['id' => 'cus_wallet', 'object' => 'customer', 'currency' => $this->customerCurrency],
                 'checkout' => ['id' => 'cs_wallet', 'object' => 'checkout.session', 'url' => 'https://checkout.stripe.test/cs_wallet'],
                 'payment_intents' => data_get($this->paymentIntents, $segments->get(2)),
                 'charges' => data_get($this->charges, $segments->get(2)),
@@ -62,15 +70,23 @@ function fakeWalletStripe(array $paymentIntents = [], int $failuresFirst = 0, ar
     return $client;
 }
 
-function walletMetadata(Wallet $wallet, int $amountMicros = 25_000_000, string $type = 'top_up', ?string $actorId = null): array
+function walletMetadata(Wallet $wallet, int $amountMicros = 25_000_000, string $type = 'top_up', ?string $actorId = null, string $chargedCurrency = 'usd', ?int $chargedAmount = null, ?string $rate = null): array
 {
-    return [
+    return Arr::whereNotNull([
         'trypost_wallet_account_id' => $wallet->account_id,
         'trypost_wallet_amount_micros' => (string) $amountMicros,
         'trypost_wallet_type' => $type,
         'trypost_wallet_actor_id' => $actorId ?? $wallet->account->owner_id,
         'trypost_wallet_currency' => 'usd',
-    ];
+        'trypost_wallet_charged_currency' => $chargedCurrency,
+        'trypost_wallet_charged_amount' => (string) ($chargedAmount ?? intdiv($amountMicros, 10_000)),
+        'trypost_wallet_rate' => $rate,
+    ]);
+}
+
+function brlWalletMetadata(Wallet $wallet): array
+{
+    return walletMetadata($wallet, chargedCurrency: 'brl', chargedAmount: 13_581, rate: '5.4321');
 }
 
 function walletPaymentIntent(Wallet $wallet, string $id = 'pi_wallet', array $overrides = []): array
@@ -147,11 +163,90 @@ test('the owner adds funds through a Stripe Checkout for the exact dollars', fun
         'trypost_wallet_type' => 'top_up',
         'trypost_wallet_actor_id' => $this->owner->id,
         'trypost_wallet_currency' => 'usd',
+        'trypost_wallet_charged_currency' => 'usd',
+        'trypost_wallet_charged_amount' => 2500,
     ];
 
-    expect(data_get($session, 'params.payment_method_types'))->toBe(['card']);
+    expect(data_get($session, 'params.payment_method_types'))->toBe(['card'])
+        ->and(data_get($session, 'params.line_items.0.price_data.product_data.name'))->toBe('TryPost balance: US$ 25.00')
+        ->and(collect($stripe->requests)->where('path', 'v1/fx_quotes'))->toBeEmpty();
     expect(data_get($session, 'params.metadata'))->toEqual($metadata)
         ->and(data_get($session, 'params.payment_intent_data.metadata'))->toEqual($metadata);
+});
+
+test('an account billed in reais pays its dollars of credit in reais at Stripe\'s rate, rounded up to the centavo', function () {
+    Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
+    $stripe = fakeWalletStripe();
+
+    $this->actingAs($this->owner)
+        ->post(route('app.wallet.top-up.store'), ['amount' => 25])
+        ->assertRedirect('https://checkout.stripe.test/cs_wallet');
+
+    $session = collect($stripe->requests)->firstWhere('path', 'v1/checkout/sessions');
+    $quote = collect($stripe->requests)->firstWhere('path', 'v1/fx_quotes');
+    $metadata = [
+        'trypost_wallet_account_id' => $this->account->id,
+        'trypost_wallet_amount_micros' => 25_000_000,
+        'trypost_wallet_type' => 'top_up',
+        'trypost_wallet_actor_id' => $this->owner->id,
+        'trypost_wallet_currency' => 'usd',
+        'trypost_wallet_charged_currency' => 'brl',
+        'trypost_wallet_charged_amount' => 13_581,
+        'trypost_wallet_rate' => '5.4321',
+    ];
+
+    expect(data_get($session, 'params.currency'))->toBe('brl')
+        ->and(data_get($session, 'params.line_items.0.price_data.currency'))->toBe('brl')
+        ->and(data_get($session, 'params.line_items.0.price_data.unit_amount'))->toBe(13_581)
+        ->and(data_get($session, 'params.line_items.0.price_data.product_data.name'))->toBe('TryPost balance: US$ 25.00')
+        ->and(data_get($session, 'params.metadata'))->toEqual($metadata)
+        ->and(data_get($session, 'params.payment_intent_data.metadata'))->toEqual($metadata)
+        ->and(data_get($quote, 'params'))->toEqual(['to_currency' => 'brl', 'from_currencies' => ['usd'], 'lock_duration' => 'none'])
+        ->and(data_get($quote, 'headers'))->toContain('Stripe-Version: 2026-09-30.preview');
+});
+
+test('the currency of a top-up is the latest paid invoice\'s, else the Stripe customer\'s, else dollars', function (array $invoices, ?string $stripeId, ?string $customerCurrency, string $expected, int $customerReads) {
+    collect($invoices)->each(fn (array $invoice) => Invoice::factory()->create(['account_id' => $this->account->id, ...$invoice]));
+    $this->owner->account->forceFill(['stripe_id' => $stripeId])->save();
+    $stripe = fakeWalletStripe(customerCurrency: $customerCurrency);
+
+    $this->actingAs($this->owner)->post(route('app.wallet.top-up.store'), ['amount' => 25]);
+
+    $requests = collect($stripe->requests);
+
+    expect(data_get($requests->firstWhere('path', 'v1/checkout/sessions'), 'params.currency'))->toBe($expected)
+        ->and($requests->where('method', 'get')->where('path', 'v1/customers/cus_wallet'))->toHaveCount($customerReads);
+})->with([
+    'latest invoice in reais' => [[['currency' => 'usd', 'paid_at' => now()->subYear()], ['currency' => 'brl', 'paid_at' => now()]], 'cus_wallet', 'usd', 'brl', 1],
+    'latest invoice in dollars' => [[['currency' => 'brl', 'paid_at' => now()->subYear()], ['currency' => 'usd', 'paid_at' => now()]], 'cus_wallet', 'brl', 'usd', 1],
+    'an unpaid invoice is not read' => [[['currency' => 'usd', 'amount_paid' => 0, 'paid_at' => null]], 'cus_wallet', 'brl', 'brl', 1],
+    'no invoice, customer in reais' => [[], 'cus_wallet', 'brl', 'brl', 1],
+    'no invoice, customer without a currency' => [[], 'cus_wallet', null, 'usd', 1],
+    'no invoice, customer in another currency' => [[], 'cus_wallet', 'eur', 'usd', 1],
+    'no customer yet' => [[], null, null, 'usd', 0],
+]);
+
+test('a top-up in reais without a rate from Stripe is refused and opens no Checkout', function () {
+    Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
+    $stripe = fakeWalletStripe(usdBrlRate: null);
+
+    $this->actingAs($this->owner)
+        ->postJson(route('app.wallet.top-up.store'), ['amount' => 25])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['amount' => 'Couldn\'t get the exchange rate to charge in reais. Try again.']);
+
+    expect(collect($stripe->requests)->where('path', 'v1/checkout/sessions'))->toBeEmpty();
+});
+
+test('the rate is asked of Stripe once and reused for the next top-ups', function () {
+    Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
+    $stripe = fakeWalletStripe();
+
+    $this->actingAs($this->owner)->post(route('app.wallet.top-up.store'), ['amount' => 25]);
+    $this->actingAs($this->owner)->post(route('app.wallet.top-up.store'), ['amount' => 50]);
+
+    expect(collect($stripe->requests)->where('path', 'v1/fx_quotes'))->toHaveCount(1)
+        ->and(collect($stripe->requests)->where('path', 'v1/checkout/sessions')->pluck('params.line_items.0.price_data.unit_amount')->all())->toBe([13_581, 27_161]);
 });
 
 test('a top-up outside whole dollars from 10 to 1000 is refused', function (mixed $amount) {
@@ -264,16 +359,7 @@ test('the payment intent arriving first credits the wallet and the session after
     Log::shouldNotHaveReceived('error', [Mockery::pattern('/wallet/i'), Mockery::any()]);
 });
 
-test('the credit is the amount in our metadata, not what the session charged', function () {
-    Mail::fake();
-    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
-
-    event(new WebhookReceived(sessionCompleted($this->wallet, ['amount_total' => 13_900])));
-
-    expect($this->wallet->fresh()->balance_micros)->toBe(25_000_000);
-});
-
-test('a session that did not charge dollars, is unpaid or is not a wallet top-up credits nothing', function (array $overrides) {
+test('a session not paid as quoted, unpaid or not a wallet top-up credits nothing', function (array $overrides) {
     Mail::fake();
     Queue::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
@@ -282,30 +368,68 @@ test('a session that did not charge dollars, is unpaid or is not a wallet top-up
     Queue::assertNothingPushed();
 })->with([
     'another currency' => [['currency' => 'brl']],
-    'converted from another currency' => [['currency' => 'usd', 'currency_conversion' => ['source_currency' => 'brl']]],
+    'another amount' => [['amount_total' => 2400]],
     'unpaid' => [['payment_status' => 'unpaid']],
     'no wallet metadata' => [['metadata' => ['trypost_plan' => 'socials']]],
 ]);
 
-test('a Checkout Adaptive Pricing charged in the customer\'s currency credits the dollars of the top-up', function () {
+test('a session quoted in reais but paid in dollars credits nothing', function () {
     Mail::fake();
-    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet, overrides: ['currency' => 'brl', 'amount' => 13_750])]);
+    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
-    event(new WebhookReceived(sessionCompleted($this->wallet, ['currency' => 'brl', 'amount_total' => 13_750, 'currency_conversion' => ['source_currency' => 'usd', 'amount_total' => 2500]])));
+    event(new WebhookReceived(sessionCompleted($this->wallet, ['metadata' => brlWalletMetadata($this->wallet)])));
 
-    expect($this->wallet->fresh()->balance_micros)->toBe(25_000_000)
-        ->and(WalletTransaction::query()->where('type', WalletTransactionType::TopUp)->sole()->stripe_payment_intent_id)->toBe('pi_wallet');
+    expect($this->wallet->fresh()->balance_micros)->toBe(0);
+});
+
+test('a Checkout paid in reais as quoted credits the dollars of the top-up and remembers the card pays in reais', function () {
+    Mail::fake();
+    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet, overrides: ['currency' => 'brl', 'amount' => 13_581, 'metadata' => brlWalletMetadata($this->wallet)])]);
+
+    event(new WebhookReceived(sessionCompleted($this->wallet, ['currency' => 'brl', 'amount_total' => 13_581, 'metadata' => brlWalletMetadata($this->wallet)])));
+
+    $wallet = $this->wallet->fresh();
+    $transaction = WalletTransaction::query()->where('type', WalletTransactionType::TopUp)->sole();
+
+    expect($wallet->balance_micros)->toBe(25_000_000)
+        ->and($wallet->auto_top_up_currency)->toBe(Currency::Brl)
+        ->and($transaction->stripe_payment_intent_id)->toBe('pi_wallet')
+        ->and($transaction->meta)->toEqual(['charge' => ['currency' => 'brl', 'amount' => 13_581, 'rate' => 5.4321]]);
     Mail::assertQueued(WalletToppedUp::class, 1);
 });
 
-test('a refund or a lost dispute of a top-up charged in another currency debits the same share of its dollars', function (string $type, array $object) {
+test('a Checkout paid in dollars remembers the card pays in dollars', function () {
     Mail::fake();
-    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet, overrides: ['currency' => 'brl', 'amount' => 13_750])]);
-    event(new WebhookReceived(sessionCompleted($this->wallet, ['currency' => 'brl', 'amount_total' => 13_750, 'currency_conversion' => ['source_currency' => 'usd', 'amount_total' => 2500]])));
+    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
+    $this->wallet->update(['auto_top_up_currency' => Currency::Brl]);
 
-    stripeWebhook($type, [...$object, 'metadata' => walletMetadata($this->wallet)]);
+    event(new WebhookReceived(sessionCompleted($this->wallet)));
 
-    expect(WalletTransaction::query()->where('type', WalletTransactionType::Adjustment)->sole()->amount_micros)->toBe(-12_500_000);
+    expect($this->wallet->fresh()->auto_top_up_currency)->toBe(Currency::Usd);
+});
+
+test('a payment intent that did not charge what was quoted credits nothing', function (array $overrides) {
+    Mail::fake();
+    fakeWalletStripe();
+
+    stripeWebhook('payment_intent.succeeded', walletPaymentIntent($this->wallet, overrides: ['metadata' => brlWalletMetadata($this->wallet), 'currency' => 'brl', 'amount' => 13_581, ...$overrides]));
+
+    expect($this->wallet->fresh()->balance_micros)->toBe(0)
+        ->and(WalletTransaction::query()->count())->toBe(0);
+})->with([
+    'another currency' => [['currency' => 'usd']],
+    'another amount' => [['amount' => 13_000]],
+]);
+
+test('a refund or a lost dispute of a top-up paid in reais debits the same share of its dollars', function (string $type, array $object) {
+    Mail::fake();
+    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet, overrides: ['currency' => 'brl', 'amount' => 13_750, 'metadata' => walletMetadata($this->wallet, chargedCurrency: 'brl', chargedAmount: 13_750, rate: '5.5')])]);
+    event(new WebhookReceived(sessionCompleted($this->wallet, ['currency' => 'brl', 'amount_total' => 13_750, 'metadata' => walletMetadata($this->wallet, chargedCurrency: 'brl', chargedAmount: 13_750, rate: '5.5')])));
+
+    stripeWebhook($type, [...$object, 'metadata' => walletMetadata($this->wallet, chargedCurrency: 'brl', chargedAmount: 13_750, rate: '5.5')]);
+
+    expect(WalletTransaction::query()->where('type', WalletTransactionType::TopUp)->sole()->amount_micros)->toBe(25_000_000)
+        ->and(WalletTransaction::query()->where('type', WalletTransactionType::Adjustment)->sole()->amount_micros)->toBe(-12_500_000);
 })->with([
     'refund' => ['charge.refunded', ['id' => 'ch_wallet', 'object' => 'charge', 'payment_intent' => 'pi_wallet', 'amount' => 13_750, 'amount_refunded' => 6_875, 'currency' => 'brl']],
     'lost dispute' => ['charge.dispute.closed', ['id' => 'dp_wallet', 'object' => 'dispute', 'charge' => 'ch_wallet', 'payment_intent' => 'pi_wallet', 'amount' => 6_875, 'currency' => 'brl', 'status' => 'lost']],
@@ -590,7 +714,7 @@ test('the email and the PostHog event go out once the credit commits', function 
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
     DB::transaction(function (): void {
-        app(CreditWalletTopUp::class)->execute($this->account, 'pi_wallet', 25_000_000, WalletTransactionType::TopUp, $this->owner->id, null);
+        app(CreditWalletTopUp::class)->execute($this->account, 'pi_wallet', 25_000_000, WalletTransactionType::TopUp, $this->owner->id, null, new TopUpCharge(Currency::Usd, 2500));
 
         Mail::assertNothingQueued();
         Bus::assertNotDispatched(CaptureAccountEvent::class);

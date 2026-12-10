@@ -562,6 +562,30 @@ function fakeStripeReads(array $prices = [], array $subscriptions = [], bool $do
 }
 
 /**
+ * Stripe's answer to `POST /v1/fx_quotes` for dollars into reais, or an
+ * error when there is no rate.
+ *
+ * @return array{0: string, 1: int, 2: array<string, string>}
+ */
+function stripeFxQuoteResponse(?float $usdBrlRate): array
+{
+    if (blank($usdBrlRate)) {
+        return [json_encode(['error' => ['type' => 'api_error', 'message' => 'Stripe is down']]), 500, []];
+    }
+
+    return [json_encode([
+        'id' => 'fxq_wallet',
+        'object' => 'fx_quote',
+        'lock_duration' => 'none',
+        'to_currency' => 'brl',
+        'rates' => ['usd' => [
+            'exchange_rate' => round($usdBrlRate * 0.98, 5),
+            'rate_details' => ['base_rate' => $usdBrlRate, 'duration_premium' => 0, 'fx_fee_rate' => 0.02, 'reference_rate' => $usdBrlRate, 'reference_rate_provider' => 'ecb'],
+        ]],
+    ]), 200, []];
+}
+
+/**
  * Turns PostHog on for the test, as on an install with an API key.
  */
 function enablePostHog(): void

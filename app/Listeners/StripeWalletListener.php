@@ -14,7 +14,7 @@ use Stripe\Event as StripeEvent;
 
 class StripeWalletListener
 {
-    private const array FIELDS = ['id', 'charge', 'payment_intent', 'payment_method', 'metadata', 'currency', 'payment_status', 'status', 'amount', 'amount_refunded'];
+    private const array FIELDS = ['id', 'charge', 'payment_intent', 'payment_method', 'metadata', 'currency', 'payment_status', 'status', 'amount', 'amount_total', 'amount_refunded'];
 
     /**
      * @return list<string>
@@ -58,12 +58,7 @@ class StripeWalletListener
      */
     private function readObject(array $payload): array
     {
-        $object = (array) data_get($payload, 'data.object', []);
-
-        return [
-            ...Arr::only($object, self::FIELDS),
-            'source_currency' => data_get($object, 'currency_conversion.source_currency'),
-        ];
+        return Arr::only((array) data_get($payload, 'data.object', []), self::FIELDS);
     }
 
     /**
@@ -78,7 +73,7 @@ class StripeWalletListener
         $metadata = (array) data_get($object, 'metadata', []);
 
         return match ($type) {
-            StripeEvent::TYPE_CHECKOUT_SESSION_COMPLETED => WalletStripeMetadata::isWallet($metadata) && WalletStripeMetadata::isPaidInDollars($object),
+            StripeEvent::TYPE_CHECKOUT_SESSION_COMPLETED => WalletStripeMetadata::isWallet($metadata) && WalletStripeMetadata::isPaidAsQuoted($object),
             StripeEvent::TYPE_PAYMENT_INTENT_SUCCEEDED, StripeEvent::TYPE_CHARGE_REFUNDED => WalletStripeMetadata::isWallet($metadata),
             StripeEvent::TYPE_PAYMENT_INTENT_PAYMENT_FAILED => data_get($metadata, WalletStripeMetadata::TYPE) === WalletTransactionType::AutoTopUp->value,
             StripeEvent::TYPE_CHARGE_REFUND_UPDATED => ProcessWalletStripeEvent::isUndoneRefund($object),

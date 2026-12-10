@@ -6,9 +6,11 @@ use App\Actions\Admin\Wallet\AdjustWallet;
 use App\Actions\Wallet\ChargeWallet;
 use App\Actions\Wallet\DebitWalletRefund;
 use App\Actions\Wallet\FailWalletAutoTopUp;
+use App\Enums\Billing\Currency;
 use App\Enums\PostHog\WalletEvent;
 use App\Enums\Wallet\WalletOperation;
 use App\Enums\Wallet\WalletTransactionType;
+use App\Exceptions\Wallet\ExchangeRateUnavailableException;
 use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Jobs\PostHog\TrackWalletAutoTopUpFailed;
 use App\Jobs\PostHog\TrackWalletBalanceBlocked;
@@ -47,6 +49,8 @@ function fakeAutoTopUpStripe(string $outcome = 'succeeded', ?Closure $whileCreat
         /** @var array<string, mixed> */
         public array $storedMetadata = [];
 
+        public ?float $usdBrlRate = 5.4321;
+
         /** @var list<array{method: string, path: string, params: array<string, mixed>, idempotency_key: ?string}> */
         public array $requests = [];
 
@@ -57,6 +61,10 @@ function fakeAutoTopUpStripe(string $outcome = 'succeeded', ?Closure $whileCreat
             $segments = Uri::of($absUrl)->pathSegments();
             $idempotencyKey = collect($headers)->first(fn (string $header): bool => Str::startsWith($header, 'Idempotency-Key: '));
             $this->requests[] = ['method' => $method, 'path' => $segments->implode('/'), 'params' => $params, 'idempotency_key' => transform($idempotencyKey, fn (string $header): string => Str::after($header, 'Idempotency-Key: '))];
+
+            if ($segments->get(1) === 'fx_quotes') {
+                return stripeFxQuoteResponse($this->usdBrlRate);
+            }
 
             if ($segments->get(1) === 'payment_methods') {
                 return [json_encode(['id' => $segments->get(2), 'object' => 'payment_method', 'card' => ['brand' => 'visa', 'last4' => '4242']]), Response::HTTP_OK, []];
@@ -75,7 +83,7 @@ function fakeAutoTopUpStripe(string $outcome = 'succeeded', ?Closure $whileCreat
             }
 
             $intentId = 'pi_auto_'.count($this->paymentIntentRequests());
-            $intent = ['id' => $intentId, 'object' => 'payment_intent', 'amount' => data_get($params, 'amount'), 'currency' => 'usd', 'payment_method' => data_get($params, 'payment_method'), 'metadata' => data_get($params, 'metadata')];
+            $intent = ['id' => $intentId, 'object' => 'payment_intent', 'amount' => data_get($params, 'amount'), 'currency' => data_get($params, 'currency'), 'payment_method' => data_get($params, 'payment_method'), 'metadata' => data_get($params, 'metadata')];
 
             if ($this->whileCreating !== null) {
                 ($this->whileCreating)([...$intent, 'status' => 'succeeded']);
@@ -168,12 +176,87 @@ test('a charge that drops the balance below the threshold charges the saved card
             'trypost_wallet_amount_micros' => 150_000_000,
             'trypost_wallet_type' => 'auto_top_up',
             'trypost_wallet_currency' => 'usd',
+            'trypost_wallet_charged_currency' => 'usd',
+            'trypost_wallet_charged_amount' => 15000,
         ])
         ->and(data_get($requests, '0.idempotency_key'))->toStartWith("wallet-auto-top-up:{$this->wallet->id}:")
         ->and($wallet->balance_micros)->toBe(9_600_000)
         ->and($wallet->auto_top_up_pending_intent_id)->toBe('pi_auto_1')
         ->and($wallet->auto_top_up_pending_at)->not->toBeNull();
     Mail::assertNothingQueued();
+});
+
+test('a card that paid in reais is charged in reais for the dollars of the top-up, at the rate stored with the reservation', function () {
+    Mail::fake();
+    $stripe = fakeAutoTopUpStripe();
+    $this->wallet->update(['auto_top_up_currency' => Currency::Brl]);
+
+    chargeAutoTopUpWallet($this->wallet);
+    autoTopUpWebhook('payment_intent.succeeded', [...data_get($stripe->paymentIntentRequests(), '0.params'), 'id' => 'pi_auto_1', 'status' => 'succeeded']);
+
+    $request = data_get($stripe->paymentIntentRequests(), 0);
+
+    expect(data_get($request, 'params.amount'))->toBe(81_482)
+        ->and(data_get($request, 'params.currency'))->toBe('brl')
+        ->and(data_get($request, 'params.metadata'))->toMatchArray([
+            'trypost_wallet_amount_micros' => 150_000_000,
+            'trypost_wallet_currency' => 'usd',
+            'trypost_wallet_charged_currency' => 'brl',
+            'trypost_wallet_charged_amount' => 81_482,
+            'trypost_wallet_rate' => '5.4321',
+        ])
+        ->and(data_get($request, 'params'))->not->toHaveKey('payment_method_options')
+        ->and($this->wallet->fresh()->balance_micros)->toBe(159_800_000);
+});
+
+test('a retried top-up in reais sends the very request it reserved, even after the rate moved', function () {
+    Mail::fake();
+    $stripe = fakeAutoTopUpStripe('down');
+    $this->wallet->update(['balance_micros' => 9_000_000, 'auto_top_up_currency' => Currency::Brl]);
+    $job = new TopUpWalletAutomatically($this->wallet);
+
+    expect(fn () => $job->handle(app(FailWalletAutoTopUp::class)))->toThrow(Exception::class);
+
+    expect($this->wallet->fresh()->auto_top_up_pending_charge)->toEqual(['currency' => 'brl', 'amount' => 81_482, 'rate' => 5.4321]);
+
+    Cache::flush();
+    $stripe->usdBrlRate = 6.0;
+    $stripe->outcome = 'succeeded';
+    $job->handle(app(FailWalletAutoTopUp::class));
+
+    $this->travelTo(now()->addMinutes(61));
+    $this->wallet->fresh()->update(['auto_top_up_pending_intent_id' => null]);
+    CheckWalletBalance::dispatchSync($this->wallet);
+
+    $requests = collect($stripe->paymentIntentRequests());
+
+    expect($requests)->toHaveCount(3)
+        ->and($requests->pluck('idempotency_key')->unique())->toHaveCount(1)
+        ->and($requests->pluck('params')->unique())->toHaveCount(1)
+        ->and($requests->pluck('params.amount')->unique()->all())->toBe([81_482]);
+});
+
+test('a top-up in reais without a rate is retried and leaves auto top-up on', function () {
+    Mail::fake();
+    $stripe = fakeAutoTopUpStripe();
+    $stripe->usdBrlRate = null;
+    $this->wallet->update(['balance_micros' => 9_000_000, 'auto_top_up_currency' => Currency::Brl]);
+    $job = new TopUpWalletAutomatically($this->wallet);
+
+    expect(fn () => $job->handle(app(FailWalletAutoTopUp::class)))->toThrow(ExchangeRateUnavailableException::class);
+
+    $wallet = $this->wallet->fresh();
+
+    expect($stripe->paymentIntentRequests())->toBeEmpty()
+        ->and($wallet->auto_top_up_enabled)->toBeTrue()
+        ->and($wallet->auto_top_up_failed_at)->toBeNull()
+        ->and($wallet->auto_top_up_pending_at)->toBeNull();
+    Mail::assertNothingQueued();
+
+    $stripe->usdBrlRate = 5.4321;
+    $job->handle(app(FailWalletAutoTopUp::class));
+
+    expect(data_get($stripe->paymentIntentRequests(), '0.params.amount'))->toBe(81_482);
 });
 
 test('a charge checks the balance once it commits', function () {
@@ -471,8 +554,10 @@ test('a low balance without auto top-up emails the owner once until the next cre
         'id' => 'pi_manual',
         'object' => 'payment_intent',
         'status' => 'succeeded',
+        'amount' => 20,
+        'currency' => 'usd',
         'payment_method' => 'pm_saved_card',
-        'metadata' => ['trypost_wallet_account_id' => $this->account->id, 'trypost_wallet_amount_micros' => '200000', 'trypost_wallet_type' => 'top_up', 'trypost_wallet_currency' => 'usd'],
+        'metadata' => ['trypost_wallet_account_id' => $this->account->id, 'trypost_wallet_amount_micros' => '200000', 'trypost_wallet_type' => 'top_up', 'trypost_wallet_currency' => 'usd', 'trypost_wallet_charged_currency' => 'usd', 'trypost_wallet_charged_amount' => '20'],
     ]);
     chargeAutoTopUpWallet($this->wallet);
 
@@ -586,7 +671,7 @@ test('a top-up over an hour old that Stripe says succeeded is credited once and 
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     $this->wallet->update(['balance_micros' => 9_000_000, 'auto_top_up_pending_intent_id' => 'pi_late', 'auto_top_up_pending_at' => now()->subMinutes(61), 'auto_top_up_pending_amount_micros' => 150_000_000]);
-    $stripe->storedMetadata = ['trypost_wallet_account_id' => $this->account->id, 'trypost_wallet_amount_micros' => '150000000', 'trypost_wallet_type' => 'auto_top_up', 'trypost_wallet_currency' => 'usd'];
+    $stripe->storedMetadata = ['trypost_wallet_account_id' => $this->account->id, 'trypost_wallet_amount_micros' => '150000000', 'trypost_wallet_type' => 'auto_top_up', 'trypost_wallet_currency' => 'usd', 'trypost_wallet_charged_currency' => 'usd', 'trypost_wallet_charged_amount' => '15000'];
 
     CheckWalletBalance::dispatchSync($this->wallet);
     autoTopUpWebhook('payment_intent.succeeded', ['id' => 'pi_late', 'object' => 'payment_intent', 'status' => 'succeeded', 'payment_method' => 'pm_saved_card', 'metadata' => $stripe->storedMetadata]);

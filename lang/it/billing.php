@@ -122,7 +122,7 @@ return [
             'member' => 'Il credito è esaurito, quindi i post su X non possono uscire. :owner può aggiungere credito.',
             'add_funds' => 'Aggiungi credito',
         ],
-        'checkout_item' => 'Saldo TryPost',
+        'checkout_item' => 'Saldo TryPost: :amount USD',
         'balance' => [
             'title' => 'Saldo attuale',
             'description' => 'Paga i tuoi post e le tue statistiche su X.',
@@ -132,6 +132,8 @@ return [
             'description' => 'Scegli un importo da :min a :max. Paghi con carta su Stripe.',
             'custom' => 'Altro importo',
             'submit' => 'Aggiungi :amount',
+            'charge_in_reais' => 'Pagherai :amount.',
+            'rate_unavailable' => 'Impossibile ottenere il tasso di cambio per addebitare in real. Riprova.',
         ],
         'auto_top_up' => [
             'needs_card' => 'Non hai ancora salvato una carta. Per attivare la ricarica automatica, aggiungi credito una volta con la tua carta.',

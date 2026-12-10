@@ -14,6 +14,7 @@ use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Services\PostHogService;
 use App\Support\Wallet\Micros;
+use App\Support\Wallet\TopUpCharge;
 use App\Support\Wallet\WalletBilling;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\DB;
@@ -24,11 +25,11 @@ class CreditWalletTopUp
 {
     public function __construct(private RecordWalletEntry $recordEntry) {}
 
-    public function execute(Account $account, string $paymentIntentId, int $amountMicros, WalletTransactionType $type, ?string $actorId, ?string $paymentMethodId): ?WalletTransaction
+    public function execute(Account $account, string $paymentIntentId, int $amountMicros, WalletTransactionType $type, ?string $actorId, ?string $paymentMethodId, TopUpCharge $charge): ?WalletTransaction
     {
         $walletId = $account->walletOrCreate()->id;
 
-        return DB::transaction(function () use ($account, $walletId, $paymentIntentId, $amountMicros, $type, $actorId, $paymentMethodId): ?WalletTransaction {
+        return DB::transaction(function () use ($account, $walletId, $paymentIntentId, $amountMicros, $type, $actorId, $paymentMethodId, $charge): ?WalletTransaction {
             $wallet = Wallet::query()->lockForUpdate()->findOrFail($walletId);
 
             if ($wallet->transactions()->where('stripe_payment_intent_id', $paymentIntentId)->exists()) {
@@ -38,12 +39,14 @@ class CreditWalletTopUp
             $transaction = $this->recordEntry->execute($wallet, $type, $amountMicros, [
                 'stripe_payment_intent_id' => $paymentIntentId,
                 'actor_id' => $actorId,
+                'meta' => ['charge' => $charge->toArray()],
             ]);
 
-            $wallet->forceFill([
-                'auto_top_up_payment_method_id' => $paymentMethodId ?? $wallet->auto_top_up_payment_method_id,
-                'low_balance_notified_at' => null,
-            ]);
+            $wallet->forceFill(['low_balance_notified_at' => null]);
+
+            if (filled($paymentMethodId)) {
+                $wallet->forceFill(['auto_top_up_payment_method_id' => $paymentMethodId, 'auto_top_up_currency' => $charge->currency]);
+            }
 
             if ($type === WalletTransactionType::AutoTopUp && $wallet->auto_top_up_pending_intent_id === $paymentIntentId) {
                 $wallet->forceFill(Wallet::NO_PENDING_AUTO_TOP_UP);

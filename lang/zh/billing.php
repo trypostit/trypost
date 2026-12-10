@@ -122,7 +122,7 @@ return [
             'member' => '余额已用完，X 上的帖子无法发出。:owner 可以充值。',
             'add_funds' => '充值',
         ],
-        'checkout_item' => 'TryPost 余额',
+        'checkout_item' => 'TryPost 余额：:amount 美元',
         'balance' => [
             'title' => '当前余额',
             'description' => '用于支付你在 X 上的帖子和分析费用。',
@@ -132,6 +132,8 @@ return [
             'description' => '选择 :min 到 :max 之间的金额。你将在 Stripe 上用银行卡支付。',
             'custom' => '其他金额',
             'submit' => '充值 :amount',
+            'charge_in_reais' => '你将支付 :amount。',
+            'rate_unavailable' => '无法获取以雷亚尔收款的汇率。请重试。',
         ],
         'auto_top_up' => [
             'needs_card' => '你还没有保存银行卡。要开启自动充值，请先用你的银行卡充值一次。',

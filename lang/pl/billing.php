@@ -122,7 +122,7 @@ return [
             'member' => 'Saldo się wyczerpało, więc posty na X nie mogą zostać opublikowane. :owner może doładować saldo.',
             'add_funds' => 'Doładuj saldo',
         ],
-        'checkout_item' => 'Saldo TryPost',
+        'checkout_item' => 'Saldo TryPost: :amount USD',
         'balance' => [
             'title' => 'Bieżące saldo',
             'description' => 'Opłaca Twoje posty i statystyki na X.',
@@ -132,6 +132,8 @@ return [
             'description' => 'Wybierz kwotę od :min do :max. Zapłacisz kartą w Stripe.',
             'custom' => 'Inna kwota',
             'submit' => 'Doładuj :amount',
+            'charge_in_reais' => 'Zapłacisz :amount.',
+            'rate_unavailable' => 'Nie udało się pobrać kursu wymiany do płatności w realach. Spróbuj ponownie.',
         ],
         'auto_top_up' => [
             'needs_card' => 'Nie zapisano jeszcze karty. Aby włączyć automatyczne doładowanie, doładuj saldo raz swoją kartą.',

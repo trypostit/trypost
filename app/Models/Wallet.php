@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\Billing\Currency;
 use App\Enums\Wallet\WalletTransactionType;
 use App\Support\Timezone;
 use Database\Factories\WalletFactory;
@@ -23,6 +24,7 @@ class Wallet extends Model
         'auto_top_up_pending_intent_id' => null,
         'auto_top_up_pending_at' => null,
         'auto_top_up_pending_amount_micros' => null,
+        'auto_top_up_pending_charge' => null,
     ];
 
     protected $attributes = [
@@ -38,9 +40,11 @@ class Wallet extends Model
         'auto_top_up_amount_micros',
         'auto_top_up_monthly_limit_micros',
         'auto_top_up_payment_method_id',
+        'auto_top_up_currency',
         'auto_top_up_pending_intent_id',
         'auto_top_up_pending_at',
         'auto_top_up_pending_amount_micros',
+        'auto_top_up_pending_charge',
         'auto_top_up_failed_at',
         'low_balance_notified_at',
     ];
@@ -54,7 +58,9 @@ class Wallet extends Model
             'auto_top_up_amount_micros' => 'integer',
             'auto_top_up_monthly_limit_micros' => 'integer',
             'auto_top_up_pending_at' => 'immutable_datetime',
+            'auto_top_up_currency' => Currency::class,
             'auto_top_up_pending_amount_micros' => 'integer',
+            'auto_top_up_pending_charge' => 'array',
             'auto_top_up_failed_at' => 'immutable_datetime',
             'low_balance_notified_at' => 'immutable_datetime',
         ];

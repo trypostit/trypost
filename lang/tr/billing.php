@@ -122,7 +122,7 @@ return [
             'member' => 'Bakiye bitti, bu yüzden X gönderileri yayınlanamıyor. Bakiyeyi :owner yükleyebilir.',
             'add_funds' => 'Bakiye yükle',
         ],
-        'checkout_item' => 'TryPost bakiyesi',
+        'checkout_item' => 'TryPost bakiyesi: :amount ABD$',
         'balance' => [
             'title' => 'Güncel bakiye',
             'description' => 'X\'teki gönderilerini ve istatistiklerini öder.',
@@ -132,6 +132,8 @@ return [
             'description' => ':min ile :max arasında bir tutar seç. Ödemeyi Stripe\'ta kartınla yaparsın.',
             'custom' => 'Başka tutar',
             'submit' => ':amount yükle',
+            'charge_in_reais' => ':amount ödeyeceksin.',
+            'rate_unavailable' => 'Real ile ödeme için döviz kuru alınamadı. Tekrar dene.',
         ],
         'auto_top_up' => [
             'needs_card' => 'Henüz bir kart kaydetmedin. Otomatik yüklemeyi açmak için kartınla bir kez bakiye yükle.',

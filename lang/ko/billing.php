@@ -122,7 +122,7 @@ return [
             'member' => '잔액이 모두 소진되어 X 게시물을 게시할 수 없습니다. :owner 님이 잔액을 추가할 수 있습니다.',
             'add_funds' => '잔액 추가',
         ],
-        'checkout_item' => 'TryPost 잔액',
+        'checkout_item' => 'TryPost 잔액: US$ :amount',
         'balance' => [
             'title' => '현재 잔액',
             'description' => 'X의 게시물과 분석 비용에 사용됩니다.',
@@ -132,6 +132,8 @@ return [
             'description' => ':min부터 :max까지 금액을 선택하세요. Stripe에서 카드로 결제합니다.',
             'custom' => '다른 금액',
             'submit' => ':amount 추가',
+            'charge_in_reais' => ':amount을(를) 결제합니다.',
+            'rate_unavailable' => '헤알로 결제할 환율을 가져오지 못했습니다. 다시 시도하세요.',
         ],
         'auto_top_up' => [
             'needs_card' => '아직 저장된 카드가 없습니다. 자동 충전을 켜려면 카드로 한 번 잔액을 추가하세요.',

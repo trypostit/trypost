@@ -122,7 +122,7 @@ return [
             'member' => '残高がなくなったため、X への投稿を公開できません。:owner が残高を追加できます。',
             'add_funds' => '残高を追加',
         ],
-        'checkout_item' => 'TryPost残高',
+        'checkout_item' => 'TryPost残高：:amount米ドル',
         'balance' => [
             'title' => '現在の残高',
             'description' => 'Xでの投稿と分析の料金に充てられます。',
@@ -132,6 +132,8 @@ return [
             'description' => ':minから:maxまでの金額を選んでください。Stripeでカード払いします。',
             'custom' => 'その他の金額',
             'submit' => ':amountを追加',
+            'charge_in_reais' => ':amountをお支払いいただきます。',
+            'rate_unavailable' => 'レアルで請求するための為替レートを取得できませんでした。もう一度お試しください。',
         ],
         'auto_top_up' => [
             'needs_card' => 'カードがまだ保存されていません。自動チャージをオンにするには、一度カードで残高を追加してください。',

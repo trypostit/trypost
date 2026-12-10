@@ -122,7 +122,7 @@ return [
             'member' => 'El saldo se ha agotado, así que las publicaciones en X no pueden salir. :owner puede añadir saldo.',
             'add_funds' => 'Añadir saldo',
         ],
-        'checkout_item' => 'Saldo de TryPost',
+        'checkout_item' => 'Saldo de TryPost: US$ :amount',
         'balance' => [
             'title' => 'Saldo actual',
             'description' => 'Paga tus publicaciones y tus estadísticas en X.',
@@ -132,6 +132,8 @@ return [
             'description' => 'Elige un importe de :min a :max. Pagarás con tarjeta en Stripe.',
             'custom' => 'Otro importe',
             'submit' => 'Añadir :amount',
+            'charge_in_reais' => 'Pagarás :amount.',
+            'rate_unavailable' => 'No se pudo obtener el tipo de cambio para cobrar en reales. Inténtalo de nuevo.',
         ],
         'auto_top_up' => [
             'needs_card' => 'Todavía no has guardado una tarjeta. Para activar la recarga automática, añade saldo una vez con tu tarjeta.',

@@ -122,7 +122,7 @@ return [
             'member' => 'Le solde est épuisé : les posts sur X ne peuvent pas partir. :owner peut ajouter des fonds.',
             'add_funds' => 'Ajouter des fonds',
         ],
-        'checkout_item' => 'Solde TryPost',
+        'checkout_item' => 'Solde TryPost : :amount $ US',
         'balance' => [
             'title' => 'Solde actuel',
             'description' => 'Paie vos publications et vos statistiques sur X.',
@@ -132,6 +132,8 @@ return [
             'description' => 'Choisissez un montant de :min à :max. Vous payez par carte sur Stripe.',
             'custom' => 'Autre montant',
             'submit' => 'Ajouter :amount',
+            'charge_in_reais' => 'Vous paierez :amount.',
+            'rate_unavailable' => 'Impossible d\'obtenir le taux de change pour facturer en réaux. Réessayez.',
         ],
         'auto_top_up' => [
             'needs_card' => 'Vous n\'avez pas encore enregistré de carte. Pour activer la recharge automatique, ajoutez des fonds une fois avec votre carte.',
