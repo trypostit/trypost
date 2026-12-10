@@ -383,6 +383,34 @@ test('an idempotent charge reads its earlier charges with a lock', function () {
     expect($lockingSelects)->toHaveCount(2);
 });
 
+test('an idempotent charge finds its earlier charges by their exact keys', function () {
+    $wallet = walletWithBalance(1_000_000);
+    chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+    $selects = collect();
+    DB::listen(fn (QueryExecuted $query) => $selects->push(Str::lower($query->sql)));
+
+    chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+
+    expect($selects->filter(fn (string $sql): bool => Str::contains($sql, 'wallet_transactions') && Str::contains($sql, ' like ')))->toBeEmpty();
+});
+
+test('a key charged again many times keeps counting its attempts', function () {
+    $wallet = walletWithBalance(10_000_000);
+
+    $charges = collect(range(1, 12))->map(function () use ($wallet): WalletTransaction {
+        $charge = chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+        app(RefundWalletCharge::class)->execute($charge, 200_000, 'failed');
+
+        return $charge;
+    });
+
+    $next = chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+
+    expect($charges->last()->idempotency_key)->toBe('x_post:1:0:abc#12')
+        ->and($next->idempotency_key)->toBe('x_post:1:0:abc#13')
+        ->and(chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc')->id)->toBe($next->id);
+});
+
 test('an idempotency key is only matched within its own wallet', function () {
     $otherCharge = chargeWallet(walletWithBalance(1_000_000), idempotencyKey: 'x_post:1:0:abc');
     $wallet = walletWithBalance(1_000_000);

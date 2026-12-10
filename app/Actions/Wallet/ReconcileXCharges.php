@@ -16,12 +16,12 @@ use App\Services\Social\ContentSanitizer;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use App\Support\ThreadReplies;
+use App\Support\Wallet\ChargeKey;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XPublishCost;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class ReconcileXCharges
 {
@@ -175,11 +175,7 @@ class ReconcileXCharges
             return false;
         }
 
-        if ($charge->idempotency_key === $pendingKey) {
-            return true;
-        }
-
-        return ctype_digit(Str::after($charge->idempotency_key, "{$pendingKey}#"));
+        return filled(ChargeKey::attemptOf($charge->idempotency_key, $pendingKey));
     }
 
     /**

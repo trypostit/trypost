@@ -14,16 +14,18 @@ use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Models\Workspace;
 use App\Services\PostHogService;
+use App\Support\Wallet\ChargeKey;
 use App\Support\Wallet\WalletBilling;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class ChargeWallet
 {
+    private const int KEY_PROBE_BATCH = 10;
+
     public function __construct(
         private RecordWalletEntry $recordWalletEntry,
         private RefundWalletCharge $refundWalletCharge,
@@ -67,7 +69,7 @@ class ChargeWallet
                         return $this->markResent($standingCharge);
                     }
 
-                    $storedKey = $this->keyForAttempt($idempotencyKey, $previousCharges->count() + 1);
+                    $storedKey = ChargeKey::forAttempt($idempotencyKey, $previousCharges->count() + 1);
                 }
 
                 if ($lockedWallet->balance_micros < $costMicros) {
@@ -177,52 +179,24 @@ class ChargeWallet
     }
 
     /**
-     * A key is unique across the whole ledger: the charge made after its
-     * earlier charge was fully refunded, or after another wallet used it,
-     * stores the key with `#2`, `#3`, ...
-     *
      * @return Collection<int, WalletTransaction>
      */
     private function chargesFor(string $idempotencyKey, bool $forUpdate): Collection
     {
-        return WalletTransaction::query()
-            ->where('type', WalletTransactionType::Charge)
-            ->where(fn (Builder $query) => $query
-                ->where('idempotency_key', $idempotencyKey)
-                ->orWhereLike('idempotency_key', "{$this->retryPrefix($idempotencyKey)}%", caseSensitive: true))
-            ->when($forUpdate, fn (Builder $query): Builder => $query->lockForUpdate())
-            ->get()
-            ->filter(fn (WalletTransaction $charge): bool => filled($this->attemptOf($charge->idempotency_key, $idempotencyKey)))
-            ->sortBy(fn (WalletTransaction $charge): int => $this->attemptOf($charge->idempotency_key, $idempotencyKey))
+        $charges = collect();
+
+        do {
+            $batch = WalletTransaction::query()
+                ->where('type', WalletTransactionType::Charge)
+                ->whereIn('idempotency_key', ChargeKey::attempts($idempotencyKey, $charges->count() + 1, self::KEY_PROBE_BATCH))
+                ->when($forUpdate, fn (Builder $query): Builder => $query->lockForUpdate())
+                ->get();
+
+            $charges = $charges->concat($batch);
+        } while ($batch->count() === self::KEY_PROBE_BATCH);
+
+        return $charges
+            ->sortBy(fn (WalletTransaction $charge): ?int => ChargeKey::attemptOf($charge->idempotency_key, $idempotencyKey))
             ->values();
-    }
-
-    private function attemptOf(string $storedKey, string $idempotencyKey): ?int
-    {
-        if ($storedKey === $idempotencyKey) {
-            return 1;
-        }
-
-        $suffix = Str::after($storedKey, $this->retryPrefix($idempotencyKey));
-
-        if (! ctype_digit($suffix)) {
-            return null;
-        }
-
-        return (int) $suffix;
-    }
-
-    private function keyForAttempt(string $idempotencyKey, int $attempt): string
-    {
-        if ($attempt === 1) {
-            return $idempotencyKey;
-        }
-
-        return "{$this->retryPrefix($idempotencyKey)}{$attempt}";
-    }
-
-    private function retryPrefix(string $idempotencyKey): string
-    {
-        return "{$idempotencyKey}#";
     }
 }
