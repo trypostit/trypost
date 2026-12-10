@@ -63,6 +63,10 @@ class CheckWalletBalance implements ShouldBeUnique, ShouldQueue
             return;
         }
 
+        if (! $wallet->wasEverCredited()) {
+            return;
+        }
+
         $claimed = Wallet::query()
             ->whereKey($wallet->id)
             ->whereNull('low_balance_notified_at')

@@ -81,7 +81,7 @@ test('each wallet email renders its amounts in every checked locale', function (
     (new WalletAutoTopUpLimitReached($wallet))->locale($locale->value)->assertSeeInHtml('$400.00');
     (new WalletLowBalance($wallet))->locale($locale->value)->assertSeeInHtml('$30.00');
 
-    $atRisk = (new WalletPostsAtRisk($wallet, [$post->id], Micros::fromDollars(2)))->locale($locale->value);
+    $atRisk = (new WalletPostsAtRisk($wallet->account, [$post->id], Micros::fromDollars(2), $wallet->balance_micros))->locale($locale->value);
     $atRisk->assertSeeInHtml('$2.00');
     $atRisk->assertSeeInHtml($channel->accountDisplayName());
 
@@ -280,12 +280,54 @@ test('a new scheduled post is warned about together with the ones already warned
 
     Mail::assertQueued(WalletPostsAtRisk::class, fn (WalletPostsAtRisk $mail): bool => $mail->costMicros === 600_000 && count($mail->postIds) === 3);
 
-    $late = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(6), 'content' => $link]);
+    expect([$first->id, $second->id])->each->not->toBeNull();
+});
+
+test('an account is warned about unfunded posts at most once a day', function () {
+    Mail::fake();
+    [, , , $channel] = walletEmailOwner(['balance_micros' => 0]);
+    Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
+    (new WarnUnfundedXPosts)->handle();
+
+    Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(4)]);
+    $this->travelTo(now()->addHour());
+    (new WarnUnfundedXPosts)->handle();
+
+    Mail::assertQueued(WalletPostsAtRisk::class, 1);
+
+    $this->travelTo(now()->addDay());
+    $next = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
     (new WarnUnfundedXPosts)->handle();
 
     Mail::assertQueued(WalletPostsAtRisk::class, 2);
-    Mail::assertQueued(WalletPostsAtRisk::class, fn (WalletPostsAtRisk $mail): bool => $mail->costMicros === 800_000 && in_array($late->id, $mail->postIds, true));
-    expect([$first->id, $second->id])->each->not->toBeNull();
+    Mail::assertQueued(WalletPostsAtRisk::class, fn (WalletPostsAtRisk $mail): bool => $mail->postIds === [$next->id]);
+});
+
+test('an account without a wallet is warned with a zero balance and gets no wallet', function () {
+    Mail::fake();
+    [$owner, $workspace, $wallet, $channel] = walletEmailOwner();
+    $wallet->delete();
+    Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
+
+    (new WarnUnfundedXPosts)->handle();
+
+    Mail::assertQueued(WalletPostsAtRisk::class, fn (WalletPostsAtRisk $mail): bool => $mail->hasTo($owner->email) && $mail->balanceMicros === 0);
+    expect(Wallet::query()->where('account_id', $workspace->account_id)->exists())->toBeFalse();
+});
+
+test('an account without an owner is not warned about unfunded or blocked posts', function () {
+    Mail::fake();
+    $hour = CarbonImmutable::now('UTC')->startOfHour();
+    [$owner, $workspace, $wallet, $channel] = walletEmailOwner(['balance_micros' => 0]);
+    Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
+    blockedXPost($channel, $owner, $hour->addMinute());
+    $this->travelTo($hour->addMinutes(2));
+    $workspace->account->forceFill(['owner_id' => null])->save();
+
+    (new WarnUnfundedXPosts)->handle();
+    (new SendXPostBlockedDigest($wallet->account->fresh(), $hour->toIso8601String()))->handle();
+
+    Mail::assertNothingQueued();
 });
 
 test('an auto top-up that would pass its monthly limit does not cover the posts', function () {

@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\Wallet\WalletTransactionType;
 use App\Support\Timezone;
 use Database\Factories\WalletFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -79,6 +80,15 @@ class Wallet extends Model
             ->sum('amount_micros');
 
         return $creditedMicros + $this->pendingAutoTopUpMicros();
+    }
+
+    public function wasEverCredited(): bool
+    {
+        return $this->transactions()
+            ->where(fn (Builder $query) => $query
+                ->whereIn('type', [WalletTransactionType::TopUp, WalletTransactionType::AutoTopUp])
+                ->orWhere(fn (Builder $adjustment) => $adjustment->where('type', WalletTransactionType::Adjustment)->where('amount_micros', '>', 0)))
+            ->exists();
     }
 
     public function autoTopUpIsArmed(): bool

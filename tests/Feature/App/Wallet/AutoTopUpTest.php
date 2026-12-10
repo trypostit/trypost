@@ -116,6 +116,11 @@ function chargeAutoTopUpWallet(Wallet $wallet, WalletOperation $operation = Wall
     app(ChargeWallet::class)->execute($wallet->account, $operation, 1);
 }
 
+function creditAutoTopUpWallet(Wallet $wallet): void
+{
+    WalletTransaction::factory()->create(['wallet_id' => $wallet->id, 'type' => WalletTransactionType::TopUp, 'operation' => null, 'unit_price_micros' => null, 'amount_micros' => $wallet->balance_micros, 'balance_after_micros' => $wallet->balance_micros]);
+}
+
 afterEach(fn () => ApiRequestor::setHttpClient(null));
 
 beforeEach(function (): void {
@@ -429,6 +434,7 @@ test('a refused charge starts a top-up and is tracked once an hour', function ()
 test('a low balance without auto top-up emails the owner once until the next credit', function () {
     Mail::fake();
     fakeAutoTopUpStripe();
+    creditAutoTopUpWallet($this->wallet);
     $this->wallet->update(['auto_top_up_enabled' => false, 'auto_top_up_threshold_micros' => null, 'balance_micros' => 5_100_000]);
 
     chargeAutoTopUpWallet($this->wallet);
@@ -452,11 +458,43 @@ test('a low balance without auto top-up emails the owner once until the next cre
 test('a balance above five dollars but below the threshold of a switched-off auto top-up is low', function () {
     Mail::fake();
     fakeAutoTopUpStripe();
+    creditAutoTopUpWallet($this->wallet);
     $this->wallet->update(['auto_top_up_enabled' => false]);
 
     chargeAutoTopUpWallet($this->wallet);
 
     Mail::assertQueued(WalletLowBalance::class, 1);
+});
+
+test('a wallet that was never credited is not warned about its low balance', function () {
+    Mail::fake();
+    $this->wallet->update(['auto_top_up_enabled' => false, 'balance_micros' => 0]);
+
+    CheckWalletBalance::dispatchSync($this->wallet);
+
+    Mail::assertNothingQueued();
+    expect($this->wallet->fresh()->low_balance_notified_at)->toBeNull();
+});
+
+test('a wallet credited by an admin adjustment is warned about its low balance', function () {
+    Mail::fake();
+    $this->wallet->update(['auto_top_up_enabled' => false, 'balance_micros' => 0]);
+    WalletTransaction::factory()->create(['wallet_id' => $this->wallet->id, 'type' => WalletTransactionType::Adjustment, 'operation' => null, 'unit_price_micros' => null, 'amount_micros' => 1_000_000, 'balance_after_micros' => 1_000_000]);
+
+    CheckWalletBalance::dispatchSync($this->wallet);
+
+    Mail::assertQueued(WalletLowBalance::class, 1);
+});
+
+test('a wallet without an owner is not warned about its low balance', function () {
+    Mail::fake();
+    creditAutoTopUpWallet($this->wallet);
+    $this->wallet->update(['auto_top_up_enabled' => false, 'balance_micros' => 0]);
+    $this->account->forceFill(['owner_id' => null])->save();
+
+    CheckWalletBalance::dispatchSync($this->wallet);
+
+    Mail::assertNothingQueued();
 });
 
 test('a top-up reserved over an hour ago without a payment asks Stripe again under the same key and amount', function () {

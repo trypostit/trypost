@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
+use App\Models\Account;
 use App\Models\Post;
 use App\Models\User;
-use App\Models\Wallet;
 use App\Support\Mail\RecipientTime;
 use App\Support\Wallet\Micros;
 use Illuminate\Bus\Queueable;
@@ -24,7 +24,7 @@ class WalletPostsAtRisk extends Mailable implements ShouldQueue
     /**
      * @param  list<string>  $postIds
      */
-    public function __construct(public Wallet $wallet, public array $postIds, public int $costMicros) {}
+    public function __construct(public Account $account, public array $postIds, public int $costMicros, public int $balanceMicros) {}
 
     public function envelope(): Envelope
     {
@@ -39,7 +39,7 @@ class WalletPostsAtRisk extends Mailable implements ShouldQueue
                 'title' => __('mail.wallet_posts_at_risk.title'),
                 'previewText' => $this->subjectLine(),
                 'url' => route('app.billing.index', ['tab' => 'balance']),
-                'balance' => Micros::format($this->wallet->balance_micros),
+                'balance' => Micros::format($this->balanceMicros),
                 'cost' => Micros::format($this->costMicros),
                 'timezone' => RecipientTime::timezone($this->recipient()),
                 'atRiskGroups' => $this->atRiskGroups(),
@@ -76,7 +76,7 @@ class WalletPostsAtRisk extends Mailable implements ShouldQueue
 
     private function recipient(): User
     {
-        return $this->wallet->account->owner;
+        return $this->account->owner;
     }
 
     public function attachments(): array

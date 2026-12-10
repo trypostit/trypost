@@ -39,6 +39,10 @@ class SendXPostBlockedDigest implements ShouldBeUnique, ShouldQueue
 
     public function handle(): void
     {
+        if (blank($this->account->owner)) {
+            return;
+        }
+
         $until = CarbonImmutable::now();
         $since = $this->lastCutoff() ?? CarbonImmutable::parse($this->hourStartsAt)->subHour();
 

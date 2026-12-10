@@ -37,7 +37,7 @@ class WarnUnfundedXPosts implements ShouldQueue
         }
 
         Post::query()
-            ->with('workspace.account.owner')
+            ->with('workspace.account.owner', 'workspace.account.wallet')
             ->where('platform', Platform::X)
             ->where('status', PostStatus::Scheduled)
             ->whereBetween('scheduled_at', [now(), now()->addHours(self::WINDOW_HOURS)])
@@ -51,9 +51,13 @@ class WarnUnfundedXPosts implements ShouldQueue
      */
     private function warn(Account $account, Collection $posts): void
     {
-        $wallet = $account->walletOrCreate();
+        $wallet = $account->wallet;
 
-        if ($wallet->autoTopUpCovers()) {
+        if (blank($account->owner)) {
+            return;
+        }
+
+        if ($wallet?->autoTopUpCovers() === true) {
             return;
         }
 
@@ -61,15 +65,25 @@ class WarnUnfundedXPosts implements ShouldQueue
             return;
         }
 
+        $balanceMicros = (int) $wallet?->balance_micros;
         $costMicros = (int) $posts->sum(fn (Post $post): int => XPublishCost::remainingMicros($post));
 
-        if ($costMicros <= $wallet->balance_micros) {
+        if ($costMicros <= $balanceMicros) {
             return;
         }
 
-        Mail::to($account->owner)->queue(new WalletPostsAtRisk($wallet, $posts->pluck('id')->all(), $costMicros));
+        if (! Cache::add(self::accountWarnedKey($account), true, now()->addDay())) {
+            return;
+        }
+
+        Mail::to($account->owner)->queue(new WalletPostsAtRisk($account, $posts->pluck('id')->all(), $costMicros, $balanceMicros));
 
         $posts->each(fn (Post $post): bool => Cache::put(self::warnedKey($post), true, now()->addHours(self::REMEMBER_HOURS)));
+    }
+
+    private static function accountWarnedKey(Account $account): string
+    {
+        return "wallet:posts-at-risk-account:{$account->id}";
     }
 
     private static function warnedKey(Post $post): string
