@@ -183,12 +183,34 @@ test('an admin debit checks the balance once it commits', function () {
     Bus::assertDispatched(CheckWalletBalance::class, fn (CheckWalletBalance $job): bool => $job->wallet->is($this->wallet) && $job->afterCommit === true);
 });
 
-test('a Stripe refund debit checks the balance once it commits', function () {
+test('a Stripe refund or lost dispute debit never starts an automatic top-up', function () {
     Bus::fake([CheckWalletBalance::class]);
 
     app(DebitWalletRefund::class)->execute($this->account, 'pi_refunded', 500);
+    app(DebitWalletRefund::class)->forLostDispute($this->account, 'pi_disputed', 'dp_lost', 500);
 
-    Bus::assertDispatched(CheckWalletBalance::class, fn (CheckWalletBalance $job): bool => $job->wallet->is($this->wallet) && $job->afterCommit === true);
+    expect($this->wallet->transactions()->where('type', WalletTransactionType::Adjustment)->count())->toBe(2);
+    Bus::assertNotDispatched(CheckWalletBalance::class);
+});
+
+test('a lost dispute turns auto top-up off without an email', function () {
+    Mail::fake();
+
+    app(DebitWalletRefund::class)->forLostDispute($this->account, 'pi_disputed', 'dp_lost', 500);
+
+    $wallet = $this->wallet->fresh();
+
+    expect($wallet->auto_top_up_enabled)->toBeFalse()
+        ->and($wallet->auto_top_up_failed_at)->not->toBeNull()
+        ->and($wallet->auto_top_up_payment_method_id)->toBe('pm_saved_card');
+    Mail::assertNothingSent();
+    Mail::assertNothingQueued();
+});
+
+test('a refund leaves auto top-up on', function () {
+    app(DebitWalletRefund::class)->execute($this->account, 'pi_refunded', 500);
+
+    expect($this->wallet->fresh()->auto_top_up_enabled)->toBeTrue();
 });
 
 test('a credit does not check the balance', function () {

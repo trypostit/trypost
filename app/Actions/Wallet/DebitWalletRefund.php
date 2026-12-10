@@ -45,6 +45,8 @@ class DebitWalletRefund
                 return null;
             }
 
+            $wallet->forceFill(['auto_top_up_enabled' => false, 'auto_top_up_failed_at' => now()])->save();
+
             return $this->debit($wallet, $paymentIntentId, Micros::fromCents($disputedCents), $key, self::DISPUTED);
         });
     }
@@ -70,7 +72,7 @@ class DebitWalletRefund
             return null;
         }
 
-        return $this->recordEntry->execute($wallet, WalletTransactionType::Adjustment, -$debit, [
+        return $this->recordEntry->withoutBalanceCheck($wallet, WalletTransactionType::Adjustment, -$debit, [
             'idempotency_key' => $key,
             'meta' => [$reason => $paymentIntentId],
         ]);
