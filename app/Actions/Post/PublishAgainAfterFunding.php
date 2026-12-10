@@ -23,6 +23,25 @@ class PublishAgainAfterFunding
 
     public function isBlockedForBalance(Post $post): bool
     {
+        if (! $this->failedForBalance($post)) {
+            return false;
+        }
+
+        return blank($this->retryFailedPost->blocker($post));
+    }
+
+    /** `isBlockedForBalance()` for a list that eager-loads `user` and `workspace.account.owner`. */
+    public function isLoadedPostBlockedForBalance(Post $post): bool
+    {
+        if (! $this->failedForBalance($post)) {
+            return false;
+        }
+
+        return blank($this->retryFailedPost->loadedBlocker($post));
+    }
+
+    public function failedForBalance(Post $post): bool
+    {
         if (! WalletBilling::applies() || ! $this->retryFailedPost->isRetryable($post)) {
             return false;
         }
@@ -31,7 +50,7 @@ class PublishAgainAfterFunding
             return false;
         }
 
-        return blank($this->retryFailedPost->blocker($post)) && ! $this->retryFailedPost->needsNetworkConfirmation($post);
+        return ! $this->retryFailedPost->needsNetworkConfirmation($post);
     }
 
     /**

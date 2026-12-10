@@ -16,7 +16,10 @@ use App\Models\SocialAccount;
 use App\Models\Wallet;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 
@@ -134,6 +137,27 @@ test('the cards say who can publish again', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->loadDeferredProps(fn ($reload) => $reload
                 ->where('posts.data', fn ($posts) => collect($posts)->every(fn (array $post): bool => $post['can_publish_again'] === false))));
+});
+
+test('the cards check the authors for a block without a query per post', function () {
+    $blockQueries = function (): int {
+        $queries = collect();
+        DB::listen(function (QueryExecuted $query) use ($queries): void {
+            if (Str::contains($query->sql, 'blocked_at')) {
+                $queries->push($query->sql);
+            }
+        });
+
+        $this->actingAs($this->owner)->get(route('app.posts.index', ['tab' => 'sent']))
+            ->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps(fn ($reload) => $reload->has('posts.data')));
+
+        return $queries->count();
+    };
+    $withOne = $blockQueries();
+
+    collect(range(1, 3))->each(fn () => failedForBalance($this->channel, workspaceMember($this->workspace, 'member')));
+
+    expect($blockQueries())->toBe($withOne);
 });
 
 test('a post held by a blocked author or with an unconfirmed X create is not offered Publish again', function () {
