@@ -93,11 +93,11 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
     }
 
     /**
-     * The attempt is the moment it was reserved, with its amount and what it
-     * charges (in reais, at the rate of that moment): a retry of this job, or of a
-     * reservation left over an hour, sends the same request under the same Stripe
-     * idempotency key, so Stripe answers with the payment it already made instead
-     * of charging the card twice. The rate is asked of Stripe before the wallet is
+     * The attempt is the moment it was reserved, with its amount, its card and
+     * what it charges (in reais, at the rate of that moment): a retry of this
+     * job, or of a reservation left over an hour, sends the same request under
+     * the same Stripe idempotency key, so Stripe answers with the payment it
+     * already made instead of charging the card twice. The rate is asked of Stripe before the wallet is
      * locked, so a slow Stripe never holds up the wallet's charges.
      */
     private function reserveAttempt(): ?Wallet
@@ -133,7 +133,10 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             $wallet->forceFill([
                 'auto_top_up_pending_at' => now()->startOfSecond(),
                 'auto_top_up_pending_amount_micros' => $wallet->auto_top_up_amount_micros,
-                'auto_top_up_pending_charge' => TopUpCharge::quote($wallet->auto_top_up_amount_micros, $wallet->auto_top_up_currency ?? Currency::Usd, $usdBrlRate)->toArray(),
+                'auto_top_up_pending_charge' => [
+                    ...TopUpCharge::quote($wallet->auto_top_up_amount_micros, $wallet->auto_top_up_currency ?? Currency::Usd, $usdBrlRate)->toArray(),
+                    'payment_method' => $wallet->auto_top_up_payment_method_id,
+                ],
             ])->save();
 
             return $wallet;
@@ -184,7 +187,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
                 'amount' => $charge->amount,
                 'currency' => $charge->currency->value,
                 'customer' => $wallet->account->stripeId(),
-                'payment_method' => $wallet->auto_top_up_payment_method_id,
+                'payment_method' => data_get($wallet->auto_top_up_pending_charge, 'payment_method'),
                 'payment_method_types' => ['card'],
                 'off_session' => true,
                 'confirm' => true,
