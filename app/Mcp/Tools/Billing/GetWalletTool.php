@@ -6,7 +6,6 @@ namespace App\Mcp\Tools\Billing;
 
 use App\Http\Resources\Api\WalletResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
-use App\Models\Wallet;
 use App\Models\Workspace;
 use App\Support\Wallet\WalletBilling;
 use Laravel\Mcp\Request;
@@ -38,6 +37,6 @@ class GetWalletTool extends Tool
             return $workspace;
         }
 
-        return Response::structured(WalletResource::make($workspace->account->wallet ?? new Wallet)->resolve());
+        return Response::structured(WalletResource::make($workspace->account->wallet)->resolve());
     }
 }

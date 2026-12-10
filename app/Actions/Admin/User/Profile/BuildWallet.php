@@ -20,7 +20,7 @@ class BuildWallet
      */
     public static function execute(Account $account): array
     {
-        $wallet = $account->wallet ?? new Wallet;
+        $wallet = $account->wallet;
 
         return [
             'balance_micros' => $wallet->balance_micros,

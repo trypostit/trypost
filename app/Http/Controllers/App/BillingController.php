@@ -74,7 +74,7 @@ class BillingController extends Controller
             ))->matchOn('data.id'),
             'paymentMethods' => fn (): array => ListAccountCards::execute($account, $subscription),
             'discount' => fn (): ?array => ShowSubscriptionDiscount::execute($account, $subscription),
-            'wallet' => fn (): array => WalletResource::make($account->wallet()->first() ?? $account->wallet()->make())->resolve(),
+            'wallet' => fn (): array => WalletResource::make($account->wallet)->resolve(),
             ...$this->tabProps($request, [
                 'balance' => fn (): ScrollProp => Inertia::scroll(fn () => WalletTransactionResource::collection(
                     ListWalletTransactions::execute($account),

@@ -53,7 +53,7 @@ final class ShowWalletStatus
             self::cacheKey($account->id),
             now()->addSeconds(self::CACHE_SECONDS),
             fn (): array => [
-                'balance_micros' => (int) ($account->wallet()->value('balance_micros') ?? 0),
+                'balance_micros' => (int) $account->wallet()->value('balance_micros'),
                 'owner_name' => (string) $account->owner()->value('name'),
             ],
         );

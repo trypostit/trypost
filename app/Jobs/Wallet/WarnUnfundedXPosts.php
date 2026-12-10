@@ -61,10 +61,10 @@ class WarnUnfundedXPosts implements ShouldQueue
             return;
         }
 
-        $balanceMicros = (int) $wallet?->balance_micros;
+        $balanceMicros = $wallet->balance_micros;
         $costMicros = (int) $posts->sum(fn (Post $post): int => XPublishCost::remainingMicros($post));
 
-        if ($costMicros <= $balanceMicros || $wallet?->autoTopUpFunds($costMicros) === true) {
+        if ($costMicros <= $balanceMicros || $wallet->autoTopUpFunds($costMicros)) {
             return;
         }
 

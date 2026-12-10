@@ -83,13 +83,17 @@ class ProcessWalletStripeEvent implements ShouldQueue
     private function failAutoTopUp(array $paymentIntent): void
     {
         $metadata = (array) data_get($paymentIntent, 'metadata', []);
-        $wallet = self::account($metadata)?->wallet;
+        $account = self::account($metadata);
 
-        if (blank($wallet) || data_get($metadata, WalletStripeMetadata::TYPE) !== WalletTransactionType::AutoTopUp->value) {
+        if (blank($account) || ! $account->wallet->exists) {
             return;
         }
 
-        app(FailWalletAutoTopUp::class)->execute($wallet, (string) data_get($paymentIntent, 'id'));
+        if (data_get($metadata, WalletStripeMetadata::TYPE) !== WalletTransactionType::AutoTopUp->value) {
+            return;
+        }
+
+        app(FailWalletAutoTopUp::class)->execute($account->wallet, (string) data_get($paymentIntent, 'id'));
     }
 
     /**

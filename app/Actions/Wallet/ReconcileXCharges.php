@@ -231,7 +231,7 @@ class ReconcileXCharges
     {
         $wallet = $post->workspace->account->wallet;
 
-        if (blank($wallet) || blank($this->unbilledSegments($post))) {
+        if (! $wallet->exists || blank($this->unbilledSegments($post))) {
             return 0;
         }
 
