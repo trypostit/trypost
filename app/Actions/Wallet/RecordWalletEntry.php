@@ -28,8 +28,8 @@ class RecordWalletEntry
     }
 
     /**
-     * A debit that must never start an automatic top-up: money the customer
-     * took back through Stripe is not charged again to their card.
+     * A debit that is not usage never starts an automatic top-up: money taken
+     * back through Stripe or by an admin is not charged again to the card.
      *
      * @param  array<string, mixed>  $attributes
      */
