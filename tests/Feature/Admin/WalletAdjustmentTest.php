@@ -5,12 +5,10 @@ declare(strict_types=1);
 use App\Actions\Admin\RecordAction;
 use App\Enums\Admin\ActionType;
 use App\Enums\Wallet\WalletTransactionType;
-use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\Activity;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
-use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
@@ -57,16 +55,6 @@ test('a debit takes cents from the wallet and may leave it negative', function (
 
     expect($wallet->balance_micros)->toBe(-1_500_000)
         ->and($wallet->transactions()->latest()->first()->amount_micros)->toBe(-2_500_000);
-});
-
-test('a debit never starts an automatic top-up', function () {
-    Queue::fake([CheckWalletBalance::class]);
-    Wallet::factory()->withBalance(1_000_000)->create(['account_id' => $this->user->account_id]);
-
-    adjustWallet($this, $this->admin, $this->user, ['amount' => '1.00', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'debit', 'reason' => 'Goodwill credited twice'])
-        ->assertRedirect();
-
-    Queue::assertNotPushed(CheckWalletBalance::class);
 });
 
 test('the amount, direction and reason are required and checked', function (array $body, string $field) {

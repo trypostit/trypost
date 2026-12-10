@@ -87,6 +87,7 @@ function fakeAutoTopUpStripe(string $outcome = 'succeeded', ?Closure $whileCreat
                 'processing' => [json_encode([...$intent, 'status' => 'processing']), Response::HTTP_OK, []],
                 'declined' => [json_encode(['error' => ['type' => 'card_error', 'code' => 'card_declined', 'message' => 'Your card was declined.', 'payment_intent' => [...$intent, 'status' => 'requires_payment_method']]]), Response::HTTP_PAYMENT_REQUIRED, []],
                 'detached' => [json_encode(['error' => ['type' => 'invalid_request_error', 'code' => 'resource_missing', 'param' => 'payment_method', 'message' => 'No such PaymentMethod']]), Response::HTTP_BAD_REQUEST, []],
+                'customer_gone' => [json_encode(['error' => ['type' => 'invalid_request_error', 'code' => 'resource_missing', 'param' => 'customer', 'message' => 'No such customer']]), Response::HTTP_BAD_REQUEST, []],
                 'rate_limited' => [json_encode(['error' => ['type' => 'invalid_request_error', 'code' => 'lock_timeout', 'message' => 'Too many requests']]), Response::HTTP_TOO_MANY_REQUESTS, []],
                 'down' => [json_encode(['error' => ['type' => 'api_error', 'message' => 'Stripe is down']]), Response::HTTP_INTERNAL_SERVER_ERROR, []],
             };
@@ -175,21 +176,22 @@ test('a charge that drops the balance below the threshold charges the saved card
     Mail::assertNothingQueued();
 });
 
-test('an admin debit checks the balance once it commits', function () {
+test('a charge checks the balance once it commits', function () {
     Bus::fake([CheckWalletBalance::class]);
 
-    app(AdjustWallet::class)->execute(User::factory()->create(), $this->account, -Micros::fromDollars(5), 'Refund', (string) Str::uuid());
+    chargeAutoTopUpWallet($this->wallet);
 
     Bus::assertDispatched(CheckWalletBalance::class, fn (CheckWalletBalance $job): bool => $job->wallet->is($this->wallet) && $job->afterCommit === true);
 });
 
-test('a Stripe refund or lost dispute debit never starts an automatic top-up', function () {
+test('a Stripe refund, a lost dispute or an admin debit never starts an automatic top-up', function () {
     Bus::fake([CheckWalletBalance::class]);
 
     app(DebitWalletRefund::class)->execute($this->account, 'pi_refunded', 500);
     app(DebitWalletRefund::class)->forLostDispute($this->account, 'pi_disputed', 'dp_lost', 500);
+    app(AdjustWallet::class)->execute(User::factory()->create(), $this->account, -Micros::fromDollars(5), 'Refund', (string) Str::uuid());
 
-    expect($this->wallet->transactions()->where('type', WalletTransactionType::Adjustment)->count())->toBe(2);
+    expect($this->wallet->transactions()->where('type', WalletTransactionType::Adjustment)->count())->toBe(3);
     Bus::assertNotDispatched(CheckWalletBalance::class);
 });
 
@@ -540,6 +542,30 @@ test('a top-up reserved over an hour ago without a payment asks Stripe again und
         ->and($this->wallet->fresh()->auto_top_up_pending_intent_id)->toBe('pi_auto_2');
 });
 
+test('a reservation left by a failed attempt is dropped without paying once auto top-up is off', function (array $state) {
+    Mail::fake();
+    $stripe = fakeAutoTopUpStripe('down');
+    $this->wallet->update(['balance_micros' => 9_000_000]);
+    expect(fn () => (new TopUpWalletAutomatically($this->wallet))->handle(app(FailWalletAutoTopUp::class)))->toThrow(Exception::class);
+
+    $this->wallet->update($state);
+    $this->travelTo(now()->addMinutes(61));
+    $stripe->outcome = 'succeeded';
+
+    CheckWalletBalance::dispatchSync($this->wallet);
+
+    $wallet = $this->wallet->fresh();
+
+    expect($stripe->paymentIntentRequests())->toHaveCount(1)
+        ->and($wallet->auto_top_up_pending_at)->toBeNull()
+        ->and($wallet->auto_top_up_pending_amount_micros)->toBeNull();
+    Mail::assertNotQueued(WalletAutoToppedUp::class);
+})->with([
+    'switched off' => [['auto_top_up_enabled' => false]],
+    'failed' => [['auto_top_up_failed_at' => now()]],
+    'no card' => [['auto_top_up_payment_method_id' => null]],
+]);
+
 test('a reservation Stripe never answered for a day turns auto top-up off instead of asking again', function () {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
@@ -601,9 +627,9 @@ test('a top-up over an hour old that Stripe cancelled turns auto top-up off', fu
     Mail::assertQueued(WalletAutoTopUpFailed::class, 1);
 })->with(['canceled', 'requires_payment_method', 'requires_action']);
 
-test('a card Stripe no longer knows turns auto top-up off', function () {
+test('a card Stripe no longer knows turns auto top-up off', function (string $outcome) {
     Mail::fake();
-    fakeAutoTopUpStripe('detached');
+    fakeAutoTopUpStripe($outcome);
 
     chargeAutoTopUpWallet($this->wallet);
 
@@ -613,7 +639,7 @@ test('a card Stripe no longer knows turns auto top-up off', function () {
         ->and($wallet->auto_top_up_failed_at)->not->toBeNull()
         ->and($wallet->auto_top_up_pending_at)->toBeNull();
     Mail::assertQueued(WalletAutoTopUpFailed::class, 1);
-});
+})->with(['card gone' => 'detached', 'customer gone' => 'customer_gone']);
 
 test('a top-up that runs out of tries on a passing Stripe error keeps auto top-up and its reservation', function (string $outcome) {
     Mail::fake();

@@ -418,6 +418,17 @@ test('X posts published before the first X charge are never charged', function (
         ->and(WalletTransaction::query()->where('type', WalletTransactionType::Adjustment)->exists())->toBeFalse();
 });
 
+test('a live X segment published over a week ago is never back-charged', function () {
+    xCreateChargeAt($this->now->subDays(10), failedXPost($this->account));
+    Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => '1800', 'published_at' => $this->now->subDays(8)]);
+    $recent = Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => '1900', 'published_at' => $this->now->subDays(2)]);
+
+    reconcileNow();
+
+    expect(WalletTransaction::query()->where('idempotency_key', 'like', 'x_post_reconciled:%')->pluck('idempotency_key')->all())
+        ->toBe(["x_post_reconciled:{$recent->id}:0"]);
+});
+
 test('reconciling again changes nothing', function () {
     $published = Post::factory()->forAccount($this->account)->published()->create(['published_at' => $this->now->subHour()]);
     xCreateChargeAt($this->now->subHours(2), failedXPost($this->account));

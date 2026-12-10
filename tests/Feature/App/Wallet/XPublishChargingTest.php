@@ -89,13 +89,17 @@ function chargedImage(string $id, ?string $altText = null): array
 /**
  * @param  list<int|Throwable>  $tweets
  */
-function fakeXForCharging(array $tweets, int $metadataStatus = 200): ArrayObject
+function fakeXForCharging(array $tweets, int $metadataStatus = 200, bool $metadataUnanswered = false): ArrayObject
 {
     $uploads = 0;
     $created = 0;
     $sent = new ArrayObject;
 
-    Http::fake(function (Request $request) use (&$tweets, &$uploads, &$created, $metadataStatus, $sent) {
+    Http::fake(function (Request $request) use (&$tweets, &$uploads, &$created, $metadataStatus, $metadataUnanswered, $sent) {
+        if (str_contains($request->url(), '/media/metadata') && $metadataUnanswered) {
+            throw new ConnectionException('Timed out');
+        }
+
         if (str_contains($request->url(), '/media/metadata')) {
             return Http::response([], $metadataStatus);
         }
@@ -230,6 +234,20 @@ test('an image alt text is charged, and refunded when X refuses it while the pos
     'accepted' => [200, 0],
     'refused' => [400, 5_000],
 ]);
+
+test('an alt text X never answers stays charged while the post still goes out', function () {
+    $this->post->update(['media' => [chargedImage('photo', 'a red bike')]]);
+    fakeXForCharging([201], metadataUnanswered: true);
+
+    runPublishJob($this->post);
+
+    $altText = chargesOf($this->post)->firstWhere('operation', WalletOperation::XMediaMetadataCreate);
+
+    expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
+        ->and(refundedMicrosOf($altText))->toBe(0)
+        ->and($altText->settled_at)->toBeNull()
+        ->and($altText->meta)->toMatchArray([WalletTransaction::UNCONFIRMED => true]);
+});
 
 test('a thread the balance cannot cover fails before anything is sent', function () {
     $this->wallet->forceFill(['balance_micros' => 100_000])->save();

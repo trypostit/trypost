@@ -7,6 +7,7 @@ use App\Enums\PostHog\WalletEvent;
 use App\Enums\Wallet\WalletTransactionType;
 use App\Jobs\PostHog\TrackWalletToppedUp;
 use App\Jobs\Wallet\ProcessWalletStripeEvent;
+use App\Listeners\StripeWalletListener;
 use App\Mail\WalletToppedUp;
 use App\Models\User;
 use App\Models\Wallet;
@@ -281,8 +282,33 @@ test('a session that did not charge dollars, is unpaid or is not a wallet top-up
     Queue::assertNothingPushed();
 })->with([
     'another currency' => [['currency' => 'brl']],
+    'converted from another currency' => [['currency' => 'usd', 'currency_conversion' => ['source_currency' => 'brl']]],
     'unpaid' => [['payment_status' => 'unpaid']],
     'no wallet metadata' => [['metadata' => ['trypost_plan' => 'socials']]],
+]);
+
+test('a Checkout Adaptive Pricing charged in the customer\'s currency credits the dollars of the top-up', function () {
+    Mail::fake();
+    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet, overrides: ['currency' => 'brl', 'amount' => 13_750])]);
+
+    event(new WebhookReceived(sessionCompleted($this->wallet, ['currency' => 'brl', 'amount_total' => 13_750, 'currency_conversion' => ['source_currency' => 'usd', 'amount_total' => 2500]])));
+
+    expect($this->wallet->fresh()->balance_micros)->toBe(25_000_000)
+        ->and(WalletTransaction::query()->where('type', WalletTransactionType::TopUp)->sole()->stripe_payment_intent_id)->toBe('pi_wallet');
+    Mail::assertQueued(WalletToppedUp::class, 1);
+});
+
+test('a refund or a lost dispute of a top-up charged in another currency debits the same share of its dollars', function (string $type, array $object) {
+    Mail::fake();
+    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet, overrides: ['currency' => 'brl', 'amount' => 13_750])]);
+    event(new WebhookReceived(sessionCompleted($this->wallet, ['currency' => 'brl', 'amount_total' => 13_750, 'currency_conversion' => ['source_currency' => 'usd', 'amount_total' => 2500]])));
+
+    stripeWebhook($type, [...$object, 'metadata' => walletMetadata($this->wallet)]);
+
+    expect(WalletTransaction::query()->where('type', WalletTransactionType::Adjustment)->sole()->amount_micros)->toBe(-12_500_000);
+})->with([
+    'refund' => ['charge.refunded', ['id' => 'ch_wallet', 'object' => 'charge', 'payment_intent' => 'pi_wallet', 'amount' => 13_750, 'amount_refunded' => 6_875, 'currency' => 'brl']],
+    'lost dispute' => ['charge.dispute.closed', ['id' => 'dp_wallet', 'object' => 'dispute', 'charge' => 'ch_wallet', 'payment_intent' => 'pi_wallet', 'amount' => 6_875, 'currency' => 'brl', 'status' => 'lost']],
 ]);
 
 test('a session in another currency reaching the job credits nothing', function () {
@@ -538,6 +564,13 @@ test('a refund and a lost dispute together never take back more than the top-up 
     expect(WalletTransaction::query()->where('type', WalletTransactionType::Adjustment)->pluck('amount_micros')->sort()->values()->all())
         ->toBe([-15_000_000, -10_000_000])
         ->and($this->wallet->fresh()->balance_micros)->toBe(0);
+});
+
+test('the Stripe webhook endpoint listens to every wallet event', function () {
+    $events = config('cashier.webhook.events');
+
+    expect($events)->toContain(...StripeWalletListener::events())
+        ->and($events)->toBe(array_values(array_unique($events)));
 });
 
 test('the job carries only the fields it reads from the event', function () {

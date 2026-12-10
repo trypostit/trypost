@@ -27,6 +27,7 @@ use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function (): void {
@@ -126,6 +127,26 @@ test('a metrics read of a post with two reply polls charges three posts and refu
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000);
 });
 
+test('a metrics read of a single post charges one post read and refunds it when X returns no post', function (Closure $answer, int $refunded): void {
+    $post = Post::factory()->forAccount($this->channel, ContentType::XPost)->published()->create();
+    $publication = xChargedPublication($this->channel, ['post_id' => $post->id]);
+    Http::fake([config('trypost.platforms.x.api').'/tweets/2117330256323379666*' => $answer()]);
+
+    rescue(fn () => CollectPublicationMetrics::dispatchSync($publication->id, now('UTC')->toDateString()), report: false);
+
+    $charge = xReadCharges();
+    expect($charge->operation)->toBe(WalletOperation::XPostRead)
+        ->and($charge->quantity)->toBe(1)
+        ->and($charge->amount_micros)->toBe(-5_000)
+        ->and($charge->meta)->toMatchArray(['endpoint' => 'GET /2/tweets/:id', 'requested' => 1])
+        ->and($charge->fresh()->settled_at)->not->toBeNull()
+        ->and(xRefundedMicros())->toBe($refunded);
+})->with([
+    'returned' => [fn () => Http::response(['data' => ['id' => '2117330256323379666', 'public_metrics' => ['impression_count' => 200, 'like_count' => 4]]]), 0],
+    'deleted' => [fn () => Http::response(['errors' => [['type' => 'https://api.twitter.com/2/problems/resource-not-found', 'resource_id' => '2117330256323379666']]]), 5_000],
+    'X error' => [fn () => Http::response([], 503), 5_000],
+]);
+
 test('a follower read charges one user read', function (): void {
     Http::fake([config('trypost.platforms.x.api')."/users/{$this->channel->platform_user_id}*" => Http::response([
         'data' => ['public_metrics' => ['followers_count' => 42]],
@@ -140,6 +161,19 @@ test('a follower read charges one user read', function (): void {
         ->and(xRefundedMicros())->toBe(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
         ->and(AnalyticsAccountDailySnapshot::query()->where('followers_count', 42)->exists())->toBeTrue();
+});
+
+test('a follower read with an empty wallet sends nothing and records no failure', function (): void {
+    $this->wallet->forceFill(['balance_micros' => 0])->saveQuietly();
+    Http::fake();
+    Log::spy();
+
+    CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
+
+    Http::assertNothingSent();
+    Log::shouldNotHaveReceived('info', ['analytics.collection', Mockery::any()]);
+    expect(WalletTransaction::query()->count())->toBe(0)
+        ->and(AnalyticsAccountDailySnapshot::query()->count())->toBe(0);
 });
 
 test('a follower read x answers with an error is refunded', function (): void {
