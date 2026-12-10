@@ -4,7 +4,7 @@ import { computed } from 'vue';
 
 import WarningLine from '@/components/app/WarningLine.vue';
 import { formatMicros } from '@/lib/app/micros';
-import { index as billingIndex } from '@/routes/app/billing';
+import { walletBalanceUrl, walletPlanUrl } from '@/lib/app/walletLinks';
 import type { WalletStatus } from '@/types/app/wallet';
 
 const props = defineProps<{
@@ -18,9 +18,9 @@ const warningParams = computed((): Record<string, string> => ({
     owner: props.wallet.owner_name,
 }));
 
-const balanceUrl = billingIndex.url({ query: { tab: 'balance' } });
+const balanceUrl = walletBalanceUrl();
 
-const planUrl = billingIndex.url({ query: { tab: 'plan' } });
+const planUrl = walletPlanUrl();
 </script>
 
 <template>

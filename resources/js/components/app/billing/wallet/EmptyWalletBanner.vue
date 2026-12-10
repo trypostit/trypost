@@ -3,9 +3,9 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { IconAlertTriangle } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
+import { walletBalanceUrl, walletPlanUrl } from '@/lib/app/walletLinks';
 import { X_POST_CREATE_MICROS } from '@/lib/app/xPostCost';
 import { filled } from '@/lib/helpers';
-import { index as billingIndex } from '@/routes/app/billing';
 import type { SharedData } from '@/types';
 import type { WalletStatus } from '@/types/app/wallet';
 
@@ -13,7 +13,6 @@ const BILLING_PAGE = 'app/settings/account/Billing';
 
 const page = usePage<SharedData>();
 
-/** The wallet when it cannot pay for a post on X; the billing page shows the balance itself. */
 const emptyWallet = computed((): WalletStatus | null => {
     const wallet = page.props.walletStatus;
 
@@ -36,9 +35,9 @@ const emptyWallet = computed((): WalletStatus | null => {
     return wallet;
 });
 
-const balanceUrl = billingIndex.url({ query: { tab: 'balance' } });
+const balanceUrl = walletBalanceUrl();
 
-const planUrl = billingIndex.url({ query: { tab: 'plan' } });
+const planUrl = walletPlanUrl();
 </script>
 
 <template>

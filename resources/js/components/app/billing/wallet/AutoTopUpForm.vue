@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { filled } from '@/lib/helpers';
+import { filled, transform } from '@/lib/helpers';
 import { update } from '@/routes/app/billing/wallet/auto-top-up';
 import type { WalletAutoTopUp } from '@/types/app/wallet';
 
@@ -17,13 +17,7 @@ const props = defineProps<{
     hasCard: boolean;
 }>();
 
-const dollarsField = (dollars: number | null): string => {
-    if (filled(dollars)) {
-        return String(dollars);
-    }
-
-    return '';
-};
+const dollarsField = (dollars: number | null): string => transform(dollars, String, '');
 
 const form = useForm({
     enabled: props.autoTopUp.enabled,
