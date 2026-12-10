@@ -6,9 +6,12 @@ use App\Actions\Post\RetryFailedPost;
 use App\Actions\Wallet\ChargeWallet;
 use App\Actions\Wallet\ReconcileXCharges;
 use App\Actions\Wallet\RecordWalletEntry;
+use App\Actions\Wallet\RefundWalletCharge;
 use App\Actions\Wallet\VerifyWalletLedger;
 use App\Console\Commands\Wallet\ReconcileWallet;
+use App\Enums\Post\PublishStatus;
 use App\Enums\Post\RetryOutcome;
+use App\Enums\Post\Status as PostStatus;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\WalletOperation;
 use App\Enums\Wallet\WalletTransactionType;
@@ -87,6 +90,16 @@ function confirmCreateMissing(Post $post, string $key): void
     $post->refresh()->update(['error_context' => null]);
 }
 
+function keepConfirmedMissingMarker(Post $post, string $key): void
+{
+    $post->update(['error_context' => [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'sent', 'key' => $key]]]);
+
+    app(RetryFailedPost::class)->execute($post->fresh(), confirmedMissingOnNetwork: true);
+
+    $post->refresh()->update(['status' => PostStatus::Failed]);
+    $post->writePublication(['publish_status' => PublishStatus::Failed]);
+}
+
 function failedXPost(SocialAccount $account, array $errorContext = []): Post
 {
     return Post::factory()->forAccount($account)->failed()->create(['error_context' => $errorContext]);
@@ -159,6 +172,44 @@ test('an earlier attempt whose refusal was never settled is refunded once the se
 
     expect($refused->fresh()->refundedMicros())->toBe(15_000)
         ->and($live->fresh()->refundedMicros())->toBe(0);
+});
+
+test('a create confirmed missing on a failed post is refunded although the marker still holds it', function () {
+    $post = failedXPost($this->account);
+    $charge = xCreateChargeAt($this->now->subMinutes(70), $post, key: "x_post:{$post->id}:0:sent");
+    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::NoResponse);
+    keepConfirmedMissingMarker($post, "x_post:{$post->id}:0:sent");
+
+    expect(reconcileNow())->toBe(['settled' => 0, 'refunded' => 1, 'charged' => 0])
+        ->and($charge->refundedMicros())->toBe(15_000);
+});
+
+test('a create confirmed missing waits while its post is being published again', function () {
+    $post = failedXPost($this->account);
+    $charge = xCreateChargeAt($this->now->subMinutes(70), $post, key: "x_post:{$post->id}:0:sent");
+    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::NoResponse);
+    keepConfirmedMissingMarker($post, "x_post:{$post->id}:0:sent");
+    $post->update(['status' => PostStatus::Publishing]);
+
+    expect(reconcileNow())->toBe(['settled' => 0, 'refunded' => 0, 'charged' => 0])
+        ->and($charge->fresh()->settled_at)->toBeNull();
+});
+
+test('a refund the reconcile decided for a create confirmed missing is dropped once a retry sent it again', function () {
+    $post = failedXPost($this->account);
+    $key = "x_post:{$post->id}:0:sent";
+    $charge = xCreateChargeAt($this->now->subMinutes(70), $post, key: $key);
+    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::NoResponse);
+    keepConfirmedMissingMarker($post, $key);
+    Queue::fake([SettleWalletCharge::class]);
+
+    reconcileNow();
+    app(ChargeWallet::class)->execute($post->workspace->account, WalletOperation::XPostCreate, 1, $post, $post->workspace, ['segment' => 0], $key);
+    Queue::pushedJobs()[SettleWalletCharge::class][0]['job']->handle(app(RefundWalletCharge::class));
+
+    expect($charge->fresh()->settled_at)->toBeNull()
+        ->and($charge->refundedMicros())->toBe(0)
+        ->and($charge->fresh()->meta)->toMatchArray(['resent' => true]);
 });
 
 test('a create without an answer stays paid after its post is deleted, since X may have billed it', function () {

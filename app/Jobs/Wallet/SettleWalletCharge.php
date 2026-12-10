@@ -27,6 +27,7 @@ class SettleWalletCharge implements ShouldQueue
         public ChargeOutcome $outcome,
         public int $returnedQuantity = 0,
         public ?string $providerReference = null,
+        public bool $unlessResent = false,
     ) {
         if ($outcome === ChargeOutcome::Partial && $charge->operation->isWrite()) {
             throw new InvalidArgumentException("A {$charge->operation->value} charge cannot be settled as partial.");
@@ -49,7 +50,7 @@ class SettleWalletCharge implements ShouldQueue
             Wallet::query()->lockForUpdate()->findOrFail($this->charge->wallet_id);
             $charge = $this->charge->fresh();
 
-            if (filled($charge->settled_at)) {
+            if (filled($charge->settled_at) || ($this->unlessResent && $charge->wasResent())) {
                 return;
             }
 

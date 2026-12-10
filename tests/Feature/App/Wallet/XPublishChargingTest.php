@@ -9,6 +9,7 @@ use App\Enums\Post\PublishStatus;
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
+use App\Enums\SocialAccount\Status as SocialAccountStatus;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\WalletOperation;
 use App\Enums\Wallet\WalletTransactionType;
@@ -367,6 +368,27 @@ test('a create resent after a confirmed retry stays paid when the resend gets no
     expect($charge->fresh()->meta)->toMatchArray(['confirmed_missing' => true, 'resent' => true])
         ->and($charge->fresh()->settled_at)->not->toBeNull()
         ->and(refundedMicrosOf($charge))->toBe(0);
+});
+
+test('a create confirmed missing is refunded while its retry stops before sending it, and the next retry pays again', function () {
+    fakeXForCharging([new ConnectionException('Timed out'), 201]);
+    runPublishJob($this->post);
+    $this->account->update(['status' => SocialAccountStatus::TokenExpired]);
+    app(RetryFailedPost::class)->execute($this->post->fresh(), confirmedMissingOnNetwork: true);
+    $kept = chargesOf($this->post)->sole();
+
+    $this->travel(2)->hours();
+    app(ReconcileXCharges::class)->execute(now()->subMinutes(ReconcileWallet::GRACE_MINUTES));
+
+    expect(refundedMicrosOf($kept))->toBe(15_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000);
+
+    $this->account->update(['status' => SocialAccountStatus::Connected, 'token_expires_at' => now()->addHours(2)]);
+    app(RetryFailedPost::class)->execute($this->post->fresh());
+
+    expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
+        ->and(chargesOf($this->post)->map(refundedMicrosOf(...))->all())->toBe([15_000, 0])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000);
 });
 
 test('a post X answered is never sent or charged again when the job dies before recording it', function () {

@@ -103,6 +103,16 @@ class WalletTransaction extends Model
         return (int) $this->refunds()->sum('amount_micros');
     }
 
+    public function wasConfirmedMissing(): bool
+    {
+        return data_get($this->meta, self::CONFIRMED_MISSING) === true;
+    }
+
+    public function wasResent(): bool
+    {
+        return data_get($this->meta, self::RESENT) === true;
+    }
+
     public function scopeUnsettled(Builder $query): Builder
     {
         return $query->whereNull('settled_at');

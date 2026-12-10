@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Wallet;
 
+use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\WalletOperation;
@@ -54,7 +55,7 @@ class ReconcileXCharges
                     return;
                 }
 
-                SettleWalletCharge::dispatch($charge, $outcome, providerReference: $xPostId);
+                SettleWalletCharge::dispatch($charge, $outcome, providerReference: $xPostId, unlessResent: $outcome === ChargeOutcome::Failed);
                 $result[$outcome === ChargeOutcome::Succeeded ? 'settled' : 'refunded']++;
             });
 
@@ -91,7 +92,7 @@ class ReconcileXCharges
             return [ChargeOutcome::Succeeded, $liveId];
         }
 
-        if (filled($post) && $this->heldByPendingMarker($charge, $post)) {
+        if (filled($post) && $this->heldByPendingMarker($charge, $post) && ! $this->awaitsNoResend($charge, $post)) {
             return [null, null];
         }
 
@@ -109,7 +110,7 @@ class ReconcileXCharges
      */
     private function neverReachedX(WalletTransaction $charge, ?Post $post): bool
     {
-        if (data_get($charge->meta, WalletTransaction::CONFIRMED_MISSING) === true && data_get($charge->meta, WalletTransaction::RESENT) !== true) {
+        if ($charge->wasConfirmedMissing() && ! $charge->wasResent()) {
             return true;
         }
 
@@ -118,6 +119,11 @@ class ReconcileXCharges
         }
 
         return data_get($charge->meta, WalletTransaction::UNCONFIRMED) !== true;
+    }
+
+    private function awaitsNoResend(WalletTransaction $charge, Post $post): bool
+    {
+        return $charge->wasConfirmedMissing() && ! $charge->wasResent() && $post->status === PostStatus::Failed;
     }
 
     private function postOf(WalletTransaction $charge): ?Post
