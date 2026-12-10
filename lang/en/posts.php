@@ -336,6 +336,7 @@ return [
     'form' => [
         'x_balance' => [
             'blocked' => 'Your balance doesn\'t cover this post on X',
+            'cost' => 'Publishing costs :cost on X',
             'warning' => 'This post costs :cost on X and your balance is :balance. To publish it now, add funds first.',
             'warning_member' => 'This post costs :cost on X and the balance is :balance. To publish it now, :owner needs to add funds.',
             'add_funds' => 'Add funds',

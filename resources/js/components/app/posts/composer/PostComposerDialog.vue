@@ -69,6 +69,7 @@ import MediaEditorDialog, {
 } from '@/components/app/posts/composer/MediaEditorDialog.vue';
 import PostComposerPermissionWarning from '@/components/app/posts/composer/PostComposerPermissionWarning.vue';
 import PostComposerXBalanceWarning from '@/components/app/posts/composer/PostComposerXBalanceWarning.vue';
+import PostComposerXCost from '@/components/app/posts/composer/PostComposerXCost.vue';
 import ResumeUnfinishedPostDialog from '@/components/app/posts/composer/ResumeUnfinishedPostDialog.vue';
 import ThreadUnavailableWarning from '@/components/app/posts/composer/ThreadUnavailableWarning.vue';
 import ChannelMediaWarnings from '@/components/app/posts/editor/ChannelMediaWarnings.vue';
@@ -221,7 +222,6 @@ import type {
 } from '@/types/app/post-composition';
 import type { ThreadReply } from '@/types/app/thread-reply';
 import type { TikTokPrivacyLevelValue } from '@/types/app/tiktok-privacy';
-import type { WalletStatus } from '@/types/app/wallet';
 import { GatedFeature } from '@/types/channel-permission';
 import {
     Platform,
@@ -1238,18 +1238,22 @@ const xPublishBalance = useXPublishBalance(
     selectedAccounts,
     accountRepliesEnabled,
 );
-/** The balance an X card warns about when it does not cover publishing now. */
-const xBalanceWarning = (group: NetworkGroup): WalletStatus | null => {
-    if (group.platform !== Platform.X) {
-        return null;
+const isXGroup = (group: NetworkGroup): boolean => {
+    if (group.platform === Platform.X) {
+        return true;
     }
 
-    if (!xPublishBalance.isShort.value) {
-        return null;
-    }
-
-    return xPublishBalance.wallet.value;
+    return false;
 };
+/** The X card's cost line, shown whenever the wallet is billed. */
+const showsXCostFor = (group: NetworkGroup): boolean => {
+    if (!isXGroup(group)) {
+        return false;
+    }
+
+    return xPublishBalance.showsCost.value;
+};
+const xShortWallet = xPublishBalance.shortWallet;
 /** Use zero to prevent adding replies while keeping stored replies editable. */
 const groupReplyLimit = (group: NetworkGroup): number => {
     if (!supportsThread(group)) {
@@ -1702,13 +1706,16 @@ const destinationIssues = (account: ComposerAccount): DestinationIssue[] => {
 const groupIssues = (group: NetworkGroup): DestinationIssue[] => {
     const seen = new Set<string>();
 
-    return group.accounts.flatMap(destinationIssues).filter((issue) => {
-        const id = `${issue.key}:${JSON.stringify(issue.params)}`;
-        if (seen.has(id)) return false;
-        seen.add(id);
+    return group.accounts
+        .flatMap(destinationIssues)
+        .filter(holdsSubmit)
+        .filter((issue) => {
+            const id = `${issue.key}:${JSON.stringify(issue.params)}`;
+            if (seen.has(id)) return false;
+            seen.add(id);
 
-        return true;
-    });
+            return true;
+        });
 };
 const groupIssueLabel = (group: NetworkGroup): string => {
     const count = groupIssues(group).length;
@@ -3004,6 +3011,14 @@ const onDialogOpenChange = (value: boolean): void => {
                                         "
                                     />
                                 </template>
+                                <template
+                                    v-else-if="showsXCostFor(group)"
+                                    #header
+                                >
+                                    <PostComposerXCost
+                                        :cost-micros="xPublishBalance.costMicros.value"
+                                    />
+                                </template>
                                 <template #warnings>
                                     <WarningLine
                                         v-if="metaRequirement(group.anchor)"
@@ -3020,11 +3035,13 @@ const onDialogOpenChange = (value: boolean): void => {
                                         :meta="groupDestination(group).meta"
                                         :test-id="`thread-unavailable-warning-${group.anchor.id}`"
                                     />
-                                    <PostComposerXBalanceWarning
-                                        v-if="xBalanceWarning(group)"
-                                        :wallet="xBalanceWarning(group)!"
-                                        :cost-micros="xPublishBalance.costMicros.value"
-                                    />
+                                    <template v-if="isXGroup(group)">
+                                        <PostComposerXBalanceWarning
+                                            v-if="xShortWallet"
+                                            :wallet="xShortWallet"
+                                            :cost-micros="xPublishBalance.costMicros.value"
+                                        />
+                                    </template>
                                     <PostComposerPermissionWarning
                                         :accounts="group.accounts"
                                         :content-type="

@@ -336,6 +336,7 @@ return [
     'form' => [
         'x_balance' => [
             'blocked' => '残高が X のこの投稿の料金に足りません',
+            'cost' => 'X での公開には :cost かかります',
             'warning' => 'この投稿は X で :cost かかり、残高は :balance です。今すぐ公開するには、先に残高を追加してください。',
             'warning_member' => 'この投稿は X で :cost かかり、残高は :balance です。今すぐ公開するには、:owner が残高を追加する必要があります。',
             'add_funds' => '残高を追加',

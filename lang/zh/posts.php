@@ -336,6 +336,7 @@ return [
     'form' => [
         'x_balance' => [
             'blocked' => '你的余额不足以支付这条 X 帖子',
+            'cost' => '在 X 上发布需要 :cost',
             'warning' => '这条帖子在 X 上需要 :cost，你的余额为 :balance。要立即发布，请先充值。',
             'warning_member' => '这条帖子在 X 上需要 :cost，余额为 :balance。要立即发布，需要 :owner 充值。',
             'add_funds' => '充值',

@@ -86,16 +86,25 @@ const xAnalyticsOff = computed((): boolean => {
 
     return props.channel.x_analytics_enabled !== true;
 });
-const showsXAnalyticsEmpty = computed((): boolean => {
-    if (props.xAnalyticsEstimate === null) {
+/** The estimate the empty X analytics state shows, while nothing was read yet. */
+const xAnalyticsEmptyEstimate = computed((): XAnalyticsEstimate | null => {
+    if (!xAnalyticsOff.value) {
+        return null;
+    }
+
+    if (props.hasStoredXReads !== false) {
+        return null;
+    }
+
+    return props.xAnalyticsEstimate;
+});
+const showsXAnalyticsNotice = computed((): boolean => {
+    if (!xAnalyticsOff.value) {
         return false;
     }
 
-    return xAnalyticsOff.value && props.hasStoredXReads === false;
+    return props.hasStoredXReads === true;
 });
-const showsXAnalyticsNotice = computed(
-    (): boolean => xAnalyticsOff.value && props.hasStoredXReads === true,
-);
 
 const url = computed(() => insights.url(props.channel.id));
 /** The channel as the share cards name it: its name or handle, else its network. */
@@ -295,9 +304,9 @@ watch(selectedTypes, applyFilters, { deep: true });
             />
 
             <XAnalyticsInsightsEmpty
-                v-else-if="showsXAnalyticsEmpty"
+                v-else-if="xAnalyticsEmptyEstimate"
                 :channel="channel"
-                :estimate="xAnalyticsEstimate!"
+                :estimate="xAnalyticsEmptyEstimate"
             />
 
             <template v-else-if="report">

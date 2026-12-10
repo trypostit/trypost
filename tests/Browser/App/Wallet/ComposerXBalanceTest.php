@@ -40,6 +40,7 @@ test('a post the balance does not cover holds back Publish now, and the owner ca
     waitForText($page, '@x-balance-warning', '$0.20');
 
     $page->assertSeeIn('@x-balance-warning', '$0.10')
+        ->assertSeeIn('@x-publish-cost', '$0.20')
         ->assertVisible('@x-balance-add-funds');
     waitForState($page, '@composer-submit', "element.dataset.scheduleMode === 'now' && element.getAttribute('aria-disabled') === 'true'");
 
@@ -64,6 +65,37 @@ test('a post the balance does not cover can still be scheduled', function () {
     $page->assertNoJavaScriptErrors();
 });
 
+test('a collapsed X card counts the balance issue only while publishing now', function () {
+    $bluesky = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->owner->current_workspace_id]);
+    connectAiTo($this->owner);
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.posts.index'));
+    waitFor($page, '@posts-new-post');
+    $page->click('@posts-new-post');
+    waitForOpen($page, '@post-composer-dialog');
+    waitFor($page, '@composer-add-account');
+    $page->click('@composer-add-account')
+        ->click("@composer-account-option-{$this->x->id}")
+        ->click("@composer-account-option-{$bluesky->id}")
+        ->fill('@composer-base-content', 'Read https://acme.com/post')
+        ->click('@composer-next');
+    waitFor($page, "@composer-expand-{$bluesky->id}");
+    $page->click("@composer-expand-{$bluesky->id}");
+    waitFor($page, "@composer-expand-{$this->x->id}");
+    $page->click('@composer-schedule-trigger')
+        ->click('@composer-schedule-now');
+    waitForText($page, "@composer-issues-{$this->x->id}", '1');
+
+    $page->click('@composer-schedule-trigger')
+        ->click('@composer-schedule-custom');
+    waitFor($page, '@composer-schedule-done');
+    $page->click('@composer-schedule-done');
+    waitForGone($page, "@composer-issues-{$this->x->id}");
+
+    $page->assertNoJavaScriptErrors();
+});
+
 test('a member is told who can add funds', function () {
     $member = workspaceMember($this->owner->currentWorkspace, 'member');
 
@@ -74,10 +106,10 @@ test('a member is told who can add funds', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a post the balance covers shows no warning', function () {
+test('a post the balance covers shows its cost and no warning', function () {
     $page = openXComposer($this->owner, $this->x, 'Hello from X');
     waitForState($page, "@composer-caption-{$this->x->id}", "element.value === 'Hello from X'");
-    letPageRun($page, 300);
+    waitForText($page, '@x-publish-cost', 'Publishing costs $0.015 on X');
 
     $page->assertMissing('@x-balance-warning')
         ->click('@composer-schedule-trigger')
@@ -85,6 +117,18 @@ test('a post the balance covers shows no warning', function () {
     waitForState($page, '@composer-submit', "element.dataset.scheduleMode === 'now'");
 
     $page->assertAttributeMissing('@composer-submit', 'aria-disabled')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a self-hosted install shows no cost on the X card', function () {
+    config()->set('trypost.self_hosted', true);
+
+    $page = openXComposer($this->owner, $this->x, 'Read https://acme.com/post');
+    waitForState($page, "@composer-caption-{$this->x->id}", "element.value === 'Read https://acme.com/post'");
+    letPageRun($page, 300);
+
+    $page->assertMissing('@x-publish-cost')
+        ->assertMissing('@x-balance-warning')
         ->assertNoJavaScriptErrors();
 });
 

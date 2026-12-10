@@ -336,6 +336,7 @@ return [
     'form' => [
         'x_balance' => [
             'blocked' => 'Tu saldo no cubre esta publicación en X',
+            'cost' => 'Publicar cuesta :cost en X',
             'warning' => 'Esta publicación cuesta :cost en X y tu saldo es :balance. Para publicarla ahora, añade saldo antes.',
             'warning_member' => 'Esta publicación cuesta :cost en X y el saldo es :balance. Para publicarla ahora, :owner tiene que añadir saldo.',
             'add_funds' => 'Añadir saldo',

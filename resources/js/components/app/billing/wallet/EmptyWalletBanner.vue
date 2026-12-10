@@ -3,13 +3,11 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { IconAlertTriangle } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
+import { X_POST_CREATE_MICROS } from '@/lib/app/xPostCost';
 import { filled } from '@/lib/helpers';
 import { index as billingIndex } from '@/routes/app/billing';
 import type { SharedData } from '@/types';
 import type { WalletStatus } from '@/types/app/wallet';
-
-/** The price of the cheapest post on X (`WalletOperation::XPostCreate`): below it, nothing goes out. */
-const EMPTY_BALANCE_MICROS = 15_000;
 
 const BILLING_PAGE = 'app/settings/account/Billing';
 
@@ -31,7 +29,7 @@ const emptyWallet = computed((): WalletStatus | null => {
         return null;
     }
 
-    if (wallet.balance_micros >= EMPTY_BALANCE_MICROS) {
+    if (wallet.balance_micros >= X_POST_CREATE_MICROS) {
         return null;
     }
 

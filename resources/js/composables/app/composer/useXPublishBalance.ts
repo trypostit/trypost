@@ -95,5 +95,29 @@ export const useXPublishBalance = (
         return costMicros.value > balanceMicros.value;
     });
 
-    return { wallet, costMicros, balanceMicros, isShort };
+    const showsCost = computed((): boolean => {
+        if (blank(wallet.value)) {
+            return false;
+        }
+
+        return costMicros.value > 0;
+    });
+
+    /** The wallet the X card warns about, only while it cannot cover the post. */
+    const shortWallet = computed((): WalletStatus | null => {
+        if (!isShort.value) {
+            return null;
+        }
+
+        return wallet.value;
+    });
+
+    return {
+        wallet,
+        costMicros,
+        balanceMicros,
+        isShort,
+        showsCost,
+        shortWallet,
+    };
 };

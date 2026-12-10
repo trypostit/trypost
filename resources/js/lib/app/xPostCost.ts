@@ -4,7 +4,7 @@ import { isImage } from '@/lib/mediaType';
 import type { MediaItem } from '@/types/app/media';
 
 /** What `App\Enums\Wallet\WalletOperation::priceMicros()` charges, in micro-dollars. */
-const X_POST_CREATE_MICROS = 15_000;
+export const X_POST_CREATE_MICROS = 15_000;
 const X_POST_CREATE_WITH_URL_MICROS = 200_000;
 const X_MEDIA_METADATA_CREATE_MICROS = 5_000;
 

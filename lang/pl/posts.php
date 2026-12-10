@@ -336,6 +336,7 @@ return [
     'form' => [
         'x_balance' => [
             'blocked' => 'Saldo nie pokrywa tego posta na X',
+            'cost' => 'Publikacja na X kosztuje :cost',
             'warning' => 'Ten post kosztuje :cost na X, a saldo wynosi :balance. Aby opublikować go teraz, najpierw doładuj saldo.',
             'warning_member' => 'Ten post kosztuje :cost na X, a saldo wynosi :balance. Aby opublikować go teraz, :owner musi doładować saldo.',
             'add_funds' => 'Doładuj saldo',

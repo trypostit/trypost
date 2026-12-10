@@ -336,6 +336,7 @@ return [
     'form' => [
         'x_balance' => [
             'blocked' => 'Il tuo credito non copre questo post su X',
+            'cost' => 'Pubblicare costa :cost su X',
             'warning' => 'Questo post costa :cost su X e il tuo credito è di :balance. Per pubblicarlo ora, aggiungi prima credito.',
             'warning_member' => 'Questo post costa :cost su X e il credito è di :balance. Per pubblicarlo ora, :owner deve aggiungere credito.',
             'add_funds' => 'Aggiungi credito',

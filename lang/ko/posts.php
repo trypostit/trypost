@@ -336,6 +336,7 @@ return [
     'form' => [
         'x_balance' => [
             'blocked' => '잔액이 X의 이 게시물 비용에 부족합니다',
+            'cost' => 'X에 게시하면 :cost이(가) 듭니다',
             'warning' => '이 게시물은 X에서 :cost이(가) 들고 잔액은 :balance입니다. 지금 게시하려면 먼저 잔액을 추가하세요.',
             'warning_member' => '이 게시물은 X에서 :cost이(가) 들고 잔액은 :balance입니다. 지금 게시하려면 :owner 님이 잔액을 추가해야 합니다.',
             'add_funds' => '잔액 추가',
