@@ -46,3 +46,11 @@ test('the wallet is not there on self-hosted', function () {
 
     walletApiGet($result['plain_token'])->assertNotFound();
 });
+
+test('a member token cannot read the wallet, as the MCP tool refuses it', function () {
+    $result = createApiTestToken();
+    subscribeAccount($result['workspace']->account);
+    $member = workspaceMember($result['workspace']);
+
+    walletApiGet(passportToken($member, $result['workspace']))->assertForbidden();
+});

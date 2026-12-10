@@ -63,6 +63,18 @@ test('a post blocked for balance is queued again once the wallet covers it', fun
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
 });
 
+test('a user outside the post\'s workspace cannot publish it again', function () {
+    $stranger = workspaceOwner();
+    subscribeAccount($stranger->account);
+
+    $this->actingAs($stranger)
+        ->post(route('app.posts.publish-again.store', $this->post))
+        ->assertForbidden();
+
+    expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Failed);
+    Queue::assertNotPushed(PublishToSocialPlatform::class);
+});
+
 test('the live segments of a thread survive publishing again', function () {
     $progress = [ThreadProgress::KEY => [['id' => 'tweet-1', 'hash' => 'abc']]];
     $post = failedForBalance($this->channel, $this->owner, ['category' => ErrorCategory::InsufficientBalance->value, ...$progress]);
