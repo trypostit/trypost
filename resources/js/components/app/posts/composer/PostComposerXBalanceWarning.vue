@@ -19,6 +19,8 @@ const warningParams = computed((): Record<string, string> => ({
 }));
 
 const balanceUrl = billingIndex.url({ query: { tab: 'balance' } });
+
+const planUrl = billingIndex.url({ query: { tab: 'plan' } });
 </script>
 
 <template>
@@ -34,6 +36,20 @@ const balanceUrl = billingIndex.url({ query: { tab: 'balance' } });
                 data-testid="x-balance-add-funds"
             >
                 {{ $t('posts.form.x_balance.add_funds') }}
+                <IconExternalLink class="size-3.5 shrink-0" aria-hidden="true" />
+            </a>
+        </template>
+        <template v-else-if="wallet.needs_subscription">
+            {{ $t('posts.form.x_balance.warning_unsubscribed', warningParams) }}
+            {{ ' ' }}
+            <a
+                :href="planUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1 font-medium underline underline-offset-2 hover:text-foreground/80"
+                data-testid="x-balance-subscribe"
+            >
+                {{ $t('posts.form.x_balance.subscribe') }}
                 <IconExternalLink class="size-3.5 shrink-0" aria-hidden="true" />
             </a>
         </template>

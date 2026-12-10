@@ -19,6 +19,7 @@ export interface WalletAutoTopUp {
 
 export interface Wallet {
     balance: string;
+    can_fund: boolean;
     has_card: boolean;
     auto_top_up: WalletAutoTopUp;
     top_up: {
@@ -51,6 +52,7 @@ export interface WalletLedger {
 export interface WalletStatus {
     balance_micros: number;
     can_fund: boolean;
+    needs_subscription: boolean;
     owner_name: string;
     has_x_channel: boolean;
 }

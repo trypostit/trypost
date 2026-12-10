@@ -170,3 +170,17 @@ test('the ledger loads older entries as it scrolls', function () {
 
     $page->assertNoJavaScriptErrors();
 });
+
+test('an owner on the trial without a card is asked to subscribe instead of adding funds', function () {
+    withoutStripeSubscription($this->owner->account, 'generic_trial');
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.billing.index', ['tab' => 'balance']));
+    waitFor($page, '@wallet-subscribe');
+
+    $page->assertSeeIn('@wallet-subscription-required', "You don't have an active subscription yet. To add funds for your posts on X, subscribe to your plan.")
+        ->assertSeeIn('@wallet-subscribe', 'Subscribe now')
+        ->assertMissing('@wallet-add-funds')
+        ->assertMissing('@wallet-auto-top-up-enabled')
+        ->assertNoJavaScriptErrors();
+});

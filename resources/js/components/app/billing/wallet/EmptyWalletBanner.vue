@@ -37,6 +37,8 @@ const emptyWallet = computed((): WalletStatus | null => {
 });
 
 const balanceUrl = billingIndex.url({ query: { tab: 'balance' } });
+
+const planUrl = billingIndex.url({ query: { tab: 'plan' } });
 </script>
 
 <template>
@@ -55,6 +57,16 @@ const balanceUrl = billingIndex.url({ query: { tab: 'balance' } });
                 data-testid="empty-wallet-banner-add-funds"
             >
                 {{ $t('billing.wallet.banner.add_funds') }}
+            </Link>
+        </template>
+        <template v-else-if="emptyWallet.needs_subscription">
+            <span>{{ $t('billing.wallet.banner.owner_unsubscribed') }}</span>
+            <Link
+                :href="planUrl"
+                class="font-medium underline underline-offset-2 hover:text-foreground/80"
+                data-testid="empty-wallet-banner-subscribe"
+            >
+                {{ $t('billing.wallet.banner.subscribe') }}
             </Link>
         </template>
         <span v-else>{{
