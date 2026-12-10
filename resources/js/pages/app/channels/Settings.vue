@@ -251,6 +251,13 @@ const clearAll = (): void => {
                             />
                         </div>
 
+                        <PostingScheduleAddSlot
+                            :schedule="currentSchedule"
+                            :timezone="state.timezone"
+                            @add="addSlot"
+                            @clear="clearAll"
+                        />
+
                         <p
                             v-if="state.posting_schedule === null"
                             class="rounded-lg border border-dashed border-border-strong px-4 py-6 text-center text-sm text-muted-foreground"
@@ -262,13 +269,6 @@ const clearAll = (): void => {
                         <PostingScheduleGrid
                             :schedule="currentSchedule"
                             @change="changeSchedule"
-                        />
-
-                        <PostingScheduleAddSlot
-                            :schedule="currentSchedule"
-                            :timezone="state.timezone"
-                            @add="addSlot"
-                            @clear="clearAll"
                         />
                     </section>
                 </div>

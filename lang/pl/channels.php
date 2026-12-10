@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'Twoje obecne godziny publikacji zostaną zastąpione.',
         'confirm' => 'Zastąp',
         'cancel' => 'Anuluj',
-        'empty' => 'Brak godzin publikacji. Wygeneruj je na podstawie celu lub dodaj godziny poniżej.',
+        'empty' => 'Brak godzin publikacji. Wygeneruj je na podstawie celu lub dodaj godziny powyżej.',
         'saved' => 'Harmonogram publikacji zapisany',
         'save_failed' => 'Nie udało się zapisać harmonogramu publikacji. Spróbuj ponownie.',
     ],

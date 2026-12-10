@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'Deine aktuellen Veröffentlichungszeiten werden ersetzt.',
         'confirm' => 'Ersetzen',
         'cancel' => 'Abbrechen',
-        'empty' => 'Noch keine Veröffentlichungszeiten. Generiere sie aus deinem Ziel oder füge unten Zeiten hinzu.',
+        'empty' => 'Noch keine Veröffentlichungszeiten. Generiere sie aus deinem Ziel oder füge oben Zeiten hinzu.',
         'saved' => 'Veröffentlichungsplan gespeichert',
         'save_failed' => 'Der Veröffentlichungsplan konnte nicht gespeichert werden. Bitte versuche es erneut.',
     ],

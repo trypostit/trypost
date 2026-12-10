@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'Vos horaires de publication actuels seront remplacés.',
         'confirm' => 'Remplacer',
         'cancel' => 'Annuler',
-        'empty' => 'Aucun créneau de publication pour l\'instant. Générez-les à partir de votre objectif ou ajoutez des horaires ci-dessous.',
+        'empty' => 'Aucun créneau de publication pour l\'instant. Générez-les à partir de votre objectif ou ajoutez des horaires ci-dessus.',
         'saved' => 'Calendrier de publication enregistré',
         'save_failed' => 'Impossible d\'enregistrer le calendrier de publication. Veuillez réessayer.',
     ],

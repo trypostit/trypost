@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'I tuoi orari di pubblicazione attuali verranno sostituiti.',
         'confirm' => 'Sostituisci',
         'cancel' => 'Annulla',
-        'empty' => 'Nessun orario di pubblicazione per ora. Generali dal tuo obiettivo o aggiungi orari qui sotto.',
+        'empty' => 'Nessun orario di pubblicazione per ora. Generali dal tuo obiettivo o aggiungi orari qui sopra.',
         'saved' => 'Calendario di pubblicazione salvato',
         'save_failed' => 'Impossibile salvare il calendario di pubblicazione. Riprova.',
     ],

@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'Your current posting times will be replaced.',
         'confirm' => 'Replace',
         'cancel' => 'Cancel',
-        'empty' => 'No posting slots yet. Generate them from your goal or add times below.',
+        'empty' => 'No posting slots yet. Generate them from your goal or add times above.',
         'saved' => 'Posting schedule saved',
         'save_failed' => 'Could not save the posting schedule. Please try again.',
     ],

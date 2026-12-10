@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'Seus horários de postagem atuais serão substituídos.',
         'confirm' => 'Substituir',
         'cancel' => 'Cancelar',
-        'empty' => 'Nenhum horário de postagem ainda. Gere-os a partir da sua meta ou adicione horários abaixo.',
+        'empty' => 'Nenhum horário de postagem ainda. Gere-os a partir da sua meta ou adicione horários acima.',
         'saved' => 'Agenda de postagem salva',
         'save_failed' => 'Não foi possível salvar a agenda de postagem. Tente novamente.',
     ],

@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => '你当前的发布时间将被替换。',
         'confirm' => '替换',
         'cancel' => '取消',
-        'empty' => '还没有发布时段。请根据目标生成，或在下方添加时间。',
+        'empty' => '还没有发布时段。请根据目标生成，或在上方添加时间。',
         'saved' => '发布计划已保存',
         'save_failed' => '无法保存发布计划，请重试。',
     ],

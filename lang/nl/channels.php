@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'Je huidige publicatietijden worden vervangen.',
         'confirm' => 'Vervangen',
         'cancel' => 'Annuleren',
-        'empty' => 'Nog geen publicatietijden. Genereer ze op basis van je doel of voeg hieronder tijden toe.',
+        'empty' => 'Nog geen publicatietijden. Genereer ze op basis van je doel of voeg hierboven tijden toe.',
         'saved' => 'Publicatieschema opgeslagen',
         'save_failed' => 'Het publicatieschema kon niet worden opgeslagen. Probeer het opnieuw.',
     ],

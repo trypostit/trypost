@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'Mevcut paylaşım saatlerin değiştirilecek.',
         'confirm' => 'Değiştir',
         'cancel' => 'İptal',
-        'empty' => 'Henüz paylaşım saati yok. Hedefinizden oluşturun veya aşağıdan saat ekleyin.',
+        'empty' => 'Henüz paylaşım saati yok. Hedefinizden oluşturun veya yukarıdan saat ekleyin.',
         'saved' => 'Paylaşım takvimi kaydedildi',
         'save_failed' => 'Paylaşım takvimi kaydedilemedi. Lütfen tekrar deneyin.',
     ],

@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'Tus horarios de publicación actuales serán reemplazados.',
         'confirm' => 'Reemplazar',
         'cancel' => 'Cancelar',
-        'empty' => 'Aún no hay horarios de publicación. Genéralos a partir de tu objetivo o añade horarios abajo.',
+        'empty' => 'Aún no hay horarios de publicación. Genéralos a partir de tu objetivo o añade horarios arriba.',
         'saved' => 'Calendario de publicación guardado',
         'save_failed' => 'No se pudo guardar el calendario de publicación. Inténtalo de nuevo.',
     ],

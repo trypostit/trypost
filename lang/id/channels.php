@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'Waktu postingmu saat ini akan diganti.',
         'confirm' => 'Ganti',
         'cancel' => 'Batal',
-        'empty' => 'Belum ada slot posting. Buat dari targetmu atau tambahkan waktu di bawah.',
+        'empty' => 'Belum ada slot posting. Buat dari targetmu atau tambahkan waktu di atas.',
         'saved' => 'Jadwal posting disimpan',
         'save_failed' => 'Jadwal posting gagal disimpan. Coba lagi.',
     ],
