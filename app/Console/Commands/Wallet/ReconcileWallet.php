@@ -30,7 +30,9 @@ class ReconcileWallet extends Command
         Wallet::query()
             ->whereHas('transactions', fn (Builder $query): Builder => $query->where('created_at', '>=', now()->subHour()))
             ->lazyById()
-            ->each(fn (Wallet $wallet): bool => $verifyWalletLedger->execute($wallet));
+            ->each(function (Wallet $wallet) use ($verifyWalletLedger): void {
+                $verifyWalletLedger->execute($wallet);
+            });
 
         $this->info("Settled {$settled}, refunded {$refunded}, charged {$charged}.");
 

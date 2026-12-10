@@ -438,6 +438,18 @@ test('the hourly reconcile settles what the queue missed and checks the wallets 
     Log::shouldNotHaveReceived('error', [Mockery::any(), ['wallet_id' => $untouched->id]]);
 });
 
+test('a ledger that fails the check does not stop the check of the wallets after it', function () {
+    $other = Wallet::factory()->create();
+    creditWallet($this->wallet, 1_000_000);
+    creditWallet($other, 1_000_000);
+    DB::table('wallets')->whereIn('id', [$this->wallet->id, $other->id])->update(['balance_micros' => 1]);
+    Log::spy();
+
+    $this->artisan('wallet:reconcile')->assertSuccessful();
+
+    Log::shouldHaveReceived('error')->twice();
+});
+
 test('the reconcile runs every hour', function () {
     $event = collect(app(Schedule::class)->events())->first(fn (Event $event): bool => Str::contains((string) $event->command, 'wallet:reconcile'));
 
