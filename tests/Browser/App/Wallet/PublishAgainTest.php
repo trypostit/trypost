@@ -68,3 +68,28 @@ test('a wallet that still cannot cover the post toasts the refusal and keeps the
     expect($blocked->fresh()->status)->toBe(PostStatus::Failed);
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
+
+test('Publish again shows on the board card and in the post details of a post blocked for balance only', function () {
+    $fromCard = failedXPost($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
+    $fromDetails = failedXPost($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
+    $other = failedXPost($this->channel, $this->owner->id, ErrorCategory::Timeout);
+
+    $this->actingAs($this->owner);
+    $page = visit(route('app.posts.board'))->resize(1280, 900);
+
+    waitFor($page, "@post-publish-again-board-{$fromCard->id}");
+    $page->assertMissing("@post-publish-again-board-{$other->id}");
+    $page->click("@post-publish-again-board-{$fromCard->id}");
+    waitForGone($page, "@post-publish-again-board-{$fromCard->id}");
+
+    expect($fromCard->fresh()->status)->toBe(PostStatus::Publishing);
+
+    $page->click("@board-card-open-{$fromDetails->id}");
+    waitFor($page, "@post-publish-again-details-{$fromDetails->id}");
+    $page->click("@post-publish-again-details-{$fromDetails->id}");
+    waitForGone($page, "@post-publish-again-details-{$fromDetails->id}");
+
+    expect($fromDetails->fresh()->status)->toBe(PostStatus::Publishing);
+    Queue::assertPushed(PublishToSocialPlatform::class, 2);
+    $page->assertNoJavaScriptErrors();
+});
