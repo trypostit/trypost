@@ -110,8 +110,8 @@ test('the toggle is disabled while a save is in flight', function () {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.settings', $this->channel));
-    waitFor($page, '@x-analytics-toggle');
-    $page->script("document.querySelector('[data-testid=\"x-analytics-toggle\"]').addEventListener('click', () => { window.__disabledAfterClick = null; setTimeout(() => { window.__disabledAfterClick = document.querySelector('[data-testid=\"x-analytics-toggle\"]').disabled; }, 0); })");
+    rememberElement($page, '@x-analytics-toggle', 'toggle');
+    $page->script("window.__remembered.toggle.addEventListener('click', () => { window.__disabledAfterClick = null; setTimeout(() => { window.__disabledAfterClick = window.__remembered.toggle.disabled; }, 0); })");
 
     $page->click('@x-analytics-toggle');
     waitForCondition($page, 'window.__disabledAfterClick === true || window.__disabledAfterClick === false');

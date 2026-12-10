@@ -41,9 +41,6 @@ function parityVideo(string $id): array
 }
 
 /**
- * The segments the composer prices: each post's text as X receives it, its
- * media and whether it is a poll.
- *
  * @return list<array{text: string, media: list<array<string, mixed>>, poll: bool}>
  */
 function composerSegments(Post $post): array
