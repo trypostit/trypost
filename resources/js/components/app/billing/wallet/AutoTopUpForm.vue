@@ -108,7 +108,7 @@ const save = (): void => {
         <InputError :message="form.errors.enabled" />
 
         <div v-if="form.enabled" class="grid gap-4 sm:grid-cols-3">
-            <div class="grid content-start gap-2">
+            <div class="grid content-start gap-2 sm:row-span-3 sm:grid-rows-subgrid">
                 <Label for="wallet-auto-top-up-threshold">
                     {{ $t('billing.wallet.auto_top_up.threshold') }}
                 </Label>
@@ -121,7 +121,7 @@ const save = (): void => {
                 />
                 <InputError :message="form.errors.threshold" />
             </div>
-            <div class="grid content-start gap-2">
+            <div class="grid content-start gap-2 sm:row-span-3 sm:grid-rows-subgrid">
                 <Label for="wallet-auto-top-up-amount">
                     {{ $t('billing.wallet.auto_top_up.amount') }}
                 </Label>
@@ -134,7 +134,7 @@ const save = (): void => {
                 />
                 <InputError :message="form.errors.amount" />
             </div>
-            <div class="grid content-start gap-2">
+            <div class="grid content-start gap-2 sm:row-span-3 sm:grid-rows-subgrid">
                 <Label for="wallet-auto-top-up-monthly-limit">
                     {{ $t('billing.wallet.auto_top_up.monthly_limit') }}
                 </Label>
@@ -146,13 +146,15 @@ const save = (): void => {
                     aria-describedby="wallet-auto-top-up-monthly-limit-help"
                     data-testid="wallet-auto-top-up-monthly-limit"
                 />
-                <p
-                    id="wallet-auto-top-up-monthly-limit-help"
-                    class="text-sm text-muted-foreground"
-                >
-                    {{ $t('billing.wallet.auto_top_up.monthly_limit_help') }}
-                </p>
-                <InputError :message="form.errors.monthly_limit" />
+                <div class="grid content-start gap-2">
+                    <p
+                        id="wallet-auto-top-up-monthly-limit-help"
+                        class="text-sm text-muted-foreground"
+                    >
+                        {{ $t('billing.wallet.auto_top_up.monthly_limit_help') }}
+                    </p>
+                    <InputError :message="form.errors.monthly_limit" />
+                </div>
             </div>
         </div>
 
