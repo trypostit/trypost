@@ -238,6 +238,7 @@ export interface AdminWallet {
         amount: string;
         balance_after: string;
         reason: string | null;
+        charged: string | null;
         actor: string | null;
         created_at: string;
     }[];

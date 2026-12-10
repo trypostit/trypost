@@ -170,6 +170,10 @@ const transactionDetail = (transaction: AdminWallet['transactions'][number]): st
         return `${transaction.reason} (${orDash(transaction.actor)})`;
     }
 
+    if (filled(transaction.charged)) {
+        return `${transaction.charged} · ${date.formatDateTime(transaction.created_at)}`;
+    }
+
     return date.formatDateTime(transaction.created_at);
 };
 
