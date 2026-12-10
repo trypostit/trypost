@@ -12,9 +12,9 @@ use Illuminate\Validation\Validator;
 
 class UpdateWalletAutoTopUpRequest extends FormRequest
 {
-    public const int MIN_THRESHOLD_DOLLARS = 5;
+    private const int MIN_THRESHOLD_DOLLARS = 5;
 
-    public const int MAX_LIMIT_DOLLARS = 100_000;
+    private const int MAX_LIMIT_DOLLARS = 100_000;
 
     public function authorize(): bool
     {
