@@ -106,10 +106,19 @@ test('an automatic top-up without a monthly limit shows only the month total', f
     $mailable->assertDontSeeInHtml(' of $');
 });
 
-test('the wallet emails carry an English subject with the amount', function () {
-    [, , $wallet] = walletEmailOwner();
+test('the balance emails speak of the balance, never a wallet', function () {
+    (new WalletToppedUp(Micros::fromDollars(25), Micros::fromDollars(30)))->assertHasSubject('We added $25.00 to your balance');
+    (new WalletAutoToppedUp(Micros::fromDollars(25), '4242', Micros::fromDollars(25), Micros::fromDollars(30), null))->assertHasSubject('We added $25.00 to your balance automatically');
+    (new WalletLowBalance(Micros::fromDollars(3)))->assertHasSubject('Your balance is low: $3.00');
 
-    (new WalletToppedUp(Micros::fromDollars(25), $wallet->balance_micros))->assertHasSubject('We added $25.00 to your wallet');
+    collect(Locale::cases())->each(function (Locale $locale): void {
+        $copy = collect(trans('mail', [], $locale->value))
+            ->only(['wallet_topped_up', 'wallet_auto_topped_up', 'wallet_auto_top_up_failed', 'wallet_auto_top_up_limit_reached', 'wallet_low_balance', 'wallet_posts_at_risk', 'x_post_blocked'])
+            ->flatten()
+            ->implode(' ');
+
+        expect($copy)->not->toMatch('/wallet|محفظ|πορτοφ|billetera|portefeuille|dompet|portafoglio|ウォレット|지갑|portfel|carteira|кошел|cüzdan|гаман|钱包/iu');
+    });
 });
 
 test('three X posts blocked in one hour queue one digest and no failed-post email', function () {
