@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Wallet;
 
 use App\Enums\Wallet\WalletTransactionType;
+use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +34,10 @@ class RecordWalletEntry
         $wallet->forceFill(['balance_micros' => $balanceAfter])->save();
 
         DB::afterCommit(fn () => ShowWalletStatus::forget($wallet->account_id));
+
+        if ($amountMicros < 0) {
+            CheckWalletBalance::dispatch($wallet)->afterCommit();
+        }
 
         return $transaction;
     }

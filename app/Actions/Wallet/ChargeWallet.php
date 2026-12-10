@@ -76,7 +76,7 @@ class ChargeWallet
                     throw new InsufficientBalanceException($costMicros, $lockedWallet->balance_micros);
                 }
 
-                $charge = $this->recordWalletEntry->execute($lockedWallet, WalletTransactionType::Charge, -$costMicros, [
+                return $this->recordWalletEntry->execute($lockedWallet, WalletTransactionType::Charge, -$costMicros, [
                     'workspace_id' => $workspace?->id,
                     'operation' => $operation,
                     'quantity' => $quantity,
@@ -86,10 +86,6 @@ class ChargeWallet
                     'idempotency_key' => $storedKey,
                     'meta' => filled($meta) ? $meta : null,
                 ]);
-
-                CheckWalletBalance::dispatch($lockedWallet)->afterCommit();
-
-                return $charge;
             }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
         } catch (InsufficientBalanceException $exception) {
             CheckWalletBalance::dispatch($wallet);

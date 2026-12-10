@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Actions\Admin\Wallet\AdjustWallet;
 use App\Actions\Wallet\ChargeWallet;
+use App\Actions\Wallet\DebitWalletRefund;
 use App\Actions\Wallet\FailWalletAutoTopUp;
 use App\Enums\PostHog\WalletEvent;
 use App\Enums\Wallet\WalletOperation;
@@ -166,6 +168,30 @@ test('a charge that drops the balance below the threshold charges the saved card
         ->and($wallet->auto_top_up_pending_intent_id)->toBe('pi_auto_1')
         ->and($wallet->auto_top_up_pending_at)->not->toBeNull();
     Mail::assertNothingQueued();
+});
+
+test('an admin debit checks the balance once it commits', function () {
+    Bus::fake([CheckWalletBalance::class]);
+
+    app(AdjustWallet::class)->execute(User::factory()->create(), $this->account, -Micros::fromDollars(5), 'Refund', (string) Str::uuid());
+
+    Bus::assertDispatched(CheckWalletBalance::class, fn (CheckWalletBalance $job): bool => $job->wallet->is($this->wallet) && $job->afterCommit === true);
+});
+
+test('a Stripe refund debit checks the balance once it commits', function () {
+    Bus::fake([CheckWalletBalance::class]);
+
+    app(DebitWalletRefund::class)->execute($this->account, 'pi_refunded', 500);
+
+    Bus::assertDispatched(CheckWalletBalance::class, fn (CheckWalletBalance $job): bool => $job->wallet->is($this->wallet) && $job->afterCommit === true);
+});
+
+test('a credit does not check the balance', function () {
+    Bus::fake([CheckWalletBalance::class]);
+
+    app(AdjustWallet::class)->execute(User::factory()->create(), $this->account, Micros::fromDollars(5), 'Goodwill', (string) Str::uuid());
+
+    Bus::assertNotDispatched(CheckWalletBalance::class);
 });
 
 test('the webhook credits an automatic top-up, clears it and emails the card and the month total', function () {
