@@ -514,17 +514,17 @@ test('every wallet email renders without a missing translation key in every loca
     $post = Post::factory()->x()->scheduled()->create(['workspace_id' => Workspace::factory()->create(['user_id' => $owner->id])->id]);
 
     collect([
-        new WalletToppedUp($wallet, 25_000_000),
-        new WalletAutoToppedUp($wallet, 25_000_000, '4242', 300_000_000),
-        new WalletAutoTopUpFailed($wallet),
-        new WalletAutoTopUpLimitReached($wallet),
-        new WalletLowBalance($wallet),
+        new WalletToppedUp(25_000_000, 26_000_000),
+        new WalletAutoToppedUp(25_000_000, '4242', 300_000_000, 26_000_000, 400_000_000),
+        new WalletAutoTopUpFailed($wallet->balance_micros),
+        new WalletAutoTopUpLimitReached(390_000_000, 400_000_000, 25_000_000, $wallet->balance_micros),
+        new WalletLowBalance($wallet->balance_micros),
         new WalletPostsAtRisk($wallet->account, [$post->id], 400_000, $wallet->balance_micros),
-        new XPostBlocked($wallet, [$post->id]),
+        new XPostBlocked($wallet->balance_micros, [$post->id]),
     ])->each(function ($mailable) use ($locale): void {
         $html = $mailable->locale($locale->value)->render();
 
-        expect($html)->not->toContain('mail.wallet_', 'mail.x_post_blocked', ':amount', ':balance', ':count');
+        expect($html)->not->toContain('mail.wallet_', 'mail.x_post_blocked', ':amount', ':balance', ':count', ':total', ':limit');
     });
 })->with(Locale::cases());
 
@@ -535,12 +535,12 @@ test('every wallet email links to the balance tab of the billing page', function
     $balanceTab = e(route('app.billing.index', ['tab' => 'balance']));
 
     collect([
-        new WalletToppedUp($wallet, 25_000_000),
-        new WalletAutoToppedUp($wallet, 25_000_000, '4242', 300_000_000),
-        new WalletAutoTopUpFailed($wallet),
-        new WalletAutoTopUpLimitReached($wallet),
-        new WalletLowBalance($wallet),
+        new WalletToppedUp(25_000_000, 26_000_000),
+        new WalletAutoToppedUp(25_000_000, '4242', 300_000_000, 26_000_000, 400_000_000),
+        new WalletAutoTopUpFailed($wallet->balance_micros),
+        new WalletAutoTopUpLimitReached(390_000_000, 400_000_000, 25_000_000, $wallet->balance_micros),
+        new WalletLowBalance($wallet->balance_micros),
         new WalletPostsAtRisk($wallet->account, [$post->id], 400_000, $wallet->balance_micros),
-        new XPostBlocked($wallet, [$post->id]),
+        new XPostBlocked($wallet->balance_micros, [$post->id]),
     ])->each(fn ($mailable) => expect($mailable->render())->toContain("href=\"{$balanceTab}\""));
 });

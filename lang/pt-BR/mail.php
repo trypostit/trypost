@@ -205,7 +205,7 @@ return [
         'subject' => 'Recarga automática pausada: limite mensal atingido',
         'title' => 'Limite mensal de recarga automática atingido',
         'heading' => 'Limite mensal de recarga automática atingido',
-        'intro' => 'Sua carteira atingiu o limite de :limit de recarga automática deste mês, então não cobraremos seu cartão de novo até o próximo mês.',
+        'intro' => 'As recargas automáticas deste mês somam :total do seu limite de :limit, então a próxima recarga de :amount passaria dele. Não cobraremos seu cartão de novo até o próximo mês.',
         'balance' => 'Seu saldo é :balance. Quando acabar, os posts e as análises do X param.',
         'cta' => 'Adicione saldo agora ou aumente o limite mensal nas configurações de cobrança.',
         'button' => 'Adicionar saldo',

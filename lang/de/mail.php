@@ -205,7 +205,7 @@ return [
         'subject' => 'Automatische Aufladung pausiert: Monatslimit erreicht',
         'title' => 'Monatslimit für automatische Aufladung erreicht',
         'heading' => 'Monatslimit für automatische Aufladung erreicht',
-        'intro' => 'Dein Guthaben hat dieses Monat das Limit von :limit für automatische Aufladungen erreicht. Wir belasten deine Karte erst nächsten Monat wieder.',
+        'intro' => 'Deine automatischen Aufladungen ergeben diesen Monat :total von deinem Limit von :limit, die nächste Aufladung über :amount würde es überschreiten. Wir belasten deine Karte erst nächsten Monat wieder.',
         'balance' => 'Dein Guthaben beträgt :balance. Ist es aufgebraucht, stoppen X-Beiträge und X-Analysen.',
         'cta' => 'Lade jetzt Guthaben auf oder erhöhe das Monatslimit in den Abrechnungseinstellungen.',
         'button' => 'Guthaben aufladen',

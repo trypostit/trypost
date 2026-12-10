@@ -275,6 +275,11 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        Mail::to($owner)->send(new WalletAutoTopUpLimitReached($wallet));
+        Mail::to($owner)->send(new WalletAutoTopUpLimitReached(
+            $wallet->autoTopUpMonthTotalMicros(),
+            (int) $wallet->auto_top_up_monthly_limit_micros,
+            (int) $wallet->auto_top_up_amount_micros,
+            $wallet->balance_micros,
+        ));
     }
 }

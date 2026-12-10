@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use App\Models\Post;
-use App\Models\Wallet;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\XPublishCost;
 use Illuminate\Bus\Queueable;
@@ -26,7 +25,7 @@ class XPostBlocked extends Mailable implements ShouldQueue
     /**
      * @param  list<string>  $postIds
      */
-    public function __construct(public Wallet $wallet, public array $postIds) {}
+    public function __construct(public int $balanceMicros, public array $postIds) {}
 
     public function envelope(): Envelope
     {
@@ -44,7 +43,7 @@ class XPostBlocked extends Mailable implements ShouldQueue
                 'previewText' => $this->subjectLine(),
                 'url' => route('app.billing.index', ['tab' => 'balance']),
                 'count' => count($this->postIds),
-                'balance' => Micros::format($this->wallet->balance_micros),
+                'balance' => Micros::format($this->balanceMicros),
                 'cost' => Micros::format((int) $posts->sum(fn (Post $post): int => XPublishCost::remainingMicros($post))),
                 'blockedGroups' => $this->blockedGroups($posts),
             ],

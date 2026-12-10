@@ -205,7 +205,7 @@ return [
         'subject' => 'Otomatik yükleme duraklatıldı: aylık sınıra ulaşıldı',
         'title' => 'Aylık otomatik yükleme sınırına ulaşıldı',
         'heading' => 'Aylık otomatik yükleme sınırına ulaşıldı',
-        'intro' => 'Cüzdanın bu ay :limit tutarındaki otomatik yükleme sınırına ulaştı; kartından gelecek aya kadar yeniden ödeme almayacağız.',
+        'intro' => 'Bu ayki otomatik yüklemeler :limit sınırının :total kadarına ulaştı; bir sonraki :amount yükleme sınırı aşardı. Kartından gelecek aya kadar yeniden ödeme almayacağız.',
         'balance' => 'Bakiyen :balance. Bittiğinde X gönderileri ve X analizleri durur.',
         'cta' => 'Şimdi bakiye ekle veya faturalandırma ayarlarından aylık sınırı yükselt.',
         'button' => 'Bakiye ekle',

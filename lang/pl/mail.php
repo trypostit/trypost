@@ -205,7 +205,7 @@ return [
         'subject' => 'Automatyczne doładowanie wstrzymane: osiągnięto limit miesięczny',
         'title' => 'Osiągnięto miesięczny limit doładowań',
         'heading' => 'Osiągnięto miesięczny limit doładowań',
-        'intro' => 'Portfel osiągnął w tym miesiącu limit automatycznych doładowań :limit, więc kolejne obciążenie karty nastąpi dopiero w przyszłym miesiącu.',
+        'intro' => 'Automatyczne doładowania w tym miesiącu wynoszą :total z limitu :limit, więc kolejne doładowanie o :amount by go przekroczyło. Następne obciążenie karty nastąpi dopiero w przyszłym miesiącu.',
         'balance' => 'Saldo wynosi :balance. Gdy się skończy, posty i statystyki X przestaną działać.',
         'cta' => 'Doładuj portfel teraz albo podnieś limit miesięczny w ustawieniach płatności.',
         'button' => 'Doładuj portfel',

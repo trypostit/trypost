@@ -205,7 +205,7 @@ return [
         'subject' => 'Automatisch aanvullen gepauzeerd: maandlimiet bereikt',
         'title' => 'Maandlimiet voor aanvullen bereikt',
         'heading' => 'Maandlimiet voor aanvullen bereikt',
-        'intro' => 'Je tegoed heeft deze maand de limiet van :limit voor automatisch aanvullen bereikt, dus we belasten je kaart pas volgende maand weer.',
+        'intro' => 'Je automatische aanvullingen komen deze maand op :total van je limiet van :limit, dus de volgende aanvulling van :amount zou erboven gaan. We belasten je kaart pas volgende maand weer.',
         'balance' => 'Je tegoed is :balance. Als het op is, stoppen X-berichten en X-statistieken.',
         'cta' => 'Voeg nu tegoed toe of verhoog de maandlimiet in je facturatie-instellingen.',
         'button' => 'Tegoed toevoegen',

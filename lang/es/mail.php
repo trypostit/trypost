@@ -205,7 +205,7 @@ return [
         'subject' => 'Recarga automática en pausa: límite mensual alcanzado',
         'title' => 'Límite mensual de recarga automática alcanzado',
         'heading' => 'Límite mensual de recarga automática alcanzado',
-        'intro' => 'Tu billetera alcanzó el límite de recarga automática de :limit de este mes, así que no volveremos a cobrar tu tarjeta hasta el mes que viene.',
+        'intro' => 'Las recargas automáticas de este mes suman :total de tu límite de :limit, así que la próxima recarga de :amount lo superaría. No volveremos a cobrar tu tarjeta hasta el mes que viene.',
         'balance' => 'Tu saldo es :balance. Cuando se agote, las publicaciones y analíticas de X se detienen.',
         'cta' => 'Añade saldo ahora o sube el límite mensual en los ajustes de facturación.',
         'button' => 'Añadir saldo',

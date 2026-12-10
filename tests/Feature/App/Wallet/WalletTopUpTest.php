@@ -368,6 +368,19 @@ test('a paid Checkout credits the wallet, saves the card and emails the owner', 
     Mail::assertQueuedCount(1);
 });
 
+test('the top-up email shows the balance the top-up left, even after a charge spends some of it', function () {
+    Mail::fake();
+    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
+
+    event(new WebhookReceived(sessionCompleted($this->wallet)));
+    $this->wallet->fresh()->update(['balance_micros' => 24_800_000]);
+
+    $mail = unserialize(serialize(Mail::queued(WalletToppedUp::class)->sole()));
+
+    $mail->assertSeeInHtml('$25.00');
+    $mail->assertDontSeeInHtml('$24.80');
+});
+
 test('a top-up re-arms the low balance email', function () {
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);

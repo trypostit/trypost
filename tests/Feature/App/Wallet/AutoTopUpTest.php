@@ -460,7 +460,25 @@ test('the webhook credits an automatic top-up, clears it and emails the card and
     Mail::assertQueued(WalletAutoToppedUp::class, fn (WalletAutoToppedUp $mail): bool => $mail->hasTo($this->owner->email)
         && $mail->amountMicros === 150_000_000
         && $mail->cardLast4 === '4242'
-        && $mail->monthTotalMicros === 150_000_000);
+        && $mail->monthTotalMicros === 150_000_000
+        && $mail->balanceMicros === 159_800_000);
+});
+
+test('the automatic top-up email shows the balance and limit it was sent with', function () {
+    Mail::fake();
+    $stripe = fakeAutoTopUpStripe();
+    $this->wallet->update(['auto_top_up_monthly_limit_micros' => Micros::fromDollars(400)]);
+
+    chargeAutoTopUpWallet($this->wallet);
+    autoTopUpWebhook('payment_intent.succeeded', [...data_get($stripe->paymentIntentRequests(), '0.params'), 'id' => 'pi_auto_1', 'status' => 'succeeded']);
+    $this->wallet->fresh()->update(['balance_micros' => 159_600_000, 'auto_top_up_monthly_limit_micros' => Micros::fromDollars(500)]);
+
+    $mail = unserialize(serialize(Mail::queued(WalletAutoToppedUp::class)->sole()));
+
+    $mail->assertSeeInHtml('$159.80');
+    $mail->assertSeeInHtml('$400.00');
+    $mail->assertDontSeeInHtml('$159.60');
+    $mail->assertDontSeeInHtml('$500.00');
 });
 
 test('a credit that lands before the job records its payment still clears the top-up in flight', function () {
@@ -488,6 +506,9 @@ test('a top-up that would pass the monthly limit is skipped and the owner told o
     expect($stripe->paymentIntentRequests())->toBeEmpty()
         ->and($this->wallet->fresh()->auto_top_up_enabled)->toBeTrue();
     Mail::assertQueuedCount(2);
+    Mail::assertQueued(WalletAutoTopUpLimitReached::class, fn (WalletAutoTopUpLimitReached $mail): bool => $mail->monthTotalMicros === Micros::fromDollars(300)
+        && $mail->limitMicros === Micros::fromDollars(400)
+        && $mail->amountMicros === $this->wallet->fresh()->auto_top_up_amount_micros);
     Mail::assertQueued(WalletAutoTopUpLimitReached::class, 1);
     Mail::assertQueued(WalletLowBalance::class, 1);
 });

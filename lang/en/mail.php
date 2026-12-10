@@ -205,7 +205,7 @@ return [
         'subject' => 'Auto top-up paused: monthly limit reached',
         'title' => 'Monthly auto top-up limit reached',
         'heading' => 'Monthly auto top-up limit reached',
-        'intro' => 'Your wallet has reached its :limit auto top-up limit for this month, so we won\'t charge your card again until next month.',
+        'intro' => 'Automatic top-ups this month add up to :total of your :limit limit, so the next :amount top-up would go over it. We won\'t charge your card again until next month.',
         'balance' => 'Your balance is :balance. When it runs out, X posts and X analytics stop.',
         'cta' => 'Add funds now, or raise the monthly limit in your billing settings.',
         'button' => 'Add funds',

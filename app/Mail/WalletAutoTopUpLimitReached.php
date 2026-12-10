@@ -4,20 +4,18 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
-use App\Models\Wallet;
 use App\Support\Wallet\Micros;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
 
 class WalletAutoTopUpLimitReached extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable;
 
-    public function __construct(public Wallet $wallet) {}
+    public function __construct(public int $monthTotalMicros, public int $limitMicros, public int $amountMicros, public int $balanceMicros) {}
 
     public function envelope(): Envelope
     {
@@ -32,8 +30,10 @@ class WalletAutoTopUpLimitReached extends Mailable implements ShouldQueue
                 'title' => __('mail.wallet_auto_top_up_limit_reached.title'),
                 'previewText' => __('mail.wallet_auto_top_up_limit_reached.subject'),
                 'url' => route('app.billing.index', ['tab' => 'balance']),
-                'limit' => Micros::format((int) $this->wallet->auto_top_up_monthly_limit_micros),
-                'balance' => Micros::format($this->wallet->balance_micros),
+                'total' => Micros::format($this->monthTotalMicros),
+                'limit' => Micros::format($this->limitMicros),
+                'amount' => Micros::format($this->amountMicros),
+                'balance' => Micros::format($this->balanceMicros),
             ],
         );
     }

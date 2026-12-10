@@ -5,7 +5,7 @@
     </x-heading>
 
     <p class="m-0 mt-4 leading-6">
-      @{{ __('mail.wallet_auto_top_up_limit_reached.intro', ['limit' => $limit]) }}
+      @{{ __('mail.wallet_auto_top_up_limit_reached.intro', ['total' => $total, 'limit' => $limit, 'amount' => $amount]) }}
     </p>
     <p class="m-0 mt-4 leading-6">
       @{{ __('mail.wallet_auto_top_up_limit_reached.balance', ['balance' => $balance]) }}

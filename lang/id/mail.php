@@ -205,7 +205,7 @@ return [
         'subject' => 'Isi ulang otomatis dijeda: batas bulanan tercapai',
         'title' => 'Batas isi ulang otomatis bulanan tercapai',
         'heading' => 'Batas isi ulang otomatis bulanan tercapai',
-        'intro' => 'Dompet Anda mencapai batas isi ulang otomatis :limit bulan ini, jadi kami tidak akan menagih kartu Anda lagi sampai bulan depan.',
+        'intro' => 'Isi ulang otomatis bulan ini sudah berjumlah :total dari batas :limit Anda, jadi isi ulang berikutnya sebesar :amount akan melebihinya. Kami tidak akan menagih kartu Anda lagi sampai bulan depan.',
         'balance' => 'Saldo Anda :balance. Jika habis, postingan dan analitik X berhenti.',
         'cta' => 'Tambahkan saldo sekarang, atau naikkan batas bulanan di pengaturan penagihan.',
         'button' => 'Tambah saldo',

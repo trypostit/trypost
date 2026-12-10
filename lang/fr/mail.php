@@ -205,7 +205,7 @@ return [
         'subject' => 'Recharge automatique en pause : limite mensuelle atteinte',
         'title' => 'Limite mensuelle de recharge atteinte',
         'heading' => 'Limite mensuelle de recharge atteinte',
-        'intro' => 'Votre portefeuille a atteint sa limite de recharge automatique de :limit ce mois-ci : nous ne débiterons plus votre carte avant le mois prochain.',
+        'intro' => 'Vos recharges automatiques de ce mois atteignent :total sur votre limite de :limit : la prochaine recharge de :amount la dépasserait. Nous ne débiterons plus votre carte avant le mois prochain.',
         'balance' => 'Votre solde est de :balance. Quand il sera épuisé, les posts et les statistiques X s’arrêteront.',
         'cta' => 'Ajoutez des fonds maintenant ou augmentez la limite mensuelle dans vos réglages de facturation.',
         'button' => 'Ajouter des fonds',

@@ -56,7 +56,7 @@ class FailWalletAutoTopUp
         $owner = $failed->account->owner;
 
         if (filled($owner)) {
-            Mail::to($owner)->send(new WalletAutoTopUpFailed($failed));
+            Mail::to($owner)->send(new WalletAutoTopUpFailed($failed->balance_micros));
         }
 
         rescue(function () use ($failed): void {

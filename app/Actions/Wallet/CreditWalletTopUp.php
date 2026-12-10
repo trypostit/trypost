@@ -97,8 +97,14 @@ class CreditWalletTopUp
         $wallet = $transaction->wallet;
 
         return match ($transaction->type) {
-            WalletTransactionType::TopUp => new WalletToppedUp($wallet, $transaction->amount_micros),
-            WalletTransactionType::AutoTopUp => new WalletAutoToppedUp($wallet, $transaction->amount_micros, $this->cardLast4($paymentMethodId), $wallet->autoTopUpMonthTotalMicros()),
+            WalletTransactionType::TopUp => new WalletToppedUp($transaction->amount_micros, $transaction->balance_after_micros),
+            WalletTransactionType::AutoTopUp => new WalletAutoToppedUp(
+                $transaction->amount_micros,
+                $this->cardLast4($paymentMethodId),
+                $wallet->autoTopUpMonthTotalMicros(),
+                $transaction->balance_after_micros,
+                $wallet->auto_top_up_monthly_limit_micros,
+            ),
             WalletTransactionType::Charge,
             WalletTransactionType::Refund,
             WalletTransactionType::Adjustment => null,

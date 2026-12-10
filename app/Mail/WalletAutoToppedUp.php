@@ -4,20 +4,18 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
-use App\Models\Wallet;
 use App\Support\Wallet\Micros;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
 
 class WalletAutoToppedUp extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable;
 
-    public function __construct(public Wallet $wallet, public int $amountMicros, public string $cardLast4, public int $monthTotalMicros) {}
+    public function __construct(public int $amountMicros, public string $cardLast4, public int $monthTotalMicros, public int $balanceMicros, public ?int $monthlyLimitMicros) {}
 
     public function envelope(): Envelope
     {
@@ -34,9 +32,9 @@ class WalletAutoToppedUp extends Mailable implements ShouldQueue
                 'url' => route('app.billing.index', ['tab' => 'balance']),
                 'amount' => Micros::format($this->amountMicros),
                 'card' => "•••• {$this->cardLast4}",
-                'balance' => Micros::format($this->wallet->balance_micros),
+                'balance' => Micros::format($this->balanceMicros),
                 'monthTotal' => Micros::format($this->monthTotalMicros),
-                'monthlyLimit' => Micros::formatOrNull($this->wallet->auto_top_up_monthly_limit_micros),
+                'monthlyLimit' => Micros::formatOrNull($this->monthlyLimitMicros),
             ],
         );
     }

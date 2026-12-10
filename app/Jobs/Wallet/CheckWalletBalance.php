@@ -76,7 +76,7 @@ class CheckWalletBalance implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        Mail::to($wallet->account->owner)->send(new WalletLowBalance($wallet));
+        Mail::to($wallet->account->owner)->send(new WalletLowBalance($wallet->balance_micros));
     }
 
     private function lowBalanceMicros(Wallet $wallet): int

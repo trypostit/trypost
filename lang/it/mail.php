@@ -205,7 +205,7 @@ return [
         'subject' => 'Ricarica automatica in pausa: limite mensile raggiunto',
         'title' => 'Limite mensile di ricarica raggiunto',
         'heading' => 'Limite mensile di ricarica raggiunto',
-        'intro' => 'Il portafoglio ha raggiunto il limite di ricarica automatica di :limit per questo mese, quindi non addebiteremo di nuovo la tua carta fino al mese prossimo.',
+        'intro' => 'Le ricariche automatiche di questo mese arrivano a :total sul tuo limite di :limit, quindi la prossima ricarica da :amount lo supererebbe. Non addebiteremo di nuovo la tua carta fino al mese prossimo.',
         'balance' => 'Il tuo saldo è :balance. Quando finisce, i post e le analisi di X si fermano.',
         'cta' => 'Aggiungi fondi ora o alza il limite mensile nelle impostazioni di fatturazione.',
         'button' => 'Aggiungi fondi',

@@ -73,33 +73,34 @@ test('each wallet email renders its amounts in every checked locale', function (
     ]);
     $post = Post::factory()->forAccount($channel)->scheduled()->create(['content' => '<p>Hello</p>']);
 
-    $topUp = (new WalletToppedUp($wallet, Micros::fromDollars(25)))->locale($locale->value);
+    $topUp = (new WalletToppedUp(Micros::fromDollars(25), $wallet->balance_micros))->locale($locale->value);
     $topUp->assertSeeInHtml('$25.00');
     $topUp->assertSeeInHtml('$30.00');
 
-    $auto = (new WalletAutoToppedUp($wallet, Micros::fromDollars(25), '4242', Micros::fromDollars(300)))->locale($locale->value);
+    $auto = (new WalletAutoToppedUp(Micros::fromDollars(25), '4242', Micros::fromDollars(300), $wallet->balance_micros, $wallet->auto_top_up_monthly_limit_micros))->locale($locale->value);
     $auto->assertSeeInHtml('•••• 4242');
     $auto->assertSeeInHtml('$300.00');
     $auto->assertSeeInHtml('$400.00');
 
-    (new WalletAutoTopUpFailed($wallet))->locale($locale->value)->assertSeeInHtml('$30.00');
-    (new WalletAutoTopUpLimitReached($wallet))->locale($locale->value)->assertSeeInHtml('$400.00');
-    (new WalletLowBalance($wallet))->locale($locale->value)->assertSeeInHtml('$30.00');
+    (new WalletAutoTopUpFailed($wallet->balance_micros))->locale($locale->value)->assertSeeInHtml('$30.00');
+    $limitReached = (new WalletAutoTopUpLimitReached(Micros::fromDollars(390), Micros::fromDollars(400), Micros::fromDollars(25), $wallet->balance_micros))->locale($locale->value);
+    $limitReached->assertSeeInHtml('$390.00');
+    $limitReached->assertSeeInHtml('$400.00');
+    $limitReached->assertSeeInHtml('$25.00');
+    (new WalletLowBalance($wallet->balance_micros))->locale($locale->value)->assertSeeInHtml('$30.00');
 
     $atRisk = (new WalletPostsAtRisk($wallet->account, [$post->id], Micros::fromDollars(2), $wallet->balance_micros))->locale($locale->value);
     $atRisk->assertSeeInHtml('$2.00');
     $atRisk->assertSeeInHtml($channel->accountDisplayName());
 
-    $blocked = (new XPostBlocked($wallet, [$post->id]))->locale($locale->value);
+    $blocked = (new XPostBlocked($wallet->balance_micros, [$post->id]))->locale($locale->value);
     $blocked->assertSeeInHtml('$30.00');
     $blocked->assertSeeInHtml('Hello');
     $blocked->assertSeeInHtml(route('app.posts.index', ['tab' => 'sent', 'post' => $post->id]));
 })->with([Locale::English, Locale::PortugueseBrazil]);
 
 test('an automatic top-up without a monthly limit shows only the month total', function () {
-    [, , $wallet] = walletEmailOwner();
-
-    $mailable = new WalletAutoToppedUp($wallet, Micros::fromDollars(25), '4242', Micros::fromDollars(75));
+    $mailable = new WalletAutoToppedUp(Micros::fromDollars(25), '4242', Micros::fromDollars(75), Micros::fromDollars(30), null);
 
     $mailable->assertSeeInHtml('$75.00');
     $mailable->assertDontSeeInHtml(' of $');
@@ -108,7 +109,7 @@ test('an automatic top-up without a monthly limit shows only the month total', f
 test('the wallet emails carry an English subject with the amount', function () {
     [, , $wallet] = walletEmailOwner();
 
-    (new WalletToppedUp($wallet, Micros::fromDollars(25)))->assertHasSubject('We added $25.00 to your wallet');
+    (new WalletToppedUp(Micros::fromDollars(25), $wallet->balance_micros))->assertHasSubject('We added $25.00 to your wallet');
 });
 
 test('three X posts blocked in one hour queue one digest and no failed-post email', function () {
