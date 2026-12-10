@@ -36,18 +36,9 @@ class WalletAutoToppedUp extends Mailable implements ShouldQueue
                 'card' => "•••• {$this->cardLast4}",
                 'balance' => Micros::format($this->wallet->balance_micros),
                 'monthTotal' => Micros::format($this->monthTotalMicros),
-                'monthlyLimit' => $this->monthlyLimit(),
+                'monthlyLimit' => Micros::formatOrNull($this->wallet->auto_top_up_monthly_limit_micros),
             ],
         );
-    }
-
-    private function monthlyLimit(): ?string
-    {
-        if ($this->wallet->auto_top_up_monthly_limit_micros === null) {
-            return null;
-        }
-
-        return Micros::format($this->wallet->auto_top_up_monthly_limit_micros);
     }
 
     public function attachments(): array

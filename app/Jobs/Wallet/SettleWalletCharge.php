@@ -55,7 +55,7 @@ class SettleWalletCharge implements ShouldQueue
             }
 
             if ($this->staysUnsettled($charge)) {
-                $charge->update(['meta' => [...($charge->meta ?? []), WalletTransaction::UNCONFIRMED => true]]);
+                $charge->stamp(WalletTransaction::UNCONFIRMED);
 
                 return;
             }
@@ -93,6 +93,6 @@ class SettleWalletCharge implements ShouldQueue
             return $charge->meta;
         }
 
-        return [...($charge->meta ?? []), 'x_post_id' => $this->providerReference];
+        return [...(array) $charge->meta, 'x_post_id' => $this->providerReference];
     }
 }

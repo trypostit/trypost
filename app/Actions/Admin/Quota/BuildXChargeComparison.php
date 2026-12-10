@@ -45,7 +45,7 @@ class BuildXChargeComparison
                     'x_debited_micros' => $xDebitedMicros,
                     'charged' => Micros::format($chargedMicros),
                     'charged_reads' => Micros::format($chargedReadMicros),
-                    'x_debited' => transform($xDebitedMicros, Micros::format(...)),
+                    'x_debited' => Micros::formatOrNull($xDebitedMicros),
                     'difference' => transform($xDebitedMicros, fn (int $micros): string => Micros::format($chargedReadMicros - $micros)),
                 ];
             })

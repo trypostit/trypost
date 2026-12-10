@@ -103,9 +103,24 @@ class WalletTransaction extends Model
         return (int) $this->refunds()->sum('amount_micros');
     }
 
+    public function holdsMoney(): bool
+    {
+        return abs($this->amount_micros) > $this->refundedMicros();
+    }
+
+    public function stamp(string $key): void
+    {
+        $this->update(['meta' => [...(array) $this->meta, $key => true]]);
+    }
+
     public function wasConfirmedMissing(): bool
     {
         return data_get($this->meta, self::CONFIRMED_MISSING) === true;
+    }
+
+    public function wasUnconfirmed(): bool
+    {
+        return data_get($this->meta, self::UNCONFIRMED) === true;
     }
 
     public function wasResent(): bool
@@ -124,17 +139,17 @@ class WalletTransaction extends Model
      */
     private function onlySettles(): bool
     {
-        $changes = array_keys($this->getDirty());
+        $changes = collect($this->getDirty())->keys();
 
-        if ($this->getOriginal('settled_at') !== null) {
+        if (filled($this->getOriginal('settled_at'))) {
             return false;
         }
 
-        if (in_array('settled_at', $changes, true)) {
-            return blank(array_diff($changes, ['settled_at', 'meta'])) && $this->metaOnlyGains(['x_post_id']);
+        if ($this->isDirty('settled_at')) {
+            return $changes->diff(['settled_at', 'meta'])->isEmpty() && $this->metaOnlyGains(['x_post_id']);
         }
 
-        return $changes === ['meta'] && $this->metaOnlyGains(self::STAMPS);
+        return $changes->all() === ['meta'] && $this->metaOnlyGains(self::STAMPS);
     }
 
     /**
@@ -142,13 +157,12 @@ class WalletTransaction extends Model
      */
     private function metaOnlyGains(array $keys): bool
     {
-        $before = $this->getOriginal('meta');
-        $before = (is_string($before) ? json_decode($before, true) : $before) ?? [];
-        $after = $this->meta ?? [];
+        $before = (array) $this->getOriginal('meta');
+        $after = (array) $this->meta;
 
         $kept = Arr::only($after, array_keys($before)) == $before;
-        $gained = array_diff(array_keys($after), array_keys($before));
+        $gained = collect($after)->keys()->diff(array_keys($before));
 
-        return $kept && blank(array_diff($gained, $keys));
+        return $kept && $gained->diff($keys)->isEmpty();
     }
 }

@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 namespace App\Support\Wallet;
 
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 final class Micros
 {
-    public const PER_DOLLAR = 1_000_000;
+    public const int PER_DOLLAR = 1_000_000;
 
-    private const PER_CENT = 10_000;
+    private const int PER_CENT = 10_000;
 
-    private const PER_MILL = 1_000;
+    private const int PER_MILL = 1_000;
 
     public static function fromCents(int $cents): int
     {
@@ -35,11 +36,23 @@ final class Micros
 
     public static function fromDollarText(string $dollars): int
     {
-        if (! preg_match('/^(\d+)(?:\.(\d{1,2}))?$/', $dollars, $parts)) {
+        if (! Str::isMatch('/^\d+(?:\.\d{1,2})?$/', $dollars)) {
             throw new InvalidArgumentException("{$dollars} is not an amount in dollars and cents.");
         }
 
-        return self::fromCents(((int) $parts[1]) * 100 + (int) str_pad(data_get($parts, 2, ''), 2, '0'));
+        $cents = Str::padRight(Str::match('/\.(\d{1,2})$/', $dollars), 2, '0');
+
+        return self::fromCents(((int) Str::before($dollars, '.')) * 100 + (int) $cents);
+    }
+
+    public static function toDollars(int $micros): float
+    {
+        return $micros / self::PER_DOLLAR;
+    }
+
+    public static function formatOrNull(?int $micros): ?string
+    {
+        return transform($micros, self::format(...));
     }
 
     public static function format(int $micros): string
@@ -59,12 +72,12 @@ final class Micros
         $dollars = number_format(intdiv($mills, 1000));
 
         if ($mills % 10 !== 0) {
-            $fraction = str_pad((string) ($mills % 1000), 3, '0', STR_PAD_LEFT);
+            $fraction = Str::padLeft((string) ($mills % 1000), 3, '0');
 
             return "\${$dollars}.{$fraction}";
         }
 
-        $cents = str_pad((string) intdiv($mills % 1000, 10), 2, '0', STR_PAD_LEFT);
+        $cents = Str::padLeft((string) intdiv($mills % 1000, 10), 2, '0');
 
         return "\${$dollars}.{$cents}";
     }

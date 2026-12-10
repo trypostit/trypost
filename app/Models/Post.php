@@ -754,9 +754,6 @@ class Post extends Model
         ]);
     }
 
-    /**
-     * The network deleted the post after it was published.
-     */
     public function wasBlockedForBalanceBeforeSending(): bool
     {
         if (ErrorCategory::tryFromContext($this->error_context) !== ErrorCategory::InsufficientBalance) {
@@ -766,6 +763,14 @@ class Post extends Model
         return ! ThreadProgress::hasPublishedRoot($this->error_context);
     }
 
+    public function sentReplyCount(): int
+    {
+        return collect($this->thread_reply_ids)->count();
+    }
+
+    /**
+     * The network deleted the post after it was published.
+     */
     public function isDeletedOnNetwork(): bool
     {
         return $this->status === PostStatus::Published

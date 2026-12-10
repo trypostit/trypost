@@ -27,9 +27,9 @@ class BuildWallet
             'balance' => Micros::format($wallet->balance_micros),
             'auto_top_up' => [
                 'enabled' => $wallet->auto_top_up_enabled,
-                'threshold' => self::formatted($wallet->auto_top_up_threshold_micros),
-                'amount' => self::formatted($wallet->auto_top_up_amount_micros),
-                'monthly_limit' => self::formatted($wallet->auto_top_up_monthly_limit_micros),
+                'threshold' => Micros::formatOrNull($wallet->auto_top_up_threshold_micros),
+                'amount' => Micros::formatOrNull($wallet->auto_top_up_amount_micros),
+                'monthly_limit' => Micros::formatOrNull($wallet->auto_top_up_monthly_limit_micros),
                 'failed_at' => $wallet->auto_top_up_failed_at?->toIso8601String(),
             ],
             'ledger_mismatch' => self::ledgerMismatch($wallet),
@@ -81,10 +81,5 @@ class BuildWallet
             ])
             ->values()
             ->all();
-    }
-
-    private static function formatted(?int $micros): ?string
-    {
-        return transform($micros, fn (int $value): string => Micros::format($value));
     }
 }

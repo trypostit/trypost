@@ -31,9 +31,9 @@ class WalletResource extends JsonResource
                 'threshold' => $this->dollars($this->auto_top_up_threshold_micros),
                 'amount' => $this->dollars($this->auto_top_up_amount_micros),
                 'monthly_limit' => $this->dollars($this->auto_top_up_monthly_limit_micros),
-                'threshold_formatted' => $this->formatted($this->auto_top_up_threshold_micros),
-                'amount_formatted' => $this->formatted($this->auto_top_up_amount_micros),
-                'monthly_limit_formatted' => $this->formatted($this->auto_top_up_monthly_limit_micros),
+                'threshold_formatted' => Micros::formatOrNull($this->auto_top_up_threshold_micros),
+                'amount_formatted' => Micros::formatOrNull($this->auto_top_up_amount_micros),
+                'monthly_limit_formatted' => Micros::formatOrNull($this->auto_top_up_monthly_limit_micros),
                 'failed' => filled($this->auto_top_up_failed_at),
                 'failed_at' => $this->auto_top_up_failed_at?->toIso8601String(),
             ],
@@ -48,10 +48,5 @@ class WalletResource extends JsonResource
     private function dollars(?int $micros): ?int
     {
         return transform($micros, fn (int $value): int => intdiv($value, Micros::PER_DOLLAR));
-    }
-
-    private function formatted(?int $micros): ?string
-    {
-        return transform($micros, fn (int $value): string => Micros::format($value));
     }
 }

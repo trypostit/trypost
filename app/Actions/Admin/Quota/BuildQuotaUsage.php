@@ -47,9 +47,9 @@ class BuildQuotaUsage
                 'usage' => self::xUsageBetween(data_get($x, 'data.usage'), $range),
                 'estimate' => self::xEstimate(data_get($x, 'data.usage.daily_project_usage', []), $range),
                 'prices' => [
-                    'read' => WalletOperation::XPostRead->priceMicros() / Micros::PER_DOLLAR,
-                    'plain' => WalletOperation::XPostCreate->priceMicros() / Micros::PER_DOLLAR,
-                    'with_link' => WalletOperation::XPostCreateWithUrl->priceMicros() / Micros::PER_DOLLAR,
+                    'read' => Micros::toDollars(WalletOperation::XPostRead->priceMicros()),
+                    'plain' => Micros::toDollars(WalletOperation::XPostCreate->priceMicros()),
+                    'with_link' => Micros::toDollars(WalletOperation::XPostCreateWithUrl->priceMicros()),
                 ],
             ],
         ];

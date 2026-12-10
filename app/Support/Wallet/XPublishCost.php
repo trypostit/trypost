@@ -19,10 +19,7 @@ use Illuminate\Support\Collection;
 
 final class XPublishCost
 {
-    /**
-     * Pass the text X receives (`ContentSanitizer::sanitize()`). A segment with media and no link is a plain post
-     * until X confirms how it bills one.
-     */
+    /** Pass the text X receives (`ContentSanitizer::sanitize()`). */
     public static function segmentOperation(string $sanitizedText): WalletOperation
     {
         if (app(ContentSanitizer::class)->containsXLink($sanitizedText)) {
@@ -32,7 +29,6 @@ final class XPublishCost
         return WalletOperation::XPostCreate;
     }
 
-    /** A reply's key names the post it answers, so a reply sent under a new parent is a new charge. */
     public static function createKey(Post $post, int $segment, string $hash, ?string $parentId): string
     {
         if (blank($parentId)) {
@@ -40,6 +36,26 @@ final class XPublishCost
         }
 
         return "x_post:{$post->id}:{$segment}:{$hash}:{$parentId}";
+    }
+
+    public static function reconciledKey(Post $post, int $segment): string
+    {
+        return "x_post_reconciled:{$post->id}:{$segment}";
+    }
+
+    /**
+     * The sanitized text of the root and of each reply that went out.
+     *
+     * @return list<string>
+     */
+    public static function textsSent(Post $post): array
+    {
+        $sanitizer = app(ContentSanitizer::class);
+        $replies = collect(ThreadReplies::of($post->meta))
+            ->take($post->sentReplyCount())
+            ->map(fn (array $reply): string => $sanitizer->sanitize((string) data_get($reply, 'text'), $post->platform));
+
+        return [(string) $sanitizer->forPost($post), ...$replies->all()];
     }
 
     public static function rootHash(Post $post): string
@@ -58,14 +74,19 @@ final class XPublishCost
         $live = ThreadProgress::resumable($post->error_context, Arr::pluck($replies, 'hash'));
 
         $segments = [
-            ['text' => (string) app(ContentSanitizer::class)->forPost($post), 'media' => $post->mediaItems, 'poll' => $post->content_type === ContentType::XPoll, 'hash' => self::rootHash($post)],
-            ...Arr::map($replies, fn (array $reply): array => [...$reply, 'poll' => filled($reply['poll'])]),
+            [
+                'text' => (string) app(ContentSanitizer::class)->forPost($post),
+                'media' => $post->mediaItems,
+                'poll' => $post->content_type === ContentType::XPoll,
+                'hash' => self::rootHash($post),
+            ],
+            ...Arr::map($replies, fn (array $reply): array => [...$reply, 'poll' => filled(data_get($reply, 'poll'))]),
         ];
 
         $micros = (int) collect($segments)->slice(count($live))->sum(fn (array $segment): int => self::segmentMicros($segment));
 
         if (self::nextCreateIsPaid($post, $live, $segments)) {
-            return $micros - self::segmentOperation($segments[count($live)]['text'])->priceMicros();
+            return $micros - self::segmentOperation(data_get($segments, [count($live), 'text']))->priceMicros();
         }
 
         return $micros;
@@ -80,13 +101,13 @@ final class XPublishCost
         $pendingKey = PublishCheckpoint::xConfirmedMissingCreateKey($post->error_context);
         $next = count($live);
 
-        if (blank($pendingKey) || ! isset($segments[$next])) {
+        if (blank($pendingKey) || ! Arr::has($segments, $next)) {
             return false;
         }
 
         $parentId = data_get(Arr::last($live), 'id');
 
-        if ($pendingKey !== self::createKey($post, $next, $segments[$next]['hash'], $parentId)) {
+        if ($pendingKey !== self::createKey($post, $next, data_get($segments, [$next, 'hash']), $parentId)) {
             return false;
         }
 
@@ -100,13 +121,13 @@ final class XPublishCost
      */
     private static function segmentMicros(array $segment): int
     {
-        $create = self::segmentOperation($segment['text'])->priceMicros();
+        $create = self::segmentOperation(data_get($segment, 'text'))->priceMicros();
 
-        if ($segment['poll']) {
+        if (data_get($segment, 'poll')) {
             return $create;
         }
 
-        $altTexts = $segment['media']->filter(fn (MediaItem $item): bool => $item->isImage() && filled($item->altTextFor(Platform::X)))->count();
+        $altTexts = data_get($segment, 'media')->filter(fn (MediaItem $item): bool => $item->isImage() && filled($item->altTextFor(Platform::X)))->count();
 
         return $create + WalletOperation::XMediaMetadataCreate->costOf($altTexts);
     }

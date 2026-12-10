@@ -13,10 +13,8 @@ use App\Jobs\Wallet\SettleWalletCharge;
 use App\Models\Post;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
-use App\Services\Social\ContentSanitizer;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
-use App\Support\ThreadReplies;
 use App\Support\Wallet\ChargeKey;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XPublishCost;
@@ -54,7 +52,7 @@ class ReconcileXCharges
                 }
 
                 SettleWalletCharge::dispatch($charge, $outcome, providerReference: $xPostId, unlessResent: $outcome === ChargeOutcome::Failed);
-                $result[$outcome === ChargeOutcome::Succeeded ? 'settled' : 'refunded']++;
+                $result[$this->resultKey($outcome)]++;
             });
 
         $result['charged'] = $this->chargeUnbilledSegments();
@@ -63,12 +61,7 @@ class ReconcileXCharges
     }
 
     /**
-     * A read nobody settled has no confirmed answer, so it is refunded. A write
-     * reached X, so it is kept unless something proves X never acted on it: a
-     * create waits while its pending marker holds it, and is refunded only
-     * once confirmed missing on X (and not sent again), or when its post shows
-     * it neither owns a live segment nor went unanswered (a refusal whose settlement was lost). A post deleted
-     * since proves nothing, so its charge stays.
+     * A post deleted since proves nothing, so its charge stays.
      *
      * @return array{0: ?ChargeOutcome, 1: ?string}
      */
@@ -101,6 +94,15 @@ class ReconcileXCharges
         return [ChargeOutcome::Succeeded, null];
     }
 
+    private function resultKey(ChargeOutcome $outcome): string
+    {
+        if ($outcome === ChargeOutcome::Succeeded) {
+            return 'settled';
+        }
+
+        return 'refunded';
+    }
+
     /**
      * A create sent again after it was confirmed missing may have reached X the
      * second time. Without a post there is nothing to tell. With one, a charge
@@ -116,7 +118,7 @@ class ReconcileXCharges
             return false;
         }
 
-        return data_get($charge->meta, WalletTransaction::UNCONFIRMED) !== true;
+        return ! $charge->wasUnconfirmed();
     }
 
     private function awaitsNoResend(WalletTransaction $charge, Post $post): bool
@@ -164,7 +166,7 @@ class ReconcileXCharges
 
         $owner = $attempts->first(fn (WalletTransaction $attempt): bool => data_get($attempt->meta, 'x_post_id') === $liveId)
             ?? $attempts
-                ->filter(fn (WalletTransaction $attempt): bool => abs($attempt->amount_micros) > $attempt->refundedMicros())
+                ->filter(fn (WalletTransaction $attempt): bool => $attempt->holdsMoney())
                 ->sortBy('created_at')
                 ->last();
 
@@ -175,7 +177,7 @@ class ReconcileXCharges
     {
         $pendingKey = data_get($post->error_context, [PublishCheckpoint::X_CREATE_PENDING, 'key']);
 
-        if (! is_string($pendingKey) || blank($charge->idempotency_key)) {
+        if (blank($pendingKey) || blank($charge->idempotency_key)) {
             return false;
         }
 
@@ -220,8 +222,8 @@ class ReconcileXCharges
             ->withPaidXSegments()
             ->with('workspace.account.wallet')
             ->lazyById()
-            ->filter(fn (Post $post): bool => $post->paid_x_segments <= count($post->thread_reply_ids ?? []))
-            ->filter(fn (Post $post): bool => $post->paid_x_segments < count($this->textsSent($post)))
+            ->filter(fn (Post $post): bool => $post->paid_x_segments <= $post->sentReplyCount())
+            ->filter(fn (Post $post): bool => $post->paid_x_segments < count(XPublishCost::textsSent($post)))
             ->sum(fn (Post $post): int => $this->chargeUnbilledSegmentsOf($post));
     }
 
@@ -249,10 +251,10 @@ class ReconcileXCharges
     private function unbilledSegments(Post $post): Collection
     {
         $billed = $this->createChargesOf($post)
-            ->filter(fn (WalletTransaction $charge): bool => abs($charge->amount_micros) > $charge->refundedMicros())
+            ->filter(fn (WalletTransaction $charge): bool => $charge->holdsMoney())
             ->map(fn (WalletTransaction $charge): int => (int) data_get($charge->meta, 'segment'));
 
-        return collect($this->textsSent($post))->reject(fn (string $text, int $segment): bool => $billed->contains($segment));
+        return collect(XPublishCost::textsSent($post))->reject(fn (string $text, int $segment): bool => $billed->contains($segment));
     }
 
     private function chargeAsAdjustment(Wallet $wallet, Post $post, int $segment, WalletOperation $operation): void
@@ -263,20 +265,8 @@ class ReconcileXCharges
             'unit_price_micros' => $operation->priceMicros(),
             'chargeable_type' => $post->getMorphClass(),
             'chargeable_id' => $post->id,
-            'idempotency_key' => "x_post_reconciled:{$post->id}:{$segment}",
+            'idempotency_key' => XPublishCost::reconciledKey($post, $segment),
             'meta' => ['segment' => $segment, 'reconciled' => true],
         ]);
-    }
-
-    /**
-     * The sanitized text of the root and of each reply that went out.
-     *
-     * @return list<string>
-     */
-    private function textsSent(Post $post): array
-    {
-        $replies = collect(ThreadReplies::toPublish($post))->take(count($post->thread_reply_ids ?? []))->pluck('text');
-
-        return [(string) app(ContentSanitizer::class)->forPost($post), ...$replies->all()];
     }
 }

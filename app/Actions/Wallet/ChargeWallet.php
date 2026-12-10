@@ -95,7 +95,6 @@ class ChargeWallet
         }
     }
 
-    /** A refusal asks the wallet to top up, as a refused charge does. */
     public function assertCovers(Account $account, int $micros, WalletOperation $operation): void
     {
         if (! WalletBilling::applies()) {
@@ -117,19 +116,6 @@ class ChargeWallet
         throw new InsufficientBalanceException($micros, $balanceMicros);
     }
 
-    /** A wallet at zero refuses every request; one event an hour says it was blocked. */
-    private function trackBalanceBlocked(Wallet $wallet, WalletOperation $operation): void
-    {
-        rescue(function () use ($wallet, $operation): void {
-            TrackWalletBalanceBlocked::dispatchIf(
-                PostHogService::isEnabled() && Cache::add("wallet:balance-blocked:{$wallet->id}", true, now()->addHour()),
-                (string) $wallet->account_id,
-                $operation,
-            );
-        });
-    }
-
-    /** Whether the key's last charge still holds money, so charging it again returns that charge. */
     public function hasStandingCharge(Account $account, string $idempotencyKey): bool
     {
         if (! WalletBilling::applies()) {
@@ -142,25 +128,18 @@ class ChargeWallet
             return false;
         }
 
-        return abs($standingCharge->amount_micros) > $standingCharge->refundedMicros();
+        return $standingCharge->holdsMoney();
     }
 
-    /** Its request goes out again, so a confirmation that the first one never reached X no longer covers it. */
-    private function markResent(WalletTransaction $charge): WalletTransaction
-    {
-        if (blank($charge->settled_at)) {
-            $charge->update(['meta' => [...($charge->meta ?? []), WalletTransaction::RESENT => true]]);
-        }
-
-        return $charge;
-    }
-
-    /** Someone checked on X that the create under this key never went out. */
     public function markConfirmedMissing(Account $account, string $idempotencyKey): void
     {
+        if (! WalletBilling::applies()) {
+            return;
+        }
+
         $wallet = $account->wallet()->first();
 
-        if (! WalletBilling::applies() || blank($wallet)) {
+        if (blank($wallet)) {
             return;
         }
 
@@ -170,8 +149,29 @@ class ChargeWallet
             $this->chargesFor($idempotencyKey, forUpdate: true)
                 ->where('wallet_id', $wallet->id)
                 ->whereNull('settled_at')
-                ->each(fn (WalletTransaction $charge) => $charge->update(['meta' => [...($charge->meta ?? []), WalletTransaction::CONFIRMED_MISSING => true]]));
+                ->each(fn (WalletTransaction $charge) => $charge->stamp(WalletTransaction::CONFIRMED_MISSING));
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
+    }
+
+    private function trackBalanceBlocked(Wallet $wallet, WalletOperation $operation): void
+    {
+        rescue(function () use ($wallet, $operation): void {
+            TrackWalletBalanceBlocked::dispatchIf(
+                PostHogService::isEnabled() && Cache::add("wallet:balance-blocked:{$wallet->id}", true, now()->addHour()),
+                (string) $wallet->account_id,
+                $operation,
+            );
+        });
+    }
+
+    /** Its request goes out again, so a confirmation that the first one never reached X no longer covers it. */
+    private function markResent(WalletTransaction $charge): WalletTransaction
+    {
+        if (blank($charge->settled_at)) {
+            $charge->stamp(WalletTransaction::RESENT);
+        }
+
+        return $charge;
     }
 
     /**
