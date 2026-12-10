@@ -7,6 +7,7 @@ namespace App\Support\Wallet;
 use App\Enums\Wallet\WalletTransactionType;
 use Illuminate\Support\Arr;
 use Stripe\Checkout\Session as StripeCheckoutSession;
+use Stripe\Refund as StripeRefund;
 
 final class WalletStripeMetadata
 {
@@ -43,6 +44,27 @@ final class WalletStripeMetadata
             self::CHARGED_AMOUNT => $charge->amount,
             self::RATE => transform($charge->rate, fn (float $rate): string => (string) $rate),
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $object
+     * @return array<string, mixed>
+     */
+    public static function of(array $object): array
+    {
+        return (array) data_get($object, 'metadata', []);
+    }
+
+    /**
+     * @param  array<string, mixed>  $refund
+     */
+    public static function isUndoneRefund(array $refund): bool
+    {
+        if (blank(data_get($refund, 'charge'))) {
+            return false;
+        }
+
+        return collect([StripeRefund::STATUS_FAILED, StripeRefund::STATUS_CANCELED])->containsStrict(data_get($refund, 'status'));
     }
 
     /**
@@ -86,7 +108,7 @@ final class WalletStripeMetadata
      */
     private static function chargedAsQuoted(array $object, int $amount): bool
     {
-        $metadata = (array) data_get($object, 'metadata', []);
+        $metadata = self::of($object);
         $chargedCurrency = data_get($metadata, self::CHARGED_CURRENCY);
 
         if (blank($chargedCurrency) || data_get($object, 'currency') !== $chargedCurrency) {

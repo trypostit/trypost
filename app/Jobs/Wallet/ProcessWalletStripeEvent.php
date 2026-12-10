@@ -20,7 +20,6 @@ use Illuminate\Queue\InteractsWithQueue;
 use Laravel\Cashier\Cashier;
 use Stripe\Dispute as StripeDispute;
 use Stripe\Event as StripeEvent;
-use Stripe\Refund as StripeRefund;
 
 class ProcessWalletStripeEvent implements ShouldQueue
 {
@@ -66,7 +65,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
 
         $paymentIntent = Cashier::stripe()->paymentIntents->retrieve((string) data_get($session, 'payment_intent'));
 
-        $this->credit(self::metadataOf($session), $paymentIntent->id, $paymentIntent->payment_method, $creditTopUp);
+        $this->credit(WalletStripeMetadata::of($session), $paymentIntent->id, $paymentIntent->payment_method, $creditTopUp);
     }
 
     /**
@@ -78,7 +77,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
             return;
         }
 
-        $this->credit(self::metadataOf($paymentIntent), (string) data_get($paymentIntent, 'id'), data_get($paymentIntent, 'payment_method'), $creditTopUp);
+        $this->credit(WalletStripeMetadata::of($paymentIntent), (string) data_get($paymentIntent, 'id'), data_get($paymentIntent, 'payment_method'), $creditTopUp);
     }
 
     /**
@@ -86,7 +85,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
      */
     private function failAutoTopUp(array $paymentIntent, FailWalletAutoTopUp $failAutoTopUp): void
     {
-        $metadata = self::metadataOf($paymentIntent);
+        $metadata = WalletStripeMetadata::of($paymentIntent);
         $account = self::account($metadata);
 
         if (blank($account) || ! $account->wallet->exists) {
@@ -101,11 +100,15 @@ class ProcessWalletStripeEvent implements ShouldQueue
     }
 
     /**
+     * The event's refunded total may be older than a refund that failed since,
+     * so the debit follows the charge as Stripe holds it now.
+     *
      * @param  array<string, mixed>  $charge
      */
     private function debitRefund(array $charge, DebitWalletRefund $debitRefund): void
     {
-        $metadata = self::metadataOf($charge);
+        $current = Cashier::stripe()->charges->retrieve((string) data_get($charge, 'id'));
+        $metadata = $current->metadata->toArray();
         $account = self::account($metadata);
 
         if (blank($account)) {
@@ -114,8 +117,9 @@ class ProcessWalletStripeEvent implements ShouldQueue
 
         $debitRefund->execute(
             $account,
-            (string) data_get($charge, 'payment_intent'),
-            self::shareOfTopUpCents($metadata, (int) data_get($charge, 'amount_refunded'), (int) data_get($charge, 'amount')),
+            (string) $current->payment_intent,
+            self::topUpMicros($metadata),
+            self::shareOfTopUpCents($metadata, $current->amount_refunded, $current->amount),
         );
     }
 
@@ -124,7 +128,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
      */
     private function restoreUndoneRefund(array $refund, DebitWalletRefund $debitRefund): void
     {
-        if (! self::isUndoneRefund($refund)) {
+        if (! WalletStripeMetadata::isUndoneRefund($refund)) {
             return;
         }
 
@@ -142,15 +146,6 @@ class ProcessWalletStripeEvent implements ShouldQueue
             (string) data_get($refund, 'id'),
             self::shareOfTopUpCents($metadata, $charge->amount_refunded, $charge->amount),
         );
-    }
-
-    /**
-     * @param  array<string, mixed>  $refund
-     */
-    public static function isUndoneRefund(array $refund): bool
-    {
-        return in_array(data_get($refund, 'status'), [StripeRefund::STATUS_FAILED, StripeRefund::STATUS_CANCELED], true)
-            && filled(data_get($refund, 'charge'));
     }
 
     /**
@@ -174,6 +169,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
             $account,
             $paymentIntent->id,
             (string) data_get($dispute, 'id'),
+            self::topUpMicros($metadata),
             self::shareOfTopUpCents($metadata, (int) data_get($dispute, 'amount'), $paymentIntent->amount),
         );
     }
@@ -192,7 +188,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
         $creditTopUp->execute(
             $account,
             $paymentIntentId,
-            (int) data_get($metadata, WalletStripeMetadata::AMOUNT_MICROS),
+            self::topUpMicros($metadata),
             WalletTransactionType::from((string) data_get($metadata, WalletStripeMetadata::TYPE)),
             User::query()->whereKey(data_get($metadata, WalletStripeMetadata::ACTOR_ID))->value('id'),
             $paymentMethodId,
@@ -208,7 +204,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
      */
     private static function shareOfTopUpCents(array $metadata, int $amount, int $charged): int
     {
-        $topUpCents = Micros::toCents((int) data_get($metadata, WalletStripeMetadata::AMOUNT_MICROS));
+        $topUpCents = Micros::toCents(self::topUpMicros($metadata));
 
         if ($charged <= 0) {
             return $topUpCents;
@@ -218,12 +214,11 @@ class ProcessWalletStripeEvent implements ShouldQueue
     }
 
     /**
-     * @param  array<string, mixed>  $object
-     * @return array<string, mixed>
+     * @param  array<string, mixed>  $metadata
      */
-    private static function metadataOf(array $object): array
+    private static function topUpMicros(array $metadata): int
     {
-        return (array) data_get($object, 'metadata', []);
+        return (int) data_get($metadata, WalletStripeMetadata::AMOUNT_MICROS);
     }
 
     /**

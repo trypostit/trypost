@@ -362,8 +362,8 @@ test('a charge checks the balance once it commits', function () {
 test('a Stripe refund, a lost dispute or an admin debit never starts an automatic top-up', function () {
     Bus::fake([CheckWalletBalance::class]);
 
-    app(DebitWalletRefund::class)->execute($this->account, 'pi_refunded', 500);
-    app(DebitWalletRefund::class)->forLostDispute($this->account, 'pi_disputed', 'dp_lost', 500);
+    app(DebitWalletRefund::class)->execute($this->account, 'pi_refunded', 5_000_000, 500);
+    app(DebitWalletRefund::class)->forLostDispute($this->account, 'pi_disputed', 'dp_lost', 5_000_000, 500);
     app(AdjustWallet::class)->execute(User::factory()->create(), $this->account, -Micros::fromDollars(5), 'Refund', (string) Str::uuid());
 
     expect($this->wallet->transactions()->where('type', WalletTransactionType::Adjustment)->count())->toBe(3);
@@ -373,7 +373,7 @@ test('a Stripe refund, a lost dispute or an admin debit never starts an automati
 test('a lost dispute turns auto top-up off without an email', function () {
     Mail::fake();
 
-    app(DebitWalletRefund::class)->forLostDispute($this->account, 'pi_disputed', 'dp_lost', 500);
+    app(DebitWalletRefund::class)->forLostDispute($this->account, 'pi_disputed', 'dp_lost', 5_000_000, 500);
 
     $wallet = $this->wallet->fresh();
 
@@ -385,7 +385,7 @@ test('a lost dispute turns auto top-up off without an email', function () {
 });
 
 test('a refund leaves auto top-up on', function () {
-    app(DebitWalletRefund::class)->execute($this->account, 'pi_refunded', 500);
+    app(DebitWalletRefund::class)->execute($this->account, 'pi_refunded', 5_000_000, 500);
 
     expect($this->wallet->fresh()->auto_top_up_enabled)->toBeTrue();
 });

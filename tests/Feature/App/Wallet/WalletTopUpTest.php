@@ -473,7 +473,11 @@ test('a payment intent that did not charge what was quoted credits nothing', fun
 
 test('a refund or a lost dispute of a top-up paid in reais debits the same share of its dollars', function (string $type, array $object) {
     Mail::fake();
-    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet, overrides: ['currency' => 'brl', 'amount' => 13_750, 'metadata' => walletMetadata($this->wallet, chargedCurrency: 'brl', chargedAmount: 13_750, rate: '5.5')])]);
+    $metadata = walletMetadata($this->wallet, chargedCurrency: 'brl', chargedAmount: 13_750, rate: '5.5');
+    fakeWalletStripe(
+        ['pi_wallet' => walletPaymentIntent($this->wallet, overrides: ['currency' => 'brl', 'amount' => 13_750, 'metadata' => $metadata])],
+        charges: ['ch_wallet' => [...walletCharge($this->wallet, 6_875, $metadata), 'amount' => 13_750, 'currency' => 'brl']],
+    );
     event(new WebhookReceived(sessionCompleted($this->wallet, ['currency' => 'brl', 'amount_total' => 13_750, 'metadata' => walletMetadata($this->wallet, chargedCurrency: 'brl', chargedAmount: 13_750, rate: '5.5')])));
 
     stripeWebhook($type, [...$object, 'metadata' => walletMetadata($this->wallet, chargedCurrency: 'brl', chargedAmount: 13_750, rate: '5.5')]);
@@ -515,19 +519,10 @@ test('a declined manual top-up changes nothing', function () {
 test('a refund of a top-up is debited once and may leave the balance negative', function () {
     Log::spy();
     Mail::fake();
-    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
+    $charge = walletCharge($this->wallet, 2500);
+    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => $charge]);
     event(new WebhookReceived(sessionCompleted($this->wallet)));
     $this->wallet->forceFill(['balance_micros' => 5_000_000])->save();
-
-    $charge = [
-        'id' => 'ch_wallet',
-        'object' => 'charge',
-        'payment_intent' => 'pi_wallet',
-        'amount' => 2500,
-        'amount_refunded' => 2500,
-        'currency' => 'usd',
-        'metadata' => walletMetadata($this->wallet),
-    ];
 
     stripeWebhook('charge.refunded', $charge);
     stripeWebhook('charge.refunded', $charge);
@@ -542,19 +537,12 @@ test('a refund of a top-up is debited once and may leave the balance negative', 
 
 test('a second partial refund debits only what was refunded since the first', function () {
     Log::spy();
-    fakeWalletStripe();
-    $charge = [
-        'id' => 'ch_wallet',
-        'object' => 'charge',
-        'payment_intent' => 'pi_wallet',
-        'amount' => 2500,
-        'currency' => 'usd',
-        'metadata' => walletMetadata($this->wallet),
-    ];
+    $stripe = fakeWalletStripe(charges: ['ch_wallet' => walletCharge($this->wallet, 1000)]);
 
-    stripeWebhook('charge.refunded', [...$charge, 'amount_refunded' => 1000]);
-    stripeWebhook('charge.refunded', [...$charge, 'amount_refunded' => 2500]);
-    stripeWebhook('charge.refunded', [...$charge, 'amount_refunded' => 1000]);
+    stripeWebhook('charge.refunded', walletCharge($this->wallet, 1000));
+    $stripe->charges['ch_wallet'] = walletCharge($this->wallet, 2500);
+    stripeWebhook('charge.refunded', walletCharge($this->wallet, 2500));
+    stripeWebhook('charge.refunded', walletCharge($this->wallet, 1000));
 
     expect(WalletTransaction::query()->where('type', WalletTransactionType::Adjustment)->pluck('amount_micros')->sort()->values()->all())
         ->toBe([-15_000_000, -10_000_000])
@@ -583,10 +571,11 @@ function refundUpdated(string $id, string $status): void
 
 test('a refund that fails gives back what it took once, and a later refund is debited again', function (string $status) {
     Mail::fake();
-    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => walletCharge($this->wallet, 0)]);
+    $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => walletCharge($this->wallet, 2500)]);
     event(new WebhookReceived(sessionCompleted($this->wallet)));
     stripeWebhook('charge.refunded', walletCharge($this->wallet, 2500));
 
+    $stripe->charges['ch_wallet'] = walletCharge($this->wallet, 0);
     refundUpdated('re_failed', $status);
     refundUpdated('re_failed', $status);
 
@@ -594,18 +583,62 @@ test('a refund that fails gives back what it took once, and a later refund is de
         ->and(WalletTransaction::query()->where('type', WalletTransactionType::Adjustment)->pluck('amount_micros')->sort()->values()->all())
         ->toBe([-25_000_000, 25_000_000]);
 
+    $stripe->charges['ch_wallet'] = walletCharge($this->wallet, 2500);
     stripeWebhook('charge.refunded', walletCharge($this->wallet, 2500));
 
     expect($this->wallet->fresh()->balance_micros)->toBe(0);
 })->with(['failed', 'canceled']);
 
-test('a failed refund after a second partial refund gives back only its own share', function () {
+test('a refund event that arrives again after its refund failed takes nothing back', function () {
     Mail::fake();
-    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => walletCharge($this->wallet, 1000)]);
+    $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => walletCharge($this->wallet, 2500)]);
     event(new WebhookReceived(sessionCompleted($this->wallet)));
-    stripeWebhook('charge.refunded', walletCharge($this->wallet, 1000));
     stripeWebhook('charge.refunded', walletCharge($this->wallet, 2500));
 
+    $stripe->charges['ch_wallet'] = walletCharge($this->wallet, 0);
+    refundUpdated('re_failed', 'failed');
+    stripeWebhook('charge.refunded', walletCharge($this->wallet, 2500));
+
+    expect($this->wallet->fresh()->balance_micros)->toBe(25_000_000)
+        ->and(WalletTransaction::query()->where('type', WalletTransactionType::Adjustment)->pluck('amount_micros')->sort()->values()->all())
+        ->toBe([-25_000_000, 25_000_000]);
+});
+
+test('a refund that arrives before its top-up is credited takes the money back once', function () {
+    Mail::fake();
+    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => walletCharge($this->wallet, 2500)]);
+
+    stripeWebhook('charge.refunded', walletCharge($this->wallet, 2500));
+    event(new WebhookReceived(sessionCompleted($this->wallet)));
+    stripeWebhook('charge.refunded', walletCharge($this->wallet, 2500));
+
+    expect(WalletTransaction::query()->where('type', WalletTransactionType::Adjustment)->sole()->amount_micros)->toBe(-25_000_000)
+        ->and(WalletTransaction::query()->where('type', WalletTransactionType::TopUp)->sole()->amount_micros)->toBe(25_000_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(0);
+});
+
+test('a refund and a lost dispute that arrive before the top-up is credited never take back more than it credits', function () {
+    Mail::fake();
+    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => walletCharge($this->wallet, 1000)]);
+
+    stripeWebhook('charge.refunded', walletCharge($this->wallet, 1000));
+    stripeWebhook('charge.dispute.closed', ['id' => 'dp_wallet', 'object' => 'dispute', 'charge' => 'ch_wallet', 'payment_intent' => 'pi_wallet', 'amount' => 2500, 'currency' => 'usd', 'status' => 'lost', 'metadata' => []]);
+    event(new WebhookReceived(sessionCompleted($this->wallet)));
+
+    expect(WalletTransaction::query()->where('type', WalletTransactionType::Adjustment)->pluck('amount_micros')->sort()->values()->all())
+        ->toBe([-15_000_000, -10_000_000])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(0);
+});
+
+test('a failed refund after a second partial refund gives back only its own share', function () {
+    Mail::fake();
+    $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => walletCharge($this->wallet, 1000)]);
+    event(new WebhookReceived(sessionCompleted($this->wallet)));
+    stripeWebhook('charge.refunded', walletCharge($this->wallet, 1000));
+    $stripe->charges['ch_wallet'] = walletCharge($this->wallet, 2500);
+    stripeWebhook('charge.refunded', walletCharge($this->wallet, 2500));
+
+    $stripe->charges['ch_wallet'] = walletCharge($this->wallet, 1000);
     refundUpdated('re_second', 'failed');
 
     expect($this->wallet->fresh()->balance_micros)->toBe(15_000_000);
@@ -728,7 +761,7 @@ test('a payment intent whose metadata does not say dollars credits nothing', fun
 
 test('a refund and a lost dispute together never take back more than the top-up credited', function () {
     Mail::fake();
-    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
+    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => walletCharge($this->wallet, 1000)]);
     event(new WebhookReceived(sessionCompleted($this->wallet)));
 
     stripeWebhook('charge.refunded', ['id' => 'ch_wallet', 'object' => 'charge', 'payment_intent' => 'pi_wallet', 'amount' => 2500, 'amount_refunded' => 1000, 'currency' => 'usd', 'metadata' => walletMetadata($this->wallet)]);
