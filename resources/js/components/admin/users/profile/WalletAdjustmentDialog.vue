@@ -18,7 +18,7 @@ const props = defineProps<{
 
 const open = defineModel<boolean>('open', { default: false });
 
-const form = useForm({ amount: '', direction: 'credit', reason: '' });
+const form = useForm({ idempotency_key: crypto.randomUUID(), amount: '', direction: 'credit', reason: '' });
 
 watch(open, (isOpen) => {
     if (isOpen) {
@@ -27,6 +27,7 @@ watch(open, (isOpen) => {
 
     form.reset();
     form.clearErrors();
+    form.idempotency_key = crypto.randomUUID();
 });
 
 const closeDialog = (): void => {

@@ -150,6 +150,8 @@ const autoTopUpSummary = computed((): string => {
     return `Adds ${orDash(autoTopUp.amount)} below ${orDash(autoTopUp.threshold)} (monthly limit ${limit})`;
 });
 
+const ledgerFailedChecks = computed((): string => transform(props.data.wallet.ledger_mismatch, (mismatch) => mismatch.failed.map(humanize).join(', '), ''));
+
 const walletRows = computed((): AdminDetailRow[] => [
     { key: 'balance', label: 'Balance', value: props.data.wallet.balance },
     { key: 'auto-top-up', label: 'Auto top-up', value: autoTopUpSummary.value },
@@ -194,7 +196,7 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
 
         <UserAlert v-if="filled(data.wallet.ledger_mismatch)" data-testid="admin-user-wallet-mismatch">
             The balance is not the sum of the ledger: the ledger adds up to
-            {{ data.wallet.ledger_mismatch.ledger_sum }}, a difference of {{ data.wallet.ledger_mismatch.difference }}.
+            {{ data.wallet.ledger_mismatch.ledger_sum }}, a difference of {{ data.wallet.ledger_mismatch.difference }}. Failed checks: {{ ledgerFailedChecks }}.
         </UserAlert>
 
         <SettingsSection title="Wallet">

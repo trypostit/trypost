@@ -17,7 +17,7 @@ class WalletAdjustmentController extends Controller
     {
         abort_if(blank($user->account), Response::HTTP_NOT_FOUND);
 
-        $adjustWallet->execute($request->user(), $user->account, $request->amountMicros(), $request->reason());
+        $adjustWallet->execute($request->user(), $user->account, $request->amountMicros(), $request->reason(), $request->idempotencyId());
 
         return back();
     }

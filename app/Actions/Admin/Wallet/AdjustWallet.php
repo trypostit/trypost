@@ -22,14 +22,22 @@ class AdjustWallet
         private readonly RecordAction $recordAction,
     ) {}
 
-    public function execute(User $admin, Account $account, int $amountMicros, string $reason): WalletTransaction
+    public function execute(User $admin, Account $account, int $amountMicros, string $reason, string $idempotencyId): WalletTransaction
     {
         $walletId = $account->walletOrCreate()->id;
 
-        return DB::transaction(function () use ($admin, $walletId, $amountMicros, $reason): WalletTransaction {
+        return DB::transaction(function () use ($admin, $walletId, $amountMicros, $reason, $idempotencyId): WalletTransaction {
             $wallet = Wallet::query()->lockForUpdate()->findOrFail($walletId);
 
+            $key = "admin-adjustment:{$idempotencyId}";
+            $existing = $wallet->transactions()->where('idempotency_key', $key)->first();
+
+            if ($existing instanceof WalletTransaction) {
+                return $existing;
+            }
+
             $transaction = $this->recordEntry->execute($wallet, WalletTransactionType::Adjustment, $amountMicros, [
+                'idempotency_key' => $key,
                 'actor_id' => $admin->id,
                 'meta' => ['reason' => $reason],
             ]);

@@ -13,22 +13,39 @@ use Illuminate\Support\Facades\Log;
 
 class VerifyWalletLedger
 {
+    public const string SUM = 'balance_is_the_sum_of_the_ledger';
+
+    public const string CHAIN = 'balance_after_follows_each_row';
+
+    public const string REFUNDS = 'refunds_stay_within_their_charges';
+
     public function execute(Wallet $wallet): bool
     {
-        $addsUp = DB::transaction(function () use ($wallet): bool {
+        $failed = DB::transaction(function () use ($wallet): array {
             $lockedWallet = Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
-            $rows = $lockedWallet->transactions()->get(['id', 'amount_micros', 'balance_after_micros', 'refunds_id', 'created_at']);
 
-            return $rows->sum('amount_micros') === $lockedWallet->balance_micros
-                && $this->followsEachOther($rows)
-                && $this->refundsStayWithinTheirCharges($rows);
+            return $this->failedChecks($lockedWallet);
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
 
-        if (! $addsUp) {
+        if (filled($failed)) {
             Log::error('Wallet ledger does not add up', ['wallet_id' => $wallet->id]);
         }
 
-        return $addsUp;
+        return blank($failed);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function failedChecks(Wallet $wallet): array
+    {
+        $rows = $wallet->transactions()->get(['id', 'amount_micros', 'balance_after_micros', 'refunds_id', 'created_at']);
+
+        return collect([
+            self::SUM => $rows->sum('amount_micros') === $wallet->balance_micros,
+            self::CHAIN => $this->followsEachOther($rows),
+            self::REFUNDS => $this->refundsStayWithinTheirCharges($rows),
+        ])->reject()->keys()->all();
     }
 
     /**

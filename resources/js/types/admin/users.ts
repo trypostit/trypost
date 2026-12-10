@@ -228,6 +228,7 @@ export interface AdminWallet {
     ledger_mismatch: {
         ledger_sum: string;
         difference: string;
+        failed: string[];
     } | null;
     transactions: {
         id: string;

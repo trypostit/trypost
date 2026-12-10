@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Admin\User\Profile;
 
 use App\Actions\Wallet\ListWalletTransactions;
+use App\Actions\Wallet\VerifyWalletLedger;
 use App\Models\Account;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
@@ -15,11 +16,11 @@ class BuildWallet
     private const int TRANSACTIONS = 20;
 
     /**
-     * @return array{balance_micros: int, balance: string, auto_top_up: array{enabled: bool, threshold: string|null, amount: string|null, monthly_limit: string|null, failed_at: string|null}, ledger_mismatch: array{ledger_sum: string, difference: string}|null, transactions: list<array{id: string, type: string, operation: string|null, quantity: int, amount: string, balance_after: string, reason: string|null, actor: string|null, created_at: string}>}
+     * @return array{balance_micros: int, balance: string, auto_top_up: array{enabled: bool, threshold: string|null, amount: string|null, monthly_limit: string|null, failed_at: string|null}, ledger_mismatch: array{ledger_sum: string, difference: string, failed: list<string>}|null, transactions: list<array{id: string, type: string, operation: string|null, quantity: int, amount: string, balance_after: string, reason: string|null, actor: string|null, created_at: string}>}
      */
     public static function execute(Account $account): array
     {
-        $wallet = $account->walletOrCreate();
+        $wallet = $account->wallet ?? new Wallet;
 
         return [
             'balance_micros' => $wallet->balance_micros,
@@ -37,19 +38,26 @@ class BuildWallet
     }
 
     /**
-     * @return array{ledger_sum: string, difference: string}|null
+     * @return array{ledger_sum: string, difference: string, failed: list<string>}|null
      */
     private static function ledgerMismatch(Wallet $wallet): ?array
     {
-        $ledgerSum = (int) $wallet->transactions()->sum('amount_micros');
-
-        if ($ledgerSum === $wallet->balance_micros) {
+        if (! $wallet->exists) {
             return null;
         }
+
+        $failed = app(VerifyWalletLedger::class)->failedChecks($wallet);
+
+        if (blank($failed)) {
+            return null;
+        }
+
+        $ledgerSum = (int) $wallet->transactions()->sum('amount_micros');
 
         return [
             'ledger_sum' => Micros::format($ledgerSum),
             'difference' => Micros::format($wallet->balance_micros - $ledgerSum),
+            'failed' => $failed,
         ];
     }
 
@@ -58,9 +66,7 @@ class BuildWallet
      */
     private static function transactions(Account $account): array
     {
-        return ListWalletTransactions::execute($account)
-            ->getCollection()
-            ->take(self::TRANSACTIONS)
+        return ListWalletTransactions::latest($account, self::TRANSACTIONS)
             ->load('actor')
             ->map(fn (WalletTransaction $transaction): array => [
                 'id' => $transaction->id,

@@ -21,6 +21,7 @@ class StoreWalletAdjustmentRequest extends FormRequest
         return [
             'amount' => ['required', 'string', 'regex:/^\d{1,7}(\.\d{1,2})?$/', 'not_regex:/^0+(\.0+)?$/'],
             'direction' => ['required', 'in:'.self::CREDIT.','.self::DEBIT],
+            'idempotency_key' => ['required', 'uuid'],
             'reason' => ['required', 'string', 'max:500'],
         ];
     }
@@ -45,6 +46,11 @@ class StoreWalletAdjustmentRequest extends FormRequest
         }
 
         return $micros;
+    }
+
+    public function idempotencyId(): string
+    {
+        return $this->string('idempotency_key')->toString();
     }
 
     public function reason(): string

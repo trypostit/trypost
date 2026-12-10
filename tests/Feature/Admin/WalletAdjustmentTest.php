@@ -9,6 +9,7 @@ use App\Models\Activity;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 
@@ -23,7 +24,7 @@ function adjustWallet(mixed $test, User $actor, User $target, array $body): Test
 }
 
 test('an admin credits the wallet with a reason, as an adjustment of the admin', function () {
-    adjustWallet($this, $this->admin, $this->user, ['amount' => '5.00', 'direction' => 'credit', 'reason' => 'Goodwill after the outage'])
+    adjustWallet($this, $this->admin, $this->user, ['amount' => '5.00', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'Goodwill after the outage'])
         ->assertRedirect();
 
     $wallet = $this->user->account->wallet()->firstOrFail();
@@ -47,7 +48,7 @@ test('an admin credits the wallet with a reason, as an adjustment of the admin',
 test('a debit takes cents from the wallet and may leave it negative', function () {
     Wallet::factory()->withBalance(1_000_000)->create(['account_id' => $this->user->account_id]);
 
-    adjustWallet($this, $this->admin, $this->user, ['amount' => '2.50', 'direction' => 'debit', 'reason' => 'Chargeback'])
+    adjustWallet($this, $this->admin, $this->user, ['amount' => '2.50', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'debit', 'reason' => 'Chargeback'])
         ->assertRedirect();
 
     $wallet = $this->user->account->wallet()->firstOrFail();
@@ -61,19 +62,21 @@ test('the amount, direction and reason are required and checked', function (arra
 
     expect(WalletTransaction::query()->exists())->toBeFalse();
 })->with([
-    'no amount' => [['direction' => 'credit', 'reason' => 'x'], 'amount'],
-    'zero' => [['amount' => '0', 'direction' => 'credit', 'reason' => 'x'], 'amount'],
-    'negative' => [['amount' => '-5', 'direction' => 'credit', 'reason' => 'x'], 'amount'],
-    'a fraction of a cent' => [['amount' => '1.005', 'direction' => 'credit', 'reason' => 'x'], 'amount'],
-    'text' => [['amount' => 'abc', 'direction' => 'credit', 'reason' => 'x'], 'amount'],
-    'no direction' => [['amount' => '5', 'reason' => 'x'], 'direction'],
-    'unknown direction' => [['amount' => '5', 'direction' => 'sideways', 'reason' => 'x'], 'direction'],
-    'no reason' => [['amount' => '5', 'direction' => 'credit'], 'reason'],
-    'blank reason' => [['amount' => '5', 'direction' => 'credit', 'reason' => '  '], 'reason'],
+    'no amount' => [['idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x'], 'amount'],
+    'zero' => [['amount' => '0', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x'], 'amount'],
+    'negative' => [['amount' => '-5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x'], 'amount'],
+    'a fraction of a cent' => [['amount' => '1.005', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x'], 'amount'],
+    'text' => [['amount' => 'abc', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x'], 'amount'],
+    'no key' => [['amount' => '5', 'direction' => 'credit', 'reason' => 'x'], 'idempotency_key'],
+    'key that is not a uuid' => [['amount' => '5', 'idempotency_key' => 'again', 'direction' => 'credit', 'reason' => 'x'], 'idempotency_key'],
+    'no direction' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'reason' => 'x'], 'direction'],
+    'unknown direction' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'sideways', 'reason' => 'x'], 'direction'],
+    'no reason' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit'], 'reason'],
+    'blank reason' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => '  '], 'reason'],
 ]);
 
 test('a user who is not an admin cannot adjust a wallet', function () {
-    adjustWallet($this, User::factory()->create(), $this->user, ['amount' => '5', 'direction' => 'credit', 'reason' => 'x'])
+    adjustWallet($this, User::factory()->create(), $this->user, ['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x'])
         ->assertForbidden();
 
     expect(WalletTransaction::query()->exists())->toBeFalse()
@@ -83,7 +86,7 @@ test('a user who is not an admin cannot adjust a wallet', function () {
 test('the billing tab shows the balance, auto top-up and the last 20 ledger rows', function () {
     $wallet = Wallet::factory()->withBalance(0)->autoTopUp(5_000_000, 10_000_000, 50_000_000)->create(['account_id' => $this->user->account_id]);
     foreach (range(1, 22) as $step) {
-        adjustWallet($this, $this->admin, $this->user, ['amount' => '1.00', 'direction' => 'credit', 'reason' => "Step {$step}"]);
+        adjustWallet($this, $this->admin, $this->user, ['amount' => '1.00', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => "Step {$step}"]);
     }
 
     $this->actingAs($this->admin)
@@ -108,7 +111,7 @@ test('the billing tab shows the balance, auto top-up and the last 20 ledger rows
 
 test('the billing tab shows the difference when the balance is not the sum of the ledger', function () {
     $wallet = Wallet::factory()->withBalance(0)->create(['account_id' => $this->user->account_id]);
-    adjustWallet($this, $this->admin, $this->user, ['amount' => '5.00', 'direction' => 'credit', 'reason' => 'x']);
+    adjustWallet($this, $this->admin, $this->user, ['amount' => '5.00', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x']);
     $wallet->forceFill(['balance_micros' => 7_000_000])->save();
 
     $this->actingAs($this->admin)
@@ -117,6 +120,32 @@ test('the billing tab shows the difference when the balance is not the sum of th
             'billing',
             fn (AssertableInertia $reload) => $reload
                 ->where('billing.wallet.ledger_mismatch.ledger_sum', '$5.00')
-                ->where('billing.wallet.ledger_mismatch.difference', '$2.00'),
+                ->where('billing.wallet.ledger_mismatch.difference', '$2.00')
+                ->where('billing.wallet.ledger_mismatch.failed', ['balance_is_the_sum_of_the_ledger']),
         ));
+});
+
+test('the same key twice adjusts the wallet once and logs once', function () {
+    $body = ['amount' => '5.00', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'Double click'];
+
+    adjustWallet($this, $this->admin, $this->user, $body)->assertRedirect();
+    adjustWallet($this, $this->admin, $this->user, $body)->assertRedirect();
+
+    expect($this->user->account->wallet()->firstOrFail()->balance_micros)->toBe(5_000_000)
+        ->and(WalletTransaction::query()->count())->toBe(1)
+        ->and(Activity::query()->where('event', ActionType::WalletAdjusted->value)->count())->toBe(1);
+});
+
+test('viewing the billing tab of an account without a wallet creates none', function () {
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'billing']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'billing',
+            fn (AssertableInertia $reload) => $reload
+                ->where('billing.wallet.balance_micros', 0)
+                ->where('billing.wallet.ledger_mismatch', null)
+                ->has('billing.wallet.transactions', 0),
+        ));
+
+    expect(Wallet::query()->count())->toBe(0);
 });
