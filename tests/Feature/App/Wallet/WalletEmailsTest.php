@@ -188,6 +188,26 @@ test('a covered balance or a working auto top-up sends no warning', function (ar
     'auto top-up in flight past its limit' => [['balance_micros' => 0, 'auto_top_up_enabled' => true, 'auto_top_up_threshold_micros' => 5_000_000, 'auto_top_up_amount_micros' => 10_000_000, 'auto_top_up_monthly_limit_micros' => 10_000_000, 'auto_top_up_payment_method_id' => 'pm_saved_card', 'auto_top_up_pending_at' => now(), 'auto_top_up_pending_amount_micros' => 10_000_000]],
 ]);
 
+test('an auto top-up that would not fire before the posts or not fund them still warns', function (array $wallet, int $posts) {
+    Mail::fake();
+    [, , , $channel] = walletEmailOwner([
+        'auto_top_up_enabled' => true,
+        'auto_top_up_threshold_micros' => 5_000_000,
+        'auto_top_up_amount_micros' => 10_000_000,
+        'auto_top_up_payment_method_id' => 'pm_saved_card',
+        ...$wallet,
+    ]);
+    Post::factory()->forAccount($channel)->scheduled()->count($posts)->create(['scheduled_at' => now()->addHours(3), 'content' => '<p>Read https://example.com/launch</p>']);
+
+    (new WarnUnfundedXPosts)->handle();
+
+    Mail::assertQueued(WalletPostsAtRisk::class, 1);
+})->with([
+    'balance above the threshold' => [['balance_micros' => 5_100_000], 26],
+    'top-up smaller than the posts' => [['balance_micros' => 0], 51],
+    'top-up in flight smaller than the posts' => [['balance_micros' => 0, 'auto_top_up_pending_at' => now(), 'auto_top_up_pending_amount_micros' => 10_000_000], 51],
+]);
+
 test('an auto top-up without a saved card still warns', function () {
     Mail::fake();
     [, , , $channel] = walletEmailOwner(['balance_micros' => 0, 'auto_top_up_enabled' => true, 'auto_top_up_threshold_micros' => 5_000_000, 'auto_top_up_amount_micros' => 10_000_000]);

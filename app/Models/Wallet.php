@@ -113,6 +113,24 @@ class Wallet extends Model
         return ! $this->autoTopUpPassesMonthlyLimit();
     }
 
+    /** Only a top-up that starts before the posts go out funds them: the balance must already be under the threshold. */
+    public function autoTopUpFunds(int $costMicros): bool
+    {
+        if (! $this->autoTopUpCovers()) {
+            return false;
+        }
+
+        if (filled($this->auto_top_up_pending_at)) {
+            return $this->balance_micros + $this->pendingAutoTopUpMicros() >= $costMicros;
+        }
+
+        if ($this->balance_micros >= (int) $this->auto_top_up_threshold_micros) {
+            return false;
+        }
+
+        return $this->balance_micros + (int) $this->auto_top_up_amount_micros >= $costMicros;
+    }
+
     public function autoTopUpPassesMonthlyLimit(): bool
     {
         if ($this->auto_top_up_monthly_limit_micros === null) {
