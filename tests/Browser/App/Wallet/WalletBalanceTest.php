@@ -3,10 +3,13 @@
 declare(strict_types=1);
 
 use App\Enums\Wallet\WalletOperation;
+use App\Models\Invoice;
 use App\Models\Post;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use Illuminate\Support\Str;
 use Stripe\ApiRequestor;
+use Stripe\HttpClient\ClientInterface;
 
 beforeEach(function (): void {
     config()->set('trypost.self_hosted', false);
@@ -65,6 +68,54 @@ test('add funds opens a dialog with the preset amounts, Cancel first', function 
         ->toBe(['wallet-add-funds-cancel', 'wallet-add-funds-submit']);
 
     $page->assertSeeIn('@wallet-add-funds-submit', '$25.00')
+        ->assertNoJavaScriptErrors();
+});
+
+test('an account billed in reais sees in the add funds dialog the reais it will pay for the dollars it picks', function () {
+    Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->owner->account_id]);
+    ApiRequestor::setHttpClient(new class(ApiRequestor::httpClient()) implements ClientInterface
+    {
+        public function __construct(private ClientInterface $client) {}
+
+        public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
+        {
+            if (Str::endsWith($absUrl, '/v1/fx_quotes')) {
+                return stripeFxQuoteResponse(5.4321);
+            }
+
+            return $this->client->request($method, $absUrl, $headers, $params, $hasFile, $apiMode, $maxNetworkRetries);
+        }
+    });
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.billing.index', ['tab' => 'balance']));
+    waitFor($page, '@wallet-add-funds');
+
+    $page->click('@wallet-add-funds');
+    waitForOpen($page, '@wallet-add-funds-dialog');
+    waitForText($page, '@wallet-add-funds-charge', 'R$54.33');
+
+    $page->click('@wallet-preset-25');
+    waitForText($page, '@wallet-add-funds-charge', 'R$135.81');
+
+    $page->fill('@wallet-add-funds-amount', '100');
+    waitForText($page, '@wallet-add-funds-charge', 'R$543.21');
+
+    $page->assertSeeIn('@wallet-add-funds-charge', "You'll pay")
+        ->assertNoJavaScriptErrors();
+});
+
+test('an account billed in dollars sees no other currency in the add funds dialog', function () {
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.billing.index', ['tab' => 'balance']));
+    waitFor($page, '@wallet-add-funds');
+
+    $page->click('@wallet-add-funds');
+    waitForOpen($page, '@wallet-add-funds-dialog');
+
+    $page->assertMissing('@wallet-add-funds-charge')
+        ->assertSeeIn('@wallet-add-funds-submit', '$10.00')
         ->assertNoJavaScriptErrors();
 });
 

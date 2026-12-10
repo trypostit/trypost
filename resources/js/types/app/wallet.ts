@@ -25,6 +25,7 @@ export interface Wallet {
         presets: number[];
         min: number;
         max: number;
+        brl_rate: number | null;
     };
 }
 

@@ -13,7 +13,9 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { activeLocale } from '@/language';
 import { formatMicros, MICROS_PER_DOLLAR } from '@/lib/app/micros';
+import { reaisCentsFor } from '@/lib/app/topUpCharge';
 import { blank, filled } from '@/lib/helpers';
 import { store } from '@/routes/app/wallet/top-up';
 import type { Wallet } from '@/types/app/wallet';
@@ -40,7 +42,24 @@ const pickPreset = (preset: number): void => {
     form.amount = preset;
 };
 
+const formatReais = (cents: number): string =>
+    new Intl.NumberFormat(activeLocale.value, { style: 'currency', currency: 'BRL' }).format(cents / 100);
+
 const hasAmount = computed((): boolean => filled(form.amount));
+
+const reaisToPay = computed((): string => {
+    const rate = props.topUp.brl_rate;
+
+    if (blank(form.amount)) {
+        return '';
+    }
+
+    if (filled(rate)) {
+        return formatReais(reaisCentsFor(Number(form.amount), rate));
+    }
+
+    return '';
+});
 
 const submitLabel = (translate: (key: string, replacements?: Record<string, string>) => string): string => {
     if (blank(form.amount)) {
@@ -116,6 +135,13 @@ const submit = (): void => {
                             inputmode="numeric"
                             data-testid="wallet-add-funds-amount"
                         />
+                        <p
+                            v-if="filled(reaisToPay)"
+                            class="text-sm text-muted-foreground tabular-nums"
+                            data-testid="wallet-add-funds-charge"
+                        >
+                            {{ $t('billing.wallet.add_funds.charge_in_reais', { amount: reaisToPay }) }}
+                        </p>
                         <InputError :message="form.errors.amount" />
                     </div>
                 </div>
