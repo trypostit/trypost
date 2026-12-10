@@ -48,7 +48,7 @@ test('an account billed in reais gets the rate its top-up is charged at', functi
     fakeStripeFxQuote();
 
     $this->actingAs($this->owner)
-        ->getJson(route('app.wallet.top-up.quote.show'))
+        ->getJson(route('app.billing.wallet.top-up.quote.show'))
         ->assertOk()
         ->assertExactJson(['currency' => 'brl', 'rate' => 5.4321]);
 });
@@ -58,7 +58,7 @@ test('an account billed in dollars gets no rate and Stripe is not asked for one'
     fakeStripeFxQuote();
 
     $this->actingAs($this->owner)
-        ->getJson(route('app.wallet.top-up.quote.show'))
+        ->getJson(route('app.billing.wallet.top-up.quote.show'))
         ->assertExactJson(['currency' => 'usd', 'rate' => null]);
 
     expect(stripeFxQuoteRequests())->toBeEmpty();
@@ -69,7 +69,7 @@ test('an account billed in reais without a rate from Stripe gets reais and no ra
     fakeStripeFxQuote(null);
 
     $this->actingAs($this->owner)
-        ->getJson(route('app.wallet.top-up.quote.show'))
+        ->getJson(route('app.billing.wallet.top-up.quote.show'))
         ->assertOk()
         ->assertExactJson(['currency' => 'brl', 'rate' => null]);
 });
@@ -79,8 +79,8 @@ test('the Stripe customer\'s currency is read once and kept for the account', fu
     $stripe = fakeQuoteStripeCustomer('brl');
     fakeStripeFxQuote();
 
-    $this->actingAs($this->owner)->getJson(route('app.wallet.top-up.quote.show'))->assertJsonPath('currency', 'brl');
-    $this->actingAs($this->owner)->getJson(route('app.wallet.top-up.quote.show'))->assertJsonPath('currency', 'brl');
+    $this->actingAs($this->owner)->getJson(route('app.billing.wallet.top-up.quote.show'))->assertJsonPath('currency', 'brl');
+    $this->actingAs($this->owner)->getJson(route('app.billing.wallet.top-up.quote.show'))->assertJsonPath('currency', 'brl');
 
     expect($stripe->paths)->toBe(['v1/customers/cus_quote']);
 });
@@ -97,7 +97,7 @@ test('a Stripe customer that cannot be read leaves the top-up in dollars', funct
     });
 
     $this->actingAs($this->owner)
-        ->getJson(route('app.wallet.top-up.quote.show'))
+        ->getJson(route('app.billing.wallet.top-up.quote.show'))
         ->assertOk()
         ->assertExactJson(['currency' => 'usd', 'rate' => null]);
 });
@@ -108,7 +108,7 @@ test('only the account owner gets the quote', function () {
     $this->owner->currentWorkspace->members()->attach($member->id, membershipPivot('admin'));
 
     $this->actingAs($member)
-        ->getJson(route('app.wallet.top-up.quote.show'))
+        ->getJson(route('app.billing.wallet.top-up.quote.show'))
         ->assertForbidden();
 });
 
@@ -116,7 +116,7 @@ test('a self-hosted install has no quote', function () {
     config()->set('trypost.self_hosted', true);
 
     $this->actingAs($this->owner)
-        ->getJson(route('app.wallet.top-up.quote.show'))
+        ->getJson(route('app.billing.wallet.top-up.quote.show'))
         ->assertNotFound();
 });
 
@@ -126,7 +126,7 @@ test('an account on the trial without a card gets no quote', function () {
     fakeStripeFxQuote();
 
     $this->actingAs($this->owner)
-        ->getJson(route('app.wallet.top-up.quote.show'))
+        ->getJson(route('app.billing.wallet.top-up.quote.show'))
         ->assertForbidden();
 
     expect(stripeFxQuoteRequests())->toBeEmpty();

@@ -142,7 +142,7 @@ test('an account on the trial without a card cannot add funds', function () {
     $stripe = fakeWalletStripe();
 
     $this->actingAs($this->owner)
-        ->postJson(route('app.wallet.top-up.store'), ['amount' => 25])
+        ->postJson(route('app.billing.wallet.top-up.store'), ['amount' => 25])
         ->assertJsonValidationErrors(['amount' => 'You don\'t have an active subscription yet. To add funds for your posts on X, subscribe to your plan.']);
 
     expect($stripe->requests)->toBeEmpty()
@@ -154,7 +154,7 @@ test('an account on a Stripe trial adds funds', function () {
     $stripe = fakeWalletStripe();
 
     $this->actingAs($this->owner)
-        ->post(route('app.wallet.top-up.store'), ['amount' => 25])
+        ->post(route('app.billing.wallet.top-up.store'), ['amount' => 25])
         ->assertRedirect('https://checkout.stripe.test/cs_wallet');
 
     expect(collect($stripe->requests)->where('path', 'v1/checkout/sessions'))->toHaveCount(1);
@@ -164,7 +164,7 @@ test('the owner adds funds through a Stripe Checkout for the exact dollars', fun
     $stripe = fakeWalletStripe();
 
     $this->actingAs($this->owner)
-        ->post(route('app.wallet.top-up.store'), ['amount' => 25])
+        ->post(route('app.billing.wallet.top-up.store'), ['amount' => 25])
         ->assertRedirect('https://checkout.stripe.test/cs_wallet');
 
     $session = collect($stripe->requests)->firstWhere('path', 'v1/checkout/sessions');
@@ -200,7 +200,7 @@ test('an account billed in reais pays its dollars of credit in reais at Stripe\'
     $stripe = fakeWalletStripe();
 
     $this->actingAs($this->owner)
-        ->post(route('app.wallet.top-up.store'), ['amount' => 25])
+        ->post(route('app.billing.wallet.top-up.store'), ['amount' => 25])
         ->assertRedirect('https://checkout.stripe.test/cs_wallet');
 
     $session = collect($stripe->requests)->firstWhere('path', 'v1/checkout/sessions');
@@ -233,7 +233,7 @@ test('the currency of a top-up is the latest paid invoice\'s, else the Stripe cu
     $this->owner->account->forceFill(['stripe_id' => $stripeId])->save();
     $stripe = fakeWalletStripe(customerCurrency: $customerCurrency);
 
-    $this->actingAs($this->owner)->post(route('app.wallet.top-up.store'), ['amount' => 25]);
+    $this->actingAs($this->owner)->post(route('app.billing.wallet.top-up.store'), ['amount' => 25]);
 
     $requests = collect($stripe->requests);
 
@@ -254,7 +254,7 @@ test('a top-up in reais without a rate from Stripe is refused and opens no Check
     $stripe = fakeWalletStripe(usdBrlRate: null);
 
     $this->actingAs($this->owner)
-        ->postJson(route('app.wallet.top-up.store'), ['amount' => 25])
+        ->postJson(route('app.billing.wallet.top-up.store'), ['amount' => 25])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['amount' => 'Couldn\'t get the exchange rate to charge in reais. Try again.']);
 
@@ -266,7 +266,7 @@ test('a rate outside what a dollar costs in reais is no rate', function (float $
     $stripe = fakeWalletStripe(usdBrlRate: $usdBrlRate);
 
     $this->actingAs($this->owner)
-        ->postJson(route('app.wallet.top-up.store'), ['amount' => 25])
+        ->postJson(route('app.billing.wallet.top-up.store'), ['amount' => 25])
         ->assertJsonValidationErrors(['amount' => 'Couldn\'t get the exchange rate to charge in reais. Try again.']);
 
     expect(collect($stripe->requests)->where('path', 'v1/checkout/sessions'))->toBeEmpty();
@@ -276,13 +276,13 @@ test('a rate Stripe failed to give is not asked again for a minute', function ()
     Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
     $stripe = fakeWalletStripe(usdBrlRate: null);
 
-    $this->actingAs($this->owner)->postJson(route('app.wallet.top-up.store'), ['amount' => 25])->assertUnprocessable();
-    $this->actingAs($this->owner)->postJson(route('app.wallet.top-up.store'), ['amount' => 25])->assertUnprocessable();
+    $this->actingAs($this->owner)->postJson(route('app.billing.wallet.top-up.store'), ['amount' => 25])->assertUnprocessable();
+    $this->actingAs($this->owner)->postJson(route('app.billing.wallet.top-up.store'), ['amount' => 25])->assertUnprocessable();
 
     expect(stripeFxQuoteRequests())->toHaveCount(1);
 
     $this->travel(2)->minutes();
-    $this->actingAs($this->owner)->postJson(route('app.wallet.top-up.store'), ['amount' => 25])->assertUnprocessable();
+    $this->actingAs($this->owner)->postJson(route('app.billing.wallet.top-up.store'), ['amount' => 25])->assertUnprocessable();
 
     expect(stripeFxQuoteRequests())->toHaveCount(2)
         ->and(collect($stripe->requests)->where('path', 'v1/checkout/sessions'))->toBeEmpty();
@@ -292,8 +292,8 @@ test('the rate is asked of Stripe once and reused for the next top-ups', functio
     Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
     $stripe = fakeWalletStripe();
 
-    $this->actingAs($this->owner)->post(route('app.wallet.top-up.store'), ['amount' => 25]);
-    $this->actingAs($this->owner)->post(route('app.wallet.top-up.store'), ['amount' => 50]);
+    $this->actingAs($this->owner)->post(route('app.billing.wallet.top-up.store'), ['amount' => 25]);
+    $this->actingAs($this->owner)->post(route('app.billing.wallet.top-up.store'), ['amount' => 50]);
 
     expect(stripeFxQuoteRequests())->toHaveCount(1)
         ->and(collect($stripe->requests)->where('path', 'v1/checkout/sessions')->pluck('params.line_items.0.price_data.unit_amount')->all())->toBe([13_581, 27_161]);
@@ -303,7 +303,7 @@ test('a top-up outside whole dollars from 10 to 1000 is refused', function (mixe
     $stripe = fakeWalletStripe();
 
     $this->actingAs($this->owner)
-        ->postJson(route('app.wallet.top-up.store'), ['amount' => $amount])
+        ->postJson(route('app.billing.wallet.top-up.store'), ['amount' => $amount])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('amount');
 
@@ -317,7 +317,7 @@ test('only the account owner adds funds', function () {
     $stripe = fakeWalletStripe();
 
     $this->actingAs($member)
-        ->postJson(route('app.wallet.top-up.store'), ['amount' => 25])
+        ->postJson(route('app.billing.wallet.top-up.store'), ['amount' => 25])
         ->assertForbidden();
 
     expect($stripe->requests)->toBeEmpty();
@@ -331,7 +331,7 @@ test('an owner working in another account\'s workspace adds funds to their own a
     $stripe = fakeWalletStripe();
 
     $this->actingAs($this->owner->fresh())
-        ->post(route('app.wallet.top-up.store'), ['amount' => 25])
+        ->post(route('app.billing.wallet.top-up.store'), ['amount' => 25])
         ->assertRedirect('https://checkout.stripe.test/cs_wallet');
 
     $session = collect($stripe->requests)->firstWhere('path', 'v1/checkout/sessions');
@@ -343,7 +343,7 @@ test('a self-hosted install has no top-up', function () {
     config()->set('trypost.self_hosted', true);
 
     $this->actingAs($this->owner)
-        ->postJson(route('app.wallet.top-up.store'), ['amount' => 25])
+        ->postJson(route('app.billing.wallet.top-up.store'), ['amount' => 25])
         ->assertNotFound();
 });
 

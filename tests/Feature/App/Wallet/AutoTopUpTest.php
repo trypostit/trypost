@@ -387,11 +387,11 @@ test('an account on the trial without a card cannot turn auto top-up on, only of
     $this->wallet->update(['auto_top_up_enabled' => false]);
 
     $this->actingAs($this->owner)
-        ->put(route('app.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => null])
+        ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => null])
         ->assertSessionHasErrors(['enabled' => 'You don\'t have an active subscription yet. To add funds for your posts on X, subscribe to your plan.']);
 
     $this->actingAs($this->owner)
-        ->put(route('app.wallet.auto-top-up.update'), ['enabled' => false])
+        ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => false])
         ->assertSessionHasNoErrors();
 
     expect($this->wallet->fresh()->auto_top_up_enabled)->toBeFalse();
@@ -602,7 +602,7 @@ test('turning auto top-up on below the threshold starts a top-up and clears an e
     $this->wallet->update(['auto_top_up_enabled' => false, 'auto_top_up_failed_at' => now()->subDay(), 'balance_micros' => Micros::fromDollars(3)]);
 
     $this->actingAs($this->owner)
-        ->put(route('app.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => null])
+        ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => null])
         ->assertRedirect()
         ->assertSessionHasNoErrors();
 
@@ -625,7 +625,7 @@ test('an owner working in another account\'s workspace sets auto top-up on their
     $this->owner->update(['current_workspace_id' => $elsewhere->id]);
 
     $this->actingAs($this->owner->fresh())
-        ->put(route('app.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 20])
+        ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 20])
         ->assertSessionHasNoErrors();
 
     expect($this->wallet->fresh()->auto_top_up_amount_micros)->toBe(20_000_000)
@@ -634,7 +634,7 @@ test('an owner working in another account\'s workspace sets auto top-up on their
 
 test('each auto top-up field names its own error', function (array $input, string $field) {
     $this->actingAs($this->owner)
-        ->putJson(route('app.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => null, ...$input])
+        ->putJson(route('app.billing.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => null, ...$input])
         ->assertUnprocessable()
         ->assertOnlyJsonValidationErrors([$field]);
 })->with([
@@ -645,7 +645,7 @@ test('each auto top-up field names its own error', function (array $input, strin
 
 test('turning auto top-up off keeps the rule for next time', function () {
     $this->actingAs($this->owner)
-        ->put(route('app.wallet.auto-top-up.update'), ['enabled' => false])
+        ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => false])
         ->assertSessionHasNoErrors();
 
     $wallet = $this->wallet->fresh();
@@ -946,7 +946,7 @@ test('checking for a saved card creates no wallet', function () {
     $this->wallet->delete();
 
     $this->actingAs($this->owner)
-        ->put(route('app.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 10])
+        ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 10])
         ->assertSessionHasErrors(['enabled' => __('billing.wallet.auto_top_up.needs_card')]);
 
     expect(Wallet::query()->where('account_id', $this->account->id)->exists())->toBeFalse();
@@ -1001,7 +1001,7 @@ test('auto top-up never starts without a saved card, switched off or after a fai
 
 test('the auto top-up rule is validated', function (array $input, string $field) {
     $this->actingAs($this->owner)
-        ->put(route('app.wallet.auto-top-up.update'), $input)
+        ->put(route('app.billing.wallet.auto-top-up.update'), $input)
         ->assertSessionHasErrors($field);
 })->with([
     'enabled missing' => [[], 'enabled'],
@@ -1018,7 +1018,7 @@ test('turning auto top-up on without a saved card asks for a top-up first', func
     $this->wallet->update(['auto_top_up_enabled' => false, 'auto_top_up_payment_method_id' => null]);
 
     $this->actingAs($this->owner)
-        ->put(route('app.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 10])
+        ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 10])
         ->assertSessionHasErrors(['enabled' => __('billing.wallet.auto_top_up.needs_card')]);
 
     expect($this->wallet->fresh()->auto_top_up_enabled)->toBeFalse();
@@ -1030,7 +1030,7 @@ test('only the account owner changes auto top-up', function () {
     $member->update(['current_workspace_id' => $this->workspace->id]);
 
     $this->actingAs($member)
-        ->put(route('app.wallet.auto-top-up.update'), ['enabled' => false])
+        ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => false])
         ->assertForbidden();
 
     expect($this->wallet->fresh()->auto_top_up_enabled)->toBeTrue();
@@ -1041,7 +1041,7 @@ test('a self-hosted install has no auto top-up', function () {
     $stripe = fakeAutoTopUpStripe();
 
     $this->actingAs($this->owner)
-        ->put(route('app.wallet.auto-top-up.update'), ['enabled' => false])
+        ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => false])
         ->assertNotFound();
 
     $this->wallet->update(['balance_micros' => 0]);

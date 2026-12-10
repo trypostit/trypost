@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { filled } from '@/lib/helpers';
-import { update } from '@/routes/app/wallet/auto-top-up';
+import { update } from '@/routes/app/billing/wallet/auto-top-up';
 import type { WalletAutoTopUp } from '@/types/app/wallet';
 
 const props = defineProps<{

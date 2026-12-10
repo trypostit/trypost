@@ -17,8 +17,8 @@ import { activeLocale } from '@/language';
 import { formatMicros, MICROS_PER_DOLLAR } from '@/lib/app/micros';
 import { reaisCentsFor } from '@/lib/app/topUpCharge';
 import { blank, filled } from '@/lib/helpers';
-import { store } from '@/routes/app/wallet/top-up';
-import { show as showQuote } from '@/routes/app/wallet/top-up/quote';
+import { store } from '@/routes/app/billing/wallet/top-up';
+import { show as showQuote } from '@/routes/app/billing/wallet/top-up/quote';
 import type { Wallet, WalletTopUpQuote } from '@/types/app/wallet';
 
 const props = defineProps<{
