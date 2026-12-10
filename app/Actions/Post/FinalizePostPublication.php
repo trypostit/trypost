@@ -6,7 +6,6 @@ namespace App\Actions\Post;
 
 use App\Enums\Notification\Type;
 use App\Enums\Post\Status as PostStatus;
-use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\PostHog\TrackPostFailed;
 use App\Jobs\PostHog\TrackPostPublished;
 use App\Jobs\SendNotification;
@@ -90,7 +89,7 @@ class FinalizePostPublication
      */
     private function notify(Post $post, bool $successful): void
     {
-        if (! $successful && data_get($post->error_context, 'category') === ErrorCategory::InsufficientBalance->value) {
+        if (! $successful && $post->wasBlockedForBalanceBeforeSending()) {
             $this->queueBlockedDigest($post);
 
             return;

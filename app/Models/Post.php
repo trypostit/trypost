@@ -22,6 +22,7 @@ use App\Enums\Wallet\WalletTransactionType;
 use App\Exceptions\Social\ErrorCategory;
 use App\Observers\PostObserver;
 use App\Support\Media\MediaCopyBatch;
+use App\Support\Social\ThreadProgress;
 use Carbon\CarbonInterface;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -756,6 +757,15 @@ class Post extends Model
     /**
      * The network deleted the post after it was published.
      */
+    public function wasBlockedForBalanceBeforeSending(): bool
+    {
+        if (ErrorCategory::tryFromContext($this->error_context) !== ErrorCategory::InsufficientBalance) {
+            return false;
+        }
+
+        return ! ThreadProgress::hasPublishedRoot($this->error_context);
+    }
+
     public function isDeletedOnNetwork(): bool
     {
         return $this->status === PostStatus::Published

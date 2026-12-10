@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Post\FinalizePostPublication;
+use App\Actions\Post\PublishAgainAfterFunding;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\User\Locale;
@@ -24,6 +25,7 @@ use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Models\Workspace;
+use App\Support\Social\ThreadProgress;
 use App\Support\Wallet\Micros;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
@@ -127,6 +129,30 @@ test('three X posts blocked in one hour queue one digest and no failed-post emai
 
     $job = new SendXPostBlockedDigest($wallet->account, now()->startOfHour()->toIso8601String());
     expect($job->uniqueId())->toBe("{$wallet->account_id}:".now()->startOfHour()->toIso8601String());
+});
+
+test('a thread blocked for balance after its first post went out emails the members and stays out of the digest', function () {
+    Queue::fake();
+    $this->travelTo(CarbonImmutable::now('UTC')->startOfHour()->addMinutes(10));
+    [$owner, , $wallet, $channel] = walletEmailOwner();
+    $thread = Post::factory()->forAccount($channel)->scheduled()->create(['user_id' => $owner->id, 'meta' => ['thread_replies' => ['Second']]]);
+    $thread->forceFill([
+        'status' => PostStatus::Publishing,
+        'publish_status' => PublishStatus::Failed,
+        'error_context' => ['category' => ErrorCategory::InsufficientBalance->value, ThreadProgress::KEY => [['hash' => 'root', 'id' => '1900']]],
+    ])->save();
+
+    app(FinalizePostPublication::class)->handle($thread);
+
+    Queue::assertPushed(SendNotification::class, 1);
+    Queue::assertNotPushed(SendXPostBlockedDigest::class);
+    expect(app(PublishAgainAfterFunding::class)->failedForBalance($thread->fresh()))->toBeTrue();
+
+    Mail::fake();
+    $blocked = blockedXPost($channel, $owner, now());
+    (new SendXPostBlockedDigest($wallet->account, now()->startOfHour()->toIso8601String()))->handle();
+
+    Mail::assertQueued(XPostBlocked::class, fn (XPostBlocked $mail): bool => $mail->postIds === [$blocked->id]);
 });
 
 test('the digest lists the posts blocked in that hour in one email', function () {

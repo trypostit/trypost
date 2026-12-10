@@ -53,6 +53,8 @@ class SendXPostBlockedDigest implements ShouldBeUnique, ShouldQueue
             ->where('error_context->category', ErrorCategory::InsufficientBalance->value)
             ->where('publication_updated_at', '>', $since)
             ->where('publication_updated_at', '<=', $until)
+            ->get(['id', 'error_context'])
+            ->filter(fn (Post $post): bool => $post->wasBlockedForBalanceBeforeSending())
             ->pluck('id')
             ->all();
 
