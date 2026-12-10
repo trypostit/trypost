@@ -25,8 +25,12 @@ export interface Wallet {
         presets: number[];
         min: number;
         max: number;
-        brl_rate: number | null;
     };
+}
+
+export interface WalletTopUpQuote {
+    currency: 'usd' | 'brl';
+    rate: number | null;
 }
 
 export interface WalletTransaction {

@@ -62,6 +62,7 @@ use App\Http\Controllers\App\TourController;
 use App\Http\Controllers\App\UnsplashController;
 use App\Http\Controllers\App\WalletAutoTopUpController;
 use App\Http\Controllers\App\WalletTopUpController;
+use App\Http\Controllers\App\WalletTopUpQuoteController;
 use App\Http\Controllers\App\WebhookController;
 use App\Http\Controllers\App\WelcomeController;
 use App\Http\Controllers\App\WorkspaceController;
@@ -441,6 +442,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
         Route::put('channels/{account}/x-analytics', [ChannelXAnalyticsController::class, 'update'])->name('app.channels.x-analytics.update');
         Route::post('posts/{post}/publish-again', [PostPublishAgainController::class, 'store'])->name('app.posts.publish-again.store');
         Route::post('settings/account/billing/wallet/top-up', [WalletTopUpController::class, 'store'])->name('app.wallet.top-up.store');
+        Route::get('settings/account/billing/wallet/top-up/quote', [WalletTopUpQuoteController::class, 'show'])->name('app.wallet.top-up.quote.show');
         Route::put('settings/account/billing/wallet/auto-top-up', [WalletAutoTopUpController::class, 'update'])->name('app.wallet.auto-top-up.update');
     });
 

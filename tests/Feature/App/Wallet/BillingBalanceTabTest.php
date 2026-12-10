@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Billing\Currency;
 use App\Enums\Wallet\WalletOperation;
 use App\Enums\Wallet\WalletTransactionType;
 use App\Models\Invoice;
@@ -11,36 +10,7 @@ use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Models\Workspace;
 use Illuminate\Support\Str;
-use Illuminate\Support\Uri;
 use Inertia\Testing\AssertableInertia;
-use Stripe\ApiRequestor;
-use Stripe\HttpClient\ClientInterface;
-
-function fakeBillingFxQuote(?float $usdBrlRate): object
-{
-    config(['cashier.secret' => 'sk_test_fake']);
-
-    $client = new class($usdBrlRate) implements ClientInterface
-    {
-        /** @var list<string> */
-        public array $paths = [];
-
-        public function __construct(public ?float $usdBrlRate) {}
-
-        public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
-        {
-            $this->paths[] = Uri::of($absUrl)->path();
-
-            return stripeFxQuoteResponse($this->usdBrlRate);
-        }
-    };
-
-    ApiRequestor::setHttpClient($client);
-
-    return $client;
-}
-
-afterEach(fn () => ApiRequestor::setHttpClient(null));
 
 beforeEach(function (): void {
     config()->set('trypost.self_hosted', false);
@@ -243,26 +213,14 @@ test('the billing page shows the owner\'s own wallet while working in another ac
         ->assertInertia(fn (AssertableInertia $page) => $page->where('wallet.balance', '$9.80'));
 });
 
-test('an account billed in reais gets the rate its top-ups are charged at, read from its invoice', function () {
+test('the billing page asks Stripe for no rate, even for an account billed in reais', function () {
     Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->owner->account_id]);
-    $stripe = fakeBillingFxQuote(5.4321);
-
-    $this->actingAs($this->owner)
-        ->get(route('app.billing.index'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('wallet.top_up.brl_rate', 5.4321));
-
-    expect($stripe->paths)->toBe(['v1/fx_quotes']);
-});
-
-test('an account billed in dollars, or in reais without a rate, gets no rate', function (Currency $currency, ?float $usdBrlRate) {
-    Invoice::factory()->create(['account_id' => $this->owner->account_id, 'currency' => $currency]);
-    fakeBillingFxQuote($usdBrlRate);
+    fakeStripeFxQuote();
 
     $this->actingAs($this->owner)
         ->get(route('app.billing.index'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('wallet.top_up.brl_rate', null));
-})->with([
-    'dollars' => [Currency::Usd, 5.4321],
-    'reais without a rate' => [Currency::Brl, null],
-]);
+        ->assertInertia(fn (AssertableInertia $page) => $page->missing('wallet.top_up.brl_rate'));
+
+    expect(stripeFxQuoteRequests())->toBeEmpty();
+});

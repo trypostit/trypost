@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
-import { computed, watch } from 'vue';
+import { useForm, useHttp } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
 
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,8 @@ import { formatMicros, MICROS_PER_DOLLAR } from '@/lib/app/micros';
 import { reaisCentsFor } from '@/lib/app/topUpCharge';
 import { blank, filled } from '@/lib/helpers';
 import { store } from '@/routes/app/wallet/top-up';
-import type { Wallet } from '@/types/app/wallet';
+import { show as showQuote } from '@/routes/app/wallet/top-up/quote';
+import type { Wallet, WalletTopUpQuote } from '@/types/app/wallet';
 
 const props = defineProps<{
     topUp: Wallet['top_up'];
@@ -47,8 +48,24 @@ const formatReais = (cents: number): string =>
 
 const hasAmount = computed((): boolean => filled(form.amount));
 
+const quoteHttp = useHttp<Record<string, never>, WalletTopUpQuote>({});
+
+const quote = ref<WalletTopUpQuote | null>(null);
+
+const loadQuote = async (): Promise<void> => {
+    quote.value = null;
+
+    const response = await quoteHttp.get(showQuote.url()).catch(() => null);
+
+    if (filled(response)) {
+        quote.value = response;
+    }
+};
+
+const quoteLoaded = computed((): boolean => filled(quote.value));
+
 const reaisToPay = computed((): string => {
-    const rate = props.topUp.brl_rate;
+    const rate = quote.value?.rate;
 
     if (blank(form.amount)) {
         return '';
@@ -59,6 +76,14 @@ const reaisToPay = computed((): string => {
     }
 
     return '';
+});
+
+const reaisUnavailable = computed((): boolean => {
+    if (quote.value?.currency !== 'brl') {
+        return false;
+    }
+
+    return blank(quote.value.rate);
 });
 
 const submitLabel = (translate: (key: string, replacements?: Record<string, string>) => string): string => {
@@ -79,6 +104,7 @@ watch(open, (isOpen) => {
     if (isOpen) {
         form.reset();
         form.clearErrors();
+        loadQuote();
     }
 });
 
@@ -91,6 +117,7 @@ const submit = (): void => {
     <Dialog v-model:open="open">
         <DialogContent
             data-testid="wallet-add-funds-dialog"
+            :data-quote-loaded="quoteLoaded"
             class="gap-0 p-0 sm:max-w-md"
         >
             <form @submit.prevent="submit">
@@ -141,6 +168,13 @@ const submit = (): void => {
                             data-testid="wallet-add-funds-charge"
                         >
                             {{ $t('billing.wallet.add_funds.charge_in_reais', { amount: reaisToPay }) }}
+                        </p>
+                        <p
+                            v-if="reaisUnavailable"
+                            class="text-sm text-muted-foreground"
+                            data-testid="wallet-add-funds-charge-unavailable"
+                        >
+                            {{ $t('billing.wallet.add_funds.rate_unavailable') }}
                         </p>
                         <InputError :message="form.errors.amount" />
                     </div>

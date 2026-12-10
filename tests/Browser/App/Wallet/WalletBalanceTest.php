@@ -7,9 +7,7 @@ use App\Models\Invoice;
 use App\Models\Post;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
-use Illuminate\Support\Str;
 use Stripe\ApiRequestor;
-use Stripe\HttpClient\ClientInterface;
 
 beforeEach(function (): void {
     config()->set('trypost.self_hosted', false);
@@ -73,19 +71,7 @@ test('add funds opens a dialog with the preset amounts, Cancel first', function 
 
 test('an account billed in reais sees in the add funds dialog the reais it will pay for the dollars it picks', function () {
     Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->owner->account_id]);
-    ApiRequestor::setHttpClient(new class(ApiRequestor::httpClient()) implements ClientInterface
-    {
-        public function __construct(private ClientInterface $client) {}
-
-        public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
-        {
-            if (Str::endsWith($absUrl, '/v1/fx_quotes')) {
-                return stripeFxQuoteResponse(5.4321);
-            }
-
-            return $this->client->request($method, $absUrl, $headers, $params, $hasFile, $apiMode, $maxNetworkRetries);
-        }
-    });
+    fakeStripeFxQuote();
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.billing.index', ['tab' => 'balance']));
@@ -113,9 +99,27 @@ test('an account billed in dollars sees no other currency in the add funds dialo
 
     $page->click('@wallet-add-funds');
     waitForOpen($page, '@wallet-add-funds-dialog');
+    waitForState($page, '@wallet-add-funds-dialog', "element.dataset.quoteLoaded === 'true'");
 
     $page->assertMissing('@wallet-add-funds-charge')
+        ->assertMissing('@wallet-add-funds-charge-unavailable')
         ->assertSeeIn('@wallet-add-funds-submit', '$10.00')
+        ->assertNoJavaScriptErrors();
+});
+
+test('an account billed in reais is told in the add funds dialog when there is no rate to charge it', function () {
+    Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->owner->account_id]);
+    fakeStripeFxQuote(null);
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.billing.index', ['tab' => 'balance']));
+    waitFor($page, '@wallet-add-funds');
+
+    $page->click('@wallet-add-funds');
+    waitForOpen($page, '@wallet-add-funds-dialog');
+    waitForText($page, '@wallet-add-funds-charge-unavailable', "Couldn't get the exchange rate to charge in reais. Try again.");
+
+    $page->assertMissing('@wallet-add-funds-charge')
         ->assertNoJavaScriptErrors();
 });
 
