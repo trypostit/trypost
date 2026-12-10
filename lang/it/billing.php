@@ -139,6 +139,13 @@ return [
             'charge_in_reais' => 'Pagherai :amount.',
             'rate_unavailable' => 'Impossibile ottenere il tasso di cambio per addebitare in real. Riprova.',
         ],
+        'validation' => [
+            'amount' => 'Scegli un importo da :min a :max.',
+            'threshold_required' => 'Inserisci il saldo che avvia la ricarica.',
+            'threshold' => 'Inserisci un saldo da :min a :max.',
+            'monthly_limit' => 'Inserisci un limite mensile fino a :max.',
+            'monthly_limit_below_amount' => 'Il limite mensile deve essere almeno pari all\'importo che aggiungi.',
+        ],
         'auto_top_up' => [
             'needs_card' => 'Non hai ancora salvato una carta. Per attivare la ricarica automatica, aggiungi credito una volta con la tua carta.',
             'title' => 'Ricarica automatica',

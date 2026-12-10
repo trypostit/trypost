@@ -305,7 +305,7 @@ test('a top-up outside whole dollars from 10 to 1000 is refused', function (mixe
     $this->actingAs($this->owner)
         ->postJson(route('app.billing.wallet.top-up.store'), ['amount' => $amount])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors('amount');
+        ->assertJsonValidationErrors(['amount' => 'Choose an amount from $10.00 to $1,000.00.']);
 
     expect($stripe->requests)->toBeEmpty();
 })->with([9, 1001, 12.5, null]);

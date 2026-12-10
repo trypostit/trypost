@@ -35,6 +35,38 @@ class UpdateWalletAutoTopUpRequest extends FormRequest
     }
 
     /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        $amountRange = __('billing.wallet.validation.amount', [
+            'min' => Micros::format(Micros::fromDollars(WalletBilling::TOP_UP_MIN_DOLLARS)),
+            'max' => Micros::format(Micros::fromDollars(WalletBilling::TOP_UP_MAX_DOLLARS)),
+        ]);
+        $thresholdRange = __('billing.wallet.validation.threshold', [
+            'min' => Micros::format(Micros::fromDollars(self::MIN_THRESHOLD_DOLLARS)),
+            'max' => Micros::format(Micros::fromDollars(WalletBilling::TOP_UP_MAX_DOLLARS)),
+        ]);
+        $monthlyLimitMax = __('billing.wallet.validation.monthly_limit', [
+            'max' => Micros::format(Micros::fromDollars(self::MAX_LIMIT_DOLLARS)),
+        ]);
+
+        return [
+            'threshold.required' => __('billing.wallet.validation.threshold_required'),
+            'threshold.integer' => $thresholdRange,
+            'threshold.min' => $thresholdRange,
+            'threshold.max' => $thresholdRange,
+            'amount.required' => $amountRange,
+            'amount.integer' => $amountRange,
+            'amount.min' => $amountRange,
+            'amount.max' => $amountRange,
+            'monthly_limit.integer' => $monthlyLimitMax,
+            'monthly_limit.max' => $monthlyLimitMax,
+            'monthly_limit.gte' => __('billing.wallet.validation.monthly_limit_below_amount'),
+        ];
+    }
+
+    /**
      * @return list<callable(Validator): void>
      */
     public function after(): array

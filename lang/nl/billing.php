@@ -139,6 +139,13 @@ return [
             'charge_in_reais' => 'Je betaalt :amount.',
             'rate_unavailable' => 'Kon de wisselkoers voor betalen in reais niet ophalen. Probeer het opnieuw.',
         ],
+        'validation' => [
+            'amount' => 'Kies een bedrag van :min tot :max.',
+            'threshold_required' => 'Vul het tegoed in waarbij wordt opgewaardeerd.',
+            'threshold' => 'Vul een tegoed in van :min tot :max.',
+            'monthly_limit' => 'Vul een maandlimiet in van maximaal :max.',
+            'monthly_limit_below_amount' => 'De maandlimiet moet minstens zo hoog zijn als het bedrag waarmee je opwaardeert.',
+        ],
         'auto_top_up' => [
             'needs_card' => 'Je hebt nog geen kaart opgeslagen. Om automatisch opwaarderen aan te zetten, waardeer je één keer op met je kaart.',
             'title' => 'Automatisch opwaarderen',

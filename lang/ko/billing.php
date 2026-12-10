@@ -139,6 +139,13 @@ return [
             'charge_in_reais' => ':amount을(를) 결제합니다.',
             'rate_unavailable' => '헤알로 결제할 환율을 가져오지 못했습니다. 다시 시도하세요.',
         ],
+        'validation' => [
+            'amount' => ':min부터 :max까지 금액을 선택하세요.',
+            'threshold_required' => '충전을 시작할 잔액을 입력하세요.',
+            'threshold' => ':min부터 :max까지 잔액을 입력하세요.',
+            'monthly_limit' => '월 한도는 :max 이하로 입력하세요.',
+            'monthly_limit_below_amount' => '월 한도는 추가할 금액 이상으로 설정하세요.',
+        ],
         'auto_top_up' => [
             'needs_card' => '아직 저장된 카드가 없습니다. 자동 충전을 켜려면 카드로 한 번 잔액을 추가하세요.',
             'title' => '자동 충전',

@@ -139,6 +139,13 @@ return [
             'charge_in_reais' => ':amountをお支払いいただきます。',
             'rate_unavailable' => 'レアルで請求するための為替レートを取得できませんでした。もう一度お試しください。',
         ],
+        'validation' => [
+            'amount' => ':minから:maxまでの金額を選んでください。',
+            'threshold_required' => 'チャージを始める残高を入力してください。',
+            'threshold' => ':minから:maxまでの残高を入力してください。',
+            'monthly_limit' => '月間上限は:max以下で入力してください。',
+            'monthly_limit_below_amount' => '月間上限は追加する金額以上にしてください。',
+        ],
         'auto_top_up' => [
             'needs_card' => 'カードがまだ保存されていません。自動チャージをオンにするには、一度カードで残高を追加してください。',
             'title' => '自動チャージ',

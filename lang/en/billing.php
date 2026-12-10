@@ -139,6 +139,13 @@ return [
             'charge_in_reais' => 'You\'ll pay :amount.',
             'rate_unavailable' => 'Couldn\'t get the exchange rate to charge in reais. Try again.',
         ],
+        'validation' => [
+            'amount' => 'Choose an amount from :min to :max.',
+            'threshold_required' => 'Enter the balance that triggers a top-up.',
+            'threshold' => 'Enter a balance from :min to :max.',
+            'monthly_limit' => 'Enter a monthly limit of up to :max.',
+            'monthly_limit_below_amount' => 'Set a monthly limit at least as high as the amount you add.',
+        ],
         'auto_top_up' => [
             'needs_card' => 'You haven\'t saved a card yet. To turn on auto top-up, add funds once with your card.',
             'title' => 'Auto top-up',

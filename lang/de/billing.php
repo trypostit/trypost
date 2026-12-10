@@ -139,6 +139,13 @@ return [
             'charge_in_reais' => 'Du zahlst :amount.',
             'rate_unavailable' => 'Der Wechselkurs für die Zahlung in Real konnte nicht abgerufen werden. Versuche es erneut.',
         ],
+        'validation' => [
+            'amount' => 'Wähle einen Betrag von :min bis :max.',
+            'threshold_required' => 'Gib das Guthaben ein, ab dem aufgeladen wird.',
+            'threshold' => 'Gib ein Guthaben von :min bis :max ein.',
+            'monthly_limit' => 'Gib ein Monatslimit von höchstens :max ein.',
+            'monthly_limit_below_amount' => 'Das Monatslimit muss mindestens so hoch sein wie der Aufladebetrag.',
+        ],
         'auto_top_up' => [
             'needs_card' => 'Du hast noch keine Karte gespeichert. Um die automatische Aufladung einzuschalten, lade einmal Guthaben mit deiner Karte auf.',
             'title' => 'Automatische Aufladung',

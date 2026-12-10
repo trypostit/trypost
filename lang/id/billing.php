@@ -139,6 +139,13 @@ return [
             'charge_in_reais' => 'Kamu akan membayar :amount.',
             'rate_unavailable' => 'Kurs untuk menagih dalam real tidak bisa didapat. Coba lagi.',
         ],
+        'validation' => [
+            'amount' => 'Pilih jumlah dari :min sampai :max.',
+            'threshold_required' => 'Masukkan saldo yang memicu isi ulang.',
+            'threshold' => 'Masukkan saldo dari :min sampai :max.',
+            'monthly_limit' => 'Masukkan batas bulanan hingga :max.',
+            'monthly_limit_below_amount' => 'Batas bulanan minimal harus sama dengan jumlah yang kamu tambahkan.',
+        ],
         'auto_top_up' => [
             'needs_card' => 'Kamu belum menyimpan kartu. Untuk menyalakan isi ulang otomatis, tambahkan saldo sekali dengan kartumu.',
             'title' => 'Isi ulang otomatis',

@@ -999,19 +999,22 @@ test('auto top-up never starts without a saved card, switched off or after a fai
     'above the threshold' => [['balance_micros' => 10_000_000]],
 ]);
 
-test('the auto top-up rule is validated', function (array $input, string $field) {
+test('the auto top-up rule is validated', function (array $input, string $field, string $message) {
     $this->actingAs($this->owner)
         ->put(route('app.billing.wallet.auto-top-up.update'), $input)
-        ->assertSessionHasErrors($field);
+        ->assertSessionHasErrors([$field => $message]);
 })->with([
-    'enabled missing' => [[], 'enabled'],
-    'threshold missing' => [['enabled' => true, 'amount' => 10], 'threshold'],
-    'threshold under five' => [['enabled' => true, 'threshold' => 4, 'amount' => 10], 'threshold'],
-    'threshold over a thousand' => [['enabled' => true, 'threshold' => 1001, 'amount' => 10], 'threshold'],
-    'threshold not whole' => [['enabled' => true, 'threshold' => 5.5, 'amount' => 10], 'threshold'],
-    'amount under ten' => [['enabled' => true, 'threshold' => 5, 'amount' => 9], 'amount'],
-    'amount over a thousand' => [['enabled' => true, 'threshold' => 5, 'amount' => 1001], 'amount'],
-    'limit under the amount' => [['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => 19], 'monthly_limit'],
+    'enabled missing' => [[], 'enabled', 'The enabled field is required.'],
+    'threshold missing' => [['enabled' => true, 'amount' => 10], 'threshold', 'Enter the balance that triggers a top-up.'],
+    'threshold under five' => [['enabled' => true, 'threshold' => 4, 'amount' => 10], 'threshold', 'Enter a balance from $5.00 to $1,000.00.'],
+    'threshold over a thousand' => [['enabled' => true, 'threshold' => 1001, 'amount' => 10], 'threshold', 'Enter a balance from $5.00 to $1,000.00.'],
+    'threshold not whole' => [['enabled' => true, 'threshold' => 5.5, 'amount' => 10], 'threshold', 'Enter a balance from $5.00 to $1,000.00.'],
+    'amount missing' => [['enabled' => true, 'threshold' => 5], 'amount', 'Choose an amount from $10.00 to $1,000.00.'],
+    'amount under ten' => [['enabled' => true, 'threshold' => 5, 'amount' => 9], 'amount', 'Choose an amount from $10.00 to $1,000.00.'],
+    'amount over a thousand' => [['enabled' => true, 'threshold' => 5, 'amount' => 1001], 'amount', 'Choose an amount from $10.00 to $1,000.00.'],
+    'limit under the amount' => [['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => 19], 'monthly_limit', 'Set a monthly limit at least as high as the amount you add.'],
+    'limit over the cap' => [['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => 100_001], 'monthly_limit', 'Enter a monthly limit of up to $100,000.00.'],
+    'limit not whole' => [['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => 25.5], 'monthly_limit', 'Enter a monthly limit of up to $100,000.00.'],
 ]);
 
 test('turning auto top-up on without a saved card asks for a top-up first', function () {

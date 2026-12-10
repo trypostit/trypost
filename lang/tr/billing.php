@@ -139,6 +139,13 @@ return [
             'charge_in_reais' => ':amount ödeyeceksin.',
             'rate_unavailable' => 'Real ile ödeme için döviz kuru alınamadı. Tekrar dene.',
         ],
+        'validation' => [
+            'amount' => ':min ile :max arasında bir tutar seç.',
+            'threshold_required' => 'Yüklemeyi başlatacak bakiyeyi gir.',
+            'threshold' => ':min ile :max arasında bir bakiye gir.',
+            'monthly_limit' => 'En fazla :max olan bir aylık limit gir.',
+            'monthly_limit_below_amount' => 'Aylık limit, yüklenecek tutardan az olamaz.',
+        ],
         'auto_top_up' => [
             'needs_card' => 'Henüz bir kart kaydetmedin. Otomatik yüklemeyi açmak için kartınla bir kez bakiye yükle.',
             'title' => 'Otomatik yükleme',

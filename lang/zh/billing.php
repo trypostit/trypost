@@ -139,6 +139,13 @@ return [
             'charge_in_reais' => '你将支付 :amount。',
             'rate_unavailable' => '无法获取以雷亚尔收款的汇率。请重试。',
         ],
+        'validation' => [
+            'amount' => '选择 :min 到 :max 之间的金额。',
+            'threshold_required' => '输入触发充值的余额。',
+            'threshold' => '输入 :min 到 :max 之间的余额。',
+            'monthly_limit' => '输入不超过 :max 的每月上限。',
+            'monthly_limit_below_amount' => '每月上限不能低于充值金额。',
+        ],
         'auto_top_up' => [
             'needs_card' => '你还没有保存银行卡。要开启自动充值，请先用你的银行卡充值一次。',
             'title' => '自动充值',

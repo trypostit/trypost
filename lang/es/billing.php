@@ -139,6 +139,13 @@ return [
             'charge_in_reais' => 'Pagarás :amount.',
             'rate_unavailable' => 'No se pudo obtener el tipo de cambio para cobrar en reales. Inténtalo de nuevo.',
         ],
+        'validation' => [
+            'amount' => 'Elige un importe de :min a :max.',
+            'threshold_required' => 'Indica el saldo que activa la recarga.',
+            'threshold' => 'Indica un saldo de :min a :max.',
+            'monthly_limit' => 'Indica un límite mensual de hasta :max.',
+            'monthly_limit_below_amount' => 'El límite mensual debe ser al menos igual al importe que añades.',
+        ],
         'auto_top_up' => [
             'needs_card' => 'Todavía no has guardado una tarjeta. Para activar la recarga automática, añade saldo una vez con tu tarjeta.',
             'title' => 'Recarga automática',

@@ -139,6 +139,13 @@ return [
             'charge_in_reais' => 'Zapłacisz :amount.',
             'rate_unavailable' => 'Nie udało się pobrać kursu wymiany do płatności w realach. Spróbuj ponownie.',
         ],
+        'validation' => [
+            'amount' => 'Wybierz kwotę od :min do :max.',
+            'threshold_required' => 'Wpisz saldo, przy którym następuje doładowanie.',
+            'threshold' => 'Wpisz saldo od :min do :max.',
+            'monthly_limit' => 'Wpisz limit miesięczny do :max.',
+            'monthly_limit_below_amount' => 'Limit miesięczny musi być co najmniej równy kwocie doładowania.',
+        ],
         'auto_top_up' => [
             'needs_card' => 'Nie zapisano jeszcze karty. Aby włączyć automatyczne doładowanie, doładuj saldo raz swoją kartą.',
             'title' => 'Automatyczne doładowanie',

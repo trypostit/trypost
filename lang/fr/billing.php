@@ -139,6 +139,13 @@ return [
             'charge_in_reais' => 'Vous paierez :amount.',
             'rate_unavailable' => 'Impossible d\'obtenir le taux de change pour facturer en réaux. Réessayez.',
         ],
+        'validation' => [
+            'amount' => 'Choisissez un montant de :min à :max.',
+            'threshold_required' => 'Indiquez le solde qui déclenche la recharge.',
+            'threshold' => 'Indiquez un solde de :min à :max.',
+            'monthly_limit' => 'Indiquez une limite mensuelle de :max maximum.',
+            'monthly_limit_below_amount' => 'La limite mensuelle doit être au moins égale au montant ajouté.',
+        ],
         'auto_top_up' => [
             'needs_card' => 'Vous n\'avez pas encore enregistré de carte. Pour activer la recharge automatique, ajoutez des fonds une fois avec votre carte.',
             'title' => 'Recharge automatique',
