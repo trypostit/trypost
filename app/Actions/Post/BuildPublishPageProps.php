@@ -22,7 +22,6 @@ use App\Support\PublishFilters;
 use App\Support\RequestIds;
 use App\Support\Timezone;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -394,9 +393,7 @@ class BuildPublishPageProps
         $viewer = Auth::user();
         $deletable = [];
         $publishesDirectly = [];
-        $publishAgain = app(PublishAgainAfterFunding::class);
-        EloquentCollection::make($posts->filter(fn (Post $post): bool => $publishAgain->failedForBalance($post)))
-            ->loadMissing(['user', 'workspace.account.owner']);
+        $publishableAgain = app(PublishAgainAfterFunding::class)->idsBlockedForBalance($posts);
 
         foreach ($posts as $post) {
             $authorship = implode(':', [
@@ -411,7 +408,7 @@ class BuildPublishPageProps
             $post->unsetRelation('approvalRequestedBy');
             $post->setAttribute('can_delete', $deletable[$authorship] && ! PostStatusRules::blocksDeletion($post));
 
-            $post->setAttribute('can_publish_again', $publishAgain->isLoadedPostBlockedForBalance($post) && self::publishesDirectly($viewer, $post->workspace_id, $publishesDirectly));
+            $post->setAttribute('can_publish_again', $publishableAgain->contains($post->id) && self::publishesDirectly($viewer, $post->workspace_id, $publishesDirectly));
 
             $account = $post->socialAccount;
 

@@ -56,21 +56,8 @@ class RetryFailedPost
         return $this->commentBlocker($post);
     }
 
-    /** `blocker()` for a list that eager-loads `user` and `workspace.account.owner`. */
-    public function loadedBlocker(Post $post): ?RetryOutcome
-    {
-        if (! $this->isRetryable($post)) {
-            return RetryOutcome::NotRetryable;
-        }
-
-        if ($post->isHeldByLoadedBlock()) {
-            return RetryOutcome::HeldByBlock;
-        }
-
-        return $this->commentBlocker($post);
-    }
-
-    private function commentBlocker(Post $post): ?RetryOutcome
+    /** What refuses the retry besides a blocked author or owner, which a list reads for all its posts at once. */
+    public function commentBlocker(Post $post): ?RetryOutcome
     {
         if (PublishCheckpoint::instagramCommentIsUnconfirmed($post->error_context) && ! ThreadProgress::hasPublishedRoot($post->error_context)) {
             return RetryOutcome::CommentPendingWithoutPost;

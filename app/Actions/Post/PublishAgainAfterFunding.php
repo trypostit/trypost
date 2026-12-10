@@ -12,6 +12,7 @@ use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Models\Post;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XPublishCost;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 class PublishAgainAfterFunding
@@ -30,14 +31,26 @@ class PublishAgainAfterFunding
         return blank($this->retryFailedPost->blocker($post));
     }
 
-    /** `isBlockedForBalance()` for a list that eager-loads `user` and `workspace.account.owner`. */
-    public function isLoadedPostBlockedForBalance(Post $post): bool
+    /**
+     * `isBlockedForBalance()` for a list, with one query for the blocks and
+     * no relation left on the posts, whose cards serialize every relation.
+     *
+     * @param  Collection<int, Post>  $posts
+     * @return Collection<int, string>
+     */
+    public function idsBlockedForBalance(Collection $posts): Collection
     {
-        if (! $this->failedForBalance($post)) {
-            return false;
+        $candidates = $posts
+            ->filter(fn (Post $post): bool => $this->failedForBalance($post))
+            ->filter(fn (Post $post): bool => blank($this->retryFailedPost->commentBlocker($post)));
+
+        if ($candidates->isEmpty()) {
+            return collect();
         }
 
-        return blank($this->retryFailedPost->loadedBlocker($post));
+        $held = Post::query()->whereKey($candidates->pluck('id'))->heldByBlock()->pluck('id');
+
+        return $candidates->pluck('id')->diff($held)->values();
     }
 
     public function failedForBalance(Post $post): bool

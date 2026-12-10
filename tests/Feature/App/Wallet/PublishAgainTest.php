@@ -160,6 +160,21 @@ test('the cards check the authors for a block without a query per post', functio
     expect($blockQueries())->toBe($withOne);
 });
 
+test('a card blocked for balance carries no workspace, account or owner data', function () {
+    $member = workspaceMember($this->workspace, 'member');
+
+    $this->actingAs($member)->get(route('app.posts.index', ['tab' => 'sent']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->loadDeferredProps(fn ($reload) => $reload
+                ->where('posts.data', function ($posts): bool {
+                    $card = collect($posts)->firstWhere('id', $this->post->id);
+
+                    return filled($card)
+                        && ! array_key_exists('workspace', $card)
+                        && ! Str::contains(json_encode($card), [$this->owner->email, 'stripe_id', 'pm_type']);
+                })));
+});
+
 test('a post held by a blocked author or with an unconfirmed X create is not offered Publish again', function () {
     $held = failedForBalance($this->channel, $this->owner);
     $held->user->forceFill(['blocked_at' => now()])->save();
