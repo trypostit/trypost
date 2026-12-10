@@ -167,7 +167,6 @@ class ReconcileXCharges
         $owner = $attempts->first(fn (WalletTransaction $attempt): bool => data_get($attempt->meta, 'x_post_id') === $liveId)
             ?? $attempts
                 ->filter(fn (WalletTransaction $attempt): bool => $attempt->holdsMoney())
-                ->sortBy('created_at')
                 ->last();
 
         return $owner?->is($charge) === true;
@@ -193,6 +192,8 @@ class ReconcileXCharges
             ->whereMorphedTo('chargeable', $post)
             ->whereIn('type', [WalletTransactionType::Charge, WalletTransactionType::Adjustment])
             ->whereIn('operation', WalletOperation::xPostCreates())
+            ->orderBy('created_at')
+            ->orderBy('id')
             ->get();
     }
 

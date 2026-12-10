@@ -174,6 +174,29 @@ test('an earlier attempt whose refusal was never settled is refunded once the se
         ->and($live->fresh()->refundedMicros())->toBe(0);
 });
 
+test('of two attempts written in the same second, the later one owns the live segment', function () {
+    $post = failedXPost($this->account, [ThreadProgress::KEY => [['hash' => 'second', 'id' => '1900']]]);
+    [$earlier, $later] = collect(range(1, 2))->map(fn (): string => (string) Str::uuid7())->sort()->values()->all();
+    $attempt = fn (string $id): WalletTransaction => WalletTransaction::factory()->create([
+        'id' => $id,
+        'wallet_id' => $this->wallet->id,
+        'workspace_id' => $post->workspace_id,
+        'chargeable_type' => $post->getMorphClass(),
+        'chargeable_id' => $post->id,
+        'meta' => ['segment' => 0],
+        'idempotency_key' => "x_post:{$post->id}:0:{$id}",
+        'created_at' => $this->now->subMinutes(75),
+    ]);
+    $attempt($later);
+    $attempt($earlier);
+
+    reconcileNow();
+
+    expect(WalletTransaction::query()->findOrFail($later)->meta)->toEqual(['segment' => 0, 'x_post_id' => '1900'])
+        ->and(WalletTransaction::query()->findOrFail($later)->refundedMicros())->toBe(0)
+        ->and(WalletTransaction::query()->findOrFail($earlier)->refundedMicros())->toBe(15_000);
+});
+
 test('a create confirmed missing on a failed post is refunded although the marker still holds it', function () {
     $post = failedXPost($this->account);
     $charge = xCreateChargeAt($this->now->subMinutes(70), $post, key: "x_post:{$post->id}:0:sent");
