@@ -315,7 +315,7 @@ return [
     'x_analytics' => [
         'title' => 'X-analyses',
         'enable' => 'X-analyses inschakelen',
-        'description' => 'Haalt de bericht- en volgersaantallen van dit kanaal op bij X. X rekent elke opvraging aan, dus het gaat van je saldo af: ongeveer :post per bericht en :followers per maand voor volgers.',
+        'description' => 'Haalt de bericht- en volgersaantallen van dit kanaal op bij X. X rekent elke opvraging aan, dus het gaat van je tegoed af: ongeveer :post per bericht en :followers per maand voor volgers.',
         'empty_title' => 'X-analyses staan uit voor dit kanaal',
         'empty_description' => 'Zet ze aan om te zien hoe je berichten en volgers het doen. Ze beginnen bij berichten die je vanaf nu publiceert, en X rekent elke opvraging aan: ongeveer :post per bericht en :followers per maand voor volgers.',
         'notice' => 'X-analyses staan uit, dus deze cijfers stoppen bij de laatste opvraging.',

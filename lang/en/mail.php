@@ -222,8 +222,8 @@ return [
 
     'wallet_posts_at_risk' => [
         'subject' => '{1} :count scheduled X post may not publish|[0,*] :count scheduled X posts may not publish',
-        'title' => 'Scheduled X Posts May Not Publish',
-        'heading' => 'Scheduled X Posts May Not Publish',
+        'title' => 'Scheduled X posts may not publish',
+        'heading' => 'Scheduled X posts may not publish',
         'intro' => 'Publishing the X posts you scheduled in the next 24 hours costs :cost, and your wallet balance is :balance.',
         'posts_label' => '{1} :count post scheduled: :times (:timezone)|[0,*] :count posts scheduled: :times (:timezone)',
         'cta' => 'Add funds so they publish on time.',
@@ -232,8 +232,8 @@ return [
 
     'x_post_blocked' => [
         'subject' => '{1} :count X post wasn\'t published: not enough funds|[0,*] :count X posts weren\'t published: not enough funds',
-        'title' => 'X Posts Not Published',
-        'heading' => 'X Posts Not Published',
+        'title' => 'X posts not published',
+        'heading' => 'X posts not published',
         'intro' => '{1} Your wallet balance is :balance and publishing this X post costs :cost, so it wasn\'t published.|[0,*] Your wallet balance is :balance and publishing these X posts cost :cost, so they weren\'t published.',
         'cta' => 'Add funds, then open each post and choose Publish again.',
         'button' => 'Add funds',

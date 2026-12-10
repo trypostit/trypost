@@ -991,7 +991,7 @@ return [
         'x' => [
             'create_unconfirmed' => 'X nie potwierdził tego posta. Sprawdź swój profil na X, a jeśli go tam nie ma, skontaktuj się z pomocą, aby opublikować go ponownie.',
         ],
-        'x_insufficient_balance' => 'W portfelu brakuje środków na publikację tego posta na X. Doładuj portfel i opublikuj ponownie.',
+        'x_insufficient_balance' => 'Saldo nie wystarcza na publikację tego posta na X. Doładuj saldo i opublikuj ponownie.',
         'publish_again_unavailable' => 'Tego posta nie można teraz opublikować ponownie. Odśwież stronę i sprawdź jego status.',
         'content_too_long' => 'Ten post ma :provided znaków, a :platform pozwala na :max.',
         'unrecognized_error' => ':platform zwrócił błąd, którego nie udało się rozpoznać. Spróbuj ponownie.',

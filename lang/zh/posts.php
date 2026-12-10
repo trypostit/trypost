@@ -991,7 +991,7 @@ return [
         'x' => [
             'create_unconfirmed' => 'X 未确认此帖子。请查看你的 X 主页，如果帖子不在，请联系支持团队重新发布。',
         ],
-        'x_insufficient_balance' => '钱包余额不足，无法在 X 上发布此帖子。请充值后再次发布。',
+        'x_insufficient_balance' => '余额不足，无法在 X 上发布此帖子。请充值后再次发布。',
         'publish_again_unavailable' => '现在无法重新发布这条帖子。请刷新页面并查看其状态。',
         'content_too_long' => '此帖子有 :provided 个字符，但 :platform 最多允许 :max 个。',
         'unrecognized_error' => ':platform 返回了无法识别的错误，请重试。',

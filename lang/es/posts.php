@@ -991,7 +991,7 @@ return [
         'x' => [
             'create_unconfirmed' => 'X no confirmó esta publicación. Revisa tu perfil de X y, si no aparece, contacta con soporte para volver a publicarla.',
         ],
-        'x_insufficient_balance' => 'Tu billetera no tiene saldo suficiente para publicar esto en X. Añade saldo y vuelve a publicar.',
+        'x_insufficient_balance' => 'Tu saldo no alcanza para publicar esto en X. Añade saldo y vuelve a publicar.',
         'publish_again_unavailable' => 'Este post no se puede publicar de nuevo ahora. Recarga la página y revisa su estado.',
         'content_too_long' => 'Esta publicación tiene :provided caracteres, pero :platform permite :max.',
         'unrecognized_error' => ':platform devolvió un error que no pudimos identificar. Inténtalo de nuevo.',
