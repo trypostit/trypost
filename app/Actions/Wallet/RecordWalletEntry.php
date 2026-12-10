@@ -56,7 +56,7 @@ class RecordWalletEntry
             'balance_after_micros' => $balanceAfter,
         ]);
 
-        $wallet->forceFill(['balance_micros' => $balanceAfter])->save();
+        $wallet->update(['balance_micros' => $balanceAfter]);
 
         DB::afterCommit(fn () => ShowWalletStatus::forget($wallet->account_id));
 

@@ -42,14 +42,14 @@ class CreditWalletTopUp
                 'meta' => ['charge' => $charge->toArray()],
             ]);
 
-            $wallet->forceFill(['low_balance_notified_at' => null]);
+            $wallet->fill(['low_balance_notified_at' => null]);
 
             if (filled($paymentMethodId)) {
-                $wallet->forceFill(['auto_top_up_payment_method_id' => $paymentMethodId, 'auto_top_up_currency' => $charge->currency]);
+                $wallet->fill(['auto_top_up_payment_method_id' => $paymentMethodId, 'auto_top_up_currency' => $charge->currency]);
             }
 
             if ($type === WalletTransactionType::AutoTopUp && $wallet->auto_top_up_pending_intent_id === $paymentIntentId) {
-                $wallet->forceFill(Wallet::NO_PENDING_AUTO_TOP_UP);
+                $wallet->fill(Wallet::NO_PENDING_AUTO_TOP_UP);
             }
 
             $wallet->save();

@@ -40,11 +40,11 @@ class FailWalletAutoTopUp
                 return null;
             }
 
-            $locked->forceFill([
+            $locked->update([
                 'auto_top_up_enabled' => false,
                 'auto_top_up_failed_at' => now(),
                 ...Wallet::NO_PENDING_AUTO_TOP_UP,
-            ])->save();
+            ]);
 
             return $locked;
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);

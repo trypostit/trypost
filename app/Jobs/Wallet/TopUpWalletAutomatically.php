@@ -113,7 +113,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             }
 
             if (self::reservedWithoutCharge($wallet)) {
-                $wallet->forceFill(Wallet::NO_PENDING_AUTO_TOP_UP)->save();
+                $wallet->update(Wallet::NO_PENDING_AUTO_TOP_UP);
             }
 
             if (filled($wallet->auto_top_up_pending_at)) {
@@ -130,14 +130,14 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
                 return null;
             }
 
-            $wallet->forceFill([
+            $wallet->update([
                 'auto_top_up_pending_at' => now()->startOfSecond(),
                 'auto_top_up_pending_amount_micros' => $wallet->auto_top_up_amount_micros,
                 'auto_top_up_pending_charge' => [
                     ...TopUpCharge::quote($wallet->auto_top_up_amount_micros, $wallet->auto_top_up_currency ?? Currency::Usd, $usdBrlRate)->toArray(),
                     'payment_method' => $wallet->auto_top_up_payment_method_id,
                 ],
-            ])->save();
+            ]);
 
             return $wallet;
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
@@ -171,7 +171,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             return $wallet;
         }
 
-        $wallet->forceFill(Wallet::NO_PENDING_AUTO_TOP_UP)->save();
+        $wallet->update(Wallet::NO_PENDING_AUTO_TOP_UP);
 
         return null;
     }
@@ -250,12 +250,12 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             }
 
             if ($locked->transactions()->where('stripe_payment_intent_id', $paymentIntentId)->exists()) {
-                $locked->forceFill(Wallet::NO_PENDING_AUTO_TOP_UP)->save();
+                $locked->update(Wallet::NO_PENDING_AUTO_TOP_UP);
 
                 return;
             }
 
-            $locked->forceFill(['auto_top_up_pending_intent_id' => $paymentIntentId])->save();
+            $locked->update(['auto_top_up_pending_intent_id' => $paymentIntentId]);
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
     }
 
