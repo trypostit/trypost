@@ -23,16 +23,16 @@ use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
 use Symfony\Component\HttpFoundation\Response;
 
-function fakeWalletStripe(array $paymentIntents = [], int $failuresFirst = 0): object
+function fakeWalletStripe(array $paymentIntents = [], int $failuresFirst = 0, array $charges = []): object
 {
     config(['cashier.secret' => 'sk_test_fake']);
 
-    $client = new class($paymentIntents, $failuresFirst) implements ClientInterface
+    $client = new class($paymentIntents, $failuresFirst, $charges) implements ClientInterface
     {
         /** @var list<array{method: string, path: string, params: array<string, mixed>}> */
         public array $requests = [];
 
-        public function __construct(public array $paymentIntents, public int $failuresLeft) {}
+        public function __construct(public array $paymentIntents, public int $failuresLeft, public array $charges) {}
 
         public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
         {
@@ -49,6 +49,7 @@ function fakeWalletStripe(array $paymentIntents = [], int $failuresFirst = 0): o
                 'customers' => ['id' => 'cus_wallet', 'object' => 'customer'],
                 'checkout' => ['id' => 'cs_wallet', 'object' => 'checkout.session', 'url' => 'https://checkout.stripe.test/cs_wallet'],
                 'payment_intents' => data_get($this->paymentIntents, $segments->get(2)),
+                'charges' => data_get($this->charges, $segments->get(2)),
             };
 
             return [json_encode($body), Response::HTTP_OK, []];
@@ -360,6 +361,83 @@ test('a second partial refund debits only what was refunded since the first', fu
         ->and($this->wallet->fresh()->balance_micros)->toBe(-25_000_000);
 
     Log::shouldNotHaveReceived('error', [Mockery::pattern('/wallet/i'), Mockery::any()]);
+});
+
+function walletCharge(Wallet $wallet, int $amountRefunded, ?array $metadata = null): array
+{
+    return [
+        'id' => 'ch_wallet',
+        'object' => 'charge',
+        'payment_intent' => 'pi_wallet',
+        'amount' => 2500,
+        'amount_refunded' => $amountRefunded,
+        'currency' => 'usd',
+        'metadata' => $metadata ?? walletMetadata($wallet),
+    ];
+}
+
+function refundUpdated(string $id, string $status): void
+{
+    stripeWebhook('charge.refund.updated', ['id' => $id, 'object' => 'refund', 'charge' => 'ch_wallet', 'payment_intent' => 'pi_wallet', 'amount' => 1500, 'currency' => 'usd', 'status' => $status, 'metadata' => []]);
+}
+
+test('a refund that fails gives back what it took once, and a later refund is debited again', function (string $status) {
+    Mail::fake();
+    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => walletCharge($this->wallet, 0)]);
+    event(new WebhookReceived(sessionCompleted($this->wallet)));
+    stripeWebhook('charge.refunded', walletCharge($this->wallet, 2500));
+
+    refundUpdated('re_failed', $status);
+    refundUpdated('re_failed', $status);
+
+    expect($this->wallet->fresh()->balance_micros)->toBe(25_000_000)
+        ->and(WalletTransaction::query()->where('type', WalletTransactionType::Adjustment)->pluck('amount_micros')->sort()->values()->all())
+        ->toBe([-25_000_000, 25_000_000]);
+
+    stripeWebhook('charge.refunded', walletCharge($this->wallet, 2500));
+
+    expect($this->wallet->fresh()->balance_micros)->toBe(0);
+})->with(['failed', 'canceled']);
+
+test('a failed refund after a second partial refund gives back only its own share', function () {
+    Mail::fake();
+    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => walletCharge($this->wallet, 1000)]);
+    event(new WebhookReceived(sessionCompleted($this->wallet)));
+    stripeWebhook('charge.refunded', walletCharge($this->wallet, 1000));
+    stripeWebhook('charge.refunded', walletCharge($this->wallet, 2500));
+
+    refundUpdated('re_second', 'failed');
+
+    expect($this->wallet->fresh()->balance_micros)->toBe(15_000_000);
+});
+
+test('a failed refund never gives back more than its refunds took', function () {
+    Mail::fake();
+    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => walletCharge($this->wallet, 0)]);
+    event(new WebhookReceived(sessionCompleted($this->wallet)));
+
+    refundUpdated('re_never_debited', 'failed');
+
+    expect($this->wallet->fresh()->balance_micros)->toBe(25_000_000)
+        ->and(WalletTransaction::query()->where('type', WalletTransactionType::Adjustment)->count())->toBe(0);
+});
+
+test('a refund that is still going or that failed on a payment that is not a top-up changes nothing', function () {
+    Queue::fake();
+    refundUpdated('re_pending', 'pending');
+    refundUpdated('re_succeeded', 'succeeded');
+    Queue::assertNotPushed(ProcessWalletStripeEvent::class);
+
+    Queue::fake();
+    fakeWalletStripe(charges: ['ch_wallet' => walletCharge($this->wallet, 0, ['plan' => 'socials'])]);
+    refundUpdated('re_subscription', 'failed');
+    Queue::assertPushed(ProcessWalletStripeEvent::class, function (ProcessWalletStripeEvent $job): bool {
+        $job->handle();
+
+        return true;
+    });
+
+    expect(WalletTransaction::query()->count())->toBe(0);
 });
 
 test('a refund of a charge that is not a top-up debits nothing', function () {

@@ -14,7 +14,7 @@ use Stripe\Event as StripeEvent;
 
 class StripeWalletListener
 {
-    private const array FIELDS = ['id', 'payment_intent', 'payment_method', 'metadata', 'currency', 'payment_status', 'status', 'amount', 'amount_refunded'];
+    private const array FIELDS = ['id', 'charge', 'payment_intent', 'payment_method', 'metadata', 'currency', 'payment_status', 'status', 'amount', 'amount_refunded'];
 
     /**
      * @return list<string>
@@ -26,6 +26,7 @@ class StripeWalletListener
             StripeEvent::TYPE_PAYMENT_INTENT_SUCCEEDED,
             StripeEvent::TYPE_PAYMENT_INTENT_PAYMENT_FAILED,
             StripeEvent::TYPE_CHARGE_REFUNDED,
+            StripeEvent::TYPE_CHARGE_REFUND_UPDATED,
             StripeEvent::TYPE_CHARGE_DISPUTE_CLOSED,
         ];
     }
@@ -66,8 +67,9 @@ class StripeWalletListener
     }
 
     /**
-     * A dispute carries no metadata of its payment, so a lost one goes to the
-     * job, which reads its PaymentIntent to tell a top-up from a subscription.
+     * A dispute or a refund carries no metadata of its payment, so a lost
+     * dispute or a refund that did not go through goes to the job, which reads
+     * its payment to tell a top-up from a subscription.
      *
      * @param  array<string, mixed>  $object
      */
@@ -79,6 +81,7 @@ class StripeWalletListener
             StripeEvent::TYPE_CHECKOUT_SESSION_COMPLETED => WalletStripeMetadata::isWallet($metadata) && ProcessWalletStripeEvent::isPaidInDollars($object),
             StripeEvent::TYPE_PAYMENT_INTENT_SUCCEEDED, StripeEvent::TYPE_CHARGE_REFUNDED => WalletStripeMetadata::isWallet($metadata),
             StripeEvent::TYPE_PAYMENT_INTENT_PAYMENT_FAILED => data_get($metadata, WalletStripeMetadata::TYPE) === WalletTransactionType::AutoTopUp->value,
+            StripeEvent::TYPE_CHARGE_REFUND_UPDATED => ProcessWalletStripeEvent::isUndoneRefund($object),
             StripeEvent::TYPE_CHARGE_DISPUTE_CLOSED => data_get($object, 'status') === StripeDispute::STATUS_LOST && filled(data_get($object, 'payment_intent')),
         };
     }

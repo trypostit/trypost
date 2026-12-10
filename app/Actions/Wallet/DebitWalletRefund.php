@@ -8,6 +8,7 @@ use App\Enums\Wallet\WalletTransactionType;
 use App\Models\Account;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use App\Support\Wallet\ChargeKey;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletBilling;
 use Closure;
@@ -31,8 +32,31 @@ class DebitWalletRefund
     {
         return $this->underLock($account, function (Wallet $wallet) use ($paymentIntentId, $refundedCents): ?WalletTransaction {
             $wanted = Micros::fromCents($refundedCents) - $this->taken($wallet, $paymentIntentId, [self::REFUNDED]);
+            $key = ChargeKey::forAttempt("wallet-refund:{$paymentIntentId}:{$refundedCents}", $this->restored($wallet, $paymentIntentId) + 1);
 
-            return $this->debit($wallet, $paymentIntentId, $wanted, "wallet-refund:{$paymentIntentId}:{$refundedCents}", self::REFUNDED);
+            return $this->debit($wallet, $paymentIntentId, $wanted, $key, self::REFUNDED);
+        });
+    }
+
+    /**
+     * A refund that failed or was canceled lowers the charge's running total
+     * again, so the wallet gets back what its refunds took above that total.
+     */
+    public function restoreUndone(Account $account, string $paymentIntentId, string $refundId, int $refundedCents): ?WalletTransaction
+    {
+        $key = "wallet-refund-undone:{$refundId}";
+
+        return $this->underLock($account, function (Wallet $wallet) use ($paymentIntentId, $refundedCents, $key): ?WalletTransaction {
+            $excess = $this->taken($wallet, $paymentIntentId, [self::REFUNDED]) - Micros::fromCents($refundedCents);
+
+            if ($excess <= 0 || $wallet->transactions()->where('idempotency_key', $key)->exists()) {
+                return null;
+            }
+
+            return $this->recordEntry->execute($wallet, WalletTransactionType::Adjustment, $excess, [
+                'idempotency_key' => $key,
+                'meta' => [self::REFUNDED => $paymentIntentId],
+            ]);
         });
     }
 
@@ -91,6 +115,15 @@ class DebitWalletRefund
         }
 
         return (int) $credited - $this->taken($wallet, $paymentIntentId, [self::REFUNDED, self::DISPUTED]);
+    }
+
+    private function restored(Wallet $wallet, string $paymentIntentId): int
+    {
+        return $wallet->transactions()
+            ->where('type', WalletTransactionType::Adjustment)
+            ->where('amount_micros', '>', 0)
+            ->where('meta->'.self::REFUNDED, $paymentIntentId)
+            ->count();
     }
 
     /**

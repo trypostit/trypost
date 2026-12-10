@@ -20,6 +20,7 @@ use Laravel\Cashier\Cashier;
 use Stripe\Checkout\Session as StripeCheckoutSession;
 use Stripe\Dispute as StripeDispute;
 use Stripe\Event as StripeEvent;
+use Stripe\Refund as StripeRefund;
 
 class ProcessWalletStripeEvent implements ShouldQueue
 {
@@ -49,6 +50,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
             StripeEvent::TYPE_PAYMENT_INTENT_SUCCEEDED => $this->creditPaymentIntent($this->object),
             StripeEvent::TYPE_PAYMENT_INTENT_PAYMENT_FAILED => $this->failAutoTopUp($this->object),
             StripeEvent::TYPE_CHARGE_REFUNDED => $this->debitRefund($this->object),
+            StripeEvent::TYPE_CHARGE_REFUND_UPDATED => $this->restoreUndoneRefund($this->object),
             StripeEvent::TYPE_CHARGE_DISPUTE_CLOSED => $this->debitLostDispute($this->object),
         };
     }
@@ -107,6 +109,40 @@ class ProcessWalletStripeEvent implements ShouldQueue
             (string) data_get($charge, 'payment_intent'),
             self::shareOfTopUpCents($metadata, (int) data_get($charge, 'amount_refunded'), (int) data_get($charge, 'amount')),
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $refund
+     */
+    private function restoreUndoneRefund(array $refund): void
+    {
+        if (! self::isUndoneRefund($refund)) {
+            return;
+        }
+
+        $charge = Cashier::stripe()->charges->retrieve((string) data_get($refund, 'charge'));
+        $metadata = $charge->metadata->toArray();
+        $account = self::account($metadata);
+
+        if (blank($account)) {
+            return;
+        }
+
+        app(DebitWalletRefund::class)->restoreUndone(
+            $account,
+            (string) $charge->payment_intent,
+            (string) data_get($refund, 'id'),
+            self::shareOfTopUpCents($metadata, $charge->amount_refunded, $charge->amount),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $refund
+     */
+    public static function isUndoneRefund(array $refund): bool
+    {
+        return in_array(data_get($refund, 'status'), [StripeRefund::STATUS_FAILED, StripeRefund::STATUS_CANCELED], true)
+            && filled(data_get($refund, 'charge'));
     }
 
     /**
