@@ -173,8 +173,6 @@ return [
             'x_post_read' => 'Beitragsstatistiken von X',
             'x_user_read' => 'Profilstatistiken von X',
             'x_media_metadata_create' => 'Alt-Text auf X',
-            'x_dm_create' => 'Direktnachricht auf X',
-            'x_dm_event_read' => 'Gelesene Direktnachrichten von X',
         ],
     ],
 ];

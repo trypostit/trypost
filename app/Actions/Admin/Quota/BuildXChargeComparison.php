@@ -6,7 +6,6 @@ namespace App\Actions\Admin\Quota;
 
 use App\Enums\Admin\QuotaSource;
 use App\Enums\Wallet\WalletOperation;
-use App\Enums\Wallet\WalletProvider;
 use App\Enums\Wallet\WalletTransactionType;
 use App\Models\WalletTransaction;
 use App\Services\Admin\Quota\XQuotaReader;
@@ -61,11 +60,9 @@ class BuildXChargeComparison
      */
     private static function chargedByDay(string $first, string $last): Collection
     {
-        $xOperations = collect(WalletOperation::cases())->filter(fn (WalletOperation $operation): bool => $operation->provider() === WalletProvider::X)->values();
-
         return WalletTransaction::query()
             ->whereIn('type', [WalletTransactionType::Charge, WalletTransactionType::Adjustment])
-            ->whereIn('operation', $xOperations)
+            ->whereIn('operation', WalletOperation::cases())
             ->whereBetween('created_at', [
                 CarbonImmutable::parse($first, 'UTC')->startOfDay(),
                 CarbonImmutable::parse($last, 'UTC')->endOfDay(),

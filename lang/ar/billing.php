@@ -173,8 +173,6 @@ return [
             'x_post_read' => 'إحصاءات المنشورات من X',
             'x_user_read' => 'إحصاءات الملف الشخصي من X',
             'x_media_metadata_create' => 'نص بديل على X',
-            'x_dm_create' => 'رسالة مباشرة على X',
-            'x_dm_event_read' => 'رسائل مباشرة مقروءة من X',
         ],
     ],
 ];

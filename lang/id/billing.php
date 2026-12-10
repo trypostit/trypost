@@ -173,8 +173,6 @@ return [
             'x_post_read' => 'Analitik postingan dari X',
             'x_user_read' => 'Analitik profil dari X',
             'x_media_metadata_create' => 'Teks alternatif di X',
-            'x_dm_create' => 'Pesan langsung di X',
-            'x_dm_event_read' => 'Pesan langsung yang dibaca dari X',
         ],
     ],
 ];

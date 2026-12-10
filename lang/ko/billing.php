@@ -173,8 +173,6 @@ return [
             'x_post_read' => 'X 게시물 분석',
             'x_user_read' => 'X 프로필 분석',
             'x_media_metadata_create' => 'X 대체 텍스트',
-            'x_dm_create' => 'X 다이렉트 메시지',
-            'x_dm_event_read' => 'X에서 읽은 다이렉트 메시지',
         ],
     ],
 ];

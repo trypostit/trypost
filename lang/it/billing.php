@@ -173,8 +173,6 @@ return [
             'x_post_read' => 'Statistiche dei post da X',
             'x_user_read' => 'Statistiche del profilo da X',
             'x_media_metadata_create' => 'Testo alternativo su X',
-            'x_dm_create' => 'Messaggio diretto su X',
-            'x_dm_event_read' => 'Messaggi diretti letti da X',
         ],
     ],
 ];

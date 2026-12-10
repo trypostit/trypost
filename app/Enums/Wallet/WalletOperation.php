@@ -12,8 +12,6 @@ enum WalletOperation: string
     case XPostRead = 'x.post.read';
     case XUserRead = 'x.user.read';
     case XMediaMetadataCreate = 'x.media_metadata.create';
-    case XDmCreate = 'x.dm.create';
-    case XDmEventRead = 'x.dm_event.read';
 
     public function priceMicros(): int
     {
@@ -23,8 +21,6 @@ enum WalletOperation: string
             self::XPostRead => 5_000,
             self::XUserRead => 10_000,
             self::XMediaMetadataCreate => 5_000,
-            self::XDmCreate => 15_000,
-            self::XDmEventRead => 10_000,
         };
     }
 
@@ -33,29 +29,14 @@ enum WalletOperation: string
         return $this->priceMicros() * $quantity;
     }
 
-    public function provider(): WalletProvider
-    {
-        return match ($this) {
-            self::XPostCreate,
-            self::XPostCreateWithUrl,
-            self::XPostRead,
-            self::XUserRead,
-            self::XMediaMetadataCreate,
-            self::XDmCreate,
-            self::XDmEventRead => WalletProvider::X,
-        };
-    }
-
     public function isWrite(): bool
     {
         return match ($this) {
             self::XPostCreate,
             self::XPostCreateWithUrl,
-            self::XMediaMetadataCreate,
-            self::XDmCreate => true,
+            self::XMediaMetadataCreate => true,
             self::XPostRead,
-            self::XUserRead,
-            self::XDmEventRead => false,
+            self::XUserRead => false,
         };
     }
 
@@ -66,9 +47,13 @@ enum WalletOperation: string
             self::XPostCreateWithUrl => true,
             self::XPostRead,
             self::XUserRead,
-            self::XMediaMetadataCreate,
-            self::XDmCreate,
-            self::XDmEventRead => false,
+            self::XMediaMetadataCreate => false,
         };
+    }
+
+    /** @return list<self> */
+    public static function xPostCreates(): array
+    {
+        return collect(self::cases())->filter(fn (self $operation): bool => $operation->isXPostCreate())->values()->all();
     }
 }

@@ -173,8 +173,6 @@ return [
             'x_post_read' => 'Xの投稿分析',
             'x_user_read' => 'Xのプロフィール分析',
             'x_media_metadata_create' => 'Xの代替テキスト',
-            'x_dm_create' => 'Xのダイレクトメッセージ',
-            'x_dm_event_read' => 'Xから読み込んだダイレクトメッセージ',
         ],
     ],
 ];

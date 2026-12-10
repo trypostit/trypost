@@ -311,7 +311,7 @@ test('a write without a response stays charged and unsettled', function () {
 
 test('a read without a response is refunded and settled', function () {
     $wallet = walletWithBalance(1_000_000);
-    $charge = chargeWallet($wallet, WalletOperation::XDmEventRead, 3);
+    $charge = chargeWallet($wallet, WalletOperation::XUserRead, 3);
 
     SettleWalletCharge::dispatchSync($charge, ChargeOutcome::NoResponse);
     SettleWalletCharge::dispatchSync($charge, ChargeOutcome::NoResponse);
@@ -336,10 +336,8 @@ test('every write operation is billed by X even without a response', function (W
     [WalletOperation::XPostCreate, true],
     [WalletOperation::XPostCreateWithUrl, true],
     [WalletOperation::XMediaMetadataCreate, true],
-    [WalletOperation::XDmCreate, true],
     [WalletOperation::XPostRead, false],
     [WalletOperation::XUserRead, false],
-    [WalletOperation::XDmEventRead, false],
 ]);
 
 test('a write charge left unconfirmed is settled by a later success', function () {
@@ -429,8 +427,6 @@ test('only X post creation carries the X post id', function (WalletOperation $op
     [WalletOperation::XPostCreate, true],
     [WalletOperation::XPostCreateWithUrl, true],
     [WalletOperation::XMediaMetadataCreate, false],
-    [WalletOperation::XDmCreate, false],
     [WalletOperation::XPostRead, false],
     [WalletOperation::XUserRead, false],
-    [WalletOperation::XDmEventRead, false],
 ]);

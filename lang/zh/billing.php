@@ -173,8 +173,6 @@ return [
             'x_post_read' => 'X 帖子分析',
             'x_user_read' => 'X 个人资料分析',
             'x_media_metadata_create' => 'X 替代文本',
-            'x_dm_create' => 'X 私信',
-            'x_dm_event_read' => '从 X 读取的私信',
         ],
     ],
 ];

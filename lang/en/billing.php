@@ -173,8 +173,6 @@ return [
             'x_post_read' => 'Post analytics from X',
             'x_user_read' => 'Profile analytics from X',
             'x_media_metadata_create' => 'Alt text on X',
-            'x_dm_create' => 'Direct message on X',
-            'x_dm_event_read' => 'Direct messages read from X',
         ],
     ],
 ];

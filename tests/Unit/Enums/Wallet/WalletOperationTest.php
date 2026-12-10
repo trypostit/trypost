@@ -3,27 +3,22 @@
 declare(strict_types=1);
 
 use App\Enums\Wallet\WalletOperation;
-use App\Enums\Wallet\WalletProvider;
 use App\Enums\Wallet\WalletTransactionType;
 
 test('every operation keeps its stored value and price', function (WalletOperation $operation, string $value, int $price) {
     expect($operation->value)->toBe($value)
-        ->and($operation->priceMicros())->toBe($price)
-        ->and($operation->provider())->toBe(WalletProvider::X);
+        ->and($operation->priceMicros())->toBe($price);
 })->with([
     [WalletOperation::XPostCreate, 'x.post.create', 15_000],
     [WalletOperation::XPostCreateWithUrl, 'x.post.create_with_url', 200_000],
     [WalletOperation::XPostRead, 'x.post.read', 5_000],
     [WalletOperation::XUserRead, 'x.user.read', 10_000],
     [WalletOperation::XMediaMetadataCreate, 'x.media_metadata.create', 5_000],
-    [WalletOperation::XDmCreate, 'x.dm.create', 15_000],
-    [WalletOperation::XDmEventRead, 'x.dm_event.read', 10_000],
 ]);
 
-test('every operation value reads provider.resource.action and starts with its provider', function () {
+test('every operation value reads provider.resource.action', function () {
     foreach (WalletOperation::cases() as $operation) {
-        expect($operation->value)->toMatch('/^[a-z0-9_]+\.[a-z0-9_]+\.[a-z0-9_]+$/')
-            ->and(explode('.', $operation->value)[0])->toBe($operation->provider()->value);
+        expect($operation->value)->toMatch('/^[a-z0-9_]+\.[a-z0-9_]+\.[a-z0-9_]+$/');
     }
 });
 

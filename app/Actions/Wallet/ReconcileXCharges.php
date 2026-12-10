@@ -28,8 +28,6 @@ class ReconcileXCharges
 {
     private const int UNCHARGED_LOOKBACK_DAYS = 7;
 
-    private const array CREATE_OPERATIONS = [WalletOperation::XPostCreate, WalletOperation::XPostCreateWithUrl];
-
     public function __construct(private RecordWalletEntry $recordWalletEntry) {}
 
     /**
@@ -192,7 +190,7 @@ class ReconcileXCharges
         return WalletTransaction::query()
             ->whereMorphedTo('chargeable', $post)
             ->whereIn('type', [WalletTransactionType::Charge, WalletTransactionType::Adjustment])
-            ->whereIn('operation', self::CREATE_OPERATIONS)
+            ->whereIn('operation', WalletOperation::xPostCreates())
             ->get();
     }
 
@@ -204,7 +202,7 @@ class ReconcileXCharges
     {
         $firstCharge = WalletTransaction::query()
             ->where('type', WalletTransactionType::Charge)
-            ->whereIn('operation', self::CREATE_OPERATIONS)
+            ->whereIn('operation', WalletOperation::xPostCreates())
             ->min('created_at');
 
         if (blank($firstCharge)) {

@@ -173,8 +173,6 @@ return [
             'x_post_read' => 'X\'ten gönderi istatistikleri',
             'x_user_read' => 'X\'ten profil istatistikleri',
             'x_media_metadata_create' => 'X\'te alternatif metin',
-            'x_dm_create' => 'X\'te direkt mesaj',
-            'x_dm_event_read' => 'X\'ten okunan direkt mesajlar',
         ],
     ],
 ];

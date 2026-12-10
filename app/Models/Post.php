@@ -363,7 +363,7 @@ class Post extends Model
     {
         return $charges
             ->whereIn('type', [WalletTransactionType::Charge, WalletTransactionType::Adjustment])
-            ->whereIn('operation', [WalletOperation::XPostCreate, WalletOperation::XPostCreateWithUrl])
+            ->whereIn('operation', WalletOperation::xPostCreates())
             ->whereDoesntHave('refunds');
     }
 
