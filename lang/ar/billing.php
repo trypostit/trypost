@@ -89,6 +89,7 @@ return [
     'tabs' => [
         'plan' => 'الخطة',
         'invoices' => 'الفواتير',
+        'balance' => 'الرصيد',
     ],
 
     'invoices' => [
@@ -117,8 +118,58 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'رصيد TryPost',
+        'balance' => [
+            'title' => 'الرصيد الحالي',
+            'description' => 'يدفع تكلفة منشوراتك وإحصاءاتك على X.',
+        ],
+        'add_funds' => [
+            'button' => 'إضافة رصيد',
+            'description' => 'اختر مبلغًا من :min إلى :max. ستدفع بالبطاقة عبر Stripe.',
+            'custom' => 'مبلغ آخر',
+            'submit' => 'إضافة :amount',
+        ],
         'auto_top_up' => [
             'needs_card' => 'لم تحفظ بطاقة بعد. لتفعيل الشحن التلقائي، أضف رصيدًا مرة واحدة باستخدام بطاقتك.',
+            'title' => 'الشحن التلقائي',
+            'description' => 'يضيف رصيدًا من بطاقتك عندما يقترب من النفاد، حتى تستمر منشوراتك على X في النشر.',
+            'enabled' => 'الشحن تلقائيًا',
+            'threshold' => 'عندما ينخفض الرصيد عن',
+            'amount' => 'إضافة',
+            'monthly_limit' => 'الحد الشهري',
+            'monthly_limit_help' => 'اتركه فارغًا لعدم وضع حد.',
+            'save' => 'حفظ',
+            'rule' => 'عندما ينخفض رصيدك عن :threshold، تُضاف :amount من بطاقتك.',
+            'rule_limit' => 'حتى :limit شهريًا.',
+            'failed' => 'رُفضت بطاقتك، لذا تم إيقاف الشحن التلقائي. لإعادة تفعيله، أضف رصيدًا ببطاقة تعمل ثم احفظ هذه الإعدادات مرة أخرى.',
+        ],
+        'ledger' => [
+            'title' => 'النشاط',
+            'columns' => [
+                'date' => 'التاريخ',
+                'description' => 'الوصف',
+                'amount' => 'المبلغ',
+                'balance' => 'الرصيد',
+            ],
+            'empty_title' => 'لا يوجد نشاط بعد',
+            'empty_description' => 'يظهر هنا الرصيد الذي تضيفه وما تنفقه على X.',
+            'quantity' => ':description × :count',
+        ],
+        'types' => [
+            'top_up' => 'رصيد مُضاف',
+            'auto_top_up' => 'شحن تلقائي',
+            'charge' => 'خصم',
+            'refund' => 'استرداد',
+            'refund_of' => 'استرداد: :operation',
+            'adjustment' => 'تسوية',
+        ],
+        'operations' => [
+            'x_post_create' => 'منشور على X',
+            'x_post_create_with_url' => 'منشور برابط على X',
+            'x_post_read' => 'إحصاءات المنشورات من X',
+            'x_user_read' => 'إحصاءات الملف الشخصي من X',
+            'x_media_metadata_create' => 'نص بديل على X',
+            'x_dm_create' => 'رسالة مباشرة على X',
+            'x_dm_event_read' => 'رسائل مباشرة مقروءة من X',
         ],
     ],
 ];

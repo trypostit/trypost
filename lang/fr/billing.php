@@ -89,6 +89,7 @@ return [
     'tabs' => [
         'plan' => 'Offre',
         'invoices' => 'Factures',
+        'balance' => 'Solde',
     ],
 
     'invoices' => [
@@ -117,8 +118,58 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'Solde TryPost',
+        'balance' => [
+            'title' => 'Solde actuel',
+            'description' => 'Paie vos publications et vos statistiques sur X.',
+        ],
+        'add_funds' => [
+            'button' => 'Ajouter des fonds',
+            'description' => 'Choisissez un montant de :min à :max. Vous payez par carte sur Stripe.',
+            'custom' => 'Autre montant',
+            'submit' => 'Ajouter :amount',
+        ],
         'auto_top_up' => [
             'needs_card' => 'Vous n\'avez pas encore enregistré de carte. Pour activer la recharge automatique, ajoutez des fonds une fois avec votre carte.',
+            'title' => 'Recharge automatique',
+            'description' => 'Ajoute des fonds depuis votre carte quand le solde baisse, pour que vos publications sur X continuent de partir.',
+            'enabled' => 'Recharger automatiquement',
+            'threshold' => 'Quand le solde passe sous',
+            'amount' => 'Ajouter',
+            'monthly_limit' => 'Limite mensuelle',
+            'monthly_limit_help' => 'Laissez vide pour aucune limite.',
+            'save' => 'Enregistrer',
+            'rule' => 'Quand votre solde passe sous :threshold, :amount est ajouté depuis votre carte.',
+            'rule_limit' => 'Jusqu\'à :limit par mois.',
+            'failed' => 'Votre carte a été refusée, la recharge automatique est donc désactivée. Pour la réactiver, ajoutez des fonds avec une carte valide, puis enregistrez à nouveau ces réglages.',
+        ],
+        'ledger' => [
+            'title' => 'Activité',
+            'columns' => [
+                'date' => 'Date',
+                'description' => 'Description',
+                'amount' => 'Montant',
+                'balance' => 'Solde',
+            ],
+            'empty_title' => 'Aucune activité pour l\'instant',
+            'empty_description' => 'Les fonds ajoutés et vos dépenses sur X s\'affichent ici.',
+            'quantity' => ':description × :count',
+        ],
+        'types' => [
+            'top_up' => 'Fonds ajoutés',
+            'auto_top_up' => 'Recharge automatique',
+            'charge' => 'Débit',
+            'refund' => 'Remboursement',
+            'refund_of' => 'Remboursement : :operation',
+            'adjustment' => 'Ajustement',
+        ],
+        'operations' => [
+            'x_post_create' => 'Publication sur X',
+            'x_post_create_with_url' => 'Publication avec lien sur X',
+            'x_post_read' => 'Statistiques de publications X',
+            'x_user_read' => 'Statistiques de profil X',
+            'x_media_metadata_create' => 'Texte alternatif sur X',
+            'x_dm_create' => 'Message privé sur X',
+            'x_dm_event_read' => 'Messages privés lus sur X',
         ],
     ],
 ];

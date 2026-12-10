@@ -89,6 +89,7 @@ return [
     'tabs' => [
         'plan' => 'Plan',
         'invoices' => 'Facturas',
+        'balance' => 'Saldo',
     ],
 
     'invoices' => [
@@ -117,8 +118,58 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'Saldo de TryPost',
+        'balance' => [
+            'title' => 'Saldo actual',
+            'description' => 'Paga tus publicaciones y tus estadísticas en X.',
+        ],
+        'add_funds' => [
+            'button' => 'Añadir saldo',
+            'description' => 'Elige un importe de :min a :max. Pagarás con tarjeta en Stripe.',
+            'custom' => 'Otro importe',
+            'submit' => 'Añadir :amount',
+        ],
         'auto_top_up' => [
             'needs_card' => 'Todavía no has guardado una tarjeta. Para activar la recarga automática, añade saldo una vez con tu tarjeta.',
+            'title' => 'Recarga automática',
+            'description' => 'Añade saldo desde tu tarjeta cuando queda poco, para que tus publicaciones en X sigan saliendo.',
+            'enabled' => 'Recargar automáticamente',
+            'threshold' => 'Cuando el saldo baje de',
+            'amount' => 'Añadir',
+            'monthly_limit' => 'Límite mensual',
+            'monthly_limit_help' => 'Déjalo vacío para no tener límite.',
+            'save' => 'Guardar',
+            'rule' => 'Cuando tu saldo baje de :threshold, se añaden :amount desde tu tarjeta.',
+            'rule_limit' => 'Hasta :limit al mes.',
+            'failed' => 'Tu tarjeta fue rechazada, así que la recarga automática está desactivada. Para volver a activarla, añade saldo con una tarjeta que funcione y guarda de nuevo estos ajustes.',
+        ],
+        'ledger' => [
+            'title' => 'Actividad',
+            'columns' => [
+                'date' => 'Fecha',
+                'description' => 'Descripción',
+                'amount' => 'Importe',
+                'balance' => 'Saldo',
+            ],
+            'empty_title' => 'Aún no hay actividad',
+            'empty_description' => 'Aquí aparecen el saldo que añades y lo que gastas en X.',
+            'quantity' => ':description × :count',
+        ],
+        'types' => [
+            'top_up' => 'Saldo añadido',
+            'auto_top_up' => 'Recarga automática',
+            'charge' => 'Cargo',
+            'refund' => 'Reembolso',
+            'refund_of' => 'Reembolso: :operation',
+            'adjustment' => 'Ajuste',
+        ],
+        'operations' => [
+            'x_post_create' => 'Publicación en X',
+            'x_post_create_with_url' => 'Publicación con enlace en X',
+            'x_post_read' => 'Estadísticas de publicaciones de X',
+            'x_user_read' => 'Estadísticas de perfil de X',
+            'x_media_metadata_create' => 'Texto alternativo en X',
+            'x_dm_create' => 'Mensaje directo en X',
+            'x_dm_event_read' => 'Mensajes directos leídos de X',
         ],
     ],
 ];

@@ -38,7 +38,7 @@ class WalletPostsAtRisk extends Mailable implements ShouldQueue
             with: [
                 'title' => __('mail.wallet_posts_at_risk.title'),
                 'previewText' => $this->subjectLine(),
-                'url' => route('app.billing.index'),
+                'url' => route('app.billing.index', ['tab' => 'balance']),
                 'balance' => Micros::format($this->wallet->balance_micros),
                 'cost' => Micros::format($this->costMicros),
                 'timezone' => RecipientTime::timezone($this->recipient()),

@@ -31,7 +31,7 @@ class WalletAutoToppedUp extends Mailable implements ShouldQueue
             with: [
                 'title' => __('mail.wallet_auto_topped_up.title'),
                 'previewText' => __('mail.wallet_auto_topped_up.subject', ['amount' => Micros::format($this->amountMicros)]),
-                'url' => route('app.billing.index'),
+                'url' => route('app.billing.index', ['tab' => 'balance']),
                 'amount' => Micros::format($this->amountMicros),
                 'card' => "•••• {$this->cardLast4}",
                 'balance' => Micros::format($this->wallet->balance_micros),

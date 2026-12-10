@@ -31,7 +31,7 @@ class WalletLowBalance extends Mailable implements ShouldQueue
             with: [
                 'title' => __('mail.wallet_low_balance.title'),
                 'previewText' => __('mail.wallet_low_balance.subject', ['balance' => Micros::format($this->wallet->balance_micros)]),
-                'url' => route('app.billing.index'),
+                'url' => route('app.billing.index', ['tab' => 'balance']),
                 'balance' => Micros::format($this->wallet->balance_micros),
             ],
         );

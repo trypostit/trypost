@@ -24,6 +24,11 @@ class Wallet extends Model
         'auto_top_up_pending_amount_micros' => null,
     ];
 
+    protected $attributes = [
+        'balance_micros' => 0,
+        'auto_top_up_enabled' => false,
+    ];
+
     protected $fillable = [
         'account_id',
         'balance_micros',

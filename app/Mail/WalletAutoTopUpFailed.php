@@ -31,7 +31,7 @@ class WalletAutoTopUpFailed extends Mailable implements ShouldQueue
             with: [
                 'title' => __('mail.wallet_auto_top_up_failed.title'),
                 'previewText' => __('mail.wallet_auto_top_up_failed.subject', []),
-                'url' => route('app.billing.index'),
+                'url' => route('app.billing.index', ['tab' => 'balance']),
                 'balance' => Micros::format($this->wallet->balance_micros),
             ],
         );

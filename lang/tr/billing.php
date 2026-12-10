@@ -89,6 +89,7 @@ return [
     'tabs' => [
         'plan' => 'Plan',
         'invoices' => 'Faturalar',
+        'balance' => 'Bakiye',
     ],
 
     'invoices' => [
@@ -117,8 +118,58 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'TryPost bakiyesi',
+        'balance' => [
+            'title' => 'Güncel bakiye',
+            'description' => 'X\'teki gönderilerini ve istatistiklerini öder.',
+        ],
+        'add_funds' => [
+            'button' => 'Bakiye yükle',
+            'description' => ':min ile :max arasında bir tutar seç. Ödemeyi Stripe\'ta kartınla yaparsın.',
+            'custom' => 'Başka tutar',
+            'submit' => ':amount yükle',
+        ],
         'auto_top_up' => [
             'needs_card' => 'Henüz bir kart kaydetmedin. Otomatik yüklemeyi açmak için kartınla bir kez bakiye yükle.',
+            'title' => 'Otomatik yükleme',
+            'description' => 'Bakiyen azaldığında kartından yükler, böylece X gönderilerin yayınlanmaya devam eder.',
+            'enabled' => 'Otomatik yükle',
+            'threshold' => 'Bakiye şunun altına düştüğünde',
+            'amount' => 'Yüklenecek tutar',
+            'monthly_limit' => 'Aylık limit',
+            'monthly_limit_help' => 'Limit istemiyorsan boş bırak.',
+            'save' => 'Kaydet',
+            'rule' => 'Bakiyen :threshold altına düştüğünde kartından :amount yüklenir.',
+            'rule_limit' => 'Ayda en fazla :limit.',
+            'failed' => 'Kartın reddedildi, bu yüzden otomatik yükleme kapalı. Tekrar açmak için çalışan bir kartla bakiye yükle ve bu ayarları yeniden kaydet.',
+        ],
+        'ledger' => [
+            'title' => 'Hareketler',
+            'columns' => [
+                'date' => 'Tarih',
+                'description' => 'Açıklama',
+                'amount' => 'Tutar',
+                'balance' => 'Bakiye',
+            ],
+            'empty_title' => 'Henüz hareket yok',
+            'empty_description' => 'Yüklediğin bakiye ve X\'te harcadıkların burada görünür.',
+            'quantity' => ':description × :count',
+        ],
+        'types' => [
+            'top_up' => 'Bakiye yüklendi',
+            'auto_top_up' => 'Otomatik yükleme',
+            'charge' => 'Ücret',
+            'refund' => 'İade',
+            'refund_of' => 'İade: :operation',
+            'adjustment' => 'Düzeltme',
+        ],
+        'operations' => [
+            'x_post_create' => 'X\'te gönderi',
+            'x_post_create_with_url' => 'X\'te bağlantılı gönderi',
+            'x_post_read' => 'X\'ten gönderi istatistikleri',
+            'x_user_read' => 'X\'ten profil istatistikleri',
+            'x_media_metadata_create' => 'X\'te alternatif metin',
+            'x_dm_create' => 'X\'te direkt mesaj',
+            'x_dm_event_read' => 'X\'ten okunan direkt mesajlar',
         ],
     ],
 ];

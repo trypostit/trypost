@@ -7,21 +7,28 @@ namespace App\Http\Controllers\App;
 use App\Actions\Billing\ChangePlan;
 use App\Actions\Billing\ListAccountCards;
 use App\Actions\Billing\ShowSubscriptionDiscount;
+use App\Actions\Wallet\ListWalletTransactions;
 use App\Enums\Billing\CheckoutOrigin;
 use App\Enums\Billing\Interval;
+use App\Http\Controllers\Concerns\LoadsTabProps;
 use App\Http\Requests\App\Billing\ChangePlanRequest;
 use App\Http\Resources\App\InvoiceResource;
 use App\Http\Resources\App\PlanResource;
+use App\Http\Resources\App\WalletResource;
+use App\Http\Resources\App\WalletTransactionResource;
 use App\Models\Account;
 use App\Models\Plan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Inertia\ScrollProp;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class BillingController extends Controller
 {
+    use LoadsTabProps;
+
     public function subscribe(): RedirectResponse
     {
         return redirect()->route('app.welcome.plan');
@@ -67,6 +74,12 @@ class BillingController extends Controller
             ))->matchOn('data.id'),
             'paymentMethods' => fn (): array => ListAccountCards::execute($account, $subscription),
             'discount' => fn (): ?array => ShowSubscriptionDiscount::execute($account, $subscription),
+            'wallet' => fn (): array => WalletResource::make($account->walletOrCreate())->resolve(),
+            ...$this->tabProps($request, [
+                'balance' => fn (): ScrollProp => Inertia::scroll(fn () => WalletTransactionResource::collection(
+                    ListWalletTransactions::execute($account->walletOrCreate()),
+                ))->matchOn('data.id'),
+            ]),
         ]);
     }
 

@@ -89,6 +89,7 @@ return [
     'tabs' => [
         'plan' => 'Tarif',
         'invoices' => 'Rechnungen',
+        'balance' => 'Guthaben',
     ],
 
     'invoices' => [
@@ -117,8 +118,58 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'TryPost-Guthaben',
+        'balance' => [
+            'title' => 'Aktuelles Guthaben',
+            'description' => 'Bezahlt deine Beiträge und Statistiken auf X.',
+        ],
+        'add_funds' => [
+            'button' => 'Guthaben aufladen',
+            'description' => 'Wähle einen Betrag von :min bis :max. Du zahlst per Karte bei Stripe.',
+            'custom' => 'Anderer Betrag',
+            'submit' => ':amount aufladen',
+        ],
         'auto_top_up' => [
             'needs_card' => 'Du hast noch keine Karte gespeichert. Um die automatische Aufladung einzuschalten, lade einmal Guthaben mit deiner Karte auf.',
+            'title' => 'Automatische Aufladung',
+            'description' => 'Lädt Guthaben von deiner Karte auf, wenn es knapp wird, damit deine Beiträge auf X weiter erscheinen.',
+            'enabled' => 'Automatisch aufladen',
+            'threshold' => 'Wenn das Guthaben unter',
+            'amount' => 'Aufladen',
+            'monthly_limit' => 'Monatliches Limit',
+            'monthly_limit_help' => 'Leer lassen für kein Limit.',
+            'save' => 'Speichern',
+            'rule' => 'Fällt dein Guthaben unter :threshold, werden :amount von deiner Karte aufgeladen.',
+            'rule_limit' => 'Bis zu :limit pro Monat.',
+            'failed' => 'Deine Karte wurde abgelehnt, deshalb ist die automatische Aufladung aus. Um sie wieder einzuschalten, lade Guthaben mit einer funktionierenden Karte auf und speichere diese Einstellungen erneut.',
+        ],
+        'ledger' => [
+            'title' => 'Aktivität',
+            'columns' => [
+                'date' => 'Datum',
+                'description' => 'Beschreibung',
+                'amount' => 'Betrag',
+                'balance' => 'Guthaben',
+            ],
+            'empty_title' => 'Noch keine Aktivität',
+            'empty_description' => 'Hier siehst du, was du aufgeladen und auf X ausgegeben hast.',
+            'quantity' => ':description × :count',
+        ],
+        'types' => [
+            'top_up' => 'Guthaben aufgeladen',
+            'auto_top_up' => 'Automatische Aufladung',
+            'charge' => 'Abbuchung',
+            'refund' => 'Erstattung',
+            'refund_of' => 'Erstattung: :operation',
+            'adjustment' => 'Korrektur',
+        ],
+        'operations' => [
+            'x_post_create' => 'Beitrag auf X',
+            'x_post_create_with_url' => 'Beitrag mit Link auf X',
+            'x_post_read' => 'Beitragsstatistiken von X',
+            'x_user_read' => 'Profilstatistiken von X',
+            'x_media_metadata_create' => 'Alt-Text auf X',
+            'x_dm_create' => 'Direktnachricht auf X',
+            'x_dm_event_read' => 'Gelesene Direktnachrichten von X',
         ],
     ],
 ];

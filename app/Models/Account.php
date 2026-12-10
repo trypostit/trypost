@@ -63,7 +63,7 @@ class Account extends Model
 
     public function walletOrCreate(): Wallet
     {
-        return $this->wallet ?? $this->wallet()->createOrFirst(['balance_micros' => 0]);
+        return $this->wallet()->firstOrCreate();
     }
 
     public function subscriptions(): HasMany

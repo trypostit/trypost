@@ -89,6 +89,7 @@ return [
     'tabs' => [
         'plan' => 'Piano',
         'invoices' => 'Fatture',
+        'balance' => 'Saldo',
     ],
 
     'invoices' => [
@@ -117,8 +118,58 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'Saldo TryPost',
+        'balance' => [
+            'title' => 'Saldo attuale',
+            'description' => 'Paga i tuoi post e le tue statistiche su X.',
+        ],
+        'add_funds' => [
+            'button' => 'Aggiungi credito',
+            'description' => 'Scegli un importo da :min a :max. Paghi con carta su Stripe.',
+            'custom' => 'Altro importo',
+            'submit' => 'Aggiungi :amount',
+        ],
         'auto_top_up' => [
             'needs_card' => 'Non hai ancora salvato una carta. Per attivare la ricarica automatica, aggiungi credito una volta con la tua carta.',
+            'title' => 'Ricarica automatica',
+            'description' => 'Aggiunge credito dalla tua carta quando il saldo è basso, così i tuoi post su X continuano a uscire.',
+            'enabled' => 'Ricarica automaticamente',
+            'threshold' => 'Quando il saldo scende sotto',
+            'amount' => 'Aggiungi',
+            'monthly_limit' => 'Limite mensile',
+            'monthly_limit_help' => 'Lascia vuoto per nessun limite.',
+            'save' => 'Salva',
+            'rule' => 'Quando il saldo scende sotto :threshold, vengono aggiunti :amount dalla tua carta.',
+            'rule_limit' => 'Fino a :limit al mese.',
+            'failed' => 'La tua carta è stata rifiutata, quindi la ricarica automatica è disattivata. Per riattivarla, aggiungi credito con una carta valida e salva di nuovo queste impostazioni.',
+        ],
+        'ledger' => [
+            'title' => 'Attività',
+            'columns' => [
+                'date' => 'Data',
+                'description' => 'Descrizione',
+                'amount' => 'Importo',
+                'balance' => 'Saldo',
+            ],
+            'empty_title' => 'Ancora nessuna attività',
+            'empty_description' => 'Qui compaiono il credito che aggiungi e quanto spendi su X.',
+            'quantity' => ':description × :count',
+        ],
+        'types' => [
+            'top_up' => 'Credito aggiunto',
+            'auto_top_up' => 'Ricarica automatica',
+            'charge' => 'Addebito',
+            'refund' => 'Rimborso',
+            'refund_of' => 'Rimborso: :operation',
+            'adjustment' => 'Rettifica',
+        ],
+        'operations' => [
+            'x_post_create' => 'Post su X',
+            'x_post_create_with_url' => 'Post con link su X',
+            'x_post_read' => 'Statistiche dei post da X',
+            'x_user_read' => 'Statistiche del profilo da X',
+            'x_media_metadata_create' => 'Testo alternativo su X',
+            'x_dm_create' => 'Messaggio diretto su X',
+            'x_dm_event_read' => 'Messaggi diretti letti da X',
         ],
     ],
 ];

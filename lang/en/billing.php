@@ -89,6 +89,7 @@ return [
     'tabs' => [
         'plan' => 'Plan',
         'invoices' => 'Invoices',
+        'balance' => 'Balance',
     ],
 
     'invoices' => [
@@ -117,8 +118,58 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'TryPost balance',
+        'balance' => [
+            'title' => 'Current balance',
+            'description' => 'Pays for your posts and analytics on X.',
+        ],
+        'add_funds' => [
+            'button' => 'Add funds',
+            'description' => 'Choose an amount from :min to :max. You\'ll pay by card on Stripe.',
+            'custom' => 'Other amount',
+            'submit' => 'Add :amount',
+        ],
         'auto_top_up' => [
             'needs_card' => 'You haven\'t saved a card yet. To turn on auto top-up, add funds once with your card.',
+            'title' => 'Auto top-up',
+            'description' => 'Add funds from your card when your balance runs low, so your X posts keep going out.',
+            'enabled' => 'Top up automatically',
+            'threshold' => 'When the balance falls below',
+            'amount' => 'Add',
+            'monthly_limit' => 'Monthly limit',
+            'monthly_limit_help' => 'Leave empty for no limit.',
+            'save' => 'Save',
+            'rule' => 'When your balance falls below :threshold, :amount is added from your card.',
+            'rule_limit' => 'Up to :limit a month.',
+            'failed' => 'Your card was declined, so auto top-up is off. To turn it back on, add funds with a card that works, then save these settings again.',
+        ],
+        'ledger' => [
+            'title' => 'Activity',
+            'columns' => [
+                'date' => 'Date',
+                'description' => 'Description',
+                'amount' => 'Amount',
+                'balance' => 'Balance',
+            ],
+            'empty_title' => 'No activity yet',
+            'empty_description' => 'Funds you add and what you spend on X show up here.',
+            'quantity' => ':description × :count',
+        ],
+        'types' => [
+            'top_up' => 'Funds added',
+            'auto_top_up' => 'Auto top-up',
+            'charge' => 'Charge',
+            'refund' => 'Refund',
+            'refund_of' => 'Refund: :operation',
+            'adjustment' => 'Adjustment',
+        ],
+        'operations' => [
+            'x_post_create' => 'Post on X',
+            'x_post_create_with_url' => 'Post with link on X',
+            'x_post_read' => 'Post analytics from X',
+            'x_user_read' => 'Profile analytics from X',
+            'x_media_metadata_create' => 'Alt text on X',
+            'x_dm_create' => 'Direct message on X',
+            'x_dm_event_read' => 'Direct messages read from X',
         ],
     ],
 ];

@@ -10,6 +10,9 @@ import {
 import { computed, ref } from 'vue';
 
 import PlanPicker from '@/components/app/billing/PlanPicker.vue';
+import AutoTopUpForm from '@/components/app/billing/wallet/AutoTopUpForm.vue';
+import WalletBalanceCard from '@/components/app/billing/wallet/WalletBalanceCard.vue';
+import WalletLedger from '@/components/app/billing/wallet/WalletLedger.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import PageTabs from '@/components/PageTabs.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
@@ -46,6 +49,7 @@ import {
     isPricedPlanSlug,
     type PlanOption,
 } from '@/types/app/plan';
+import type { Wallet, WalletLedger as WalletLedgerPage } from '@/types/app/wallet';
 import { DEFAULT_BILLING_INTERVAL, type BillingInterval } from '@/types/billing';
 import type {
     Invoice,
@@ -58,9 +62,9 @@ interface ScrollInvoices {
     data: Invoice[];
 }
 
-type BillingTab = 'plan' | 'invoices';
+type BillingTab = 'plan' | 'invoices' | 'balance';
 
-const BILLING_TABS: BillingTab[] = ['plan', 'invoices'];
+const BILLING_TABS: BillingTab[] = ['plan', 'invoices', 'balance'];
 
 type SubscriptionStatus = 'trial' | 'past_due' | 'cancelling' | 'active';
 
@@ -81,6 +85,8 @@ const props = defineProps<{
     invoices: ScrollInvoices;
     paymentMethods: PaymentMethod[];
     discount: SubscriptionDiscount | null;
+    wallet: Wallet;
+    balance?: WalletLedgerPage;
     tab: string;
 }>();
 
@@ -190,6 +196,7 @@ const selectPlan = (planId: string): void => {
             test-id-prefix="billing-tab"
             class="flex flex-col gap-8"
             keeps-tab-in-url
+            loads-tab-props
         >
             <template #label="{ tab }">{{ $t(`billing.tabs.${tab}`) }}</template>
 
@@ -503,6 +510,26 @@ const selectPlan = (planId: string): void => {
                         </template>
                     </InfiniteScroll>
                 </div>
+            </TabsContent>
+
+            <TabsContent value="balance" class="flex flex-col gap-10">
+                <WalletBalanceCard :wallet="wallet" />
+
+                <SettingsSection
+                    :title="$t('billing.wallet.auto_top_up.title')"
+                    :description="$t('billing.wallet.auto_top_up.description')"
+                >
+                    <div class="rounded-xl border border-border bg-card p-5 sm:p-6">
+                        <AutoTopUpForm
+                            :auto-top-up="wallet.auto_top_up"
+                            :has-card="wallet.has_card"
+                        />
+                    </div>
+                </SettingsSection>
+
+                <SettingsSection :title="$t('billing.wallet.ledger.title')">
+                    <WalletLedger :ledger="balance" />
+                </SettingsSection>
             </TabsContent>
         </PageTabs>
     </SettingsLayout>

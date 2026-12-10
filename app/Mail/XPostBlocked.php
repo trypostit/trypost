@@ -42,7 +42,7 @@ class XPostBlocked extends Mailable implements ShouldQueue
             with: [
                 'title' => __('mail.x_post_blocked.title'),
                 'previewText' => $this->subjectLine(),
-                'url' => route('app.billing.index'),
+                'url' => route('app.billing.index', ['tab' => 'balance']),
                 'count' => count($this->postIds),
                 'balance' => Micros::format($this->wallet->balance_micros),
                 'cost' => Micros::format((int) $posts->sum(fn (Post $post): int => XPublishCost::remainingMicros($post))),

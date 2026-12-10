@@ -89,6 +89,7 @@ return [
     'tabs' => [
         'plan' => 'Plan',
         'invoices' => 'Faktury',
+        'balance' => 'Saldo',
     ],
 
     'invoices' => [
@@ -117,8 +118,58 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'Saldo TryPost',
+        'balance' => [
+            'title' => 'Bieżące saldo',
+            'description' => 'Opłaca Twoje posty i statystyki na X.',
+        ],
+        'add_funds' => [
+            'button' => 'Doładuj saldo',
+            'description' => 'Wybierz kwotę od :min do :max. Zapłacisz kartą w Stripe.',
+            'custom' => 'Inna kwota',
+            'submit' => 'Doładuj :amount',
+        ],
         'auto_top_up' => [
             'needs_card' => 'Nie zapisano jeszcze karty. Aby włączyć automatyczne doładowanie, doładuj saldo raz swoją kartą.',
+            'title' => 'Automatyczne doładowanie',
+            'description' => 'Doładowuje saldo z karty, gdy się kończy, aby posty na X nadal się publikowały.',
+            'enabled' => 'Doładowuj automatycznie',
+            'threshold' => 'Gdy saldo spadnie poniżej',
+            'amount' => 'Doładuj o',
+            'monthly_limit' => 'Limit miesięczny',
+            'monthly_limit_help' => 'Zostaw puste, aby nie ustawiać limitu.',
+            'save' => 'Zapisz',
+            'rule' => 'Gdy saldo spadnie poniżej :threshold, z karty zostanie doładowane :amount.',
+            'rule_limit' => 'Do :limit miesięcznie.',
+            'failed' => 'Karta została odrzucona, więc automatyczne doładowanie jest wyłączone. Aby je włączyć, doładuj saldo działającą kartą i ponownie zapisz te ustawienia.',
+        ],
+        'ledger' => [
+            'title' => 'Aktywność',
+            'columns' => [
+                'date' => 'Data',
+                'description' => 'Opis',
+                'amount' => 'Kwota',
+                'balance' => 'Saldo',
+            ],
+            'empty_title' => 'Brak aktywności',
+            'empty_description' => 'Tu pojawią się doładowania i wydatki na X.',
+            'quantity' => ':description × :count',
+        ],
+        'types' => [
+            'top_up' => 'Doładowanie',
+            'auto_top_up' => 'Automatyczne doładowanie',
+            'charge' => 'Opłata',
+            'refund' => 'Zwrot',
+            'refund_of' => 'Zwrot: :operation',
+            'adjustment' => 'Korekta',
+        ],
+        'operations' => [
+            'x_post_create' => 'Post na X',
+            'x_post_create_with_url' => 'Post z linkiem na X',
+            'x_post_read' => 'Statystyki postów z X',
+            'x_user_read' => 'Statystyki profilu z X',
+            'x_media_metadata_create' => 'Tekst alternatywny na X',
+            'x_dm_create' => 'Wiadomość prywatna na X',
+            'x_dm_event_read' => 'Odczytane wiadomości prywatne z X',
         ],
     ],
 ];

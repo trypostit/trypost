@@ -89,6 +89,7 @@ return [
     'tabs' => [
         'plan' => '요금제',
         'invoices' => '청구서',
+        'balance' => '잔액',
     ],
 
     'invoices' => [
@@ -117,8 +118,58 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'TryPost 잔액',
+        'balance' => [
+            'title' => '현재 잔액',
+            'description' => 'X의 게시물과 분석 비용에 사용됩니다.',
+        ],
+        'add_funds' => [
+            'button' => '잔액 추가',
+            'description' => ':min부터 :max까지 금액을 선택하세요. Stripe에서 카드로 결제합니다.',
+            'custom' => '다른 금액',
+            'submit' => ':amount 추가',
+        ],
         'auto_top_up' => [
             'needs_card' => '아직 저장된 카드가 없습니다. 자동 충전을 켜려면 카드로 한 번 잔액을 추가하세요.',
+            'title' => '자동 충전',
+            'description' => '잔액이 부족해지면 카드에서 추가해 X 게시물이 계속 게시되도록 합니다.',
+            'enabled' => '자동으로 충전',
+            'threshold' => '잔액이 다음보다 적을 때',
+            'amount' => '추가할 금액',
+            'monthly_limit' => '월 한도',
+            'monthly_limit_help' => '한도 없이 사용하려면 비워 두세요.',
+            'save' => '저장',
+            'rule' => '잔액이 :threshold 미만이 되면 카드에서 :amount이(가) 추가됩니다.',
+            'rule_limit' => '월 최대 :limit.',
+            'failed' => '카드가 거절되어 자동 충전이 꺼졌습니다. 다시 켜려면 사용 가능한 카드로 잔액을 추가한 뒤 이 설정을 다시 저장하세요.',
+        ],
+        'ledger' => [
+            'title' => '활동',
+            'columns' => [
+                'date' => '날짜',
+                'description' => '설명',
+                'amount' => '금액',
+                'balance' => '잔액',
+            ],
+            'empty_title' => '아직 활동이 없습니다',
+            'empty_description' => '추가한 잔액과 X에서 사용한 금액이 여기에 표시됩니다.',
+            'quantity' => ':description × :count',
+        ],
+        'types' => [
+            'top_up' => '잔액 추가',
+            'auto_top_up' => '자동 충전',
+            'charge' => '청구',
+            'refund' => '환불',
+            'refund_of' => '환불: :operation',
+            'adjustment' => '조정',
+        ],
+        'operations' => [
+            'x_post_create' => 'X 게시물',
+            'x_post_create_with_url' => 'X 링크 포함 게시물',
+            'x_post_read' => 'X 게시물 분석',
+            'x_user_read' => 'X 프로필 분석',
+            'x_media_metadata_create' => 'X 대체 텍스트',
+            'x_dm_create' => 'X 다이렉트 메시지',
+            'x_dm_event_read' => 'X에서 읽은 다이렉트 메시지',
         ],
     ],
 ];

@@ -89,6 +89,7 @@ return [
     'tabs' => [
         'plan' => 'Plan',
         'invoices' => 'Facturen',
+        'balance' => 'Tegoed',
     ],
 
     'invoices' => [
@@ -117,8 +118,58 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'TryPost-tegoed',
+        'balance' => [
+            'title' => 'Huidig tegoed',
+            'description' => 'Betaalt je posts en statistieken op X.',
+        ],
+        'add_funds' => [
+            'button' => 'Opwaarderen',
+            'description' => 'Kies een bedrag van :min tot :max. Je betaalt met je kaart bij Stripe.',
+            'custom' => 'Ander bedrag',
+            'submit' => ':amount opwaarderen',
+        ],
         'auto_top_up' => [
             'needs_card' => 'Je hebt nog geen kaart opgeslagen. Om automatisch opwaarderen aan te zetten, waardeer je één keer op met je kaart.',
+            'title' => 'Automatisch opwaarderen',
+            'description' => 'Waardeert op vanaf je kaart als je tegoed laag is, zodat je posts op X blijven verschijnen.',
+            'enabled' => 'Automatisch opwaarderen',
+            'threshold' => 'Als het tegoed lager is dan',
+            'amount' => 'Opwaarderen met',
+            'monthly_limit' => 'Maandlimiet',
+            'monthly_limit_help' => 'Laat leeg voor geen limiet.',
+            'save' => 'Opslaan',
+            'rule' => 'Als je tegoed onder :threshold komt, wordt :amount van je kaart opgewaardeerd.',
+            'rule_limit' => 'Tot :limit per maand.',
+            'failed' => 'Je kaart is geweigerd, dus automatisch opwaarderen staat uit. Om het weer aan te zetten, waardeer je op met een kaart die werkt en sla je deze instellingen opnieuw op.',
+        ],
+        'ledger' => [
+            'title' => 'Activiteit',
+            'columns' => [
+                'date' => 'Datum',
+                'description' => 'Omschrijving',
+                'amount' => 'Bedrag',
+                'balance' => 'Tegoed',
+            ],
+            'empty_title' => 'Nog geen activiteit',
+            'empty_description' => 'Hier zie je wat je opwaardeert en wat je op X uitgeeft.',
+            'quantity' => ':description × :count',
+        ],
+        'types' => [
+            'top_up' => 'Opgewaardeerd',
+            'auto_top_up' => 'Automatisch opgewaardeerd',
+            'charge' => 'Afschrijving',
+            'refund' => 'Terugbetaling',
+            'refund_of' => 'Terugbetaling: :operation',
+            'adjustment' => 'Correctie',
+        ],
+        'operations' => [
+            'x_post_create' => 'Post op X',
+            'x_post_create_with_url' => 'Post met link op X',
+            'x_post_read' => 'Poststatistieken van X',
+            'x_user_read' => 'Profielstatistieken van X',
+            'x_media_metadata_create' => 'Alt-tekst op X',
+            'x_dm_create' => 'Direct bericht op X',
+            'x_dm_event_read' => 'Gelezen directe berichten van X',
         ],
     ],
 ];

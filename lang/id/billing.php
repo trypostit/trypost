@@ -89,6 +89,7 @@ return [
     'tabs' => [
         'plan' => 'Paket',
         'invoices' => 'Faktur',
+        'balance' => 'Saldo',
     ],
 
     'invoices' => [
@@ -117,8 +118,58 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'Saldo TryPost',
+        'balance' => [
+            'title' => 'Saldo saat ini',
+            'description' => 'Membayar postingan dan analitikmu di X.',
+        ],
+        'add_funds' => [
+            'button' => 'Tambah saldo',
+            'description' => 'Pilih jumlah dari :min sampai :max. Kamu membayar dengan kartu di Stripe.',
+            'custom' => 'Jumlah lain',
+            'submit' => 'Tambah :amount',
+        ],
         'auto_top_up' => [
             'needs_card' => 'Kamu belum menyimpan kartu. Untuk menyalakan isi ulang otomatis, tambahkan saldo sekali dengan kartumu.',
+            'title' => 'Isi ulang otomatis',
+            'description' => 'Menambah saldo dari kartumu saat hampir habis, agar postingan X-mu tetap terbit.',
+            'enabled' => 'Isi ulang otomatis',
+            'threshold' => 'Saat saldo di bawah',
+            'amount' => 'Tambah',
+            'monthly_limit' => 'Batas bulanan',
+            'monthly_limit_help' => 'Kosongkan jika tanpa batas.',
+            'save' => 'Simpan',
+            'rule' => 'Saat saldomu di bawah :threshold, :amount ditambahkan dari kartumu.',
+            'rule_limit' => 'Hingga :limit per bulan.',
+            'failed' => 'Kartumu ditolak, jadi isi ulang otomatis dimatikan. Untuk menyalakannya lagi, tambah saldo dengan kartu yang berfungsi, lalu simpan pengaturan ini lagi.',
+        ],
+        'ledger' => [
+            'title' => 'Aktivitas',
+            'columns' => [
+                'date' => 'Tanggal',
+                'description' => 'Keterangan',
+                'amount' => 'Jumlah',
+                'balance' => 'Saldo',
+            ],
+            'empty_title' => 'Belum ada aktivitas',
+            'empty_description' => 'Saldo yang kamu tambahkan dan pengeluaranmu di X muncul di sini.',
+            'quantity' => ':description × :count',
+        ],
+        'types' => [
+            'top_up' => 'Saldo ditambahkan',
+            'auto_top_up' => 'Isi ulang otomatis',
+            'charge' => 'Tagihan',
+            'refund' => 'Pengembalian dana',
+            'refund_of' => 'Pengembalian dana: :operation',
+            'adjustment' => 'Penyesuaian',
+        ],
+        'operations' => [
+            'x_post_create' => 'Postingan di X',
+            'x_post_create_with_url' => 'Postingan dengan tautan di X',
+            'x_post_read' => 'Analitik postingan dari X',
+            'x_user_read' => 'Analitik profil dari X',
+            'x_media_metadata_create' => 'Teks alternatif di X',
+            'x_dm_create' => 'Pesan langsung di X',
+            'x_dm_event_read' => 'Pesan langsung yang dibaca dari X',
         ],
     ],
 ];

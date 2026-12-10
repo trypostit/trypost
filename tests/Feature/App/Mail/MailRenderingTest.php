@@ -527,3 +527,20 @@ test('every wallet email renders without a missing translation key in every loca
         expect($html)->not->toContain('mail.wallet_', 'mail.x_post_blocked', ':amount', ':balance', ':count');
     });
 })->with(Locale::cases());
+
+test('every wallet email links to the balance tab of the billing page', function () {
+    $owner = User::factory()->create();
+    $wallet = Wallet::factory()->create(['account_id' => $owner->account_id, 'balance_micros' => 1_000_000, 'auto_top_up_monthly_limit_micros' => 400_000_000]);
+    $post = Post::factory()->x()->scheduled()->create(['workspace_id' => Workspace::factory()->create(['user_id' => $owner->id])->id]);
+    $balanceTab = e(route('app.billing.index', ['tab' => 'balance']));
+
+    collect([
+        new WalletToppedUp($wallet, 25_000_000),
+        new WalletAutoToppedUp($wallet, 25_000_000, '4242', 300_000_000),
+        new WalletAutoTopUpFailed($wallet),
+        new WalletAutoTopUpLimitReached($wallet),
+        new WalletLowBalance($wallet),
+        new WalletPostsAtRisk($wallet, [$post->id], 400_000),
+        new XPostBlocked($wallet, [$post->id]),
+    ])->each(fn ($mailable) => expect($mailable->render())->toContain("href=\"{$balanceTab}\""));
+});

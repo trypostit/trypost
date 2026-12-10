@@ -89,6 +89,7 @@ return [
     'tabs' => [
         'plan' => 'プラン',
         'invoices' => '請求書',
+        'balance' => '残高',
     ],
 
     'invoices' => [
@@ -117,8 +118,58 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'TryPost残高',
+        'balance' => [
+            'title' => '現在の残高',
+            'description' => 'Xでの投稿と分析の料金に充てられます。',
+        ],
+        'add_funds' => [
+            'button' => '残高を追加',
+            'description' => ':minから:maxまでの金額を選んでください。Stripeでカード払いします。',
+            'custom' => 'その他の金額',
+            'submit' => ':amountを追加',
+        ],
         'auto_top_up' => [
             'needs_card' => 'カードがまだ保存されていません。自動チャージをオンにするには、一度カードで残高を追加してください。',
+            'title' => '自動チャージ',
+            'description' => '残高が少なくなるとカードから自動で追加し、Xへの投稿が止まらないようにします。',
+            'enabled' => '自動でチャージ',
+            'threshold' => '残高がこの金額を下回ったら',
+            'amount' => '追加する金額',
+            'monthly_limit' => '月間上限',
+            'monthly_limit_help' => '上限なしにする場合は空欄のまま。',
+            'save' => '保存',
+            'rule' => '残高が:thresholdを下回ると、カードから:amountが追加されます。',
+            'rule_limit' => '月:limitまで。',
+            'failed' => 'カードが拒否されたため、自動チャージはオフになりました。オンに戻すには、使えるカードで残高を追加してから、この設定をもう一度保存してください。',
+        ],
+        'ledger' => [
+            'title' => '利用履歴',
+            'columns' => [
+                'date' => '日付',
+                'description' => '内容',
+                'amount' => '金額',
+                'balance' => '残高',
+            ],
+            'empty_title' => 'まだ利用履歴はありません',
+            'empty_description' => '追加した残高とXでの利用額がここに表示されます。',
+            'quantity' => ':description × :count',
+        ],
+        'types' => [
+            'top_up' => '残高を追加',
+            'auto_top_up' => '自動チャージ',
+            'charge' => '請求',
+            'refund' => '返金',
+            'refund_of' => '返金: :operation',
+            'adjustment' => '調整',
+        ],
+        'operations' => [
+            'x_post_create' => 'Xへの投稿',
+            'x_post_create_with_url' => 'Xへのリンク付き投稿',
+            'x_post_read' => 'Xの投稿分析',
+            'x_user_read' => 'Xのプロフィール分析',
+            'x_media_metadata_create' => 'Xの代替テキスト',
+            'x_dm_create' => 'Xのダイレクトメッセージ',
+            'x_dm_event_read' => 'Xから読み込んだダイレクトメッセージ',
         ],
     ],
 ];

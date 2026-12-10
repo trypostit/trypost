@@ -89,6 +89,7 @@ return [
     'tabs' => [
         'plan' => '套餐',
         'invoices' => '发票',
+        'balance' => '余额',
     ],
 
     'invoices' => [
@@ -117,8 +118,58 @@ return [
     ],
     'wallet' => [
         'checkout_item' => 'TryPost 余额',
+        'balance' => [
+            'title' => '当前余额',
+            'description' => '用于支付你在 X 上的帖子和分析费用。',
+        ],
+        'add_funds' => [
+            'button' => '充值',
+            'description' => '选择 :min 到 :max 之间的金额。你将在 Stripe 上用银行卡支付。',
+            'custom' => '其他金额',
+            'submit' => '充值 :amount',
+        ],
         'auto_top_up' => [
             'needs_card' => '你还没有保存银行卡。要开启自动充值，请先用你的银行卡充值一次。',
+            'title' => '自动充值',
+            'description' => '余额不足时从你的银行卡充值，让你在 X 上的帖子持续发布。',
+            'enabled' => '自动充值',
+            'threshold' => '当余额低于',
+            'amount' => '充值金额',
+            'monthly_limit' => '每月上限',
+            'monthly_limit_help' => '留空表示不设上限。',
+            'save' => '保存',
+            'rule' => '当余额低于 :threshold 时，将从你的银行卡充值 :amount。',
+            'rule_limit' => '每月最多 :limit。',
+            'failed' => '你的银行卡被拒绝，自动充值已关闭。要重新开启，请用可用的银行卡充值，然后再次保存这些设置。',
+        ],
+        'ledger' => [
+            'title' => '动态',
+            'columns' => [
+                'date' => '日期',
+                'description' => '说明',
+                'amount' => '金额',
+                'balance' => '余额',
+            ],
+            'empty_title' => '还没有动态',
+            'empty_description' => '你的充值和在 X 上的花费会显示在这里。',
+            'quantity' => ':description × :count',
+        ],
+        'types' => [
+            'top_up' => '已充值',
+            'auto_top_up' => '自动充值',
+            'charge' => '扣费',
+            'refund' => '退款',
+            'refund_of' => '退款：:operation',
+            'adjustment' => '调整',
+        ],
+        'operations' => [
+            'x_post_create' => 'X 帖子',
+            'x_post_create_with_url' => 'X 带链接帖子',
+            'x_post_read' => 'X 帖子分析',
+            'x_user_read' => 'X 个人资料分析',
+            'x_media_metadata_create' => 'X 替代文本',
+            'x_dm_create' => 'X 私信',
+            'x_dm_event_read' => '从 X 读取的私信',
         ],
     ],
 ];
