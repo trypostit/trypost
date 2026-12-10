@@ -7,6 +7,8 @@ use App\Enums\Wallet\WalletTransactionType;
 use App\Models\Post;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use App\Models\Workspace;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function (): void {
@@ -140,4 +142,72 @@ test('a member who is not the owner cannot see the balance', function () {
     $this->actingAs($admin)
         ->get(route('app.billing.index', ['tab' => 'balance']))
         ->assertForbidden();
+});
+
+test('entries written in the same second page newest id first', function () {
+    config()->set('app.pagination.default', 2);
+    $wallet = Wallet::factory()->create(['account_id' => $this->owner->account_id]);
+    $createdAt = now()->startOfSecond();
+    [$low, $mid, $high] = collect(range(1, 3))->map(fn (): string => (string) Str::uuid7())->sort()->values()->all();
+
+    foreach ([$mid, $low, $high] as $id) {
+        WalletTransaction::factory()->create(['id' => $id, 'wallet_id' => $wallet->id, 'created_at' => $createdAt]);
+    }
+
+    $ids = collect([$high, $mid]);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.index', ['tab' => 'balance']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->loadDeferredProps(fn (AssertableInertia $reload) => $reload
+                ->where('balance.data.0.id', $ids->get(0))
+                ->where('balance.data.1.id', $ids->get(1))
+            )
+        );
+});
+
+test('a charge for a post in another workspace shows without a link', function () {
+    $wallet = Wallet::factory()->create(['account_id' => $this->owner->account_id]);
+    $otherWorkspace = Workspace::factory()->create(['account_id' => $this->owner->account_id, 'user_id' => $this->owner->id]);
+    $post = Post::factory()->create(['workspace_id' => $otherWorkspace->id]);
+
+    WalletTransaction::factory()->create([
+        'wallet_id' => $wallet->id,
+        'chargeable_type' => 'post',
+        'chargeable_id' => $post->id,
+    ]);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.index', ['tab' => 'balance']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->loadDeferredProps(fn (AssertableInertia $reload) => $reload
+                ->where('balance.data.0.post_id', null)
+            )
+        );
+});
+
+test('opening billing without a wallet creates none', function () {
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('wallet.balance', '$0.00'));
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.index', ['tab' => 'balance']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->loadDeferredProps(fn (AssertableInertia $reload) => $reload->has('balance.data', 0))
+        );
+
+    expect(Wallet::query()->where('account_id', $this->owner->account_id)->exists())->toBeFalse();
+});
+
+test('the billing page shows the owner\'s own wallet while working in another account\'s workspace', function () {
+    Wallet::factory()->withBalance(9_800_000)->create(['account_id' => $this->owner->account_id]);
+    $elsewhere = Workspace::factory()->create();
+    subscribeAccount($elsewhere->account);
+    $elsewhere->members()->attach($this->owner->id, membershipPivot('admin'));
+    $this->owner->update(['current_workspace_id' => $elsewhere->id]);
+
+    $this->actingAs($this->owner->fresh())
+        ->get(route('app.billing.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('wallet.balance', '$9.80'));
 });

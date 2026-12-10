@@ -140,7 +140,7 @@ return [
             'save' => 'Speichern',
             'rule' => 'Fällt dein Guthaben unter :threshold, werden :amount von deiner Karte aufgeladen.',
             'rule_limit' => 'Bis zu :limit pro Monat.',
-            'failed' => 'Deine Karte wurde abgelehnt, deshalb ist die automatische Aufladung aus. Um sie wieder einzuschalten, lade Guthaben mit einer funktionierenden Karte auf und speichere diese Einstellungen erneut.',
+            'failed' => 'Die letzte automatische Aufladung ist nicht durchgegangen, deshalb ist die automatische Aufladung aus. Um sie wieder einzuschalten, prüfe deine Karte oder lade mit einer anderen auf und speichere diese Einstellungen erneut.',
         ],
         'ledger' => [
             'title' => 'Aktivität',

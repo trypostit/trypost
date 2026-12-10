@@ -140,7 +140,7 @@ return [
             'save' => 'Guardar',
             'rule' => 'Cuando tu saldo baje de :threshold, se añaden :amount desde tu tarjeta.',
             'rule_limit' => 'Hasta :limit al mes.',
-            'failed' => 'Tu tarjeta fue rechazada, así que la recarga automática está desactivada. Para volver a activarla, añade saldo con una tarjeta que funcione y guarda de nuevo estos ajustes.',
+            'failed' => 'La última recarga automática no se completó, así que la recarga automática está desactivada. Para volver a activarla, revisa tu tarjeta o añade saldo con otra y guarda de nuevo estos ajustes.',
         ],
         'ledger' => [
             'title' => 'Actividad',

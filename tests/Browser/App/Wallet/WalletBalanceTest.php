@@ -91,14 +91,14 @@ test('the owner saves auto top-up and sees the rule', function () {
         ->auto_top_up_amount_micros->toBe(25_000_000);
 });
 
-test('a declined card shows that auto top-up is off and how to turn it back on', function () {
+test('a failed auto top-up shows that auto top-up is off and how to turn it back on', function () {
     $this->wallet->update(['auto_top_up_failed_at' => now()->subHour()]);
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.billing.index', ['tab' => 'balance']));
     waitFor($page, '@wallet-auto-top-up-failed');
 
-    $page->assertSeeIn('@wallet-auto-top-up-failed', 'declined')
+    $page->assertSeeIn('@wallet-auto-top-up-failed', 'didn\'t go through')
         ->assertNoJavaScriptErrors();
 });
 

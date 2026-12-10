@@ -27,17 +27,27 @@ class WalletTransactionResource extends JsonResource
             'quantity' => $this->quantity,
             'amount' => Micros::format($this->amount_micros),
             'balance_after' => Micros::format($this->balance_after_micros),
-            'post_id' => $this->postId(),
+            'post_id' => $this->linkablePostId($request),
             'created_at' => $this->created_at->toIso8601String(),
         ];
     }
 
-    private function postId(): ?string
+    private function linkablePostId(Request $request): ?string
     {
-        if (! $this->chargeable instanceof Post) {
+        $post = $this->chargeable;
+
+        if (! $post instanceof Post) {
             return null;
         }
 
-        return $this->chargeable->id;
+        if ($post->workspace_id !== $request->user()->current_workspace_id) {
+            return null;
+        }
+
+        if ($request->user()->cannot('view', $post)) {
+            return null;
+        }
+
+        return $post->id;
     }
 }

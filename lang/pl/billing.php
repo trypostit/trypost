@@ -140,7 +140,7 @@ return [
             'save' => 'Zapisz',
             'rule' => 'Gdy saldo spadnie poniżej :threshold, z karty zostanie doładowane :amount.',
             'rule_limit' => 'Do :limit miesięcznie.',
-            'failed' => 'Karta została odrzucona, więc automatyczne doładowanie jest wyłączone. Aby je włączyć, doładuj saldo działającą kartą i ponownie zapisz te ustawienia.',
+            'failed' => 'Ostatnie automatyczne doładowanie nie powiodło się, więc automatyczne doładowanie jest wyłączone. Aby je włączyć, sprawdź kartę lub doładuj saldo inną kartą i ponownie zapisz te ustawienia.',
         ],
         'ledger' => [
             'title' => 'Aktywność',

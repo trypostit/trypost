@@ -140,7 +140,7 @@ return [
             'save' => 'Salva',
             'rule' => 'Quando il saldo scende sotto :threshold, vengono aggiunti :amount dalla tua carta.',
             'rule_limit' => 'Fino a :limit al mese.',
-            'failed' => 'La tua carta è stata rifiutata, quindi la ricarica automatica è disattivata. Per riattivarla, aggiungi credito con una carta valida e salva di nuovo queste impostazioni.',
+            'failed' => 'L\'ultima ricarica automatica non è andata a buon fine, quindi la ricarica automatica è disattivata. Per riattivarla, controlla la tua carta o aggiungi credito con un\'altra e salva di nuovo queste impostazioni.',
         ],
         'ledger' => [
             'title' => 'Attività',

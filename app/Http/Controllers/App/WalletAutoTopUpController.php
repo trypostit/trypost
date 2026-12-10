@@ -13,7 +13,7 @@ class WalletAutoTopUpController extends Controller
     public function update(UpdateWalletAutoTopUpRequest $request, UpdateAutoTopUp $updateAutoTopUp): RedirectResponse
     {
         $updateAutoTopUp->execute(
-            $request->user()->currentWorkspace->account->walletOrCreate(),
+            $request->user()->account->walletOrCreate(),
             $request->boolean('enabled'),
             $request->micros('threshold'),
             $request->micros('amount'),

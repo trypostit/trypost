@@ -17,7 +17,7 @@ class UpdateWalletAutoTopUpRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user()->can('manageBilling', $this->user()->currentWorkspace->account);
+        return $this->user()->can('manageBilling', $this->user()->account);
     }
 
     /**
@@ -44,7 +44,7 @@ class UpdateWalletAutoTopUpRequest extends FormRequest
                     return;
                 }
 
-                if (blank($this->user()->currentWorkspace->account->wallet()->value('auto_top_up_payment_method_id'))) {
+                if (blank($this->user()->account->wallet()->value('auto_top_up_payment_method_id'))) {
                     $validator->errors()->add('enabled', __('billing.wallet.auto_top_up.needs_card'));
                 }
             },

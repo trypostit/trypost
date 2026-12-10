@@ -15,6 +15,6 @@ class WalletTopUpController extends Controller
     {
         $user = $request->user();
 
-        return Inertia::location($startTopUp->execute($user->currentWorkspace->account, $request->integer('amount'), $user));
+        return Inertia::location($startTopUp->execute($user->account, $request->integer('amount'), $user));
     }
 }

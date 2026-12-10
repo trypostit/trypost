@@ -140,7 +140,7 @@ return [
             'save' => 'Simpan',
             'rule' => 'Saat saldomu di bawah :threshold, :amount ditambahkan dari kartumu.',
             'rule_limit' => 'Hingga :limit per bulan.',
-            'failed' => 'Kartumu ditolak, jadi isi ulang otomatis dimatikan. Untuk menyalakannya lagi, tambah saldo dengan kartu yang berfungsi, lalu simpan pengaturan ini lagi.',
+            'failed' => 'Isi ulang otomatis terakhir tidak berhasil, jadi isi ulang otomatis dimatikan. Untuk menyalakannya lagi, periksa kartumu atau tambah saldo dengan kartu lain, lalu simpan pengaturan ini lagi.',
         ],
         'ledger' => [
             'title' => 'Aktivitas',

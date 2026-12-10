@@ -140,7 +140,7 @@ return [
             'save' => 'Enregistrer',
             'rule' => 'Quand votre solde passe sous :threshold, :amount est ajouté depuis votre carte.',
             'rule_limit' => 'Jusqu\'à :limit par mois.',
-            'failed' => 'Votre carte a été refusée, la recharge automatique est donc désactivée. Pour la réactiver, ajoutez des fonds avec une carte valide, puis enregistrez à nouveau ces réglages.',
+            'failed' => 'La dernière recharge automatique n\'a pas abouti, la recharge automatique est donc désactivée. Pour la réactiver, vérifiez votre carte ou ajoutez des fonds avec une autre, puis enregistrez à nouveau ces réglages.',
         ],
         'ledger' => [
             'title' => 'Activité',

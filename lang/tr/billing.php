@@ -140,7 +140,7 @@ return [
             'save' => 'Kaydet',
             'rule' => 'Bakiyen :threshold altına düştüğünde kartından :amount yüklenir.',
             'rule_limit' => 'Ayda en fazla :limit.',
-            'failed' => 'Kartın reddedildi, bu yüzden otomatik yükleme kapalı. Tekrar açmak için çalışan bir kartla bakiye yükle ve bu ayarları yeniden kaydet.',
+            'failed' => 'Son otomatik yükleme gerçekleşmedi, bu yüzden otomatik yükleme kapalı. Tekrar açmak için kartını kontrol et ya da başka bir kartla bakiye yükle, sonra bu ayarları yeniden kaydet.',
         ],
         'ledger' => [
             'title' => 'Hareketler',

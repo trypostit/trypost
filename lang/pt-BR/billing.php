@@ -140,7 +140,7 @@ return [
             'save' => 'Salvar',
             'rule' => 'Quando seu saldo ficar abaixo de :threshold, :amount é adicionado do seu cartão.',
             'rule_limit' => 'Até :limit por mês.',
-            'failed' => 'Seu cartão foi recusado, então a recarga automática foi desativada. Para reativá-la, adicione saldo com um cartão que funcione e salve estas configurações de novo.',
+            'failed' => 'A última recarga automática não foi concluída, então a recarga automática foi desativada. Para reativá-la, confira seu cartão ou adicione saldo com outro e salve estas configurações de novo.',
         ],
         'ledger' => [
             'title' => 'Atividade',

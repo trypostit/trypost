@@ -140,7 +140,7 @@ return [
             'save' => 'Opslaan',
             'rule' => 'Als je tegoed onder :threshold komt, wordt :amount van je kaart opgewaardeerd.',
             'rule_limit' => 'Tot :limit per maand.',
-            'failed' => 'Je kaart is geweigerd, dus automatisch opwaarderen staat uit. Om het weer aan te zetten, waardeer je op met een kaart die werkt en sla je deze instellingen opnieuw op.',
+            'failed' => 'De laatste automatische opwaardering is niet gelukt, dus automatisch opwaarderen staat uit. Om het weer aan te zetten, controleer je je kaart of waardeer je op met een andere en sla je deze instellingen opnieuw op.',
         ],
         'ledger' => [
             'title' => 'Activiteit',

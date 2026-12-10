@@ -140,7 +140,7 @@ return [
             'save' => 'Save',
             'rule' => 'When your balance falls below :threshold, :amount is added from your card.',
             'rule_limit' => 'Up to :limit a month.',
-            'failed' => 'Your card was declined, so auto top-up is off. To turn it back on, add funds with a card that works, then save these settings again.',
+            'failed' => 'The last auto top-up didn\'t go through, so auto top-up is off. To turn it back on, check your card or add funds with another one, then save these settings again.',
         ],
         'ledger' => [
             'title' => 'Activity',

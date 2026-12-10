@@ -176,6 +176,22 @@ test('only the account owner adds funds', function () {
     expect($stripe->requests)->toBeEmpty();
 });
 
+test('an owner working in another account\'s workspace adds funds to their own account', function () {
+    $elsewhere = Workspace::factory()->create();
+    subscribeAccount($elsewhere->account);
+    $elsewhere->members()->attach($this->owner->id, membershipPivot('admin'));
+    $this->owner->update(['current_workspace_id' => $elsewhere->id]);
+    $stripe = fakeWalletStripe();
+
+    $this->actingAs($this->owner->fresh())
+        ->post(route('app.wallet.top-up.store'), ['amount' => 25])
+        ->assertRedirect('https://checkout.stripe.test/cs_wallet');
+
+    $session = collect($stripe->requests)->firstWhere('path', 'v1/checkout/sessions');
+
+    expect(data_get($session, 'params.metadata.trypost_wallet_account_id'))->toBe($this->account->id);
+});
+
 test('a self-hosted install has no top-up', function () {
     config()->set('trypost.self_hosted', true);
 

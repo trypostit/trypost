@@ -15,7 +15,7 @@ class StoreWalletTopUpRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user()->can('manageBilling', $this->user()->currentWorkspace->account);
+        return $this->user()->can('manageBilling', $this->user()->account);
     }
 
     /**

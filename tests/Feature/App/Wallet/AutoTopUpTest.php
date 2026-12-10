@@ -341,6 +341,32 @@ test('turning auto top-up on below the threshold starts a top-up and clears an e
         ->and(data_get($stripe->paymentIntentRequests(), '0.params.amount'))->toBe(2000);
 });
 
+test('an owner working in another account\'s workspace sets auto top-up on their own account', function () {
+    fakeAutoTopUpStripe();
+    $elsewhere = Workspace::factory()->create();
+    subscribeAccount($elsewhere->account);
+    $elsewhere->members()->attach($this->owner->id, membershipPivot('admin'));
+    $this->owner->update(['current_workspace_id' => $elsewhere->id]);
+
+    $this->actingAs($this->owner->fresh())
+        ->put(route('app.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 20])
+        ->assertSessionHasNoErrors();
+
+    expect($this->wallet->fresh()->auto_top_up_amount_micros)->toBe(20_000_000)
+        ->and(Wallet::query()->where('account_id', $elsewhere->account_id)->exists())->toBeFalse();
+});
+
+test('each auto top-up field names its own error', function (array $input, string $field) {
+    $this->actingAs($this->owner)
+        ->putJson(route('app.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => null, ...$input])
+        ->assertUnprocessable()
+        ->assertOnlyJsonValidationErrors([$field]);
+})->with([
+    'amount under $10' => [['amount' => 9], 'amount'],
+    'threshold under $5' => [['threshold' => 4], 'threshold'],
+    'monthly limit under the amount' => [['monthly_limit' => 19], 'monthly_limit'],
+]);
+
 test('turning auto top-up off keeps the rule for next time', function () {
     $this->actingAs($this->owner)
         ->put(route('app.wallet.auto-top-up.update'), ['enabled' => false])
