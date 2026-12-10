@@ -10,6 +10,7 @@ use App\Enums\Wallet\WalletTransactionType;
 use App\Mail\WalletAutoTopUpLimitReached;
 use App\Models\Wallet;
 use App\Support\Wallet\TopUpCharge;
+use App\Support\Wallet\UsdBrlRate;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -92,17 +93,23 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
      * charges (in reais, at the rate of that moment): a retry of this job, or of a
      * reservation left over an hour, sends the same request under the same Stripe
      * idempotency key, so Stripe answers with the payment it already made instead
-     * of charging the card twice.
+     * of charging the card twice. The rate is asked of Stripe before the wallet is
+     * locked, so a slow Stripe never holds up the wallet's charges.
      */
     private function reserveAttempt(): ?Wallet
     {
         $limitReached = false;
+        $usdBrlRate = $this->rateForReservation();
 
-        $attempt = DB::transaction(function () use (&$limitReached): ?Wallet {
+        $attempt = DB::transaction(function () use (&$limitReached, $usdBrlRate): ?Wallet {
             $wallet = Wallet::query()->lockForUpdate()->find($this->wallet->id);
 
             if (blank($wallet) || filled($wallet->auto_top_up_pending_intent_id)) {
                 return null;
+            }
+
+            if (self::reservedWithoutCharge($wallet)) {
+                $wallet->forceFill(Wallet::NO_PENDING_AUTO_TOP_UP)->save();
             }
 
             if (filled($wallet->auto_top_up_pending_at)) {
@@ -122,7 +129,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             $wallet->forceFill([
                 'auto_top_up_pending_at' => now()->startOfSecond(),
                 'auto_top_up_pending_amount_micros' => $wallet->auto_top_up_amount_micros,
-                'auto_top_up_pending_charge' => TopUpCharge::quote($wallet->auto_top_up_amount_micros, $wallet->auto_top_up_currency ?? Currency::Usd)->toArray(),
+                'auto_top_up_pending_charge' => TopUpCharge::quote($wallet->auto_top_up_amount_micros, $wallet->auto_top_up_currency ?? Currency::Usd, $usdBrlRate)->toArray(),
             ])->save();
 
             return $wallet;
@@ -133,6 +140,22 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
         }
 
         return $attempt;
+    }
+
+    private function rateForReservation(): ?float
+    {
+        $wallet = $this->wallet->fresh();
+
+        if (blank($wallet) || filled($wallet->auto_top_up_pending_charge)) {
+            return null;
+        }
+
+        return UsdBrlRate::for($wallet->auto_top_up_currency ?? Currency::Usd);
+    }
+
+    private static function reservedWithoutCharge(Wallet $wallet): bool
+    {
+        return filled($wallet->auto_top_up_pending_at) && blank($wallet->auto_top_up_pending_charge);
     }
 
     private function resumeAttempt(Wallet $wallet): ?Wallet

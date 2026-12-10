@@ -10,6 +10,7 @@ use App\Models\Account;
 use App\Models\User;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\TopUpCharge;
+use App\Support\Wallet\UsdBrlRate;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Support\Number;
 use Laravel\Cashier\Cashier;
@@ -25,7 +26,8 @@ class StartWalletTopUp
     {
         $customer = $account->createOrGetStripeCustomer();
         $amountMicros = Micros::fromDollars($dollars);
-        $charge = TopUpCharge::quote($amountMicros, $this->resolveCurrency->execute($account, $customer));
+        $currency = $this->resolveCurrency->execute($account, $customer);
+        $charge = TopUpCharge::quote($amountMicros, $currency, UsdBrlRate::for($currency));
         $metadata = WalletStripeMetadata::for($account->id, $amountMicros, WalletTransactionType::TopUp, $actor->id, $charge);
         $returnUrl = route('app.billing.index', ['tab' => 'balance']);
 

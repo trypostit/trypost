@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Jobs\Wallet;
 
+use App\Enums\Billing\Currency;
 use App\Enums\SocialAccount\Platform;
 use App\Mail\WalletPostsAtRisk;
 use App\Models\Account;
 use App\Models\Post;
+use App\Models\Wallet;
+use App\Support\Wallet\UsdBrlRate;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XPublishCost;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -63,7 +66,11 @@ class WarnUnfundedXPosts implements ShouldQueue
         $balanceMicros = $wallet->balance_micros;
         $costMicros = (int) $posts->sum(fn (Post $post): int => XPublishCost::remainingMicros($post));
 
-        if ($costMicros <= $balanceMicros || $wallet->autoTopUpFunds($costMicros)) {
+        if ($costMicros <= $balanceMicros) {
+            return;
+        }
+
+        if ($wallet->autoTopUpFunds($costMicros) && self::autoTopUpCanCharge($wallet)) {
             return;
         }
 
@@ -74,6 +81,19 @@ class WarnUnfundedXPosts implements ShouldQueue
         Mail::to($account->owner)->queue(new WalletPostsAtRisk($account, $posts->pluck('id')->all(), $costMicros, $balanceMicros));
 
         $posts->each(fn (Post $post): bool => Cache::put(self::warnedKey($post), true, now()->addHours(self::REMEMBER_HOURS)));
+    }
+
+    private static function autoTopUpCanCharge(Wallet $wallet): bool
+    {
+        if (filled($wallet->auto_top_up_pending_charge)) {
+            return true;
+        }
+
+        if ($wallet->auto_top_up_currency !== Currency::Brl) {
+            return true;
+        }
+
+        return filled(UsdBrlRate::currentOrNull());
     }
 
     private static function accountWarnedKey(Account $account): string

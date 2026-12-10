@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Post\FinalizePostPublication;
 use App\Actions\Post\PublishAgainAfterFunding;
+use App\Enums\Billing\Currency;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\User\Locale;
@@ -232,6 +233,20 @@ test('an auto top-up that would not fire before the posts or not fund them still
     'balance above the threshold' => [['balance_micros' => 5_100_000], 26],
     'top-up smaller than the posts' => [['balance_micros' => 0], 51],
     'top-up in flight smaller than the posts' => [['balance_micros' => 0, 'auto_top_up_pending_at' => now(), 'auto_top_up_pending_amount_micros' => 10_000_000], 51],
+]);
+
+test('an auto top-up in reais covers the posts only while Stripe gives a rate', function (?float $usdBrlRate, int $warnings) {
+    Mail::fake();
+    fakeStripeFxQuote($usdBrlRate);
+    [, , , $channel] = walletEmailOwner(['balance_micros' => 0, 'auto_top_up_enabled' => true, 'auto_top_up_threshold_micros' => 5_000_000, 'auto_top_up_amount_micros' => 10_000_000, 'auto_top_up_payment_method_id' => 'pm_saved_card', 'auto_top_up_currency' => Currency::Brl]);
+    Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
+
+    (new WarnUnfundedXPosts)->handle();
+
+    Mail::assertQueued(WalletPostsAtRisk::class, $warnings);
+})->with([
+    'with a rate' => [5.4321, 0],
+    'without a rate' => [null, 1],
 ]);
 
 test('an auto top-up without a saved card still warns', function () {

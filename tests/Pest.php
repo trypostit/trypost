@@ -24,14 +24,18 @@ use App\Support\ChannelPermissions;
 use App\Support\Social\PendingConnection;
 use App\Support\Social\Poll;
 use Carbon\CarbonInterface;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpClientRequest;
+use Illuminate\Http\Client\Response as HttpClientResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Laravel\Cashier\Cashier;
 use Laravel\Mcp\Server\Testing\TestResponse as McpTestResponse;
 use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
@@ -562,27 +566,51 @@ function fakeStripeReads(array $prices = [], array $subscriptions = [], bool $do
 }
 
 /**
- * Stripe's answer to `POST /v1/fx_quotes` for dollars into reais, or an
- * error when there is no rate.
- *
- * @return array{0: string, 1: int, 2: array<string, string>}
+ * Answers Stripe's `POST /v1/fx_quotes` for dollars into reais with the
+ * returned object's rate, or with an error while it holds none. Http::fake
+ * keeps the first stub for a URL, so a test changes the object, never fakes again.
  */
-function stripeFxQuoteResponse(?float $usdBrlRate): array
+function fakeStripeFxQuote(?float $usdBrlRate = 5.4321): object
 {
-    if (blank($usdBrlRate)) {
-        return [json_encode(['error' => ['type' => 'api_error', 'message' => 'Stripe is down']]), 500, []];
-    }
+    config(['cashier.secret' => 'sk_test_fake']);
 
-    return [json_encode([
-        'id' => 'fxq_wallet',
-        'object' => 'fx_quote',
-        'lock_duration' => 'none',
-        'to_currency' => 'brl',
-        'rates' => ['usd' => [
-            'exchange_rate' => round($usdBrlRate * 0.98, 5),
-            'rate_details' => ['base_rate' => $usdBrlRate, 'duration_premium' => 0, 'fx_fee_rate' => 0.02, 'reference_rate' => $usdBrlRate, 'reference_rate_provider' => 'ecb'],
-        ]],
-    ]), 200, []];
+    $quote = new class($usdBrlRate)
+    {
+        public ?Closure $whileQuoting = null;
+
+        public function __construct(public ?float $usdBrlRate) {}
+    };
+
+    Http::fake([Cashier::$apiBaseUrl.'/v1/fx_quotes' => function () use ($quote): PromiseInterface {
+        if ($quote->whileQuoting !== null) {
+            ($quote->whileQuoting)();
+        }
+
+        if (blank($quote->usdBrlRate)) {
+            return Http::response(['error' => ['type' => 'api_error', 'message' => 'Stripe is down']], 500);
+        }
+
+        return Http::response([
+            'id' => 'fxq_wallet',
+            'object' => 'fx_quote',
+            'lock_duration' => 'none',
+            'to_currency' => 'brl',
+            'rates' => ['usd' => [
+                'exchange_rate' => round($quote->usdBrlRate * 0.98, 5),
+                'rate_details' => ['base_rate' => $quote->usdBrlRate, 'duration_premium' => 0, 'fx_fee_rate' => 0.02, 'reference_rate' => $quote->usdBrlRate, 'reference_rate_provider' => 'ecb'],
+            ]],
+        ]);
+    }]);
+
+    return $quote;
+}
+
+/**
+ * @return Collection<int, array{0: HttpClientRequest, 1: ?HttpClientResponse}>
+ */
+function stripeFxQuoteRequests(): Collection
+{
+    return Http::recorded(fn (HttpClientRequest $request): bool => $request->url() === Cashier::$apiBaseUrl.'/v1/fx_quotes');
 }
 
 /**

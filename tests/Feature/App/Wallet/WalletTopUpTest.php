@@ -32,12 +32,14 @@ function fakeWalletStripe(array $paymentIntents = [], int $failuresFirst = 0, ar
 {
     config(['cashier.secret' => 'sk_test_fake']);
 
-    $client = new class($paymentIntents, $failuresFirst, $charges, $customerCurrency, $usdBrlRate) implements ClientInterface
+    fakeStripeFxQuote($usdBrlRate);
+
+    $client = new class($paymentIntents, $failuresFirst, $charges, $customerCurrency) implements ClientInterface
     {
         /** @var list<array{method: string, path: string, params: array<string, mixed>, headers: list<string>}> */
         public array $requests = [];
 
-        public function __construct(public array $paymentIntents, public int $failuresLeft, public array $charges, public ?string $customerCurrency, public ?float $usdBrlRate) {}
+        public function __construct(public array $paymentIntents, public int $failuresLeft, public array $charges, public ?string $customerCurrency) {}
 
         public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
         {
@@ -48,10 +50,6 @@ function fakeWalletStripe(array $paymentIntents = [], int $failuresFirst = 0, ar
                 $this->failuresLeft--;
 
                 return [json_encode(['error' => ['type' => 'api_error', 'message' => 'Stripe is down']]), Response::HTTP_BAD_REQUEST, []];
-            }
-
-            if ($segments->get(1) === 'fx_quotes') {
-                return stripeFxQuoteResponse($this->usdBrlRate);
             }
 
             $body = match ($segments->get(1)) {
@@ -169,7 +167,7 @@ test('the owner adds funds through a Stripe Checkout for the exact dollars', fun
 
     expect(data_get($session, 'params.payment_method_types'))->toBe(['card'])
         ->and(data_get($session, 'params.line_items.0.price_data.product_data.name'))->toBe('TryPost balance: US$ 25.00')
-        ->and(collect($stripe->requests)->where('path', 'v1/fx_quotes'))->toBeEmpty();
+        ->and(stripeFxQuoteRequests())->toBeEmpty();
     expect(data_get($session, 'params.metadata'))->toEqual($metadata)
         ->and(data_get($session, 'params.payment_intent_data.metadata'))->toEqual($metadata);
 });
@@ -183,7 +181,7 @@ test('an account billed in reais pays its dollars of credit in reais at Stripe\'
         ->assertRedirect('https://checkout.stripe.test/cs_wallet');
 
     $session = collect($stripe->requests)->firstWhere('path', 'v1/checkout/sessions');
-    $quote = collect($stripe->requests)->firstWhere('path', 'v1/fx_quotes');
+    [$quote] = stripeFxQuoteRequests()->sole();
     $metadata = [
         'trypost_wallet_account_id' => $this->account->id,
         'trypost_wallet_amount_micros' => 25_000_000,
@@ -201,8 +199,10 @@ test('an account billed in reais pays its dollars of credit in reais at Stripe\'
         ->and(data_get($session, 'params.line_items.0.price_data.product_data.name'))->toBe('TryPost balance: US$ 25.00')
         ->and(data_get($session, 'params.metadata'))->toEqual($metadata)
         ->and(data_get($session, 'params.payment_intent_data.metadata'))->toEqual($metadata)
-        ->and(data_get($quote, 'params'))->toEqual(['to_currency' => 'brl', 'from_currencies' => ['usd'], 'lock_duration' => 'none'])
-        ->and(data_get($quote, 'headers'))->toContain('Stripe-Version: 2026-09-30.preview');
+        ->and($quote->method())->toBe('POST')
+        ->and($quote->data())->toEqual(['to_currency' => 'brl', 'from_currencies' => ['usd'], 'lock_duration' => 'none'])
+        ->and($quote->header('Stripe-Version'))->toBe(['2026-09-30.preview'])
+        ->and($quote->header('Authorization'))->toBe(['Bearer sk_test_fake']);
 });
 
 test('the currency of a top-up is the latest paid invoice\'s, else the Stripe customer\'s, else dollars', function (array $invoices, ?string $stripeId, ?string $customerCurrency, string $expected, int $customerReads) {
@@ -238,6 +238,33 @@ test('a top-up in reais without a rate from Stripe is refused and opens no Check
     expect(collect($stripe->requests)->where('path', 'v1/checkout/sessions'))->toBeEmpty();
 });
 
+test('a rate outside what a dollar costs in reais is no rate', function (float $usdBrlRate) {
+    Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
+    $stripe = fakeWalletStripe(usdBrlRate: $usdBrlRate);
+
+    $this->actingAs($this->owner)
+        ->postJson(route('app.wallet.top-up.store'), ['amount' => 25])
+        ->assertJsonValidationErrors(['amount' => 'Couldn\'t get the exchange rate to charge in reais. Try again.']);
+
+    expect(collect($stripe->requests)->where('path', 'v1/checkout/sessions'))->toBeEmpty();
+})->with(['the inverse rate' => 0.18, 'far too high' => 25.0]);
+
+test('a rate Stripe failed to give is not asked again for a minute', function () {
+    Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
+    $stripe = fakeWalletStripe(usdBrlRate: null);
+
+    $this->actingAs($this->owner)->postJson(route('app.wallet.top-up.store'), ['amount' => 25])->assertUnprocessable();
+    $this->actingAs($this->owner)->postJson(route('app.wallet.top-up.store'), ['amount' => 25])->assertUnprocessable();
+
+    expect(stripeFxQuoteRequests())->toHaveCount(1);
+
+    $this->travel(2)->minutes();
+    $this->actingAs($this->owner)->postJson(route('app.wallet.top-up.store'), ['amount' => 25])->assertUnprocessable();
+
+    expect(stripeFxQuoteRequests())->toHaveCount(2)
+        ->and(collect($stripe->requests)->where('path', 'v1/checkout/sessions'))->toBeEmpty();
+});
+
 test('the rate is asked of Stripe once and reused for the next top-ups', function () {
     Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
     $stripe = fakeWalletStripe();
@@ -245,7 +272,7 @@ test('the rate is asked of Stripe once and reused for the next top-ups', functio
     $this->actingAs($this->owner)->post(route('app.wallet.top-up.store'), ['amount' => 25]);
     $this->actingAs($this->owner)->post(route('app.wallet.top-up.store'), ['amount' => 50]);
 
-    expect(collect($stripe->requests)->where('path', 'v1/fx_quotes'))->toHaveCount(1)
+    expect(stripeFxQuoteRequests())->toHaveCount(1)
         ->and(collect($stripe->requests)->where('path', 'v1/checkout/sessions')->pluck('params.line_items.0.price_data.unit_amount')->all())->toBe([13_581, 27_161]);
 });
 

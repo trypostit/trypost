@@ -9,7 +9,7 @@ use App\Exceptions\Wallet\ExchangeRateUnavailableException;
 
 /**
  * What a top-up charges the card for its dollars of credit: the same cents in
- * dollars, or in reais at Stripe's rate rounded up to the centavo.
+ * dollars, or in reais at `UsdBrlRate` rounded up to the centavo.
  */
 final readonly class TopUpCharge
 {
@@ -18,13 +18,13 @@ final readonly class TopUpCharge
     /**
      * @throws ExchangeRateUnavailableException
      */
-    public static function quote(int $amountMicros, Currency $currency): self
+    public static function quote(int $amountMicros, Currency $currency, ?float $usdBrlRate): self
     {
         $cents = Micros::toCents($amountMicros);
 
         return match ($currency) {
             Currency::Usd => new self(Currency::Usd, $cents),
-            Currency::Brl => self::inReais($cents, UsdBrlRate::current()),
+            Currency::Brl => self::inReais($cents, $usdBrlRate ?? throw new ExchangeRateUnavailableException),
         };
     }
 

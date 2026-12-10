@@ -29,6 +29,7 @@ use App\Support\Wallet\Micros;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -49,7 +50,7 @@ function fakeAutoTopUpStripe(string $outcome = 'succeeded', ?Closure $whileCreat
         /** @var array<string, mixed> */
         public array $storedMetadata = [];
 
-        public ?float $usdBrlRate = 5.4321;
+        public ?object $quote = null;
 
         /** @var list<array{method: string, path: string, params: array<string, mixed>, idempotency_key: ?string}> */
         public array $requests = [];
@@ -61,10 +62,6 @@ function fakeAutoTopUpStripe(string $outcome = 'succeeded', ?Closure $whileCreat
             $segments = Uri::of($absUrl)->pathSegments();
             $idempotencyKey = collect($headers)->first(fn (string $header): bool => Str::startsWith($header, 'Idempotency-Key: '));
             $this->requests[] = ['method' => $method, 'path' => $segments->implode('/'), 'params' => $params, 'idempotency_key' => transform($idempotencyKey, fn (string $header): string => Str::after($header, 'Idempotency-Key: '))];
-
-            if ($segments->get(1) === 'fx_quotes') {
-                return stripeFxQuoteResponse($this->usdBrlRate);
-            }
 
             if ($segments->get(1) === 'payment_methods') {
                 return [json_encode(['id' => $segments->get(2), 'object' => 'payment_method', 'card' => ['brand' => 'visa', 'last4' => '4242']]), Response::HTTP_OK, []];
@@ -110,6 +107,7 @@ function fakeAutoTopUpStripe(string $outcome = 'succeeded', ?Closure $whileCreat
         }
     };
 
+    $client->quote = fakeStripeFxQuote();
     ApiRequestor::setHttpClient($client);
 
     return $client;
@@ -220,7 +218,7 @@ test('a retried top-up in reais sends the very request it reserved, even after t
     expect($this->wallet->fresh()->auto_top_up_pending_charge)->toEqual(['currency' => 'brl', 'amount' => 81_482, 'rate' => 5.4321]);
 
     Cache::flush();
-    $stripe->usdBrlRate = 6.0;
+    $stripe->quote->usdBrlRate = 6.0;
     $stripe->outcome = 'succeeded';
     $job->handle(app(FailWalletAutoTopUp::class));
 
@@ -239,7 +237,7 @@ test('a retried top-up in reais sends the very request it reserved, even after t
 test('a top-up in reais without a rate is retried and leaves auto top-up on', function () {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
-    $stripe->usdBrlRate = null;
+    $stripe->quote->usdBrlRate = null;
     $this->wallet->update(['balance_micros' => 9_000_000, 'auto_top_up_currency' => Currency::Brl]);
     $job = new TopUpWalletAutomatically($this->wallet);
 
@@ -253,10 +251,43 @@ test('a top-up in reais without a rate is retried and leaves auto top-up on', fu
         ->and($wallet->auto_top_up_pending_at)->toBeNull();
     Mail::assertNothingQueued();
 
-    $stripe->usdBrlRate = 5.4321;
+    $stripe->quote->usdBrlRate = 5.4321;
+    $this->travel(2)->minutes();
     $job->handle(app(FailWalletAutoTopUp::class));
 
     expect(data_get($stripe->paymentIntentRequests(), '0.params.amount'))->toBe(81_482);
+});
+
+test('the rate of a top-up in reais is asked of Stripe before the wallet is locked', function () {
+    Mail::fake();
+    $outsideTransaction = DB::transactionLevel();
+    $levels = [];
+    $stripe = fakeAutoTopUpStripe();
+    $stripe->quote->whileQuoting = function () use (&$levels): void {
+        $levels[] = DB::transactionLevel();
+    };
+    $this->wallet->update(['balance_micros' => 9_000_000, 'auto_top_up_currency' => Currency::Brl]);
+
+    (new TopUpWalletAutomatically($this->wallet))->handle(app(FailWalletAutoTopUp::class));
+
+    expect($levels)->toBe([$outsideTransaction])
+        ->and(data_get($this->wallet->fresh()->auto_top_up_pending_charge, 'amount'))->toBe(81_482);
+});
+
+test('a reservation made before charges were stored is dropped and the top-up reserved again', function () {
+    Mail::fake();
+    $stripe = fakeAutoTopUpStripe();
+    $this->wallet->update(['balance_micros' => 9_000_000, 'auto_top_up_pending_at' => now()->subMinutes(5), 'auto_top_up_pending_amount_micros' => 150_000_000, 'auto_top_up_pending_charge' => null]);
+
+    (new TopUpWalletAutomatically($this->wallet))->handle(app(FailWalletAutoTopUp::class));
+
+    $wallet = $this->wallet->fresh();
+
+    expect($stripe->paymentIntentRequests())->toHaveCount(1)
+        ->and(data_get($stripe->paymentIntentRequests(), '0.params.amount'))->toBe(15000)
+        ->and($wallet->auto_top_up_pending_charge)->toEqual(['currency' => 'usd', 'amount' => 15000, 'rate' => null])
+        ->and($wallet->auto_top_up_pending_at->isAfter(now()->subMinute()))->toBeTrue()
+        ->and($wallet->auto_top_up_failed_at)->toBeNull();
 });
 
 test('a charge checks the balance once it commits', function () {
