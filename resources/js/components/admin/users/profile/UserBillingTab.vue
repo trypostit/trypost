@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { IconDiscount, IconDownload } from '@tabler/icons-vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 import DetailList from '@/components/admin/shared/DetailList.vue';
 import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import StripeCustomerLink from '@/components/admin/users/profile/StripeCustomerLink.vue';
+import WalletAdjustmentDialog from '@/components/admin/users/profile/WalletAdjustmentDialog.vue';
 import UserAlert from '@/components/admin/users/UserAlert.vue';
 import SettingsListRow from '@/components/settings/SettingsListRow.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
@@ -19,11 +20,19 @@ import { cardBrand } from '@/lib/cardBrands';
 import { blank, filled, transform } from '@/lib/helpers';
 import { MISSING_VALUE } from '@/lib/utils';
 import type { AdminDetailRow } from '@/types/admin/shared';
-import type { AdminAccountBilling } from '@/types/admin/users';
+import type { AdminAccountBilling, AdminWallet } from '@/types/admin/users';
 
 const props = defineProps<{
     data: AdminAccountBilling;
+    userId: string;
+    userName: string;
 }>();
+
+const adjustmentOpen = ref(false);
+
+const openAdjustment = (): void => {
+    adjustmentOpen.value = true;
+};
 
 type Subscription = NonNullable<AdminAccountBilling['subscription']>;
 type Stripe = NonNullable<AdminAccountBilling['stripe']>;
@@ -129,6 +138,39 @@ const invoiceVariant = (status: string): BadgeVariant => {
     return 'secondary';
 };
 
+const autoTopUpSummary = computed((): string => {
+    const autoTopUp = props.data.wallet.auto_top_up;
+
+    if (!autoTopUp.enabled) {
+        return 'Off';
+    }
+
+    const limit = orDash(autoTopUp.monthly_limit);
+
+    return `Adds ${orDash(autoTopUp.amount)} below ${orDash(autoTopUp.threshold)} (monthly limit ${limit})`;
+});
+
+const walletRows = computed((): AdminDetailRow[] => [
+    { key: 'balance', label: 'Balance', value: props.data.wallet.balance },
+    { key: 'auto-top-up', label: 'Auto top-up', value: autoTopUpSummary.value },
+]);
+
+const transactionLabel = (transaction: AdminWallet['transactions'][number]): string => {
+    if (filled(transaction.operation)) {
+        return `${humanize(transaction.type)}: ${transaction.operation}`;
+    }
+
+    return humanize(transaction.type);
+};
+
+const transactionDetail = (transaction: AdminWallet['transactions'][number]): string => {
+    if (filled(transaction.reason)) {
+        return `${transaction.reason} (${orDash(transaction.actor)})`;
+    }
+
+    return date.formatDateTime(transaction.created_at);
+};
+
 const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
     const off = `${used.amount_off} off the invoice of ${date.formatDate(used.invoice_date)}`;
 
@@ -149,6 +191,43 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
         <UserAlert v-if="filled(overdueMessage)" data-testid="admin-user-billing-overdue">
             {{ overdueMessage }}
         </UserAlert>
+
+        <UserAlert v-if="filled(data.wallet.ledger_mismatch)" data-testid="admin-user-wallet-mismatch">
+            The balance is not the sum of the ledger: the ledger adds up to
+            {{ data.wallet.ledger_mismatch.ledger_sum }}, a difference of {{ data.wallet.ledger_mismatch.difference }}.
+        </UserAlert>
+
+        <SettingsSection title="Wallet">
+            <div class="flex flex-col gap-4">
+                <DetailList :rows="walletRows" test-id="admin-user-wallet" />
+                <div>
+                    <Button variant="outline" data-testid="admin-user-wallet-adjust" @click="openAdjustment">
+                        Adjust wallet
+                    </Button>
+                </div>
+                <EmptyMessage v-if="blank(data.wallet.transactions)">No wallet activity.</EmptyMessage>
+                <ul
+                    v-else
+                    class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
+                    data-testid="admin-user-wallet-transactions"
+                >
+                    <li
+                        v-for="transaction in data.wallet.transactions"
+                        :key="transaction.id"
+                        class="flex items-center gap-3 px-5 py-3 sm:px-6"
+                    >
+                        <span class="flex min-w-0 flex-1 flex-col">
+                            <span class="text-sm text-foreground">{{ transactionLabel(transaction) }}</span>
+                            <span class="truncate text-xs text-muted-foreground">{{ transactionDetail(transaction) }}</span>
+                        </span>
+                        <span class="text-sm text-foreground tabular-nums">{{ transaction.amount }}</span>
+                        <span class="w-24 text-right text-xs text-muted-foreground tabular-nums">{{
+                            transaction.balance_after
+                        }}</span>
+                    </li>
+                </ul>
+            </div>
+        </SettingsSection>
 
         <SettingsSection title="Subscription">
             <DetailList :rows="planRows" test-id="admin-user-billing-plan">
@@ -278,5 +357,7 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
                 </li>
             </ul>
         </SettingsSection>
+
+        <WalletAdjustmentDialog v-model:open="adjustmentOpen" :user-id="userId" :user-name="userName" />
     </div>
 </template>

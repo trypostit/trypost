@@ -13,6 +13,7 @@ use App\Mcp\Tools\Analytics\ListChannelPublicationsTool;
 use App\Mcp\Tools\ApiKey\CreateApiKeyTool;
 use App\Mcp\Tools\ApiKey\DeleteApiKeyTool;
 use App\Mcp\Tools\ApiKey\ListApiKeysTool;
+use App\Mcp\Tools\Billing\GetWalletTool;
 use App\Mcp\Tools\Idea\CreateIdeaStageTool;
 use App\Mcp\Tools\Idea\CreateIdeaTool;
 use App\Mcp\Tools\Idea\DeleteIdeaStageTool;
@@ -201,6 +202,7 @@ class TryPostServer extends Server
         ReplayWebhookLogTool::class,
 
         GetWorkspaceTool::class,
+        GetWalletTool::class,
 
         ListApiKeysTool::class,
         CreateApiKeyTool::class,

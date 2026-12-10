@@ -52,6 +52,7 @@ class BuildBilling
             'subscription' => self::subscription($subscription),
             'offers' => OfferRedemptionResource::collection($account->offers)->resolve(),
             'stripe' => self::fromStripe($account, $subscription),
+            'wallet' => BuildWallet::execute($account),
         ];
     }
 

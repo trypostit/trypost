@@ -15,4 +15,5 @@ enum ActionType: string
     case UpdateOffer = 'offer.updated';
     case EndOffer = 'offer.ended';
     case DeleteOffer = 'offer.deleted';
+    case WalletAdjusted = 'wallet.adjusted';
 }

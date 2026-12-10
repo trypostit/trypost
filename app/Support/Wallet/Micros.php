@@ -33,6 +33,15 @@ final class Micros
         return $dollars * self::PER_DOLLAR;
     }
 
+    public static function fromDollarText(string $dollars): int
+    {
+        if (! preg_match('/^(\d+)(?:\.(\d{1,2}))?$/', $dollars, $parts)) {
+            throw new InvalidArgumentException("{$dollars} is not an amount in dollars and cents.");
+        }
+
+        return self::fromCents(((int) $parts[1]) * 100 + (int) str_pad(data_get($parts, 2, ''), 2, '0'));
+    }
+
     public static function format(int $micros): string
     {
         $text = self::formatAbsolute(abs($micros));

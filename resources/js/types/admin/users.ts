@@ -212,6 +212,34 @@ export interface AdminAccountBilling {
         invoices: Invoice[];
         error: string | null;
     } | null;
+    wallet: AdminWallet;
+}
+
+export interface AdminWallet {
+    balance_micros: number;
+    balance: string;
+    auto_top_up: {
+        enabled: boolean;
+        threshold: string | null;
+        amount: string | null;
+        monthly_limit: string | null;
+        failed_at: string | null;
+    };
+    ledger_mismatch: {
+        ledger_sum: string;
+        difference: string;
+    } | null;
+    transactions: {
+        id: string;
+        type: string;
+        operation: string | null;
+        quantity: number;
+        amount: string;
+        balance_after: string;
+        reason: string | null;
+        actor: string | null;
+        created_at: string;
+    }[];
 }
 
 export type AdminUserBillingData = AdminAccountBilling | { account: null };

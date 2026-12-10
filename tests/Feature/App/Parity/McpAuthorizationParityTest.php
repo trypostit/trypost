@@ -15,6 +15,7 @@ use App\Mcp\Tools\Analytics\ListChannelPublicationsTool;
 use App\Mcp\Tools\ApiKey\CreateApiKeyTool;
 use App\Mcp\Tools\ApiKey\DeleteApiKeyTool;
 use App\Mcp\Tools\ApiKey\ListApiKeysTool;
+use App\Mcp\Tools\Billing\GetWalletTool;
 use App\Mcp\Tools\Idea\CreateIdeaStageTool;
 use App\Mcp\Tools\Idea\CreateIdeaTool;
 use App\Mcp\Tools\Idea\DeleteIdeaStageTool;
@@ -326,8 +327,16 @@ function mcpAuthParityTools(): array
         'rotate-webhook-secret-tool' => [RotateWebhookSecretTool::class, $admins, fn (TestCase $t, array $f) => $t->post(route('app.webhooks.rotate-secret', $f['webhook'])), fn (array $f) => ['webhook_id' => $f['webhook']->id]],
         'send-webhook-test-tool' => [SendWebhookTestTool::class, $admins, fn (TestCase $t, array $f) => $t->post(route('app.webhooks.send-test', $f['webhook'])), fn (array $f) => ['webhook_id' => $f['webhook']->id]],
         'update-webhook-tool' => [UpdateWebhookTool::class, $admins, fn (TestCase $t, array $f) => $t->put(route('app.webhooks.update', $f['webhook']), $webhook), fn (array $f) => ['webhook_id' => $f['webhook']->id, ...$webhook]],
+        'get-wallet-tool' => [GetWalletTool::class, $admins, fn (TestCase $t, array $f) => $t->get(route('app.api-keys.index')), fn (array $f) => mcpAuthParityWalletArguments()],
         'get-workspace-tool' => [GetWorkspaceTool::class, $everyMember, fn (TestCase $t, array $f) => $t->get(route('app.calendar')), fn (array $f) => []],
     ];
+}
+
+function mcpAuthParityWalletArguments(): array
+{
+    config()->set('trypost.self_hosted', false);
+
+    return [];
 }
 
 beforeEach(function () {

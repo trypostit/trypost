@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\SubscriptionController;
 use App\Http\Controllers\Admin\UserBlockController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserInsightsController;
+use App\Http\Controllers\Admin\WalletAdjustmentController;
 use App\Http\Middleware\Admin\EnsureAdminEnabled;
 use App\Http\Middleware\Admin\EnsureCanAccessAdmin;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,7 @@ Route::prefix('admin')->middleware([EnsureAdminEnabled::class, 'auth', EnsureCan
     Route::get('/users/{user}', [UserController::class, 'show'])->name('admin.users.show');
     Route::post('/users/{user}/block', [UserBlockController::class, 'store'])->name('admin.users.block.store');
     Route::delete('/users/{user}/block', [UserBlockController::class, 'destroy'])->name('admin.users.block.destroy');
+    Route::post('/users/{user}/wallet/adjustments', [WalletAdjustmentController::class, 'store'])->name('admin.users.wallet.adjustments.store');
     Route::post('/users/{user}/impersonate', [ImpersonationController::class, 'store'])->name('admin.users.impersonation.store');
 
     Route::get('/posts', [PostStatsController::class, 'index'])->name('admin.posts.index');
