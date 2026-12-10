@@ -93,6 +93,7 @@ function fakeAutoTopUpStripe(string $outcome = 'succeeded', ?Closure $whileCreat
                 'declined' => [json_encode(['error' => ['type' => 'card_error', 'code' => 'card_declined', 'message' => 'Your card was declined.', 'payment_intent' => [...$intent, 'status' => 'requires_payment_method']]]), Response::HTTP_PAYMENT_REQUIRED, []],
                 'detached' => [json_encode(['error' => ['type' => 'invalid_request_error', 'code' => 'resource_missing', 'param' => 'payment_method', 'message' => 'No such PaymentMethod']]), Response::HTTP_BAD_REQUEST, []],
                 'customer_gone' => [json_encode(['error' => ['type' => 'invalid_request_error', 'code' => 'resource_missing', 'param' => 'customer', 'message' => 'No such customer']]), Response::HTTP_BAD_REQUEST, []],
+                'other_missing' => [json_encode(['error' => ['type' => 'invalid_request_error', 'code' => 'resource_missing', 'param' => 'mandate', 'message' => 'No such mandate']]), Response::HTTP_BAD_REQUEST, []],
                 'rate_limited' => [json_encode(['error' => ['type' => 'invalid_request_error', 'code' => 'lock_timeout', 'message' => 'Too many requests']]), Response::HTTP_TOO_MANY_REQUESTS, []],
                 'down' => [json_encode(['error' => ['type' => 'api_error', 'message' => 'Stripe is down']]), Response::HTTP_INTERNAL_SERVER_ERROR, []],
             };
@@ -880,7 +881,7 @@ test('a top-up that runs out of tries on a passing Stripe error keeps auto top-u
         ->and($wallet->auto_top_up_pending_at)->not->toBeNull()
         ->and($wallet->auto_top_up_pending_amount_micros)->toBe(150_000_000);
     Mail::assertNothingQueued();
-})->with(['down', 'rate_limited']);
+})->with(['down', 'rate_limited', 'other_missing']);
 
 test('a top-up Stripe no longer knows clears its reservation without failing auto top-up', function () {
     Mail::fake();
