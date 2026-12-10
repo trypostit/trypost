@@ -316,7 +316,7 @@ test('a session in another currency reaching the job credits nothing', function 
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
     $event = sessionCompleted($this->wallet, ['currency' => 'brl']);
-    (new ProcessWalletStripeEvent($event['type'], $event['data']['object']))->handle();
+    ProcessWalletStripeEvent::dispatchSync($event['type'], $event['data']['object']);
 
     expect($this->wallet->fresh()->balance_micros)->toBe(0);
     Mail::assertNothingQueued();
@@ -458,7 +458,7 @@ test('a refund that is still going or that failed on a payment that is not a top
     fakeWalletStripe(charges: ['ch_wallet' => walletCharge($this->wallet, 0, ['plan' => 'socials'])]);
     refundUpdated('re_subscription', 'failed');
     Queue::assertPushed(ProcessWalletStripeEvent::class, function (ProcessWalletStripeEvent $job): bool {
-        $job->handle();
+        app()->call([$job, 'handle']);
 
         return true;
     });
@@ -512,10 +512,10 @@ test('a failed credit is retried and credits the wallet', function () {
     });
 
     expect($job->tries)->toBeGreaterThan(1)
-        ->and(fn () => $job->handle())->toThrow(Exception::class)
+        ->and(fn () => app()->call([$job, 'handle']))->toThrow(Exception::class)
         ->and($this->wallet->fresh()->balance_micros)->toBe(0);
 
-    $job->handle();
+    app()->call([$job, 'handle']);
 
     expect($this->wallet->fresh()->balance_micros)->toBe(25_000_000);
 });

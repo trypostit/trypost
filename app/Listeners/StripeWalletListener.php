@@ -78,7 +78,7 @@ class StripeWalletListener
         $metadata = (array) data_get($object, 'metadata', []);
 
         return match ($type) {
-            StripeEvent::TYPE_CHECKOUT_SESSION_COMPLETED => WalletStripeMetadata::isWallet($metadata) && ProcessWalletStripeEvent::isPaidInDollars($object),
+            StripeEvent::TYPE_CHECKOUT_SESSION_COMPLETED => WalletStripeMetadata::isWallet($metadata) && WalletStripeMetadata::isPaidInDollars($object),
             StripeEvent::TYPE_PAYMENT_INTENT_SUCCEEDED, StripeEvent::TYPE_CHARGE_REFUNDED => WalletStripeMetadata::isWallet($metadata),
             StripeEvent::TYPE_PAYMENT_INTENT_PAYMENT_FAILED => data_get($metadata, WalletStripeMetadata::TYPE) === WalletTransactionType::AutoTopUp->value,
             StripeEvent::TYPE_CHARGE_REFUND_UPDATED => ProcessWalletStripeEvent::isUndoneRefund($object),
