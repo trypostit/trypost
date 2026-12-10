@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\App\Wallet;
 
 use App\Support\Wallet\Micros;
+use App\Support\Wallet\WalletBilling;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -27,8 +28,8 @@ class UpdateWalletAutoTopUpRequest extends FormRequest
     {
         return [
             'enabled' => ['required', 'boolean'],
-            'threshold' => ['exclude_unless:enabled,true', 'required', 'integer', 'min:'.self::MIN_THRESHOLD_DOLLARS, 'max:'.StoreWalletTopUpRequest::MAX_DOLLARS],
-            'amount' => ['exclude_unless:enabled,true', 'required', 'integer', 'min:'.StoreWalletTopUpRequest::MIN_DOLLARS, 'max:'.StoreWalletTopUpRequest::MAX_DOLLARS],
+            'threshold' => ['exclude_unless:enabled,true', 'required', 'integer', 'min:'.self::MIN_THRESHOLD_DOLLARS, 'max:'.WalletBilling::TOP_UP_MAX_DOLLARS],
+            'amount' => ['exclude_unless:enabled,true', 'required', 'integer', 'min:'.WalletBilling::TOP_UP_MIN_DOLLARS, 'max:'.WalletBilling::TOP_UP_MAX_DOLLARS],
             'monthly_limit' => ['exclude_unless:enabled,true', 'nullable', 'integer', 'gte:amount', 'max:'.self::MAX_LIMIT_DOLLARS],
         ];
     }

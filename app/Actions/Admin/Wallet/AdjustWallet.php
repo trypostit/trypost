@@ -22,14 +22,14 @@ class AdjustWallet
         private readonly RecordAction $recordAction,
     ) {}
 
-    public function execute(User $admin, Account $account, int $amountMicros, string $reason, string $idempotencyId): WalletTransaction
+    public function execute(User $admin, Account $account, int $amountMicros, string $reason, string $idempotencyKey): WalletTransaction
     {
         $walletId = $account->walletOrCreate()->id;
 
-        return DB::transaction(function () use ($admin, $walletId, $amountMicros, $reason, $idempotencyId): WalletTransaction {
+        return DB::transaction(function () use ($admin, $walletId, $amountMicros, $reason, $idempotencyKey): WalletTransaction {
             $wallet = Wallet::query()->lockForUpdate()->findOrFail($walletId);
 
-            $key = "admin-adjustment:{$idempotencyId}";
+            $key = "admin-adjustment:{$idempotencyKey}";
             $existing = $wallet->transactions()->where('idempotency_key', $key)->first();
 
             if (filled($existing)) {

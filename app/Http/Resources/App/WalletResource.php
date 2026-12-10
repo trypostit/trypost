@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\App;
 
-use App\Http\Requests\App\Wallet\StoreWalletTopUpRequest;
 use App\Models\Wallet;
 use App\Support\Wallet\Micros;
+use App\Support\Wallet\WalletBilling;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -16,8 +16,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class WalletResource extends JsonResource
 {
     /** @var list<int> */
-    public const array TOP_UP_PRESET_DOLLARS = [10, 25, 50, 100];
-
     /**
      * @return array{balance: string, has_card: bool, auto_top_up: array{enabled: bool, threshold: int|null, amount: int|null, monthly_limit: int|null, threshold_formatted: string|null, amount_formatted: string|null, monthly_limit_formatted: string|null, failed: bool, failed_at: string|null}, top_up: array{presets: list<int>, min: int, max: int}}
      */
@@ -38,9 +36,9 @@ class WalletResource extends JsonResource
                 'failed_at' => $this->auto_top_up_failed_at?->toIso8601String(),
             ],
             'top_up' => [
-                'presets' => self::TOP_UP_PRESET_DOLLARS,
-                'min' => StoreWalletTopUpRequest::MIN_DOLLARS,
-                'max' => StoreWalletTopUpRequest::MAX_DOLLARS,
+                'presets' => WalletBilling::TOP_UP_PRESET_DOLLARS,
+                'min' => WalletBilling::TOP_UP_MIN_DOLLARS,
+                'max' => WalletBilling::TOP_UP_MAX_DOLLARS,
             ],
         ];
     }

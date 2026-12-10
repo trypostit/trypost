@@ -4,23 +4,21 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin\Wallet;
 
+use App\Enums\Admin\Wallet\AdjustmentDirection;
 use App\Support\Wallet\Micros;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreWalletAdjustmentRequest extends FormRequest
 {
-    public const string CREDIT = 'credit';
-
-    public const string DEBIT = 'debit';
-
     /**
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
         return [
             'amount' => ['required', 'string', 'regex:/^\d{1,7}(\.\d{1,2})?$/', 'not_regex:/^0+(\.0+)?$/'],
-            'direction' => ['required', 'in:'.self::CREDIT.','.self::DEBIT],
+            'direction' => ['required', Rule::enum(AdjustmentDirection::class)],
             'idempotency_key' => ['required', 'uuid'],
             'reason' => ['required', 'string', 'max:500'],
         ];
@@ -41,14 +39,13 @@ class StoreWalletAdjustmentRequest extends FormRequest
     {
         $micros = Micros::fromDollarText($this->string('amount')->toString());
 
-        if ($this->string('direction')->toString() === self::DEBIT) {
-            return -$micros;
-        }
-
-        return $micros;
+        return match ($this->enum('direction', AdjustmentDirection::class)) {
+            AdjustmentDirection::Credit => $micros,
+            AdjustmentDirection::Debit => -$micros,
+        };
     }
 
-    public function idempotencyId(): string
+    public function idempotencyKey(): string
     {
         return $this->string('idempotency_key')->toString();
     }

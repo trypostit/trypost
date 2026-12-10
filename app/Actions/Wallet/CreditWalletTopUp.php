@@ -15,6 +15,7 @@ use App\Models\WalletTransaction;
 use App\Services\PostHogService;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletBilling;
+use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Cashier\Cashier;
@@ -79,17 +80,26 @@ class CreditWalletTopUp
             return;
         }
 
-        $wallet = $transaction->wallet;
+        $mail = $this->mailFor($transaction, $paymentMethodId);
 
-        if ($transaction->type === WalletTransactionType::TopUp) {
-            Mail::to($account->owner)->send(new WalletToppedUp($wallet, $transaction->amount_micros));
-
+        if (blank($mail)) {
             return;
         }
 
-        if ($transaction->type === WalletTransactionType::AutoTopUp) {
-            Mail::to($account->owner)->send(new WalletAutoToppedUp($wallet, $transaction->amount_micros, $this->cardLast4($paymentMethodId), $wallet->autoTopUpMonthTotalMicros()));
-        }
+        Mail::to($account->owner)->send($mail);
+    }
+
+    private function mailFor(WalletTransaction $transaction, ?string $paymentMethodId): ?Mailable
+    {
+        $wallet = $transaction->wallet;
+
+        return match ($transaction->type) {
+            WalletTransactionType::TopUp => new WalletToppedUp($wallet, $transaction->amount_micros),
+            WalletTransactionType::AutoTopUp => new WalletAutoToppedUp($wallet, $transaction->amount_micros, $this->cardLast4($paymentMethodId), $wallet->autoTopUpMonthTotalMicros()),
+            WalletTransactionType::Charge,
+            WalletTransactionType::Refund,
+            WalletTransactionType::Adjustment => null,
+        };
     }
 
     private function cardLast4(?string $paymentMethodId): string

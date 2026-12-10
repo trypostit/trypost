@@ -10,6 +10,12 @@ final class WalletBilling
 
     public const int DEADLOCK_ATTEMPTS = 3;
 
+    public const int TOP_UP_MIN_DOLLARS = 10;
+
+    public const int TOP_UP_MAX_DOLLARS = 1000;
+
+    public const array TOP_UP_PRESET_DOLLARS = [10, 25, 50, 100];
+
     public static function applies(): bool
     {
         return ! config('trypost.self_hosted');
