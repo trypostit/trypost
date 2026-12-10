@@ -468,6 +468,21 @@ test('a row whose balance does not follow the one before fails the check', funct
     expect(app(VerifyWalletLedger::class)->execute($this->wallet->fresh()))->toBeFalse();
 });
 
+test('rows written in the same second are followed in the order they were written', function () {
+    $wallet = Wallet::factory()->withBalance(800_000)->create();
+    [$topUp, $charge, $refund, $next] = collect(range(1, 4))->map(fn (): string => (string) Str::uuid7())->all();
+    $row = fn (string $id, WalletTransactionType $type, int $amount, int $after, CarbonImmutable $at, ?string $refunds = null): WalletTransaction => WalletTransaction::factory()->create([
+        'id' => $id, 'wallet_id' => $wallet->id, 'type' => $type, 'amount_micros' => $amount, 'balance_after_micros' => $after, 'refunds_id' => $refunds, 'created_at' => $at,
+    ]);
+
+    $row($topUp, WalletTransactionType::TopUp, 1_000_000, 1_000_000, $this->now->subMinute());
+    $row($next, WalletTransactionType::Charge, -200_000, 800_000, $this->now);
+    $row($charge, WalletTransactionType::Charge, -15_000, 985_000, $this->now);
+    $row($refund, WalletTransactionType::Refund, 15_000, 1_000_000, $this->now, $charge);
+
+    expect(app(VerifyWalletLedger::class)->failedChecks($wallet))->toBe([]);
+});
+
 test('refunds above their charge fail the check', function () {
     $charge = xCreateChargeAt($this->now->subMinutes(5), failedXPost($this->account));
     DB::transaction(fn () => app(RecordWalletEntry::class)->execute(Wallet::query()->lockForUpdate()->findOrFail($this->wallet->id), WalletTransactionType::Refund, 30_000, ['refunds_id' => $charge->id]));

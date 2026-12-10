@@ -39,7 +39,7 @@ class VerifyWalletLedger
      */
     public function failedChecks(Wallet $wallet): array
     {
-        $rows = $wallet->transactions()->get(['id', 'amount_micros', 'balance_after_micros', 'refunds_id', 'created_at']);
+        $rows = $wallet->transactions()->oldest()->orderBy('id')->get(['id', 'amount_micros', 'balance_after_micros', 'refunds_id', 'created_at']);
 
         return collect([
             self::SUM => $rows->sum('amount_micros') === $wallet->balance_micros,
@@ -49,8 +49,9 @@ class VerifyWalletLedger
     }
 
     /**
-     * Rows written in the same second have no order of their own, so each one
-     * is taken in turn by the balance it starts from.
+     * Rows written in the same second are ordered by their ordered ids, which a
+     * write from another worker in the same millisecond may not follow, so each
+     * one is taken in turn by the balance it starts from, the earliest id first.
      *
      * @param  Collection<int, WalletTransaction>  $rows
      */
