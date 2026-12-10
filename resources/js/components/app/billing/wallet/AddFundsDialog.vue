@@ -86,6 +86,14 @@ const reaisUnavailable = computed((): boolean => {
     return blank(quote.value.rate);
 });
 
+const submitDisabled = computed((): boolean => {
+    if (!hasAmount.value) {
+        return true;
+    }
+
+    return reaisUnavailable.value;
+});
+
 const submitLabel = (translate: (key: string, replacements?: Record<string, string>) => string): string => {
     if (blank(form.amount)) {
         return translate('billing.wallet.add_funds.button');
@@ -192,7 +200,7 @@ const submit = (): void => {
                     <Button
                         type="submit"
                         :loading="form.processing"
-                        :disabled="!hasAmount"
+                        :disabled="submitDisabled"
                         data-testid="wallet-add-funds-submit"
                     >
                         {{ submitLabel($t) }}

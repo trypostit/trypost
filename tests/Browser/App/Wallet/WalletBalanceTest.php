@@ -150,7 +150,7 @@ test('an account billed in dollars sees no other currency in the add funds dialo
         ->assertNoJavaScriptErrors();
 });
 
-test('an account billed in reais is told in the add funds dialog when there is no rate to charge it', function () {
+test('an account billed in reais is told once in the add funds dialog when there is no rate, and cannot add funds', function () {
     Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->owner->account_id]);
     fakeStripeFxQuote(null);
     $this->actingAs($this->owner->fresh());
@@ -161,6 +161,7 @@ test('an account billed in reais is told in the add funds dialog when there is n
     $page->click('@wallet-add-funds');
     waitForOpen($page, '@wallet-add-funds-dialog');
     waitForText($page, '@wallet-add-funds-charge-unavailable', "Couldn't get the exchange rate to charge in reais. Try again.");
+    waitForState($page, '@wallet-add-funds-submit', 'element.disabled');
 
     $page->assertMissing('@wallet-add-funds-charge')
         ->assertNoJavaScriptErrors();
