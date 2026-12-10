@@ -6,19 +6,15 @@ namespace App\Actions\Admin\User\Profile;
 
 use App\Actions\Wallet\ListWalletTransactions;
 use App\Actions\Wallet\VerifyWalletLedger;
-use App\Enums\Billing\Currency;
 use App\Models\Account;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Support\Wallet\Micros;
-use Illuminate\Support\Number;
 
 class BuildWallet
 {
-    private const int TRANSACTIONS = 20;
-
     /**
-     * @return array{balance_micros: int, balance: string, auto_top_up: array{enabled: bool, threshold: string|null, amount: string|null, monthly_limit: string|null, failed_at: string|null}, ledger_mismatch: array{ledger_sum: string, difference: string, failed: list<string>}|null, transactions: list<array{id: string, type: string, operation: string|null, quantity: int, amount: string, balance_after: string, reason: string|null, charged: string|null, actor: string|null, created_at: string}>}
+     * @return array{balance_micros: int, balance: string, auto_top_up: array{enabled: bool, threshold: string|null, amount: string|null, monthly_limit: string|null, failed_at: string|null}, ledger_mismatch: array{ledger_sum: string, difference: string, failed: list<string>}|null, transactions: list<array{id: string, type: string, operation: string|null, quantity: int, amount: string, balance_after: string, reason: string|null, actor: string|null, created_at: string}>}
      */
     public static function execute(Account $account): array
     {
@@ -64,11 +60,11 @@ class BuildWallet
     }
 
     /**
-     * @return list<array{id: string, type: string, operation: string|null, quantity: int, amount: string, balance_after: string, reason: string|null, charged: string|null, actor: string|null, created_at: string}>
+     * @return list<array{id: string, type: string, operation: string|null, quantity: int, amount: string, balance_after: string, reason: string|null, actor: string|null, created_at: string}>
      */
     private static function transactions(Account $account): array
     {
-        return ListWalletTransactions::latest($account, self::TRANSACTIONS)
+        return ListWalletTransactions::latest($account)
             ->load('actor')
             ->map(fn (WalletTransaction $transaction): array => [
                 'id' => $transaction->id,
@@ -78,23 +74,9 @@ class BuildWallet
                 'amount' => Micros::format($transaction->amount_micros),
                 'balance_after' => Micros::format($transaction->balance_after_micros),
                 'reason' => data_get($transaction->meta, 'reason'),
-                'charged' => self::chargedInReais($transaction),
                 'actor' => $transaction->actor?->name,
                 'created_at' => $transaction->created_at->toIso8601String(),
             ])
-            ->values()
             ->all();
-    }
-
-    private static function chargedInReais(WalletTransaction $transaction): ?string
-    {
-        if (data_get($transaction->meta, 'charge.currency') !== Currency::Brl->value) {
-            return null;
-        }
-
-        $amount = Number::currency(data_get($transaction->meta, 'charge.amount') / 100, 'BRL', 'en');
-        $rate = data_get($transaction->meta, 'charge.rate');
-
-        return "Paid {$amount} at R\${$rate} per dollar";
     }
 }

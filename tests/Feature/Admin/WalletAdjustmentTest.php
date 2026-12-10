@@ -150,7 +150,7 @@ test('viewing the billing tab of an account without a wallet creates none', func
     expect(Wallet::query()->count())->toBe(0);
 });
 
-test('the billing tab shows what a top-up charged in reais and at which rate', function () {
+test('the billing tab shows a top-up charged in reais in US dollars only', function () {
     $wallet = Wallet::factory()->withBalance(0)->create(['account_id' => $this->user->account_id]);
     WalletTransaction::factory()->create(['wallet_id' => $wallet->id, 'type' => WalletTransactionType::TopUp, 'operation' => null, 'unit_price_micros' => null, 'amount_micros' => 25_000_000, 'balance_after_micros' => 25_000_000, 'meta' => ['charge' => ['currency' => 'brl', 'amount' => 13_581, 'rate' => 5.4321]], 'created_at' => now()->subMinute()]);
     WalletTransaction::factory()->create(['wallet_id' => $wallet->id, 'type' => WalletTransactionType::TopUp, 'operation' => null, 'unit_price_micros' => null, 'amount_micros' => 10_000_000, 'balance_after_micros' => 35_000_000, 'meta' => ['charge' => ['currency' => 'usd', 'amount' => 1000, 'rate' => null]]]);
@@ -160,7 +160,7 @@ test('the billing tab shows what a top-up charged in reais and at which rate', f
         ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
             'billing',
             fn (AssertableInertia $reload) => $reload
-                ->where('billing.wallet.transactions.0.charged', null)
-                ->where('billing.wallet.transactions.1.charged', 'Paid R$135.81 at R$5.4321 per dollar'),
+                ->where('billing.wallet.transactions.1.amount', '$25.00')
+                ->missing('billing.wallet.transactions.1.charged'),
         ));
 });

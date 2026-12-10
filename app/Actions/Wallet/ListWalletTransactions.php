@@ -13,12 +13,14 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 class ListWalletTransactions
 {
+    private const int LATEST = 20;
+
     /**
      * @return Collection<int, WalletTransaction>
      */
-    public static function latest(Account $account, int $limit): Collection
+    public static function latest(Account $account): Collection
     {
-        return self::query($account)->limit($limit)->get();
+        return self::query($account)->limit(self::LATEST)->get();
     }
 
     /**
