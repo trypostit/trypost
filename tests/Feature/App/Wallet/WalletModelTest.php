@@ -7,6 +7,9 @@ use App\Models\Account;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 function chargeFor(Wallet $wallet, array $attributes = []): WalletTransaction
 {
@@ -21,6 +24,21 @@ test('walletOrCreate returns the same wallet on every call', function () {
 
     expect($second->id)->toBe($first->id)
         ->and($first->balance_micros)->toBe(0)
+        ->and(Wallet::query()->where('account_id', $account->id)->count())->toBe(1);
+});
+
+test('walletOrCreate returns the wallet a concurrent first write created', function () {
+    $account = Account::factory()->create();
+    $competing = null;
+    DB::listen(function (QueryExecuted $query) use ($account, &$competing): void {
+        if (blank($competing) && Str::startsWith(Str::lower($query->sql), 'select') && Str::contains($query->sql, 'wallets')) {
+            $competing = Wallet::query()->create(['account_id' => $account->id]);
+        }
+    });
+
+    $wallet = $account->walletOrCreate();
+
+    expect($wallet->id)->toBe($competing->id)
         ->and(Wallet::query()->where('account_id', $account->id)->count())->toBe(1);
 });
 
