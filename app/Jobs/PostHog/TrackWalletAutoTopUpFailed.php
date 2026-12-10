@@ -47,7 +47,7 @@ class TrackWalletAutoTopUpFailed implements ShouldQueue
         $postHog->capture(
             (string) $account->owner_id,
             $this->event()->value,
-            ['amount_usd' => intdiv((int) $account->wallet?->auto_top_up_amount_micros, Micros::PER_DOLLAR)],
+            ['amount_usd' => Micros::toWholeDollars((int) $account->wallet->auto_top_up_amount_micros)],
             $account,
         );
     }

@@ -45,6 +45,11 @@ final class Micros
         return self::fromCents(((int) Str::before($dollars, '.')) * 100 + (int) $cents);
     }
 
+    public static function toWholeDollars(int $micros): int
+    {
+        return intdiv($micros, self::PER_DOLLAR);
+    }
+
     public static function toDollars(int $micros): float
     {
         return $micros / self::PER_DOLLAR;

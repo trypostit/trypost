@@ -45,6 +45,6 @@ class WalletResource extends JsonResource
 
     private function dollars(?int $micros): ?int
     {
-        return transform($micros, fn (int $value): int => intdiv($value, Micros::PER_DOLLAR));
+        return transform($micros, Micros::toWholeDollars(...));
     }
 }

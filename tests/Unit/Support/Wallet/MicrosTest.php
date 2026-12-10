@@ -29,3 +29,11 @@ it('reads dollars and cents typed as text', function (string $text, int $micros)
 it('refuses text that is not dollars and cents', function (string $text) {
     Micros::fromDollarText($text);
 })->with(['1.005', '-1', 'abc', ''])->throws(InvalidArgumentException::class);
+
+it('turns micros into the whole dollars they hold', function (int $micros, int $dollars) {
+    expect(Micros::toWholeDollars($micros))->toBe($dollars);
+})->with([
+    'whole' => [150_000_000, 150],
+    'with cents' => [10_990_000, 10],
+    'nothing' => [0, 0],
+]);

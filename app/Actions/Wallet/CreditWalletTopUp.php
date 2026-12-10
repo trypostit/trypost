@@ -72,7 +72,7 @@ class CreditWalletTopUp
                 (string) $distinctId,
                 (string) $account->id,
                 WalletEvent::ToppedUp,
-                ['amount_usd' => intdiv($transaction->amount_micros, Micros::PER_DOLLAR), 'type' => $transaction->type->value],
+                ['amount_usd' => Micros::toWholeDollars($transaction->amount_micros), 'type' => $transaction->type->value],
             );
         });
     }
