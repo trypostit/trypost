@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Wallet;
+namespace App\Actions\Analytics;
 
 use App\Enums\Analytics\SyncCollector;
 use App\Enums\Analytics\SyncStatus;
@@ -11,7 +11,6 @@ use App\Models\AnalyticsSyncState;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Services\PostHogService;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 class SetXAnalytics
@@ -40,7 +39,7 @@ class SetXAnalytics
 
     private function skipHistory(SocialAccount $account): void
     {
-        $now = CarbonImmutable::now('UTC');
+        $now = now('UTC');
 
         foreach ([SyncCollector::PublicationBackfill, SyncCollector::PublicationDiscovery] as $collector) {
             $state = AnalyticsSyncState::query()

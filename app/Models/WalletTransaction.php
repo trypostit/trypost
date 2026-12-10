@@ -160,8 +160,9 @@ class WalletTransaction extends Model
         $before = (array) $this->getOriginal('meta');
         $after = (array) $this->meta;
 
-        $kept = Arr::only($after, array_keys($before)) == $before;
-        $gained = collect($after)->keys()->diff(array_keys($before));
+        $beforeKeys = collect($before)->keys();
+        $kept = Arr::only($after, $beforeKeys->all()) == $before;
+        $gained = collect($after)->keys()->diff($beforeKeys);
 
         return $kept && $gained->diff($keys)->isEmpty();
     }

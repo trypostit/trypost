@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\App;
 
-use App\Actions\Wallet\SetXAnalytics;
+use App\Actions\Analytics\SetXAnalytics;
 use App\Http\Requests\App\Channel\UpdateChannelXAnalyticsRequest;
 use App\Http\Resources\App\SocialAccountResource;
 use App\Models\SocialAccount;

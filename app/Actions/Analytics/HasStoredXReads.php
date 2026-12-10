@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Wallet;
+namespace App\Actions\Analytics;
 
 use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\AnalyticsPublicationDailySnapshot;
