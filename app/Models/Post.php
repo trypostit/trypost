@@ -346,12 +346,24 @@ class Post extends Model
         return $query->withCount(['walletTransactions as paid_x_segments' => function (Builder $charges): void {
             $segment = $charges->getQuery()->getGrammar()->wrap($charges->qualifyColumn('meta->segment'));
 
-            $charges
-                ->whereIn('type', [WalletTransactionType::Charge, WalletTransactionType::Adjustment])
-                ->whereIn('operation', [WalletOperation::XPostCreate, WalletOperation::XPostCreateWithUrl])
-                ->whereDoesntHave('refunds')
-                ->select(DB::raw("count(distinct {$segment})"));
+            self::paidXCreates($charges)->select(DB::raw("count(distinct {$segment})"));
         }]);
+    }
+
+    /** A post with thread replies may still have an unpaid reply, so only a post without them is decided here. */
+    public function scopeMayHaveUnpaidXSegments(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $posts): Builder => $posts
+            ->whereJsonLength('posts.thread_reply_ids', '>', 0)
+            ->orWhereDoesntHave('walletTransactions', fn (Builder $charges): Builder => self::paidXCreates($charges)));
+    }
+
+    private static function paidXCreates(Builder $charges): Builder
+    {
+        return $charges
+            ->whereIn('type', [WalletTransactionType::Charge, WalletTransactionType::Adjustment])
+            ->whereIn('operation', [WalletOperation::XPostCreate, WalletOperation::XPostCreateWithUrl])
+            ->whereDoesntHave('refunds');
     }
 
     public function scopeCreatedInTryPost(Builder $query): Builder

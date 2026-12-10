@@ -212,9 +212,11 @@ class ReconcileXCharges
             ->onPlatforms([Platform::X])
             ->wentOut()
             ->where('posts.published_at', '>=', $since)
+            ->mayHaveUnpaidXSegments()
             ->withPaidXSegments()
             ->with('workspace.account.wallet')
             ->lazyById()
+            ->filter(fn (Post $post): bool => $post->paid_x_segments <= count($post->thread_reply_ids ?? []))
             ->filter(fn (Post $post): bool => $post->paid_x_segments < count($this->textsSent($post)))
             ->sum(fn (Post $post): int => $this->chargeUnbilledSegmentsOf($post));
     }

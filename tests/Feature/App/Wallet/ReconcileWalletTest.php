@@ -19,6 +19,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use App\Services\Social\ContentSanitizer;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use Carbon\CarbonImmutable;
@@ -328,6 +329,23 @@ test('back-charging locks no wallet when every live segment is paid', function (
 
     expect(reconcileNow()['charged'])->toBe(0)
         ->and($walletLocks)->toBeEmpty();
+});
+
+test('back-charging reads no post whose segments are all paid', function () {
+    $single = Post::factory()->forAccount($this->account)->published()->create(['published_at' => $this->now->subHours(2)]);
+    $thread = Post::factory()->forAccount($this->account)->published()->create([
+        'published_at' => $this->now->subHours(2),
+        'meta' => ['thread_replies' => [['text' => 'Second', 'media' => []]]],
+        'thread_reply_ids' => ['1901'],
+    ]);
+    foreach ([[$single, 0], [$thread, 0], [$thread, 1]] as [$post, $segment]) {
+        $charge = xCreateChargeAt($this->now->subHours(2), $post, $segment, key: "x_post:{$post->id}:{$segment}:paid");
+        SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Succeeded, 0, "x-{$post->id}-{$segment}");
+    }
+    $sanitizer = $this->spy(ContentSanitizer::class);
+
+    expect(reconcileNow()['charged'])->toBe(0);
+    $sanitizer->shouldNotHaveReceived('forPost');
 });
 
 test('back-charging never creates a wallet', function () {
