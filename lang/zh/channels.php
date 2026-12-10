@@ -313,9 +313,9 @@ return [
     ],
 
     'x_analytics' => [
-        'title' => 'X 分析',
+        'title' => 'Insights',
         'enable' => '开启 X 分析',
-        'description' => '从 X 读取此频道的帖子和粉丝数据。X 每次读取都会收费，因此会从你的余额扣款：每条帖子约 :post，粉丝数据每月约 :followers。',
+        'description' => '跟踪你的主页增长和帖子表现。预计费用：粉丝增长每月 :followers，另加每条帖子 :post。',
         'empty_title' => '此频道的 X 分析已关闭',
         'empty_description' => '开启后即可查看帖子和粉丝的表现。它从你此刻起发布的帖子开始统计，X 每次读取都会收费：每条帖子约 :post，粉丝数据每月约 :followers。',
         'notice' => 'X 分析已关闭，所以这些数据停留在上一次读取。',

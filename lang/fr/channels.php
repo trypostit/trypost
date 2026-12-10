@@ -313,9 +313,9 @@ return [
     ],
 
     'x_analytics' => [
-        'title' => 'Statistiques X',
+        'title' => 'Insights',
         'enable' => 'Activer les statistiques X',
-        'description' => 'Lit depuis X les chiffres des publications et des abonnés de ce canal. X facture chaque lecture, elle est donc prélevée sur votre solde : environ :post par publication et :followers par mois pour les abonnés.',
+        'description' => 'Suivez la croissance de votre profil et les performances de vos publications. Coût estimé : :followers par mois pour la croissance des abonnés, plus :post par publication.',
         'empty_title' => 'Les statistiques X sont désactivées pour ce canal',
         'empty_description' => 'Activez-les pour suivre vos publications et vos abonnés. Elles démarrent avec les publications que vous faites à partir de maintenant, et X facture chaque lecture : environ :post par publication et :followers par mois pour les abonnés.',
         'notice' => 'Les statistiques X sont désactivées : ces chiffres s\'arrêtent à la dernière lecture.',

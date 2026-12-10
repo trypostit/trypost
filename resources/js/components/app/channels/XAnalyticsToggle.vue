@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { IconExternalLink } from '@tabler/icons-vue';
+
 import { Switch } from '@/components/ui/switch';
 import { useXAnalytics } from '@/composables/app/channels/useXAnalytics';
+import { BALANCE_DOCS_URL } from '@/lib/app/docs';
 import type { XAnalyticsChannel, XAnalyticsEstimate } from '@/types/app/x-analytics';
 
 const props = defineProps<{
@@ -32,6 +35,16 @@ const change = (value: boolean): void => {
                 data-testid="x-analytics-description"
             >
                 {{ $t('channels.x_analytics.description', estimate) }}
+                <a
+                    :href="BALANCE_DOCS_URL"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 text-primary-text underline underline-offset-2 hover:text-primary-text-hover"
+                    data-testid="x-analytics-learn-more"
+                >
+                    {{ $t('common.learn_more') }}
+                    <IconExternalLink class="size-3.5" />
+                </a>
             </p>
             <p
                 v-if="!channel.can_toggle_x_analytics"

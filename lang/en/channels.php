@@ -313,9 +313,9 @@ return [
     ],
 
     'x_analytics' => [
-        'title' => 'X analytics',
+        'title' => 'Insights',
         'enable' => 'Turn on X analytics',
-        'description' => 'Reads this channel\'s post and follower numbers from X. X charges for each read, so it uses your balance: about :post per post and :followers a month for followers.',
+        'description' => 'Track your profile\'s growth and how your posts perform. Estimated cost: :followers a month for follower growth, plus :post per post.',
         'empty_title' => 'X analytics is off for this channel',
         'empty_description' => 'Turn it on to see how your posts and followers are doing. It starts with posts you publish from now on, and X charges for each read: about :post per post and :followers a month for followers.',
         'notice' => 'X analytics is off, so these numbers stop at the last read.',

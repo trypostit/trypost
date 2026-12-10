@@ -313,9 +313,9 @@ return [
     ],
 
     'x_analytics' => [
-        'title' => 'Analityka X',
+        'title' => 'Insights',
         'enable' => 'Włącz analitykę X',
-        'description' => 'Pobiera z X dane o postach i obserwujących tego kanału. X nalicza opłatę za każdy odczyt, więc koszt jest pobierany z salda: ok. :post za post i :followers miesięcznie za obserwujących.',
+        'description' => 'Śledź rozwój profilu i wyniki postów. Szacowany koszt: :followers miesięcznie za wzrost obserwujących oraz :post za każdy post.',
         'empty_title' => 'Analityka X jest wyłączona dla tego kanału',
         'empty_description' => 'Włącz ją, aby zobaczyć, jak radzą sobie posty i obserwujący. Obejmie posty publikowane od teraz, a X nalicza opłatę za każdy odczyt: ok. :post za post i :followers miesięcznie za obserwujących.',
         'notice' => 'Analityka X jest wyłączona, więc te liczby kończą się na ostatnim odczycie.',

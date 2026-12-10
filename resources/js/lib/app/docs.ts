@@ -48,3 +48,5 @@ export const platformGuideDocsUrl = (platform: string): string | null => {
 
     return slug ? `${DOCS_URL}/platforms/${slug}` : null;
 };
+
+export const BALANCE_DOCS_URL = `${DOCS_URL}/knowledge-base/settings/balance`;

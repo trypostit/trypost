@@ -313,9 +313,9 @@ return [
     ],
 
     'x_analytics' => [
-        'title' => 'X 분석',
+        'title' => 'Insights',
         'enable' => 'X 분석 켜기',
-        'description' => '이 채널의 게시물과 팔로워 수치를 X에서 가져옵니다. X는 조회할 때마다 요금을 부과하므로 잔액에서 차감됩니다. 게시물당 약 :post, 팔로워는 월 :followers 정도입니다.',
+        'description' => '프로필 성장과 게시물 성과를 확인하세요. 예상 비용: 팔로워 증가 추적에 월 :followers, 게시물당 :post.',
         'empty_title' => '이 채널의 X 분석이 꺼져 있습니다',
         'empty_description' => '켜면 게시물과 팔로워 현황을 볼 수 있습니다. 지금부터 게시하는 게시물부터 집계하며, X는 조회할 때마다 요금을 부과합니다. 게시물당 약 :post, 팔로워는 월 :followers 정도입니다.',
         'notice' => 'X 분석이 꺼져 있어 이 수치는 마지막 조회에서 멈춰 있습니다.',

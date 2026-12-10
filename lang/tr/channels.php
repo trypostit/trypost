@@ -313,9 +313,9 @@ return [
     ],
 
     'x_analytics' => [
-        'title' => 'X analitiği',
+        'title' => 'Insights',
         'enable' => 'X analitiğini aç',
-        'description' => 'Bu kanalın gönderi ve takipçi rakamlarını X\'ten okur. X her okumayı ücretlendirir, bu yüzden bakiyenizden düşülür: gönderi başına yaklaşık :post, takipçiler için ayda :followers.',
+        'description' => 'Profilinizin büyümesini ve gönderilerinizin performansını takip edin. Tahmini maliyet: takipçi büyümesi için ayda :followers, artı gönderi başına :post.',
         'empty_title' => 'Bu kanal için X analitiği kapalı',
         'empty_description' => 'Gönderilerinizin ve takipçilerinizin nasıl gittiğini görmek için açın. Şu andan sonra yayınlayacağınız gönderilerle başlar ve X her okumayı ücretlendirir: gönderi başına yaklaşık :post, takipçiler için ayda :followers.',
         'notice' => 'X analitiği kapalı, bu yüzden bu rakamlar son okumada kalır.',

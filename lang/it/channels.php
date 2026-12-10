@@ -313,9 +313,9 @@ return [
     ],
 
     'x_analytics' => [
-        'title' => 'Analisi di X',
+        'title' => 'Insights',
         'enable' => 'Attiva le analisi di X',
-        'description' => 'Legge da X i numeri di post e follower di questo canale. X addebita ogni lettura, quindi viene usato il tuo saldo: circa :post per post e :followers al mese per i follower.',
+        'description' => 'Segui la crescita del tuo profilo e il rendimento dei tuoi post. Costo stimato: :followers al mese per la crescita dei follower, più :post per post.',
         'empty_title' => 'Le analisi di X sono disattivate per questo canale',
         'empty_description' => 'Attivale per vedere come vanno i tuoi post e i tuoi follower. Partono dai post che pubblichi da ora in poi, e X addebita ogni lettura: circa :post per post e :followers al mese per i follower.',
         'notice' => 'Le analisi di X sono disattivate, quindi questi numeri si fermano all\'ultima lettura.',
