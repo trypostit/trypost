@@ -40,6 +40,7 @@ class ReconcileXCharges
         }
 
         WalletTransaction::query()
+            ->with('chargeable')
             ->where('type', WalletTransactionType::Charge)
             ->unsettled()
             ->where('created_at', '<', $olderThan)
@@ -128,11 +129,13 @@ class ReconcileXCharges
 
     private function postOf(WalletTransaction $charge): ?Post
     {
-        if ($charge->chargeable_type !== (new Post)->getMorphClass()) {
+        $chargeable = $charge->chargeable;
+
+        if (! $chargeable instanceof Post) {
             return null;
         }
 
-        return Post::query()->find($charge->chargeable_id);
+        return $chargeable;
     }
 
     private function liveSegmentId(Post $post, int $segment): ?string

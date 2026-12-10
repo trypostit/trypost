@@ -19,10 +19,9 @@ use Illuminate\Support\Collection;
 
 final class XPublishCost
 {
-    /** Pass the text X receives (`ContentSanitizer::sanitize()`). */
     public static function segmentOperation(string $sanitizedText): WalletOperation
     {
-        if (app(ContentSanitizer::class)->containsXLink($sanitizedText)) {
+        if (self::sanitizer()->containsXLink($sanitizedText)) {
             return WalletOperation::XPostCreateWithUrl;
         }
 
@@ -50,7 +49,7 @@ final class XPublishCost
      */
     public static function textsSent(Post $post): array
     {
-        $sanitizer = app(ContentSanitizer::class);
+        $sanitizer = self::sanitizer();
         $replies = collect(ThreadReplies::of($post->meta))
             ->take($post->sentReplyCount())
             ->map(fn (array $reply): string => $sanitizer->sanitize((string) data_get($reply, 'text'), $post->platform));
@@ -60,7 +59,7 @@ final class XPublishCost
 
     public static function rootHash(Post $post): string
     {
-        return ThreadProgress::hash((string) app(ContentSanitizer::class)->forPost($post), $post->mediaItems->map(fn (MediaItem $item): string => $item->id)->all());
+        return ThreadProgress::hash((string) self::sanitizer()->forPost($post), $post->mediaItems->map(fn (MediaItem $item): string => $item->id)->all());
     }
 
     /**
@@ -75,7 +74,7 @@ final class XPublishCost
 
         $segments = [
             [
-                'text' => (string) app(ContentSanitizer::class)->forPost($post),
+                'text' => (string) self::sanitizer()->forPost($post),
                 'media' => $post->mediaItems,
                 'poll' => $post->content_type === ContentType::XPoll,
                 'hash' => self::rootHash($post),
@@ -130,5 +129,10 @@ final class XPublishCost
         $altTexts = data_get($segment, 'media')->filter(fn (MediaItem $item): bool => $item->isImage() && filled($item->altTextFor(Platform::X)))->count();
 
         return $create + WalletOperation::XMediaMetadataCreate->costOf($altTexts);
+    }
+
+    private static function sanitizer(): ContentSanitizer
+    {
+        return app(ContentSanitizer::class);
     }
 }

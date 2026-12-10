@@ -45,7 +45,7 @@ trait PublishesThreads
                 continue;
             }
 
-            $posted[] = self::threadSegment($reply['hash'], $postReply($reply['text'], $reply['media'], $posted[$position - 1], $posted[0], $reply['poll'], $position, $reply['hash']));
+            $posted[] = self::threadSegment(data_get($reply, 'hash'), $postReply(data_get($reply, 'text'), data_get($reply, 'media'), $posted[$position - 1], $posted[0], data_get($reply, 'poll'), $position, data_get($reply, 'hash')));
 
             ThreadProgress::remember($post, $posted);
         }

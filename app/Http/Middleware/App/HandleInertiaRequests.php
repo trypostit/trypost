@@ -142,7 +142,7 @@ class HandleInertiaRequests extends Middleware
                 ],
             ] : []),
             ...(filled($workspace) ? ['composer' => ComposerResource::once($workspace)] : []),
-            ...(filled($user) && WalletBilling::applies() ? ['xLinkTlds' => fn (): array => LinkTlds::all()] : []),
+            ...$this->xLinkTldsProp($user),
         ];
     }
 
@@ -166,6 +166,18 @@ class HandleInertiaRequests extends Middleware
         }
 
         return $user;
+    }
+
+    /**
+     * @return array<string, callable(): list<string>>
+     */
+    private function xLinkTldsProp(?User $user): array
+    {
+        if (blank($user) || ! WalletBilling::applies()) {
+            return [];
+        }
+
+        return ['xLinkTlds' => fn (): array => LinkTlds::all()];
     }
 
     /**

@@ -91,7 +91,7 @@ class WarnUnfundedXPosts implements ShouldQueue
             return true;
         }
 
-        if ($wallet->auto_top_up_currency !== Currency::Brl) {
+        if ($wallet->topUpCurrency() !== Currency::Brl) {
             return true;
         }
 

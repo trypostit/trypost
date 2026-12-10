@@ -340,7 +340,7 @@ class XPublisher
 
             $this->post->writePublication([
                 'error_context' => [
-                    ...($this->post->error_context ?? []),
+                    ...(array) $this->post->error_context,
                     PublishCheckpoint::X_CREATE_PENDING => ['segment' => $segment, 'hash' => $hash, 'key' => $key],
                 ],
             ]);
@@ -370,7 +370,7 @@ class XPublisher
         }
 
         $this->post->writePublication([
-            'error_context' => Arr::except($this->post->error_context ?? [], PublishCheckpoint::X_CREATE_PENDING),
+            'error_context' => Arr::except((array) $this->post->error_context, PublishCheckpoint::X_CREATE_PENDING),
         ]);
     }
 

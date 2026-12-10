@@ -88,6 +88,11 @@ class Wallet extends Model
         return $creditedMicros + $this->pendingAutoTopUpMicros();
     }
 
+    public function topUpCurrency(): Currency
+    {
+        return $this->auto_top_up_currency ?? Currency::Usd;
+    }
+
     public function wasEverCredited(): bool
     {
         return $this->transactions()

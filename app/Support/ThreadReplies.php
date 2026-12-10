@@ -251,18 +251,22 @@ class ThreadReplies
             return [];
         }
 
-        return array_map(function (array $reply) use ($post): array {
-            $text = app(ContentSanitizer::class)->sanitize($reply['text'], $post->platform);
-            $media = self::mediaItems($reply);
-            $poll = data_get($reply, 'poll');
+        $sanitizer = app(ContentSanitizer::class);
 
-            return [
-                'text' => $text,
-                'media' => $media,
-                'poll' => $poll,
-                'hash' => ThreadProgress::hash($text, $media->map(fn (MediaItem $item): string => $item->id)->all(), $poll),
-            ];
-        }, self::of($post->meta));
+        return collect(self::of($post->meta))
+            ->map(function (array $reply) use ($post, $sanitizer): array {
+                $text = $sanitizer->sanitize(data_get($reply, 'text'), $post->platform);
+                $media = self::mediaItems($reply);
+                $poll = data_get($reply, 'poll');
+
+                return [
+                    'text' => $text,
+                    'media' => $media,
+                    'poll' => $poll,
+                    'hash' => ThreadProgress::hash($text, $media->map(fn (MediaItem $item): string => $item->id)->all(), $poll),
+                ];
+            })
+            ->all();
     }
 
     /**

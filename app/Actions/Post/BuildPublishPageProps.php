@@ -408,7 +408,9 @@ class BuildPublishPageProps
             $post->unsetRelation('approvalRequestedBy');
             $post->setAttribute('can_delete', $deletable[$authorship] && ! PostStatusRules::blocksDeletion($post));
 
-            $post->setAttribute('can_publish_again', $publishableAgain->contains($post->id) && self::publishesDirectly($viewer, $post->workspace_id, $publishesDirectly));
+            $post->setAttribute('can_publish_again', $viewer !== null
+                && $publishableAgain->contains($post->id)
+                && ($publishesDirectly[$post->workspace_id] ??= Gate::forUser($viewer)->allows('publishDirectly', Workspace::query()->findOrFail($post->workspace_id))));
 
             $account = $post->socialAccount;
 
@@ -417,18 +419,6 @@ class BuildPublishPageProps
                 $account->setAttribute('has_posting_schedule', $hasSchedule[$account->id]);
             }
         }
-    }
-
-    /**
-     * @param  array<string, bool>  $known
-     */
-    private static function publishesDirectly(?User $viewer, string $workspaceId, array &$known): bool
-    {
-        if (blank($viewer)) {
-            return false;
-        }
-
-        return $known[$workspaceId] ??= Gate::forUser($viewer)->allows('publishDirectly', Workspace::query()->findOrFail($workspaceId));
     }
 
     /**

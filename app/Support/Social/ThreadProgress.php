@@ -91,7 +91,7 @@ final class ThreadProgress
     public static function remember(Post $post, array $posted): void
     {
         $post->writePublication([
-            'error_context' => [...Arr::except($post->error_context ?? [], PublishCheckpoint::X_CREATE_PENDING), self::KEY => $posted],
+            'error_context' => [...Arr::except((array) $post->error_context, PublishCheckpoint::X_CREATE_PENDING), self::KEY => $posted],
         ]);
     }
 

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Jobs\Wallet;
 
 use App\Actions\Wallet\FailWalletAutoTopUp;
-use App\Enums\Billing\Currency;
 use App\Enums\Wallet\WalletTransactionType;
 use App\Mail\WalletAutoTopUpLimitReached;
 use App\Models\Wallet;
@@ -37,6 +36,8 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
         PaymentIntent::STATUS_REQUIRES_PAYMENT_METHOD,
         PaymentIntent::STATUS_CANCELED,
     ];
+
+    private const int LIMIT_NOTICE_DAYS = 32;
 
     public int $tries = 3;
 
@@ -134,7 +135,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
                 'auto_top_up_pending_at' => now()->startOfSecond(),
                 'auto_top_up_pending_amount_micros' => $wallet->auto_top_up_amount_micros,
                 'auto_top_up_pending_charge' => [
-                    ...TopUpCharge::quote($wallet->auto_top_up_amount_micros, $wallet->auto_top_up_currency ?? Currency::Usd, $usdBrlRate)->toArray(),
+                    ...TopUpCharge::quote($wallet->auto_top_up_amount_micros, $wallet->topUpCurrency(), $usdBrlRate)->toArray(),
                     'payment_method' => $wallet->auto_top_up_payment_method_id,
                 ],
             ]);
@@ -157,7 +158,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             return null;
         }
 
-        return UsdBrlRate::for($wallet->auto_top_up_currency ?? Currency::Usd);
+        return UsdBrlRate::for($wallet->topUpCurrency());
     }
 
     private static function reservedWithoutCharge(Wallet $wallet): bool
@@ -270,7 +271,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
 
         $month = now($owner->timezone)->format('Y-m');
 
-        if (! Cache::add("wallet:auto-top-up-limit:{$wallet->id}:{$month}", true, now()->addDays(32))) {
+        if (! Cache::add("wallet:auto-top-up-limit:{$wallet->id}:{$month}", true, now()->addDays(self::LIMIT_NOTICE_DAYS))) {
             return;
         }
 
