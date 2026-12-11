@@ -1,5 +1,4 @@
 import {
-    IconAlertTriangle,
     IconCash,
     IconChartBar,
     IconChartDots,
@@ -20,7 +19,6 @@ import { index as revenueIndex } from '@/routes/admin/billing/revenue';
 import { index as subscriptionsIndex } from '@/routes/admin/billing/subscriptions';
 import { index as networksIndex } from '@/routes/admin/networks';
 import { index as adminPostsIndex } from '@/routes/admin/posts';
-import { index as failedPostsIndex } from '@/routes/admin/posts/failed';
 import { index as quotasIndex } from '@/routes/admin/quotas';
 import { index as usersIndex } from '@/routes/admin/users';
 import { index as userInsightsIndex } from '@/routes/admin/users/insights';
@@ -113,13 +111,6 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
                 title: 'Posts',
                 href: adminPostsIndex.url(),
                 icon: IconChartBar,
-                exact: true,
-            },
-            {
-                name: 'failed-posts',
-                title: 'Failed posts',
-                href: failedPostsIndex.url(),
-                icon: IconAlertTriangle,
             },
             {
                 name: 'networks',

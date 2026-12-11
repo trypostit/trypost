@@ -39,17 +39,17 @@ test('lists failed posts with their channel, workspace and error, newest first',
     adminFailedPostOn(Platform::X)->forceFill(['status' => PostStatus::Published])->save();
 
     $this->actingAs($this->admin)
-        ->get(route('admin.posts.failed.index'))
+        ->get(route('admin.posts.index', ['tab' => 'failed']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('admin/posts/Failed')
-            ->has('posts.data', 2)
-            ->where('posts.data.0.id', $newer->id)
-            ->where('posts.data.0.error_message', 'Newer')
-            ->where('posts.data.0.workspace_name', 'Acme')
-            ->where('posts.data.0.owner_name', 'Owner')
-            ->where('posts.data.0.platform', 'linkedin')
-            ->where('posts.data.1.id', $older->id),
+            ->component('admin/posts/Index')
+            ->has('failed.data', 2)
+            ->where('failed.data.0.id', $newer->id)
+            ->where('failed.data.0.error_message', 'Newer')
+            ->where('failed.data.0.workspace_name', 'Acme')
+            ->where('failed.data.0.owner_name', 'Owner')
+            ->where('failed.data.0.platform', 'linkedin')
+            ->where('failed.data.1.id', $older->id),
         );
 });
 
@@ -60,9 +60,9 @@ test('filters failed posts by one or more networks, every way of connecting them
     adminFailedPostOn(Platform::Threads);
 
     $this->actingAs($this->admin)
-        ->get(route('admin.posts.failed.index', ['networks' => ['linkedin', 'threads']]))
+        ->get(route('admin.posts.index', ['tab' => 'failed', 'networks' => ['linkedin', 'threads']]))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('posts.data', 3)
+            ->has('failed.data', 3)
             ->where('filters.networks', ['linkedin', 'threads']),
         );
 });
@@ -75,17 +75,25 @@ test('filters failed posts by error category and counts each, an uncategorized o
     adminFailedPostOn(Platform::GoogleBusiness, ['error_context' => ['category' => 'review_unconfirmed']]);
 
     $this->actingAs($this->admin)
-        ->get(route('admin.posts.failed.index', ['category' => 'rate_limit']))
+        ->get(route('admin.posts.index', ['tab' => 'failed', 'categories' => ['rate_limit']]))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('posts.data', 2)
-            ->where('posts.data.0.error_category', 'rate_limit')
+            ->has('failed.data', 2)
+            ->where('failed.data.0.error_category', 'rate_limit')
             ->where('categories', [['category' => 'unknown', 'count' => 3], ['category' => 'rate_limit', 'count' => 2]])
-            ->where('filters.category', 'rate_limit'),
+            ->where('filters.categories', ['rate_limit']),
         );
 
     $this->actingAs($this->admin)
-        ->get(route('admin.posts.failed.index', ['category' => 'unknown']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->has('posts.data', 3));
+        ->get(route('admin.posts.index', ['tab' => 'failed', 'categories' => ['unknown']]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('failed.data', 3));
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.posts.index', ['tab' => 'failed', 'categories' => ['rate_limit', 'unknown']]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('failed.data', 5));
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.posts.index', ['tab' => 'failed', 'categories' => ['nonsense']]))
+        ->assertSessionHasErrors('categories.0');
 });
 
 test('a failed post carries its content, how it was made and its channel status', function () {
@@ -93,12 +101,12 @@ test('a failed post carries its content, how it was made and its channel status'
     $post->socialAccount->update(['status' => SocialAccountStatus::TokenExpired]);
 
     $this->actingAs($this->admin)
-        ->get(route('admin.posts.failed.index'))
+        ->get(route('admin.posts.index', ['tab' => 'failed']))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('posts.data.0.content', 'Hello world')
-            ->where('posts.data.0.channel_status', 'token_expired')
-            ->has('posts.data.0.media')
-            ->has('posts.data.0.scheduled_at'),
+            ->where('failed.data.0.content', 'Hello world')
+            ->where('failed.data.0.channel_status', 'token_expired')
+            ->has('failed.data.0.media')
+            ->has('failed.data.0.scheduled_at'),
         );
 });
 
@@ -154,8 +162,8 @@ test('a pinterest post whose pin may be live needs the admin to confirm', functi
     $post = adminFailedPostOn(Platform::Pinterest, ['error_context' => [PublishCheckpoint::PINTEREST_PIN_PENDING => true]]);
 
     $this->actingAs($this->admin)
-        ->get(route('admin.posts.failed.index'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('posts.data.0.retry_check', 'pinterest_pin'));
+        ->get(route('admin.posts.index', ['tab' => 'failed']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('failed.data.0.retry_check', 'pinterest_pin'));
 
     $this->actingAs($this->admin)
         ->post(route('admin.posts.retry.store', $post))
@@ -175,7 +183,7 @@ test('a user who is not an admin cannot list or retry', function () {
     $user = User::factory()->create();
     $post = adminFailedPostOn();
 
-    $this->actingAs($user)->get(route('admin.posts.failed.index'))->assertForbidden();
+    $this->actingAs($user)->get(route('admin.posts.index', ['tab' => 'failed']))->assertForbidden();
     $this->actingAs($user)->post(route('admin.posts.retry.store', $post))->assertForbidden();
 });
 
@@ -228,12 +236,12 @@ test('a failed post is offered for retry only while its account owner is not blo
     $post = adminFailedPostOn();
 
     $this->actingAs($this->admin)
-        ->get(route('admin.posts.failed.index'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('posts.data.0.retryable', true));
+        ->get(route('admin.posts.index', ['tab' => 'failed']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('failed.data.0.retryable', true));
 
     $post->workspace->account->owner->forceFill(['blocked_at' => now(), 'blocked_reason' => 'Spam'])->save();
 
     $this->actingAs($this->admin)
-        ->get(route('admin.posts.failed.index'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('posts.data.0.retryable', false));
+        ->get(route('admin.posts.index', ['tab' => 'failed']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('failed.data.0.retryable', false));
 });

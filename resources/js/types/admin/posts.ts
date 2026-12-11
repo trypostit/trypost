@@ -55,19 +55,28 @@ export interface AdminPublishingStats {
     })[];
 }
 
-export interface AdminFailedPost {
+export interface AdminPost {
     id: string;
     platform: PlatformValue;
     channel_name: string | null;
     workspace_name: string | null;
     owner_id: string | null;
     owner_name: string | null;
-    channel_status: SocialAccountStatusValue | null;
     content_type: string | null;
     content_type_label: string | null;
     created_via: PostCreatedVia | null;
     content: string;
     media: { url: string | null; type: MediaType | null; mime_type: string | null }[];
+}
+
+export interface AdminPublishedPost extends AdminPost {
+    published_at: string | null;
+    deleted_on_network: boolean;
+    platform_url: string | null;
+}
+
+export interface AdminFailedPost extends AdminPost {
+    channel_status: SocialAccountStatusValue | null;
     error_message: string | null;
     error_category: ErrorCategory;
     error_context: Record<string, unknown> | null;

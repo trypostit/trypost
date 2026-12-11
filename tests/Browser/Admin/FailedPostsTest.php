@@ -24,7 +24,7 @@ test('an admin reads a failed post and retries it', function () {
     $this->actingAs(admin());
     $post = adminBrowserFailedPost(['content' => '<p>Launch day</p>']);
 
-    $page = visit(route('admin.posts.failed.index'));
+    $page = visit(route('admin.posts.index', ['tab' => 'failed']));
 
     waitFor($page, "@admin-failed-post-{$post->id}");
     $page->click("@admin-view-post-{$post->id}");
@@ -41,21 +41,24 @@ test('an admin reads a failed post and retries it', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the error categories filter the failed posts', function () {
+test('the causes filter picks one or more causes of the failed posts', function () {
     $this->actingAs(admin());
     $limited = adminBrowserFailedPost(['error_context' => ['category' => 'rate_limit']]);
+    $timedOut = adminBrowserFailedPost(['error_context' => ['category' => 'timeout']]);
     $other = adminBrowserFailedPost(['error_context' => ['category' => 'server_error']]);
 
-    $page = visit(route('admin.posts.failed.index'));
+    $page = visit(route('admin.posts.index', ['tab' => 'failed']));
 
     waitFor($page, "@admin-failed-post-{$other->id}");
-    $page->click('@admin-failed-category-rate_limit');
+    $page->click('@admin-failed-category-filter');
+    waitFor($page, '@admin-failed-category-option-rate_limit');
+    $page->click('@admin-failed-category-option-rate_limit');
     waitForGone($page, "@admin-failed-post-{$other->id}");
+    $page->click('@admin-failed-category-option-timeout');
+    waitFor($page, "@admin-failed-post-{$timedOut->id}");
     waitFor($page, "@admin-failed-post-{$limited->id}");
-    waitForCondition($page, "location.search.includes('category=rate_limit')");
-
-    $page->click('@admin-failed-category-all');
-    waitFor($page, "@admin-failed-post-{$other->id}");
+    waitForGone($page, "@admin-failed-post-{$other->id}");
+    waitForCondition($page, "location.search.includes('categories')");
     $page->assertNoJavaScriptErrors();
 });
 
@@ -70,7 +73,7 @@ test('retrying an Instagram post asks first whether the first comment is missing
         PublishCheckpoint::INSTAGRAM_COMMENT_PENDING => true,
     ]])->save();
 
-    $page = visit(route('admin.posts.failed.index'));
+    $page = visit(route('admin.posts.index', ['tab' => 'failed']));
     waitFor($page, "@admin-retry-post-{$post->id}");
     $page->click("@admin-retry-post-{$post->id}");
     waitForOpen($page, '@admin-retry-check-dialog');

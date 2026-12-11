@@ -6,11 +6,12 @@ namespace App\Http\Requests\Admin\Post;
 
 use App\Enums\Analytics\DateRangePreset;
 use App\Enums\SocialAccount\Platform;
+use App\Exceptions\Social\ErrorCategory;
 use App\Http\Requests\Admin\Concerns\PicksNetworks;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class IndexPostStatsRequest extends FormRequest
+class IndexPostRequest extends FormRequest
 {
     use PicksNetworks;
 
@@ -36,6 +37,16 @@ class IndexPostStatsRequest extends FormRequest
             'end' => [Rule::requiredIf($custom), 'nullable', 'date_format:Y-m-d', 'after_or_equal:start', "before_or_equal:{$today->toDateString()}"],
             'networks' => ['nullable', 'array'],
             'networks.*' => ['string', Rule::in(Platform::enabledNetworks())],
+            'categories' => ['nullable', 'array'],
+            'categories.*' => [Rule::enum(ErrorCategory::class)],
         ];
+    }
+
+    /**
+     * @return list<ErrorCategory>
+     */
+    public function categories(): array
+    {
+        return $this->enums('categories', ErrorCategory::class);
     }
 }
