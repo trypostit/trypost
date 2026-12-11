@@ -35,6 +35,7 @@ use App\Services\Social\TikTokPublisher;
 use App\Services\Social\XPublisher;
 use App\Services\Social\YouTubePublisher;
 use App\Support\ChannelPermissions;
+use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use Illuminate\Http\Client\Request;
 use Illuminate\Queue\WorkerOptions;
@@ -225,6 +226,8 @@ test('a threads reply still processing resumes on its own container while the po
         ->and($target->platform_post_id)->toBe('post-1')
         ->and($target->thread_reply_ids)->toBe(['post-2']);
     expect(Http::recorded(fn (Request $request): bool => $request->method() === 'POST'
+        && Str::endsWith($request->url(), '/threads')))->toHaveCount(2);
+    expect(Http::recorded(fn (Request $request): bool => $request->method() === 'POST'
         && Str::endsWith($request->url(), '/threads_publish')))->toHaveCount(2);
 });
 
@@ -233,7 +236,7 @@ test('a threads container still processing when its retries run out fails as tak
     $target = scheduledPipelineTarget(Platform::Threads);
     $target->update(['error_context' => [
         'threads_workflow' => [
-            'segment' => ThreadProgress::hash($target->content),
+            'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash($target->content), []),
             'stage' => 'final_container',
             'container_id' => 'container-123',
         ],

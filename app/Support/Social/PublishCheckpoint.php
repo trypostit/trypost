@@ -84,13 +84,7 @@ final class PublishCheckpoint
      */
     public static function instagramWorkflow(?array $context): ?array
     {
-        $workflow = data_get($context, self::INSTAGRAM_WORKFLOW);
-
-        if (! is_array($workflow)) {
-            return null;
-        }
-
-        return filled($workflow) ? $workflow : null;
+        return self::workflow($context, self::INSTAGRAM_WORKFLOW);
     }
 
     /**
@@ -124,7 +118,28 @@ final class PublishCheckpoint
      */
     public static function threadsWorkflow(?array $context): ?array
     {
-        $workflow = data_get($context, self::THREADS_WORKFLOW);
+        return self::workflow($context, self::THREADS_WORKFLOW);
+    }
+
+    /**
+     * The key of one post of a Threads thread: its text and media, and the
+     * options of its container (topic, poll, ghost post, the post it replies
+     * to), so an edit between two attempts starts a new container.
+     *
+     * @param  array<string, mixed>  $options
+     */
+    public static function threadsSegment(string $segmentHash, array $options): string
+    {
+        return sha1((string) json_encode([$segmentHash, $options]));
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>|null
+     */
+    private static function workflow(?array $context, string $key): ?array
+    {
+        $workflow = data_get($context, $key);
 
         if (! is_array($workflow)) {
             return null;

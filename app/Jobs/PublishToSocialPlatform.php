@@ -311,6 +311,10 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             return false;
         }
 
+        if (PublishCheckpoint::threadsWorkflow($context) !== null) {
+            return false;
+        }
+
         $errors = ContentTypeCompatibleWithMedia::errorsFor(
             [[
                 'key' => 'media',

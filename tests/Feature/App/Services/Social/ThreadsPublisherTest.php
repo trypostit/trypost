@@ -15,6 +15,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Social\ThreadsPublisher;
+use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Support\Collection;
@@ -648,7 +649,7 @@ test('threads publisher waits for media processing', function () {
 
 test('threads publisher never publishes a checkpointed container twice', function () {
     $this->post->update(['error_context' => ['threads_workflow' => [
-        'segment' => ThreadProgress::hash('Hello from Threads!'),
+        'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
         'stage' => 'final_container',
         'container_id' => 'container-123',
         'media_id' => 'post-123',
@@ -669,7 +670,7 @@ test('threads publisher never publishes a checkpointed container twice', functio
 
 test('threads publisher starts over when the checkpointed container belongs to other content', function () {
     $this->post->update(['error_context' => ['threads_workflow' => [
-        'segment' => ThreadProgress::hash('An older version of the post'),
+        'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('An older version of the post'), []),
         'stage' => 'final_container',
         'container_id' => 'container-old',
     ]]]);
@@ -1467,7 +1468,7 @@ test('a threads reply with the same text as the post before it gets its own cont
 
 test('a resumed threads container is read once and released again while it is still processing', function () {
     $this->post->update(['error_context' => ['threads_workflow' => [
-        'segment' => ThreadProgress::hash('Hello from Threads!'),
+        'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
         'stage' => 'final_container',
         'container_id' => 'container-123',
     ]]]);
@@ -1482,7 +1483,7 @@ test('a resumed threads container is read once and released again while it is st
 
 test('a resumed threads container already published is published again for the id of its post', function () {
     $this->post->update(['error_context' => ['threads_workflow' => [
-        'segment' => ThreadProgress::hash('Hello from Threads!'),
+        'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
         'stage' => 'final_container',
         'container_id' => 'container-123',
     ]]]);
@@ -1499,7 +1500,7 @@ test('a resumed threads container already published is published again for the i
 
 test('an expired threads container is replaced by a new one', function () {
     $this->post->update(['error_context' => ['threads_workflow' => [
-        'segment' => ThreadProgress::hash('Hello from Threads!'),
+        'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
         'stage' => 'final_container',
         'container_id' => 'container-old',
     ]]]);
@@ -1523,7 +1524,7 @@ test('a resumed threads carousel waits on its children and creates the carousel 
         'content' => 'Look',
         'media' => [threadsImage('a'), threadsImage('b')],
         'error_context' => ['threads_workflow' => [
-            'segment' => ThreadProgress::hash('Look', ['a', 'b']),
+            'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Look', ['a', 'b']), []),
             'stage' => 'carousel_children',
             'child_container_ids' => ['child-1', 'child-2'],
         ]],
@@ -1538,8 +1539,10 @@ test('a resumed threads carousel waits on its children and creates the carousel 
     ]);
 
     expect($this->publisher->publish($this->post->fresh())['id'])->toBe('post-1')
-        ->and(threadsContainersSent()->all())->toHaveCount(1)
+        ->and(threadsContainersSent())->toHaveCount(1)
         ->and(threadsContainersSent()->first())->toMatchArray(['media_type' => 'CAROUSEL', 'children' => 'child-1,child-2']);
+    Http::assertSent(fn ($request): bool => Str::contains($request->url(), '/child-1'));
+    Http::assertSent(fn ($request): bool => Str::contains($request->url(), '/child-2'));
 });
 
 test('a lost connection while reading the threads container keeps waiting for it', function () {
@@ -1549,8 +1552,10 @@ test('a lost connection while reading the threads container keeps waiting for it
         "{$base}/container-123*" => Http::failedConnection(),
     ]);
 
-    expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(PlatformUnavailableException::class, 'Threads is still processing container container-123');
+    $pending = rescue(fn () => $this->publisher->publish($this->post), fn (Throwable $exception): Throwable => $exception, report: false);
+
+    expect($pending)->toBeInstanceOf(PlatformUnavailableException::class)
+        ->and(data_get($pending->context, 'threads_workflow.container_id'))->toBe('container-123');
 });
 
 test('a threads container read refused for the token fails at once instead of waiting', function () {
@@ -1562,4 +1567,139 @@ test('a threads container read refused for the token fails at once instead of wa
 
     expect(fn () => $this->publisher->publish($this->post))->toThrow(TokenExpiredException::class);
     Http::assertSentCount(2);
+});
+
+test('a threads server error while reading the container keeps waiting for it', function () {
+    $base = config('trypost.platforms.threads.graph_api');
+    Http::fake([
+        "{$base}/123456789/threads" => Http::response(['id' => 'container-123']),
+        "{$base}/container-123*" => Http::sequence()->push([], 500)->push(['status' => 'FINISHED']),
+        "{$base}/123456789/threads_publish" => Http::response(['id' => 'post-123']),
+        "{$base}/post-123*" => Http::response(['permalink' => 'https://www.threads.net/@testuser/post/A']),
+    ]);
+
+    expect($this->publisher->publish($this->post)['id'])->toBe('post-123');
+});
+
+test('a resumed threads container Threads no longer has is replaced by a new one', function () {
+    $this->post->update(['error_context' => ['threads_workflow' => [
+        'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
+        'stage' => 'final_container',
+        'container_id' => 'container-old',
+    ]]]);
+    $base = config('trypost.platforms.threads.graph_api');
+    Http::fake([
+        "{$base}/container-old*" => Http::response(['error' => ['message' => 'Not found', 'code' => 24, 'error_subcode' => 4279009]], 400),
+        "{$base}/123456789/threads" => Http::response(['id' => 'container-new']),
+        "{$base}/container-new*" => Http::response(['status' => 'FINISHED']),
+        "{$base}/123456789/threads_publish" => Http::response(['id' => 'post-123']),
+        "{$base}/post-123*" => Http::response(['permalink' => 'https://www.threads.net/@testuser/post/A']),
+    ]);
+
+    expect($this->publisher->publish($this->post)['id'])->toBe('post-123')
+        ->and(data_get($this->post->fresh()->error_context, 'threads_workflow.container_id'))->toBe('container-new');
+});
+
+test('a threads carousel whose children are still processing is released with its children checkpointed', function () {
+    $this->post->update(['content' => 'Look', 'media' => [threadsImage('a'), threadsImage('b')]]);
+    $base = config('trypost.platforms.threads.graph_api');
+    Http::fake([
+        "{$base}/123456789/threads" => Http::sequence()->push(['id' => 'child-1'])->push(['id' => 'child-2']),
+        "{$base}/child-*" => Http::response(['status' => 'IN_PROGRESS']),
+    ]);
+
+    $pending = rescue(fn () => $this->publisher->publish($this->post->fresh()), fn (Throwable $exception): Throwable => $exception, report: false);
+
+    expect($pending)->toBeInstanceOf(PlatformUnavailableException::class)
+        ->and(data_get($pending->context, 'threads_workflow'))->toMatchArray([
+            'stage' => 'carousel_children',
+            'child_container_ids' => ['child-1', 'child-2'],
+        ]);
+});
+
+test('a threads reply already published before the job stopped is not published again', function () {
+    $this->post->update([
+        'content' => 'First',
+        'meta' => ['thread_replies' => ['Second']],
+        'error_context' => [
+            ThreadProgress::KEY => [['hash' => ThreadProgress::hash('First'), 'id' => 'post-1', 'url' => null]],
+            'threads_workflow' => [
+                'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Second'), ['reply_to_id' => 'post-1']),
+                'stage' => 'final_container',
+                'container_id' => 'container-2',
+                'media_id' => 'post-2',
+            ],
+        ],
+    ]);
+    $base = config('trypost.platforms.threads.graph_api');
+    Http::fake(["{$base}/post-2*" => Http::response(['permalink' => 'https://www.threads.net/@testuser/post/B'])]);
+
+    expect($this->publisher->publish($this->post->fresh())['thread_reply_ids'])->toBe(['post-2']);
+    Http::assertSentCount(1);
+});
+
+test('a threads checkpoint without its container cannot be resumed', function () {
+    $this->post->update(['error_context' => ['threads_workflow' => [
+        'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
+        'stage' => 'final_container',
+    ]]]);
+    Http::fake();
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(ThreadsPublishException::class, 'Threads publish state is invalid and cannot be resumed.');
+    Http::assertNothingSent();
+});
+
+test('a threads publish whose answer is lost waits on the same container', function (Closure $answer) {
+    $base = config('trypost.platforms.threads.graph_api');
+    Http::fake([
+        "{$base}/123456789/threads" => Http::response(['id' => 'container-123']),
+        "{$base}/container-123*" => Http::response(['status' => 'FINISHED']),
+        "{$base}/123456789/threads_publish" => $answer(),
+    ]);
+
+    $pending = rescue(fn () => $this->publisher->publish($this->post), fn (Throwable $exception): Throwable => $exception, report: false);
+
+    expect($pending)->toBeInstanceOf(PlatformUnavailableException::class)
+        ->and(data_get($pending->context, 'threads_workflow.container_id'))->toBe('container-123');
+})->with([
+    'lost connection' => fn (): Closure => fn () => Http::failedConnection(),
+    'server error' => fn (): Closure => fn () => Http::response(['error' => ['message' => 'Unavailable']], 503),
+]);
+
+test('a resumed threads carousel waits for its new carousel container in the job', function () {
+    $this->post->update([
+        'content' => 'Look',
+        'media' => [threadsImage('a'), threadsImage('b')],
+        'error_context' => ['threads_workflow' => [
+            'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Look', ['a', 'b']), []),
+            'stage' => 'carousel_children',
+            'child_container_ids' => ['child-1', 'child-2'],
+        ]],
+    ]);
+    $base = config('trypost.platforms.threads.graph_api');
+    Http::fake([
+        "{$base}/child-*" => Http::response(['status' => 'FINISHED']),
+        "{$base}/123456789/threads" => Http::response(['id' => 'carousel-1']),
+        "{$base}/carousel-1*" => Http::sequence()->push(['status' => 'IN_PROGRESS'])->push(['status' => 'FINISHED']),
+        "{$base}/123456789/threads_publish" => Http::response(['id' => 'post-1']),
+        "{$base}/post-1*" => Http::response(['permalink' => 'https://www.threads.net/@testuser/post/A']),
+    ]);
+
+    expect($this->publisher->publish($this->post->fresh())['id'])->toBe('post-1');
+});
+
+test('a threads post whose topic changed since the last attempt starts a new container', function () {
+    $this->post->update([
+        'meta' => ['topic_tag' => 'laravel'],
+        'error_context' => ['threads_workflow' => [
+            'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
+            'stage' => 'final_container',
+            'container_id' => 'container-old',
+        ]],
+    ]);
+    fakeThreadsContainerFlow();
+
+    expect($this->publisher->publish($this->post->fresh())['id'])->toBe('post-1');
+    Http::assertNotSent(fn ($request): bool => Str::contains($request->url(), 'container-old'));
 });
