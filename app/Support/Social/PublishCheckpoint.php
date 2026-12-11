@@ -29,6 +29,8 @@ final class PublishCheckpoint
 
     public const string X_MEDIA = 'x_media';
 
+    public const string THREADS_WORKFLOW = 'threads_workflow';
+
     /**
      * @param  array<string, mixed>|null  $context
      */
@@ -114,6 +116,21 @@ final class PublishCheckpoint
         $value = data_get($context, self::INSTAGRAM_STATUS);
 
         return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>|null
+     */
+    public static function threadsWorkflow(?array $context): ?array
+    {
+        $workflow = data_get($context, self::THREADS_WORKFLOW);
+
+        if (! is_array($workflow)) {
+            return null;
+        }
+
+        return filled($workflow) ? $workflow : null;
     }
 
     /**

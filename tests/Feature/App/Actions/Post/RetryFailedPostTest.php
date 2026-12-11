@@ -146,6 +146,34 @@ test('it keeps an Instagram workflow checkpoint on retry', function () {
         ]);
 });
 
+test('it keeps a Threads workflow checkpoint on retry only when the failure can resume', function (string $category, bool $kept) {
+    Bus::fake([PublishToSocialPlatform::class]);
+
+    $workflow = [
+        'segment' => 'segment-hash',
+        'stage' => 'final_container',
+        'container_id' => 'container-123',
+    ];
+    $account = SocialAccount::factory()->threads()->create([
+        'workspace_id' => $this->workspace->id,
+    ]);
+    $failedThreads = Post::factory()->forAccount($account)->failed()->create([
+        'user_id' => $this->user->id,
+        'error_context' => [
+            'threads_workflow' => $workflow,
+            'category' => $category,
+        ],
+    ]);
+
+    expect(app(RetryFailedPost::class)->execute($failedThreads->fresh()))->toBe(RetryOutcome::Queued);
+
+    expect(data_get($failedThreads->fresh()->error_context, 'threads_workflow'))->toEqual($kept ? $workflow : null);
+})->with([
+    'timeout' => ['timeout', true],
+    'platform unavailable' => ['platform_unavailable', true],
+    'server error' => ['server_error', false],
+]);
+
 test('it removes stale TikTok derivatives when there is no publish_id to resume', function () {
     Bus::fake([PublishToSocialPlatform::class]);
     Storage::fake();
