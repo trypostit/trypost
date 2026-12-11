@@ -128,7 +128,7 @@ class RetryFailedPost
     {
         $checkpoints = Arr::whereNotNull([
             ThreadProgress::KEY => $this->threadProgress($context),
-            ...$this->remoteCheckpoints($context),
+            ...$this->networkCheckpoints($context),
         ]);
 
         return filled($checkpoints) ? $checkpoints : null;
@@ -153,7 +153,7 @@ class RetryFailedPost
      * @param  array<string, mixed>|null  $context
      * @return array<string, mixed>
      */
-    private function remoteCheckpoints(?array $context): array
+    private function networkCheckpoints(?array $context): array
     {
         if (ErrorCategory::tryFromContext($context)?->isResumable() !== true) {
             return [];
