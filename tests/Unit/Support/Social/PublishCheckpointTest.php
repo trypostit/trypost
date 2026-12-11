@@ -89,6 +89,14 @@ test('pinterestWorkflow reads a filled workflow and ignores an empty or malforme
     'string' => ['123', null],
 ]);
 
+test('pinterestPinIsUnconfirmed is true only for a pin marked as sent', function (mixed $pending, bool $expected) {
+    expect(PublishCheckpoint::pinterestPinIsUnconfirmed([PublishCheckpoint::PINTEREST_PIN_PENDING => $pending]))->toBe($expected);
+})->with([
+    'sent' => [true, true],
+    'not sent' => [false, false],
+    'malformed' => ['1', false],
+]);
+
 test('pinterestMediaKey changes with the media item and its url', function () {
     $key = PublishCheckpoint::pinterestMediaKey('media-1', 'https://example.com/a.mp4');
 

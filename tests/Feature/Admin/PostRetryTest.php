@@ -138,15 +138,37 @@ test('an instagram post whose first comment may be live needs the admin to confi
 
     $this->actingAs($this->admin)
         ->post(route('admin.posts.retry.store', $post))
-        ->assertSessionHasErrors(['instagram_comment_checked' => 'Check on Instagram that the first comment is missing, then confirm.']);
+        ->assertSessionHasErrors(['network_checked' => 'Check on the network that nothing was published twice, then confirm.']);
 
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 
     $this->actingAs($this->admin)
-        ->post(route('admin.posts.retry.store', $post), ['instagram_comment_checked' => true])
+        ->post(route('admin.posts.retry.store', $post), ['network_checked' => true])
         ->assertRedirect();
 
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
+});
+
+test('a pinterest post whose pin may be live needs the admin to confirm', function () {
+    Queue::fake();
+    $post = adminFailedPostOn(Platform::Pinterest, ['error_context' => [PublishCheckpoint::PINTEREST_PIN_PENDING => true]]);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.posts.failed.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('posts.data.0.retry_check', 'pinterest_pin'));
+
+    $this->actingAs($this->admin)
+        ->post(route('admin.posts.retry.store', $post))
+        ->assertSessionHasErrors(['network_checked']);
+
+    Queue::assertNotPushed(PublishToSocialPlatform::class);
+
+    $this->actingAs($this->admin)
+        ->post(route('admin.posts.retry.store', $post), ['network_checked' => true])
+        ->assertRedirect();
+
+    Queue::assertPushed(PublishToSocialPlatform::class, 1);
+    expect($post->fresh()->error_context)->toBeNull();
 });
 
 test('a user who is not an admin cannot list or retry', function () {
@@ -164,7 +186,7 @@ test('an instagram post whose first comment may be live while the post is not ca
     ]]);
 
     $this->actingAs($this->admin)
-        ->post(route('admin.posts.retry.store', $post), ['instagram_comment_checked' => true])
+        ->post(route('admin.posts.retry.store', $post), ['network_checked' => true])
         ->assertSessionHasErrors(['post' => "Instagram didn't confirm the first comment. Check the post on Instagram before trying again."]);
 
     Queue::assertNotPushed(PublishToSocialPlatform::class);

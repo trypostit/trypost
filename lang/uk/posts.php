@@ -978,6 +978,9 @@ return [
             'processing_failed' => 'Instagram не зміг обробити цей файл. Спробуйте інший.',
             'comment_unconfirmed' => 'Instagram не підтвердив коментар. Перевірте публікацію в Instagram, перш ніж спробувати ще раз.',
         ],
+        'pinterest' => [
+            'pin_unconfirmed' => 'Pinterest не підтвердив пін. Перевірте дошку в Pinterest, перш ніж спробувати ще раз.',
+        ],
         'content_too_long' => 'У цьому дописі :provided символів, а :platform дозволяє :max.',
         'unrecognized_error' => ':platform повернув помилку, яку нам не вдалося визначити. Спробуйте ще раз.',
         'media_unavailable' => 'Не вдалося отримати медіафайл для надсилання до :platform. Спробуйте ще раз.',

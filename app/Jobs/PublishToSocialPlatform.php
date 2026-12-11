@@ -612,6 +612,10 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             $message = __('posts.errors.instagram.comment_unconfirmed');
         }
 
+        if (PublishCheckpoint::pinterestPinIsUnconfirmed($failureContext)) {
+            $message = __('posts.errors.pinterest.pin_unconfirmed');
+        }
+
         $this->post->markPublicationFailed(
             ThreadProgress::failureMessage($this->post, $message, $failureContext),
             $failureContext === [] ? null : $failureContext,

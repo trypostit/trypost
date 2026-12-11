@@ -978,6 +978,9 @@ return [
             'processing_failed' => 'Instagram non è riuscito a elaborare questo file. Prova con un altro.',
             'comment_unconfirmed' => 'Instagram non ha confermato il commento. Controlla il post su Instagram prima di riprovare.',
         ],
+        'pinterest' => [
+            'pin_unconfirmed' => 'Pinterest non ha confermato il pin. Controlla la tua bacheca su Pinterest prima di riprovare.',
+        ],
         'content_too_long' => 'Questo post ha :provided caratteri, ma :platform ne consente :max.',
         'unrecognized_error' => ':platform ha restituito un errore che non siamo riusciti a identificare. Riprova.',
         'media_unavailable' => 'Non siamo riusciti a recuperare il file multimediale da inviare a :platform. Riprova.',

@@ -33,6 +33,8 @@ final class PublishCheckpoint
 
     public const string PINTEREST_WORKFLOW = 'pinterest_workflow';
 
+    public const string PINTEREST_PIN_PENDING = 'pinterest_pin_pending';
+
     /**
      * @param  array<string, mixed>|null  $context
      */
@@ -133,6 +135,14 @@ final class PublishCheckpoint
     public static function pinterestWorkflow(?array $context): ?array
     {
         return self::workflow($context, self::PINTEREST_WORKFLOW);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function pinterestPinIsUnconfirmed(?array $context): bool
+    {
+        return data_get($context, self::PINTEREST_PIN_PENDING) === true;
     }
 
     /**

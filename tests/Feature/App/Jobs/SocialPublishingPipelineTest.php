@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Actions\Analytics\UpsertAnalyticsPublication;
 use App\Actions\Post\ImportExternalPosts;
+use App\Actions\Post\RetryFailedPost;
 use App\Enums\Post\PublishStatus as PlatformStatus;
+use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\GatedFeature;
@@ -149,6 +151,50 @@ test('a pinterest video still processing when its retries run out fails as takin
         ->and($target->error_message)->toBe('Pinterest took too long to process the video. Try again.');
     Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST' && Str::endsWith($request->url(), '/v5/media'));
 });
+
+test('a pinterest video uploaded again after pinterest lost the first upload keeps the wait it already used', function () {
+    Sleep::fake();
+    $target = scheduledPinterestVideoTarget();
+    $target->update(['error_context' => [
+        PublishCheckpoint::PINTEREST_WORKFLOW => pinterestPipelineWorkflow($target, 'media-lost'),
+        'processing_retry_count' => 120,
+    ]]);
+    fakePinterestVideoPipeline(function (Request $request) {
+        if (Str::endsWith($request->url(), '/media-lost')) {
+            return Http::response(['message' => 'Not found'], 404);
+        }
+
+        return Http::response(['status' => 'processing']);
+    });
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Failed)
+        ->and($target->error_message)->toBe('Pinterest took too long to process the video. Try again.');
+    expect(Http::recorded(fn (Request $request): bool => $request->method() === 'POST' && Str::endsWith($request->url(), '/v5/media')))->toHaveCount(1);
+});
+
+test('a pinterest pin interrupted before its answer fails asking to check the board', function (string $recovery) {
+    $target = scheduledPinterestVideoTarget();
+    $target->forceFill([
+        'status' => PostStatus::Publishing,
+        'publish_status' => PlatformStatus::Publishing,
+        'updated_at' => now()->subHours(2),
+        'publication_updated_at' => now()->subHours(2),
+        'error_context' => [PublishCheckpoint::PINTEREST_PIN_PENDING => true],
+    ])->save();
+
+    if ($recovery === 'worker failure') {
+        (new PublishToSocialPlatform($target))->failed(new RuntimeException('Worker timed out'));
+    } else {
+        $this->artisan('social:recover-stuck-posts')->assertSuccessful();
+    }
+
+    $failed = $target->fresh();
+    expect($failed->status)->toBe(PostStatus::Failed)
+        ->and($failed->error_message)->toBe(__('posts.errors.pinterest.pin_unconfirmed'))
+        ->and(app(RetryFailedPost::class)->execute($failed))->toBe(RetryOutcome::AwaitsNetworkCheck);
+})->with(['worker failure', 'stale publication']);
 
 function scheduledPipelineTarget(Platform $platform): Post
 {

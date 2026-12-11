@@ -1250,16 +1250,19 @@ test('a lost connection, a rate limit or a server error on the status read keeps
     'unavailable' => [fn () => Http::response(['message' => 'temporary error'], 503)],
 ]);
 
-test('a forbidden status read fails at once', function () {
+test('a status read pinterest refuses fails at once with its own message', function (int $status) {
     Sleep::fake();
     usePinterestVideoPin($this->post);
-    fakePinterestVideo(fn () => Http::response(['message' => 'Forbidden'], 403));
+    fakePinterestVideo(fn () => Http::response(['message' => 'Refused for this board'], $status));
 
     expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(fn (PinterestPublishException $e) => expect($e->category)->toBe(ErrorCategory::Permission));
+        ->toThrow(function (PinterestPublishException $e) {
+            expect($e->category)->toBe(ErrorCategory::Refused)
+                ->and($e->userMessage)->toBe('Pinterest refused to check the uploaded video. Try again.');
+        });
 
     expect(pinterestStatusReads())->toBe(1);
-});
+})->with([403, 400]);
 
 test('a status read pinterest no longer finds fails as a lost upload', function () {
     Sleep::fake();
@@ -1290,13 +1293,13 @@ test('an unknown media status keeps waiting', function (string $status) {
     Sleep::assertSleptTimes(1);
 })->with(['registered', 'processing', 'not_a_real_status', '']);
 
-test('image pins and carousels write no pinterest checkpoint', function (ContentType $contentType, array $media) {
+test('image pins and carousels write no upload checkpoint', function (ContentType $contentType, array $media) {
     $this->post->update(['content_type' => $contentType, 'media' => $media]);
     fakePinterestPinCreate(['id' => 'pin_123'], 201);
 
     $this->publisher->publish($this->post);
 
-    expect($this->post->fresh()->error_context)->toBeNull();
+    expect(PublishCheckpoint::pinterestWorkflow($this->post->fresh()->error_context))->toBeNull();
 })->with([
     'image pin' => [ContentType::PinterestPin, [pinterestTestMedia('image.jpg', 'image/jpeg')]],
     'carousel' => [ContentType::PinterestCarousel, [pinterestTestMedia('image1.jpg', 'image/jpeg'), pinterestTestMedia('image2.jpg', 'image/jpeg')]],
@@ -1408,14 +1411,44 @@ test('a lost answer on pin create fails asking to check the board without sendin
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(function (PinterestPublishException $e) {
             expect($e->category)->toBe(ErrorCategory::ServerError)
-                ->and($e->userMessage)->toBe('Pinterest did not confirm the Pin. Check your board before you try again.');
+                ->and($e->userMessage)->toBe(__('posts.errors.pinterest.pin_unconfirmed'));
         });
 
-    expect(Http::recorded(fn (Request $request): bool => Str::contains($request->url(), '/v5/pins')))->toHaveCount(1);
+    expect(Http::recorded(fn (Request $request): bool => Str::contains($request->url(), '/v5/pins')))->toHaveCount(1)
+        ->and(PublishCheckpoint::pinterestPinIsUnconfirmed($this->post->fresh()->error_context))->toBeTrue();
 })->with([
     'lost connection' => [fn () => Http::failedConnection()],
     'server error' => [fn () => Http::response(['message' => 'Internal error'], 500)],
     'unavailable' => [fn () => Http::response(['message' => 'Unavailable'], 503)],
+]);
+
+test('a pin sent before without an answer is never sent again', function () {
+    Sleep::fake();
+    usePinterestVideoPin($this->post);
+    $this->post->writePublication(['error_context' => [
+        PublishCheckpoint::PINTEREST_WORKFLOW => pinterestVideoWorkflow('media_video'),
+        PublishCheckpoint::PINTEREST_PIN_PENDING => true,
+    ]]);
+    fakePinterestVideo(fn () => Http::response(['status' => 'succeeded']));
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(fn (PinterestPublishException $e) => expect($e->userMessage)->toBe(__('posts.errors.pinterest.pin_unconfirmed')));
+
+    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/v5/pins'));
+});
+
+test('a pin pinterest answers without creating it can be sent again', function (Closure $pinResponse, string $exception) {
+    Sleep::fake();
+    usePinterestVideoPin($this->post);
+    fakePinterestVideo(fn () => Http::response(['status' => 'succeeded']), pin: $pinResponse);
+
+    expect(fn () => $this->publisher->publish($this->post))->toThrow($exception);
+
+    expect(PublishCheckpoint::pinterestPinIsUnconfirmed($this->post->fresh()->error_context))->toBeFalse();
+})->with([
+    'refused with code 1' => [fn () => Http::response(['code' => 1, 'message' => "Sorry! This site doesn't allow you to save Pins."], 400), PlatformUnavailableException::class],
+    'board rejected' => [fn () => Http::response(['code' => 2, 'message' => 'Board not found.'], 400), PinterestPublishException::class],
+    'token expired' => [fn () => Http::response(['code' => 2, 'message' => 'Authentication failed.'], 401), TokenExpiredException::class],
 ]);
 
 /**

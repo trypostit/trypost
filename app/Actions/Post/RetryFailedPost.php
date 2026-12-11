@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Post;
 
 use App\Enums\Post\PublishStatus;
+use App\Enums\Post\RetryCheck;
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
@@ -30,9 +31,17 @@ class RetryFailedPost
             && $post->hasChannel();
     }
 
-    public function needsInstagramConfirmation(Post $post): bool
+    public function check(Post $post): ?RetryCheck
     {
-        return PublishCheckpoint::instagramCommentIsUnconfirmed($post->error_context);
+        if (PublishCheckpoint::instagramCommentIsUnconfirmed($post->error_context)) {
+            return RetryCheck::InstagramComment;
+        }
+
+        if (PublishCheckpoint::pinterestPinIsUnconfirmed($post->error_context)) {
+            return RetryCheck::PinterestPin;
+        }
+
+        return null;
     }
 
     /** What refuses the retry before anyone is asked anything; null when it may run. */
@@ -46,7 +55,7 @@ class RetryFailedPost
             return RetryOutcome::HeldByBlock;
         }
 
-        if ($this->needsInstagramConfirmation($post) && ! ThreadProgress::hasPublishedRoot($post->error_context)) {
+        if ($this->check($post) === RetryCheck::InstagramComment && ! ThreadProgress::hasPublishedRoot($post->error_context)) {
             return RetryOutcome::CommentPendingWithoutPost;
         }
 
@@ -58,7 +67,7 @@ class RetryFailedPost
         return filled($this->contextForRetry($post->error_context));
     }
 
-    public function execute(Post $post, bool $instagramCommentChecked = false): RetryOutcome
+    public function execute(Post $post, bool $networkChecked = false): RetryOutcome
     {
         $blocker = $this->blocker($post);
 
@@ -66,8 +75,8 @@ class RetryFailedPost
             return $blocker;
         }
 
-        if ($this->needsInstagramConfirmation($post) && ! $instagramCommentChecked) {
-            return RetryOutcome::AwaitsCommentCheck;
+        if (filled($this->check($post)) && ! $networkChecked) {
+            return RetryOutcome::AwaitsNetworkCheck;
         }
 
         $previousContext = $post->error_context;

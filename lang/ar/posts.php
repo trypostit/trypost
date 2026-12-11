@@ -978,6 +978,9 @@ return [
             'processing_failed' => 'تعذّر على Instagram معالجة هذا الملف. جرّب ملفًا آخر.',
             'comment_unconfirmed' => 'لم يؤكد Instagram التعليق. تحقّق من المنشور على Instagram قبل المحاولة مجددًا.',
         ],
+        'pinterest' => [
+            'pin_unconfirmed' => 'لم يؤكد Pinterest الدبوس. تحقّق من لوحتك على Pinterest قبل المحاولة مجددًا.',
+        ],
         'content_too_long' => 'يحتوي هذا المنشور على :provided حرفًا، لكن :platform يسمح بـ :max.',
         'unrecognized_error' => 'أعاد :platform خطأً لم نتمكن من تحديده. حاول مرة أخرى.',
         'media_unavailable' => 'تعذّر علينا جلب الوسائط لإرسالها إلى :platform. حاول مرة أخرى.',

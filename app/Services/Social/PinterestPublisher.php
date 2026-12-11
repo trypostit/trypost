@@ -125,13 +125,34 @@ class PinterestPublisher
      * @param  array<string, mixed>  $payload
      * @return array{id: mixed, url: string}
      */
-    private function createPin(SocialAccount $account, array $payload, string $failureLogMessage): array
+    private function createPin(Post $post, SocialAccount $account, array $payload, string $failureLogMessage): array
     {
+        $context = $post->error_context ?? [];
+
+        if (PublishCheckpoint::pinterestPinIsUnconfirmed($context)) {
+            throw PinterestPublishException::unconfirmedPin();
+        }
+
+        $post->writePublication(['error_context' => [...$context, PublishCheckpoint::PINTEREST_PIN_PENDING => true]]);
+
         try {
             $response = $this->socialHttp()->withToken($account->access_token)
                 ->post("{$this->baseUrl}/pins", $payload);
         } catch (ConnectionException) {
             throw PinterestPublishException::unconfirmedPin();
+        }
+
+        if ($response->serverError()) {
+            Log::error($failureLogMessage, [
+                'status' => $response->status(),
+                'body' => $this->redactResponseBody($response->body()),
+            ]);
+
+            throw PinterestPublishException::unconfirmedPin($response->body());
+        }
+
+        if ($response->failed()) {
+            $post->writePublication(['error_context' => $context]);
         }
 
         if ($this->isRefusedPin($response)) {
@@ -156,10 +177,6 @@ class PinterestPublisher
             'status' => $response->status(),
             'body' => $this->redactResponseBody($response->body()),
         ]);
-
-        if ($response->serverError()) {
-            throw PinterestPublishException::unconfirmedPin($response->body());
-        }
 
         $this->handleApiError($response);
     }
@@ -218,7 +235,7 @@ class PinterestPublisher
             $payload['alt_text'] = $alt;
         }
 
-        return $this->createPin($account, $payload, 'Pinterest pin creation failed');
+        return $this->createPin($post, $account, $payload, 'Pinterest pin creation failed');
     }
 
     private function publishVideoPin(Post $post, ?string $content): array
@@ -246,7 +263,7 @@ class PinterestPublisher
 
         $payload['media_source']['cover_image_key_frame_time'] = (int) round(($media->coverOffsetMs() ?? 0) / 1000);
 
-        return $this->createPin($account, $payload, 'Pinterest video pin creation failed');
+        return $this->createPin($post, $account, $payload, 'Pinterest video pin creation failed');
     }
 
     private function processedMediaId(Post $post, MediaItem $media): string
@@ -398,7 +415,7 @@ class PinterestPublisher
             ],
         ], $post, $content);
 
-        return $this->createPin($account, $payload, 'Pinterest carousel creation failed');
+        return $this->createPin($post, $account, $payload, 'Pinterest carousel creation failed');
     }
 
     /**
@@ -449,8 +466,12 @@ class PinterestPublisher
             throw PinterestMediaNotFoundException::fromApiResponse($response);
         }
 
-        if ($response->failed()) {
+        if (PinterestPublishException::isConfirmedDeadToken($response)) {
             $this->handleApiError($response);
+        }
+
+        if ($response->failed()) {
+            throw PinterestPublishException::mediaStatusRefused($response);
         }
 
         $status = MediaUploadStatus::tryFrom((string) $response->json('status'));

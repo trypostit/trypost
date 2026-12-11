@@ -103,9 +103,19 @@ class PinterestPublishException extends SocialPublishException
     public static function unconfirmedPin(?string $rawResponse = null): static
     {
         return new static(
-            userMessage: 'Pinterest did not confirm the Pin. Check your board before you try again.',
+            userMessage: __('posts.errors.pinterest.pin_unconfirmed'),
             category: ErrorCategory::ServerError,
             rawResponse: $rawResponse,
+        );
+    }
+
+    public static function mediaStatusRefused(Response $response): static
+    {
+        return new static(
+            userMessage: 'Pinterest refused to check the uploaded video. Try again.',
+            category: ErrorCategory::Refused,
+            platformErrorCode: (string) $response->status(),
+            rawResponse: $response->body(),
         );
     }
 

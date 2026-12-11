@@ -32,12 +32,13 @@ import { channelDisplayName } from '@/lib/admin/channels';
 import { errorCategoryLabel } from '@/lib/admin/errorCategories';
 import { firstError, joinFilled } from '@/lib/admin/format';
 import { createdViaLabel } from '@/lib/admin/publishing';
+import { retryCheckCopy } from '@/lib/admin/retryChecks';
 import { blank, filled, transform } from '@/lib/helpers';
 import { formatFullNumber, MISSING_VALUE } from '@/lib/utils';
 import { index as failedIndex } from '@/routes/admin/posts/failed';
 import { store as retryStore } from '@/routes/admin/posts/retry';
 import { show as userShow } from '@/routes/admin/users';
-import type { AdminFailedPost, ErrorCategory } from '@/types/admin/posts';
+import type { AdminFailedPost, ErrorCategory, RetryCheck } from '@/types/admin/posts';
 import type { ScrollPage } from '@/types/admin/shared';
 import type { PlatformValue } from '@/types/platform';
 import { isConnectionLost } from '@/types/social-account-status';
@@ -192,6 +193,8 @@ const emptyMessage = computed((): string => {
 
 const retryingId = ref<string | null>(null);
 const confirmingPost = ref<AdminFailedPost | null>(null);
+const confirmingCheck = ref<RetryCheck>('instagram_comment');
+const confirmCopy = computed(() => retryCheckCopy(confirmingCheck.value));
 
 const isConfirmDialogOpen = computed({
     get: (): boolean => filled(confirmingPost.value),
@@ -204,11 +207,11 @@ const isConfirmDialogOpen = computed({
 
 const sendRetry = (
     post: AdminFailedPost,
-    instagramCommentChecked: boolean,
+    networkChecked: boolean,
 ): void => {
     router.post(
         retryStore.url(post.id),
-        { instagram_comment_checked: instagramCommentChecked },
+        { network_checked: networkChecked },
         {
             preserveScroll: true,
             onStart: () => {
@@ -229,7 +232,8 @@ const sendRetry = (
 };
 
 const retry = (post: AdminFailedPost): void => {
-    if (post.needs_instagram_confirmation) {
+    if (filled(post.retry_check)) {
+        confirmingCheck.value = post.retry_check;
         confirmingPost.value = post;
 
         return;
@@ -454,31 +458,29 @@ const isRetryingAny = computed(() => filled(retryingId.value));
     <FailedPostDialog v-model:open="isPostDialogOpen" :post="viewedPost" />
 
     <Dialog v-model:open="isConfirmDialogOpen">
-        <DialogContent data-testid="admin-retry-instagram-dialog" class="gap-0 p-0 sm:max-w-lg">
+        <DialogContent data-testid="admin-retry-check-dialog" class="gap-0 p-0 sm:max-w-lg">
             <div class="flex flex-col gap-1.5 px-8 pt-7 pb-5">
                 <DialogTitle class="font-sans text-base font-emphasis">
-                    Check the first comment on Instagram
+                    {{ confirmCopy.title }}
                 </DialogTitle>
                 <DialogDescription class="text-sm text-muted-foreground">
-                    The post is live on Instagram and its first comment may be
-                    too. Retry only after checking that the comment is missing,
-                    or it will be posted twice.
+                    {{ confirmCopy.description }}
                 </DialogDescription>
             </div>
             <DialogFooter class="mx-2 mb-2">
                 <Button
                     variant="ghost"
-                    data-testid="admin-retry-instagram-cancel"
+                    data-testid="admin-retry-check-cancel"
                     @click="closeConfirmDialog"
                 >
                     Cancel
                 </Button>
                 <Button
-                    data-testid="admin-retry-instagram-confirm"
+                    data-testid="admin-retry-check-confirm"
                     :loading="isRetryingAny"
                     @click="confirmRetry"
                 >
-                    The comment is missing, retry
+                    {{ confirmCopy.confirm }}
                 </Button>
             </DialogFooter>
         </DialogContent>
