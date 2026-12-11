@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use App\Models\Post;
+use App\Support\Mail\PostExcerpt;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\XPublishCost;
 use Illuminate\Bus\Queueable;
@@ -14,7 +15,6 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 
 class XPostBlocked extends Mailable implements ShouldQueue
 {
@@ -77,10 +77,21 @@ class XPostBlocked extends Mailable implements ShouldQueue
             ->map(fn (Collection $group): array => [
                 'account' => $group->first()->socialAccount,
                 'posts' => $group->map(fn (Post $post): array => [
-                    'excerpt' => Str::of((string) $post->content)->stripTags()->trim()->limit(self::EXCERPT_LENGTH)->toString(),
+                    'excerpt' => $this->excerpt($post),
                     'url' => route('app.posts.index', ['tab' => 'sent', 'post' => $post->id]),
                 ])->values()->all(),
             ])->values();
+    }
+
+    private function excerpt(Post $post): string
+    {
+        $excerpt = PostExcerpt::from($post->content, self::EXCERPT_LENGTH);
+
+        if (filled($excerpt)) {
+            return $excerpt;
+        }
+
+        return __('mail.post_preview.no_text');
     }
 
     public function attachments(): array

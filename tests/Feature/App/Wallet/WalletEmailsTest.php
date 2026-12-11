@@ -99,6 +99,18 @@ test('each wallet email renders its amounts in every checked locale', function (
     $blocked->assertSeeInHtml(route('app.posts.index', ['tab' => 'sent', 'post' => $post->id]));
 })->with([Locale::English, Locale::PortugueseBrazil]);
 
+test('the unpublished X posts email shows each post as plain text and names a post without text', function () {
+    [, , $wallet, $channel] = walletEmailOwner();
+    $withText = Post::factory()->forAccount($channel)->scheduled()->create(['content' => '<p>Tom &amp; Jerry&#39;s launch</p>']);
+    $withoutText = Post::factory()->forAccount($channel)->scheduled()->create(['content' => '']);
+
+    $blocked = new XPostBlocked($wallet->balance_micros, [$withText->id, $withoutText->id]);
+
+    $blocked->assertSeeInHtml("Tom & Jerry's launch");
+    $blocked->assertDontSeeInHtml('&amp;amp;');
+    $blocked->assertSeeInHtml(__('mail.post_preview.no_text'));
+});
+
 test('an automatic top-up without a monthly limit shows only the month total', function () {
     $mailable = new WalletAutoToppedUp(Micros::fromDollars(25), '4242', Micros::fromDollars(75), Micros::fromDollars(30), null);
 

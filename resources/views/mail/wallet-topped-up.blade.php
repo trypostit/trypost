@@ -64,7 +64,7 @@ $direction = Locale::tryFrom(app()->getLocale())?->direction() ?? 'ltr';
             <tr>
               <td align="{{ $direction === 'rtl' ? 'right' : 'left' }}" class="sm-p-6" style="border-radius: 12px; border: 1px solid #eae8e5; background-color: #ffffff; padding: 32px; font-size: 16px; line-height: 24px; color: #292928">
                 <h1 style="margin: 0 0 24px; font-family: Outfit, Inter, Arial, Helvetica, sans-serif; font-size: 24px; font-weight: 600; line-height: 32px; color: #292928"> {{ __('mail.wallet_topped_up.heading') }}</h1>
-                <p style="margin: 16px 0 0; line-height: 24px">
+                <p style="margin: 0; line-height: 24px">
                   {{ __('mail.wallet_topped_up.intro', ['amount' => $amount, 'balance' => $balance]) }}
                 </p>
                 <p style="margin: 16px 0 0; line-height: 24px">
