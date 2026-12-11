@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { Head, InfiniteScroll, Link, router } from '@inertiajs/vue3';
+import { InfiniteScroll, Link, router } from '@inertiajs/vue3';
 import { IconEye, IconRefresh } from '@tabler/icons-vue';
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
 
-import FailedPostDialog from '@/components/admin/posts/FailedPostDialog.vue';
+import PostDialog from '@/components/admin/posts/PostDialog.vue';
 import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
-import NetworkFilter from '@/components/NetworkFilter.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,6 +16,7 @@ import {
     DialogFooter,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
     Table,
     TableBody,
@@ -27,115 +27,23 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import date from '@/date';
-import AdminLayout from '@/layouts/AdminLayout.vue';
-import { channelDisplayName } from '@/lib/admin/channels';
+import { channelDisplayName, channelStatusLabel } from '@/lib/admin/channels';
 import { errorCategoryLabel } from '@/lib/admin/errorCategories';
-import { firstError, joinFilled } from '@/lib/admin/format';
+import { firstError, joinFilled, orDash } from '@/lib/admin/format';
 import { createdViaLabel } from '@/lib/admin/publishing';
 import { blank, filled, transform } from '@/lib/helpers';
-import { formatFullNumber, MISSING_VALUE } from '@/lib/utils';
-import { index as failedIndex } from '@/routes/admin/posts/failed';
+import { MISSING_VALUE } from '@/lib/utils';
 import { store as retryStore } from '@/routes/admin/posts/retry';
 import { show as userShow } from '@/routes/admin/users';
 import type { AdminFailedPost, ErrorCategory, RetryCheck } from '@/types/admin/posts';
-import type { ScrollPage } from '@/types/admin/shared';
+import type { AdminDetailRow, ScrollPage } from '@/types/admin/shared';
 import type { PlatformValue } from '@/types/platform';
 import { isConnectionLost } from '@/types/social-account-status';
 
 const props = defineProps<{
-    posts: ScrollPage<AdminFailedPost>;
-    networks: PlatformValue[];
-    categories: { category: ErrorCategory; count: number }[];
-    filters: { networks: PlatformValue[]; category: ErrorCategory | null };
+    posts?: ScrollPage<AdminFailedPost>;
+    filters: { networks: PlatformValue[]; categories: ErrorCategory[] };
 }>();
-
-const selectedNetworks = ref<PlatformValue[]>([...props.filters.networks]);
-const selectedCategory = ref<ErrorCategory | null>(props.filters.category);
-
-const filterQuery = (): { networks: PlatformValue[]; category?: ErrorCategory } => {
-    if (filled(selectedCategory.value)) {
-        return {
-            networks: selectedNetworks.value,
-            category: selectedCategory.value,
-        };
-    }
-
-    return { networks: selectedNetworks.value };
-};
-
-const reload = (): void => {
-    router.get(failedIndex.url(), filterQuery(), {
-        preserveScroll: true,
-        preserveState: true,
-        replace: true,
-        only: ['posts', 'categories', 'filters'],
-        reset: ['posts'],
-    });
-};
-
-watch(selectedNetworks, reload, { deep: true });
-
-const selectCategory = (category: ErrorCategory | null): void => {
-    selectedCategory.value = category;
-    reload();
-};
-
-const totalFailed = computed(() =>
-    props.categories.reduce((sum, category) => sum + category.count, 0),
-);
-
-/** The picked category stays at 0 when a network filter empties it, so a chip is always lit for what the list shows. */
-const categoryCounts = computed((): { category: ErrorCategory; count: number }[] => {
-    const category = selectedCategory.value;
-
-    if (!filled(category)) {
-        return props.categories;
-    }
-
-    if (props.categories.some((counted) => counted.category === category)) {
-        return props.categories;
-    }
-
-    return [...props.categories, { category, count: 0 }];
-});
-
-type CategoryChip = { category: ErrorCategory | null; label: string; count: string };
-
-const categoryChips = computed((): CategoryChip[] => [
-    { category: null, label: 'All', count: formatFullNumber(totalFailed.value) },
-    ...categoryCounts.value.map(({ category, count }) => ({
-        category,
-        label: errorCategoryLabel(category),
-        count: formatFullNumber(count),
-    })),
-]);
-
-const chipTestId = (category: ErrorCategory | null): string => {
-    if (blank(category)) {
-        return 'admin-failed-category-all';
-    }
-
-    return `admin-failed-category-${category}`;
-};
-
-const isPicked = (category: ErrorCategory | null): boolean =>
-    selectedCategory.value === category;
-
-const chipClass = (category: ErrorCategory | null): string => {
-    if (isPicked(category)) {
-        return 'border-foreground bg-foreground text-background';
-    }
-
-    return 'border-border bg-card text-foreground hover:bg-muted';
-};
-
-const chipCountClass = (category: ErrorCategory | null): string => {
-    if (isPicked(category)) {
-        return 'text-background/70';
-    }
-
-    return 'text-muted-foreground';
-};
 
 const isChannelGone = (post: AdminFailedPost): boolean =>
     blank(post.channel_status);
@@ -172,22 +80,62 @@ const viewPost = (post: AdminFailedPost): void => {
     isPostDialogOpen.value = true;
 };
 
-const hasPosts = computed(() => filled(props.posts.data));
-
-const failuresLabel = computed((): string => {
-    if (filled(props.filters.category)) {
-        return `${errorCategoryLabel(props.filters.category)} failures`;
+const postCreatedVia = (post: AdminFailedPost): string => {
+    if (filled(post.created_via)) {
+        return createdViaLabel(post.created_via);
     }
 
-    return 'failed posts';
+    return MISSING_VALUE;
+};
+
+const viewedPostDetails = computed((): AdminDetailRow[] => {
+    const post = viewedPost.value;
+
+    if (!filled(post)) {
+        return [];
+    }
+
+    return [
+        { key: 'type', label: 'Post type', value: orDash(post.content_type_label) },
+        { key: 'via', label: 'Created via', value: postCreatedVia(post) },
+        { key: 'scheduled', label: 'Scheduled for', value: date.formatDateTime(post.scheduled_at) },
+        { key: 'failed', label: 'Failed', value: date.formatDateTime(post.failed_at) },
+        { key: 'channel', label: 'Channel status', value: channelStatusLabel(post.channel_status) },
+    ];
 });
 
-const emptyMessage = computed((): string => {
-    if (filled(props.filters.networks)) {
-        return `No ${failuresLabel.value} on these networks.`;
+const viewedPostContext = computed((): string => {
+    const context = transform(viewedPost.value, (post) => post.error_context);
+
+    if (filled(context)) {
+        return JSON.stringify(context, null, 2);
     }
 
-    return `No ${failuresLabel.value}.`;
+    return '{}';
+});
+
+const isLoading = computed(() => blank(props.posts));
+
+const rows = computed((): AdminFailedPost[] => {
+    if (filled(props.posts)) {
+        return props.posts.data;
+    }
+
+    return [];
+});
+
+const hasPosts = computed(() => filled(rows.value));
+
+const emptyMessage = computed((): string => {
+    if (filled(props.filters.categories)) {
+        return 'No failed posts for these causes.';
+    }
+
+    if (filled(props.filters.networks)) {
+        return 'No failed posts on these networks.';
+    }
+
+    return 'No failed posts.';
 });
 
 const retryingId = ref<string | null>(null);
@@ -274,46 +222,11 @@ const isRetryingAny = computed(() => filled(retryingId.value));
 </script>
 
 <template>
-    <Head title="Failed posts" />
-
-    <AdminLayout
-        title="Failed posts"
-        description="Posts a network refused, across every workspace, the latest first. Retry one once the cause is fixed."
-    >
-        <template #actions>
-            <NetworkFilter
-                v-model="selectedNetworks"
-                :networks="networks"
-                test-id="admin-failed-network"
-                sheet-below-sm
-            />
-        </template>
-
-        <div
-            class="mb-4 flex flex-wrap gap-2"
-            data-testid="admin-failed-categories"
-        >
-            <button
-                v-for="chip in categoryChips"
-                :key="chipTestId(chip.category)"
-                type="button"
-                class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors"
-                :class="chipClass(chip.category)"
-                :aria-pressed="isPicked(chip.category)"
-                :data-testid="chipTestId(chip.category)"
-                @click="selectCategory(chip.category)"
-            >
-                {{ chip.label }}
-                <span
-                    class="tabular-nums"
-                    :class="chipCountClass(chip.category)"
-                    >{{ chip.count }}</span
-                >
-            </button>
-        </div>
+    <div class="flex flex-col gap-4">
+        <Skeleton v-if="isLoading" class="h-80 w-full rounded-xl" data-testid="admin-failed-loading" />
 
         <EmptyMessage
-            v-if="!hasPosts"
+            v-else-if="!hasPosts"
             variant="page"
             test-id="admin-failed-empty"
         >
@@ -325,7 +238,7 @@ const isRetryingAny = computed(() => filled(retryingId.value));
             class="overflow-hidden rounded-xl border border-border bg-card"
         >
             <InfiniteScroll
-                data="posts"
+                data="failed"
                 items-element="#admin-failed-body"
                 preserve-url
             >
@@ -349,7 +262,7 @@ const isRetryingAny = computed(() => filled(retryingId.value));
                         </TableHeader>
                         <TableBody id="admin-failed-body">
                             <TableRow
-                                v-for="post in posts.data"
+                                v-for="post in rows"
                                 :key="post.id"
                                 class="last:border-b-0"
                                 :data-testid="`admin-failed-post-${post.id}`"
@@ -467,36 +380,62 @@ const isRetryingAny = computed(() => filled(retryingId.value));
                 </template>
             </InfiniteScroll>
         </div>
-    </AdminLayout>
 
-    <FailedPostDialog v-model:open="isPostDialogOpen" :post="viewedPost" />
+        <PostDialog
+            v-model:open="isPostDialogOpen"
+            :post="viewedPost"
+            :details="viewedPostDetails"
+            test-id-prefix="admin-failed-post"
+        >
+            <template v-if="viewedPost" #summary>
+                <section class="flex flex-col gap-2">
+                    <Badge variant="destructive-subtle" class="w-fit">{{
+                        errorCategoryLabel(viewedPost.error_category)
+                    }}</Badge>
+                    <p class="text-sm text-foreground">{{ viewedPost.error_message }}</p>
+                </section>
+            </template>
+            <template #footer>
+                <details class="group">
+                    <summary
+                        class="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground"
+                    >
+                        What the network answered
+                    </summary>
+                    <pre
+                        class="mt-2 max-h-64 overflow-auto rounded-xl bg-muted px-4 py-3 font-mono text-[11px] text-foreground"
+                    >{{ viewedPostContext }}</pre>
+                </details>
+            </template>
+        </PostDialog>
 
-    <Dialog v-model:open="isConfirmDialogOpen">
-        <DialogContent data-testid="admin-retry-check-dialog" class="gap-0 p-0 sm:max-w-lg">
-            <div class="flex flex-col gap-1.5 px-8 pt-7 pb-5">
-                <DialogTitle class="font-sans text-base font-emphasis">
-                    {{ confirmCopy.title }}
-                </DialogTitle>
-                <DialogDescription class="text-sm text-muted-foreground">
-                    {{ confirmCopy.description }}
-                </DialogDescription>
-            </div>
-            <DialogFooter class="mx-2 mb-2">
-                <Button
-                    variant="ghost"
-                    data-testid="admin-retry-check-cancel"
-                    @click="closeConfirmDialog"
-                >
-                    Cancel
-                </Button>
-                <Button
-                    data-testid="admin-retry-check-confirm"
-                    :loading="isRetryingAny"
-                    @click="confirmRetry"
-                >
-                    {{ confirmCopy.confirm }}
-                </Button>
-            </DialogFooter>
-        </DialogContent>
-    </Dialog>
+        <Dialog v-model:open="isConfirmDialogOpen">
+            <DialogContent data-testid="admin-retry-check-dialog" class="gap-0 p-0 sm:max-w-lg">
+                <div class="flex flex-col gap-1.5 px-8 pt-7 pb-5">
+                    <DialogTitle class="font-sans text-base font-emphasis">
+                        {{ confirmCopy.title }}
+                    </DialogTitle>
+                    <DialogDescription class="text-sm text-muted-foreground">
+                        {{ confirmCopy.description }}
+                    </DialogDescription>
+                </div>
+                <DialogFooter class="mx-2 mb-2">
+                    <Button
+                        variant="ghost"
+                        data-testid="admin-retry-check-cancel"
+                        @click="closeConfirmDialog"
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        data-testid="admin-retry-check-confirm"
+                        :loading="isRetryingAny"
+                        @click="confirmRetry"
+                    >
+                        {{ confirmCopy.confirm }}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    </div>
 </template>

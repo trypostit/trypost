@@ -24,10 +24,10 @@ test('a post the network rejected in review is listed and counted with the faile
         ->and(ListFailedPosts::categoryCounts())->toBe([['category' => ErrorCategory::Unknown->value, 'count' => 2]]);
 
     $this->actingAs(admin())
-        ->get(route('admin.posts.failed.index'))
+        ->get(route('admin.posts.index', ['tab' => 'failed']))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('posts.data', 2)
-            ->where('posts.data', fn (Collection $rows): bool => $rows->firstWhere('id', $rejected->id)['retryable'] === false),
+            ->has('failed.data', 2)
+            ->where('failed.data', fn (Collection $rows): bool => $rows->firstWhere('id', $rejected->id)['retryable'] === false),
         );
 });
 
@@ -53,8 +53,8 @@ test('a failed post of a blocked author cannot be retried, even when the account
     $post = Post::factory()->forAccount($channel)->failed()->create(['user_id' => $author->id, 'error_context' => ['category' => ErrorCategory::Unknown->value]]);
 
     $this->actingAs(admin())
-        ->get(route('admin.posts.failed.index'))
+        ->get(route('admin.posts.index', ['tab' => 'failed']))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('posts.data', fn (Collection $rows): bool => $rows->firstWhere('id', $post->id)['retryable'] === false),
+            ->where('failed.data', fn (Collection $rows): bool => $rows->firstWhere('id', $post->id)['retryable'] === false),
         );
 });

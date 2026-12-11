@@ -46,7 +46,9 @@ const options = computed(() =>
         :sheet-below-sm="sheetBelowSm"
     >
         <template #icon>
-            <IconWorld class="size-4" />
+            <slot name="icon">
+                <IconWorld class="size-4" />
+            </slot>
         </template>
         <template #option="{ option }">
             <span class="flex min-w-0 items-center gap-3">
