@@ -2,10 +2,10 @@
 import { useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
+import DollarAmountInput from '@/components/app/billing/wallet/DollarAmountInput.vue';
 import WarningLine from '@/components/app/WarningLine.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { filled, transform } from '@/lib/helpers';
@@ -112,11 +112,9 @@ const save = (): void => {
                 <Label for="wallet-auto-top-up-threshold">
                     {{ $t('billing.wallet.auto_top_up.threshold') }}
                 </Label>
-                <Input
+                <DollarAmountInput
                     id="wallet-auto-top-up-threshold"
                     v-model="form.threshold"
-                    type="number"
-                    inputmode="numeric"
                     data-testid="wallet-auto-top-up-threshold"
                 />
                 <InputError :message="form.errors.threshold" />
@@ -125,11 +123,9 @@ const save = (): void => {
                 <Label for="wallet-auto-top-up-amount">
                     {{ $t('billing.wallet.auto_top_up.amount') }}
                 </Label>
-                <Input
+                <DollarAmountInput
                     id="wallet-auto-top-up-amount"
                     v-model="form.amount"
-                    type="number"
-                    inputmode="numeric"
                     data-testid="wallet-auto-top-up-amount"
                 />
                 <InputError :message="form.errors.amount" />
@@ -138,11 +134,9 @@ const save = (): void => {
                 <Label for="wallet-auto-top-up-monthly-limit">
                     {{ $t('billing.wallet.auto_top_up.monthly_limit') }}
                 </Label>
-                <Input
+                <DollarAmountInput
                     id="wallet-auto-top-up-monthly-limit"
                     v-model="form.monthly_limit"
-                    type="number"
-                    inputmode="numeric"
                     aria-describedby="wallet-auto-top-up-monthly-limit-help"
                     data-testid="wallet-auto-top-up-monthly-limit"
                 />

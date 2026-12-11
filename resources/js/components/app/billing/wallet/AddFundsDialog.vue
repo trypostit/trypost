@@ -2,6 +2,7 @@
 import { useForm, useHttp } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 
+import DollarAmountInput from '@/components/app/billing/wallet/DollarAmountInput.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,7 +12,6 @@ import {
     DialogFooter,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { activeLocale } from '@/language';
 import { formatMicros, MICROS_PER_DOLLAR } from '@/lib/app/micros';
@@ -27,8 +27,8 @@ const props = defineProps<{
 
 const open = defineModel<boolean>('open', { default: false });
 
-const form = useForm<{ amount: number | string }>({
-    amount: props.topUp.presets[0],
+const form = useForm({
+    amount: String(props.topUp.presets[0]),
 });
 
 const formatDollars = (dollars: number): string =>
@@ -37,10 +37,10 @@ const formatDollars = (dollars: number): string =>
 const minAmount = computed((): string => formatDollars(props.topUp.min));
 const maxAmount = computed((): string => formatDollars(props.topUp.max));
 
-const isPicked = (preset: number): boolean => form.amount === preset;
+const isPicked = (preset: number): boolean => form.amount === String(preset);
 
 const pickPreset = (preset: number): void => {
-    form.amount = preset;
+    form.amount = String(preset);
 };
 
 const formatReais = (cents: number): string =>
@@ -163,11 +163,9 @@ const submit = (): void => {
                         <Label for="wallet-add-funds-amount">
                             {{ $t('billing.wallet.add_funds.custom') }}
                         </Label>
-                        <Input
+                        <DollarAmountInput
                             id="wallet-add-funds-amount"
-                            v-model.number="form.amount"
-                            type="number"
-                            inputmode="numeric"
+                            v-model="form.amount"
                             data-testid="wallet-add-funds-amount"
                         />
                         <p
