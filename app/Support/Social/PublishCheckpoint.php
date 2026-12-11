@@ -36,9 +36,7 @@ final class PublishCheckpoint
      */
     public static function tiktokPublishId(?array $context): ?string
     {
-        $value = data_get($context, self::TIKTOK_PUBLISH_ID);
-
-        return is_string($value) && $value !== '' ? $value : null;
+        return self::string($context, self::TIKTOK_PUBLISH_ID);
     }
 
     /**
@@ -48,13 +46,10 @@ final class PublishCheckpoint
      */
     public static function tiktokInitAt(?array $context): ?CarbonImmutable
     {
-        $value = data_get($context, self::TIKTOK_INIT_AT);
-
-        if (blank($value) || ! is_string($value)) {
-            return null;
-        }
-
-        return rescue(fn (): CarbonImmutable => CarbonImmutable::parse($value), null, report: false);
+        return transform(
+            self::string($context, self::TIKTOK_INIT_AT),
+            fn (string $value): ?CarbonImmutable => rescue(fn (): CarbonImmutable => CarbonImmutable::parse($value), null, report: false),
+        );
     }
 
     /**
@@ -73,9 +68,7 @@ final class PublishCheckpoint
      */
     public static function tiktokStatus(?array $context): ?string
     {
-        $value = data_get($context, self::TIKTOK_STATUS);
-
-        return is_string($value) && $value !== '' ? $value : null;
+        return self::string($context, self::TIKTOK_STATUS);
     }
 
     /**
@@ -107,9 +100,7 @@ final class PublishCheckpoint
      */
     public static function instagramStatus(?array $context): ?string
     {
-        $value = data_get($context, self::INSTAGRAM_STATUS);
-
-        return is_string($value) && $value !== '' ? $value : null;
+        return self::string($context, self::INSTAGRAM_STATUS);
     }
 
     /**
@@ -134,6 +125,26 @@ final class PublishCheckpoint
     }
 
     /**
+     * X media ids already uploaded for this target, keyed by media item id.
+     *
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, string>
+     */
+    public static function xMedia(?array $context): array
+    {
+        $media = data_get($context, self::X_MEDIA);
+
+        if (! is_array($media)) {
+            return [];
+        }
+
+        return collect($media)
+            ->filter(fn (mixed $id): bool => is_scalar($id) && filled((string) $id))
+            ->map(fn (mixed $id): string => (string) $id)
+            ->all();
+    }
+
+    /**
      * @param  array<string, mixed>|null  $context
      * @return array<string, mixed>|null
      */
@@ -149,22 +160,16 @@ final class PublishCheckpoint
     }
 
     /**
-     * X media ids already uploaded for this target, keyed by media item id.
-     *
      * @param  array<string, mixed>|null  $context
-     * @return array<string, string>
      */
-    public static function xMedia(?array $context): array
+    private static function string(?array $context, string $key): ?string
     {
-        $media = data_get($context, self::X_MEDIA);
+        $value = data_get($context, $key);
 
-        if (! is_array($media)) {
-            return [];
+        if (! is_string($value)) {
+            return null;
         }
 
-        return array_filter(
-            array_map(fn (mixed $id): ?string => is_scalar($id) && (string) $id !== '' ? (string) $id : null, $media),
-            fn (?string $id): bool => $id !== null,
-        );
+        return filled($value) ? $value : null;
     }
 }

@@ -35,11 +35,13 @@ class ThreadsPublisher
 
     private const int MEDIA_PUBLICATION_MAX_ATTEMPTS = 3;
 
-    private const int MEDIA_PROCESSING_POLL_SECONDS = 3;
-
     private const int MEDIA_PROCESSING_POLLS = 30;
 
+    private const int MEDIA_PROCESSING_POLL_SECONDS = 3;
+
     private const int MEDIA_PROCESSING_WAIT_SECONDS = 90;
+
+    private const int MEDIA_READY_GRACE_SECONDS = 2;
 
     private const int RESUMED_STATUS_POLLS = 1;
 
@@ -51,11 +53,11 @@ class ThreadsPublisher
 
     private const string WORKFLOW_FINAL_CONTAINER = 'final_container';
 
-    private const int MEDIA_READY_GRACE_SECONDS = 2;
-
     private string $baseUrl;
 
     private Post $post;
+
+    private SocialAccount $account;
 
     public function __construct()
     {
@@ -76,10 +78,10 @@ class ThreadsPublisher
 
         $content = app(ContentSanitizer::class)->forPost($post);
 
-        $account = $post->socialAccount;
+        $this->account = $post->socialAccount;
 
-        if ($account->needsProactiveTokenRefresh()) {
-            app(ConnectionVerifier::class)->refreshToken($account);
+        if ($this->account->needsProactiveTokenRefresh()) {
+            app(ConnectionVerifier::class)->refreshToken($this->account);
         }
 
         $rootHash = ThreadProgress::hash((string) $content, $post->mediaItems->map(fn (MediaItem $item): string => $item->id)->all());
@@ -87,8 +89,8 @@ class ThreadsPublisher
         return $this->publishThread(
             $post,
             $rootHash,
-            fn (): array => $this->publishSegment($account, $content, $post->mediaItems, $this->containerOptions($post, $content), $rootHash),
-            fn (string $text, Collection $media, array $parent, array $root, ?array $poll, string $segmentHash): array => $this->publishReply($account, $text, $media, $parent, $poll, $segmentHash),
+            fn (): array => $this->publishSegment($content, $post->mediaItems, $this->containerOptions($post, $content), $rootHash),
+            fn (string $text, Collection $media, array $parent, array $root, ?array $poll, string $segmentHash): array => $this->publishReply($text, $media, $parent, $poll, $segmentHash),
         );
     }
 
@@ -100,7 +102,7 @@ class ThreadsPublisher
      * @param  array<string, mixed>|null  $poll
      * @return array{id: string, url: ?string}
      */
-    private function publishReply(SocialAccount $account, string $text, Collection $media, array $parent, ?array $poll, string $segmentHash): array
+    private function publishReply(string $text, Collection $media, array $parent, ?array $poll, string $segmentHash): array
     {
         $options = ['reply_to_id' => (string) data_get($parent, 'id')];
 
@@ -108,7 +110,7 @@ class ThreadsPublisher
             $options['poll_attachment'] = $this->pollAttachment($text, $media->isNotEmpty(), ['poll' => $poll]);
         }
 
-        return $this->publishSegment($account, $text, $media, $options, $segmentHash);
+        return $this->publishSegment($text, $media, $options, $segmentHash);
     }
 
     /**
@@ -119,10 +121,8 @@ class ThreadsPublisher
      * @param  array<string, mixed>  $options
      * @return array{id: string, url: ?string}
      */
-    private function publishSegment(SocialAccount $account, ?string $content, Collection $media, array $options, string $segmentHash): array
+    private function publishSegment(?string $content, Collection $media, array $options, string $segmentHash): array
     {
-        $segmentKey = PublishCheckpoint::threadsSegment($segmentHash, $options);
-
         if ($media->isEmpty() && blank($content)) {
             throw new ThreadsPublishException(
                 userMessage: 'Threads text posts require content. Please add text to your post.',
@@ -130,9 +130,9 @@ class ThreadsPublisher
             );
         }
 
-        return $this->publishMediaWithRetry(
-            fn (): array => $this->publishOrResumeSegment($account, $content, $media, $options, $segmentKey),
-        );
+        $segmentKey = PublishCheckpoint::threadsSegment($segmentHash, $options);
+
+        return $this->publishMediaWithRetry(fn (): array => $this->publishOrResumeSegment($content, $media, $options, $segmentKey));
     }
 
     /**
@@ -140,25 +140,34 @@ class ThreadsPublisher
      * @param  array<string, mixed>  $options
      * @return array{id: string, url: ?string}
      */
-    private function publishOrResumeSegment(SocialAccount $account, ?string $content, Collection $media, array $options, string $segmentKey): array
+    private function publishOrResumeSegment(?string $content, Collection $media, array $options, string $segmentKey): array
     {
-        $userId = $account->platform_user_id;
-        $accessToken = $account->access_token;
         $workflow = $this->segmentWorkflow($segmentKey);
 
         if (filled($workflow)) {
-            return $this->resumeWorkflow($userId, $accessToken, $content, $options, $workflow, $segmentKey);
+            return $this->resumeWorkflow($content, $options, $workflow, $segmentKey);
         }
 
+        if ($media->count() > 1) {
+            return $this->publishCarousel($content, $media, $options, $segmentKey);
+        }
+
+        $containerId = $this->createContainer([...$this->segmentSource($media), 'text' => $content, ...$options]);
+
+        return $this->finishContainer($containerId, $segmentKey, self::MEDIA_PROCESSING_POLLS);
+    }
+
+    /**
+     * @param  Collection<int, MediaItem>  $media
+     * @return array<string, string>
+     */
+    private function segmentSource(Collection $media): array
+    {
         if ($media->isEmpty()) {
-            return $this->publishTextPost($userId, $accessToken, (string) $content, $options, $segmentKey);
+            return ['media_type' => 'TEXT'];
         }
 
-        if ($media->count() === 1) {
-            return $this->publishSingleMedia($userId, $accessToken, $content, $media->first(), $options, $segmentKey);
-        }
-
-        return $this->publishCarousel($userId, $accessToken, $content, $media, $options, $segmentKey);
+        return $this->mediaParams($media->first());
     }
 
     /**
@@ -166,25 +175,25 @@ class ThreadsPublisher
      * @param  array<string, mixed>  $workflow
      * @return array{id: string, url: ?string}
      */
-    private function resumeWorkflow(string $userId, string $accessToken, ?string $content, array $options, array $workflow, string $segmentKey): array
+    private function resumeWorkflow(?string $content, array $options, array $workflow, string $segmentKey): array
     {
         $mediaId = $this->workflowId($workflow, 'media_id');
 
         if (filled($mediaId)) {
-            return $this->publishedMedia($mediaId, $accessToken);
+            return $this->publishedMedia($mediaId);
         }
 
         $stage = data_get($workflow, 'stage');
         $containerId = $this->workflowId($workflow, 'container_id');
 
         if ($stage === self::WORKFLOW_FINAL_CONTAINER && filled($containerId)) {
-            return $this->finishContainer($userId, $accessToken, $containerId, $segmentKey, self::RESUMED_STATUS_POLLS);
+            return $this->finishContainer($containerId, $segmentKey, self::RESUMED_STATUS_POLLS);
         }
 
         $children = $this->childContainerIds($workflow);
 
         if ($stage === self::WORKFLOW_CAROUSEL_CHILDREN && filled($children)) {
-            return $this->finishCarousel($userId, $accessToken, $content, $children, $options, $segmentKey, self::RESUMED_STATUS_POLLS);
+            return $this->finishCarousel($content, $children, $options, $segmentKey, self::RESUMED_STATUS_POLLS);
         }
 
         throw new ThreadsPublishException(
@@ -239,27 +248,25 @@ class ThreadsPublisher
     }
 
     /**
-     * @param  array<string, mixed>  $options
-     * @return array{id: string, url: ?string}
+     * @param  array<string, mixed>  $params
      */
-    private function publishTextPost(string $userId, string $accessToken, string $content, array $options, string $segmentKey): array
+    private function createContainer(array $params): string
     {
-        $containerResponse = $this->socialHttp()->post("{$this->baseUrl}/{$userId}/threads", [
-            'media_type' => 'TEXT',
-            'text' => $content,
-            ...$options,
-            'access_token' => $accessToken,
+        $response = $this->socialHttp()->post("{$this->baseUrl}/{$this->account->platform_user_id}/threads", [
+            ...$params,
+            'access_token' => $this->account->access_token,
         ]);
 
-        if ($containerResponse->failed()) {
+        if ($response->failed()) {
             Log::error('Threads container creation failed', [
-                'status' => $containerResponse->status(),
-                'body' => $this->redactResponseBody($containerResponse->body()),
+                'status' => $response->status(),
+                'body' => $this->redactResponseBody($response->body()),
             ]);
-            $this->handleApiError($containerResponse);
+
+            $this->handleApiError($response);
         }
 
-        $containerId = (string) $containerResponse->json('id');
+        $containerId = (string) $response->json('id');
 
         if (blank($containerId)) {
             throw new ThreadsPublishException(
@@ -268,42 +275,7 @@ class ThreadsPublisher
             );
         }
 
-        return $this->finishContainer($userId, $accessToken, $containerId, $segmentKey, self::MEDIA_PROCESSING_POLLS);
-    }
-
-    /**
-     * @param  array<string, mixed>  $options
-     * @return array{id: string, url: ?string}
-     */
-    private function publishSingleMedia(string $userId, string $accessToken, ?string $content, MediaItem $media, array $options, string $segmentKey): array
-    {
-        $kind = $media->isVideo() ? 'video' : 'image';
-
-        $containerResponse = $this->socialHttp()->post("{$this->baseUrl}/{$userId}/threads", [
-            ...$this->mediaParams($media),
-            'text' => $content,
-            ...$options,
-            'access_token' => $accessToken,
-        ]);
-
-        if ($containerResponse->failed()) {
-            Log::error("Threads {$kind} container creation failed", [
-                'status' => $containerResponse->status(),
-                'body' => $this->redactResponseBody($containerResponse->body()),
-            ]);
-            $this->handleApiError($containerResponse);
-        }
-
-        $containerId = (string) $containerResponse->json('id');
-
-        if (blank($containerId)) {
-            throw new ThreadsPublishException(
-                userMessage: "Threads did not accept the {$kind}. Please try again.",
-                category: ErrorCategory::ServerError,
-            );
-        }
-
-        return $this->finishContainer($userId, $accessToken, $containerId, $segmentKey, self::MEDIA_PROCESSING_POLLS);
+        return $containerId;
     }
 
     /**
@@ -337,89 +309,45 @@ class ThreadsPublisher
     }
 
     /**
-     * @param  Collection<int, MediaItem>  $mediaCollection
+     * @param  Collection<int, MediaItem>  $media
      * @param  array<string, mixed>  $options
      * @return array{id: string, url: ?string}
      */
-    private function publishCarousel(string $userId, string $accessToken, ?string $content, Collection $mediaCollection, array $options, string $segmentKey): array
+    private function publishCarousel(?string $content, Collection $media, array $options, string $segmentKey): array
     {
-        $childContainers = [];
+        $children = $media
+            ->map(fn (MediaItem $item): string => $this->createContainer([...$this->mediaParams($item), 'is_carousel_item' => 'true']))
+            ->values()
+            ->all();
 
-        foreach ($mediaCollection as $media) {
-            $containerResponse = $this->socialHttp()->post("{$this->baseUrl}/{$userId}/threads", [
-                ...$this->mediaParams($media),
-                'is_carousel_item' => 'true',
-                'access_token' => $accessToken,
-            ]);
-
-            if ($containerResponse->failed()) {
-                Log::error('Threads carousel item creation failed', [
-                    'status' => $containerResponse->status(),
-                    'body' => $this->redactResponseBody($containerResponse->body()),
-                ]);
-
-                $this->handleApiError($containerResponse);
-            }
-
-            $childId = (string) $containerResponse->json('id');
-
-            if (blank($childId)) {
-                Log::error('Threads carousel item creation returned no ID', ['body' => $this->redactResponseBody($containerResponse->body())]);
-
-                throw new ThreadsPublishException(
-                    userMessage: 'Threads did not accept a carousel item. Please try again.',
-                    category: ErrorCategory::ServerError,
-                );
-            }
-
-            $childContainers[] = $childId;
-        }
-
-        return $this->finishCarousel($userId, $accessToken, $content, $childContainers, $options, $segmentKey, self::MEDIA_PROCESSING_POLLS);
+        return $this->finishCarousel($content, $children, $options, $segmentKey, self::MEDIA_PROCESSING_POLLS);
     }
 
     /**
-     * @param  list<string>  $childContainers
+     * @param  list<string>  $children
      * @param  array<string, mixed>  $options
      * @return array{id: string, url: ?string}
      */
-    private function finishCarousel(string $userId, string $accessToken, ?string $content, array $childContainers, array $options, string $segmentKey, int $statusPolls): array
+    private function finishCarousel(?string $content, array $children, array $options, string $segmentKey, int $statusPolls): array
     {
         $workflow = [
             'segment' => $segmentKey,
             'stage' => self::WORKFLOW_CAROUSEL_CHILDREN,
-            'child_container_ids' => $childContainers,
+            'child_container_ids' => $children,
         ];
 
-        foreach ($childContainers as $childId) {
-            $this->waitForMediaProcessing($childId, $accessToken, $workflow, $statusPolls);
+        foreach ($children as $childId) {
+            $this->waitForMediaProcessing($childId, $workflow, $statusPolls);
         }
 
-        $carouselResponse = $this->socialHttp()->post("{$this->baseUrl}/{$userId}/threads", [
+        $carouselId = $this->createContainer([
             'media_type' => 'CAROUSEL',
             'text' => $content,
-            'children' => implode(',', $childContainers),
+            'children' => implode(',', $children),
             ...$options,
-            'access_token' => $accessToken,
         ]);
 
-        if ($carouselResponse->failed()) {
-            Log::error('Threads carousel container creation failed', [
-                'body' => $this->redactResponseBody($carouselResponse->body()),
-            ]);
-            $this->handleApiError($carouselResponse);
-        }
-
-        $carouselId = (string) $carouselResponse->json('id');
-
-        if (blank($carouselId)) {
-            throw new ThreadsPublishException(
-                userMessage: 'Threads did not accept the carousel. Please try again.',
-                category: ErrorCategory::ServerError,
-            );
-        }
-
-        return $this->finishContainer($userId, $accessToken, $carouselId, $segmentKey, self::MEDIA_PROCESSING_POLLS);
+        return $this->finishContainer($carouselId, $segmentKey, self::MEDIA_PROCESSING_POLLS);
     }
 
     /**
@@ -453,7 +381,7 @@ class ThreadsPublisher
      *
      * @return array{id: string, url: ?string}
      */
-    private function finishContainer(string $userId, string $accessToken, string $containerId, string $segmentKey, int $statusPolls): array
+    private function finishContainer(string $containerId, string $segmentKey, int $statusPolls): array
     {
         $workflow = [
             'segment' => $segmentKey,
@@ -461,44 +389,44 @@ class ThreadsPublisher
             'container_id' => $containerId,
         ];
 
-        $this->waitForMediaProcessing($containerId, $accessToken, $workflow, $statusPolls);
+        $this->waitForMediaProcessing($containerId, $workflow, $statusPolls);
 
-        return $this->publishContainer($userId, $accessToken, $containerId, $workflow);
+        return $this->publishContainer($containerId, $workflow);
     }
 
     /**
      * @param  array<string, mixed>  $workflow
      * @return array{id: string, url: ?string}
      */
-    private function publishContainer(string $userId, string $accessToken, string $containerId, array $workflow): array
+    private function publishContainer(string $containerId, array $workflow): array
     {
         try {
-            $publishResponse = $this->socialHttp()->post("{$this->baseUrl}/{$userId}/threads_publish", [
+            $response = $this->socialHttp()->post("{$this->baseUrl}/{$this->account->platform_user_id}/threads_publish", [
                 'creation_id' => $containerId,
-                'access_token' => $accessToken,
+                'access_token' => $this->account->access_token,
             ]);
         } catch (ConnectionException) {
             throw $this->pendingContainer($containerId, $workflow);
         }
 
-        if ($publishResponse->failed()) {
-            if (ThreadsMediaContainerNotFoundException::matches($publishResponse)) {
-                throw ThreadsMediaContainerNotFoundException::fromApiResponse($publishResponse);
-            }
-
-            if ($publishResponse->serverError()) {
-                throw $this->pendingContainer($containerId, $workflow);
-            }
-
-            Log::error('Threads publish failed', [
-                'status' => $publishResponse->status(),
-                'body' => $this->redactResponseBody($publishResponse->body()),
-            ]);
-
-            $this->handleApiError($publishResponse);
+        if (ThreadsMediaContainerNotFoundException::matches($response)) {
+            throw ThreadsMediaContainerNotFoundException::fromApiResponse($response);
         }
 
-        $mediaId = (string) $publishResponse->json('id');
+        if ($response->serverError()) {
+            throw $this->pendingContainer($containerId, $workflow);
+        }
+
+        if ($response->failed()) {
+            Log::error('Threads publish failed', [
+                'status' => $response->status(),
+                'body' => $this->redactResponseBody($response->body()),
+            ]);
+
+            $this->handleApiError($response);
+        }
+
+        $mediaId = (string) $response->json('id');
 
         if (blank($mediaId)) {
             throw new ThreadsPublishException(
@@ -509,27 +437,18 @@ class ThreadsPublisher
 
         $this->rememberWorkflow([...$workflow, 'media_id' => $mediaId]);
 
-        return $this->publishedMedia($mediaId, $accessToken);
+        return $this->publishedMedia($mediaId);
     }
 
     /**
      * @return array{id: string, url: ?string}
      */
-    private function publishedMedia(string $mediaId, string $accessToken): array
+    private function publishedMedia(string $mediaId): array
     {
-        try {
-            $permalinkResponse = $this->socialHttp()->get("{$this->baseUrl}/{$mediaId}", [
-                'fields' => 'permalink',
-                'access_token' => $accessToken,
-            ]);
-        } catch (ConnectionException) {
-            return [
-                'id' => $mediaId,
-                'url' => null,
-            ];
-        }
-
-        $permalink = $permalinkResponse->json('permalink');
+        $permalink = rescue(fn (): mixed => $this->socialHttp()->get("{$this->baseUrl}/{$mediaId}", [
+            'fields' => 'permalink',
+            'access_token' => $this->account->access_token,
+        ])->json('permalink'), report: false);
 
         return [
             'id' => $mediaId,
@@ -546,7 +465,7 @@ class ThreadsPublisher
      *
      * @param  array<string, mixed>  $workflow
      */
-    private function waitForMediaProcessing(string $containerId, string $accessToken, array $workflow, int $statusPolls): void
+    private function waitForMediaProcessing(string $containerId, array $workflow, int $statusPolls): void
     {
         $deadline = now()->addSeconds(self::MEDIA_PROCESSING_WAIT_SECONDS);
 
@@ -559,7 +478,7 @@ class ThreadsPublisher
                 Sleep::for(self::MEDIA_PROCESSING_POLL_SECONDS)->seconds();
             }
 
-            $status = $this->containerStatus($containerId, $accessToken);
+            $status = $this->containerStatus($containerId);
 
             if ($status === ContainerStatus::Finished) {
                 Sleep::for(self::MEDIA_READY_GRACE_SECONDS)->seconds();
@@ -607,30 +526,30 @@ class ThreadsPublisher
      * A lost connection or a transient Graph error reads as still processing,
      * so the wait goes on; a container Threads no longer has starts over.
      */
-    private function containerStatus(string $containerId, string $accessToken): ?ContainerStatus
+    private function containerStatus(string $containerId): ?ContainerStatus
     {
         try {
-            $statusResponse = $this->socialHttp()->get("{$this->baseUrl}/{$containerId}", [
+            $response = $this->socialHttp()->get("{$this->baseUrl}/{$containerId}", [
                 'fields' => 'status',
-                'access_token' => $accessToken,
+                'access_token' => $this->account->access_token,
             ]);
         } catch (ConnectionException) {
             return null;
         }
 
-        if ($statusResponse->successful()) {
-            return ContainerStatus::tryFrom((string) $statusResponse->json('status'));
+        if ($response->successful()) {
+            return ContainerStatus::tryFrom((string) $response->json('status'));
         }
 
-        if (ThreadsMediaContainerNotFoundException::matches($statusResponse)) {
-            throw ThreadsMediaContainerNotFoundException::fromApiResponse($statusResponse);
+        if (ThreadsMediaContainerNotFoundException::matches($response)) {
+            throw ThreadsMediaContainerNotFoundException::fromApiResponse($response);
         }
 
-        if (GraphError::isTransientFailure($statusResponse)) {
+        if (GraphError::isTransientFailure($response)) {
             return null;
         }
 
-        $this->handleApiError($statusResponse);
+        $this->handleApiError($response);
     }
 
     /**
@@ -696,7 +615,7 @@ class ThreadsPublisher
     {
         $topicTag = PostPlatformMetaRules::threadsTopicTag((string) data_get($post->meta, 'topic_tag'));
 
-        return $topicTag === '' ? [] : ['topic_tag' => $topicTag];
+        return filled($topicTag) ? ['topic_tag' => $topicTag] : [];
     }
 
     private function handleApiError(Response $response): never
