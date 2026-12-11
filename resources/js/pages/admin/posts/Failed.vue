@@ -32,7 +32,6 @@ import { channelDisplayName } from '@/lib/admin/channels';
 import { errorCategoryLabel } from '@/lib/admin/errorCategories';
 import { firstError, joinFilled } from '@/lib/admin/format';
 import { createdViaLabel } from '@/lib/admin/publishing';
-import { retryCheckCopy } from '@/lib/admin/retryChecks';
 import { blank, filled, transform } from '@/lib/helpers';
 import { formatFullNumber, MISSING_VALUE } from '@/lib/utils';
 import { index as failedIndex } from '@/routes/admin/posts/failed';
@@ -193,8 +192,23 @@ const emptyMessage = computed((): string => {
 
 const retryingId = ref<string | null>(null);
 const confirmingPost = ref<AdminFailedPost | null>(null);
+const RETRY_CHECK_COPY: Record<RetryCheck, { title: string; description: string; confirm: string }> = {
+    instagram_comment: {
+        title: 'Check the first comment on Instagram',
+        description:
+            'The post is live on Instagram and its first comment may be too. Retry only after checking that the comment is missing, or it will be posted twice.',
+        confirm: 'The comment is missing, retry',
+    },
+    pinterest_pin: {
+        title: 'Check the board on Pinterest',
+        description:
+            'Pinterest may have created this Pin without confirming it. Retry only after checking that the Pin is missing from the board, or it will be posted twice.',
+        confirm: 'The Pin is missing, retry',
+    },
+};
+
 const confirmingCheck = ref<RetryCheck>('instagram_comment');
-const confirmCopy = computed(() => retryCheckCopy(confirmingCheck.value));
+const confirmCopy = computed(() => RETRY_CHECK_COPY[confirmingCheck.value]);
 
 const isConfirmDialogOpen = computed({
     get: (): boolean => filled(confirmingPost.value),

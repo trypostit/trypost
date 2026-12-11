@@ -129,29 +129,26 @@ class PinterestPublisher
      * @param  array<string, mixed>  $payload
      * @return array{id: mixed, url: string}
      */
-    private function createPin(Post $post, SocialAccount $account, array $payload, string $failureLogMessage): array
+    private function createPin(Post $post, array $payload, string $failureLogMessage): array
     {
         $context = $post->error_context ?? [];
 
         $post->writePublication(['error_context' => [...$context, PublishCheckpoint::PINTEREST_PIN_PENDING => true]]);
 
         try {
-            $response = $this->socialHttp()->withToken($account->access_token)
+            $response = $this->socialHttp()->withToken($post->socialAccount->access_token)
                 ->post("{$this->baseUrl}/pins", $payload);
         } catch (ConnectionException) {
             throw PinterestPublishException::unconfirmedPin();
         }
 
-        if ($response->serverError()) {
-            Log::error($failureLogMessage, [
-                'status' => $response->status(),
-                'body' => $this->redactResponseBody($response->body()),
-            ]);
+        if ($response->successful()) {
+            $pinId = $response->json('id');
 
-            throw PinterestPublishException::unconfirmedPin($response->body());
+            return ['id' => $pinId, 'url' => "https://pinterest.com/pin/{$pinId}"];
         }
 
-        if ($response->failed()) {
+        if ($response->clientError()) {
             $post->writePublication(['error_context' => $context]);
         }
 
@@ -164,19 +161,14 @@ class PinterestPublisher
             );
         }
 
-        if ($response->successful()) {
-            $pinId = data_get($response->json(), 'id');
-
-            return [
-                'id' => $pinId,
-                'url' => "https://pinterest.com/pin/{$pinId}",
-            ];
-        }
-
         Log::error($failureLogMessage, [
             'status' => $response->status(),
             'body' => $this->redactResponseBody($response->body()),
         ]);
+
+        if ($response->serverError()) {
+            throw PinterestPublishException::unconfirmedPin($response->body());
+        }
 
         $this->handleApiError($response);
     }
@@ -192,7 +184,6 @@ class PinterestPublisher
 
     private function publishImagePin(Post $post, ?string $content): array
     {
-        $account = $post->socialAccount;
         $media = $post->mediaItems->first();
 
         if (! $media) {
@@ -235,12 +226,11 @@ class PinterestPublisher
             $payload['alt_text'] = $alt;
         }
 
-        return $this->createPin($post, $account, $payload, 'Pinterest pin creation failed');
+        return $this->createPin($post, $payload, 'Pinterest pin creation failed');
     }
 
     private function publishVideoPin(Post $post, ?string $content): array
     {
-        $account = $post->socialAccount;
         $media = $post->mediaItems->first();
 
         if (! $media) {
@@ -263,7 +253,7 @@ class PinterestPublisher
 
         $payload['media_source']['cover_image_key_frame_time'] = (int) round(($media->coverOffsetMs() ?? 0) / 1000);
 
-        return $this->createPin($post, $account, $payload, 'Pinterest video pin creation failed');
+        return $this->createPin($post, $payload, 'Pinterest video pin creation failed');
     }
 
     private function processedMediaId(Post $post, MediaItem $media): string
@@ -393,7 +383,6 @@ class PinterestPublisher
 
     private function publishCarousel(Post $post, ?string $content): array
     {
-        $account = $post->socialAccount;
         $medias = $post->mediaItems;
 
         if ($medias->count() < 2 || $medias->count() > 5) {
@@ -415,7 +404,7 @@ class PinterestPublisher
             ],
         ], $post, $content);
 
-        return $this->createPin($post, $account, $payload, 'Pinterest carousel creation failed');
+        return $this->createPin($post, $payload, 'Pinterest carousel creation failed');
     }
 
     /**
@@ -427,22 +416,16 @@ class PinterestPublisher
     private function waitForMediaProcessing(Post $post, string $key, string $mediaId, int $statusPolls): void
     {
         $deadline = now()->addSeconds(self::MEDIA_PROCESSING_WAIT_SECONDS);
+        $polls = 1;
 
-        for ($poll = 0; $poll < $statusPolls; $poll++) {
-            if ($poll > 0) {
-                if (now()->greaterThanOrEqualTo($deadline)) {
-                    break;
-                }
-
-                Sleep::for(self::MEDIA_PROCESSING_POLL_SECONDS)->seconds();
+        while ($this->mediaStatus($post, $mediaId) !== MediaUploadStatus::Succeeded) {
+            if ($polls >= $statusPolls || now()->greaterThanOrEqualTo($deadline)) {
+                throw $this->pendingMedia($key, $mediaId);
             }
 
-            if ($this->mediaStatus($post, $mediaId) === MediaUploadStatus::Succeeded) {
-                return;
-            }
+            Sleep::for(self::MEDIA_PROCESSING_POLL_SECONDS)->seconds();
+            $polls++;
         }
-
-        throw $this->pendingMedia($key, $mediaId);
     }
 
     /**
