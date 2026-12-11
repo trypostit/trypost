@@ -38,6 +38,21 @@ test('instagramWorkflow returns a non-empty array when present', function () {
         ->and(PublishCheckpoint::instagramWorkflow(null))->toBeNull();
 });
 
+test('threadsWorkflow returns a non-empty array when present', function () {
+    $workflow = ['segment' => 'key', 'stage' => 'final_container', 'container_id' => 'c1'];
+
+    expect(PublishCheckpoint::threadsWorkflow([PublishCheckpoint::THREADS_WORKFLOW => $workflow]))->toBe($workflow)
+        ->and(PublishCheckpoint::threadsWorkflow(['threads_workflow' => []]))->toBeNull()
+        ->and(PublishCheckpoint::threadsWorkflow(['threads_workflow' => 'c1']))->toBeNull()
+        ->and(PublishCheckpoint::threadsWorkflow(null))->toBeNull();
+});
+
+test('threadsSegment changes with the container options', function () {
+    expect(PublishCheckpoint::threadsSegment('hash', []))->toBe(PublishCheckpoint::threadsSegment('hash', []))
+        ->not->toBe(PublishCheckpoint::threadsSegment('hash', ['topic_tag' => 'laravel']))
+        ->not->toBe(PublishCheckpoint::threadsSegment('hash', ['reply_to_id' => 'post-1']));
+});
+
 test('instagramStatus reads a non-empty status', function () {
     expect(PublishCheckpoint::instagramStatus([
         PublishCheckpoint::INSTAGRAM_STATUS => 'IN_PROGRESS',

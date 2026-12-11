@@ -73,11 +73,11 @@ test('a still valid instagram feed image reaches the publisher', function () {
         ->and($this->account->platform)->toBe(Platform::Instagram);
 });
 
-test('a resume of a publish the provider already accepted is not rechecked', function () {
+test('a resume of a publish the provider already accepted is not rechecked', function (string $checkpoint) {
     $this->media->update(['meta' => ['width' => 2000, 'height' => 1000]]);
     $this->post->update(['error_context' => [
         'category' => 'platform_unavailable',
-        'instagram_workflow' => ['stage' => 'final_container', 'container_id' => 'container-1'],
+        $checkpoint => ['stage' => 'final_container', 'container_id' => 'container-1'],
     ]]);
 
     $publisher = Mockery::mock(InstagramPublisher::class);
@@ -87,7 +87,7 @@ test('a resume of a publish the provider already accepted is not rechecked', fun
     (new PublishToSocialPlatform($this->post->fresh()))->handle();
 
     expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Published);
-});
+})->with(['instagram_workflow', 'threads_workflow']);
 
 test('a too-wide image fails the recheck even with a legacy aspect ratio', function (string $legacyRatio) {
     $this->media->update(['meta' => ['width' => 2000, 'height' => 1000]]);

@@ -35,8 +35,11 @@ use App\Services\Social\TikTokPublisher;
 use App\Services\Social\XPublisher;
 use App\Services\Social\YouTubePublisher;
 use App\Support\ChannelPermissions;
+use App\Support\Social\PublishCheckpoint;
+use App\Support\Social\ThreadProgress;
 use Illuminate\Http\Client\Request;
 use Illuminate\Queue\WorkerOptions;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
@@ -157,6 +160,95 @@ test('a published threads post keeps its identity through a failed permalink loo
     expect(Http::recorded(fn (Request $request): bool => $request->method() === 'POST'
         && Str::endsWith($request->url(), '/threads_publish')))->toHaveCount(1);
     Exceptions::assertNothingReported();
+});
+
+test('a threads video still processing after the job waits resumes on the same container', function () {
+    Sleep::fake();
+    $target = scheduledPipelineTarget(Platform::Threads);
+    $video = Media::factory()->ownedByPost($target)->stored()->video()->create(['meta' => ['width' => 1080, 'height' => 1920, 'duration' => 254]]);
+    $target->update(['media' => [$video->toArray()]]);
+    $account = $target->socialAccount;
+    $base = config('trypost.platforms.threads.graph_api');
+    $processing = Http::sequence();
+    Collection::times(30, fn () => $processing->push(['status' => 'IN_PROGRESS']));
+    $processing->push(['status' => 'FINISHED']);
+
+    Http::fake([
+        "{$base}/{$account->platform_user_id}/threads" => Http::response(['id' => 'container-123']),
+        "{$base}/container-123*" => $processing,
+        "{$base}/{$account->platform_user_id}/threads_publish" => Http::response(['id' => 'post-123']),
+        "{$base}/post-123*" => Http::response(['permalink' => 'https://www.threads.net/@user/post/ABC']),
+    ]);
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Retrying)
+        ->and(data_get($target->error_context, 'threads_workflow.container_id'))->toBe('container-123')
+        ->and(data_get($target->error_context, 'retry_delay_seconds'))->toBe(60);
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Published)
+        ->and($target->platform_post_id)->toBe('post-123');
+    expect(Http::recorded(fn (Request $request): bool => $request->method() === 'POST'
+        && Str::endsWith($request->url(), '/threads')))->toHaveCount(1);
+    Exceptions::assertNothingReported();
+});
+
+test('a threads reply still processing resumes on its own container while the post stays live', function () {
+    Sleep::fake();
+    $target = scheduledPipelineTarget(Platform::Threads);
+    $target->update(['meta' => ['thread_replies' => ['Second']]]);
+    $account = $target->socialAccount;
+    $account->update(['scopes' => [...$account->scopes, 'threads_manage_replies']]);
+    $base = config('trypost.platforms.threads.graph_api');
+    $replyProcessing = Http::sequence();
+    Collection::times(30, fn () => $replyProcessing->push(['status' => 'IN_PROGRESS']));
+    $replyProcessing->push(['status' => 'FINISHED']);
+
+    Http::fake([
+        "{$base}/{$account->platform_user_id}/threads" => Http::sequence()->push(['id' => 'container-1'])->push(['id' => 'container-2']),
+        "{$base}/container-1*" => Http::response(['status' => 'FINISHED']),
+        "{$base}/container-2*" => $replyProcessing,
+        "{$base}/{$account->platform_user_id}/threads_publish" => Http::sequence()->push(['id' => 'post-1'])->push(['id' => 'post-2']),
+        "{$base}/post-*" => Http::response(['permalink' => 'https://www.threads.net/@user/post/ABC']),
+    ]);
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Retrying)
+        ->and(data_get($target->error_context, 'threads_workflow.container_id'))->toBe('container-2')
+        ->and(data_get($target->error_context, 'thread_progress.0.id'))->toBe('post-1');
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Published)
+        ->and($target->platform_post_id)->toBe('post-1')
+        ->and($target->thread_reply_ids)->toBe(['post-2']);
+    expect(Http::recorded(fn (Request $request): bool => $request->method() === 'POST'
+        && Str::endsWith($request->url(), '/threads')))->toHaveCount(2);
+    expect(Http::recorded(fn (Request $request): bool => $request->method() === 'POST'
+        && Str::endsWith($request->url(), '/threads_publish')))->toHaveCount(2);
+});
+
+test('a threads container still processing when its retries run out fails as taking too long', function () {
+    Sleep::fake();
+    $target = scheduledPipelineTarget(Platform::Threads);
+    $target->update(['error_context' => [
+        'threads_workflow' => [
+            'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash($target->content), []),
+            'stage' => 'final_container',
+            'container_id' => 'container-123',
+        ],
+        'processing_retry_count' => 120,
+    ]]);
+    $base = config('trypost.platforms.threads.graph_api');
+    Http::fake(["{$base}/container-123*" => Http::response(['status' => 'IN_PROGRESS'])]);
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Failed)
+        ->and($target->error_message)->toBe('Threads took too long to process the media. Please try again.');
 });
 
 test('instagram does not duplicate a captionless publication after losing its media id', function (Platform $platform, ContentType $contentType) {

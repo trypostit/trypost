@@ -131,12 +131,14 @@ class RetryFailedPost
         $canResumeRemote = ErrorCategory::tryFromContext($context)?->isResumable() === true;
         $tiktokPublishId = $canResumeRemote ? PublishCheckpoint::tiktokPublishId($context) : null;
         $instagramWorkflow = $canResumeRemote ? PublishCheckpoint::instagramWorkflow($context) : null;
+        $threadsWorkflow = $canResumeRemote ? PublishCheckpoint::threadsWorkflow($context) : null;
         $tiktokPaths = transform($tiktokPublishId, fn (): array => PublishCheckpoint::tiktokDerivativePaths($context), []);
 
         $checkpoints = Arr::whereNotNull([
             ThreadProgress::KEY => filled($threadProgress) ? $threadProgress : null,
             PublishCheckpoint::TIKTOK_PUBLISH_ID => $tiktokPublishId,
             PublishCheckpoint::INSTAGRAM_WORKFLOW => $instagramWorkflow,
+            PublishCheckpoint::THREADS_WORKFLOW => $threadsWorkflow,
             PublishCheckpoint::TIKTOK_DERIVATIVE_PATHS => filled($tiktokPaths) ? $tiktokPaths : null,
         ]);
 
