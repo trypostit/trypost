@@ -311,7 +311,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             return false;
         }
 
-        if (PublishCheckpoint::threadsWorkflow($context) !== null) {
+        if (filled(PublishCheckpoint::threadsWorkflow($context))) {
             return false;
         }
 

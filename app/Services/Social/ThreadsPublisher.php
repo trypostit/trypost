@@ -146,7 +146,7 @@ class ThreadsPublisher
         $accessToken = $account->access_token;
         $workflow = $this->segmentWorkflow($segmentKey);
 
-        if ($workflow !== null) {
+        if (filled($workflow)) {
             return $this->resumeWorkflow($userId, $accessToken, $content, $options, $workflow, $segmentKey);
         }
 
@@ -170,14 +170,14 @@ class ThreadsPublisher
     {
         $mediaId = $this->workflowId($workflow, 'media_id');
 
-        if ($mediaId !== null) {
+        if (filled($mediaId)) {
             return $this->publishedMedia($mediaId, $accessToken);
         }
 
         $stage = data_get($workflow, 'stage');
         $containerId = $this->workflowId($workflow, 'container_id');
 
-        if ($stage === self::WORKFLOW_FINAL_CONTAINER && $containerId !== null) {
+        if ($stage === self::WORKFLOW_FINAL_CONTAINER && filled($containerId)) {
             return $this->finishContainer($userId, $accessToken, $containerId, $segmentKey, self::RESUMED_STATUS_POLLS);
         }
 
