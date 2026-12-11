@@ -174,6 +174,31 @@ test('it keeps a Threads workflow checkpoint on retry only when the failure can 
     'server error' => ['server_error', false],
 ]);
 
+test('it keeps a pinterest upload checkpoint only when the failure can resume', function (string $category, bool $kept) {
+    Bus::fake([PublishToSocialPlatform::class]);
+
+    $workflow = ['key' => 'media-key', 'media_id' => 'media-123'];
+    $account = SocialAccount::factory()->pinterest()->create([
+        'workspace_id' => $this->workspace->id,
+    ]);
+    $failedPinterest = Post::factory()->forAccount($account, ContentType::PinterestVideoPin)->failed()->create([
+        'user_id' => $this->user->id,
+        'error_context' => [
+            'pinterest_workflow' => $workflow,
+            'category' => $category,
+        ],
+    ]);
+
+    expect(app(RetryFailedPost::class)->execute($failedPinterest->fresh()))->toBe(RetryOutcome::Queued);
+
+    expect(data_get($failedPinterest->fresh()->error_context, 'pinterest_workflow'))->toEqual($kept ? $workflow : null);
+})->with([
+    'platform unavailable' => ['platform_unavailable', true],
+    'job failed' => ['job_failed', true],
+    'server error' => ['server_error', false],
+    'media format' => ['media_format', false],
+]);
+
 test('it removes stale TikTok derivatives when there is no publish_id to resume', function () {
     Bus::fake([PublishToSocialPlatform::class]);
     Storage::fake();

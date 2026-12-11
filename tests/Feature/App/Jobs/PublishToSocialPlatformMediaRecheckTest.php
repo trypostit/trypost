@@ -14,6 +14,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Social\InstagramPublisher;
+use App\Services\Social\PinterestPublisher;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -88,6 +89,26 @@ test('a resume of a publish the provider already accepted is not rechecked', fun
 
     expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Published);
 })->with(['instagram_workflow', 'threads_workflow']);
+
+test('a pinterest video resuming its upload is not rechecked', function () {
+    $account = SocialAccount::factory()->pinterest()->create(['workspace_id' => $this->workspace->id]);
+    $post = Post::factory()->forAccount($account, ContentType::PinterestVideoPin)->scheduled()->create([
+        'user_id' => $this->user->id,
+        'media' => [MediaItem::fromMedia($this->media)->toArray()],
+        'error_context' => [
+            'category' => 'platform_unavailable',
+            'pinterest_workflow' => ['key' => 'media-key', 'media_id' => 'media-123'],
+        ],
+    ]);
+
+    $publisher = Mockery::mock(PinterestPublisher::class);
+    $publisher->shouldReceive('publish')->once()->andReturn(['id' => 'pin-1', 'url' => 'https://pinterest.com/pin/pin-1']);
+    $this->app->instance(PinterestPublisher::class, $publisher);
+
+    (new PublishToSocialPlatform($post->fresh()))->handle();
+
+    expect($post->fresh()->publish_status)->toBe(PlatformStatus::Published);
+});
 
 test('a too-wide image fails the recheck even with a legacy aspect ratio', function (string $legacyRatio) {
     $this->media->update(['meta' => ['width' => 2000, 'height' => 1000]]);

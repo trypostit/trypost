@@ -132,6 +132,7 @@ class RetryFailedPost
         $tiktokPublishId = $canResumeRemote ? PublishCheckpoint::tiktokPublishId($context) : null;
         $instagramWorkflow = $canResumeRemote ? PublishCheckpoint::instagramWorkflow($context) : null;
         $threadsWorkflow = $canResumeRemote ? PublishCheckpoint::threadsWorkflow($context) : null;
+        $pinterestWorkflow = $canResumeRemote ? PublishCheckpoint::pinterestWorkflow($context) : null;
         $tiktokPaths = transform($tiktokPublishId, fn (): array => PublishCheckpoint::tiktokDerivativePaths($context), []);
 
         $checkpoints = Arr::whereNotNull([
@@ -139,6 +140,7 @@ class RetryFailedPost
             PublishCheckpoint::TIKTOK_PUBLISH_ID => $tiktokPublishId,
             PublishCheckpoint::INSTAGRAM_WORKFLOW => $instagramWorkflow,
             PublishCheckpoint::THREADS_WORKFLOW => $threadsWorkflow,
+            PublishCheckpoint::PINTEREST_WORKFLOW => $pinterestWorkflow,
             PublishCheckpoint::TIKTOK_DERIVATIVE_PATHS => filled($tiktokPaths) ? $tiktokPaths : null,
         ]);
 

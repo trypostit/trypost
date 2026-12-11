@@ -294,10 +294,11 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
      * Media can become invalid after scheduling (bounds changed in a release,
      * an edit through another path): recheck it against the same rule every
      * save runs, and fail without calling the network. A resume of a publish
-     * already accepted by the provider (Instagram container, TikTok publish id)
-     * is not rechecked: its media is already on the network. Neither is a
-     * target scheduled before TryPost 2.0 (`scheduled_before_media_checks`),
-     * which publishes its media as the pre-2.0 publishers did.
+     * already accepted by the provider (Instagram or Threads container, TikTok
+     * publish id, Pinterest upload) is not rechecked: its media is already on
+     * the network. Neither is a target scheduled before TryPost 2.0
+     * (`scheduled_before_media_checks`), which publishes its media as the
+     * pre-2.0 publishers did.
      */
     private function failForInvalidMedia(): bool
     {
@@ -312,6 +313,10 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
         }
 
         if (filled(PublishCheckpoint::threadsWorkflow($context))) {
+            return false;
+        }
+
+        if (filled(PublishCheckpoint::pinterestWorkflow($context))) {
             return false;
         }
 

@@ -31,6 +31,8 @@ final class PublishCheckpoint
 
     public const string THREADS_WORKFLOW = 'threads_workflow';
 
+    public const string PINTEREST_WORKFLOW = 'pinterest_workflow';
+
     /**
      * @param  array<string, mixed>|null  $context
      */
@@ -122,6 +124,25 @@ final class PublishCheckpoint
     public static function threadsSegment(string $segmentHash, array $options): string
     {
         return sha1((string) json_encode([$segmentHash, $options]));
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>|null
+     */
+    public static function pinterestWorkflow(?array $context): ?array
+    {
+        return self::workflow($context, self::PINTEREST_WORKFLOW);
+    }
+
+    /**
+     * The key of the video a Pinterest upload was made from. The Pin's text,
+     * link, board and cover frame go with the Pin, not with the upload, so
+     * they are left out: editing them never uploads the video again.
+     */
+    public static function pinterestMediaKey(string $mediaItemId, string $url): string
+    {
+        return sha1((string) json_encode([$mediaItemId, $url]));
     }
 
     /**
