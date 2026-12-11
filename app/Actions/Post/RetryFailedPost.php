@@ -126,24 +126,60 @@ class RetryFailedPost
      */
     private function contextForRetry(?array $context): ?array
     {
-        $thread = data_get($context, ThreadProgress::KEY);
-        $threadProgress = is_array($thread) ? $thread : [];
-        $canResumeRemote = ErrorCategory::tryFromContext($context)?->isResumable() === true;
-        $tiktokPublishId = $canResumeRemote ? PublishCheckpoint::tiktokPublishId($context) : null;
-        $instagramWorkflow = $canResumeRemote ? PublishCheckpoint::instagramWorkflow($context) : null;
-        $threadsWorkflow = $canResumeRemote ? PublishCheckpoint::threadsWorkflow($context) : null;
-        $pinterestWorkflow = $canResumeRemote ? PublishCheckpoint::pinterestWorkflow($context) : null;
-        $tiktokPaths = transform($tiktokPublishId, fn (): array => PublishCheckpoint::tiktokDerivativePaths($context), []);
-
         $checkpoints = Arr::whereNotNull([
-            ThreadProgress::KEY => filled($threadProgress) ? $threadProgress : null,
-            PublishCheckpoint::TIKTOK_PUBLISH_ID => $tiktokPublishId,
-            PublishCheckpoint::INSTAGRAM_WORKFLOW => $instagramWorkflow,
-            PublishCheckpoint::THREADS_WORKFLOW => $threadsWorkflow,
-            PublishCheckpoint::PINTEREST_WORKFLOW => $pinterestWorkflow,
-            PublishCheckpoint::TIKTOK_DERIVATIVE_PATHS => filled($tiktokPaths) ? $tiktokPaths : null,
+            ThreadProgress::KEY => $this->threadProgress($context),
+            ...$this->remoteCheckpoints($context),
         ]);
 
         return filled($checkpoints) ? $checkpoints : null;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<array-key, mixed>|null
+     */
+    private function threadProgress(?array $context): ?array
+    {
+        $thread = data_get($context, ThreadProgress::KEY);
+
+        if (! is_array($thread) || blank($thread)) {
+            return null;
+        }
+
+        return $thread;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>
+     */
+    private function remoteCheckpoints(?array $context): array
+    {
+        if (ErrorCategory::tryFromContext($context)?->isResumable() !== true) {
+            return [];
+        }
+
+        return [
+            PublishCheckpoint::TIKTOK_PUBLISH_ID => PublishCheckpoint::tiktokPublishId($context),
+            PublishCheckpoint::TIKTOK_DERIVATIVE_PATHS => $this->tiktokDerivativePaths($context),
+            PublishCheckpoint::INSTAGRAM_WORKFLOW => PublishCheckpoint::instagramWorkflow($context),
+            PublishCheckpoint::THREADS_WORKFLOW => PublishCheckpoint::threadsWorkflow($context),
+            PublishCheckpoint::PINTEREST_WORKFLOW => PublishCheckpoint::pinterestWorkflow($context),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<array-key, mixed>|null
+     */
+    private function tiktokDerivativePaths(?array $context): ?array
+    {
+        if (blank(PublishCheckpoint::tiktokPublishId($context))) {
+            return null;
+        }
+
+        $paths = PublishCheckpoint::tiktokDerivativePaths($context);
+
+        return filled($paths) ? $paths : null;
     }
 }
