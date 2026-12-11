@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Actions\Analytics\UpsertAnalyticsPublication;
 use App\Actions\Post\ImportExternalPosts;
+use App\Actions\Post\RetryFailedPost;
 use App\Enums\Post\PublishStatus as PlatformStatus;
+use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\GatedFeature;
@@ -21,6 +23,7 @@ use App\Services\Analytics\Collectors\Publications\FacebookPublicationCollector;
 use App\Services\Analytics\Collectors\Publications\InstagramPublicationCollector;
 use App\Services\Analytics\Collectors\Publications\ThreadsPublicationCollector;
 use App\Services\Social\BlueskyPublisher;
+use App\Services\Social\ConnectionVerifier;
 use App\Services\Social\Discord\DiscordPublisher;
 use App\Services\Social\FacebookPublisher;
 use App\Services\Social\GoogleBusinessPublisher;
@@ -61,6 +64,137 @@ beforeEach(function () {
     Bus::fake()->except([PublishPost::class, PublishToSocialPlatform::class]);
     $this->workerOptions = new WorkerOptions(sleep: 0, maxTries: 1);
 });
+
+test('a pinterest video refused with code 1 after a long processing wait keeps its refusal retries and its upload', function () {
+    $target = scheduledPinterestVideoTarget();
+    $workflow = pinterestPipelineWorkflow($target, 'media-123');
+    $target->update(['error_context' => [PublishCheckpoint::PINTEREST_WORKFLOW => $workflow, 'processing_retry_count' => 100]]);
+    fakePinterestVideoPipeline(
+        fn () => Http::response(['status' => 'succeeded']),
+        fn () => Http::response(['code' => 1, 'message' => "Sorry! This site doesn't allow you to save Pins."], 400),
+    );
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Retrying)
+        ->and(data_get($target->error_context, 'ladder_retry_count'))->toBe(1)
+        ->and(data_get($target->error_context, PublishCheckpoint::PINTEREST_WORKFLOW))->toBe($workflow);
+    Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST' && Str::endsWith($request->url(), '/v5/media'));
+});
+
+test('a pinterest video still processing after the job waits resumes on the same upload', function () {
+    Sleep::fake();
+    $target = scheduledPinterestVideoTarget();
+    $reads = 0;
+    fakePinterestVideoPipeline(function () use (&$reads) {
+        $reads++;
+
+        if ($reads <= 30) {
+            return Http::response(['status' => 'processing']);
+        }
+
+        return Http::response(['status' => 'succeeded']);
+    });
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Retrying)
+        ->and(data_get($target->error_context, PublishCheckpoint::PINTEREST_WORKFLOW))->toBe(pinterestPipelineWorkflow($target, 'media-123'))
+        ->and(data_get($target->error_context, 'retry_delay_seconds'))->toBe(60);
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Published)
+        ->and($target->platform_post_id)->toBe('pin-123')
+        ->and($target->error_context)->toBeNull();
+    expect(Http::recorded(fn (Request $request): bool => $request->method() === 'POST' && Str::endsWith($request->url(), '/v5/media')))->toHaveCount(1)
+        ->and(Http::recorded(fn (Request $request): bool => $request->url() === 'https://pinterest-media-upload.s3.amazonaws.com/upload'))->toHaveCount(1)
+        ->and(Http::recorded(fn (Request $request): bool => Str::endsWith($request->url(), '/v5/pins')))->toHaveCount(1);
+    Exceptions::assertNothingReported();
+});
+
+test('a pinterest video whose token expires on the status read after the upload resumes without uploading again', function () {
+    Sleep::fake();
+    $target = scheduledPinterestVideoTarget();
+    $target->socialAccount->update(['token_expires_at' => now()->addDays(30)]);
+    $this->mock(ConnectionVerifier::class)->shouldReceive('verify')->once();
+    $reads = 0;
+    fakePinterestVideoPipeline(function () use (&$reads) {
+        $reads++;
+
+        if ($reads === 1) {
+            return Http::response(['message' => 'Access token has expired or been revoked'], 401);
+        }
+
+        return Http::response(['status' => 'succeeded']);
+    });
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Published);
+    expect(Http::recorded(fn (Request $request): bool => $request->method() === 'POST' && Str::endsWith($request->url(), '/v5/media')))->toHaveCount(1)
+        ->and(Http::recorded(fn (Request $request): bool => $request->url() === 'https://pinterest-media-upload.s3.amazonaws.com/upload'))->toHaveCount(1);
+});
+
+test('a pinterest video still processing when its retries run out fails as taking too long', function () {
+    Sleep::fake();
+    $target = scheduledPinterestVideoTarget();
+    $target->update(['error_context' => [
+        PublishCheckpoint::PINTEREST_WORKFLOW => pinterestPipelineWorkflow($target, 'media-123'),
+        'processing_retry_count' => 120,
+    ]]);
+    fakePinterestVideoPipeline(fn () => Http::response(['status' => 'processing']));
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Failed)
+        ->and($target->error_message)->toBe('Pinterest took too long to process the video. Try again.');
+    Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST' && Str::endsWith($request->url(), '/v5/media'));
+});
+
+test('a pinterest video uploaded again after pinterest lost the first upload keeps the wait it already used', function () {
+    Sleep::fake();
+    $target = scheduledPinterestVideoTarget();
+    $target->update(['error_context' => [
+        PublishCheckpoint::PINTEREST_WORKFLOW => pinterestPipelineWorkflow($target, 'media-lost'),
+        'processing_retry_count' => 120,
+    ]]);
+    fakePinterestVideoPipeline(function (Request $request) {
+        if (Str::endsWith($request->url(), '/media-lost')) {
+            return Http::response(['message' => 'Not found'], 404);
+        }
+
+        return Http::response(['status' => 'processing']);
+    });
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Failed)
+        ->and($target->error_message)->toBe('Pinterest took too long to process the video. Try again.');
+    expect(Http::recorded(fn (Request $request): bool => $request->method() === 'POST' && Str::endsWith($request->url(), '/v5/media')))->toHaveCount(1);
+});
+
+test('a pinterest pin interrupted before its answer fails asking to check the board', function (string $recovery) {
+    $target = scheduledPinterestVideoTarget();
+    $target->forceFill([
+        'status' => PostStatus::Publishing,
+        'publish_status' => PlatformStatus::Publishing,
+        'updated_at' => now()->subHours(2),
+        'publication_updated_at' => now()->subHours(2),
+        'error_context' => [PublishCheckpoint::PINTEREST_PIN_PENDING => true],
+    ])->save();
+
+    if ($recovery === 'worker failure') {
+        (new PublishToSocialPlatform($target))->failed(new RuntimeException('Worker timed out'));
+    } else {
+        $this->artisan('social:recover-stuck-posts')->assertSuccessful();
+    }
+
+    $failed = $target->fresh();
+    expect($failed->status)->toBe(PostStatus::Failed)
+        ->and($failed->error_message)->toBe(__('posts.errors.pinterest.pin_unconfirmed'))
+        ->and(app(RetryFailedPost::class)->execute($failed))->toBe(RetryOutcome::AwaitsNetworkCheck);
+})->with(['worker failure', 'stale publication']);
 
 function scheduledPipelineTarget(Platform $platform): Post
 {
@@ -434,3 +568,52 @@ test('the TikTok worker publishes through the real publisher and token refresh f
         ->toHaveCount($scenario === 'dead refresh' ? 1 : 2);
     $this->assertDatabaseCount('failed_jobs', 0);
 })->with(['successful refresh', 'dead refresh', 'temporary refresh']);
+
+function scheduledPinterestVideoTarget(): Post
+{
+    $target = scheduledPipelineTarget(Platform::Pinterest);
+    $video = Media::factory()->ownedByPost($target)->stored()->video()->create(['meta' => ['width' => 1080, 'height' => 1920, 'duration' => 60]]);
+    $target->update([
+        'content_type' => ContentType::PinterestVideoPin,
+        'meta' => ['board_id' => 'board-123'],
+        'media' => [$video->toArray()],
+    ]);
+
+    return $target->fresh();
+}
+
+/**
+ * @return array{key: string, media_id: string}
+ */
+function pinterestPipelineWorkflow(Post $target, string $mediaId): array
+{
+    $media = $target->mediaItems->first();
+
+    return ['key' => PublishCheckpoint::pinterestMediaKey($media->id, $media->url), 'media_id' => $mediaId];
+}
+
+function fakePinterestVideoPipeline(Closure $status, ?Closure $pin = null): void
+{
+    $s3UploadUrl = 'https://pinterest-media-upload.s3.amazonaws.com/upload';
+    $mediaUrl = config('trypost.platforms.pinterest.api').'/media';
+
+    Http::fake(function (Request $request) use ($s3UploadUrl, $mediaUrl, $status, $pin) {
+        if ($request->method() === 'POST' && $request->url() === $mediaUrl) {
+            return Http::response(['media_id' => 'media-123', 'upload_url' => $s3UploadUrl, 'upload_parameters' => []], 201);
+        }
+
+        if ($request->url() === $s3UploadUrl) {
+            return Http::response('', 204);
+        }
+
+        if (Str::startsWith($request->url(), "{$mediaUrl}/")) {
+            return $status($request);
+        }
+
+        if (Str::contains($request->url(), '/v5/pins')) {
+            return filled($pin) ? $pin($request) : Http::response(['id' => 'pin-123'], 201);
+        }
+
+        return Http::response('fake-video-content', 200);
+    });
+}

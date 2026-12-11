@@ -19,6 +19,9 @@ export type ErrorCategory =
     | 'job_failed'
     | 'refused';
 
+/** Mirrors `App\Enums\Post\RetryCheck`. */
+export type RetryCheck = 'instagram_comment' | 'pinterest_pin';
+
 export interface AdminPublishingDay {
     date: string;
     published: number;
@@ -71,5 +74,5 @@ export interface AdminFailedPost {
     scheduled_at: string | null;
     failed_at: string | null;
     retryable: boolean;
-    needs_instagram_confirmation: boolean;
+    retry_check: RetryCheck | null;
 }

@@ -19,12 +19,12 @@ class RetryPostRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'instagram_comment_checked' => ['sometimes', 'boolean'],
+            'network_checked' => ['sometimes', 'boolean'],
         ];
     }
 
-    public function instagramCommentChecked(): bool
+    public function networkChecked(): bool
     {
-        return $this->boolean('instagram_comment_checked');
+        return $this->boolean('network_checked');
     }
 }

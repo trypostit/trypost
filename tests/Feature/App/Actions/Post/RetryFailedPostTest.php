@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Post\RetryFailedPost;
 use App\Enums\Post\PublishStatus as PlatformStatus;
+use App\Enums\Post\RetryCheck;
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
@@ -174,7 +175,59 @@ test('it keeps a Threads workflow checkpoint on retry only when the failure can 
     'server error' => ['server_error', false],
 ]);
 
-test('it removes stale TikTok derivatives when there is no publish_id to resume', function () {
+test('it keeps a pinterest upload checkpoint only when the failure can resume', function (string $category, bool $kept) {
+    Bus::fake([PublishToSocialPlatform::class]);
+
+    $workflow = ['key' => 'media-key', 'media_id' => 'media-123'];
+    $account = SocialAccount::factory()->pinterest()->create([
+        'workspace_id' => $this->workspace->id,
+    ]);
+    $failedPinterest = Post::factory()->forAccount($account, ContentType::PinterestVideoPin)->failed()->create([
+        'user_id' => $this->user->id,
+        'error_context' => [
+            'pinterest_workflow' => $workflow,
+            'category' => $category,
+        ],
+    ]);
+
+    expect(app(RetryFailedPost::class)->execute($failedPinterest->fresh()))->toBe(RetryOutcome::Queued);
+
+    expect(data_get($failedPinterest->fresh()->error_context, 'pinterest_workflow'))->toEqual($kept ? $workflow : null);
+})->with([
+    'platform unavailable' => ['platform_unavailable', true],
+    'job failed' => ['job_failed', true],
+    'server error' => ['server_error', false],
+    'media format' => ['media_format', false],
+]);
+
+test('it waits for a check on pinterest before retrying a pin that may be live, keeping its upload', function (string $category) {
+    Bus::fake([PublishToSocialPlatform::class]);
+
+    $workflow = ['key' => 'media-key', 'media_id' => 'media-123'];
+    $account = SocialAccount::factory()->pinterest()->create([
+        'workspace_id' => $this->workspace->id,
+    ]);
+    $failedPinterest = Post::factory()->forAccount($account, ContentType::PinterestVideoPin)->failed()->create([
+        'user_id' => $this->user->id,
+        'error_context' => [
+            'pinterest_workflow' => $workflow,
+            'pinterest_pin_pending' => true,
+            'category' => $category,
+        ],
+    ]);
+    $retry = app(RetryFailedPost::class);
+
+    expect($retry->check($failedPinterest->fresh()))->toBe(RetryCheck::PinterestPin)
+        ->and($retry->execute($failedPinterest->fresh()))->toBe(RetryOutcome::AwaitsNetworkCheck);
+    Bus::assertNotDispatched(PublishToSocialPlatform::class);
+
+    expect($retry->execute($failedPinterest->fresh(), networkChecked: true))->toBe(RetryOutcome::Queued);
+
+    expect($failedPinterest->fresh()->error_context)->toEqual(['pinterest_workflow' => $workflow]);
+    Bus::assertDispatched(PublishToSocialPlatform::class);
+})->with(['job_failed', 'server_error']);
+
+test('it removes stale TikTok derivatives when there is no publish_id to resume', function (string $category) {
     Bus::fake([PublishToSocialPlatform::class]);
     Storage::fake();
 
@@ -187,7 +240,7 @@ test('it removes stale TikTok derivatives when there is no publish_id to resume'
         'user_id' => $this->user->id,
         'error_context' => [
             'tiktok_derivative_paths' => [$derivativePath],
-            'category' => 'unknown',
+            'category' => $category,
         ],
     ]);
 
@@ -198,7 +251,7 @@ test('it removes stale TikTok derivatives when there is no publish_id to resume'
         ->and($failedTikTok->fresh()->error_context)->toBeNull();
 
     Bus::assertDispatched(PublishToSocialPlatform::class, fn (PublishToSocialPlatform $job): bool => $job->post->is($failedTikTok));
-});
+})->with(['unknown', 'platform_unavailable']);
 
 test('it rejects posts that are not in a terminal failure state', function () {
     Bus::fake([PublishToSocialPlatform::class]);
