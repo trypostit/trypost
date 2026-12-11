@@ -151,6 +151,77 @@ test('facebook publisher can publish single image post', function () {
     });
 });
 
+test('facebook publisher uploads the photo file when its url is not public', function (string $url) {
+    Storage::fake();
+    Storage::put('medias/local.jpg', 'jpeg-bytes');
+
+    $this->post->update([
+        'media' => [
+            [
+                'id' => 'test-media-id',
+                'path' => 'medias/local.jpg',
+                'url' => $url,
+                'mime_type' => 'image/jpeg',
+                'original_filename' => 'local.jpg',
+            ],
+        ],
+    ]);
+
+    Http::fake([
+        '*/page_123/photos' => Http::response(['id' => 'photo_123', 'post_id' => 'post_123'], 200),
+    ]);
+
+    $result = $this->publisher->publish($this->post);
+
+    expect($result['id'])->toBe('post_123');
+
+    Http::assertSent(function (Request $request): bool {
+        $parts = collect($request->data())->keyBy('name');
+
+        return str_contains($request->url(), '/page_123/photos')
+            && $request->isMultipart()
+            && data_get($parts, 'source.contents') === 'jpeg-bytes'
+            && data_get($parts, 'source.filename') === 'local.jpg'
+            && data_get($parts, 'message.contents') === 'Check out this Facebook post!'
+            && ! $parts->has('url');
+    });
+})->with([
+    'relative path' => '/storage/medias/local.jpg',
+    'localhost' => 'http://localhost:8000/storage/medias/local.jpg',
+    'private ip' => 'http://192.168.1.20/storage/medias/local.jpg',
+    'test domain' => 'https://trypost.test/storage/medias/local.jpg',
+]);
+
+test('facebook publisher uploads local photos as files in a multi image post', function () {
+    Storage::fake();
+    Storage::put('medias/a.jpg', 'bytes-a');
+    Storage::put('medias/b.jpg', 'bytes-b');
+
+    $this->post->update([
+        'media' => [
+            ['id' => 'm1', 'path' => 'medias/a.jpg', 'url' => '/storage/medias/a.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'a.jpg'],
+            ['id' => 'm2', 'path' => 'medias/b.jpg', 'url' => '/storage/medias/b.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'b.jpg'],
+        ],
+    ]);
+
+    Http::fake([
+        '*/page_123/photos' => Http::sequence()->push(['id' => 'photo_1'], 200)->push(['id' => 'photo_2'], 200),
+        '*/page_123/feed' => Http::response(['id' => 'page_123_multi'], 200),
+    ]);
+
+    expect($this->publisher->publish($this->post)['id'])->toBe('page_123_multi');
+
+    Http::assertSent(function (Request $request): bool {
+        $parts = collect($request->data())->keyBy('name');
+
+        return str_contains($request->url(), '/page_123/photos')
+            && $request->isMultipart()
+            && data_get($parts, 'source.contents') === 'bytes-b'
+            && data_get($parts, 'published.contents') === 'false'
+            && ! $parts->has('url');
+    });
+});
+
 test('facebook publisher can publish multi image post', function () {
     $mediaItems = [];
     for ($i = 1; $i <= 3; $i++) {
