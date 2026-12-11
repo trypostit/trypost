@@ -30,6 +30,9 @@ return new class extends Migration
             $table->timestamp('created_at')->nullable();
 
             $table->index(['wallet_id', 'created_at']);
+            $table->index('refunds_id');
+            $table->index(['type', 'settled_at', 'created_at']);
+            $table->index(['operation', 'created_at']);
         });
 
         Schema::table('wallet_transactions', function (Blueprint $table): void {
