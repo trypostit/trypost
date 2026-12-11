@@ -535,6 +535,7 @@ return [
                 'publish' => ['scopes' => ['w_member_social']],
             ],
             'api' => ConfigEnvironment::baseUrl('LINKEDIN_API', 'https://api.linkedin.com'),
+            'api_version' => env('LINKEDIN_API_VERSION', '202611'),
             // OAuth host is different from the data API (api.linkedin.com).
             'oauth_api' => ConfigEnvironment::baseUrl('LINKEDIN_OAUTH_API', 'https://www.linkedin.com'),
             // Scopes for LinkedIn authentication
@@ -547,6 +548,7 @@ return [
                 'publish' => ['scopes' => ['w_organization_social']],
             ],
             'api' => ConfigEnvironment::baseUrl('LINKEDIN_PAGE_API', 'https://api.linkedin.com'),
+            'api_version' => env('LINKEDIN_API_VERSION', '202611'),
             // Scopes for LinkedIn Page authentication
             'scopes' => ConfigEnvironment::oauthScopes('LINKEDIN_PAGE_SCOPES', 'openid,profile,email,w_organization_social,r_organization_social,rw_organization_admin,w_member_social'),
             'required_scopes' => ['rw_organization_admin'],

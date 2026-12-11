@@ -78,7 +78,7 @@ test('linkedin publisher uses correct headers', function () {
     Http::assertSent(function ($request) {
         return $request->hasHeader('Authorization')
             && $request->hasHeader('X-Restli-Protocol-Version')
-            && $request->hasHeader('LinkedIn-Version')
+            && $request->header('LinkedIn-Version')[0] === config('trypost.platforms.linkedin.api_version')
             && str_starts_with($request->header('Authorization')[0], 'Bearer ');
     });
 });
