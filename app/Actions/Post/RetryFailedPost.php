@@ -164,7 +164,7 @@ class RetryFailedPost
      */
     private function networkCheckpoints(?array $context): array
     {
-        if (ErrorCategory::tryFromContext($context)?->isResumable() !== true) {
+        if (! $this->canResume($context)) {
             return [];
         }
 
@@ -181,6 +181,21 @@ class RetryFailedPost
      * @param  array<string, mixed>|null  $context
      * @return array<array-key, mixed>|null
      */
+    /**
+     * A Pin checked missing on Pinterest reuses the video Pinterest already
+     * processed, whatever lost its answer.
+     *
+     * @param  array<string, mixed>|null  $context
+     */
+    private function canResume(?array $context): bool
+    {
+        if (PublishCheckpoint::pinterestPinIsUnconfirmed($context)) {
+            return true;
+        }
+
+        return ErrorCategory::tryFromContext($context)?->isResumable() === true;
+    }
+
     private function tiktokDerivativePaths(?array $context): ?array
     {
         if (blank(PublishCheckpoint::tiktokPublishId($context))) {

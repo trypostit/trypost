@@ -200,7 +200,7 @@ test('it keeps a pinterest upload checkpoint only when the failure can resume', 
     'media format' => ['media_format', false],
 ]);
 
-test('it waits for a check on pinterest before retrying a pin that may be live', function () {
+test('it waits for a check on pinterest before retrying a pin that may be live, keeping its upload', function (string $category) {
     Bus::fake([PublishToSocialPlatform::class]);
 
     $workflow = ['key' => 'media-key', 'media_id' => 'media-123'];
@@ -212,7 +212,7 @@ test('it waits for a check on pinterest before retrying a pin that may be live',
         'error_context' => [
             'pinterest_workflow' => $workflow,
             'pinterest_pin_pending' => true,
-            'category' => 'job_failed',
+            'category' => $category,
         ],
     ]);
     $retry = app(RetryFailedPost::class);
@@ -225,7 +225,7 @@ test('it waits for a check on pinterest before retrying a pin that may be live',
 
     expect($failedPinterest->fresh()->error_context)->toEqual(['pinterest_workflow' => $workflow]);
     Bus::assertDispatched(PublishToSocialPlatform::class);
-});
+})->with(['job_failed', 'server_error']);
 
 test('it removes stale TikTok derivatives when there is no publish_id to resume', function (string $category) {
     Bus::fake([PublishToSocialPlatform::class]);

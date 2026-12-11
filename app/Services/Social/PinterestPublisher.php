@@ -64,6 +64,10 @@ class PinterestPublisher
     {
         PublishContentValidator::validate($post);
 
+        if (PublishCheckpoint::pinterestPinIsUnconfirmed($post->error_context)) {
+            throw PinterestPublishException::unconfirmedPin();
+        }
+
         $account = $post->socialAccount;
 
         if ($account->needsProactiveTokenRefresh()) {
@@ -128,10 +132,6 @@ class PinterestPublisher
     private function createPin(Post $post, SocialAccount $account, array $payload, string $failureLogMessage): array
     {
         $context = $post->error_context ?? [];
-
-        if (PublishCheckpoint::pinterestPinIsUnconfirmed($context)) {
-            throw PinterestPublishException::unconfirmedPin();
-        }
 
         $post->writePublication(['error_context' => [...$context, PublishCheckpoint::PINTEREST_PIN_PENDING => true]]);
 

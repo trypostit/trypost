@@ -73,7 +73,7 @@ class RetryFailedPostCommand extends Command
         return 'New';
     }
 
-    /** Not confirming the Instagram comment is missing leaves it unknown, so it fails. */
+    /** Not confirming the check on the network leaves the post unknown, so it fails. */
     private function declined(?RetryCheck $check): int
     {
         if (filled($check)) {

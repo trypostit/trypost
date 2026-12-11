@@ -1434,7 +1434,7 @@ test('a pin sent before without an answer is never sent again', function () {
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(fn (PinterestPublishException $e) => expect($e->userMessage)->toBe(__('posts.errors.pinterest.pin_unconfirmed')));
 
-    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/v5/pins'));
+    Http::assertNothingSent();
 });
 
 test('a pin pinterest answers without creating it can be sent again', function (Closure $pinResponse, string $exception) {
