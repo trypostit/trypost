@@ -1081,7 +1081,7 @@ test('pinterest publisher retries a pin pinterest refuses with code 1 on its own
     'carousel' => [ContentType::PinterestCarousel, [pinterestTestMedia('image1.jpg', 'image/jpeg'), pinterestTestMedia('image2.jpg', 'image/jpeg')]],
 ]);
 
-test('pinterest publisher fails a pin at once for any other refusal', function (array $body, int $status) {
+test('pinterest publisher fails a pin at once for any other refusal', function (array $body, int $status, ErrorCategory $category) {
     $this->post->update([
         'content_type' => ContentType::PinterestVideoPin,
         'media' => [pinterestTestMedia('video.mp4', 'video/mp4')],
@@ -1090,10 +1090,10 @@ test('pinterest publisher fails a pin at once for any other refusal', function (
     fakePinterestPinCreate($body, $status);
 
     expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(PinterestPublishException::class);
+        ->toThrow(fn (PinterestPublishException $e) => expect($e->category)->toBe($category));
 })->with([
-    'another code on a 400' => [['code' => 2, 'message' => 'Board not found.'], 400],
-    'code 1 on another status' => [['code' => 1, 'message' => "Sorry! This site doesn't allow you to save Pins."], 403],
+    'another code on a 400' => [['code' => 2, 'message' => 'Board not found.'], 400, ErrorCategory::ContentPolicy],
+    'code 1 on another status' => [['code' => 1, 'message' => "Sorry! This site doesn't allow you to save Pins."], 403, ErrorCategory::Permission],
 ]);
 
 test('pinterest publisher treats media status 401 as token expired', function () {
@@ -1167,9 +1167,6 @@ test('pinterest publisher keeps links intact', function () {
         && $request['description'] === 'New post: https://acme.com/blog');
 });
 
-/**
- * @return array<string, string>
- */
 test('a video still processing after the wait in the job is released with its media id checkpointed', function () {
     Sleep::fake();
     usePinterestVideoPin($this->post);
@@ -1421,6 +1418,9 @@ test('a lost answer on pin create fails asking to check the board without sendin
     'unavailable' => [fn () => Http::response(['message' => 'Unavailable'], 503)],
 ]);
 
+/**
+ * @return array<string, string>
+ */
 function pinterestTestMedia(string $filename, string $mimeType): array
 {
     return [

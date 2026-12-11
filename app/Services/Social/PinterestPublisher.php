@@ -129,7 +129,7 @@ class PinterestPublisher
     {
         try {
             $response = $this->socialHttp()->withToken($account->access_token)
-                ->post($this->baseUrl.'/pins', $payload);
+                ->post("{$this->baseUrl}/pins", $payload);
         } catch (ConnectionException) {
             throw PinterestPublishException::unconfirmedPin();
         }
@@ -266,17 +266,15 @@ class PinterestPublisher
             File::delete($tempFile);
         }
 
-        $workflow = ['key' => $key, 'media_id' => $mediaId];
-        $this->rememberWorkflow($post, $workflow);
-        $this->waitForMediaProcessing($post, $workflow, self::MEDIA_PROCESSING_POLLS);
+        $this->rememberWorkflow($post, $key, $mediaId);
+        $this->waitForMediaProcessing($post, $key, $mediaId, self::MEDIA_PROCESSING_POLLS);
 
         return $mediaId;
     }
 
     /**
-     * The upload this video was checkpointed with, once Pinterest has processed
-     * it. An upload Pinterest no longer has is forgotten, so the video is
-     * uploaded again.
+     * An upload Pinterest no longer has is forgotten, so the video is uploaded
+     * again.
      */
     private function resumedMediaId(Post $post, string $key): ?string
     {
@@ -292,7 +290,7 @@ class PinterestPublisher
         }
 
         try {
-            $this->waitForMediaProcessing($post, ['key' => $key, 'media_id' => $mediaId], self::RESUMED_STATUS_POLLS);
+            $this->waitForMediaProcessing($post, $key, $mediaId, self::RESUMED_STATUS_POLLS);
         } catch (PinterestMediaNotFoundException) {
             $this->forgetWorkflow($post);
 
@@ -408,10 +406,8 @@ class PinterestPublisher
      * large one. Past a short wait in this job, the job is released and
      * resumes on the same upload once a minute, never a new one. The wait in
      * the job is bounded in time too, since a hanging read can take two minutes.
-     *
-     * @param  array{key: string, media_id: string}  $workflow
      */
-    private function waitForMediaProcessing(Post $post, array $workflow, int $statusPolls): void
+    private function waitForMediaProcessing(Post $post, string $key, string $mediaId, int $statusPolls): void
     {
         $deadline = now()->addSeconds(self::MEDIA_PROCESSING_WAIT_SECONDS);
 
@@ -424,12 +420,12 @@ class PinterestPublisher
                 Sleep::for(self::MEDIA_PROCESSING_POLL_SECONDS)->seconds();
             }
 
-            if ($this->mediaStatus($post, $workflow['media_id']) === MediaUploadStatus::Succeeded) {
+            if ($this->mediaStatus($post, $mediaId) === MediaUploadStatus::Succeeded) {
                 return;
             }
         }
 
-        throw $this->pendingMedia($workflow);
+        throw $this->pendingMedia($key, $mediaId);
     }
 
     /**
@@ -462,20 +458,17 @@ class PinterestPublisher
         if ($status === MediaUploadStatus::Failed) {
             $this->forgetWorkflow($post);
 
-            throw PinterestPublishException::fromProcessingStatus('failed', $response->body());
+            throw PinterestPublishException::fromProcessingStatus(MediaUploadStatus::Failed->value, $response->body());
         }
 
         return $status;
     }
 
-    /**
-     * @param  array{key: string, media_id: string}  $workflow
-     */
-    private function pendingMedia(array $workflow): PlatformUnavailableException
+    private function pendingMedia(string $key, string $mediaId): PlatformUnavailableException
     {
         return new PlatformUnavailableException(
-            message: "Pinterest is still processing media {$workflow['media_id']}",
-            context: [PublishCheckpoint::PINTEREST_WORKFLOW => $workflow],
+            message: "Pinterest is still processing media {$mediaId}",
+            context: [PublishCheckpoint::PINTEREST_WORKFLOW => $this->workflow($key, $mediaId)],
             retryDelaySeconds: self::STATUS_RETRY_DELAY_SECONDS,
             maxRetries: self::STATUS_MAX_RETRIES,
             failure: new PinterestPublishException(
@@ -486,12 +479,17 @@ class PinterestPublisher
     }
 
     /**
-     * @param  array{key: string, media_id: string}  $workflow
+     * @return array{key: string, media_id: string}
      */
-    private function rememberWorkflow(Post $post, array $workflow): void
+    private function workflow(string $key, string $mediaId): array
+    {
+        return ['key' => $key, 'media_id' => $mediaId];
+    }
+
+    private function rememberWorkflow(Post $post, string $key, string $mediaId): void
     {
         $post->writePublication([
-            'error_context' => [...($post->error_context ?? []), PublishCheckpoint::PINTEREST_WORKFLOW => $workflow],
+            'error_context' => [...($post->error_context ?? []), PublishCheckpoint::PINTEREST_WORKFLOW => $this->workflow($key, $mediaId)],
         ]);
     }
 

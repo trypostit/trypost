@@ -199,7 +199,7 @@ test('it keeps a pinterest upload checkpoint only when the failure can resume', 
     'media format' => ['media_format', false],
 ]);
 
-test('it removes stale TikTok derivatives when there is no publish_id to resume', function () {
+test('it removes stale TikTok derivatives when there is no publish_id to resume', function (string $category) {
     Bus::fake([PublishToSocialPlatform::class]);
     Storage::fake();
 
@@ -212,7 +212,7 @@ test('it removes stale TikTok derivatives when there is no publish_id to resume'
         'user_id' => $this->user->id,
         'error_context' => [
             'tiktok_derivative_paths' => [$derivativePath],
-            'category' => 'unknown',
+            'category' => $category,
         ],
     ]);
 
@@ -223,7 +223,7 @@ test('it removes stale TikTok derivatives when there is no publish_id to resume'
         ->and($failedTikTok->fresh()->error_context)->toBeNull();
 
     Bus::assertDispatched(PublishToSocialPlatform::class, fn (PublishToSocialPlatform $job): bool => $job->post->is($failedTikTok));
-});
+})->with(['unknown', 'platform_unavailable']);
 
 test('it rejects posts that are not in a terminal failure state', function () {
     Bus::fake([PublishToSocialPlatform::class]);
