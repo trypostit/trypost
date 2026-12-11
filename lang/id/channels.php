@@ -314,12 +314,12 @@ return [
 
     'x_analytics' => [
         'title' => 'Insight',
-        'enable' => 'Aktifkan analitik X',
-        'description' => 'Pantau pertumbuhan profil dan performa postingan Anda. Perkiraan biaya: :followers per bulan untuk pertumbuhan pengikut, ditambah :post per postingan.',
-        'empty_title' => 'Analitik X nonaktif untuk channel ini',
-        'empty_description' => 'Aktifkan untuk melihat perkembangan postingan dan pengikut Anda. Dimulai dari postingan yang Anda terbitkan mulai sekarang, dan X menagih setiap pembacaan: sekitar :post per postingan dan :followers per bulan untuk pengikut.',
-        'notice' => 'Analitik X nonaktif, jadi angka ini berhenti di pembacaan terakhir.',
-        'owner_only' => 'Untuk memakai analitik X, pemilik akun perlu mengaktifkannya di pengaturan channel ini.',
-        'save_failed' => 'Analitik X tidak dapat diperbarui. Coba lagi.',
+        'enable' => 'Aktifkan Insight',
+        'description' => 'Pantau pertumbuhan profil dan performa postingan kamu. Perkiraan biaya: :followers per bulan untuk pertumbuhan pengikut, ditambah :post per postingan.',
+        'empty_title' => 'Insight nonaktif untuk kanal ini',
+        'empty_description' => 'Aktifkan untuk memantau pertumbuhan profil dan performa postingan kamu. Perkiraan biaya: :followers per bulan untuk pertumbuhan pengikut, ditambah :post per postingan.',
+        'notice' => 'Insight nonaktif untuk kanal ini, jadi angka ini berhenti di pembaruan terakhir.',
+        'owner_only' => 'Hanya pemilik akun yang bisa mengaktifkan Insight untuk kanal ini.',
+        'save_failed' => 'Insight tidak bisa diperbarui. Coba lagi.',
     ],
 ];

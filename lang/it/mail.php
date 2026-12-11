@@ -173,10 +173,10 @@ return [
 
     'wallet_topped_up' => [
         'subject' => 'Abbiamo aggiunto :amount al tuo saldo',
-        'title' => 'Fondi aggiunti',
-        'heading' => 'Fondi aggiunti',
+        'title' => 'Credito aggiunto',
+        'heading' => 'Credito aggiunto',
         'intro' => 'Abbiamo aggiunto :amount al tuo saldo. Il tuo saldo ora è :balance.',
-        'usage' => 'I post e le analisi di X si pagano con questo saldo. Ogni addebito compare nella cronologia del saldo.',
+        'usage' => 'I tuoi post e gli Insights su X si pagano con questo saldo. Ogni addebito compare nella cronologia del saldo.',
         'button' => 'Vedi saldo',
     ],
 
@@ -192,13 +192,13 @@ return [
     ],
 
     'wallet_auto_top_up_failed' => [
-        'subject' => 'Ricarica automatica non riuscita: aggiungi fondi',
+        'subject' => 'Ricarica automatica non riuscita: aggiungi credito',
         'title' => 'Ricarica automatica non riuscita',
         'heading' => 'Ricarica automatica non riuscita',
         'intro' => 'Non siamo riusciti ad addebitare la tua carta per ricaricare il saldo, quindi la ricarica automatica ora è disattivata.',
-        'balance' => 'Il tuo saldo è :balance. Quando finisce, i post e le analisi di X si fermano.',
-        'cta' => 'Aggiungi fondi per farli proseguire, poi riattiva la ricarica automatica.',
-        'button' => 'Aggiungi fondi',
+        'balance' => 'Il tuo saldo è :balance. Quando finisce, i tuoi post e gli Insights su X si fermano.',
+        'cta' => 'Aggiungi credito per farli proseguire, poi riattiva la ricarica automatica.',
+        'button' => 'Aggiungi credito',
     ],
 
     'wallet_auto_top_up_limit_reached' => [
@@ -206,18 +206,18 @@ return [
         'title' => 'Limite mensile di ricarica raggiunto',
         'heading' => 'Limite mensile di ricarica raggiunto',
         'intro' => 'Le ricariche automatiche di questo mese arrivano a :total sul tuo limite di :limit, quindi la prossima ricarica da :amount lo supererebbe. Non addebiteremo di nuovo la tua carta fino al mese prossimo.',
-        'balance' => 'Il tuo saldo è :balance. Quando finisce, i post e le analisi di X si fermano.',
-        'cta' => 'Aggiungi fondi ora o alza il limite mensile nelle impostazioni di fatturazione.',
-        'button' => 'Aggiungi fondi',
+        'balance' => 'Il tuo saldo è :balance. Quando finisce, i tuoi post e gli Insights su X si fermano.',
+        'cta' => 'Aggiungi credito ora o alza il limite mensile nelle impostazioni di fatturazione.',
+        'button' => 'Aggiungi credito',
     ],
 
     'wallet_low_balance' => [
         'subject' => 'Il tuo saldo è basso: :balance',
         'title' => 'Saldo basso',
         'heading' => 'Saldo basso',
-        'intro' => 'Il tuo saldo è :balance. I post e le analisi di X si pagano con questo saldo.',
-        'cta' => 'Aggiungi fondi prima che finisca, oppure attiva la ricarica automatica.',
-        'button' => 'Aggiungi fondi',
+        'intro' => 'Il tuo saldo è :balance. I tuoi post e gli Insights su X si pagano con questo saldo.',
+        'cta' => 'Aggiungi credito prima che finisca, così i tuoi post e gli Insights su X continuano a funzionare.',
+        'button' => 'Aggiungi credito',
     ],
 
     'wallet_posts_at_risk' => [
@@ -226,17 +226,17 @@ return [
         'heading' => 'I post programmati su X potrebbero non uscire',
         'intro' => 'Pubblicare i post su X programmati nelle prossime 24 ore costa :cost e il tuo saldo è :balance.',
         'posts_label' => '{1} :count post programmato: :times (:timezone)|[0,*] :count post programmati: :times (:timezone)',
-        'cta' => 'Aggiungi fondi per pubblicarli in orario.',
-        'button' => 'Aggiungi fondi',
+        'cta' => 'Aggiungi credito per pubblicarli in orario.',
+        'button' => 'Aggiungi credito',
     ],
 
     'x_post_blocked' => [
-        'subject' => '{1} :count post su X non è stato pubblicato: fondi insufficienti|[0,*] :count post su X non sono stati pubblicati: fondi insufficienti',
+        'subject' => '{1} :count post su X non è stato pubblicato: credito insufficiente|[0,*] :count post su X non sono stati pubblicati: credito insufficiente',
         'title' => 'Post su X non pubblicati',
         'heading' => 'Post su X non pubblicati',
         'intro' => '{1} Il tuo saldo è :balance e pubblicare questo post su X costa :cost, quindi non è stato pubblicato.|[0,*] Il tuo saldo è :balance e pubblicare questi post su X costa :cost, quindi non sono stati pubblicati.',
-        'cta' => 'Aggiungi fondi, poi apri ogni post e scegli Pubblica di nuovo.',
-        'button' => 'Aggiungi fondi',
+        'cta' => 'Aggiungi credito, poi apri ogni post e scegli Pubblica di nuovo.',
+        'button' => 'Aggiungi credito',
     ],
 
 ];

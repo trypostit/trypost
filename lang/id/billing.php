@@ -129,7 +129,7 @@ return [
         'checkout_item' => 'Saldo TryPost: US$ :amount',
         'balance' => [
             'title' => 'Saldo saat ini',
-            'description' => 'Membayar postingan dan analitikmu di X.',
+            'description' => 'Membayar postingan dan Insight kamu di X.',
         ],
         'add_funds' => [
             'button' => 'Tambah saldo',
@@ -186,8 +186,8 @@ return [
         'operations' => [
             'x_post_create' => 'Postingan di X',
             'x_post_create_with_url' => 'Postingan dengan tautan di X',
-            'x_post_read' => 'Analitik postingan dari X',
-            'x_user_read' => 'Analitik profil dari X',
+            'x_post_read' => 'Insight postingan dari X',
+            'x_user_read' => 'Insight profil dari X',
             'x_media_metadata_create' => 'Teks alternatif di X',
         ],
     ],

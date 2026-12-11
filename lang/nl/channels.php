@@ -314,12 +314,12 @@ return [
 
     'x_analytics' => [
         'title' => 'Insights',
-        'enable' => 'X-analyses inschakelen',
+        'enable' => 'Insights inschakelen',
         'description' => 'Volg de groei van je profiel en hoe je berichten presteren. Geschatte kosten: :followers per maand voor de groei van je volgers, plus :post per bericht.',
-        'empty_title' => 'X-analyses staan uit voor dit kanaal',
-        'empty_description' => 'Zet ze aan om te zien hoe je berichten en volgers het doen. Ze beginnen bij berichten die je vanaf nu publiceert, en X rekent elke opvraging aan: ongeveer :post per bericht en :followers per maand voor volgers.',
-        'notice' => 'X-analyses staan uit, dus deze cijfers stoppen bij de laatste opvraging.',
-        'owner_only' => 'Om X-analyses te gebruiken, moet de accounteigenaar ze inschakelen in de instellingen van dit kanaal.',
-        'save_failed' => 'X-analyses konden niet worden bijgewerkt. Probeer het opnieuw.',
+        'empty_title' => 'Insights staan uit voor dit kanaal',
+        'empty_description' => 'Zet ze aan om de groei van je profiel en de prestaties van je berichten te volgen. Geschatte kosten: :followers per maand voor de groei van je volgers, plus :post per bericht.',
+        'notice' => 'Insights staan uit voor dit kanaal, dus deze cijfers stoppen bij de laatste update.',
+        'owner_only' => 'Alleen de accounteigenaar kan Insights voor dit kanaal inschakelen.',
+        'save_failed' => 'Insights konden niet worden bijgewerkt. Probeer het opnieuw.',
     ],
 ];

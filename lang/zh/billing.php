@@ -129,7 +129,7 @@ return [
         'checkout_item' => 'TryPost 余额：:amount 美元',
         'balance' => [
             'title' => '当前余额',
-            'description' => '用于支付你在 X 上的帖子和分析费用。',
+            'description' => '用于支付你在 X 上的帖子和 Insights 费用。',
         ],
         'add_funds' => [
             'button' => '充值',
@@ -161,14 +161,14 @@ return [
             'failed' => '上一次自动充值未成功，自动充值已关闭。要重新开启，请检查你的银行卡或用其他银行卡充值，然后再次保存这些设置。',
         ],
         'ledger' => [
-            'title' => '动态',
+            'title' => '记录',
             'columns' => [
                 'date' => '日期',
                 'description' => '说明',
                 'amount' => '金额',
                 'balance' => '余额',
             ],
-            'empty_title' => '还没有动态',
+            'empty_title' => '还没有记录',
             'empty_description' => '你的充值和在 X 上的花费会显示在这里。',
             'quantity' => ':description × :count',
         ],
@@ -186,8 +186,8 @@ return [
         'operations' => [
             'x_post_create' => 'X 帖子',
             'x_post_create_with_url' => 'X 带链接帖子',
-            'x_post_read' => 'X 帖子分析',
-            'x_user_read' => 'X 个人资料分析',
+            'x_post_read' => 'X 帖子 Insights',
+            'x_user_read' => 'X 个人资料 Insights',
             'x_media_metadata_create' => 'X 替代文本',
         ],
     ],

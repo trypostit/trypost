@@ -129,7 +129,7 @@ return [
         'checkout_item' => 'TryPost残高：:amount米ドル',
         'balance' => [
             'title' => '現在の残高',
-            'description' => 'Xでの投稿と分析の料金に充てられます。',
+            'description' => 'Xでの投稿とInsightsの料金に充てられます。',
         ],
         'add_funds' => [
             'button' => '残高を追加',
@@ -186,8 +186,8 @@ return [
         'operations' => [
             'x_post_create' => 'Xへの投稿',
             'x_post_create_with_url' => 'Xへのリンク付き投稿',
-            'x_post_read' => 'Xの投稿分析',
-            'x_user_read' => 'Xのプロフィール分析',
+            'x_post_read' => 'Xの投稿Insights',
+            'x_user_read' => 'XのプロフィールInsights',
             'x_media_metadata_create' => 'Xの代替テキスト',
         ],
     ],

@@ -129,7 +129,7 @@ return [
         'checkout_item' => 'Solde TryPost : :amount $ US',
         'balance' => [
             'title' => 'Solde actuel',
-            'description' => 'Paie vos publications et vos statistiques sur X.',
+            'description' => 'Paie vos posts et vos Insights sur X.',
         ],
         'add_funds' => [
             'button' => 'Ajouter des fonds',
@@ -149,7 +149,7 @@ return [
         'auto_top_up' => [
             'needs_card' => 'Vous n\'avez pas encore enregistré de carte. Pour activer la recharge automatique, ajoutez des fonds une fois avec votre carte.',
             'title' => 'Recharge automatique',
-            'description' => 'Ajoute des fonds depuis votre carte quand le solde baisse, pour que vos publications sur X continuent de partir.',
+            'description' => 'Ajoute des fonds depuis votre carte quand le solde baisse, pour que vos posts sur X continuent de partir.',
             'enabled' => 'Recharger automatiquement',
             'threshold' => 'Quand le solde passe sous',
             'amount' => 'Ajouter',
@@ -158,7 +158,7 @@ return [
             'save' => 'Enregistrer',
             'rule' => 'Quand votre solde passe sous :threshold, :amount est ajouté depuis votre carte.',
             'rule_limit' => 'Jusqu\'à :limit par mois.',
-            'failed' => 'La dernière recharge automatique n\'a pas abouti, la recharge automatique est donc désactivée. Pour la réactiver, vérifiez votre carte ou ajoutez des fonds avec une autre, puis enregistrez à nouveau ces réglages.',
+            'failed' => 'La dernière recharge automatique n\'a pas abouti, la recharge automatique est donc désactivée. Pour la réactiver, vérifiez votre carte ou ajoutez des fonds avec une autre carte, puis enregistrez à nouveau ces réglages.',
         ],
         'ledger' => [
             'title' => 'Activité',
@@ -186,8 +186,8 @@ return [
         'operations' => [
             'x_post_create' => 'Publication sur X',
             'x_post_create_with_url' => 'Publication avec lien sur X',
-            'x_post_read' => 'Statistiques de publications X',
-            'x_user_read' => 'Statistiques de profil X',
+            'x_post_read' => 'Insights de posts sur X',
+            'x_user_read' => 'Insights de profil sur X',
             'x_media_metadata_create' => 'Texte alternatif sur X',
         ],
     ],

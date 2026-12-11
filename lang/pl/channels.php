@@ -314,12 +314,12 @@ return [
 
     'x_analytics' => [
         'title' => 'Insights',
-        'enable' => 'Włącz analitykę X',
+        'enable' => 'Włącz Insights',
         'description' => 'Śledź rozwój profilu i wyniki postów. Szacowany koszt: :followers miesięcznie za wzrost obserwujących oraz :post za każdy post.',
-        'empty_title' => 'Analityka X jest wyłączona dla tego kanału',
-        'empty_description' => 'Włącz ją, aby zobaczyć, jak radzą sobie posty i obserwujący. Obejmie posty publikowane od teraz, a X nalicza opłatę za każdy odczyt: ok. :post za post i :followers miesięcznie za obserwujących.',
-        'notice' => 'Analityka X jest wyłączona, więc te liczby kończą się na ostatnim odczycie.',
-        'owner_only' => 'Aby korzystać z analityki X, właściciel konta musi ją włączyć w ustawieniach tego kanału.',
-        'save_failed' => 'Nie udało się zmienić analityki X. Spróbuj ponownie.',
+        'empty_title' => 'Insights są wyłączone dla tego kanału',
+        'empty_description' => 'Włącz je, aby śledzić rozwój profilu i wyniki postów. Szacowany koszt: :followers miesięcznie za wzrost obserwujących oraz :post za każdy post.',
+        'notice' => 'Insights są wyłączone dla tego kanału, więc te liczby kończą się na ostatniej aktualizacji.',
+        'owner_only' => 'Tylko właściciel konta może włączyć Insights dla tego kanału.',
+        'save_failed' => 'Nie udało się zaktualizować Insights. Spróbuj ponownie.',
     ],
 ];

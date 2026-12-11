@@ -129,7 +129,7 @@ return [
         'checkout_item' => 'رصيد TryPost: :amount دولار أمريكي',
         'balance' => [
             'title' => 'الرصيد الحالي',
-            'description' => 'يدفع تكلفة منشوراتك وإحصاءاتك على X.',
+            'description' => 'يدفع تكلفة منشوراتك وInsights على X.',
         ],
         'add_funds' => [
             'button' => 'إضافة رصيد',
@@ -186,8 +186,8 @@ return [
         'operations' => [
             'x_post_create' => 'منشور على X',
             'x_post_create_with_url' => 'منشور برابط على X',
-            'x_post_read' => 'إحصاءات المنشورات من X',
-            'x_user_read' => 'إحصاءات الملف الشخصي من X',
+            'x_post_read' => 'Insights المنشورات من X',
+            'x_user_read' => 'Insights الملف الشخصي من X',
             'x_media_metadata_create' => 'نص بديل على X',
         ],
     ],

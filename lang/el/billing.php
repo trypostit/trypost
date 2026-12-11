@@ -126,10 +126,10 @@ return [
             'member' => 'Το υπόλοιπο τελείωσε, οπότε οι αναρτήσεις στο X δεν μπορούν να δημοσιευτούν. Υπόλοιπο μπορεί να προσθέσει ο/η :owner.',
             'add_funds' => 'Προσθήκη υπολοίπου',
         ],
-        'checkout_item' => 'Υπόλοιπο TryPost: :amount $ ΗΠΑ',
+        'checkout_item' => 'Υπόλοιπο TryPost: US$ :amount',
         'balance' => [
             'title' => 'Τρέχον υπόλοιπο',
-            'description' => 'Πληρώνει τις αναρτήσεις και τα στατιστικά σας στο X.',
+            'description' => 'Πληρώνει τις αναρτήσεις και τα Insights σας στο X.',
         ],
         'add_funds' => [
             'button' => 'Προσθήκη υπολοίπου',
@@ -186,8 +186,8 @@ return [
         'operations' => [
             'x_post_create' => 'Ανάρτηση στο X',
             'x_post_create_with_url' => 'Ανάρτηση με σύνδεσμο στο X',
-            'x_post_read' => 'Στατιστικά αναρτήσεων από το X',
-            'x_user_read' => 'Στατιστικά προφίλ από το X',
+            'x_post_read' => 'Insights αναρτήσεων από το X',
+            'x_user_read' => 'Insights προφίλ από το X',
             'x_media_metadata_create' => 'Εναλλακτικό κείμενο στο X',
         ],
     ],

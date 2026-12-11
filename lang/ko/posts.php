@@ -337,7 +337,7 @@ return [
         'x_balance' => [
             'warning_unsubscribed' => '이 게시물은 X에서 :cost이(가) 들고 잔액은 :balance입니다. 지금 게시하려면 구독하고 잔액을 추가하세요.',
             'subscribe' => '지금 구독하기',
-            'blocked' => '잔액이 X의 이 게시물 비용에 부족합니다',
+            'blocked' => '잔액으로 X의 이 게시물 비용을 충당할 수 없습니다',
             'cost' => 'X에 게시하면 :cost이(가) 듭니다',
             'warning' => '이 게시물은 X에서 :cost이(가) 들고 잔액은 :balance입니다. 지금 게시하려면 먼저 잔액을 추가하세요.',
             'warning_member' => '이 게시물은 X에서 :cost이(가) 들고 잔액은 :balance입니다. 지금 게시하려면 :owner 님이 잔액을 추가해야 합니다.',
@@ -991,7 +991,7 @@ return [
         'x' => [
             'create_unconfirmed' => 'X에서 이 게시물을 확인하지 못했습니다. X 프로필을 확인하고, 게시물이 없으면 지원팀에 문의해 다시 게시하세요.',
         ],
-        'x_insufficient_balance' => '잔액이 부족해 이 게시물을 X에 게시할 수 없습니다. 잔액을 충전한 뒤 다시 게시하세요.',
+        'x_insufficient_balance' => '잔액이 부족해 이 게시물을 X에 게시할 수 없습니다. 잔액을 추가한 뒤 다시 게시하세요.',
         'publish_again_unavailable' => '지금은 이 게시물을 다시 게시할 수 없습니다. 페이지를 새로 고치고 상태를 확인하세요.',
         'content_too_long' => '이 게시물은 :provided자이지만 :platform에서는 최대 :max자까지 허용됩니다.',
         'unrecognized_error' => ':platform에서 확인할 수 없는 오류가 발생했습니다. 다시 시도하세요.',

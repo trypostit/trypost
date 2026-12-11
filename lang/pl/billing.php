@@ -129,7 +129,7 @@ return [
         'checkout_item' => 'Saldo TryPost: :amount USD',
         'balance' => [
             'title' => 'Bieżące saldo',
-            'description' => 'Opłaca Twoje posty i statystyki na X.',
+            'description' => 'Opłaca Twoje posty na X oraz Insights.',
         ],
         'add_funds' => [
             'button' => 'Doładuj saldo',
@@ -186,8 +186,8 @@ return [
         'operations' => [
             'x_post_create' => 'Post na X',
             'x_post_create_with_url' => 'Post z linkiem na X',
-            'x_post_read' => 'Statystyki postów z X',
-            'x_user_read' => 'Statystyki profilu z X',
+            'x_post_read' => 'Insights postów z X',
+            'x_user_read' => 'Insights profilu z X',
             'x_media_metadata_create' => 'Tekst alternatywny na X',
         ],
     ],

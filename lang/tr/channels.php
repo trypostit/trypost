@@ -314,12 +314,12 @@ return [
 
     'x_analytics' => [
         'title' => 'Insights',
-        'enable' => 'X analitiğini aç',
+        'enable' => 'Insights\'ı aç',
         'description' => 'Profilinizin büyümesini ve gönderilerinizin performansını takip edin. Tahmini maliyet: takipçi büyümesi için ayda :followers, artı gönderi başına :post.',
-        'empty_title' => 'Bu kanal için X analitiği kapalı',
-        'empty_description' => 'Gönderilerinizin ve takipçilerinizin nasıl gittiğini görmek için açın. Şu andan sonra yayınlayacağınız gönderilerle başlar ve X her okumayı ücretlendirir: gönderi başına yaklaşık :post, takipçiler için ayda :followers.',
-        'notice' => 'X analitiği kapalı, bu yüzden bu rakamlar son okumada kalır.',
-        'owner_only' => 'X analitiğini kullanmak için hesap sahibinin bunu bu kanalın ayarlarından açması gerekir.',
-        'save_failed' => 'X analitiği güncellenemedi. Tekrar deneyin.',
+        'empty_title' => 'Bu kanal için Insights kapalı',
+        'empty_description' => 'Profilinizin büyümesini ve gönderilerinizin performansını takip etmek için açın. Tahmini maliyet: takipçi büyümesi için ayda :followers, artı gönderi başına :post.',
+        'notice' => 'Bu kanal için Insights kapalı, bu yüzden bu rakamlar son güncellemede kalır.',
+        'owner_only' => 'Insights\'ı bu kanal için yalnızca hesap sahibi açabilir.',
+        'save_failed' => 'Insights güncellenemedi. Tekrar deneyin.',
     ],
 ];

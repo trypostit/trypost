@@ -314,12 +314,12 @@ return [
 
     'x_analytics' => [
         'title' => 'Insights',
-        'enable' => 'X 분석 켜기',
+        'enable' => 'Insights 켜기',
         'description' => '프로필 성장과 게시물 성과를 확인하세요. 예상 비용: 팔로워 증가 추적에 월 :followers, 게시물당 :post.',
-        'empty_title' => '이 채널의 X 분석이 꺼져 있습니다',
-        'empty_description' => '켜면 게시물과 팔로워 현황을 볼 수 있습니다. 지금부터 게시하는 게시물부터 집계하며, X는 조회할 때마다 요금을 부과합니다. 게시물당 약 :post, 팔로워는 월 :followers 정도입니다.',
-        'notice' => 'X 분석이 꺼져 있어 이 수치는 마지막 조회에서 멈춰 있습니다.',
-        'owner_only' => 'X 분석을 사용하려면 계정 소유자가 이 채널의 설정에서 켜야 합니다.',
-        'save_failed' => 'X 분석을 업데이트하지 못했습니다. 다시 시도하세요.',
+        'empty_title' => '이 채널의 Insights가 꺼져 있습니다',
+        'empty_description' => '켜면 프로필 성장과 게시물 성과를 확인할 수 있습니다. 예상 비용: 팔로워 증가 추적에 월 :followers, 게시물당 :post.',
+        'notice' => '이 채널의 Insights가 꺼져 있어 이 수치는 마지막 업데이트에서 멈춰 있습니다.',
+        'owner_only' => '이 채널의 Insights는 계정 소유자만 켤 수 있습니다.',
+        'save_failed' => 'Insights를 업데이트하지 못했습니다. 다시 시도하세요.',
     ],
 ];

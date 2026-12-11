@@ -129,7 +129,7 @@ return [
         'checkout_item' => 'TryPost-tegoed: US$ :amount',
         'balance' => [
             'title' => 'Huidig tegoed',
-            'description' => 'Betaalt je posts en statistieken op X.',
+            'description' => 'Betaalt je posts en insights op X.',
         ],
         'add_funds' => [
             'button' => 'Opwaarderen',
@@ -186,8 +186,8 @@ return [
         'operations' => [
             'x_post_create' => 'Post op X',
             'x_post_create_with_url' => 'Post met link op X',
-            'x_post_read' => 'Poststatistieken van X',
-            'x_user_read' => 'Profielstatistieken van X',
+            'x_post_read' => 'Post-insights van X',
+            'x_user_read' => 'Profielinsights van X',
             'x_media_metadata_create' => 'Alt-tekst op X',
         ],
     ],

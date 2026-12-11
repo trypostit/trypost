@@ -120,16 +120,16 @@ return [
         'subscription_required' => 'Non hai ancora un abbonamento attivo. Per aggiungere credito per i tuoi post su X, abbonati al tuo piano.',
         'subscribe' => 'Abbonati ora',
         'banner' => [
-            'owner_unsubscribed' => 'Il tuo credito è esaurito, quindi i tuoi post su X non possono uscire. Per aggiungere credito, abbonati prima.',
+            'owner_unsubscribed' => 'Il tuo saldo è esaurito, quindi i tuoi post su X non possono uscire. Per aggiungere credito, abbonati prima.',
             'subscribe' => 'Abbonati ora',
-            'owner' => 'Il tuo credito è esaurito, quindi i tuoi post su X non possono uscire.',
-            'member' => 'Il credito è esaurito, quindi i post su X non possono uscire. :owner può aggiungere credito.',
+            'owner' => 'Il tuo saldo è esaurito, quindi i tuoi post su X non possono uscire.',
+            'member' => 'Il saldo è esaurito, quindi i post su X non possono uscire. :owner può aggiungere credito.',
             'add_funds' => 'Aggiungi credito',
         ],
         'checkout_item' => 'Saldo TryPost: :amount USD',
         'balance' => [
             'title' => 'Saldo attuale',
-            'description' => 'Paga i tuoi post e le tue statistiche su X.',
+            'description' => 'Paga i tuoi post e gli Insights su X.',
         ],
         'add_funds' => [
             'button' => 'Aggiungi credito',
@@ -158,7 +158,7 @@ return [
             'save' => 'Salva',
             'rule' => 'Quando il saldo scende sotto :threshold, vengono aggiunti :amount dalla tua carta.',
             'rule_limit' => 'Fino a :limit al mese.',
-            'failed' => 'L\'ultima ricarica automatica non è andata a buon fine, quindi la ricarica automatica è disattivata. Per riattivarla, controlla la tua carta o aggiungi credito con un\'altra e salva di nuovo queste impostazioni.',
+            'failed' => 'L\'ultima ricarica automatica non è andata a buon fine, quindi la ricarica automatica è disattivata. Per riattivarla, controlla la tua carta o aggiungi credito con un\'altra carta e salva di nuovo queste impostazioni.',
         ],
         'ledger' => [
             'title' => 'Attività',
@@ -186,8 +186,8 @@ return [
         'operations' => [
             'x_post_create' => 'Post su X',
             'x_post_create_with_url' => 'Post con link su X',
-            'x_post_read' => 'Statistiche dei post da X',
-            'x_user_read' => 'Statistiche del profilo da X',
+            'x_post_read' => 'Insights dei post da X',
+            'x_user_read' => 'Insights del profilo da X',
             'x_media_metadata_create' => 'Testo alternativo su X',
         ],
     ],

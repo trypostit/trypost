@@ -129,7 +129,7 @@ return [
         'checkout_item' => 'Saldo TryPost: US$ :amount',
         'balance' => [
             'title' => 'Saldo atual',
-            'description' => 'Paga seus posts e suas métricas no X.',
+            'description' => 'Paga seus posts e Insights no X.',
         ],
         'add_funds' => [
             'button' => 'Adicionar saldo',
@@ -149,7 +149,7 @@ return [
         'auto_top_up' => [
             'needs_card' => 'Você ainda não salvou um cartão. Para ativar a recarga automática, adicione saldo uma vez com seu cartão.',
             'title' => 'Recarga automática',
-            'description' => 'Adiciona saldo do seu cartão quando ele estiver baixo, para seus posts no X continuarem saindo.',
+            'description' => 'Adiciona saldo com seu cartão quando o seu saldo ficar baixo, para os posts no X continuarem saindo.',
             'enabled' => 'Recarregar automaticamente',
             'threshold' => 'Quando o saldo ficar abaixo de',
             'amount' => 'Adicionar',
@@ -158,7 +158,7 @@ return [
             'save' => 'Salvar',
             'rule' => 'Quando seu saldo ficar abaixo de :threshold, :amount é adicionado do seu cartão.',
             'rule_limit' => 'Até :limit por mês.',
-            'failed' => 'A última recarga automática não foi concluída, então a recarga automática foi desativada. Para reativá-la, confira seu cartão ou adicione saldo com outro e salve estas configurações de novo.',
+            'failed' => 'A última recarga automática não foi concluída, então a recarga automática foi desativada. Para reativá-la, confira seu cartão ou adicione saldo com outro cartão e salve estas configurações de novo.',
         ],
         'ledger' => [
             'title' => 'Atividade',
@@ -186,8 +186,8 @@ return [
         'operations' => [
             'x_post_create' => 'Post no X',
             'x_post_create_with_url' => 'Post com link no X',
-            'x_post_read' => 'Métricas de posts do X',
-            'x_user_read' => 'Métricas de perfil do X',
+            'x_post_read' => 'Insights de posts do X',
+            'x_user_read' => 'Insights de perfil do X',
             'x_media_metadata_create' => 'Texto alternativo no X',
         ],
     ],

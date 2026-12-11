@@ -129,7 +129,7 @@ return [
         'checkout_item' => 'TryPost-Guthaben: :amount US$',
         'balance' => [
             'title' => 'Aktuelles Guthaben',
-            'description' => 'Bezahlt deine Beiträge und Statistiken auf X.',
+            'description' => 'Bezahlt deine Beiträge und Insights auf X.',
         ],
         'add_funds' => [
             'button' => 'Guthaben aufladen',
@@ -186,8 +186,8 @@ return [
         'operations' => [
             'x_post_create' => 'Beitrag auf X',
             'x_post_create_with_url' => 'Beitrag mit Link auf X',
-            'x_post_read' => 'Beitragsstatistiken von X',
-            'x_user_read' => 'Profilstatistiken von X',
+            'x_post_read' => 'Beitrags-Insights von X',
+            'x_user_read' => 'Profil-Insights von X',
             'x_media_metadata_create' => 'Alt-Text auf X',
         ],
     ],

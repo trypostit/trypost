@@ -129,7 +129,7 @@ return [
         'checkout_item' => 'TryPost 잔액: US$ :amount',
         'balance' => [
             'title' => '현재 잔액',
-            'description' => 'X의 게시물과 분석 비용에 사용됩니다.',
+            'description' => 'X의 게시물과 Insights 비용에 사용됩니다.',
         ],
         'add_funds' => [
             'button' => '잔액 추가',
@@ -186,8 +186,8 @@ return [
         'operations' => [
             'x_post_create' => 'X 게시물',
             'x_post_create_with_url' => 'X 링크 포함 게시물',
-            'x_post_read' => 'X 게시물 분석',
-            'x_user_read' => 'X 프로필 분석',
+            'x_post_read' => 'X 게시물 Insights',
+            'x_user_read' => 'X 프로필 Insights',
             'x_media_metadata_create' => 'X 대체 텍스트',
         ],
     ],

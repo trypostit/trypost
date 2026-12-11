@@ -314,12 +314,12 @@ return [
 
     'x_analytics' => [
         'title' => 'Insights',
-        'enable' => 'Ativar análises do X',
+        'enable' => 'Ativar Insights',
         'description' => 'Acompanhe o crescimento do seu perfil e o desempenho dos seus posts. Custo estimado: :followers por mês pelo crescimento de seguidores, mais :post por post.',
-        'empty_title' => 'As análises do X estão desativadas neste canal',
-        'empty_description' => 'Ative para ver como vão seus posts e seguidores. Elas começam pelos posts que você publicar a partir de agora, e o X cobra cada leitura: cerca de :post por post e :followers por mês pelos seguidores.',
-        'notice' => 'As análises do X estão desativadas, então estes números ficam na última leitura.',
-        'owner_only' => 'Para usar as análises do X, o dono da conta precisa ativá-las nas configurações deste canal.',
-        'save_failed' => 'Não foi possível atualizar as análises do X. Tente de novo.',
+        'empty_title' => 'Os Insights estão desativados neste canal',
+        'empty_description' => 'Ative para acompanhar o crescimento do seu perfil e o desempenho dos seus posts. Custo estimado: :followers por mês pelo crescimento de seguidores, mais :post por post.',
+        'notice' => 'Os Insights estão desativados neste canal, então estes números ficam parados na última atualização.',
+        'owner_only' => 'Só o dono da conta pode ativar os Insights deste canal.',
+        'save_failed' => 'Não foi possível atualizar os Insights. Tente de novo.',
     ],
 ];

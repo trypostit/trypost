@@ -989,9 +989,9 @@ return [
             'comment_unconfirmed' => 'Instagram heeft de reactie niet bevestigd. Controleer je bericht op Instagram voordat je het opnieuw probeert.',
         ],
         'x' => [
-            'create_unconfirmed' => 'X heeft dit bericht niet bevestigd. Controleer je X-profiel en neem contact op met support als het er niet staat, zodat het opnieuw wordt gepubliceerd.',
+            'create_unconfirmed' => 'X heeft deze post niet bevestigd. Controleer je X-profiel en neem contact op met support als hij er niet staat, zodat hij opnieuw wordt gepubliceerd.',
         ],
-        'x_insufficient_balance' => 'Je tegoed is niet genoeg om dit bericht op X te publiceren. Voeg tegoed toe en publiceer opnieuw.',
+        'x_insufficient_balance' => 'Je tegoed is niet genoeg om deze post op X te publiceren. Waardeer op en publiceer opnieuw.',
         'publish_again_unavailable' => 'Deze post kan nu niet opnieuw worden gepubliceerd. Laad de pagina opnieuw en controleer de status.',
         'content_too_long' => 'Deze post heeft :provided tekens, maar :platform staat er :max toe.',
         'unrecognized_error' => ':platform gaf een fout die we niet konden herkennen. Probeer het opnieuw.',

@@ -335,12 +335,12 @@ return [
 
     'form' => [
         'x_balance' => [
-            'warning_unsubscribed' => 'Questo post costa :cost su X e il tuo credito è di :balance. Per pubblicarlo ora, abbonati e aggiungi credito.',
+            'warning_unsubscribed' => 'Questo post costa :cost su X e il tuo saldo è di :balance. Per pubblicarlo ora, abbonati e aggiungi credito.',
             'subscribe' => 'Abbonati ora',
-            'blocked' => 'Il tuo credito non copre questo post su X',
+            'blocked' => 'Il tuo saldo non copre questo post su X',
             'cost' => 'Pubblicare costa :cost su X',
-            'warning' => 'Questo post costa :cost su X e il tuo credito è di :balance. Per pubblicarlo ora, aggiungi prima credito.',
-            'warning_member' => 'Questo post costa :cost su X e il credito è di :balance. Per pubblicarlo ora, :owner deve aggiungere credito.',
+            'warning' => 'Questo post costa :cost su X e il tuo saldo è di :balance. Per pubblicarlo ora, aggiungi prima credito.',
+            'warning_member' => 'Questo post costa :cost su X e il saldo è di :balance. Per pubblicarlo ora, :owner deve aggiungere credito.',
             'add_funds' => 'Aggiungi credito',
         ],
         'post_type' => 'Tipo di post',
@@ -991,7 +991,7 @@ return [
         'x' => [
             'create_unconfirmed' => 'X non ha confermato questo post. Controlla il tuo profilo X e, se non c’è, contatta il supporto per pubblicarlo di nuovo.',
         ],
-        'x_insufficient_balance' => 'Il tuo saldo non basta per pubblicare questo post su X. Aggiungi fondi e pubblica di nuovo.',
+        'x_insufficient_balance' => 'Il tuo saldo non basta per pubblicare questo post su X. Aggiungi credito e pubblica di nuovo.',
         'publish_again_unavailable' => 'Questo post non può essere pubblicato di nuovo ora. Ricarica la pagina e controlla il suo stato.',
         'content_too_long' => 'Questo post ha :provided caratteri, ma :platform ne consente :max.',
         'unrecognized_error' => ':platform ha restituito un errore che non siamo riusciti a identificare. Riprova.',

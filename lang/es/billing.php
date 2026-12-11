@@ -129,7 +129,7 @@ return [
         'checkout_item' => 'Saldo de TryPost: US$ :amount',
         'balance' => [
             'title' => 'Saldo actual',
-            'description' => 'Paga tus publicaciones y tus estadísticas en X.',
+            'description' => 'Paga tus publicaciones y los Insights en X.',
         ],
         'add_funds' => [
             'button' => 'Añadir saldo',
@@ -149,7 +149,7 @@ return [
         'auto_top_up' => [
             'needs_card' => 'Todavía no has guardado una tarjeta. Para activar la recarga automática, añade saldo una vez con tu tarjeta.',
             'title' => 'Recarga automática',
-            'description' => 'Añade saldo desde tu tarjeta cuando queda poco, para que tus publicaciones en X sigan saliendo.',
+            'description' => 'Añade saldo desde tu tarjeta cuando te queda poco saldo, para que tus publicaciones en X sigan saliendo.',
             'enabled' => 'Recargar automáticamente',
             'threshold' => 'Cuando el saldo baje de',
             'amount' => 'Añadir',
@@ -158,7 +158,7 @@ return [
             'save' => 'Guardar',
             'rule' => 'Cuando tu saldo baje de :threshold, se añaden :amount desde tu tarjeta.',
             'rule_limit' => 'Hasta :limit al mes.',
-            'failed' => 'La última recarga automática no se completó, así que la recarga automática está desactivada. Para volver a activarla, revisa tu tarjeta o añade saldo con otra y guarda de nuevo estos ajustes.',
+            'failed' => 'La última recarga automática no se completó, así que la recarga automática está desactivada. Para volver a activarla, revisa tu tarjeta o añade saldo con otra tarjeta y guarda de nuevo estos ajustes.',
         ],
         'ledger' => [
             'title' => 'Actividad',
@@ -186,8 +186,8 @@ return [
         'operations' => [
             'x_post_create' => 'Publicación en X',
             'x_post_create_with_url' => 'Publicación con enlace en X',
-            'x_post_read' => 'Estadísticas de publicaciones de X',
-            'x_user_read' => 'Estadísticas de perfil de X',
+            'x_post_read' => 'Insights de publicaciones de X',
+            'x_user_read' => 'Insights de perfil de X',
             'x_media_metadata_create' => 'Texto alternativo en X',
         ],
     ],

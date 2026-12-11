@@ -335,11 +335,11 @@ return [
 
     'form' => [
         'x_balance' => [
-            'warning_unsubscribed' => 'Bu gönderi X\'te :cost tutuyor ve bakiyen :balance. Hemen yayınlamak için abone ol ve bakiye yükle.',
+            'warning_unsubscribed' => 'Bu gönderi X\'te :cost tutuyor ve bakiyeniz :balance. Hemen yayınlamak için abone olun ve bakiye yükleyin.',
             'subscribe' => 'Şimdi abone ol',
-            'blocked' => 'Bakiyen X\'teki bu gönderiyi karşılamıyor',
+            'blocked' => 'Bakiyeniz X\'teki bu gönderiyi karşılamıyor',
             'cost' => 'X\'te yayınlamak :cost tutuyor',
-            'warning' => 'Bu gönderi X\'te :cost tutuyor ve bakiyen :balance. Hemen yayınlamak için önce bakiye yükle.',
+            'warning' => 'Bu gönderi X\'te :cost tutuyor ve bakiyeniz :balance. Hemen yayınlamak için önce bakiye yükleyin.',
             'warning_member' => 'Bu gönderi X\'te :cost tutuyor ve bakiye :balance. Hemen yayınlamak için :owner bakiye yüklemeli.',
             'add_funds' => 'Bakiye yükle',
         ],
@@ -989,10 +989,10 @@ return [
             'comment_unconfirmed' => 'Instagram yorumu onaylamadı. Tekrar denemeden önce gönderiyi Instagram’da kontrol et.',
         ],
         'x' => [
-            'create_unconfirmed' => 'X bu gönderiyi onaylamadı. X profilini kontrol et; gönderi orada yoksa yeniden yayınlanması için destekle iletişime geç.',
+            'create_unconfirmed' => 'X bu gönderiyi onaylamadı. X profilinizi kontrol edin; gönderi orada yoksa yeniden yayınlanması için destekle iletişime geçin.',
         ],
-        'x_insufficient_balance' => 'Bakiyen bu gönderiyi X’te yayınlamaya yetmiyor. Bakiye ekle ve yeniden yayınla.',
-        'publish_again_unavailable' => 'Bu gönderi şu anda yeniden yayınlanamıyor. Sayfayı yenileyip durumunu kontrol et.',
+        'x_insufficient_balance' => 'Bakiyeniz bu gönderiyi X\'te yayınlamaya yetmiyor. Bakiye ekleyin ve yeniden yayınlayın.',
+        'publish_again_unavailable' => 'Bu gönderi şu anda yeniden yayınlanamıyor. Sayfayı yenileyip durumunu kontrol edin.',
         'content_too_long' => 'Bu gönderi :provided karakter, ancak :platform en fazla :max karaktere izin veriyor.',
         'unrecognized_error' => ':platform tanımlayamadığımız bir hata döndürdü. Lütfen tekrar deneyin.',
         'media_unavailable' => ':platform platformuna gönderilecek medyayı alamadık. Lütfen tekrar deneyin.',

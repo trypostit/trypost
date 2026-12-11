@@ -989,10 +989,10 @@ return [
             'comment_unconfirmed' => 'Instagram n’a pas confirmé le commentaire. Vérifiez la publication sur Instagram avant de réessayer.',
         ],
         'x' => [
-            'create_unconfirmed' => 'X n’a pas confirmé cette publication. Vérifiez votre profil X et, si elle n’y est pas, contactez le support pour la republier.',
+            'create_unconfirmed' => 'X n’a pas confirmé cette publication. Vérifiez votre profil X et, si elle n’y est pas, contactez le support pour la publier à nouveau.',
         ],
         'x_insufficient_balance' => 'Votre solde ne suffit pas pour publier ce post sur X. Ajoutez des fonds, puis publiez à nouveau.',
-        'publish_again_unavailable' => 'Ce post ne peut pas être publié à nouveau pour le moment. Recharge la page et vérifie son statut.',
+        'publish_again_unavailable' => 'Ce post ne peut pas être publié à nouveau pour le moment. Rechargez la page et vérifiez son statut.',
         'content_too_long' => 'Cette publication contient :provided caractères, mais :platform en autorise :max.',
         'unrecognized_error' => ':platform a renvoyé une erreur que nous n\'avons pas pu identifier. Réessaie.',
         'media_unavailable' => 'Nous n\'avons pas pu récupérer le média à envoyer à :platform. Réessaie.',

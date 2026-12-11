@@ -129,7 +129,7 @@ return [
         'checkout_item' => 'TryPost balance: US$ :amount',
         'balance' => [
             'title' => 'Current balance',
-            'description' => 'Pays for your posts and analytics on X.',
+            'description' => 'Pays for your posts and insights on X.',
         ],
         'add_funds' => [
             'button' => 'Add funds',
@@ -186,8 +186,8 @@ return [
         'operations' => [
             'x_post_create' => 'Post on X',
             'x_post_create_with_url' => 'Post with link on X',
-            'x_post_read' => 'Post analytics from X',
-            'x_user_read' => 'Profile analytics from X',
+            'x_post_read' => 'Post insights from X',
+            'x_user_read' => 'Profile insights from X',
             'x_media_metadata_create' => 'Alt text on X',
         ],
     ],
