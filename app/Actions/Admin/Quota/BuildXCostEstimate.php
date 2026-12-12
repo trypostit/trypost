@@ -7,7 +7,6 @@ namespace App\Actions\Admin\Quota;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
 use App\Models\Post;
-use App\Services\Social\ContentSanitizer;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\XPublishCost;
 use Carbon\CarbonImmutable;
@@ -53,8 +52,6 @@ class BuildXCostEstimate
      */
     private static function createdByDay(string $first, string $last): Collection
     {
-        $sanitizer = app(ContentSanitizer::class);
-
         return Post::query()
             ->createdInTryPost()
             ->onPlatforms([Platform::X])
@@ -65,9 +62,9 @@ class BuildXCostEstimate
             ])
             ->select(['id', 'content', 'meta', 'thread_reply_ids', 'published_at', 'platform'])
             ->cursor()
-            ->map(function (Post $post) use ($sanitizer): array {
+            ->map(function (Post $post): array {
                 $texts = collect(XPublishCost::sentTexts($post));
-                $withLink = $texts->filter(fn (string $text): bool => $sanitizer->containsXLink($text))->count();
+                $withLink = $texts->filter(fn (string $text): bool => XPublishCost::segmentOperation($text) === Operation::XPostCreateWithLink)->count();
 
                 return ['date' => $post->published_at->utc()->toDateString(), 'plain' => $texts->count() - $withLink, 'with_link' => $withLink];
             })

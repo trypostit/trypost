@@ -110,6 +110,15 @@ class ChargeWallet
         throw new InsufficientBalanceException($costMicros, $wallet->balance_micros);
     }
 
+    public function affordableQuantity(Account $account, Operation $operation, int $wanted): int
+    {
+        if (! WalletBilling::isEnabled()) {
+            return $wanted;
+        }
+
+        return min($wanted, intdiv($account->wallet->balance_micros, $operation->priceMicros()));
+    }
+
     public function hasUnrefundedCharge(Account $account, string $idempotencyKey): bool
     {
         return $this->chargesFor($idempotencyKey, $account->wallet)->last()?->hasUnrefundedAmount() === true;

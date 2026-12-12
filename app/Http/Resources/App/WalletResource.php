@@ -26,9 +26,9 @@ class WalletResource extends JsonResource
             'has_card' => filled($this->auto_top_up_payment_method_id),
             'auto_top_up' => [
                 'enabled' => $this->auto_top_up_enabled,
-                'threshold_dollars' => $this->wholeDollars($this->auto_top_up_threshold_micros),
-                'amount_dollars' => $this->wholeDollars($this->auto_top_up_amount_micros),
-                'monthly_limit_dollars' => $this->wholeDollars($this->auto_top_up_monthly_limit_micros),
+                'threshold_dollars' => Micros::toWholeDollarsOrNull($this->auto_top_up_threshold_micros),
+                'amount_dollars' => Micros::toWholeDollarsOrNull($this->auto_top_up_amount_micros),
+                'monthly_limit_dollars' => Micros::toWholeDollarsOrNull($this->auto_top_up_monthly_limit_micros),
                 'threshold' => Micros::formatOrNull($this->auto_top_up_threshold_micros),
                 'amount' => Micros::formatOrNull($this->auto_top_up_amount_micros),
                 'monthly_limit' => Micros::formatOrNull($this->auto_top_up_monthly_limit_micros),
@@ -40,10 +40,5 @@ class WalletResource extends JsonResource
                 'max_dollars' => WalletBilling::TOP_UP_MAX_DOLLARS,
             ],
         ];
-    }
-
-    private function wholeDollars(?int $micros): ?int
-    {
-        return transform($micros, Micros::toWholeDollars(...));
     }
 }

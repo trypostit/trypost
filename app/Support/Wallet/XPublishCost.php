@@ -6,6 +6,7 @@ namespace App\Support\Wallet;
 
 use App\Actions\Wallet\ChargeWallet;
 use App\Dto\MediaItem;
+use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
@@ -31,23 +32,37 @@ final class XPublishCost
     }
 
     /**
-     * The sanitized text of the root and of each reply that went out.
-     *
      * @return list<string>
      */
     public static function sentTexts(Post $post): array
     {
-        $sanitizer = self::sanitizer();
-        $replies = collect(ThreadReplies::of($post->meta))
-            ->take($post->sentReplyCount())
-            ->map(fn (array $reply): string => $sanitizer->sanitize((string) data_get($reply, 'text'), $post->platform));
-
-        return [(string) $sanitizer->forPost($post), ...$replies->all()];
+        return [
+            (string) self::sanitizer()->forPost($post),
+            ...Arr::pluck(array_slice(ThreadReplies::toPublish($post), 0, $post->sentReplyCount()), 'text'),
+        ];
     }
 
-    public static function rootHash(Post $post): string
+    public static function rootHash(Post $post, ?string $sanitizedRoot = null): string
     {
-        return ThreadProgress::hash((string) self::sanitizer()->forPost($post), $post->mediaItems->map(fn (MediaItem $item): string => $item->id)->all());
+        return ThreadProgress::hash($sanitizedRoot ?? (string) self::sanitizer()->forPost($post), $post->mediaItems->map(fn (MediaItem $item): string => $item->id)->all());
+    }
+
+    public static function unpaidCostMicrosOrNull(Post $post): ?int
+    {
+        if ($post->platform !== Platform::X || ! WalletBilling::isEnabled() || ! self::canStillGoOut($post)) {
+            return null;
+        }
+
+        return self::unpaidCostMicros($post);
+    }
+
+    private static function canStillGoOut(Post $post): bool
+    {
+        return match ($post->status) {
+            Status::Draft, Status::PendingApproval, Status::Scheduled, Status::Publishing => true,
+            Status::Failed => $post->failedForBalance(),
+            Status::Published => false,
+        };
     }
 
     /**
@@ -60,12 +75,14 @@ final class XPublishCost
         $replies = ThreadReplies::toPublish($post);
         $posted = ThreadProgress::resumable($post->error_context, Arr::pluck($replies, 'hash'));
 
+        $rootText = (string) self::sanitizer()->forPost($post);
+
         $segments = [
             [
-                'text' => (string) self::sanitizer()->forPost($post),
+                'text' => $rootText,
                 'media' => $post->mediaItems,
                 'poll' => $post->content_type === ContentType::XPoll,
-                'hash' => self::rootHash($post),
+                'hash' => self::rootHash($post, $rootText),
             ],
             ...Arr::map($replies, fn (array $reply): array => [...$reply, 'poll' => filled(data_get($reply, 'poll'))]),
         ];

@@ -51,6 +51,11 @@ final class Micros
         return intdiv($micros, self::PER_DOLLAR);
     }
 
+    public static function toWholeDollarsOrNull(?int $micros): ?int
+    {
+        return transform($micros, self::toWholeDollars(...));
+    }
+
     public static function toDollars(int $micros): float
     {
         return $micros / self::PER_DOLLAR;

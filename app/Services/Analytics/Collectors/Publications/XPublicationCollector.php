@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Analytics\Collectors\Publications;
 
+use App\Actions\Wallet\ChargeWallet;
 use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Analytics\PublicationPage;
 use App\Enums\Analytics\PublicationContentType;
@@ -13,7 +14,6 @@ use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Concerns\ChargesXReads;
 use App\Support\ChannelPermissions;
 use App\Support\Social\XPoll;
-use App\Support\Wallet\WalletBilling;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
@@ -137,12 +137,7 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
      */
     private function affordablePageSize(SocialAccount $account, int $pageSize): int
     {
-        if (! WalletBilling::isEnabled()) {
-            return $pageSize;
-        }
-
-        $balanceMicros = $account->workspace->account->wallet->balance_micros;
-        $affordablePosts = intdiv($balanceMicros, Operation::XPostRead->priceMicros());
+        $affordablePosts = app(ChargeWallet::class)->affordableQuantity($account->workspace->account, Operation::XPostRead, $pageSize);
 
         if ($affordablePosts >= $pageSize) {
             return $pageSize;

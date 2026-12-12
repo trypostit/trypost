@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Post;
 
-use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Models\Post;
@@ -12,7 +11,6 @@ use App\Services\Social\ContentSanitizer;
 use App\Support\Social\Poll;
 use App\Support\ThreadReplies;
 use App\Support\Wallet\Micros;
-use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XPublishCost;
 use App\Support\YouTubeDescription;
 use App\Support\YouTubeMetadata;
@@ -63,28 +61,7 @@ class PostPreviewer
 
     private function xCost(Post $post): ?float
     {
-        if ($post->platform !== Platform::X) {
-            return null;
-        }
-
-        if (! WalletBilling::isEnabled()) {
-            return null;
-        }
-
-        if (! self::canStillGoOut($post)) {
-            return null;
-        }
-
-        return Micros::toDollars(XPublishCost::unpaidCostMicros($post));
-    }
-
-    private static function canStillGoOut(Post $post): bool
-    {
-        return match ($post->status) {
-            Status::Draft, Status::PendingApproval, Status::Scheduled, Status::Publishing => true,
-            Status::Failed => $post->failedForBalance(),
-            Status::Published => false,
-        };
+        return transform(XPublishCost::unpaidCostMicrosOrNull($post), Micros::toDollars(...));
     }
 
     /**

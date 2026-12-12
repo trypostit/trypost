@@ -21,18 +21,13 @@ class BillingInvoiceController extends Controller
         try {
             $hostedInvoiceUrl = $findHostedInvoiceUrl->execute($invoice);
         } catch (ApiErrorException) {
-            return $this->invoiceUnavailable();
+            return redirect()
+                ->route('app.billing.index', ['tab' => 'payments'])
+                ->with('flash.error', __('billing.payments.invoice_unavailable'));
         }
 
         abort_if(blank($hostedInvoiceUrl), Response::HTTP_NOT_FOUND);
 
         return redirect()->away($hostedInvoiceUrl);
-    }
-
-    private function invoiceUnavailable(): RedirectResponse
-    {
-        return redirect()
-            ->route('app.billing.index', ['tab' => 'payments'])
-            ->with('flash.error', __('billing.payments.invoice_unavailable'));
     }
 }

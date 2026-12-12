@@ -78,7 +78,7 @@ class UpdateWalletAutoTopUpRequest extends FormRequest
                     return;
                 }
 
-                $topUp = Gate::forUser($this->user())->inspect('topUpWallet', $this->user()->account);
+                $topUp = Gate::inspect('topUpWallet', $this->user()->account);
 
                 if ($topUp->denied()) {
                     $validator->errors()->add('enabled', $topUp->message());

@@ -53,7 +53,11 @@ class StoreWalletTopUpRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                $topUp = Gate::forUser($this->user())->inspect('topUpWallet', $this->user()->account);
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $topUp = Gate::inspect('topUpWallet', $this->user()->account);
 
                 if ($topUp->denied()) {
                     $validator->errors()->add('amount', $topUp->message());

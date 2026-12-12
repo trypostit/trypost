@@ -73,7 +73,7 @@ class BillingController extends Controller
             'wallet' => fn (): array => WalletResource::make($account->wallet)->resolve(),
             ...$this->tabScrollProps($request, [
                 'payments' => fn (): AnonymousResourceCollection => PaymentResource::collection(ListAccountPayments::execute($account)),
-            ], matchOn: 'data.id'),
+            ], matchOn: ['data.id']),
         ]);
     }
 

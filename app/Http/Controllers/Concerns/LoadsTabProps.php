@@ -36,22 +36,14 @@ trait LoadsTabProps
      * A paged tab is sent only while it is the requested tab (`?tab=`): a scroll prop cannot be optional.
      *
      * @param  array<string, Closure(): mixed>  $tabs
+     * @param  list<string>  $matchOn
      * @return array<string, ScrollProp>
      */
-    protected function tabScrollProps(Request $request, array $tabs, ?string $matchOn = null): array
+    protected function tabScrollProps(Request $request, array $tabs, array $matchOn = []): array
     {
         return collect($tabs)
             ->only($request->string('tab')->toString())
-            ->map(fn (Closure $build): ScrollProp => $this->scrollProp($build, $matchOn))
+            ->map(fn (Closure $build): ScrollProp => Inertia::scroll($build)->matchOn($matchOn))
             ->all();
-    }
-
-    private function scrollProp(Closure $build, ?string $matchOn): ScrollProp
-    {
-        if (blank($matchOn)) {
-            return Inertia::scroll($build);
-        }
-
-        return Inertia::scroll($build)->matchOn($matchOn);
     }
 }
