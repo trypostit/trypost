@@ -30,7 +30,9 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
 
 class FacebookPublisher
@@ -48,6 +50,12 @@ class FacebookPublisher
 
     /** Meta's limit for a video thumbnail: "Maximum thumbnail file size 10MB". */
     private const int COVER_MAX_BYTES = 10 * 1024 * 1024;
+
+    /** @var list<string> */
+    private const array FETCHABLE_SCHEMES = ['http', 'https'];
+
+    /** @var list<string> */
+    private const array LOCAL_HOST_SUFFIXES = ['.localhost', '.test', '.local', '.internal'];
 
     private string $baseUrl;
 
@@ -175,12 +183,14 @@ class FacebookPublisher
      */
     private function publishSingleImagePost(string $pageId, string $accessToken, ?string $content, MediaItem $media): array
     {
+        $source = $this->localPhotoBytes($media);
+
         $response = $this->postToGraph("{$pageId}/photos", [
-            'url' => $media->url,
+            'url' => $source === null ? $media->url : null,
             'access_token' => $accessToken,
             'message' => $content,
             'alt_text_custom' => $media->altTextFor(Platform::Facebook),
-        ], 'single image post');
+        ], 'single image post', image: $source, imageField: 'source', imageName: $this->photoFileName($media), imageMime: $media->mime_type);
 
         return $this->feedPostResult($response->json('post_id') ?? $response->json('id'));
     }
@@ -221,9 +231,12 @@ class FacebookPublisher
 
     private function uploadUnpublishedPhoto(string $pageId, string $accessToken, MediaItem $media, ?string $url = null): ?string
     {
+        $photoUrl = $url ?? $media->url;
+        $source = $url === null ? $this->localPhotoBytes($media) : null;
+
         $response = $this->reachOrRetry(
-            fn (): Response => $this->facebookHttp()->post("{$this->baseUrl}/{$pageId}/photos", $this->filledFields([
-                'url' => $url ?? $media->url,
+            fn (): Response => $this->graphRequestWithImage($source, 'source', $this->photoFileName($media), $media->mime_type)->post("{$this->baseUrl}/{$pageId}/photos", $this->filledFields([
+                'url' => $source === null ? $photoUrl : null,
                 'published' => 'false',
                 'access_token' => $accessToken,
                 'alt_text_custom' => $media->altTextFor(Platform::Facebook),
@@ -632,14 +645,75 @@ class FacebookPublisher
         return $this->socialHttp()->asForm();
     }
 
-    /** The form request, or a multipart one carrying a JPEG as `$field`. */
-    private function graphRequestWithImage(?string $image, string $field): PendingRequest
+    /** The form request, or a multipart one carrying the image bytes as `$field`. */
+    private function graphRequestWithImage(?string $image, string $field, string $name = 'cover.jpg', ?string $mime = null): PendingRequest
     {
         if (blank($image)) {
             return $this->facebookHttp();
         }
 
-        return $this->socialHttp()->attach($field, $image, 'cover.jpg', ['Content-Type' => self::JPEG_MIME_TYPE]);
+        return $this->socialHttp()->attach($field, $image, $name, ['Content-Type' => $mime ?? self::JPEG_MIME_TYPE]);
+    }
+
+    /**
+     * Facebook downloads `url` itself, so a photo whose URL only this machine
+     * reaches (the local disk's relative `/storage/...`, localhost, a private
+     * IP) is refused with "(#100) url should represent a valid URL". Such a
+     * photo is sent as the multipart `source` instead.
+     */
+    private function localPhotoBytes(MediaItem $media): ?string
+    {
+        if ($this->isPubliclyFetchable($media->url)) {
+            return null;
+        }
+
+        if (blank($media->path)) {
+            return null;
+        }
+
+        if (! Storage::exists($media->path)) {
+            return null;
+        }
+
+        return Storage::get($media->path);
+    }
+
+    private function isPubliclyFetchable(string $url): bool
+    {
+        $uri = rescue(fn (): Uri => Uri::of($url), report: false);
+
+        if (blank($uri)) {
+            return false;
+        }
+
+        if (! in_array(Str::lower((string) $uri->scheme()), self::FETCHABLE_SCHEMES, true)) {
+            return false;
+        }
+
+        $host = Str::lower(trim((string) $uri->host(), '[]'));
+
+        if (blank($host)) {
+            return false;
+        }
+
+        if ($host === 'localhost') {
+            return false;
+        }
+
+        if (Str::endsWith($host, self::LOCAL_HOST_SUFFIXES)) {
+            return false;
+        }
+
+        if (filter_var($host, FILTER_VALIDATE_IP) === false) {
+            return true;
+        }
+
+        return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+    }
+
+    private function photoFileName(MediaItem $media): string
+    {
+        return basename($media->path) ?: 'photo.jpg';
     }
 
     /**
@@ -764,10 +838,10 @@ class FacebookPublisher
      *
      * @param  array<string, string|null>  $payload
      */
-    private function postToGraph(string $path, array $payload, string $label, bool $reportFailure = true, ?string $image = null, string $imageField = 'thumb', bool $transientFailsForNow = false): Response
+    private function postToGraph(string $path, array $payload, string $label, bool $reportFailure = true, ?string $image = null, string $imageField = 'thumb', bool $transientFailsForNow = false, string $imageName = 'cover.jpg', ?string $imageMime = null): Response
     {
         $response = $this->reachOrRetry(
-            fn (): Response => $this->graphRequestWithImage($image, $imageField)->post("{$this->baseUrl}/{$path}", $this->filledFields($payload)),
+            fn (): Response => $this->graphRequestWithImage($image, $imageField, $imageName, $imageMime)->post("{$this->baseUrl}/{$path}", $this->filledFields($payload)),
             $label,
         );
 
