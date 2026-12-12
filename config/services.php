@@ -89,6 +89,13 @@ return [
         'redirect' => env('FACEBOOK_CLIENT_REDIRECT'),
     ],
 
+    'instagram_unified' => [
+        'client_id' => env('INSTAGRAM_UNIFIED_CLIENT_ID'),
+        'client_secret' => env('INSTAGRAM_UNIFIED_CLIENT_SECRET'),
+        'config_id' => env('INSTAGRAM_UNIFIED_CONFIG_ID'),
+        'redirect' => env('INSTAGRAM_UNIFIED_CLIENT_REDIRECT'),
+    ],
+
     // Instagram
     'instagram' => [
         'client_id' => env('INSTAGRAM_CLIENT_ID'),

@@ -8,6 +8,7 @@ use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Models\SocialAccount;
 use App\Services\Social\ConnectionVerifier;
 use App\Services\Social\Meta\ManagedPages;
+use App\Services\Social\Meta\UnifiedInstagramOAuth;
 use App\Support\Social\PendingConnection;
 use Exception;
 use Illuminate\Http\Client\Pool;
@@ -40,6 +41,10 @@ class InstagramFacebookController extends MetaController
 
     public function connect(Request $request): Response
     {
+        if (UnifiedInstagramOAuth::enabled()) {
+            return app(InstagramUnifiedController::class)->connect($request);
+        }
+
         $this->ensurePlatformEnabled();
 
         $workspace = $request->user()->currentWorkspace;
@@ -62,6 +67,10 @@ class InstagramFacebookController extends MetaController
 
     public function callback(Request $request): RedirectResponse
     {
+        if (UnifiedInstagramOAuth::enabled()) {
+            return app(InstagramUnifiedController::class)->callback($request);
+        }
+
         $workspace = $this->connectWorkspace($request);
         $reconnect = $this->reconnectAccount($workspace);
 
