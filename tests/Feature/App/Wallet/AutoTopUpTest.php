@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Admin\Wallet\AdjustWallet;
 use App\Actions\Wallet\ChargeWallet;
 use App\Actions\Wallet\FailWalletAutoTopUp;
+use App\Actions\Wallet\ResolveStaleWalletAutoTopUp;
 use App\Actions\Wallet\ReverseWalletTopUp;
 use App\Enums\Billing\Currency;
 use App\Enums\PostHog\WalletEvent;
@@ -414,6 +415,22 @@ test('a reservation in flight when the subscription ends is dropped without char
     'over an hour' => ['61 minutes'],
     'nearly a day' => ['23 hours 1 minute'],
 ]);
+
+test('a stale unsent reservation is kept when a payment intent was recorded meanwhile', function () {
+    $pendingAt = now()->subMinutes(61);
+    $this->wallet->update(['auto_top_up_pending_at' => $pendingAt, 'auto_top_up_pending_amount_micros' => 150_000_000]);
+    cancelStripeSubscription($this->account);
+    $staleWallet = Wallet::query()->findOrFail($this->wallet->id);
+    Wallet::query()->whereKey($this->wallet->id)->update(['auto_top_up_pending_payment_intent_id' => 'pi_in_flight']);
+
+    app(ResolveStaleWalletAutoTopUp::class)->execute($staleWallet);
+
+    $wallet = $this->wallet->fresh();
+
+    expect($wallet->auto_top_up_pending_payment_intent_id)->toBe('pi_in_flight')
+        ->and($wallet->auto_top_up_pending_at->getTimestamp())->toBe($pendingAt->getTimestamp())
+        ->and($wallet->auto_top_up_pending_amount_micros)->toBe(150_000_000);
+});
 
 test('an account on the trial without a card cannot turn auto top-up on, only off', function () {
     putOnGenericTrial($this->owner->account);

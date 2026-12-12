@@ -227,7 +227,7 @@ test('a refund the reconcile decided for a create confirmed missing is dropped o
     Queue::fake([SettleWalletCharge::class]);
 
     reconcileNow();
-    app(ChargeWallet::class)->execute($post->workspace->account, Operation::XPostCreate, 1, $post, $post->workspace, idempotencyKey: $key, segment: 0);
+    app(ChargeWallet::class)->execute($post->workspace->account, Operation::XPostCreate, 1, $post, $post->workspace, idempotencyKey: $key, reusesUnrefundedCharge: true, segment: 0);
     Queue::pushedJobs()[SettleWalletCharge::class][0]['job']->handle(app(SettleWalletChargeAction::class));
 
     expect($charge->fresh()->settled_at)->toBeNull()

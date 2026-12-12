@@ -39,7 +39,7 @@ class ChargeWallet
         ?Workspace $workspace = null,
         array $meta = [],
         ?string $idempotencyKey = null,
-        bool $reusesUnrefundedCharge = true,
+        bool $reusesUnrefundedCharge = false,
         ?int $segment = null,
     ): ?WalletTransaction {
         if (! WalletBilling::isEnabled()) {

@@ -14,6 +14,9 @@ use App\Models\Account;
 use App\Models\Post;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use Illuminate\Bus\UniqueLock;
+use Illuminate\Contracts\Cache\Repository as Cache;
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
@@ -45,9 +48,9 @@ function walletWithBalance(int $balanceMicros): Wallet
     return Wallet::factory()->withBalance($balanceMicros)->create();
 }
 
-function chargeWallet(Wallet $wallet, Operation $operation = Operation::XPostCreateWithLink, int $quantity = 1, ?string $idempotencyKey = null): ?WalletTransaction
+function chargeWallet(Wallet $wallet, Operation $operation = Operation::XPostCreateWithLink, int $quantity = 1, ?string $idempotencyKey = null, bool $reusesUnrefundedCharge = false): ?WalletTransaction
 {
-    return app(ChargeWallet::class)->execute($wallet->account, $operation, $quantity, idempotencyKey: $idempotencyKey);
+    return app(ChargeWallet::class)->execute($wallet->account, $operation, $quantity, idempotencyKey: $idempotencyKey, reusesUnrefundedCharge: $reusesUnrefundedCharge);
 }
 
 test('a charge takes the price from the balance and records the post', function () {
@@ -113,11 +116,11 @@ test('a successful charge checks the balance once it commits', function () {
     Bus::assertDispatched(CheckWalletBalance::class, fn (CheckWalletBalance $job) => $job->wallet->is($wallet) && $job->afterCommit === true);
 });
 
-test('the same idempotency key charges once while the charge is unrefunded', function () {
+test('a key that may be reused charges once while the charge is unrefunded', function () {
     $wallet = walletWithBalance(1_000_000);
 
     $first = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
-    $second = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
+    $second = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: true);
 
     expect($second->id)->toBe($first->id)
         ->and($wallet->transactions()->count())->toBe(1)
@@ -129,7 +132,7 @@ test('a settled charge reused for its idempotency key is not stamped resent', fu
     $first = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
     SettleWalletCharge::dispatchSync($first, ChargeOutcome::Succeeded, 0, '1900');
 
-    $second = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
+    $second = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: true);
 
     expect($second->id)->toBe($first->id)
         ->and($second->fresh()->wasResent())->toBeFalse();
@@ -140,10 +143,10 @@ test('the same idempotency key charges again once the charge was fully refunded'
     $first = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
     app(RefundWalletCharge::class)->execute($first, 200_000, 'failed');
 
-    $second = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
-    $repeated = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
+    $second = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: true);
+    $repeated = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: true);
     app(RefundWalletCharge::class)->execute($second, 200_000, 'failed');
-    $third = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
+    $third = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: true);
 
     expect($second->id)->not->toBe($first->id)
         ->and($repeated->id)->toBe($second->id)
@@ -152,14 +155,15 @@ test('the same idempotency key charges again once the charge was fully refunded'
         ->and($wallet->fresh()->balance_micros)->toBe(800_000);
 });
 
-test('a charge that may not reuse its key charges again next to the unrefunded charge', function () {
+test('a repeated key is charged again by default', function () {
     $wallet = walletWithBalance(1_000_000);
-    $first = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
 
-    $second = app(ChargeWallet::class)->execute($wallet->account, Operation::XPostCreateWithLink, 1, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: false);
+    $first = app(ChargeWallet::class)->execute($wallet->account, Operation::XPostCreateWithLink, 1, idempotencyKey: 'x-post:1:0:abc');
+    $second = app(ChargeWallet::class)->execute($wallet->account, Operation::XPostCreateWithLink, 1, idempotencyKey: 'x-post:1:0:abc');
 
     expect($second->id)->not->toBe($first->id)
         ->and($second->idempotency_key)->toBe('x-post:1:0:abc')
+        ->and($first->attempt)->toBe(1)
         ->and($second->attempt)->toBe(2)
         ->and($wallet->fresh()->balance_micros)->toBe(600_000);
 });
@@ -169,7 +173,7 @@ test('a partly refunded charge is still returned for its idempotency key', funct
     $first = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
     app(RefundWalletCharge::class)->execute($first, 100_000, 'partial');
 
-    expect(chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc')->id)->toBe($first->id);
+    expect(chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: true)->id)->toBe($first->id);
 });
 
 test('self-hosted charges nothing', function () {
@@ -216,6 +220,18 @@ test('a burst of balance checks on one wallet queues one', function () {
     CheckWalletBalance::dispatch($wallet);
     CheckWalletBalance::dispatch(walletWithBalance(0));
 
+    Queue::assertPushedTimes(CheckWalletBalance::class, 2);
+});
+
+test('a balance check queued while one runs is not dropped', function () {
+    Queue::fake([CheckWalletBalance::class]);
+    $wallet = walletWithBalance(0);
+
+    CheckWalletBalance::dispatch($wallet);
+    (new UniqueLock(app(Cache::class)))->release(new CheckWalletBalance($wallet));
+    CheckWalletBalance::dispatch($wallet);
+
+    expect(new CheckWalletBalance($wallet))->toBeInstanceOf(ShouldBeUniqueUntilProcessing::class);
     Queue::assertPushedTimes(CheckWalletBalance::class, 2);
 });
 
@@ -390,7 +406,7 @@ test('an idempotent charge reads its earlier charges with a lock', function () {
     chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
     $lockingSelects = lockingSelectsOn('wallet_transactions');
 
-    chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
+    chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: true);
 
     expect($lockingSelects)->toHaveCount(2);
 });
@@ -421,7 +437,7 @@ test('a key charged again many times keeps counting its attempts', function () {
     expect($charges->last()->attempt)->toBe(12)
         ->and($next->attempt)->toBe(13)
         ->and($next->idempotency_key)->toBe('x-post:1:0:abc')
-        ->and(chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc')->id)->toBe($next->id);
+        ->and(chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: true)->id)->toBe($next->id);
 });
 
 test('an idempotency key is only matched within its own wallet', function () {
@@ -433,7 +449,7 @@ test('an idempotency key is only matched within its own wallet', function () {
     expect($charge->id)->not->toBe($otherCharge->id)
         ->and($charge->wallet_id)->toBe($wallet->id)
         ->and($wallet->fresh()->balance_micros)->toBe(800_000)
-        ->and(chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc')->id)->toBe($charge->id);
+        ->and(chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: true)->id)->toBe($charge->id);
 });
 
 test('only X post creation carries the X post id', function (Operation $operation, bool $isXPostCreate) {

@@ -8,12 +8,12 @@ use App\Actions\Wallet\ResolveStaleWalletAutoTopUp;
 use App\Mail\WalletLowBalance;
 use App\Models\Wallet;
 use App\Support\Wallet\WalletBilling;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;
 
-class CheckWalletBalance implements ShouldBeUnique, ShouldQueue
+class CheckWalletBalance implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
     use Queueable;
 

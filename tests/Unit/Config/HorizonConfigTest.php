@@ -101,12 +101,13 @@ test('the wallet supervisor outlives the wallet jobs it runs', function () {
         ->and($timeout)->toBeGreaterThan((new ReflectionClass(IssueWalletTopUpInvoice::class))->getProperty('timeout')->getDefaultValue());
 });
 
-test('the Stripe wallet events run on the default queue, whose supervisor outlives them', function () {
+test('the wallet supervisor tries each job once and leaves retries to the jobs that declare them', function () {
+    expect(config('horizon.defaults.wallet.tries'))->toBe(1);
+});
+
+test('the stripe event job runs on the wallet queue', function () {
     $job = new ProcessWalletStripeEvent('charge.refunded', []);
 
-    expect($job->queue)->toBeNull()
-        ->and(config('horizon.defaults.supervisor-1.queue'))->toContain('default')
-        ->and(config('horizon.defaults.supervisor-1.timeout'))->toBeGreaterThan($job->timeout)
-        ->and(config('horizon.environments.production.supervisor-1'))->toBeArray()
-        ->and(config('horizon.environments.local.supervisor-1'))->toBeArray();
+    expect($job->queue)->toBe('wallet')
+        ->and(config('horizon.defaults.wallet.timeout'))->toBeGreaterThan($job->timeout);
 });

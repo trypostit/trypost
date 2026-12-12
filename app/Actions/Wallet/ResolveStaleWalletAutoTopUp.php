@@ -18,19 +18,13 @@ class ResolveStaleWalletAutoTopUp
     public const int STALE_AFTER_MINUTES = 60;
 
     /** Stripe forgets an idempotency key after 24 hours; past that, asking again could charge twice, so the attempt fails. */
-    public const int RESEND_WITHIN_HOURS = 23;
+    private const int RESEND_WITHIN_HOURS = 23;
 
     public function __construct(private FailWalletAutoTopUp $failAutoTopUp, private CreditWalletTopUp $creditWalletTopUp) {}
 
     public function execute(Wallet $wallet): void
     {
         if (blank($wallet->auto_top_up_pending_at) || $wallet->auto_top_up_pending_at->isAfter(now()->subMinutes(self::STALE_AFTER_MINUTES))) {
-            return;
-        }
-
-        if (blank($wallet->auto_top_up_pending_payment_intent_id) && ! $wallet->account->hasActiveSubscription()) {
-            $wallet->update(Wallet::NO_PENDING_AUTO_TOP_UP);
-
             return;
         }
 
@@ -45,6 +39,12 @@ class ResolveStaleWalletAutoTopUp
 
     private function retryOrFailUnsentAttempt(Wallet $wallet): void
     {
+        if (! $wallet->account->hasActiveSubscription()) {
+            $this->clearUnsentPending($wallet);
+
+            return;
+        }
+
         if ($wallet->auto_top_up_pending_at->isAfter(now()->subHours(self::RESEND_WITHIN_HOURS))) {
             TopUpWalletAutomatically::dispatch($wallet);
 
@@ -99,6 +99,15 @@ class ResolveStaleWalletAutoTopUp
         }
 
         $this->clearPending($wallet, $paymentIntentId);
+    }
+
+    private function clearUnsentPending(Wallet $wallet): void
+    {
+        Wallet::query()
+            ->whereKey($wallet->id)
+            ->whereNull('auto_top_up_pending_payment_intent_id')
+            ->where('auto_top_up_pending_at', $wallet->auto_top_up_pending_at)
+            ->update(Wallet::NO_PENDING_AUTO_TOP_UP);
     }
 
     private function clearPending(Wallet $wallet, string $paymentIntentId): void

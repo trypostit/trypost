@@ -10,16 +10,14 @@ use App\Actions\Wallet\ReverseWalletTopUp;
 use App\Models\Account;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletStripeMetadata;
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Foundation\Queue\Queueable;
 use Laravel\Cashier\Cashier;
 use Stripe\Event as StripeEvent;
 
 class ProcessWalletStripeEvent implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable;
+    use Queueable;
 
     public int $tries = 8;
 
@@ -28,7 +26,10 @@ class ProcessWalletStripeEvent implements ShouldQueue
     /**
      * @param  array<string, mixed>  $object
      */
-    public function __construct(public string $type, public array $object) {}
+    public function __construct(public string $type, public array $object)
+    {
+        $this->onQueue('wallet');
+    }
 
     /**
      * @return list<int>

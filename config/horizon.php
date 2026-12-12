@@ -300,7 +300,7 @@ return [
             'maxTime' => 0,
             'maxJobs' => 0,
             'memory' => 128,
-            'tries' => 10,
+            'tries' => 1,
             'nice' => 0,
         ],
 

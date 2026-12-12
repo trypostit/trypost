@@ -36,7 +36,7 @@ trait ChargesXWrites
         $key = ChargeKey::forXCreate($this->post, $segment, $hash, $parentId);
 
         return DB::transaction(function () use ($text, $segment, $hash, $key): ?WalletTransaction {
-            $charge = $this->charge(XPublishCost::segmentOperation($text), $segment, $key, reusesUnrefundedCharge: $key === $this->reusableCreateKey);
+            $charge = $this->charge(XPublishCost::segmentOperation($text), $segment, $key);
 
             if (blank($charge)) {
                 return null;
@@ -58,7 +58,7 @@ trait ChargesXWrites
         return $this->charge(Operation::XMediaMetadataCreate, $segment);
     }
 
-    private function charge(Operation $operation, int $segment, ?string $idempotencyKey = null, bool $reusesUnrefundedCharge = false): ?WalletTransaction
+    private function charge(Operation $operation, int $segment, ?string $idempotencyKey = null): ?WalletTransaction
     {
         return app(ChargeWallet::class)->execute(
             $this->post->workspace->account,
@@ -67,7 +67,7 @@ trait ChargesXWrites
             $this->post,
             $this->post->workspace,
             idempotencyKey: $idempotencyKey,
-            reusesUnrefundedCharge: $reusesUnrefundedCharge,
+            reusesUnrefundedCharge: filled($idempotencyKey) && $idempotencyKey === $this->reusableCreateKey,
             segment: $segment,
         );
     }
