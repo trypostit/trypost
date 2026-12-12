@@ -107,6 +107,7 @@ return [
         'empty_description' => 'Je betalingen verschijnen hier na de eerste.',
         'paid' => 'Betaald',
         'view' => 'Factuur bekijken',
+        'invoice_unavailable' => 'Deze factuur kon niet worden geopend. Probeer het opnieuw.',
     ],
 
     'flash' => [

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\SocialAccount\Platform;
 use App\Enums\User\Locale;
+use App\Enums\Wallet\Operation;
 use App\Http\Resources\App\HandleInertiaRequests\ComposerResource;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
@@ -69,11 +70,12 @@ function composerApiHeaders(TestCase $test): array
     return ['Authorization' => "Bearer {$test->token}"];
 }
 
-test('guests get no composer or tld list', function () {
+test('guests get no composer, tld list or x prices', function () {
     $props = data_get(composerPage($this, route('login')), 'props');
 
     expect($props)->not->toHaveKey('composer')
         ->and($props)->not->toHaveKey('xLinkTlds')
+        ->and($props)->not->toHaveKey('xPublishPrices')
         ->and($props)->not->toHaveKey('mediaSources')
         ->and($props)->toHaveKey('languages')
         ->and($props)->toHaveKey('legal');
@@ -179,16 +181,22 @@ test('the composer key follows the workspace and the language', function () {
         ->and(ComposerResource::key($other))->not->toBe(ComposerResource::key($this->workspace));
 });
 
-test('the tld list is shared on cloud and not on self-hosted', function (bool $selfHosted) {
+test('the tld list and the x prices are shared on cloud and not on self-hosted', function (bool $selfHosted) {
     config()->set('trypost.self_hosted', $selfHosted);
     subscribeAccount($this->user->account);
 
     $props = data_get($this->actingAs($this->user)->get(route('app.posts.index'))->assertOk()->viewData('page'), 'props');
 
     if ($selfHosted) {
-        expect($props)->not->toHaveKey('xLinkTlds');
+        expect($props)->not->toHaveKey('xLinkTlds')
+            ->and($props)->not->toHaveKey('xPublishPrices');
     } else {
-        expect(data_get($props, 'xLinkTlds'))->toBe(LinkTlds::all());
+        expect(data_get($props, 'xLinkTlds'))->toBe(LinkTlds::all())
+            ->and(data_get($props, 'xPublishPrices'))->toBe([
+                'post_create_micros' => Operation::XPostCreate->priceMicros(),
+                'post_create_with_link_micros' => Operation::XPostCreateWithLink->priceMicros(),
+                'media_metadata_create_micros' => Operation::XMediaMetadataCreate->priceMicros(),
+            ]);
     }
 })->with(['cloud' => [false], 'self-hosted' => [true]]);
 

@@ -107,6 +107,7 @@ return [
         'empty_description' => '首次付款后，你的付款记录会显示在这里。',
         'paid' => '已支付',
         'view' => '查看发票',
+        'invoice_unavailable' => '无法打开此发票。请重试。',
     ],
 
     'flash' => [

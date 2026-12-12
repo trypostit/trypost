@@ -5,15 +5,11 @@ declare(strict_types=1);
 namespace App\Actions\Wallet;
 
 use App\Enums\SocialAccount\Platform;
-use App\Models\Account;
 use App\Models\User;
 use App\Support\Wallet\WalletBilling;
-use Illuminate\Support\Facades\Cache;
 
 class ShowWalletStatus
 {
-    private const int CACHE_SECONDS = 60;
-
     /**
      * @return array{balance_micros: int, can_top_up: bool, needs_subscription: bool, owner_name: string, has_x_channel: bool}|null
      */
@@ -30,35 +26,11 @@ class ShowWalletStatus
         $canTopUpWallet = $user->can('topUpWallet', $account);
 
         return [
-            ...self::cached($account),
+            'balance_micros' => $account->wallet->balance_micros,
+            'owner_name' => (string) $account->owner()->value('name'),
             'can_top_up' => $canTopUpWallet,
             'needs_subscription' => $managesBilling && ! $canTopUpWallet,
             'has_x_channel' => $workspace->socialAccounts()->where('platform', Platform::X)->exists(),
         ];
-    }
-
-    public static function forget(string $accountId): void
-    {
-        Cache::forget(self::cacheKey($accountId));
-    }
-
-    /**
-     * @return array{balance_micros: int, owner_name: string}
-     */
-    private static function cached(Account $account): array
-    {
-        return Cache::remember(
-            self::cacheKey($account->id),
-            now()->addSeconds(self::CACHE_SECONDS),
-            fn (): array => [
-                'balance_micros' => (int) $account->wallet()->value('balance_micros'),
-                'owner_name' => (string) $account->owner()->value('name'),
-            ],
-        );
-    }
-
-    private static function cacheKey(string $accountId): string
-    {
-        return "wallet:status:{$accountId}";
     }
 }

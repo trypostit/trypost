@@ -16,7 +16,7 @@ class ListAccountPayments
     public static function execute(Account $account): LengthAwarePaginator
     {
         return Invoice::query()
-            ->where('account_id', $account->id)
+            ->whereBelongsTo($account)
             ->paid()
             ->latest('paid_at')
             ->latest('id')

@@ -107,6 +107,7 @@ return [
         'empty_description' => 'Pembayaranmu akan muncul di sini setelah yang pertama.',
         'paid' => 'Lunas',
         'view' => 'Lihat faktur',
+        'invoice_unavailable' => 'Tidak dapat membuka faktur ini. Coba lagi.',
     ],
 
     'flash' => [

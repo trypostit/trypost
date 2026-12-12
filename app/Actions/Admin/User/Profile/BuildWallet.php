@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Admin\User\Profile;
 
-use App\Actions\Wallet\ListWalletTransactions;
+use App\Actions\Admin\Wallet\ListTransactions;
 use App\Actions\Wallet\VerifyWalletLedger;
 use App\Models\Account;
 use App\Models\Wallet;
@@ -29,7 +29,7 @@ class BuildWallet
                 'monthly_limit' => Micros::formatOrNull($wallet->auto_top_up_monthly_limit_micros),
             ],
             'ledger_mismatch' => self::ledgerMismatch($wallet),
-            'transactions' => self::transactions($account),
+            'transactions' => self::transactions($wallet),
         ];
     }
 
@@ -38,10 +38,6 @@ class BuildWallet
      */
     private static function ledgerMismatch(Wallet $wallet): ?array
     {
-        if (! $wallet->exists) {
-            return null;
-        }
-
         $failedChecks = app(VerifyWalletLedger::class)->failedChecks($wallet);
 
         if (blank($failedChecks)) {
@@ -60,10 +56,9 @@ class BuildWallet
     /**
      * @return list<array{id: string, type: string, operation: string|null, amount: string, balance_after: string, reason: string|null, actor: string|null, created_at: string}>
      */
-    private static function transactions(Account $account): array
+    private static function transactions(Wallet $wallet): array
     {
-        return ListWalletTransactions::latest($account)
-            ->load('actor')
+        return ListTransactions::latest($wallet)
             ->map(fn (WalletTransaction $transaction): array => [
                 'id' => $transaction->id,
                 'type' => $transaction->type->value,

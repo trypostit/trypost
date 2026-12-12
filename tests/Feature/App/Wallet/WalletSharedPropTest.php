@@ -71,12 +71,12 @@ test('a member of an account without an active subscription is not told to subsc
         );
 });
 
-test('an account without a wallet reads a zero balance without creating one', function () {
+test('a page of an account whose wallet was never created fails instead of making one up', function () {
     Wallet::query()->delete();
 
-    $this->actingAs($this->owner)
-        ->get(route('app.calendar'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('walletStatus.balance_micros', 0));
+    $this->withoutExceptionHandling();
+
+    expect(fn () => $this->actingAs($this->owner)->get(route('app.calendar')))->toThrow(ErrorException::class);
 
     expect(Wallet::query()->count())->toBe(0);
 });
@@ -100,21 +100,9 @@ test('a ledger write shows the new balance on the next page', function () {
 
     DB::transaction(fn () => app(RecordWalletEntry::class)->execute($wallet, TransactionType::TopUp, 10_000_000));
 
-    $this->actingAs($this->owner)
+    $this->actingAs($this->owner->fresh())
         ->get(route('app.calendar'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('walletStatus.balance_micros', 10_120_000));
-});
-
-test('the balance is cached between pages', function () {
-    $wallet = Wallet::factory()->withBalance(120_000)->create(['account_id' => $this->owner->account_id]);
-
-    $this->actingAs($this->owner)->get(route('app.calendar'));
-
-    $wallet->forceFill(['balance_micros' => 0])->save();
-
-    $this->actingAs($this->owner)
-        ->get(route('app.calendar'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('walletStatus.balance_micros', 120_000));
 });
 
 test('there is no wallet status on self-hosted or without a workspace', function (Closure $setup) {

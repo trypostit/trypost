@@ -14,7 +14,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Illuminate\Support\Arr;
 use LogicException;
 
 class WalletTransaction extends Model
@@ -24,17 +23,17 @@ class WalletTransaction extends Model
 
     public const UPDATED_AT = null;
 
-    public const string UNCONFIRMED = 'unconfirmed';
+    public const string UNCONFIRMED_AT = 'unconfirmed_at';
 
-    public const string CONFIRMED_MISSING = 'confirmed_missing';
+    public const string CONFIRMED_MISSING_AT = 'confirmed_missing_at';
 
-    public const string RESENT = 'resent';
+    public const string RESENT_AT = 'resent_at';
 
     public const string REFUNDED_PAYMENT_INTENT_ID = 'refunded_payment_intent_id';
 
     public const string DISPUTED_PAYMENT_INTENT_ID = 'disputed_payment_intent_id';
 
-    private const array STAMPS = [self::UNCONFIRMED, self::CONFIRMED_MISSING, self::RESENT];
+    private const array STAMPS = [self::UNCONFIRMED_AT, self::CONFIRMED_MISSING_AT, self::RESENT_AT];
 
     protected $fillable = [
         'wallet_id',
@@ -49,10 +48,16 @@ class WalletTransaction extends Model
         'chargeable_id',
         'refunded_transaction_id',
         'idempotency_key',
+        'attempt',
+        'segment',
+        'x_post_id',
         'stripe_payment_intent_id',
         'actor_id',
         'meta',
         'settled_at',
+        'unconfirmed_at',
+        'confirmed_missing_at',
+        'resent_at',
     ];
 
     protected static function booted(): void
@@ -63,7 +68,7 @@ class WalletTransaction extends Model
 
         static::updating(function (WalletTransaction $transaction): void {
             if (! $transaction->onlySettlesOrStamps()) {
-                throw new LogicException('Wallet transactions are append-only: only settled_at can be set, once.');
+                throw new LogicException('Wallet transactions are append-only: only settled_at and the stamps can be set, once.');
             }
         });
     }
@@ -77,8 +82,13 @@ class WalletTransaction extends Model
             'unit_price_micros' => 'integer',
             'amount_micros' => 'integer',
             'balance_after_micros' => 'integer',
+            'attempt' => 'integer',
+            'segment' => 'integer',
             'meta' => 'array',
             'settled_at' => 'immutable_datetime',
+            'unconfirmed_at' => 'immutable_datetime',
+            'confirmed_missing_at' => 'immutable_datetime',
+            'resent_at' => 'immutable_datetime',
         ];
     }
 
@@ -102,11 +112,6 @@ class WalletTransaction extends Model
         return $this->hasMany(self::class, 'refunded_transaction_id');
     }
 
-    public function refundedTransaction(): BelongsTo
-    {
-        return $this->belongsTo(self::class, 'refunded_transaction_id');
-    }
-
     public function refundedMicros(): int
     {
         return (int) $this->refunds()->sum('amount_micros');
@@ -117,24 +122,28 @@ class WalletTransaction extends Model
         return abs($this->amount_micros) > $this->refundedMicros();
     }
 
-    public function stamp(string $key): void
+    public function stamp(string $column): void
     {
-        $this->update(['meta' => [...(array) $this->meta, $key => true]]);
+        if (filled($this->{$column})) {
+            return;
+        }
+
+        $this->update([$column => now()]);
     }
 
     public function wasConfirmedMissing(): bool
     {
-        return data_get($this->meta, self::CONFIRMED_MISSING) === true;
+        return filled($this->confirmed_missing_at);
     }
 
-    public function wasUnconfirmed(): bool
+    public function wentUnanswered(): bool
     {
-        return data_get($this->meta, self::UNCONFIRMED) === true;
+        return filled($this->unconfirmed_at);
     }
 
     public function wasResent(): bool
     {
-        return data_get($this->meta, self::RESENT) === true;
+        return filled($this->resent_at);
     }
 
     public function scopeUnsettled(Builder $query): Builder
@@ -145,34 +154,32 @@ class WalletTransaction extends Model
     /**
      * The only writes after insert: settling once (an X create may then learn
      * its X post id) and, before that, stamping what happened to the request.
+     * Each is set once and never changed or cleared.
      */
     private function onlySettlesOrStamps(): bool
     {
-        $changes = collect($this->getDirty())->keys();
-
         if (filled($this->getOriginal('settled_at'))) {
             return false;
         }
 
         if ($this->isDirty('settled_at')) {
-            return $changes->diff(['settled_at', 'meta'])->isEmpty() && $this->metaOnlyGains(['x_post_id']);
+            return $this->onlySets(['settled_at', 'x_post_id']);
         }
 
-        return $changes->all() === ['meta'] && $this->metaOnlyGains(self::STAMPS);
+        return $this->onlySets(self::STAMPS);
     }
 
     /**
-     * @param  list<string>  $keys
+     * @param  list<string>  $columns
      */
-    private function metaOnlyGains(array $keys): bool
+    private function onlySets(array $columns): bool
     {
-        $before = (array) $this->getOriginal('meta');
-        $after = (array) $this->meta;
+        $changes = collect($this->getDirty())->keys();
 
-        $beforeKeys = collect($before)->keys();
-        $kept = Arr::only($after, $beforeKeys->all()) == $before;
-        $gained = collect($after)->keys()->diff($beforeKeys);
+        if ($changes->diff($columns)->isNotEmpty()) {
+            return false;
+        }
 
-        return $kept && $gained->diff($keys)->isEmpty();
+        return $changes->every(fn (string $column): bool => blank($this->getOriginal($column)) && filled($this->{$column}));
     }
 }

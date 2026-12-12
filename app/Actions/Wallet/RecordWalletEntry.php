@@ -58,8 +58,6 @@ class RecordWalletEntry
 
         $wallet->update(['balance_micros' => $balanceAfterMicros]);
 
-        DB::afterCommit(fn () => ShowWalletStatus::forget($wallet->account_id));
-
         return $transaction;
     }
 }

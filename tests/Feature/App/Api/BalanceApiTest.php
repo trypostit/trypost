@@ -28,11 +28,25 @@ test('the balance endpoint shows the balance and auto top-up of the account that
     ]);
 });
 
-test('an account without a wallet yet reads as an empty balance', function () {
+test('a new account reads as an empty balance with auto top-up off', function () {
     $result = createApiTestToken();
     subscribeAccount($result['workspace']->account);
 
     balanceApiGet($result['plain_token'])->assertOk()->assertJsonPath('balance_micros', 0)->assertJsonPath('auto_top_up.enabled', false);
+});
+
+test('a token bound to a workspace of another account reads no balance', function () {
+    $own = createApiTestToken();
+    subscribeAccount($own['workspace']->account);
+    Wallet::factory()->withBalance(9_000_000)->create(['account_id' => $own['workspace']->account_id]);
+    $other = createApiTestToken();
+    subscribeAccount($other['workspace']->account);
+    Wallet::factory()->withBalance(3_000_000)->create(['account_id' => $other['workspace']->account_id]);
+    $other['workspace']->members()->attach($own['user']->id, membershipPivot('admin'));
+
+    balanceApiGet(passportToken($own['user'], $other['workspace']))
+        ->assertForbidden()
+        ->assertJsonMissingPath('balance_micros');
 });
 
 test('the balance endpoint needs a token', function () {

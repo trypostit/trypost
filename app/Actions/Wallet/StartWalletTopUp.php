@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions\Wallet;
 
+use App\Dto\Wallet\TopUpPayment;
 use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Wallet\ExchangeRateUnavailableException;
 use App\Models\Account;
 use App\Models\User;
 use App\Support\Wallet\Micros;
-use App\Support\Wallet\TopUpPayment;
 use App\Support\Wallet\UsdBrlRate;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Support\Number;

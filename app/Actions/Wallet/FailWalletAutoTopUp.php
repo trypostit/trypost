@@ -12,9 +12,36 @@ use App\Support\Wallet\WalletBilling;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Stripe\ErrorObject;
+use Stripe\Exception\InvalidRequestException;
+use Stripe\Exception\RateLimitException;
+use Stripe\PaymentIntent;
 
 class FailWalletAutoTopUp
 {
+    private const array STATUSES_NEEDING_CUSTOMER = [
+        PaymentIntent::STATUS_REQUIRES_ACTION,
+        PaymentIntent::STATUS_REQUIRES_PAYMENT_METHOD,
+        PaymentIntent::STATUS_CANCELED,
+    ];
+
+    /** A rate limit is not a missing object, though Stripe sends it as an invalid request. */
+    public static function isGoneFromStripe(InvalidRequestException $exception): bool
+    {
+        if ($exception instanceof RateLimitException) {
+            return false;
+        }
+
+        return $exception->getStripeCode() === ErrorObject::CODE_RESOURCE_MISSING;
+    }
+
+    public function ifNeedsCustomer(Wallet $wallet, PaymentIntent $paymentIntent): void
+    {
+        if (collect(self::STATUSES_NEEDING_CUSTOMER)->contains($paymentIntent->status)) {
+            $this->execute($wallet, $paymentIntent->id);
+        }
+    }
+
     /** The decline reaches us twice (the request and its webhook); only the payment still in flight is acted on. */
     public function execute(Wallet $wallet, string $paymentIntentId): void
     {

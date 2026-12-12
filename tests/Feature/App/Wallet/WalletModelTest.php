@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Actions\Wallet\RecordWalletEntry;
 use App\Enums\Wallet\TransactionType;
 use App\Models\Account;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use Illuminate\Support\Facades\DB;
 
 function transactionFor(Wallet $wallet, array $attributes = []): WalletTransaction
 {
@@ -34,6 +36,17 @@ test('the wallet factory configures the account wallet instead of adding another
         ->and(Wallet::query()->where('account_id', $account->id)->count())->toBe(1);
 });
 
+test('a wallet entry recorded outside a transaction throws and writes nothing', function () {
+    $wallet = Wallet::factory()->make();
+    DB::rollBack();
+
+    $record = fn () => app(RecordWalletEntry::class)->execute($wallet, TransactionType::TopUp, 1_000_000);
+
+    expect($record)->toThrow(LogicException::class, 'Wallet entries are recorded inside a transaction holding the wallet lock.');
+    DB::beginTransaction();
+    expect(WalletTransaction::query()->count())->toBe(0);
+});
+
 test('a ledger row cannot change its amount', function () {
     $transaction = transactionFor(Wallet::factory()->create());
 
@@ -42,53 +55,82 @@ test('a ledger row cannot change its amount', function () {
 })->throws(LogicException::class);
 
 test('settled_at can be set once and not again', function () {
-    $transaction = transactionFor(Wallet::factory()->create(), ['settled_at' => null]);
+    $transaction = transactionFor(Wallet::factory()->create(), ['settled_at' => null, 'segment' => 0]);
 
-    $transaction->update(['settled_at' => now(), 'meta' => ['segment' => 0, 'x_post_id' => '123']]);
+    $transaction->update(['settled_at' => now(), 'x_post_id' => '123']);
 
     expect($transaction->fresh()->settled_at)->not->toBeNull();
 
     $transaction->update(['settled_at' => now()->addMinute()]);
 })->throws(LogicException::class);
 
-test('settling cannot change anything else in meta', function () {
-    $transaction = transactionFor(Wallet::factory()->create(), ['settled_at' => null, 'meta' => ['segment' => 0]]);
+test('settling cannot change anything else', function (array $changes) {
+    $transaction = transactionFor(Wallet::factory()->create(), ['settled_at' => null, 'segment' => 0, 'meta' => ['reason' => 'failed']]);
 
-    $transaction->update(['settled_at' => now(), 'meta' => ['segment' => 1]]);
-})->throws(LogicException::class);
+    $transaction->update(['settled_at' => now(), ...$changes]);
+})->with([
+    'the segment' => [['segment' => 1]],
+    'the meta' => [['meta' => ['reason' => 'partial']]],
+    'a stamp' => [['unconfirmed_at' => now()]],
+])->throws(LogicException::class);
 
 test('an unsettled charge may be stamped unconfirmed or confirmed missing, and keeps the stamps when it settles', function () {
-    $transaction = transactionFor(Wallet::factory()->create(), ['meta' => ['segment' => 0]]);
+    $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0]);
 
-    $transaction->update(['meta' => ['segment' => 0, 'unconfirmed' => true]]);
-    $transaction->update(['meta' => ['segment' => 0, 'unconfirmed' => true, 'confirmed_missing' => true]]);
-    $transaction->update(['settled_at' => now(), 'meta' => ['segment' => 0, 'unconfirmed' => true, 'confirmed_missing' => true, 'x_post_id' => '1']]);
+    $transaction->stamp(WalletTransaction::UNCONFIRMED_AT);
+    $transaction->stamp(WalletTransaction::CONFIRMED_MISSING_AT);
+    $transaction->update(['settled_at' => now(), 'x_post_id' => '1']);
 
-    expect($transaction->fresh()->meta)->toEqual(['segment' => 0, 'unconfirmed' => true, 'confirmed_missing' => true, 'x_post_id' => '1']);
+    $settled = $transaction->fresh();
+
+    expect($settled->wentUnanswered())->toBeTrue()
+        ->and($settled->wasConfirmedMissing())->toBeTrue()
+        ->and($settled->wasResent())->toBeFalse()
+        ->and($settled->x_post_id)->toBe('1');
 });
 
-test('a stamp cannot change the rest of the meta', function () {
-    $transaction = transactionFor(Wallet::factory()->create(), ['meta' => ['segment' => 0]]);
+test('stamping again keeps the first stamp', function () {
+    $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0]);
+    $transaction->stamp(WalletTransaction::RESENT_AT);
+    $stampedAt = $transaction->fresh()->resent_at;
 
-    $transaction->update(['meta' => ['segment' => 1, 'unconfirmed' => true]]);
+    $this->travel(5)->minutes();
+    $transaction->stamp(WalletTransaction::RESENT_AT);
+
+    expect($transaction->fresh()->resent_at->equalTo($stampedAt))->toBeTrue();
+});
+
+test('a stamp cannot change anything else', function () {
+    $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0]);
+
+    $transaction->update(['segment' => 1, 'unconfirmed_at' => now()]);
 })->throws(LogicException::class);
 
-test('a stamp cannot be removed', function () {
-    $transaction = transactionFor(Wallet::factory()->create(), ['meta' => ['segment' => 0, 'unconfirmed' => true]]);
+test('a stamp cannot be changed or removed', function (?string $stampedAt) {
+    $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0, 'unconfirmed_at' => now()->subHour()]);
 
-    $transaction->update(['meta' => ['segment' => 0]]);
-})->throws(LogicException::class);
+    $transaction->update(['unconfirmed_at' => $stampedAt]);
+})->with([
+    'changed' => [now()->toIso8601String()],
+    'removed' => [null],
+])->throws(LogicException::class);
 
 test('a settled charge cannot be stamped', function () {
-    $transaction = transactionFor(Wallet::factory()->create(), ['meta' => ['segment' => 0], 'settled_at' => now()]);
+    $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0, 'settled_at' => now()]);
 
-    $transaction->update(['meta' => ['segment' => 0, 'confirmed_missing' => true]]);
+    $transaction->stamp(WalletTransaction::CONFIRMED_MISSING_AT);
 })->throws(LogicException::class);
 
-test('meta cannot gain a key other than a stamp without settling', function () {
-    $transaction = transactionFor(Wallet::factory()->create(), ['meta' => ['segment' => 0]]);
+test('the X post id is only written when the charge settles', function () {
+    $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0]);
 
-    $transaction->update(['meta' => ['segment' => 0, 'x_post_id' => '1']]);
+    $transaction->update(['x_post_id' => '1']);
+})->throws(LogicException::class);
+
+test('the meta cannot change after insert', function () {
+    $transaction = transactionFor(Wallet::factory()->create(), ['meta' => ['reason' => 'failed']]);
+
+    $transaction->update(['meta' => ['reason' => 'failed', 'unconfirmed' => true]]);
 })->throws(LogicException::class);
 
 test('a ledger row cannot be deleted', function () {

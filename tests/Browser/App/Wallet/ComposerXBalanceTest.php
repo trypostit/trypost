@@ -102,6 +102,8 @@ test('a member is told who can add funds', function () {
     $page = openXComposer($member, $this->x, 'Read acme.com');
     waitForText($page, '@x-balance-warning', 'Ana Owner');
 
+    waitForState($page, '@composer-submit', "element.dataset.scheduleMode === 'now' && element.getAttribute('aria-disabled') === 'true'");
+
     $page->assertMissing('@x-balance-top-up')
         ->assertNoJavaScriptErrors();
 });
@@ -165,5 +167,110 @@ test('the banner names the owner for a member and stays away without an X channe
     waitFor($page, '@app-content-shell');
 
     $page->assertMissing('@empty-wallet-banner')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a thread reply adds its cost to the X card', function () {
+    Wallet::query()->update(['balance_micros' => 10_000_000]);
+
+    $page = openXComposer($this->owner, $this->x, 'Hello');
+    waitForText($page, '@x-publish-cost', '$0.015');
+    waitFor($page, '@thread-start');
+    $page->click('@thread-start');
+    waitFor($page, '@thread-reply-0');
+    $page->fill('@thread-reply-0', 'see acme.io');
+    waitForText($page, '@x-publish-cost', '$0.215');
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('stored thread replies cost nothing on a channel whose replies are off', function () {
+    config()->set('trypost.platforms.x.permissions.thread_replies', ['scopes' => ['tweet.moderate.write']]);
+    Wallet::query()->update(['balance_micros' => 10_000_000]);
+    $post = Post::factory()->forAccount($this->x)->create([
+        'user_id' => $this->owner->id,
+        'content' => '<p>Hello</p>',
+        'meta' => ['thread_replies' => [['text' => 'see acme.io', 'media' => []]]],
+    ]);
+    connectAiTo($this->owner);
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.posts.edit', $post));
+    waitForOpen($page, '@post-composer-dialog');
+    waitForText($page, '@x-publish-cost', '$0.015');
+    letPageRun($page, 300);
+
+    $page->assertDontSeeIn('@x-publish-cost', '$0.215')
+        ->assertNoJavaScriptErrors();
+});
+
+test('two X channels are summed against the balance', function () {
+    Wallet::query()->update(['balance_micros' => 20_000]);
+    $second = SocialAccount::factory()->x()->create(['workspace_id' => $this->owner->current_workspace_id]);
+    connectAiTo($this->owner);
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.posts.create'));
+    waitForOpen($page, '@post-composer-dialog');
+    waitFor($page, '@composer-add-account');
+    $page->click('@composer-add-account')
+        ->click("@composer-account-option-{$this->x->id}")
+        ->click("@composer-account-option-{$second->id}");
+    waitFor($page, "@composer-caption-{$this->x->id}");
+    $page->fill("@composer-caption-{$this->x->id}", 'Hello');
+    waitForText($page, '@x-publish-cost', '$0.03');
+    waitForText($page, '@x-balance-warning', '$0.02');
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a member whose posts need approval sees the warning and can still send the post for approval', function () {
+    $member = workspaceMember($this->owner->currentWorkspace, 'approval');
+
+    $page = openXComposer($member, $this->x, 'Read https://acme.com/post');
+    waitFor($page, '@x-balance-warning');
+    waitForState($page, '@composer-submit', "!element.hasAttribute('aria-disabled')");
+
+    $page->click('@composer-submit');
+    waitForDatabase($page, fn (): bool => Post::query()->where('status', PostStatus::PendingApproval)->exists());
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the empty balance banner shows below the price of one X post and hides from that price up', function (int $balanceMicros, bool $isShown) {
+    Wallet::query()->update(['balance_micros' => $balanceMicros]);
+    connectAiTo($this->owner);
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.calendar'));
+    waitFor($page, '@app-content-shell');
+    letPageRun($page, 300);
+
+    if ($isShown) {
+        $page->assertVisible('@empty-wallet-banner');
+    } else {
+        $page->assertMissing('@empty-wallet-banner');
+    }
+
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'one micro short' => [14_999, true],
+    'exactly one post' => [15_000, false],
+]);
+
+test('the empty balance banner sends an owner on the trial to the plan tab', function () {
+    putOnGenericTrial($this->owner->account);
+    Wallet::query()->update(['balance_micros' => 0]);
+    connectAiTo($this->owner);
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.calendar'));
+    waitFor($page, '@empty-wallet-banner-subscribe');
+
+    $page->assertMissing('@empty-wallet-banner-top-up')
+        ->click('@empty-wallet-banner-subscribe');
+    waitForCondition($page, "new URLSearchParams(location.search).get('tab') === 'plan'");
+
+    $page->assertPathIs(route('app.billing.index', absolute: false))
         ->assertNoJavaScriptErrors();
 });

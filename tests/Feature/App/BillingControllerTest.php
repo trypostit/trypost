@@ -640,7 +640,7 @@ test('loading the payments asks Stripe nothing', function () {
         'X-Inertia-Version' => (string) $page['version'],
         'X-Inertia-Partial-Component' => 'app/settings/account/Billing',
         'X-Inertia-Partial-Data' => 'payments',
-    ])->get(route('app.billing.index'))->assertOk()->assertJsonCount(1, 'props.payments.data');
+    ])->get(route('app.billing.index', ['tab' => 'payments']))->assertOk()->assertJsonCount(1, 'props.payments.data');
 
     expect($recorder->urls)->toBeEmpty();
 });

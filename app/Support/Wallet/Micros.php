@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Support\Wallet;
 
+use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 final class Micros
 {
-    public const int PER_DOLLAR = 1_000_000;
+    private const int PER_DOLLAR = 1_000_000;
 
     private const int PER_CENT = 10_000;
 
@@ -74,7 +75,7 @@ final class Micros
     private static function formatAbsolute(int $absolute): string
     {
         $mills = intdiv($absolute + self::PER_MILL / 2, self::PER_MILL);
-        $dollars = number_format(intdiv($mills, 1000));
+        $dollars = Number::format(intdiv($mills, 1000));
 
         if ($mills % 10 !== 0) {
             $fraction = Str::padLeft((string) ($mills % 1000), 3, '0');

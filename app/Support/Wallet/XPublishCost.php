@@ -28,20 +28,6 @@ final class XPublishCost
         return Operation::XPostCreate;
     }
 
-    public static function createChargeKey(Post $post, int $segment, string $hash, ?string $parentId): string
-    {
-        if (blank($parentId)) {
-            return "x-post:{$post->id}:{$segment}:{$hash}";
-        }
-
-        return "x-post:{$post->id}:{$segment}:{$hash}:{$parentId}";
-    }
-
-    public static function reconciledChargeKey(Post $post, int $segment): string
-    {
-        return "x-post-reconciled:{$post->id}:{$segment}";
-    }
-
     /**
      * The sanitized text of the root and of each reply that went out.
      *
@@ -106,7 +92,7 @@ final class XPublishCost
 
         $parentId = data_get(Arr::last($posted), 'id');
 
-        if ($confirmedMissingKey !== self::createChargeKey($post, $next, data_get($segments, [$next, 'hash']), $parentId)) {
+        if ($confirmedMissingKey !== ChargeKey::forXCreate($post, $next, data_get($segments, [$next, 'hash']), $parentId)) {
             return false;
         }
 

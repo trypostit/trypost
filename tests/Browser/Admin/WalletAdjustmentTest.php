@@ -56,3 +56,54 @@ test('the amount takes dollars and cents with the money mask and sends them as a
     expect($wallet->fresh()->balance_micros)->toBe(1_234_500_000);
     $page->assertNoJavaScriptErrors();
 });
+
+test('an adjustment the server refuses keeps the dialog open with its errors', function () {
+    $owner = workspaceOwner();
+    $wallet = Wallet::factory()->create(['account_id' => $owner->account_id]);
+    $this->actingAs(admin());
+
+    $page = visit(route('admin.users.show', ['user' => $owner, 'tab' => 'billing']));
+
+    waitFor($page, '@admin-user-wallet-adjust');
+    $page->click('@admin-user-wallet-adjust');
+    waitForOpen($page, '@admin-wallet-adjustment-dialog');
+    $page->fill('@admin-wallet-adjustment-amount', '0');
+    $page->click('@admin-wallet-adjustment-submit');
+    waitForText($page, '@admin-wallet-adjustment-dialog', 'The amount must be more than zero.');
+
+    $page->assertVisible('@admin-wallet-adjustment-reason')->assertNoJavaScriptErrors();
+    expect(WalletTransaction::query()->where('wallet_id', $wallet->id)->exists())->toBeFalse();
+});
+
+test('an adjustment shows the new balance and its ledger line without a reload', function () {
+    $owner = workspaceOwner();
+    Wallet::factory()->create(['account_id' => $owner->account_id]);
+    $this->actingAs(admin());
+
+    $page = visit(route('admin.users.show', ['user' => $owner, 'tab' => 'billing']));
+
+    waitFor($page, '@admin-user-wallet-adjust');
+    $page->assertSeeIn('@admin-user-wallet', '$0.00');
+    $page->click('@admin-user-wallet-adjust');
+    waitForOpen($page, '@admin-wallet-adjustment-dialog');
+    $page->fill('@admin-wallet-adjustment-amount', '7.50');
+    $page->fill('@admin-wallet-adjustment-reason', 'Goodwill after the outage');
+    $page->click('@admin-wallet-adjustment-submit');
+    waitForGone($page, '@admin-wallet-adjustment-dialog');
+    waitForText($page, '@admin-user-wallet', '$7.50');
+    waitForText($page, '@admin-user-wallet-transactions', 'Goodwill after the outage');
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a balance that is not the sum of its ledger is flagged on the profile', function () {
+    $owner = workspaceOwner();
+    $wallet = Wallet::factory()->create(['account_id' => $owner->account_id]);
+    $wallet->forceFill(['balance_micros' => 4_000_000])->saveQuietly();
+    $this->actingAs(admin());
+
+    $page = visit(route('admin.users.show', ['user' => $owner, 'tab' => 'billing']));
+
+    waitFor($page, '@admin-user-wallet-mismatch');
+    $page->assertSeeIn('@admin-user-wallet-mismatch', '$4.00')->assertNoJavaScriptErrors();
+});

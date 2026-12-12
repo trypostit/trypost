@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Support\Wallet;
+namespace App\Dto\Wallet;
 
 use App\Enums\Billing\Currency;
 use App\Exceptions\Wallet\ExchangeRateUnavailableException;
+use App\Support\Wallet\Micros;
+use App\Support\Wallet\WalletStripeMetadata;
 
 /**
  * What a top-up charges the card for its dollars of credit: the same cents in

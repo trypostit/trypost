@@ -8,7 +8,6 @@ use App\Enums\Wallet\TransactionType;
 use App\Models\Account;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
-use App\Support\Wallet\ChargeKey;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletBilling;
 use Closure;
@@ -28,9 +27,10 @@ class ReverseWalletTopUp
     {
         return $this->underLock($account, function (Wallet $wallet) use ($paymentIntentId, $topUpMicros, $refundedTopUpCents): ?WalletTransaction {
             $wantedMicros = Micros::fromCents($refundedTopUpCents) - $this->takenBackMicros($wallet, $paymentIntentId, [WalletTransaction::REFUNDED_PAYMENT_INTENT_ID]);
-            $key = ChargeKey::forAttempt("card-refund:{$paymentIntentId}:{$refundedTopUpCents}", $this->restoredCount($wallet, $paymentIntentId) + 1);
+            $key = "card-refund:{$paymentIntentId}:{$refundedTopUpCents}";
+            $attempt = $this->restoredCount($wallet, $paymentIntentId) + 1;
 
-            return $this->debit($wallet, $paymentIntentId, $topUpMicros, $wantedMicros, $key, WalletTransaction::REFUNDED_PAYMENT_INTENT_ID);
+            return $this->debit($wallet, $paymentIntentId, $topUpMicros, $wantedMicros, $key, $attempt, WalletTransaction::REFUNDED_PAYMENT_INTENT_ID);
         });
     }
 
@@ -67,7 +67,7 @@ class ReverseWalletTopUp
 
             $wallet->update(['auto_top_up_enabled' => false, 'auto_top_up_failed_at' => now()]);
 
-            return $this->debit($wallet, $paymentIntentId, $topUpMicros, Micros::fromCents($disputedTopUpCents), $key, WalletTransaction::DISPUTED_PAYMENT_INTENT_ID);
+            return $this->debit($wallet, $paymentIntentId, $topUpMicros, Micros::fromCents($disputedTopUpCents), $key, 1, WalletTransaction::DISPUTED_PAYMENT_INTENT_ID);
         });
     }
 
@@ -84,7 +84,7 @@ class ReverseWalletTopUp
         );
     }
 
-    private function debit(Wallet $wallet, string $paymentIntentId, int $topUpMicros, int $wantedMicros, string $key, string $metaKey): ?WalletTransaction
+    private function debit(Wallet $wallet, string $paymentIntentId, int $topUpMicros, int $wantedMicros, string $key, int $attempt, string $metaKey): ?WalletTransaction
     {
         $debitMicros = min($wantedMicros, $topUpMicros - $this->takenBackMicros($wallet, $paymentIntentId, [WalletTransaction::REFUNDED_PAYMENT_INTENT_ID, WalletTransaction::DISPUTED_PAYMENT_INTENT_ID]));
 
@@ -94,6 +94,7 @@ class ReverseWalletTopUp
 
         return $this->recordWalletEntry->withoutAutoTopUp($wallet, TransactionType::Adjustment, -$debitMicros, [
             'idempotency_key' => $key,
+            'attempt' => $attempt,
             'meta' => [$metaKey => $paymentIntentId],
         ]);
     }

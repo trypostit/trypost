@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 namespace App\Actions\Wallet;
 
-use App\Jobs\Wallet\ProcessWalletStripeEvent;
 use App\Jobs\Wallet\TopUpWalletAutomatically;
 use App\Models\Wallet;
+use App\Support\Wallet\WalletStripeMetadata;
+use Illuminate\Support\Facades\Log;
 use Laravel\Cashier\Cashier;
-use Stripe\ErrorObject;
-use Stripe\Event as StripeEvent;
 use Stripe\Exception\ApiErrorException;
 use Stripe\Exception\InvalidRequestException;
-use Stripe\Exception\RateLimitException;
 use Stripe\PaymentIntent;
 
 class ResolveStaleWalletAutoTopUp
@@ -22,7 +20,7 @@ class ResolveStaleWalletAutoTopUp
     /** Stripe forgets an idempotency key after 24 hours; past that, asking again could charge twice, so the attempt fails. */
     public const int RESEND_WITHIN_HOURS = 23;
 
-    public function __construct(private FailWalletAutoTopUp $failAutoTopUp) {}
+    public function __construct(private FailWalletAutoTopUp $failAutoTopUp, private CreditWalletTopUp $creditWalletTopUp) {}
 
     public function execute(Wallet $wallet): void
     {
@@ -69,21 +67,34 @@ class ResolveStaleWalletAutoTopUp
         }
 
         if ($paymentIntent->status === PaymentIntent::STATUS_SUCCEEDED) {
-            ProcessWalletStripeEvent::dispatchSync(StripeEvent::TYPE_PAYMENT_INTENT_SUCCEEDED, $paymentIntent->toArray());
-
-            $this->clearPending($wallet, $paymentIntentId);
+            $this->creditSucceeded($wallet, $paymentIntent);
 
             return;
         }
 
-        if (collect(TopUpWalletAutomatically::STATUSES_NEEDING_CUSTOMER)->contains($paymentIntent->status)) {
-            $this->failAutoTopUp->execute($wallet, $paymentIntentId);
+        $this->failAutoTopUp->ifNeedsCustomer($wallet, $paymentIntent);
+    }
+
+    /** A payment charged other than quoted is never credited, and its reservation stays so no other top-up charges the card until someone looks at it. */
+    private function creditSucceeded(Wallet $wallet, PaymentIntent $paymentIntent): void
+    {
+        if (! WalletStripeMetadata::isChargedAsQuoted($paymentIntent->toArray())) {
+            Log::error('A wallet auto top-up was charged other than quoted and was not credited', [
+                'wallet_id' => $wallet->id,
+                'payment_intent_id' => $paymentIntent->id,
+            ]);
+
+            return;
         }
+
+        $this->creditWalletTopUp->forStripePayment($paymentIntent->metadata->toArray(), $paymentIntent->id, $paymentIntent->payment_method);
+
+        $this->clearPending($wallet, $paymentIntent->id);
     }
 
     private function clearPendingIfMissing(Wallet $wallet, string $paymentIntentId, InvalidRequestException $exception): void
     {
-        if ($exception instanceof RateLimitException || $exception->getStripeCode() !== ErrorObject::CODE_RESOURCE_MISSING) {
+        if (! FailWalletAutoTopUp::isGoneFromStripe($exception)) {
             return;
         }
 

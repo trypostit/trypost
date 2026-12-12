@@ -116,5 +116,80 @@ test('the toggle is disabled while a save is in flight', function () {
     $page->click('@x-analytics-toggle');
     waitForCondition($page, 'window.__disabledAfterClick === true || window.__disabledAfterClick === false');
 
-    $page->assertScript('window.__disabledAfterClick', true);
+    $page->assertScript('window.__disabledAfterClick', true)
+        ->assertNoJavaScriptErrors();
+});
+
+test('the owner turns X analytics off from the channel settings', function () {
+    $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.settings', $this->channel));
+    waitForState($page, '@x-analytics-toggle', "element.getAttribute('aria-checked') === 'true'");
+
+    $page->click('@x-analytics-toggle');
+    waitForState($page, '@x-analytics-toggle', "element.getAttribute('aria-checked') === 'false'");
+    waitForDatabase($page, fn (): bool => $this->channel->fresh()->x_analytics_enabled_at === null);
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the insights notice turns X analytics on and goes away', function () {
+    AnalyticsAccountDailySnapshot::factory()->create([
+        ...AnalyticsSyncState::providerIdentityFor($this->channel),
+        'social_account_id' => $this->channel->id,
+        'social_account_key' => $this->channel->id,
+        'platform' => $this->channel->platform,
+    ]);
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.insights', $this->channel));
+    waitFor($page, '@x-analytics-notice');
+
+    $page->click('@x-analytics-notice @x-analytics-enable');
+    waitForGone($page, '@x-analytics-notice');
+    waitForDatabase($page, fn (): bool => $this->channel->fresh()->x_analytics_enabled_at !== null);
+
+    $page->assertMissing('@x-analytics-empty')->assertNoJavaScriptErrors();
+});
+
+test('insights of an X channel with analytics on shows neither the empty state nor the notice', function () {
+    $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.insights', $this->channel));
+    waitFor($page, '@insights-page-header');
+
+    $page->assertMissing('@x-analytics-empty')
+        ->assertMissing('@x-analytics-notice')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a self-hosted install shows no X analytics empty state or setting', function () {
+    config()->set('trypost.self_hosted', true);
+    $this->actingAs($this->owner->fresh());
+
+    $insights = visit(route('app.channels.insights', $this->channel));
+    waitFor($insights, '@insights-page-header');
+    $insights->assertMissing('@x-analytics-empty')
+        ->assertMissing('@x-analytics-notice')
+        ->assertNoJavaScriptErrors();
+
+    $settings = visit(route('app.channels.settings', $this->channel));
+    waitFor($settings, '@channel-settings-page');
+    $settings->assertMissing('@x-analytics-setting')->assertNoJavaScriptErrors();
+});
+
+test('an enable the server refuses from the empty state says so and keeps it', function () {
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.insights', $this->channel));
+    waitFor($page, '@x-analytics-empty');
+    $this->channel->forceFill(['platform' => Platform::LinkedIn])->save();
+
+    $page->click('@x-analytics-empty @x-analytics-enable');
+    waitForText($page, '[data-sonner-toast]', trans('channels.x_analytics.save_failed'));
+
+    expect($this->channel->fresh()->x_analytics_enabled_at)->toBeNull();
+    $page->assertVisible('@x-analytics-empty')->assertNoJavaScriptErrors();
 });

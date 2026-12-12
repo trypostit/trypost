@@ -107,6 +107,7 @@ return [
         'empty_description' => 'Ödemeleriniz ilk ödemenizden sonra burada görünür.',
         'paid' => 'Ödendi',
         'view' => 'Faturayı görüntüle',
+        'invoice_unavailable' => 'Bu fatura açılamadı. Tekrar deneyin.',
     ],
 
     'flash' => [

@@ -17,9 +17,16 @@ return new class extends Migration
         });
     }
 
+    /** MySQL refuses to drop the only index backing the account_id foreign key, so one is kept in its place. */
     public function down(): void
     {
-        Schema::table('invoices', function (Blueprint $table): void {
+        $hasAccountIndex = Schema::hasIndex('invoices', ['account_id']);
+
+        Schema::table('invoices', function (Blueprint $table) use ($hasAccountIndex): void {
+            if (! $hasAccountIndex) {
+                $table->index('account_id');
+            }
+
             $table->dropIndex(['account_id', 'paid_at']);
             $table->dropColumn('kind');
         });

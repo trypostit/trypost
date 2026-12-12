@@ -28,3 +28,9 @@ export interface WalletStatus {
     owner_name: string;
     has_x_channel: boolean;
 }
+
+export interface XPublishPrices {
+    post_create_micros: number;
+    post_create_with_link_micros: number;
+    media_metadata_create_micros: number;
+}

@@ -13,7 +13,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
 class SendWalletPostsBlockedDigest implements ShouldBeUnique, ShouldQueue
@@ -23,8 +22,6 @@ class SendWalletPostsBlockedDigest implements ShouldBeUnique, ShouldQueue
     public bool $deleteWhenMissingModels = true;
 
     public int $uniqueFor = 7200;
-
-    private const int CUTOFF_REMEMBERED_DAYS = 7;
 
     public function __construct(public Account $account, public string $hourStartsAt)
     {
@@ -42,16 +39,15 @@ class SendWalletPostsBlockedDigest implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $until = now();
-        $since = $this->lastCutoff() ?? CarbonImmutable::parse($this->hourStartsAt)->subHour();
+        $hour = CarbonImmutable::parse($this->hourStartsAt);
 
         $postIds = Post::query()
             ->whereIn('workspace_id', $this->account->workspaces()->select('id'))
             ->failed()
             ->publicationIn(PublishStatus::Failed)
             ->inErrorCategory(ErrorCategory::InsufficientBalance)
-            ->where('publication_updated_at', '>', $since)
-            ->where('publication_updated_at', '<=', $until)
+            ->where('publication_updated_at', '>=', $hour)
+            ->where('publication_updated_at', '<', $hour->addHour())
             ->get(['id', 'error_context'])
             ->filter(fn (Post $post): bool => $post->wasBlockedForBalanceBeforeSending())
             ->pluck('id')
@@ -62,23 +58,5 @@ class SendWalletPostsBlockedDigest implements ShouldBeUnique, ShouldQueue
         }
 
         Mail::to($this->account->owner)->send(new WalletPostsBlocked($this->account->wallet->balance_micros, $postIds));
-
-        Cache::put($this->cutoffKey(), $until->toIso8601String(), now()->addDays(self::CUTOFF_REMEMBERED_DAYS));
-    }
-
-    private function lastCutoff(): ?CarbonImmutable
-    {
-        $cutoff = Cache::get($this->cutoffKey());
-
-        if (blank($cutoff)) {
-            return null;
-        }
-
-        return CarbonImmutable::parse($cutoff);
-    }
-
-    private function cutoffKey(): string
-    {
-        return "wallet:posts-blocked-digest-cutoff:{$this->account->id}";
     }
 }

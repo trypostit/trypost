@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Wallet;
 
+use App\Dto\Wallet\TopUpPayment;
 use App\Enums\Billing\Currency;
 use App\Enums\Wallet\TransactionType;
 use Illuminate\Support\Arr;

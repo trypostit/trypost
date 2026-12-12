@@ -499,6 +499,7 @@ function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discou
                     }],
                 ],
                 str_contains($absUrl, '/v1/invoices') => $this->invoices($params),
+                str_contains($absUrl, '/v1/checkout/sessions') => ['id' => 'cs_fake', 'object' => 'checkout.session', 'url' => route('app.billing.index', ['tab' => 'balance', 'checkout' => 'stripe'])],
                 default => ['object' => 'list', 'data' => [], 'has_more' => false, 'url' => '/v1/invoices'],
             };
 

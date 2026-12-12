@@ -170,6 +170,35 @@ test('a follower read x answers with an error is refunded', function (): void {
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000);
 });
 
+test('a follower read x answers without a user is refunded and stores no snapshot', function (): void {
+    Http::fake([config('trypost.platforms.x.api')."/users/{$this->channel->platform_user_id}*" => Http::response(['errors' => [['title' => 'Not Found Error']]])]);
+
+    CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
+
+    expect(xReadCharge()->amount_micros)->toBe(-10_000)
+        ->and(xRefundedMicros())->toBe(10_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
+        ->and(AnalyticsAccountDailySnapshot::query()->count())->toBe(0);
+});
+
+test('a follower job already queued for a channel whose analytics is off reads and charges nothing', function (): void {
+    $this->channel->forceFill(['x_analytics_enabled_at' => null])->save();
+    Http::fake();
+
+    CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
+
+    Http::assertNothingSent();
+    expect(WalletTransaction::query()->count())->toBe(0)
+        ->and(AnalyticsAccountDailySnapshot::query()->count())->toBe(0);
+});
+
+test('a publication whose channel is gone still collects analytics', function (): void {
+    $publication = analyticsPublicationFor($this->channel, ['remote_id' => '2117330256323379666']);
+    $publication->forceFill(['social_account_id' => null])->save();
+
+    expect($publication->fresh()->collectsAnalytics())->toBeTrue();
+});
+
 test('a discovery page charges the page size and refunds the posts x did not return', function (): void {
     Queue::fake([CollectPublicationMetrics::class, BootstrapAccountAnalytics::class, CheckWalletBalance::class]);
     $state = xDiscoveryState($this->channel);
@@ -206,7 +235,7 @@ test('a discovery the balance cannot cover even at five posts is skipped quietly
     Http::assertNothingSent();
     $state->refresh();
     expect(WalletTransaction::query()->count())->toBe(0)
-        ->and($state->status)->not->toBe(SyncStatus::Failed)
+        ->and($state->status)->toBe(SyncStatus::Running)
         ->and($state->last_error_category)->toBeNull()
         ->and(data_get($state->checkpoint, 'reserved_reads'))->toBeNull();
 });
@@ -224,7 +253,7 @@ test('a backfill the balance cannot cover keeps its reserved reads free', functi
 
     Http::assertNothingSent();
     $state->refresh();
-    expect($state->status)->not->toBe(SyncStatus::Failed)
+    expect($state->status)->toBe(SyncStatus::Running)
         ->and($state->chargedBackfillReads())->toBe(0);
 });
 

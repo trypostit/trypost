@@ -111,6 +111,19 @@ class Wallet extends Model
         return filled($this->auto_top_up_payment_method_id);
     }
 
+    public function isAutoTopUpDue(): bool
+    {
+        if (! $this->isAutoTopUpArmed() || filled($this->auto_top_up_pending_at)) {
+            return false;
+        }
+
+        if ($this->balance_micros >= (int) $this->auto_top_up_threshold_micros) {
+            return false;
+        }
+
+        return $this->account->hasSubscription();
+    }
+
     public function canAutoTopUp(): bool
     {
         if (! $this->isAutoTopUpArmed()) {

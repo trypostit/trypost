@@ -4,7 +4,6 @@ import { IconAlertTriangle } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import { billingBalanceTabUrl, billingPlanTabUrl } from '@/lib/app/billingLinks';
-import { X_POST_CREATE_PRICE_MICROS } from '@/lib/app/xPostCost';
 import { filled } from '@/lib/helpers';
 import type { SharedData } from '@/types';
 import type { WalletStatus } from '@/types/app/wallet';
@@ -28,7 +27,13 @@ const emptyWallet = computed((): WalletStatus | null => {
         return null;
     }
 
-    if (wallet.balance_micros >= X_POST_CREATE_PRICE_MICROS) {
+    const prices = page.props.xPublishPrices;
+
+    if (!filled(prices)) {
+        return null;
+    }
+
+    if (wallet.balance_micros >= prices.post_create_micros) {
         return null;
     }
 

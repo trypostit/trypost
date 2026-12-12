@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Jobs\Wallet;
 
 use App\Actions\Wallet\FailWalletAutoTopUp;
+use App\Dto\Wallet\TopUpPayment;
+use App\Enums\Billing\Currency;
 use App\Enums\Wallet\TransactionType;
 use App\Mail\WalletAutoTopUpLimitReached;
 use App\Models\Wallet;
-use App\Support\Wallet\TopUpPayment;
 use App\Support\Wallet\UsdBrlRate;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\WalletStripeMetadata;
@@ -19,23 +20,14 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Cashier\Cashier;
-use Stripe\ErrorObject;
 use Stripe\Exception\CardException;
 use Stripe\Exception\InvalidRequestException;
-use Stripe\Exception\RateLimitException;
-use Stripe\PaymentIntent;
 
 class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
     private const array LOST_CARD_PARAMS = ['payment_method', 'customer'];
-
-    public const array STATUSES_NEEDING_CUSTOMER = [
-        PaymentIntent::STATUS_REQUIRES_ACTION,
-        PaymentIntent::STATUS_REQUIRES_PAYMENT_METHOD,
-        PaymentIntent::STATUS_CANCELED,
-    ];
 
     private const int LIMIT_NOTICE_DAYS = 32;
 
@@ -65,25 +57,8 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
         return (string) $this->wallet->id;
     }
 
-    public static function isDue(Wallet $wallet): bool
-    {
-        if (! $wallet->isAutoTopUpArmed() || filled($wallet->auto_top_up_pending_at)) {
-            return false;
-        }
-
-        if ($wallet->balance_micros >= (int) $wallet->auto_top_up_threshold_micros) {
-            return false;
-        }
-
-        return $wallet->account->hasSubscription();
-    }
-
     public function handle(FailWalletAutoTopUp $failAutoTopUp): void
     {
-        if (! WalletBilling::isEnabled()) {
-            return;
-        }
-
         $reservedWallet = $this->reserveAttempt();
 
         if (blank($reservedWallet)) {
@@ -98,18 +73,33 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
      * what it charges (in reais, at the rate of that moment): a retry of this
      * job, or of a reservation left over an hour, sends the same request under
      * the same Stripe idempotency key, so Stripe answers with the payment it
-     * already made instead of charging the card twice. The rate is asked of Stripe before the wallet is
-     * locked, so a slow Stripe never holds up the wallet's charges.
+     * already made instead of charging the card twice. The rate is asked of
+     * Stripe before the wallet is locked, so a slow Stripe never holds up the
+     * wallet's charges. A reservation in flight needs no rate; when it ends
+     * before the lock and a new one is due, the rate is asked then and the
+     * wallet locked again.
      */
     private function reserveAttempt(): ?Wallet
     {
+        $missingRateFor = null;
+        $reservedWallet = $this->reserve($this->rateForReservation(), $missingRateFor);
+
+        if (blank($missingRateFor)) {
+            return $reservedWallet;
+        }
+
+        return $this->reserve(UsdBrlRate::for($missingRateFor), $missingRateFor);
+    }
+
+    private function reserve(?float $usdBrlRate, ?Currency &$missingRateFor): ?Wallet
+    {
         $limitReached = false;
-        $usdBrlRate = $this->rateForReservation();
+        $missingRateFor = null;
 
-        $reservedWallet = DB::transaction(function () use (&$limitReached, $usdBrlRate): ?Wallet {
-            $wallet = Wallet::query()->lockForUpdate()->find($this->wallet->id);
+        $reservedWallet = DB::transaction(function () use (&$limitReached, &$missingRateFor, $usdBrlRate): ?Wallet {
+            $wallet = Wallet::query()->lockForUpdate()->findOrFail($this->wallet->id);
 
-            if (blank($wallet) || filled($wallet->auto_top_up_pending_payment_intent_id)) {
+            if (filled($wallet->auto_top_up_pending_payment_intent_id)) {
                 return null;
             }
 
@@ -121,12 +111,18 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
                 return $this->resumeAttempt($wallet);
             }
 
-            if (! self::isDue($wallet)) {
+            if (! $wallet->isAutoTopUpDue()) {
                 return null;
             }
 
             if ($wallet->autoTopUpWouldExceedMonthlyLimit()) {
                 $limitReached = true;
+
+                return null;
+            }
+
+            if (self::needsRate($wallet->autoTopUpCurrency(), $usdBrlRate)) {
+                $missingRateFor = $wallet->autoTopUpCurrency();
 
                 return null;
             }
@@ -150,15 +146,22 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
         return $reservedWallet;
     }
 
+    private static function needsRate(Currency $currency, ?float $usdBrlRate): bool
+    {
+        if (filled($usdBrlRate)) {
+            return false;
+        }
+
+        return $currency === Currency::Brl;
+    }
+
     private function rateForReservation(): ?float
     {
-        $wallet = $this->wallet->fresh();
-
-        if (blank($wallet) || filled($wallet->auto_top_up_pending_payment) || ! $wallet->account->hasSubscription()) {
+        if (filled($this->wallet->auto_top_up_pending_payment) || ! $this->wallet->account->hasSubscription()) {
             return null;
         }
 
-        return UsdBrlRate::for($wallet->autoTopUpCurrency());
+        return UsdBrlRate::for($this->wallet->autoTopUpCurrency());
     }
 
     private static function isReservedWithoutPayment(Wallet $wallet): bool
@@ -209,10 +212,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
         }
 
         $this->recordPayment($wallet, $attemptStartedAt, $paymentIntent->id);
-
-        if (collect(self::STATUSES_NEEDING_CUSTOMER)->contains($paymentIntent->status)) {
-            $failAutoTopUp->execute($wallet, $paymentIntent->id);
-        }
+        $failAutoTopUp->ifNeedsCustomer($wallet, $paymentIntent);
     }
 
     /**
@@ -221,11 +221,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
      */
     private static function isLostCard(InvalidRequestException $exception): bool
     {
-        if ($exception instanceof RateLimitException || $exception->getStripeCode() !== ErrorObject::CODE_RESOURCE_MISSING) {
-            return false;
-        }
-
-        return collect(self::LOST_CARD_PARAMS)->contains($exception->getStripeParam());
+        return FailWalletAutoTopUp::isGoneFromStripe($exception) && collect(self::LOST_CARD_PARAMS)->contains($exception->getStripeParam());
     }
 
     private function failDeclined(Wallet $wallet, int $attemptStartedAt, ?string $paymentIntentId, FailWalletAutoTopUp $failAutoTopUp): void
@@ -262,8 +258,8 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
 
     private function notifyLimitReached(): void
     {
-        $wallet = $this->wallet->fresh();
-        $owner = $wallet?->account->owner;
+        $wallet = $this->wallet;
+        $owner = $wallet->account->owner;
 
         if (blank($owner)) {
             return;

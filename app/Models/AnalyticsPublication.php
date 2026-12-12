@@ -83,7 +83,7 @@ class AnalyticsPublication extends Model
 
     public function collectsAnalytics(): bool
     {
-        $account = $this->socialAccount()->first();
+        $account = $this->socialAccount;
 
         if (blank($account)) {
             return true;

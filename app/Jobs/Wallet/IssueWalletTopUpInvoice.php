@@ -19,7 +19,9 @@ use Stripe\PaymentIntent;
  * payment afterwards and the paid payment attached to it, so it is paid at
  * once and a declined card never leaves an open invoice behind. Each request
  * carries an idempotency key of the payment, so a retry finds the invoice it
- * already made instead of issuing a second one.
+ * already made instead of issuing a second one. Stripe answers a repeated key
+ * with its first response, the invoice as a draft, so a retry reads the
+ * invoice again before finalizing or paying it.
  */
 class IssueWalletTopUpInvoice implements ShouldQueue
 {
@@ -60,6 +62,7 @@ class IssueWalletTopUpInvoice implements ShouldQueue
             'pending_invoice_items_behavior' => 'exclude',
             'metadata' => $paymentIntent->metadata->toArray(),
         ], ['idempotency_key' => "wallet-top-up-invoice:{$paymentIntent->id}"]);
+        $invoice = Cashier::stripe()->invoices->retrieve($invoice->id);
 
         if ($invoice->status === StripeInvoice::STATUS_DRAFT) {
             $invoice = $this->finalize($invoice, $paymentIntent);
@@ -87,7 +90,7 @@ class IssueWalletTopUpInvoice implements ShouldQueue
 
     private function description(PaymentIntent $paymentIntent): string
     {
-        $locale = $this->account->owner?->locale->value ?? app()->getLocale();
+        $locale = $this->account->owner?->preferredLocale() ?? app()->getLocale();
         $micros = (int) data_get($paymentIntent->metadata->toArray(), WalletStripeMetadata::AMOUNT_MICROS);
 
         return __('billing.wallet.checkout_item', [

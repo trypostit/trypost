@@ -31,25 +31,20 @@ test('the payments tab lists the plan and balance payments of the account a page
     $this->actingAs($this->owner)
         ->get(route('app.billing.index', ['tab' => 'payments']))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->missing('payments')
-            ->loadDeferredProps(fn (AssertableInertia $reload) => $reload
-                ->has('payments.data', 2)
-                ->where('payments.data.0.id', $topUp->id)
-                ->where('payments.data.0.kind', 'wallet')
-                ->where('payments.data.0.total', '$25.00')
-                ->where('payments.data.0.invoice_url', route('app.billing.invoices.show', $topUp))
-                ->where('payments.data.1.id', $renewal->id)
-                ->where('payments.data.1.kind', 'subscription')
-                ->where('payments.data.1.total', '$19.00')
-            )
+            ->has('payments.data', 2)
+            ->where('payments.data.0.id', $topUp->id)
+            ->where('payments.data.0.kind', 'wallet')
+            ->where('payments.data.0.total', '$25.00')
+            ->where('payments.data.0.invoice_url', route('app.billing.invoices.show', $topUp))
+            ->where('payments.data.1.id', $renewal->id)
+            ->where('payments.data.1.kind', 'subscription')
+            ->where('payments.data.1.total', '$19.00')
         );
 
     $this->get(route('app.billing.index', ['tab' => 'payments', 'page' => 2]))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->loadDeferredProps(fn (AssertableInertia $reload) => $reload
-                ->has('payments.data', 1)
-                ->where('payments.data.0.id', $first->id)
-            )
+            ->has('payments.data', 1)
+            ->where('payments.data.0.id', $first->id)
         );
 });
 
@@ -58,9 +53,7 @@ test('a payment in reais shows its amount in reais', function () {
 
     $this->actingAs($this->owner)
         ->get(route('app.billing.index', ['tab' => 'payments']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->loadDeferredProps(fn (AssertableInertia $reload) => $reload->where('payments.data.0.total', 'R$99.00'))
-        );
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('payments.data.0.total', 'R$99.00'));
 });
 
 test('the payments tab is loaded only when it is opened', function () {
@@ -92,6 +85,25 @@ test('an invoice Stripe has no page for is not found', function () {
         ->assertNotFound();
 });
 
+test('an invoice Stripe no longer has is not found', function () {
+    $invoice = Invoice::factory()->for($this->owner->account)->create();
+    fakeStripeHostedInvoice(null, Response::HTTP_NOT_FOUND);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.invoices.show', $invoice))
+        ->assertNotFound();
+});
+
+test('an invoice Stripe cannot give now sends the owner back to the payments with an error', function () {
+    $invoice = Invoice::factory()->for($this->owner->account)->create();
+    fakeStripeHostedInvoice(null, Response::HTTP_INTERNAL_SERVER_ERROR);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.invoices.show', $invoice))
+        ->assertRedirect(route('app.billing.index', ['tab' => 'payments']))
+        ->assertSessionHas('flash.error', __('billing.payments.invoice_unavailable'));
+});
+
 test('another account\'s invoice is not found', function () {
     $invoice = Invoice::factory()->create();
     fakeStripeHostedInvoice('https://invoice.stripe.com/i/in_other');
@@ -110,17 +122,33 @@ test('only the account owner opens an invoice', function () {
         ->assertForbidden();
 });
 
-function fakeStripeHostedInvoice(?string $url): void
+function fakeStripeHostedInvoice(?string $url, int $status = Response::HTTP_OK): void
 {
     config(['cashier.secret' => 'sk_test_fake']);
 
-    ApiRequestor::setHttpClient(new class($url) implements ClientInterface
+    ApiRequestor::setHttpClient(new class($url, $status) implements ClientInterface
     {
-        public function __construct(private ?string $url) {}
+        public function __construct(private ?string $url, private int $status) {}
 
         public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
         {
-            return [json_encode(['id' => 'in_download', 'object' => 'invoice', 'hosted_invoice_url' => $this->url]), Response::HTTP_OK, []];
+            return [json_encode($this->body()), $this->status, []];
+        }
+
+        /**
+         * @return array<string, mixed>
+         */
+        private function body(): array
+        {
+            if ($this->status === Response::HTTP_NOT_FOUND) {
+                return ['error' => ['type' => 'invalid_request_error', 'code' => 'resource_missing', 'param' => 'invoice', 'message' => 'No such invoice']];
+            }
+
+            if ($this->status !== Response::HTTP_OK) {
+                return ['error' => ['type' => 'api_error', 'message' => 'Stripe is down']];
+            }
+
+            return ['id' => 'in_download', 'object' => 'invoice', 'hosted_invoice_url' => $this->url];
         }
     });
 }

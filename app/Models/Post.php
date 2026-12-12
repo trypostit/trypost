@@ -345,7 +345,7 @@ class Post extends Model
     public function scopeWithPaidXSegments(Builder $query): Builder
     {
         return $query->withCount(['walletTransactions as paid_x_segments_count' => function (Builder $charges): void {
-            $segment = $charges->getQuery()->getGrammar()->wrap($charges->qualifyColumn('meta->segment'));
+            $segment = $charges->getQuery()->getGrammar()->wrap($charges->qualifyColumn('segment'));
 
             self::paidXCreates($charges)->select(DB::raw("count(distinct {$segment})"));
         }]);

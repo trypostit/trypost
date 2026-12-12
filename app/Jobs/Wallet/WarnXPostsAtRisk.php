@@ -11,7 +11,6 @@ use App\Models\Account;
 use App\Models\Post;
 use App\Models\Wallet;
 use App\Support\Wallet\UsdBrlRate;
-use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XPublishCost;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -34,10 +33,6 @@ class WarnXPostsAtRisk implements ShouldQueue
 
     public function handle(): void
     {
-        if (! WalletBilling::isEnabled()) {
-            return;
-        }
-
         Post::query()
             ->with('workspace.account.owner', 'workspace.account.wallet', 'workspace.account.subscriptions')
             ->onPlatforms([Platform::X])

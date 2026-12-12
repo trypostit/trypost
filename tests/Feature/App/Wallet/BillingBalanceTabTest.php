@@ -67,16 +67,6 @@ test('a member who is not the owner cannot see the balance', function () {
         ->assertForbidden();
 });
 
-test('opening billing without a wallet creates none', function () {
-    Wallet::query()->delete();
-
-    $this->actingAs($this->owner)
-        ->get(route('app.billing.index'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('wallet.balance', '$0.00'));
-
-    expect(Wallet::query()->where('account_id', $this->owner->account_id)->exists())->toBeFalse();
-});
-
 test('the billing page shows the owner\'s own wallet while working in another account\'s workspace', function () {
     Wallet::factory()->withBalance(9_800_000)->create(['account_id' => $this->owner->account_id]);
     $elsewhere = Workspace::factory()->create();

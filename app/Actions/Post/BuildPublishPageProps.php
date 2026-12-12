@@ -394,6 +394,9 @@ class BuildPublishPageProps
         $deletable = [];
         $publishesDirectly = [];
         $publishableAgain = app(PublishAgainAfterTopUp::class)->idsPublishableAgain($posts);
+        $publishableAgainWorkspaces = Workspace::query()
+            ->findMany($posts->whereIn('id', $publishableAgain)->pluck('workspace_id')->unique())
+            ->keyBy('id');
 
         foreach ($posts as $post) {
             $authorship = implode(':', [
@@ -408,9 +411,9 @@ class BuildPublishPageProps
             $post->unsetRelation('approvalRequestedBy');
             $post->setAttribute('can_delete', $deletable[$authorship] && ! PostStatusRules::blocksDeletion($post));
 
-            $post->setAttribute('can_publish_again', $viewer !== null
+            $post->setAttribute('can_publish_again', filled($viewer)
                 && $publishableAgain->contains($post->id)
-                && ($publishesDirectly[$post->workspace_id] ??= Gate::forUser($viewer)->allows('publishDirectly', Workspace::query()->findOrFail($post->workspace_id))));
+                && ($publishesDirectly[$post->workspace_id] ??= Gate::forUser($viewer)->allows('publishDirectly', $publishableAgainWorkspaces->get($post->workspace_id))));
 
             $account = $post->socialAccount;
 

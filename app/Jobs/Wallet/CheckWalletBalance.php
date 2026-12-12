@@ -33,20 +33,12 @@ class CheckWalletBalance implements ShouldBeUnique, ShouldQueue
 
     public function handle(ResolveStaleWalletAutoTopUp $resolveStaleWalletAutoTopUp): void
     {
-        if (! WalletBilling::isEnabled()) {
-            return;
-        }
-
-        $wallet = $this->wallet->fresh();
-
-        if (blank($wallet)) {
-            return;
-        }
+        $wallet = $this->wallet;
 
         $resolveStaleWalletAutoTopUp->execute($wallet);
         $wallet->refresh();
 
-        if (TopUpWalletAutomatically::isDue($wallet)) {
+        if ($wallet->isAutoTopUpDue()) {
             TopUpWalletAutomatically::dispatch($wallet);
         }
 

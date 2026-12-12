@@ -30,6 +30,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -51,6 +52,8 @@ function fakeAutoTopUpStripe(string $outcome = 'succeeded', ?Closure $whileCreat
 
         public ?object $quote = null;
 
+        public bool $isPaymentMethodReadable = true;
+
         /** @var list<array{method: string, path: string, params: array<string, mixed>, idempotency_key: ?string}> */
         public array $requests = [];
 
@@ -62,12 +65,20 @@ function fakeAutoTopUpStripe(string $outcome = 'succeeded', ?Closure $whileCreat
             $idempotencyKey = collect($headers)->first(fn (string $header): bool => Str::startsWith($header, 'Idempotency-Key: '));
             $this->requests[] = ['method' => $method, 'path' => $segments->implode('/'), 'params' => $params, 'idempotency_key' => transform($idempotencyKey, fn (string $header): string => Str::after($header, 'Idempotency-Key: '))];
 
+            if ($segments->get(1) === 'payment_methods' && ! $this->isPaymentMethodReadable) {
+                return [json_encode(['error' => ['type' => 'api_error', 'message' => 'Stripe is down']]), Response::HTTP_INTERNAL_SERVER_ERROR, []];
+            }
+
             if ($segments->get(1) === 'payment_methods') {
                 return [json_encode(['id' => $segments->get(2), 'object' => 'payment_method', 'card' => ['brand' => 'visa', 'last4' => '4242']]), Response::HTTP_OK, []];
             }
 
             if ($method === 'get' && $segments->get(1) === 'payment_intents' && $this->retrievedIntentStatus === 'missing') {
                 return [json_encode(['error' => ['type' => 'invalid_request_error', 'code' => 'resource_missing', 'param' => 'intent', 'message' => 'No such payment_intent']]), Response::HTTP_NOT_FOUND, []];
+            }
+
+            if ($method === 'get' && $segments->get(1) === 'payment_intents' && $this->retrievedIntentStatus === 'rate_limited') {
+                return [json_encode(['error' => ['type' => 'invalid_request_error', 'code' => 'rate_limit', 'message' => 'Too many requests']]), Response::HTTP_TOO_MANY_REQUESTS, []];
             }
 
             if ($method === 'get' && $segments->get(1) === 'payment_intents' && $this->retrievedIntentStatus === 'unreadable') {
@@ -90,7 +101,9 @@ function fakeAutoTopUpStripe(string $outcome = 'succeeded', ?Closure $whileCreat
                 'requires_action' => [json_encode([...$intent, 'status' => 'requires_action']), Response::HTTP_OK, []],
                 'processing' => [json_encode([...$intent, 'status' => 'processing']), Response::HTTP_OK, []],
                 'declined' => [json_encode(['error' => ['type' => 'card_error', 'code' => 'card_declined', 'message' => 'Your card was declined.', 'payment_intent' => [...$intent, 'status' => 'requires_payment_method']]]), Response::HTTP_PAYMENT_REQUIRED, []],
+                'declined_without_intent' => [json_encode(['error' => ['type' => 'card_error', 'code' => 'card_declined', 'message' => 'Your card was declined.']]), Response::HTTP_PAYMENT_REQUIRED, []],
                 'detached' => [json_encode(['error' => ['type' => 'invalid_request_error', 'code' => 'resource_missing', 'param' => 'payment_method', 'message' => 'No such PaymentMethod']]), Response::HTTP_BAD_REQUEST, []],
+                'detached_with_intent' => [json_encode(['error' => ['type' => 'invalid_request_error', 'code' => 'resource_missing', 'param' => 'payment_method', 'message' => 'No such PaymentMethod', 'payment_intent' => [...$intent, 'status' => 'requires_payment_method']]]), Response::HTTP_BAD_REQUEST, []],
                 'customer_gone' => [json_encode(['error' => ['type' => 'invalid_request_error', 'code' => 'resource_missing', 'param' => 'customer', 'message' => 'No such customer']]), Response::HTTP_BAD_REQUEST, []],
                 'other_missing' => [json_encode(['error' => ['type' => 'invalid_request_error', 'code' => 'resource_missing', 'param' => 'mandate', 'message' => 'No such mandate']]), Response::HTTP_BAD_REQUEST, []],
                 'rate_limited' => [json_encode(['error' => ['type' => 'invalid_request_error', 'code' => 'lock_timeout', 'message' => 'Too many requests']]), Response::HTTP_TOO_MANY_REQUESTS, []],
@@ -240,7 +253,7 @@ test('a reserved top-up in reais is resent while Stripe gives no rate', function
     Cache::flush();
     $stripe->quote->usdBrlRate = null;
     $stripe->outcome = 'succeeded';
-    $job->handle(app(FailWalletAutoTopUp::class));
+    (new TopUpWalletAutomatically($this->wallet->fresh()))->handle(app(FailWalletAutoTopUp::class));
 
     $requests = collect($stripe->paymentIntentRequests());
     $wallet = $this->wallet->fresh();
@@ -312,6 +325,32 @@ test('the rate of a top-up in reais is asked of Stripe before the wallet is lock
 
     expect($levels)->toBe([$outsideTransaction])
         ->and(data_get($this->wallet->fresh()->auto_top_up_pending_payment, 'amount'))->toBe(81_482);
+});
+
+test('a reservation in reais that ends before the wallet is locked is replaced by one at the rate asked once it ended', function () {
+    Mail::fake();
+    $stripe = fakeAutoTopUpStripe();
+    $stripe->quote->usdBrlRate = 6.0;
+    $levels = [];
+    $outsideTransaction = DB::transactionLevel();
+    $stripe->quote->whileQuoting = function () use (&$levels): void {
+        $levels[] = DB::transactionLevel();
+    };
+    $this->wallet->update([
+        'balance_micros' => 9_000_000,
+        'auto_top_up_currency' => Currency::Brl,
+        'auto_top_up_pending_at' => now()->subMinutes(5),
+        'auto_top_up_pending_amount_micros' => 150_000_000,
+        'auto_top_up_pending_payment' => ['currency' => 'brl', 'amount' => 81_482, 'rate' => 5.4321, 'payment_method' => 'pm_saved_card'],
+    ]);
+    $job = new TopUpWalletAutomatically($this->wallet);
+    Wallet::query()->whereKey($this->wallet->id)->update(Wallet::NO_PENDING_AUTO_TOP_UP);
+
+    $job->handle(app(FailWalletAutoTopUp::class));
+
+    expect(collect($stripe->paymentIntentRequests())->pluck('params.amount')->all())->toBe([90_000])
+        ->and(data_get($this->wallet->fresh()->auto_top_up_pending_payment, 'rate'))->toEqual(6.0)
+        ->and($levels)->toBe([$outsideTransaction]);
 });
 
 test('a reservation without a stored payment is dropped and the top-up reserved and charged again', function () {
@@ -458,6 +497,20 @@ test('the webhook credits an automatic top-up, clears it and emails the card and
         && $mail->balanceMicros === 159_800_000);
 });
 
+test('an automatic top-up whose card Stripe cannot read now still emails the owner, without its last digits', function () {
+    Mail::fake();
+    $stripe = fakeAutoTopUpStripe();
+    $stripe->isPaymentMethodReadable = false;
+
+    chargeAutoTopUpWallet($this->wallet);
+    sendStripeWebhook('payment_intent.succeeded', [...data_get($stripe->paymentIntentRequests(), '0.params'), 'id' => 'pi_auto_1', 'status' => 'succeeded']);
+
+    expect($this->wallet->fresh()->balance_micros)->toBe(159_800_000);
+    Mail::assertQueued(WalletAutoToppedUp::class, fn (WalletAutoToppedUp $mail): bool => $mail->hasTo($this->owner->email)
+        && $mail->cardLast4 === ''
+        && $mail->amountMicros === 150_000_000);
+});
+
 test('the automatic top-up email shows the balance and limit it was sent with', function () {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
@@ -505,6 +558,29 @@ test('a top-up that would pass the monthly limit is skipped and the owner told o
         && $mail->amountMicros === $this->wallet->fresh()->auto_top_up_amount_micros);
     Mail::assertQueued(WalletAutoTopUpLimitReached::class, 1);
     Mail::assertQueued(WalletLowBalance::class, 1);
+});
+
+test('a top-up that reaches the monthly limit exactly charges the card without a limit email', function () {
+    Mail::fake();
+    $stripe = fakeAutoTopUpStripe();
+    $this->wallet->update(['auto_top_up_monthly_limit_micros' => Micros::fromDollars(300)]);
+    WalletTransaction::factory()->for($this->wallet)->create(['type' => TransactionType::AutoTopUp, 'operation' => null, 'amount_micros' => Micros::fromDollars(150), 'stripe_payment_intent_id' => 'pi_earlier']);
+
+    chargeAutoTopUpWallet($this->wallet);
+
+    expect($stripe->paymentIntentRequests())->toHaveCount(1);
+    Mail::assertNotQueued(WalletAutoTopUpLimitReached::class);
+});
+
+test('a monthly limit equal to the amount is accepted', function () {
+    fakeAutoTopUpStripe();
+
+    $this->actingAs($this->owner)
+        ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => 20])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($this->wallet->fresh()->auto_top_up_monthly_limit_micros)->toBe(20_000_000);
 });
 
 test('the monthly limit warning goes out again the next month', function () {
@@ -838,6 +914,25 @@ test('a top-up over an hour old that Stripe says succeeded is credited once and 
     Mail::assertQueued(WalletAutoToppedUp::class, 1);
 });
 
+test('a top-up over an hour old that Stripe charged other than quoted credits nothing, keeps its reservation and is logged', function () {
+    Mail::fake();
+    Log::spy();
+    $stripe = fakeAutoTopUpStripe();
+    $this->wallet->update(['balance_micros' => 9_000_000, 'auto_top_up_pending_payment_intent_id' => 'pi_late', 'auto_top_up_pending_at' => now()->subMinutes(61), 'auto_top_up_pending_amount_micros' => 150_000_000]);
+    $stripe->retrievedIntentMetadata = ['trypost_wallet_account_id' => $this->account->id, 'trypost_wallet_amount_micros' => '150000000', 'trypost_wallet_type' => 'auto_top_up', 'trypost_wallet_currency' => 'usd', 'trypost_wallet_payment_currency' => 'usd', 'trypost_wallet_payment_amount' => '14000'];
+
+    CheckWalletBalance::dispatchSync($this->wallet);
+
+    $wallet = $this->wallet->fresh();
+
+    expect($wallet->balance_micros)->toBe(9_000_000)
+        ->and($wallet->transactions()->count())->toBe(0)
+        ->and($wallet->auto_top_up_pending_payment_intent_id)->toBe('pi_late')
+        ->and($stripe->paymentIntentRequests())->toBeEmpty();
+    Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => data_get($context, 'payment_intent_id') === 'pi_late');
+    Mail::assertNotQueued(WalletAutoToppedUp::class);
+});
+
 test('a top-up over an hour old that Stripe still processes stays in flight', function () {
     $stripe = fakeAutoTopUpStripe();
     $stripe->retrievedIntentStatus = 'processing';
@@ -879,6 +974,25 @@ test('a card Stripe no longer knows turns auto top-up off', function (string $ou
     Mail::assertQueued(WalletAutoTopUpFailed::class, 1);
 })->with(['card gone' => 'detached', 'customer gone' => 'customer_gone']);
 
+test('a refusal ends the attempt that sent it, whether or not Stripe names its payment', function (string $outcome) {
+    Mail::fake();
+    fakeAutoTopUpStripe($outcome);
+
+    chargeAutoTopUpWallet($this->wallet);
+
+    $wallet = $this->wallet->fresh();
+
+    expect($wallet->auto_top_up_enabled)->toBeFalse()
+        ->and($wallet->auto_top_up_failed_at)->not->toBeNull()
+        ->and($wallet->auto_top_up_pending_at)->toBeNull()
+        ->and($wallet->auto_top_up_pending_amount_micros)->toBeNull()
+        ->and($wallet->auto_top_up_pending_payment_intent_id)->toBeNull();
+    Mail::assertQueued(WalletAutoTopUpFailed::class, 1);
+})->with([
+    'declined without its payment' => 'declined_without_intent',
+    'card gone with its payment' => 'detached_with_intent',
+]);
+
 test('a top-up that runs out of tries on a passing Stripe error keeps auto top-up and its reservation', function (string $outcome) {
     Mail::fake();
     fakeAutoTopUpStripe($outcome);
@@ -913,15 +1027,15 @@ test('a top-up Stripe no longer knows clears its reservation without failing aut
     Mail::assertNothingQueued();
 });
 
-test('a top-up Stripe cannot be asked about now stays in flight', function () {
+test('a top-up Stripe cannot be asked about now stays in flight', function (string $status) {
     $stripe = fakeAutoTopUpStripe();
-    $stripe->retrievedIntentStatus = 'unreadable';
+    $stripe->retrievedIntentStatus = $status;
     $this->wallet->update(['balance_micros' => 9_000_000, 'auto_top_up_pending_payment_intent_id' => 'pi_unknown', 'auto_top_up_pending_at' => now()->subMinutes(61), 'auto_top_up_pending_amount_micros' => 150_000_000]);
 
     CheckWalletBalance::dispatchSync($this->wallet);
 
     expect($this->wallet->fresh()->auto_top_up_pending_payment_intent_id)->toBe('pi_unknown');
-});
+})->with(['Stripe down' => 'unreadable', 'rate limited' => 'rate_limited']);
 
 test('every hour each wallet with a top-up in flight over an hour is checked', function () {
     Queue::fake([CheckWalletBalance::class]);
@@ -941,14 +1055,15 @@ test('every hour each wallet with a top-up in flight over an hour is checked', f
         ->and($events->first()->expression)->toBe('0 * * * *');
 });
 
-test('a self-hosted install checks no wallet in flight', function () {
+test('a self-hosted install never runs the check for wallets in flight', function () {
+    $event = collect(app(Schedule::class)->events())
+        ->first(fn ($event): bool => str_contains((string) $event->description, CheckStaleWalletAutoTopUps::class));
+
+    expect($event->filtersPass(app()))->toBeTrue();
+
     config()->set('trypost.self_hosted', true);
-    Queue::fake([CheckWalletBalance::class]);
-    $this->wallet->update(['auto_top_up_pending_payment_intent_id' => 'pi_stale', 'auto_top_up_pending_at' => now()->subMinutes(61)]);
 
-    (new CheckStaleWalletAutoTopUps)->handle();
-
-    Queue::assertNothingPushed();
+    expect($event->filtersPass(app()))->toBeFalse();
 });
 
 test('the month total of a wallet whose owner is gone falls back to the default time zone instead of failing', function () {
@@ -957,14 +1072,20 @@ test('the month total of a wallet whose owner is gone falls back to the default 
     expect(Wallet::query()->find($this->wallet->id)->autoTopUpMonthTotalMicros())->toBe(0);
 });
 
-test('checking for a saved card creates no wallet', function () {
-    $this->wallet->delete();
+test('an automatic top-up is queued once per wallet for five minutes', function () {
+    Queue::fake([TopUpWalletAutomatically::class]);
+    $other = Wallet::factory()->create();
 
-    $this->actingAs($this->owner)
-        ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 10])
-        ->assertSessionHasErrors(['enabled' => __('billing.wallet.auto_top_up.needs_card')]);
+    TopUpWalletAutomatically::dispatch($this->wallet);
+    TopUpWalletAutomatically::dispatch($this->wallet);
+    TopUpWalletAutomatically::dispatch($other);
 
-    expect(Wallet::query()->where('account_id', $this->account->id)->exists())->toBeFalse();
+    Queue::assertPushedTimes(TopUpWalletAutomatically::class, 2);
+
+    $this->travel(301)->seconds();
+    TopUpWalletAutomatically::dispatch($this->wallet);
+
+    Queue::assertPushedTimes(TopUpWalletAutomatically::class, 3);
 });
 
 test('a top-up in flight for under an hour holds the next one back', function () {
@@ -1056,14 +1177,8 @@ test('only the account owner changes auto top-up', function () {
 
 test('a self-hosted install has no auto top-up', function () {
     config()->set('trypost.self_hosted', true);
-    $stripe = fakeAutoTopUpStripe();
 
     $this->actingAs($this->owner)
         ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => false])
         ->assertNotFound();
-
-    $this->wallet->update(['balance_micros' => 0]);
-    CheckWalletBalance::dispatchSync($this->wallet);
-
-    expect($stripe->paymentIntentRequests())->toBeEmpty();
 });

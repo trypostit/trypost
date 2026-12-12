@@ -107,6 +107,7 @@ return [
         'empty_description' => '첫 결제 후 결제 내역이 여기에 표시됩니다.',
         'paid' => '결제 완료',
         'view' => '청구서 보기',
+        'invoice_unavailable' => '이 청구서를 열 수 없습니다. 다시 시도하세요.',
     ],
 
     'flash' => [

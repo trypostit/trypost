@@ -107,6 +107,7 @@ return [
         'empty_description' => 'Your payments show up here after the first one.',
         'paid' => 'Paid',
         'view' => 'View invoice',
+        'invoice_unavailable' => 'Couldn\'t open this invoice. Try again.',
     ],
 
     'flash' => [

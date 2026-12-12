@@ -57,6 +57,18 @@ test('a day compares the X charges net of refunds with what X counted', function
     ]]);
 });
 
+test('a reconcile adjustment for reads counts with the read charges, while an admin credit does not count', function () {
+    $this->travelTo($this->day->addHours(2));
+    DB::transaction(function (): void {
+        $wallet = Wallet::query()->lockForUpdate()->findOrFail($this->wallet->id);
+        app(RecordWalletEntry::class)->execute($wallet, TransactionType::Adjustment, -5_000, ['operation' => Operation::XPostRead, 'unit_price_micros' => 5_000]);
+        app(RecordWalletEntry::class)->execute($wallet, TransactionType::Adjustment, 3_000_000, ['meta' => ['reason' => 'Goodwill']]);
+    });
+
+    expect(collect(BuildXChargeComparison::execute([$this->day->toDateString()]))->sole())
+        ->toMatchArray(['charged_micros' => 5_000, 'charged_reads_micros' => 5_000]);
+});
+
 test('without X configured only the charges show', function () {
     chargeOn($this->wallet, $this->day->addHours(2), Operation::XPostRead, 2);
     config()->set('admin.quotas.x.bearer_token', null);

@@ -52,9 +52,9 @@ test('the x card estimates the cost of every day of the range', function () {
         ->and(collect($x['estimate'])->last()['date'])->toBe($today)
         ->and(collect($x['estimate'])->firstWhere('date', $yesterday)['reads'])->toBe(200)
         ->and($x['prices'])->toBe([
-            'read' => Operation::XPostRead->priceMicros() / Micros::PER_DOLLAR,
-            'plain' => Operation::XPostCreate->priceMicros() / Micros::PER_DOLLAR,
-            'with_link' => Operation::XPostCreateWithLink->priceMicros() / Micros::PER_DOLLAR,
+            'read' => Micros::toDollars(Operation::XPostRead->priceMicros()),
+            'plain' => Micros::toDollars(Operation::XPostCreate->priceMicros()),
+            'with_link' => Micros::toDollars(Operation::XPostCreateWithLink->priceMicros()),
         ]);
 });
 

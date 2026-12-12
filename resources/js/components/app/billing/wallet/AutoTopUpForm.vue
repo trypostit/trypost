@@ -46,6 +46,7 @@ const save = (): void => {
 <template>
     <form
         class="overflow-hidden rounded-xl border border-border bg-card"
+        data-testid="wallet-auto-top-up-form"
         @submit.prevent="save"
     >
         <div class="flex flex-col gap-4 p-5 sm:p-6">

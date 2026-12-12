@@ -16,6 +16,7 @@ use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Enums\User\Locale;
 use App\Enums\User\ReferralSource;
+use App\Enums\Wallet\Operation;
 use App\Http\Resources\App\HandleInertiaRequests\AuthAccountResource;
 use App\Http\Resources\App\HandleInertiaRequests\AuthPlanResource;
 use App\Http\Resources\App\HandleInertiaRequests\AuthUserResource;
@@ -142,7 +143,7 @@ class HandleInertiaRequests extends Middleware
                 ],
             ] : []),
             ...(filled($workspace) ? ['composer' => ComposerResource::once($workspace)] : []),
-            ...$this->xLinkTldsProp($user),
+            ...$this->xPublishPricingProps($user),
         ];
     }
 
@@ -169,15 +170,18 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * @return array<string, callable(): list<string>>
+     * @return array<string, callable(): array<array-key, mixed>>
      */
-    private function xLinkTldsProp(?User $user): array
+    private function xPublishPricingProps(?User $user): array
     {
         if (blank($user) || ! WalletBilling::isEnabled()) {
             return [];
         }
 
-        return ['xLinkTlds' => fn (): array => LinkTlds::all()];
+        return [
+            'xLinkTlds' => fn (): array => LinkTlds::all(),
+            'xPublishPrices' => fn (): array => Operation::xPublishPricesForFrontend(),
+        ];
     }
 
     /**

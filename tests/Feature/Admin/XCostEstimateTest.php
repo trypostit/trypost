@@ -28,9 +28,9 @@ test('counts the posts TryPost created on X per UTC day, with and without a link
         'plain' => 2,
         'with_link' => 2,
     ])
-        ->and($estimate['cost_reads'])->toBe(round(100 * Operation::XPostRead->priceMicros() / Micros::PER_DOLLAR, 3))
-        ->and($estimate['cost_plain'])->toBe(round(2 * Operation::XPostCreate->priceMicros() / Micros::PER_DOLLAR, 3))
-        ->and($estimate['cost_with_link'])->toBe(round(2 * Operation::XPostCreateWithLink->priceMicros() / Micros::PER_DOLLAR, 3));
+        ->and($estimate['cost_reads'])->toBe(round(Micros::toDollars(100 * Operation::XPostRead->priceMicros()), 3))
+        ->and($estimate['cost_plain'])->toBe(round(Micros::toDollars(2 * Operation::XPostCreate->priceMicros()), 3))
+        ->and($estimate['cost_with_link'])->toBe(round(Micros::toDollars(2 * Operation::XPostCreateWithLink->priceMicros()), 3));
 });
 
 test('every live reply of a thread is a post of its own', function () {

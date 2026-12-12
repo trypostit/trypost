@@ -7,18 +7,14 @@ namespace App\Jobs\Wallet;
 use App\Actions\Wallet\CreditWalletTopUp;
 use App\Actions\Wallet\FailWalletAutoTopUp;
 use App\Actions\Wallet\ReverseWalletTopUp;
-use App\Enums\Wallet\TransactionType;
 use App\Models\Account;
-use App\Models\User;
 use App\Support\Wallet\Micros;
-use App\Support\Wallet\TopUpPayment;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Laravel\Cashier\Cashier;
-use Stripe\Dispute as StripeDispute;
 use Stripe\Event as StripeEvent;
 
 class ProcessWalletStripeEvent implements ShouldQueue
@@ -59,13 +55,9 @@ class ProcessWalletStripeEvent implements ShouldQueue
      */
     private function creditCheckout(array $session, CreditWalletTopUp $creditTopUp): void
     {
-        if (! WalletStripeMetadata::isPaidAsQuoted($session)) {
-            return;
-        }
-
         $paymentIntent = Cashier::stripe()->paymentIntents->retrieve((string) data_get($session, 'payment_intent'));
 
-        $this->credit(WalletStripeMetadata::of($session), $paymentIntent->id, $paymentIntent->payment_method, $creditTopUp);
+        $creditTopUp->forStripePayment(WalletStripeMetadata::of($session), $paymentIntent->id, $paymentIntent->payment_method);
     }
 
     /**
@@ -77,7 +69,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
             return;
         }
 
-        $this->credit(WalletStripeMetadata::of($paymentIntent), (string) data_get($paymentIntent, 'id'), data_get($paymentIntent, 'payment_method'), $creditTopUp);
+        $creditTopUp->forStripePayment(WalletStripeMetadata::of($paymentIntent), (string) data_get($paymentIntent, 'id'), data_get($paymentIntent, 'payment_method'));
     }
 
     /**
@@ -85,14 +77,9 @@ class ProcessWalletStripeEvent implements ShouldQueue
      */
     private function failAutoTopUp(array $paymentIntent, FailWalletAutoTopUp $failAutoTopUp): void
     {
-        $metadata = WalletStripeMetadata::of($paymentIntent);
-        $account = self::account($metadata);
+        $account = self::account(WalletStripeMetadata::of($paymentIntent));
 
-        if (blank($account) || ! $account->wallet->exists) {
-            return;
-        }
-
-        if (data_get($metadata, WalletStripeMetadata::TYPE) !== TransactionType::AutoTopUp->value) {
+        if (blank($account)) {
             return;
         }
 
@@ -128,10 +115,6 @@ class ProcessWalletStripeEvent implements ShouldQueue
      */
     private function restoreUndoneRefund(array $refund, ReverseWalletTopUp $reverseTopUp): void
     {
-        if (! WalletStripeMetadata::isUndoneRefund($refund)) {
-            return;
-        }
-
         $charge = Cashier::stripe()->charges->retrieve((string) data_get($refund, 'charge'));
         $metadata = $charge->metadata->toArray();
         $account = self::account($metadata);
@@ -153,10 +136,6 @@ class ProcessWalletStripeEvent implements ShouldQueue
      */
     private function debitLostDispute(array $dispute, ReverseWalletTopUp $reverseTopUp): void
     {
-        if (data_get($dispute, 'status') !== StripeDispute::STATUS_LOST) {
-            return;
-        }
-
         $paymentIntent = Cashier::stripe()->paymentIntents->retrieve((string) data_get($dispute, 'payment_intent'));
         $metadata = $paymentIntent->metadata->toArray();
         $account = self::account($metadata);
@@ -171,28 +150,6 @@ class ProcessWalletStripeEvent implements ShouldQueue
             (string) data_get($dispute, 'id'),
             self::topUpMicros($metadata),
             self::shareOfTopUpCents($metadata, (int) data_get($dispute, 'amount'), $paymentIntent->amount),
-        );
-    }
-
-    /**
-     * @param  array<string, mixed>  $metadata
-     */
-    private function credit(array $metadata, string $paymentIntentId, ?string $paymentMethodId, CreditWalletTopUp $creditTopUp): void
-    {
-        $account = self::account($metadata);
-
-        if (blank($account) || ! WalletStripeMetadata::isCreditedInDollars($metadata)) {
-            return;
-        }
-
-        $creditTopUp->execute(
-            $account,
-            $paymentIntentId,
-            self::topUpMicros($metadata),
-            TransactionType::from((string) data_get($metadata, WalletStripeMetadata::TYPE)),
-            User::query()->whereKey(data_get($metadata, WalletStripeMetadata::ACTOR_ID))->value('id'),
-            $paymentMethodId,
-            TopUpPayment::fromMetadata($metadata),
         );
     }
 

@@ -4,24 +4,35 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\App;
 
+use App\Actions\Billing\Invoice\FindHostedInvoiceUrl;
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Laravel\Cashier\Cashier;
+use Stripe\Exception\ApiErrorException;
 use Symfony\Component\HttpFoundation\Response;
 
 class BillingInvoiceController extends Controller
 {
-    public function show(Request $request, Invoice $invoice): RedirectResponse
+    public function show(Invoice $invoice, FindHostedInvoiceUrl $findHostedInvoiceUrl): RedirectResponse
     {
-        abort_unless($request->user()->isAccountOwner(), Response::HTTP_FORBIDDEN);
-        abort_unless($invoice->account_id === $request->user()->account_id, Response::HTTP_NOT_FOUND);
+        $this->authorize('view', $invoice);
+        $this->authorize('manageBilling', $invoice->account);
 
-        $hostedInvoiceUrl = Cashier::stripe()->invoices->retrieve($invoice->stripe_id)->hosted_invoice_url;
+        try {
+            $hostedInvoiceUrl = $findHostedInvoiceUrl->execute($invoice);
+        } catch (ApiErrorException) {
+            return $this->invoiceUnavailable();
+        }
 
         abort_if(blank($hostedInvoiceUrl), Response::HTTP_NOT_FOUND);
 
         return redirect()->away($hostedInvoiceUrl);
+    }
+
+    private function invoiceUnavailable(): RedirectResponse
+    {
+        return redirect()
+            ->route('app.billing.index', ['tab' => 'payments'])
+            ->with('flash.error', __('billing.payments.invoice_unavailable'));
     }
 }

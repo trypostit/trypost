@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Wallet;
 
+use App\Dto\Wallet\TopUpPayment;
 use App\Enums\PostHog\WalletEvent;
 use App\Enums\Wallet\TransactionType;
 use App\Jobs\PostHog\CaptureAccountEvent;
@@ -11,12 +12,13 @@ use App\Jobs\Wallet\IssueWalletTopUpInvoice;
 use App\Mail\WalletAutoToppedUp;
 use App\Mail\WalletToppedUp;
 use App\Models\Account;
+use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Services\PostHogService;
 use App\Support\Wallet\Micros;
-use App\Support\Wallet\TopUpPayment;
 use App\Support\Wallet\WalletBilling;
+use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -25,6 +27,32 @@ use Laravel\Cashier\Cashier;
 class CreditWalletTopUp
 {
     public function __construct(private RecordWalletEntry $recordWalletEntry) {}
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
+    public function forStripePayment(array $metadata, string $paymentIntentId, ?string $paymentMethodId): ?WalletTransaction
+    {
+        if (! WalletStripeMetadata::isWallet($metadata) || ! WalletStripeMetadata::isCreditedInDollars($metadata)) {
+            return null;
+        }
+
+        $account = Account::query()->find(data_get($metadata, WalletStripeMetadata::ACCOUNT_ID));
+
+        if (blank($account)) {
+            return null;
+        }
+
+        return $this->execute(
+            $account,
+            $paymentIntentId,
+            (int) data_get($metadata, WalletStripeMetadata::AMOUNT_MICROS),
+            TransactionType::from((string) data_get($metadata, WalletStripeMetadata::TYPE)),
+            User::query()->whereKey(data_get($metadata, WalletStripeMetadata::ACTOR_ID))->value('id'),
+            $paymentMethodId,
+            TopUpPayment::fromMetadata($metadata),
+        );
+    }
 
     public function execute(Account $account, string $paymentIntentId, int $amountMicros, TransactionType $type, ?string $actorId, ?string $paymentMethodId, TopUpPayment $payment): ?WalletTransaction
     {

@@ -19,9 +19,9 @@ use App\Models\Account;
 use App\Models\Plan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Inertia\Inertia;
 use Inertia\Response;
-use Inertia\ScrollProp;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class BillingController extends Controller
@@ -70,12 +70,10 @@ class BillingController extends Controller
             'workspaceCount' => $account->workspaces()->count(),
             'paymentMethods' => fn (): array => ListAccountCards::execute($account, $subscription),
             'discount' => fn (): ?array => ShowSubscriptionDiscount::execute($account, $subscription),
-            'wallet' => fn (): array => WalletResource::make($account->wallet()->firstOrNew())->resolve(),
-            ...$this->tabProps($request, [
-                'payments' => fn (): ScrollProp => Inertia::scroll(fn () => PaymentResource::collection(
-                    ListAccountPayments::execute($account),
-                ))->matchOn('data.id'),
-            ]),
+            'wallet' => fn (): array => WalletResource::make($account->wallet)->resolve(),
+            ...$this->tabScrollProps($request, [
+                'payments' => fn (): AnonymousResourceCollection => PaymentResource::collection(ListAccountPayments::execute($account)),
+            ], matchOn: 'data.id'),
         ]);
     }
 

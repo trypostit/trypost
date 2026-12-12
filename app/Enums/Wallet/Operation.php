@@ -24,6 +24,18 @@ enum Operation: string
         };
     }
 
+    /**
+     * @return array{post_create_micros: int, post_create_with_link_micros: int, media_metadata_create_micros: int}
+     */
+    public static function xPublishPricesForFrontend(): array
+    {
+        return [
+            'post_create_micros' => self::XPostCreate->priceMicros(),
+            'post_create_with_link_micros' => self::XPostCreateWithLink->priceMicros(),
+            'media_metadata_create_micros' => self::XMediaMetadataCreate->priceMicros(),
+        ];
+    }
+
     public function costMicros(int $quantity): int
     {
         return $this->priceMicros() * $quantity;

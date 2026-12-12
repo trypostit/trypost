@@ -60,7 +60,7 @@ test('a charge takes the price from the balance and records the post', function 
         1,
         $post,
         $post->workspace,
-        ['segment' => 0],
+        segment: 0,
     );
 
     expect($wallet->fresh()->balance_micros)->toBe(9_800_000)
@@ -72,12 +72,13 @@ test('a charge takes the price from the balance and records the post', function 
         ->and($charge->balance_after_micros)->toBe(9_800_000)
         ->and($charge->chargeable->is($post))->toBeTrue()
         ->and($charge->workspace_id)->toBe($post->workspace_id)
-        ->and($charge->meta)->toEqual(['segment' => 0])
+        ->and($charge->segment)->toBe(0)
+        ->and($charge->meta)->toBeNull()
         ->and($charge->settled_at)->toBeNull();
 
     SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Succeeded, 0, '1890000000000000000');
 
-    expect($charge->fresh()->meta)->toEqual(['segment' => 0, 'x_post_id' => '1890000000000000000'])
+    expect($charge->fresh()->x_post_id)->toBe('1890000000000000000')
         ->and($charge->fresh()->settled_at)->not->toBeNull();
 });
 
@@ -123,6 +124,17 @@ test('the same idempotency key charges once while the charge is unrefunded', fun
         ->and($wallet->fresh()->balance_micros)->toBe(800_000);
 });
 
+test('a settled charge reused for its idempotency key is not stamped resent', function () {
+    $wallet = walletWithBalance(1_000_000);
+    $first = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
+    SettleWalletCharge::dispatchSync($first, ChargeOutcome::Succeeded, 0, '1900');
+
+    $second = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
+
+    expect($second->id)->toBe($first->id)
+        ->and($second->fresh()->wasResent())->toBeFalse();
+});
+
 test('the same idempotency key charges again once the charge was fully refunded', function () {
     $wallet = walletWithBalance(1_000_000);
     $first = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
@@ -147,7 +159,8 @@ test('a charge that may not reuse its key charges again next to the unrefunded c
     $second = app(ChargeWallet::class)->execute($wallet->account, Operation::XPostCreateWithLink, 1, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: false);
 
     expect($second->id)->not->toBe($first->id)
-        ->and($second->idempotency_key)->toBe('x-post:1:0:abc#2')
+        ->and($second->idempotency_key)->toBe('x-post:1:0:abc')
+        ->and($second->attempt)->toBe(2)
         ->and($wallet->fresh()->balance_micros)->toBe(600_000);
 });
 
@@ -159,15 +172,14 @@ test('a partly refunded charge is still returned for its idempotency key', funct
     expect(chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc')->id)->toBe($first->id);
 });
 
-test('self-hosted charges nothing and creates no wallet', function () {
+test('self-hosted charges nothing', function () {
     config()->set('trypost.self_hosted', true);
     $account = Account::factory()->create();
-    $account->wallet->delete();
 
     $charge = app(ChargeWallet::class)->execute($account, Operation::XPostCreate, 1);
 
     expect($charge)->toBeNull()
-        ->and(Wallet::query()->where('account_id', $account->id)->exists())->toBeFalse();
+        ->and($account->wallet->transactions()->exists())->toBeFalse();
 });
 
 test('a charge of nothing writes nothing', function () {
@@ -353,7 +365,8 @@ test('a write charge left unconfirmed is settled by a later success', function (
     Queue::pushed(SettleWalletCharge::class)->each(fn (SettleWalletCharge $job) => app()->call([$job, 'handle']));
 
     expect($charge->fresh()->settled_at)->not->toBeNull()
-        ->and($charge->fresh()->meta)->toEqual(['unconfirmed' => true, 'x_post_id' => '1890000000000000000'])
+        ->and($charge->fresh()->wentUnanswered())->toBeTrue()
+        ->and($charge->fresh()->x_post_id)->toBe('1890000000000000000')
         ->and($wallet->fresh()->balance_micros)->toBe(985_000);
 });
 
@@ -405,8 +418,9 @@ test('a key charged again many times keeps counting its attempts', function () {
 
     $next = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
 
-    expect($charges->last()->idempotency_key)->toBe('x-post:1:0:abc#12')
-        ->and($next->idempotency_key)->toBe('x-post:1:0:abc#13')
+    expect($charges->last()->attempt)->toBe(12)
+        ->and($next->attempt)->toBe(13)
+        ->and($next->idempotency_key)->toBe('x-post:1:0:abc')
         ->and(chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc')->id)->toBe($next->id);
 });
 

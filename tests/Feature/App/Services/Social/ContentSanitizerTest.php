@@ -6,9 +6,6 @@ use App\Enums\SocialAccount\Platform;
 use App\Services\Social\ContentSanitizer;
 
 /**
- * Every platform except X. Derived from the enum so a network added later is covered
- * without anyone remembering to list it here.
- *
  * @return array<string, array<int, Platform>>
  */
 function platformsThatKeepLinks(): array

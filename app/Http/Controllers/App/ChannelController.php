@@ -315,7 +315,7 @@ class ChannelController extends Controller
     }
 
     /**
-     * @return array{post: string, followers: string}|null
+     * @return array{per_post: string, followers_per_month: string}|null
      */
     private function xAnalyticsEstimate(SocialAccount $account): ?array
     {

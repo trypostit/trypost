@@ -107,6 +107,7 @@ return [
         'empty_description' => '初回のお支払い後、ここに表示されます。',
         'paid' => '支払い済み',
         'view' => '請求書を表示',
+        'invoice_unavailable' => 'この請求書を開けませんでした。もう一度お試しください。',
     ],
 
     'flash' => [

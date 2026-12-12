@@ -934,12 +934,11 @@ test('X remaining characters count a link as written', function () {
     $page = visit(route('app.posts.create'));
     waitForComposerReady($page);
     $page->click('@composer-add-account')->click("@composer-account-option-{$account->id}")
-        ->fill("@composer-caption-{$account->id}", 'https://example.com/post')
-        ->assertVisible("@composer-char-count-{$account->id}");
+        ->fill("@composer-caption-{$account->id}", 'https://example.com/post');
 
-    expect(trim((string) $page->script("document.querySelector('[data-testid=\"composer-char-count-{$account->id}\"]').textContent")))
-        ->toBe((string) (280 - mb_strlen('https://example.com/post')));
-    $page->assertSee('https://example.com/post');
+    waitForState($page, "@composer-char-count-{$account->id}", "element.textContent.trim() === '".(280 - mb_strlen('https://example.com/post'))."'");
+    $page->assertSee('https://example.com/post')
+        ->assertNoJavaScriptErrors();
 });
 
 test('selecting a new image uploads an asset before any post is saved', function () {

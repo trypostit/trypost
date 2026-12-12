@@ -4,42 +4,38 @@ declare(strict_types=1);
 
 namespace App\Services\Social;
 
-use App\Actions\Wallet\ChargeWallet;
 use App\Dto\MediaItem;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\ChargeOutcome;
-use App\Enums\Wallet\Operation;
 use App\Enums\X\MediaProcessingState;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\XPublishException;
-use App\Jobs\Wallet\SettleWalletCharge;
+use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Models\Post;
-use App\Models\WalletTransaction;
 use App\Services\Media\MediaOptimizer;
+use App\Services\Social\Concerns\ChargesXWrites;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\PublishesThreads;
 use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\PublishContentValidator;
 use App\Support\Social\XPoll;
-use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XPublishCost;
 use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 
 class XPublisher
 {
+    use ChargesXWrites;
     use HasSocialHttpClient;
     use PublishesThreads;
 
@@ -67,10 +63,6 @@ class XPublisher
 
     private Post $post;
 
-    private bool $billsWallet = false;
-
-    private ?string $reusableCreateKey = null;
-
     public function __construct()
     {
         $this->baseUrl = config('trypost.platforms.x.api');
@@ -85,9 +77,7 @@ class XPublisher
         }
 
         $this->post = $post;
-        $this->billsWallet = WalletBilling::isEnabled();
-        $this->reusableCreateKey = PublishCheckpoint::xConfirmedMissingCreateKey($post->error_context);
-        $this->ensureWalletCovers();
+        $this->startChargingWrites($post);
 
         $content = app(ContentSanitizer::class)->forPost($post);
 
@@ -113,15 +103,6 @@ class XPublisher
     protected function checkpointsEveryRoot(): bool
     {
         return true;
-    }
-
-    private function ensureWalletCovers(): void
-    {
-        if (! $this->billsWallet) {
-            return;
-        }
-
-        app(ChargeWallet::class)->assertCovers($this->post->workspace->account, XPublishCost::unpaidCostMicros($this->post), Operation::XPostCreate);
     }
 
     /**
@@ -327,92 +308,6 @@ class XPublisher
         return collect(self::NEVER_SENT_CURL_ERRORS)->containsStrict(data_get($previous->getHandlerContext(), 'errno'));
     }
 
-    private function chargeCreate(string $text, int $segment, string $hash, ?string $parentId): ?WalletTransaction
-    {
-        if (! $this->billsWallet) {
-            return null;
-        }
-
-        $key = XPublishCost::createChargeKey($this->post, $segment, $hash, $parentId);
-
-        return DB::transaction(function () use ($text, $segment, $hash, $key): ?WalletTransaction {
-            $charge = $this->charge(XPublishCost::segmentOperation($text), $segment, $key, reusesUnrefundedCharge: $key === $this->reusableCreateKey);
-
-            $this->post->writePublication([
-                'error_context' => [
-                    ...(array) $this->post->error_context,
-                    PublishCheckpoint::X_CREATE_PENDING => ['segment' => $segment, 'hash' => $hash, 'key' => $key],
-                ],
-            ]);
-
-            return $charge;
-        }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
-    }
-
-    private function charge(Operation $operation, int $segment, ?string $idempotencyKey = null, bool $reusesUnrefundedCharge = false): ?WalletTransaction
-    {
-        return app(ChargeWallet::class)->execute(
-            $this->post->workspace->account,
-            $operation,
-            1,
-            $this->post,
-            $this->post->workspace,
-            ['segment' => $segment],
-            $idempotencyKey,
-            $reusesUnrefundedCharge,
-        );
-    }
-
-    private function clearPendingCreate(): void
-    {
-        if (! $this->billsWallet) {
-            return;
-        }
-
-        $this->post->writePublication([
-            'error_context' => Arr::except((array) $this->post->error_context, PublishCheckpoint::X_CREATE_PENDING),
-        ]);
-    }
-
-    /** A create X accepts without naming the post it made cannot be found again, so it waits for a check on X. */
-    private function createOutcomeOf(Response $response): ChargeOutcome
-    {
-        if ($response->successful() && blank($response->json('data.id'))) {
-            return ChargeOutcome::Unconfirmed;
-        }
-
-        return $this->outcomeOf($response);
-    }
-
-    private function outcomeOf(Response $response): ChargeOutcome
-    {
-        if ($response->successful()) {
-            return ChargeOutcome::Succeeded;
-        }
-
-        if ($response->serverError() || $response->requestTimeout()) {
-            return ChargeOutcome::Unconfirmed;
-        }
-
-        return ChargeOutcome::Failed;
-    }
-
-    /** A refused request is refunded in place, so the next attempt of its segment pays again. */
-    private function settle(?WalletTransaction $charge, ChargeOutcome $outcome, ?string $xPostId = null): void
-    {
-        if (blank($charge)) {
-            return;
-        }
-
-        if ($outcome === ChargeOutcome::Failed) {
-            app()->call([new SettleWalletCharge($charge, $outcome), 'handle']);
-
-            return;
-        }
-
-        SettleWalletCharge::dispatch($charge, $outcome, xPostId: $xPostId);
-    }
-
     private function unconfirmedCreate(?Response $response = null): XPublishException
     {
         return new XPublishException(
@@ -449,7 +344,11 @@ class XPublisher
             return;
         }
 
-        $charge = $this->chargeAltText($segment);
+        try {
+            $charge = $this->chargeAltText($segment);
+        } catch (InsufficientBalanceException) {
+            return;
+        }
 
         try {
             $response = $this->getHttpClient()->post("{$this->baseUrl}/media/metadata", [
@@ -467,15 +366,6 @@ class XPublisher
         }
 
         $this->settle($charge, $this->outcomeOf($response));
-    }
-
-    private function chargeAltText(int $segment): ?WalletTransaction
-    {
-        if (! $this->billsWallet) {
-            return null;
-        }
-
-        return $this->charge(Operation::XMediaMetadataCreate, $segment);
     }
 
     private function downloadKeepingUploadedMedia(string $url): ?string

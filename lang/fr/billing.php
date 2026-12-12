@@ -107,6 +107,7 @@ return [
         'empty_description' => 'Vos paiements apparaîtront ici après le premier.',
         'paid' => 'Payée',
         'view' => 'Voir la facture',
+        'invoice_unavailable' => 'Impossible d\'ouvrir cette facture. Réessayez.',
     ],
 
     'flash' => [

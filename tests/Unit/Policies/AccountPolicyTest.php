@@ -8,6 +8,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Policies\AccountPolicy;
+use Stripe\Subscription as StripeSubscription;
 
 beforeEach(function () {
     $this->policy = new AccountPolicy;
@@ -131,4 +132,29 @@ test('topUpWallet denies the owner of an account without a subscription', functi
 
     expect($response->denied())->toBeTrue()
         ->and($response->message())->toBe(__('billing.wallet.subscription_required'));
+});
+
+test('topUpWallet denies the owner of an account on the trial without a card', function () {
+    putOnGenericTrial($this->account);
+
+    $response = $this->policy->topUpWallet($this->owner, $this->account->fresh());
+
+    expect($response->denied())->toBeTrue()
+        ->and($response->message())->toBe(__('billing.wallet.subscription_required'));
+});
+
+test('topUpWallet allows the owner of a cancelled subscription still in its grace period', function () {
+    subscribeAccount($this->account, ['ends_at' => now()->addDays(10)]);
+
+    $response = $this->policy->topUpWallet($this->owner, $this->account->fresh());
+
+    expect($response->allowed())->toBeTrue();
+});
+
+test('topUpWallet allows the owner of a past due subscription, which Cashier keeps active', function () {
+    subscribeAccount($this->account, ['stripe_status' => StripeSubscription::STATUS_PAST_DUE]);
+
+    $response = $this->policy->topUpWallet($this->owner, $this->account->fresh());
+
+    expect($response->allowed())->toBeTrue();
 });

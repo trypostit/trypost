@@ -63,7 +63,7 @@ class BuildXChargeComparison
     {
         return WalletTransaction::query()
             ->whereIn('type', [TransactionType::Charge, TransactionType::Adjustment])
-            ->whereIn('operation', Operation::cases())
+            ->whereNotNull('operation')
             ->whereBetween('created_at', [
                 CarbonImmutable::parse($first, 'UTC')->startOfDay(),
                 CarbonImmutable::parse($last, 'UTC')->endOfDay(),

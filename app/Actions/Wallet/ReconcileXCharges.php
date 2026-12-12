@@ -19,6 +19,7 @@ use App\Support\Wallet\ChargeKey;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XPublishCost;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -34,10 +35,6 @@ class ReconcileXCharges
     public function execute(CarbonImmutable $olderThan): array
     {
         $result = ['settled' => 0, 'refunded' => 0, 'charged' => 0];
-
-        if (! WalletBilling::isEnabled()) {
-            return $result;
-        }
 
         WalletTransaction::query()
             ->with('chargeable')
@@ -77,7 +74,7 @@ class ReconcileXCharges
         }
 
         $post = $this->postOf($charge);
-        $segment = (int) data_get($charge->meta, 'segment');
+        $segment = (int) $charge->segment;
         $liveId = transform($post, fn (Post $post): ?string => $this->liveSegmentId($post, $segment));
 
         if (filled($liveId) && $this->ownsLiveSegment($charge, $post, $segment, $liveId)) {
@@ -119,7 +116,7 @@ class ReconcileXCharges
             return false;
         }
 
-        return ! $charge->wasUnconfirmed();
+        return ! $charge->wentUnanswered();
     }
 
     private function willNeverBeResent(WalletTransaction $charge, Post $post): bool
@@ -164,10 +161,9 @@ class ReconcileXCharges
      */
     private function ownsLiveSegment(WalletTransaction $charge, Post $post, int $segment, string $liveId): bool
     {
-        $attempts = $this->createChargesOf($post)
-            ->filter(fn (WalletTransaction $attempt): bool => (int) data_get($attempt->meta, 'segment') === $segment);
+        $attempts = $this->createChargesOf($post, $segment);
 
-        $owner = $attempts->first(fn (WalletTransaction $attempt): bool => data_get($attempt->meta, 'x_post_id') === $liveId)
+        $owner = $attempts->firstWhere('x_post_id', $liveId)
             ?? $attempts
                 ->filter(fn (WalletTransaction $attempt): bool => $attempt->hasUnrefundedAmount())
                 ->last();
@@ -179,22 +175,23 @@ class ReconcileXCharges
     {
         $pendingKey = data_get($post->error_context, [PublishCheckpoint::X_CREATE_PENDING, 'key']);
 
-        if (blank($pendingKey) || blank($charge->idempotency_key)) {
+        if (blank($pendingKey)) {
             return false;
         }
 
-        return filled(ChargeKey::attemptOf($charge->idempotency_key, $pendingKey));
+        return $charge->idempotency_key === $pendingKey;
     }
 
     /**
      * @return Collection<int, WalletTransaction>
      */
-    private function createChargesOf(Post $post): Collection
+    private function createChargesOf(Post $post, ?int $segment = null): Collection
     {
         return WalletTransaction::query()
             ->whereMorphedTo('chargeable', $post)
             ->whereIn('type', [TransactionType::Charge, TransactionType::Adjustment])
             ->whereIn('operation', Operation::xPostCreates())
+            ->when(filled($segment), fn (Builder $charges): Builder => $charges->where('segment', $segment))
             ->orderBy('created_at')
             ->orderBy('id')
             ->get();
@@ -235,7 +232,7 @@ class ReconcileXCharges
     {
         $wallet = $post->workspace->account->wallet;
 
-        if (! $wallet->exists || blank($this->unpaidSegments($post))) {
+        if (blank($this->unpaidSegments($post))) {
             return 0;
         }
 
@@ -256,7 +253,7 @@ class ReconcileXCharges
     {
         $paid = $this->createChargesOf($post)
             ->filter(fn (WalletTransaction $charge): bool => $charge->hasUnrefundedAmount())
-            ->map(fn (WalletTransaction $charge): int => (int) data_get($charge->meta, 'segment'));
+            ->pluck('segment');
 
         return collect(XPublishCost::sentTexts($post))->reject(fn (string $text, int $segment): bool => $paid->contains($segment));
     }
@@ -269,8 +266,9 @@ class ReconcileXCharges
             'unit_price_micros' => $operation->priceMicros(),
             'chargeable_type' => $post->getMorphClass(),
             'chargeable_id' => $post->id,
-            'idempotency_key' => XPublishCost::reconciledChargeKey($post, $segment),
-            'meta' => ['segment' => $segment, 'reconciled' => true],
+            'idempotency_key' => ChargeKey::forXReconciled($post, $segment),
+            'segment' => $segment,
+            'meta' => ['reconciled' => true],
         ]);
     }
 }

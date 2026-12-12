@@ -9,7 +9,7 @@ import { blank, filled } from '@/lib/helpers';
 import type { SharedData } from '@/types';
 import { ContentType } from '@/types/app/content-type';
 import type { ComposerAccount } from '@/types/app/post-composition';
-import type { WalletStatus } from '@/types/app/wallet';
+import type { WalletStatus, XPublishPrices } from '@/types/app/wallet';
 import { Platform } from '@/types/platform';
 
 type ComposerCards = Pick<
@@ -36,6 +36,10 @@ export const useXPublishBalance = (
 
     const linkTlds = computed(
         (): ReadonlySet<string> => new Set(page.props.xLinkTlds ?? []),
+    );
+
+    const prices = computed(
+        (): XPublishPrices | null => page.props.xPublishPrices ?? null,
     );
 
     const replySegments = (account: ComposerAccount): XCostSegment[] => {
@@ -65,15 +69,22 @@ export const useXPublishBalance = (
         ];
     };
 
-    const costMicros = computed((): number =>
-        accounts.value
+    const costMicros = computed((): number => {
+        const current = prices.value;
+
+        if (!filled(current)) {
+            return 0;
+        }
+
+        return accounts.value
             .filter((account) => account.platform === Platform.X)
             .reduce(
                 (total, account) =>
-                    total + xPostCostMicros(segmentsOf(account), linkTlds.value),
+                    total +
+                    xPostCostMicros(segmentsOf(account), linkTlds.value, current),
                 0,
-            ),
-    );
+            );
+    });
 
     const isBalanceShort = computed((): boolean => {
         const current = wallet.value;

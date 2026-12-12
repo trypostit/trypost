@@ -105,7 +105,7 @@ class FinalizePostPublication
 
     private function queueBlockedDigest(Post $post): void
     {
-        $hour = now()->startOfHour();
+        $hour = ($post->publication_updated_at ?? now())->startOfHour();
 
         SendWalletPostsBlockedDigest::dispatch($post->workspace->account, $hour->toIso8601String())->delay($hour->addHour());
     }

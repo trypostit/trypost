@@ -205,7 +205,7 @@ test('a post held by a blocked author or with an unconfirmed X create is not off
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('a retry the post changed under refuses with a translated message and checks no balance', function () {
+test('a retry the post changed under after the balance check refuses with a translated message', function () {
     $retry = Mockery::mock(RetryFailedPost::class);
     $retry->shouldReceive('isRetryable')->andReturn(true);
     $retry->shouldReceive('blocker')->andReturn(null);

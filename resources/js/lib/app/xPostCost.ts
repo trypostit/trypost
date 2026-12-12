@@ -2,11 +2,7 @@ import { containsXLink } from '@/lib/app/xLinks';
 import { filled } from '@/lib/helpers';
 import { isImage } from '@/lib/mediaType';
 import type { MediaItem } from '@/types/app/media';
-
-/** What `App\Enums\Wallet\Operation::priceMicros()` charges, in micro-dollars. */
-export const X_POST_CREATE_PRICE_MICROS = 15_000;
-const X_POST_CREATE_WITH_LINK_PRICE_MICROS = 200_000;
-const X_MEDIA_METADATA_CREATE_PRICE_MICROS = 5_000;
+import type { XPublishPrices } from '@/types/app/wallet';
 
 export interface XCostSegment {
     text: string;
@@ -14,12 +10,16 @@ export interface XCostSegment {
     isPoll: boolean;
 }
 
-const createPriceMicros = (text: string, tlds: ReadonlySet<string>): number => {
+const createPriceMicros = (
+    text: string,
+    tlds: ReadonlySet<string>,
+    prices: XPublishPrices,
+): number => {
     if (containsXLink(text, tlds)) {
-        return X_POST_CREATE_WITH_LINK_PRICE_MICROS;
+        return prices.post_create_with_link_micros;
     }
 
-    return X_POST_CREATE_PRICE_MICROS;
+    return prices.post_create_micros;
 };
 
 const altTextCount = (segment: XCostSegment): number => {
@@ -36,11 +36,12 @@ const altTextCount = (segment: XCostSegment): number => {
 export const xPostCostMicros = (
     segments: XCostSegment[],
     tlds: ReadonlySet<string>,
+    prices: XPublishPrices,
 ): number =>
     segments.reduce(
         (total, segment) =>
             total +
-            createPriceMicros(segment.text, tlds) +
-            altTextCount(segment) * X_MEDIA_METADATA_CREATE_PRICE_MICROS,
+            createPriceMicros(segment.text, tlds, prices) +
+            altTextCount(segment) * prices.media_metadata_create_micros,
         0,
     );

@@ -107,6 +107,7 @@ return [
         'empty_description' => 'Deine Zahlungen erscheinen hier nach der ersten.',
         'paid' => 'Bezahlt',
         'view' => 'Rechnung ansehen',
+        'invoice_unavailable' => 'Die Rechnung konnte nicht geöffnet werden. Versuche es erneut.',
     ],
 
     'flash' => [

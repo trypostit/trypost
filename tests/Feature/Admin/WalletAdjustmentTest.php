@@ -73,7 +73,19 @@ test('the amount, idempotency key, direction and reason are required and checked
     'unknown direction' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'sideways', 'reason' => 'x'], 'direction'],
     'no reason' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit'], 'reason'],
     'blank reason' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => '  '], 'reason'],
+    'an amount over the cap' => [['amount' => '12345678', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x'], 'amount'],
+    'a reason over 500 characters' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => str_repeat('a', 501)], 'reason'],
 ]);
+
+test('adjusting the wallet of a user without an account is not found and writes nothing', function () {
+    $user = User::factory()->create(['account_id' => null]);
+
+    adjustWallet($this, $this->admin, $user, ['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x'])
+        ->assertNotFound();
+
+    expect(WalletTransaction::query()->exists())->toBeFalse()
+        ->and(Activity::query()->where('event', ActionType::AdjustWallet->value)->exists())->toBeFalse();
+});
 
 test('a user who is not an admin cannot adjust a wallet', function () {
     adjustWallet($this, User::factory()->create(), $this->user, ['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x'])
@@ -133,22 +145,6 @@ test('the same key twice adjusts the wallet once and logs once', function () {
     expect($this->user->account->wallet()->firstOrFail()->balance_micros)->toBe(5_000_000)
         ->and(WalletTransaction::query()->count())->toBe(1)
         ->and(Activity::query()->where('event', ActionType::AdjustWallet->value)->count())->toBe(1);
-});
-
-test('viewing the billing tab of an account without a wallet creates none', function () {
-    Wallet::query()->delete();
-
-    $this->actingAs($this->admin)
-        ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'billing']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
-            'billing',
-            fn (AssertableInertia $reload) => $reload
-                ->where('billing.wallet.balance', '$0.00')
-                ->where('billing.wallet.ledger_mismatch', null)
-                ->has('billing.wallet.transactions', 0),
-        ));
-
-    expect(Wallet::query()->count())->toBe(0);
 });
 
 test('the billing tab shows a top-up charged in reais in US dollars only', function () {
