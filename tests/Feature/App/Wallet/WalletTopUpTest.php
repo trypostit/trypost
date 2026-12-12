@@ -17,7 +17,7 @@ use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Models\Workspace;
-use App\Support\Wallet\UsdBrlRate;
+use App\Services\Wallet\UsdBrlRate;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;

@@ -10,7 +10,7 @@ use App\Mail\WalletPostsAtRisk;
 use App\Models\Account;
 use App\Models\Post;
 use App\Models\Wallet;
-use App\Support\Wallet\UsdBrlRate;
+use App\Services\Wallet\UsdBrlRate;
 use App\Support\Wallet\XPublishCost;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;

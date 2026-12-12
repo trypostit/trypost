@@ -20,6 +20,7 @@ use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Mail\Mailable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Cashier\Cashier;
@@ -64,7 +65,7 @@ class CreditWalletTopUp
             $transaction = $this->recordWalletEntry->execute($wallet, $type, $amountMicros, [
                 'stripe_payment_intent_id' => $paymentIntentId,
                 'actor_id' => $actorId,
-                'meta' => ['payment' => $payment->toArray()],
+                'meta' => ['payment' => Arr::except($payment->toArray(), 'payment_method')],
             ]);
 
             $wallet->fill(['low_balance_notified_at' => null]);

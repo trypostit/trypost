@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Support\Wallet;
+namespace App\Services\Wallet;
 
 use App\Enums\Billing\Currency;
 use App\Exceptions\Wallet\ExchangeRateUnavailableException;

@@ -352,22 +352,6 @@ test('a reservation in reais that ends before the wallet is locked is replaced b
         ->and($levels)->toBe([$outsideTransaction]);
 });
 
-test('a reservation without a stored payment is dropped and the top-up reserved and charged again', function () {
-    Mail::fake();
-    $stripe = fakeAutoTopUpStripe();
-    $this->wallet->update(['balance_micros' => 9_000_000, 'auto_top_up_pending_at' => now()->subMinutes(5), 'auto_top_up_pending_amount_micros' => 150_000_000, 'auto_top_up_pending_payment' => null]);
-
-    (new TopUpWalletAutomatically($this->wallet))->handle(app(FailWalletAutoTopUp::class));
-
-    $wallet = $this->wallet->fresh();
-
-    expect($stripe->paymentIntentRequests())->toHaveCount(1)
-        ->and(data_get($stripe->paymentIntentRequests(), '0.params.amount'))->toBe(15000)
-        ->and($wallet->auto_top_up_pending_payment)->toEqual(['currency' => 'usd', 'amount' => 15000, 'rate' => null, 'payment_method' => 'pm_saved_card'])
-        ->and($wallet->auto_top_up_pending_at->isAfter(now()->subMinute()))->toBeTrue()
-        ->and($wallet->auto_top_up_failed_at)->toBeNull();
-});
-
 test('an automatic top-up never charges the card once the subscription is gone, and starts again on a new one', function (string $endSubscription) {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();

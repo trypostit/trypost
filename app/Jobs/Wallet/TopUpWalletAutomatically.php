@@ -8,9 +8,10 @@ use App\Actions\Wallet\FailWalletAutoTopUp;
 use App\Dto\Wallet\TopUpPayment;
 use App\Enums\Billing\Currency;
 use App\Enums\Wallet\TransactionType;
+use App\Exceptions\Wallet\ExchangeRateUnavailableException;
 use App\Mail\WalletAutoTopUpLimitReached;
 use App\Models\Wallet;
-use App\Support\Wallet\UsdBrlRate;
+use App\Services\Wallet\UsdBrlRate;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -103,10 +104,6 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
                 return null;
             }
 
-            if (self::isReservedWithoutPayment($wallet)) {
-                $wallet->update(Wallet::NO_PENDING_AUTO_TOP_UP);
-            }
-
             if (filled($wallet->auto_top_up_pending_at)) {
                 return $this->resumeAttempt($wallet);
             }
@@ -121,7 +118,9 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
                 return null;
             }
 
-            if (self::needsRate($wallet->autoTopUpCurrency(), $usdBrlRate)) {
+            try {
+                $payment = TopUpPayment::quote($wallet->auto_top_up_amount_micros, $wallet->autoTopUpCurrency(), $usdBrlRate, $wallet->auto_top_up_payment_method_id);
+            } catch (ExchangeRateUnavailableException) {
                 $missingRateFor = $wallet->autoTopUpCurrency();
 
                 return null;
@@ -130,10 +129,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             $wallet->update([
                 'auto_top_up_pending_at' => now()->startOfSecond(),
                 'auto_top_up_pending_amount_micros' => $wallet->auto_top_up_amount_micros,
-                'auto_top_up_pending_payment' => [
-                    ...TopUpPayment::quote($wallet->auto_top_up_amount_micros, $wallet->autoTopUpCurrency(), $usdBrlRate)->toArray(),
-                    'payment_method' => $wallet->auto_top_up_payment_method_id,
-                ],
+                'auto_top_up_pending_payment' => $payment->toArray(),
             ]);
 
             return $wallet;
@@ -146,15 +142,6 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
         return $reservedWallet;
     }
 
-    private static function needsRate(Currency $currency, ?float $usdBrlRate): bool
-    {
-        if (filled($usdBrlRate)) {
-            return false;
-        }
-
-        return $currency === Currency::Brl;
-    }
-
     private function rateForReservation(): ?float
     {
         if (filled($this->wallet->auto_top_up_pending_payment) || ! $this->wallet->account->hasActiveSubscription()) {
@@ -162,11 +149,6 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
         }
 
         return UsdBrlRate::for($this->wallet->autoTopUpCurrency());
-    }
-
-    private static function isReservedWithoutPayment(Wallet $wallet): bool
-    {
-        return filled($wallet->auto_top_up_pending_at) && blank($wallet->auto_top_up_pending_payment);
     }
 
     private function resumeAttempt(Wallet $wallet): ?Wallet
@@ -191,7 +173,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
                 'amount' => $payment->amountMinorUnits,
                 'currency' => $payment->currency->value,
                 'customer' => $wallet->account->stripeId(),
-                'payment_method' => data_get($wallet->auto_top_up_pending_payment, 'payment_method'),
+                'payment_method' => $payment->paymentMethodId,
                 'payment_method_types' => ['card'],
                 'off_session' => true,
                 'confirm' => true,
