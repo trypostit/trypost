@@ -19,7 +19,7 @@ class WalletAutoTopUpFailed extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('mail.wallet_auto_top_up_failed.subject', []));
+        return new Envelope(subject: __('mail.wallet_auto_top_up_failed.subject'));
     }
 
     public function content(): Content
@@ -28,7 +28,7 @@ class WalletAutoTopUpFailed extends Mailable implements ShouldQueue
             view: 'mail.wallet-auto-top-up-failed',
             with: [
                 'title' => __('mail.wallet_auto_top_up_failed.title'),
-                'previewText' => __('mail.wallet_auto_top_up_failed.subject', []),
+                'previewText' => __('mail.wallet_auto_top_up_failed.subject'),
                 'url' => route('app.billing.index', ['tab' => 'balance']),
                 'balance' => Micros::format($this->balanceMicros),
             ],

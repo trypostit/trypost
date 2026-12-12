@@ -1724,7 +1724,6 @@ const groupIssueLabel = (group: NetworkGroup): string => {
         count: String(count),
     });
 };
-/** Whether the selected action publishes the post at once, which is when X is charged. */
 const publishesNow = computed((): boolean => {
     if (requiresApproval.value) {
         return false;

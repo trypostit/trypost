@@ -8,7 +8,6 @@ use App\Actions\Wallet\FailWalletAutoTopUp;
 use App\Actions\Wallet\ResolveStaleWalletAutoTopUp;
 use App\Actions\Wallet\ReverseWalletTopUp;
 use App\Enums\Billing\Currency;
-use App\Enums\PostHog\WalletEvent;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Wallet\ExchangeRateUnavailableException;
@@ -628,8 +627,7 @@ test('a declined card turns auto top-up off, tells the owner and is acted on onc
         ->and($wallet->balance_micros)->toBe(9_800_000);
     Mail::assertQueued(WalletAutoTopUpFailed::class, 1);
     Bus::assertDispatchedTimes(TrackWalletAutoTopUpFailed::class, 1);
-    Bus::assertDispatched(TrackWalletAutoTopUpFailed::class, fn (TrackWalletAutoTopUpFailed $job): bool => $job->accountId === $this->account->id
-        && $job->event() === WalletEvent::AutoTopUpFailed);
+    Bus::assertDispatched(TrackWalletAutoTopUpFailed::class, fn (TrackWalletAutoTopUpFailed $job): bool => $job->accountId === $this->account->id);
 })->with(['declined', 'requires_action']);
 
 test('a payment still processing waits for its webhook, which may decline it', function () {
@@ -757,8 +755,7 @@ test('a refused charge starts a top-up and is tracked once an hour', function ()
         ->and($stripe->paymentIntentRequests())->toHaveCount(1);
     Bus::assertDispatchedTimes(TrackWalletChargeBlocked::class, 1);
     Bus::assertDispatched(TrackWalletChargeBlocked::class, fn (TrackWalletChargeBlocked $job): bool => $job->accountId === $this->account->id
-        && $job->operation === Operation::XPostCreateWithLink
-        && $job->event() === WalletEvent::ChargeBlocked);
+        && $job->operation === Operation::XPostCreateWithLink);
 
     $this->travelTo(now()->addHour()->addMinute());
 

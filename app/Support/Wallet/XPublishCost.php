@@ -38,7 +38,7 @@ final class XPublishCost
     {
         return [
             (string) self::sanitizer()->forPost($post),
-            ...Arr::pluck(array_slice(ThreadReplies::toPublish($post), 0, $post->sentReplyCount()), 'text'),
+            ...Arr::pluck(Arr::take(ThreadReplies::toPublish($post), $post->sentReplyCount()), 'text'),
         ];
     }
 
@@ -49,7 +49,15 @@ final class XPublishCost
 
     public static function unpaidCostMicrosOrNull(Post $post): ?int
     {
-        if ($post->platform !== Platform::X || ! WalletBilling::isEnabled() || ! self::canStillGoOut($post)) {
+        if ($post->platform !== Platform::X) {
+            return null;
+        }
+
+        if (! WalletBilling::isEnabled()) {
+            return null;
+        }
+
+        if (! self::canStillGoOut($post)) {
             return null;
         }
 

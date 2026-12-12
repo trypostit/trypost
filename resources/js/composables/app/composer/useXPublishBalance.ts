@@ -19,9 +19,7 @@ type ComposerCards = Pick<
 
 /**
  * What publishing the composer's X posts costs, priced as the publisher
- * charges it (`XPublishCost`), against the balance every page shares. Only
- * publishing now needs the balance at once: a scheduled post is charged when
- * it goes out, so funds or an auto top-up may still arrive.
+ * charges it (`XPublishCost`), against the balance every page shares.
  */
 export const useXPublishBalance = (
     composition: ComposerCards,

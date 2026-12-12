@@ -70,15 +70,8 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
     }
 
     /**
-     * The attempt is the moment it was reserved, with its amount, its card and
-     * what it charges (in reais, at the rate of that moment): a retry of this
-     * job, or of a reservation left over an hour, sends the same request under
-     * the same Stripe idempotency key, so Stripe answers with the payment it
-     * already made instead of charging the card twice. The rate is asked of
-     * Stripe before the wallet is locked, so a slow Stripe never holds up the
-     * wallet's charges. A reservation in flight needs no rate; when it ends
-     * before the lock and a new one is due, the rate is asked then and the
-     * wallet locked again.
+     * The reservation stores the exact request so a retry reuses the same
+     * idempotency key; the rate is fetched before the lock.
      */
     private function reserveAttempt(): ?Wallet
     {

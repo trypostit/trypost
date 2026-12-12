@@ -14,19 +14,9 @@ use Illuminate\Support\Collection;
 use Illuminate\Translation\PotentiallyTranslatedString;
 
 /**
- * Fails the content field once per platform and limit whose hard
- * `maxContentLength()` is exceeded by the submitted text. Pre-resolve the social
- * accounts (or bare platforms) the post is bound to and pass them in; an account
- * is measured against its own limit (an X account with long posts), a platform
- * against the platform's, each capped by the post type
- * (`ContentType::maxContentLengthFor()`). Keeps the rule decoupled from the
- * FormRequest payload.
- *
- * Each platform is measured against its own sanitized content, matching what the
- * publisher will actually send: the editor stores HTML, and per-platform rules
- * (Telegram entity escaping) change the length again. Measuring
- * the raw draft would block saving a post that publishes fine, and vice versa.
- * A captionless content type (a Story) sends no text, so it is not measured.
+ * Measures the sanitized text the publisher sends, not the stored HTML: the
+ * editor stores HTML and per-platform rules (Telegram entity escaping) change
+ * the length again.
  */
 class ContentFitsPlatformLimits implements ValidationRule
 {

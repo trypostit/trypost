@@ -90,7 +90,7 @@ test('each wallet email renders its amounts in every checked locale', function (
     $limitReached->assertSeeInHtml('$25.00');
     (new WalletLowBalance($wallet->balance_micros))->locale($locale->value)->assertSeeInHtml('$30.00');
 
-    $atRisk = (new WalletPostsAtRisk($wallet->account, [$post->id], Micros::fromDollars(2), $wallet->balance_micros))->locale($locale->value);
+    $atRisk = (new WalletPostsAtRisk($wallet->account->owner, [$post->id], Micros::fromDollars(2), $wallet->balance_micros))->locale($locale->value);
     $atRisk->assertSeeInHtml('$2.00');
     $atRisk->assertSeeInHtml($channel->accountDisplayName());
 
@@ -121,7 +121,7 @@ test('the posts at risk email counts several posts per channel and lists their t
     $afternoon = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => $day->setTime(15, 30)]);
     $other = Post::factory()->forAccount($otherChannel)->scheduled()->create(['scheduled_at' => $day->setTime(11, 0)]);
 
-    $atRisk = new WalletPostsAtRisk($wallet->account->fresh(), [$afternoon->id, $morning->id, $other->id], Micros::fromDollars(1), 0);
+    $atRisk = new WalletPostsAtRisk($wallet->account->fresh()->owner, [$afternoon->id, $morning->id, $other->id], Micros::fromDollars(1), 0);
 
     $atRisk->assertHasSubject('3 scheduled X posts may not publish');
     $atRisk->assertSeeInHtml('2 posts scheduled: 09:00, 15:30 (UTC)');

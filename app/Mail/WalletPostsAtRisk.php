@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
-use App\Models\Account;
 use App\Models\Post;
 use App\Models\User;
 use App\Support\Mail\RecipientTime;
@@ -24,7 +23,7 @@ class WalletPostsAtRisk extends Mailable implements ShouldQueue
     /**
      * @param  list<string>  $postIds
      */
-    public function __construct(public Account $account, public array $postIds, public int $costMicros, public int $balanceMicros) {}
+    public function __construct(public User $owner, public array $postIds, public int $costMicros, public int $balanceMicros) {}
 
     public function envelope(): Envelope
     {
@@ -41,7 +40,7 @@ class WalletPostsAtRisk extends Mailable implements ShouldQueue
                 'url' => route('app.billing.index', ['tab' => 'balance']),
                 'balance' => Micros::format($this->balanceMicros),
                 'cost' => Micros::format($this->costMicros),
-                'timezone' => RecipientTime::timezone($this->recipient()),
+                'timezone' => RecipientTime::timezone($this->owner),
                 'groups' => $this->groups(),
             ],
         );
@@ -57,8 +56,6 @@ class WalletPostsAtRisk extends Mailable implements ShouldQueue
      */
     private function groups(): Collection
     {
-        $recipient = $this->recipient();
-
         return Post::query()
             ->with('socialAccount')
             ->whereIn('id', $this->postIds)
@@ -69,14 +66,9 @@ class WalletPostsAtRisk extends Mailable implements ShouldQueue
                 'account' => $group->first()->socialAccount,
                 'postCount' => $group->count(),
                 'times' => $group->sortBy(fn (Post $post) => $post->scheduled_at)
-                    ->map(fn (Post $post): string => RecipientTime::clock($post->scheduled_at, $recipient))
+                    ->map(fn (Post $post): string => RecipientTime::clock($post->scheduled_at, $this->owner))
                     ->implode(', '),
             ])->values();
-    }
-
-    private function recipient(): User
-    {
-        return $this->account->owner;
     }
 
     public function attachments(): array

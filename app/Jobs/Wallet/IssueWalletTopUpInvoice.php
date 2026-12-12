@@ -15,13 +15,8 @@ use Stripe\Invoice as StripeInvoice;
 use Stripe\PaymentIntent;
 
 /**
- * A top-up is paid before it has an invoice: the invoice is issued for the
- * payment afterwards and the paid payment attached to it, so it is paid at
- * once and a declined card never leaves an open invoice behind. Each request
- * carries an idempotency key of the payment, so a retry finds the invoice it
- * already made instead of issuing a second one. Stripe answers a repeated key
- * with its first response, the invoice as a draft, so a retry reads the
- * invoice again before finalizing or paying it.
+ * Stripe answers a repeated idempotency key with its first response (the draft),
+ * so the invoice is read again before finalizing or attaching the payment.
  */
 class IssueWalletTopUpInvoice implements ShouldQueue
 {

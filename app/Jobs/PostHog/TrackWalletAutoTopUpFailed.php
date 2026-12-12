@@ -27,11 +27,6 @@ class TrackWalletAutoTopUpFailed implements ShouldQueue
         $this->onQueue('posthog');
     }
 
-    public function event(): WalletEvent
-    {
-        return WalletEvent::AutoTopUpFailed;
-    }
-
     public function handle(PostHogService $postHog): void
     {
         if (! PostHogService::isEnabled()) {
@@ -46,7 +41,7 @@ class TrackWalletAutoTopUpFailed implements ShouldQueue
 
         $postHog->capture(
             (string) $account->owner_id,
-            $this->event()->value,
+            WalletEvent::AutoTopUpFailed->value,
             ['amount_usd' => Micros::toWholeDollars((int) $account->wallet->auto_top_up_amount_micros)],
             $account,
         );

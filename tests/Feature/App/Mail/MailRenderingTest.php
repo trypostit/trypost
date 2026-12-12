@@ -519,7 +519,7 @@ test('every wallet email renders without a missing translation key in every loca
         new WalletAutoTopUpFailed($wallet->balance_micros),
         new WalletAutoTopUpLimitReached(390_000_000, 400_000_000, 25_000_000, $wallet->balance_micros),
         new WalletLowBalance($wallet->balance_micros),
-        new WalletPostsAtRisk($wallet->account, [$post->id], 400_000, $wallet->balance_micros),
+        new WalletPostsAtRisk($wallet->account->owner, [$post->id], 400_000, $wallet->balance_micros),
         new WalletPostsBlocked($wallet->balance_micros, [$post->id]),
     ])->each(function ($mailable) use ($locale): void {
         $html = $mailable->locale($locale->value)->render();
@@ -540,7 +540,7 @@ test('every wallet email links to the balance tab of the billing page', function
         new WalletAutoTopUpFailed($wallet->balance_micros),
         new WalletAutoTopUpLimitReached(390_000_000, 400_000_000, 25_000_000, $wallet->balance_micros),
         new WalletLowBalance($wallet->balance_micros),
-        new WalletPostsAtRisk($wallet->account, [$post->id], 400_000, $wallet->balance_micros),
+        new WalletPostsAtRisk($wallet->account->owner, [$post->id], 400_000, $wallet->balance_micros),
         new WalletPostsBlocked($wallet->balance_micros, [$post->id]),
     ])->each(fn ($mailable) => expect($mailable->render())->toContain("href=\"{$balanceTab}\""));
 });

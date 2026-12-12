@@ -27,11 +27,6 @@ class TrackWalletChargeBlocked implements ShouldQueue
         $this->onQueue('posthog');
     }
 
-    public function event(): WalletEvent
-    {
-        return WalletEvent::ChargeBlocked;
-    }
-
     public function handle(PostHogService $postHog): void
     {
         if (! PostHogService::isEnabled()) {
@@ -46,7 +41,7 @@ class TrackWalletChargeBlocked implements ShouldQueue
 
         $postHog->capture(
             (string) $account->owner_id,
-            $this->event()->value,
+            WalletEvent::ChargeBlocked->value,
             ['operation' => $this->operation->value],
             $account,
         );
