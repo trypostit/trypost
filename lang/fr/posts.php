@@ -993,6 +993,9 @@ return [
         ],
         'x_insufficient_balance' => 'Votre solde ne suffit pas pour publier ce post sur X. Ajoutez des fonds, puis publiez à nouveau.',
         'publish_again_unavailable' => 'Ce post ne peut pas être publié à nouveau pour le moment. Rechargez la page et vérifiez son statut.',
+        'pinterest' => [
+            'pin_unconfirmed' => 'Pinterest n’a pas confirmé l’Épingle. Vérifiez votre tableau sur Pinterest avant de réessayer.',
+        ],
         'content_too_long' => 'Cette publication contient :provided caractères, mais :platform en autorise :max.',
         'unrecognized_error' => ':platform a renvoyé une erreur que nous n\'avons pas pu identifier. Réessaie.',
         'media_unavailable' => 'Nous n\'avons pas pu récupérer le média à envoyer à :platform. Réessaie.',

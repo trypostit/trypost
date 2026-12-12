@@ -15,7 +15,7 @@ class PostRetryController extends Controller
 {
     public function store(RetryPostRequest $request, Post $post, RetryFailedPostAndRecord $retryPost): RedirectResponse
     {
-        $outcome = $retryPost->execute($request->user(), $post, $request->confirmedMissingOnNetwork());
+        $outcome = $retryPost->execute($request->user(), $post, $request->networkChecked());
 
         if ($outcome === RetryOutcome::Queued) {
             return back();

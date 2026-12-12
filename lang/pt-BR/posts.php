@@ -993,6 +993,9 @@ return [
         ],
         'x_insufficient_balance' => 'Seu saldo não é suficiente para publicar este post no X. Adicione saldo e publique de novo.',
         'publish_again_unavailable' => 'Não dá para publicar este post de novo agora. Recarregue a página e confira o status dele.',
+        'pinterest' => [
+            'pin_unconfirmed' => 'O Pinterest não confirmou o Pin. Confira seu quadro no Pinterest antes de tentar de novo.',
+        ],
         'content_too_long' => 'Este post tem :provided caracteres, mas o :platform permite :max.',
         'unrecognized_error' => 'O :platform retornou um erro que não conseguimos identificar. Tente novamente.',
         'media_unavailable' => 'Não conseguimos buscar a mídia para enviar ao :platform. Tente novamente.',

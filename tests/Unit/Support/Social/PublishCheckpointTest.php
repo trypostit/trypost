@@ -38,6 +38,21 @@ test('instagramWorkflow returns a non-empty array when present', function () {
         ->and(PublishCheckpoint::instagramWorkflow(null))->toBeNull();
 });
 
+test('threadsWorkflow returns a non-empty array when present', function () {
+    $workflow = ['segment' => 'key', 'stage' => 'final_container', 'container_id' => 'c1'];
+
+    expect(PublishCheckpoint::threadsWorkflow([PublishCheckpoint::THREADS_WORKFLOW => $workflow]))->toBe($workflow)
+        ->and(PublishCheckpoint::threadsWorkflow(['threads_workflow' => []]))->toBeNull()
+        ->and(PublishCheckpoint::threadsWorkflow(['threads_workflow' => 'c1']))->toBeNull()
+        ->and(PublishCheckpoint::threadsWorkflow(null))->toBeNull();
+});
+
+test('threadsSegment changes with the container options', function () {
+    expect(PublishCheckpoint::threadsSegment('hash', []))->toBe(PublishCheckpoint::threadsSegment('hash', []))
+        ->not->toBe(PublishCheckpoint::threadsSegment('hash', ['topic_tag' => 'laravel']))
+        ->not->toBe(PublishCheckpoint::threadsSegment('hash', ['reply_to_id' => 'post-1']));
+});
+
 test('instagramStatus reads a non-empty status', function () {
     expect(PublishCheckpoint::instagramStatus([
         PublishCheckpoint::INSTAGRAM_STATUS => 'IN_PROGRESS',
@@ -65,3 +80,27 @@ test('xMedia returns an empty list when the checkpoint is not an array', functio
     'no checkpoint' => [[]],
     'scalar checkpoint' => [[PublishCheckpoint::X_MEDIA => 'media_1']],
 ]);
+
+test('pinterestWorkflow reads a filled workflow and ignores an empty or malformed one', function (mixed $workflow, ?array $expected) {
+    expect(PublishCheckpoint::pinterestWorkflow([PublishCheckpoint::PINTEREST_WORKFLOW => $workflow]))->toBe($expected);
+})->with([
+    'workflow' => [['key' => 'abc', 'media_id' => '123'], ['key' => 'abc', 'media_id' => '123']],
+    'empty' => [[], null],
+    'string' => ['123', null],
+]);
+
+test('pinterestPinIsUnconfirmed is true only for a pin marked as sent', function (mixed $pending, bool $expected) {
+    expect(PublishCheckpoint::pinterestPinIsUnconfirmed([PublishCheckpoint::PINTEREST_PIN_PENDING => $pending]))->toBe($expected);
+})->with([
+    'sent' => [true, true],
+    'not sent' => [false, false],
+    'malformed' => ['1', false],
+]);
+
+test('pinterestMediaKey changes with the media item and its url', function () {
+    $key = PublishCheckpoint::pinterestMediaKey('media-1', 'https://example.com/a.mp4');
+
+    expect(PublishCheckpoint::pinterestMediaKey('media-1', 'https://example.com/a.mp4'))->toBe($key)
+        ->and(PublishCheckpoint::pinterestMediaKey('media-2', 'https://example.com/a.mp4'))->not->toBe($key)
+        ->and(PublishCheckpoint::pinterestMediaKey('media-1', 'https://example.com/b.mp4'))->not->toBe($key);
+});

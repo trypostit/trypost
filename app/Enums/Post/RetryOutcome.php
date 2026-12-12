@@ -21,7 +21,7 @@ enum RetryOutcome: string
     public function errorField(): string
     {
         return match ($this) {
-            self::AwaitsNetworkCheck => 'confirmed_missing_on_network',
+            self::AwaitsNetworkCheck => 'network_checked',
             self::Queued,
             self::NotRetryable,
             self::CommentPendingWithoutPost,
@@ -36,7 +36,7 @@ enum RetryOutcome: string
             self::Queued => 'A publish attempt was queued.',
             self::NotRetryable => 'Only a failed post with a channel can be retried.',
             self::CommentPendingWithoutPost => "Instagram didn't confirm the first comment. Check the post on Instagram before trying again.",
-            self::AwaitsNetworkCheck => 'Check on the network that what TryPost sent is missing, then confirm.',
+            self::AwaitsNetworkCheck => 'Check on the network that nothing was published twice, then confirm.',
             self::HeldByBlock => 'The author or the account owner is blocked: unblock them to retry this post.',
             self::ChangedMeanwhile => 'The post changed meanwhile; nothing was retried.',
         };

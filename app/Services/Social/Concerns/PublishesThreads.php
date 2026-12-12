@@ -21,7 +21,7 @@ trait PublishesThreads
      * part (ThreadProgress::failureMessage()).
      *
      * @param  callable(): array{id: string, url?: ?string, uri?: string, cid?: string}  $postRoot
-     * @param  callable(string, Collection<int, MediaItem>, array<string, mixed>, array<string, mixed>, ?array<string, mixed>, int, string): array{id: string, url?: ?string, uri?: string, cid?: string}  $postReply  the reply's poll (X, Mastodon and Threads), its position in the thread and its checkpoint hash follow the root
+     * @param  callable(string, Collection<int, MediaItem>, array<string, mixed>, array<string, mixed>, ?array<string, mixed>, string, int): array{id: string, url?: ?string, uri?: string, cid?: string}  $postReply  the reply's poll (X, Mastodon and Threads), its checkpoint hash and its position in the thread follow the root
      * @param  (callable(array<string, mixed>): void)|null  $afterThread
      * @return array{id: string, url: ?string, thread_reply_ids?: list<string>}
      */
@@ -45,7 +45,7 @@ trait PublishesThreads
                 continue;
             }
 
-            $posted[] = self::threadSegment(data_get($reply, 'hash'), $postReply(data_get($reply, 'text'), data_get($reply, 'media'), $posted[$position - 1], $posted[0], data_get($reply, 'poll'), $position, data_get($reply, 'hash')));
+            $posted[] = self::threadSegment(data_get($reply, 'hash'), $postReply(data_get($reply, 'text'), data_get($reply, 'media'), $posted[$position - 1], $posted[0], data_get($reply, 'poll'), data_get($reply, 'hash'), $position));
 
             ThreadProgress::remember($post, $posted);
         }

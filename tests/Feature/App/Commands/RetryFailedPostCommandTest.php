@@ -78,7 +78,7 @@ test('posts:retry asks whether an X post X never confirmed is missing before sen
     $post->forceFill(['error_context' => [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'root']]])->save();
 
     $this->artisan('posts:retry', ['post' => $post->id])
-        ->expectsConfirmation('Did you check X and confirm the post is missing?', $answer)
+        ->expectsConfirmation('Did you check the profile on X and confirm the post is missing?', $answer)
         ->assertExitCode($retried ? 0 : 1);
 
     Bus::assertDispatchedTimes(PublishToSocialPlatform::class, $retried ? 1 : 0);
@@ -86,6 +86,33 @@ test('posts:retry asks whether an X post X never confirmed is missing before sen
     'confirmed missing' => ['yes', true],
     'not confirmed' => ['no', false],
 ]);
+
+test('posts:retry asks about the Pin on Pinterest and retries once it is confirmed missing', function () {
+    $owner = workspaceOwner();
+    $pinterest = SocialAccount::factory()->pinterest()->create(['workspace_id' => $owner->current_workspace_id]);
+    $post = Post::factory()->forAccount($pinterest)->failed()->create(['user_id' => $owner->id]);
+    $post->forceFill(['error_context' => [PublishCheckpoint::PINTEREST_PIN_PENDING => true]])->save();
+
+    $this->artisan('posts:retry', ['post' => $post->id])
+        ->expectsConfirmation('Did you check the board on Pinterest and confirm the Pin is missing?', 'yes')
+        ->expectsOutput('A publish attempt was queued.')
+        ->assertSuccessful();
+
+    Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 1);
+});
+
+test('posts:retry fails when the Pin is not confirmed missing on Pinterest', function () {
+    $owner = workspaceOwner();
+    $pinterest = SocialAccount::factory()->pinterest()->create(['workspace_id' => $owner->current_workspace_id]);
+    $post = Post::factory()->forAccount($pinterest)->failed()->create(['user_id' => $owner->id]);
+    $post->forceFill(['error_context' => [PublishCheckpoint::PINTEREST_PIN_PENDING => true]])->save();
+
+    $this->artisan('posts:retry', ['post' => $post->id])
+        ->expectsConfirmation('Did you check the board on Pinterest and confirm the Pin is missing?', 'no')
+        ->assertFailed();
+
+    Bus::assertNotDispatched(PublishToSocialPlatform::class);
+});
 
 test('posts:retry refuses a post held by a block before asking anything', function () {
     $this->post->user->forceFill(['blocked_at' => now()])->save();

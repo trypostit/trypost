@@ -993,6 +993,9 @@ return [
         ],
         'x_insufficient_balance' => 'Saldo kamu tidak cukup untuk menerbitkan postingan ini di X. Tambah saldo, lalu terbitkan lagi.',
         'publish_again_unavailable' => 'Postingan ini tidak bisa diterbitkan lagi sekarang. Muat ulang halaman dan periksa statusnya.',
+        'pinterest' => [
+            'pin_unconfirmed' => 'Pinterest belum mengonfirmasi Pin. Periksa papan Anda di Pinterest sebelum mencoba lagi.',
+        ],
         'content_too_long' => 'Postingan ini berisi :provided karakter, tapi :platform hanya mengizinkan :max.',
         'unrecognized_error' => ':platform mengembalikan error yang tidak bisa kami identifikasi. Coba lagi.',
         'media_unavailable' => 'Media untuk dikirim ke :platform gagal diambil. Coba lagi.',

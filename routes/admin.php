@@ -3,13 +3,12 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\FailedPostController;
 use App\Http\Controllers\Admin\ImpersonationController;
 use App\Http\Controllers\Admin\NetworkHealthController;
 use App\Http\Controllers\Admin\OfferController;
 use App\Http\Controllers\Admin\OfferEndController;
+use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\PostRetryController;
-use App\Http\Controllers\Admin\PostStatsController;
 use App\Http\Controllers\Admin\QuotaController;
 use App\Http\Controllers\Admin\RevenueController;
 use App\Http\Controllers\Admin\SignupInsightsController;
@@ -33,8 +32,7 @@ Route::prefix('admin')->middleware([EnsureAdminEnabled::class, 'auth', EnsureCan
     Route::post('/users/{user}/wallet/adjustments', [WalletAdjustmentController::class, 'store'])->name('admin.users.wallet.adjustments.store');
     Route::post('/users/{user}/impersonate', [ImpersonationController::class, 'store'])->name('admin.users.impersonation.store');
 
-    Route::get('/posts', [PostStatsController::class, 'index'])->name('admin.posts.index');
-    Route::get('/posts/failed', [FailedPostController::class, 'index'])->name('admin.posts.failed.index');
+    Route::get('/posts', [PostController::class, 'index'])->name('admin.posts.index');
     Route::post('/posts/{post}/retry', [PostRetryController::class, 'store'])->name('admin.posts.retry.store');
 
     Route::get('/networks', [NetworkHealthController::class, 'index'])->name('admin.networks.index');

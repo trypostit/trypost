@@ -43,7 +43,6 @@ import {
     useCalendarDrag,
 } from '@/composables/app/calendar/useCalendarDrag';
 import { usePublishFilters } from '@/composables/app/publish/usePublishFilters';
-import { useAtLeastBreakpoint } from '@/composables/app/useBreakpoint';
 import { useCollapseWhenTruncated } from '@/composables/app/useCollapseWhenTruncated';
 import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
 import {
@@ -52,6 +51,7 @@ import {
 } from '@/composables/app/usePostCardActions';
 import { useShowPostingSlots } from '@/composables/app/useShowPostingSlots';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
+import { useAtLeastBreakpoint } from '@/composables/useBreakpoint';
 import date from '@/date';
 import dayjs from '@/dayjs';
 import { activeLocale } from '@/language';

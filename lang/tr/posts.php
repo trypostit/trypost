@@ -993,6 +993,9 @@ return [
         ],
         'x_insufficient_balance' => 'Bakiyeniz bu gönderiyi X\'te yayınlamaya yetmiyor. Bakiye ekleyin ve yeniden yayınlayın.',
         'publish_again_unavailable' => 'Bu gönderi şu anda yeniden yayınlanamıyor. Sayfayı yenileyip durumunu kontrol edin.',
+        'pinterest' => [
+            'pin_unconfirmed' => 'Pinterest pini onaylamadı. Tekrar denemeden önce Pinterest’teki panonu kontrol et.',
+        ],
         'content_too_long' => 'Bu gönderi :provided karakter, ancak :platform en fazla :max karaktere izin veriyor.',
         'unrecognized_error' => ':platform tanımlayamadığımız bir hata döndürdü. Lütfen tekrar deneyin.',
         'media_unavailable' => ':platform platformuna gönderilecek medyayı alamadık. Lütfen tekrar deneyin.',

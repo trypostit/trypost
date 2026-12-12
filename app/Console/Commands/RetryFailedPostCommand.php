@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Actions\Post\RetryFailedPost;
+use App\Enums\Post\RetryCheck;
 use App\Enums\Post\RetryOutcome;
-use App\Enums\SocialAccount\Platform;
 use App\Models\Post;
 use Illuminate\Console\Command;
 
@@ -37,13 +37,13 @@ class RetryFailedPostCommand extends Command
         }
 
         $this->showSummary($post, $retry->resumesRemotePublish($post));
-        $checksNetwork = $retry->needsNetworkConfirmation($post);
+        $check = $retry->check($post);
 
-        if (! $this->confirm($this->confirmation($post, $checksNetwork))) {
-            return $this->declined($checksNetwork);
+        if (! $this->confirm($this->confirmation($check))) {
+            return $this->declined($check);
         }
 
-        $outcome = $retry->execute($post, confirmedMissingOnNetwork: $checksNetwork);
+        $outcome = $retry->execute($post, networkChecked: filled($check));
 
         if ($outcome === RetryOutcome::Queued) {
             $this->info($outcome->message());
@@ -73,24 +73,20 @@ class RetryFailedPostCommand extends Command
         return 'New';
     }
 
-    /** Not confirming that what was sent is missing leaves it unknown, so it fails. */
-    private function declined(bool $checksNetwork): int
+    /** Not confirming the check on the network leaves the post unknown, so it fails. */
+    private function declined(?RetryCheck $check): int
     {
-        if ($checksNetwork) {
+        if (filled($check)) {
             return self::FAILURE;
         }
 
         return self::SUCCESS;
     }
 
-    private function confirmation(Post $post, bool $checksNetwork): string
+    private function confirmation(?RetryCheck $check): string
     {
-        if ($checksNetwork && $post->platform === Platform::X) {
-            return 'Did you check X and confirm the post is missing?';
-        }
-
-        if ($checksNetwork) {
-            return 'Did you check Instagram and confirm the first comment is missing?';
+        if (filled($check)) {
+            return $check->question();
         }
 
         return 'Queue a publish attempt for this post?';

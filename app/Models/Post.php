@@ -527,6 +527,17 @@ class Post extends Model
             ->orWhereNotIn('posts.error_context->category', $known));
     }
 
+    /**
+     * @param  list<ErrorCategory>  $categories
+     */
+    public function scopeInAnyErrorCategory(Builder $query, array $categories): Builder
+    {
+        return $query->where(fn (Builder $any): Builder => collect($categories)->reduce(
+            fn (Builder $matching, ErrorCategory $category): Builder => $matching->orWhere(fn (Builder $one): Builder => $one->inErrorCategory($category)),
+            $any,
+        ));
+    }
+
     public function scopeCountPostsBy(Builder $query, string ...$columns): Builder
     {
         return $query->select($columns)->selectRaw('count(*) as total')->groupBy($columns);

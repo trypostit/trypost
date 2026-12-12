@@ -6,6 +6,7 @@ namespace App\Actions\Post;
 
 use App\Actions\Wallet\ChargeWallet;
 use App\Enums\Post\PublishStatus;
+use App\Enums\Post\RetryCheck;
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
@@ -32,14 +33,21 @@ class RetryFailedPost
             && $post->hasChannel();
     }
 
-    /** Something sent may be live on the network without TryPost knowing: someone must check it is missing first. */
-    public function needsNetworkConfirmation(Post $post): bool
+    public function check(Post $post): ?RetryCheck
     {
         if (PublishCheckpoint::instagramCommentIsUnconfirmed($post->error_context)) {
-            return true;
+            return RetryCheck::InstagramComment;
         }
 
-        return PublishCheckpoint::xCreateIsUnconfirmed($post->error_context);
+        if (PublishCheckpoint::pinterestPinIsUnconfirmed($post->error_context)) {
+            return RetryCheck::PinterestPin;
+        }
+
+        if (PublishCheckpoint::xCreateIsUnconfirmed($post->error_context)) {
+            return RetryCheck::XPost;
+        }
+
+        return null;
     }
 
     /** What refuses the retry before anyone is asked anything; null when it may run. */
@@ -59,7 +67,7 @@ class RetryFailedPost
     /** What refuses the retry besides a blocked author or owner, which a list reads for all its posts at once. */
     public function commentBlocker(Post $post): ?RetryOutcome
     {
-        if (PublishCheckpoint::instagramCommentIsUnconfirmed($post->error_context) && ! ThreadProgress::hasPublishedRoot($post->error_context)) {
+        if ($this->check($post) === RetryCheck::InstagramComment && ! ThreadProgress::hasPublishedRoot($post->error_context)) {
             return RetryOutcome::CommentPendingWithoutPost;
         }
 
@@ -71,7 +79,7 @@ class RetryFailedPost
         return filled(Arr::except((array) $this->contextForRetry($post->error_context), PublishCheckpoint::X_CREATE_PENDING));
     }
 
-    public function execute(Post $post, bool $confirmedMissingOnNetwork = false): RetryOutcome
+    public function execute(Post $post, bool $networkChecked = false): RetryOutcome
     {
         $blocker = $this->blocker($post);
 
@@ -79,7 +87,7 @@ class RetryFailedPost
             return $blocker;
         }
 
-        if ($this->needsNetworkConfirmation($post) && ! $confirmedMissingOnNetwork) {
+        if (filled($this->check($post)) && ! $networkChecked) {
             return RetryOutcome::AwaitsNetworkCheck;
         }
 
@@ -150,21 +158,76 @@ class RetryFailedPost
      */
     private function contextForRetry(?array $context): ?array
     {
-        $thread = data_get($context, ThreadProgress::KEY);
-        $threadProgress = is_array($thread) ? $thread : [];
-        $canResumeRemote = ErrorCategory::tryFromContext($context)?->isResumable() === true;
-        $tiktokPublishId = $canResumeRemote ? PublishCheckpoint::tiktokPublishId($context) : null;
-        $instagramWorkflow = $canResumeRemote ? PublishCheckpoint::instagramWorkflow($context) : null;
-        $tiktokPaths = transform($tiktokPublishId, fn (): array => PublishCheckpoint::tiktokDerivativePaths($context), []);
-
         $checkpoints = Arr::whereNotNull([
-            ThreadProgress::KEY => filled($threadProgress) ? $threadProgress : null,
-            PublishCheckpoint::TIKTOK_PUBLISH_ID => $tiktokPublishId,
-            PublishCheckpoint::INSTAGRAM_WORKFLOW => $instagramWorkflow,
-            PublishCheckpoint::TIKTOK_DERIVATIVE_PATHS => filled($tiktokPaths) ? $tiktokPaths : null,
+            ThreadProgress::KEY => $this->threadProgress($context),
+            ...$this->networkCheckpoints($context),
             PublishCheckpoint::X_CREATE_PENDING => PublishCheckpoint::markXCreateConfirmedMissing($context),
         ]);
 
         return filled($checkpoints) ? $checkpoints : null;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<array-key, mixed>|null
+     */
+    private function threadProgress(?array $context): ?array
+    {
+        $thread = data_get($context, ThreadProgress::KEY);
+
+        if (! is_array($thread) || blank($thread)) {
+            return null;
+        }
+
+        return $thread;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>
+     */
+    private function networkCheckpoints(?array $context): array
+    {
+        if (! $this->canResume($context)) {
+            return [];
+        }
+
+        return [
+            PublishCheckpoint::TIKTOK_PUBLISH_ID => PublishCheckpoint::tiktokPublishId($context),
+            PublishCheckpoint::TIKTOK_DERIVATIVE_PATHS => $this->tiktokDerivativePaths($context),
+            PublishCheckpoint::INSTAGRAM_WORKFLOW => PublishCheckpoint::instagramWorkflow($context),
+            PublishCheckpoint::THREADS_WORKFLOW => PublishCheckpoint::threadsWorkflow($context),
+            PublishCheckpoint::PINTEREST_WORKFLOW => PublishCheckpoint::pinterestWorkflow($context),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<array-key, mixed>|null
+     */
+    /**
+     * A Pin checked missing on Pinterest reuses the video Pinterest already
+     * processed, whatever lost its answer.
+     *
+     * @param  array<string, mixed>|null  $context
+     */
+    private function canResume(?array $context): bool
+    {
+        if (PublishCheckpoint::pinterestPinIsUnconfirmed($context)) {
+            return true;
+        }
+
+        return ErrorCategory::tryFromContext($context)?->isResumable() === true;
+    }
+
+    private function tiktokDerivativePaths(?array $context): ?array
+    {
+        if (blank(PublishCheckpoint::tiktokPublishId($context))) {
+            return null;
+        }
+
+        $paths = PublishCheckpoint::tiktokDerivativePaths($context);
+
+        return filled($paths) ? $paths : null;
     }
 }

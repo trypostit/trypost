@@ -63,7 +63,7 @@ class PublishAgainAfterFunding
             return false;
         }
 
-        return ! $this->retryFailedPost->needsNetworkConfirmation($post);
+        return blank($this->retryFailedPost->check($post));
     }
 
     /**

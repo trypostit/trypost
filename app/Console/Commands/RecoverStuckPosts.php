@@ -43,11 +43,9 @@ class RecoverStuckPosts extends Command
                     $this->tiktokPhotoDerivativeCleaner->cleanupUnlessPublishInFlight($post->error_context, $post->id);
                     $this->googleBusinessDerivativeCleaner->cleanup($post);
 
-                    $messageKey = $this->timedOutMessageKey($post);
-
                     $post->writePublication([
                         'publish_status' => PublishStatus::Failed,
-                        'error_message' => __($messageKey),
+                        'error_message' => __($this->timedOutMessageKey($post)),
                         'error_context' => [
                             ...($post->error_context ?? []),
                             'category' => ErrorCategory::Timeout->value,
@@ -80,6 +78,10 @@ class RecoverStuckPosts extends Command
 
         if (PublishCheckpoint::xCreateIsUnconfirmed($post->error_context)) {
             return 'posts.errors.x.create_unconfirmed';
+        }
+
+        if (PublishCheckpoint::pinterestPinIsUnconfirmed($post->error_context)) {
+            return 'posts.errors.pinterest.pin_unconfirmed';
         }
 
         return 'posts.errors.publishing_timed_out';

@@ -993,6 +993,9 @@ return [
         ],
         'x_insufficient_balance' => 'Je tegoed is niet genoeg om deze post op X te publiceren. Waardeer op en publiceer opnieuw.',
         'publish_again_unavailable' => 'Deze post kan nu niet opnieuw worden gepubliceerd. Laad de pagina opnieuw en controleer de status.',
+        'pinterest' => [
+            'pin_unconfirmed' => 'Pinterest heeft de pin niet bevestigd. Controleer je bord op Pinterest voordat je het opnieuw probeert.',
+        ],
         'content_too_long' => 'Deze post heeft :provided tekens, maar :platform staat er :max toe.',
         'unrecognized_error' => ':platform gaf een fout die we niet konden herkennen. Probeer het opnieuw.',
         'media_unavailable' => 'We konden de media voor :platform niet ophalen. Probeer het opnieuw.',

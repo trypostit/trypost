@@ -44,7 +44,6 @@ import { toast } from 'vue-sonner';
 import WritingAssistantPanel, {
     type AssistantChannel,
 } from '@/components/app/ai/WritingAssistantPanel.vue';
-import BottomSheet from '@/components/app/BottomSheet.vue';
 import CharacterCounter from '@/components/app/CharacterCounter.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import FilterEmptyState from '@/components/app/FilterEmptyState.vue';
@@ -80,6 +79,7 @@ import PlatformPreview from '@/components/app/posts/previews/PlatformPreview.vue
 import PreviewPanelTitle from '@/components/app/posts/previews/PreviewPanelTitle.vue';
 import PublishEmptyIllustration from '@/components/app/publish/PublishEmptyIllustration.vue';
 import WarningLine from '@/components/app/WarningLine.vue';
+import BottomSheet from '@/components/BottomSheet.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -111,7 +111,6 @@ import {
 import { useSaveAndLinkFacebook } from '@/composables/app/composer/useSaveAndLinkFacebook';
 import { useSaveAndReconnect } from '@/composables/app/composer/useSaveAndReconnect';
 import { useXPublishBalance } from '@/composables/app/composer/useXPublishBalance';
-import { useAtLeastBreakpoint, useBelowBreakpoint } from '@/composables/app/useBreakpoint';
 import { useCanHover } from '@/composables/app/useCanHover';
 import {
     AUTOSAVE_VERSION,
@@ -146,6 +145,7 @@ import {
 } from '@/composables/app/useMediaUpload';
 import { usePageErrors } from '@/composables/app/usePageErrors';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
+import { useAtLeastBreakpoint, useBelowBreakpoint } from '@/composables/useBreakpoint';
 import {
     type ContentTypeOption,
     getPickableContentTypeOptions,

@@ -993,6 +993,9 @@ return [
         ],
         'x_insufficient_balance' => 'Your balance doesn\'t cover this post on X. Add funds, then publish again.',
         'publish_again_unavailable' => 'This post can\'t be published again right now. Reload the page and check its status.',
+        'pinterest' => [
+            'pin_unconfirmed' => 'Pinterest didn\'t confirm the Pin. Check your board on Pinterest before trying again.',
+        ],
         'content_too_long' => 'This post has :provided characters, but :platform allows :max.',
         'unrecognized_error' => ':platform returned an error we could not identify. Please try again.',
         'media_unavailable' => 'We could not fetch the media to send to :platform. Please try again.',

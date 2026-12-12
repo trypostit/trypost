@@ -993,6 +993,9 @@ return [
         ],
         'x_insufficient_balance' => 'لا يكفي رصيدك لنشر هذا المنشور على X. أضف رصيدًا ثم انشر مجددًا.',
         'publish_again_unavailable' => 'لا يمكن نشر هذا المنشور مرة أخرى الآن. أعد تحميل الصفحة وتحقق من حالته.',
+        'pinterest' => [
+            'pin_unconfirmed' => 'لم يؤكد Pinterest الدبوس. تحقّق من لوحتك على Pinterest قبل المحاولة مجددًا.',
+        ],
         'content_too_long' => 'يحتوي هذا المنشور على :provided حرفًا، لكن :platform يسمح بـ :max.',
         'unrecognized_error' => 'أعاد :platform خطأً لم نتمكن من تحديده. حاول مرة أخرى.',
         'media_unavailable' => 'تعذّر علينا جلب الوسائط لإرسالها إلى :platform. حاول مرة أخرى.',

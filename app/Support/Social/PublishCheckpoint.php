@@ -31,14 +31,18 @@ final class PublishCheckpoint
 
     public const string X_CREATE_PENDING = 'x_create_pending';
 
+    public const string THREADS_WORKFLOW = 'threads_workflow';
+
+    public const string PINTEREST_WORKFLOW = 'pinterest_workflow';
+
+    public const string PINTEREST_PIN_PENDING = 'pinterest_pin_pending';
+
     /**
      * @param  array<string, mixed>|null  $context
      */
     public static function tiktokPublishId(?array $context): ?string
     {
-        $value = data_get($context, self::TIKTOK_PUBLISH_ID);
-
-        return is_string($value) && $value !== '' ? $value : null;
+        return self::string($context, self::TIKTOK_PUBLISH_ID);
     }
 
     /**
@@ -48,13 +52,10 @@ final class PublishCheckpoint
      */
     public static function tiktokInitAt(?array $context): ?CarbonImmutable
     {
-        $value = data_get($context, self::TIKTOK_INIT_AT);
-
-        if (blank($value) || ! is_string($value)) {
-            return null;
-        }
-
-        return rescue(fn (): CarbonImmutable => CarbonImmutable::parse($value), null, report: false);
+        return transform(
+            self::string($context, self::TIKTOK_INIT_AT),
+            fn (string $value): ?CarbonImmutable => rescue(fn (): CarbonImmutable => CarbonImmutable::parse($value), null, report: false),
+        );
     }
 
     /**
@@ -73,9 +74,7 @@ final class PublishCheckpoint
      */
     public static function tiktokStatus(?array $context): ?string
     {
-        $value = data_get($context, self::TIKTOK_STATUS);
-
-        return is_string($value) && $value !== '' ? $value : null;
+        return self::string($context, self::TIKTOK_STATUS);
     }
 
     /**
@@ -84,13 +83,7 @@ final class PublishCheckpoint
      */
     public static function instagramWorkflow(?array $context): ?array
     {
-        $workflow = data_get($context, self::INSTAGRAM_WORKFLOW);
-
-        if (! is_array($workflow)) {
-            return null;
-        }
-
-        return filled($workflow) ? $workflow : null;
+        return self::workflow($context, self::INSTAGRAM_WORKFLOW);
     }
 
     /**
@@ -166,9 +159,55 @@ final class PublishCheckpoint
      */
     public static function instagramStatus(?array $context): ?string
     {
-        $value = data_get($context, self::INSTAGRAM_STATUS);
+        return self::string($context, self::INSTAGRAM_STATUS);
+    }
 
-        return is_string($value) && $value !== '' ? $value : null;
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>|null
+     */
+    public static function threadsWorkflow(?array $context): ?array
+    {
+        return self::workflow($context, self::THREADS_WORKFLOW);
+    }
+
+    /**
+     * The key of one post of a Threads thread: its text and media, and the
+     * options of its container (topic, poll, ghost post, the post it replies
+     * to), so an edit between two attempts starts a new container.
+     *
+     * @param  array<string, mixed>  $options
+     */
+    public static function threadsSegment(string $segmentHash, array $options): string
+    {
+        return sha1((string) json_encode([$segmentHash, $options]));
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>|null
+     */
+    public static function pinterestWorkflow(?array $context): ?array
+    {
+        return self::workflow($context, self::PINTEREST_WORKFLOW);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function pinterestPinIsUnconfirmed(?array $context): bool
+    {
+        return data_get($context, self::PINTEREST_PIN_PENDING) === true;
+    }
+
+    /**
+     * The key of the video a Pinterest upload was made from. The Pin's text,
+     * link, board and cover frame go with the Pin, not with the upload, so
+     * they are left out: editing them never uploads the video again.
+     */
+    public static function pinterestMediaKey(string $mediaItemId, string $url): string
+    {
+        return sha1((string) json_encode([$mediaItemId, $url]));
     }
 
     /**
@@ -185,10 +224,39 @@ final class PublishCheckpoint
             return [];
         }
 
-        return array_filter(
-            array_map(fn (mixed $id): ?string => is_scalar($id) && (string) $id !== '' ? (string) $id : null, $media),
-            fn (?string $id): bool => $id !== null,
-        );
+        return collect($media)
+            ->filter(fn (mixed $id): bool => is_scalar($id) && filled((string) $id))
+            ->map(fn (mixed $id): string => (string) $id)
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>|null
+     */
+    private static function workflow(?array $context, string $key): ?array
+    {
+        $workflow = data_get($context, $key);
+
+        if (! is_array($workflow)) {
+            return null;
+        }
+
+        return filled($workflow) ? $workflow : null;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     */
+    private static function string(?array $context, string $key): ?string
+    {
+        $value = data_get($context, $key);
+
+        if (! is_string($value)) {
+            return null;
+        }
+
+        return filled($value) ? $value : null;
     }
 
     /**

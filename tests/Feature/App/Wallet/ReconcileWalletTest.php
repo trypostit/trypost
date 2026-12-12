@@ -85,7 +85,7 @@ function confirmCreateMissing(Post $post, string $key): void
 {
     $post->update(['error_context' => [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'sent', 'key' => $key]]]);
 
-    app(RetryFailedPost::class)->execute($post->fresh(), confirmedMissingOnNetwork: true);
+    app(RetryFailedPost::class)->execute($post->fresh(), networkChecked: true);
 
     $post->refresh()->update(['error_context' => null]);
 }
@@ -94,7 +94,7 @@ function keepConfirmedMissingMarker(Post $post, string $key): void
 {
     $post->update(['error_context' => [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'sent', 'key' => $key]]]);
 
-    app(RetryFailedPost::class)->execute($post->fresh(), confirmedMissingOnNetwork: true);
+    app(RetryFailedPost::class)->execute($post->fresh(), networkChecked: true);
 
     $post->refresh()->update(['status' => PostStatus::Failed]);
     $post->writePublication(['publish_status' => PublishStatus::Failed]);
@@ -296,7 +296,7 @@ test('confirming on the retry that a create is missing on X stamps its charge', 
     $other = xCreateChargeAt($this->now->subMinutes(5), failedXPost($this->account));
     $post->update(['error_context' => [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'sent', 'key' => "x-post:{$post->id}:0:sent"]]]);
 
-    expect(app(RetryFailedPost::class)->execute($post->fresh(), confirmedMissingOnNetwork: true))->toBe(RetryOutcome::Queued)
+    expect(app(RetryFailedPost::class)->execute($post->fresh(), networkChecked: true))->toBe(RetryOutcome::Queued)
         ->and($charge->fresh()->meta)->toEqual(['segment' => 0, 'confirmed_missing' => true])
         ->and($other->fresh()->meta)->toEqual(['segment' => 0]);
 });

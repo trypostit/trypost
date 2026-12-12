@@ -19,12 +19,12 @@ class RetryPostRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'confirmed_missing_on_network' => ['sometimes', 'boolean'],
+            'network_checked' => ['sometimes', 'boolean'],
         ];
     }
 
-    public function confirmedMissingOnNetwork(): bool
+    public function networkChecked(): bool
     {
-        return $this->boolean('confirmed_missing_on_network');
+        return $this->boolean('network_checked');
     }
 }

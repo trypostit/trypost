@@ -106,7 +106,7 @@ class XPublisher
             $post,
             $rootHash,
             fn (): array => $this->publishRoot($post, $content, $rootHash),
-            fn (string $text, Collection $media, array $parent, array $root, ?array $poll, int $position, string $hash): array => $this->publishReply($text, $media, $parent, $poll, $account->username, $position, $hash),
+            fn (string $text, Collection $media, array $parent, array $root, ?array $poll, string $hash, int $position): array => $this->publishReply($text, $media, $parent, $poll, $account->username, $position, $hash),
         );
     }
 

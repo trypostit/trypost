@@ -208,7 +208,7 @@ test('a retry the post changed under refuses with a translated message and check
     $retry = Mockery::mock(RetryFailedPost::class);
     $retry->shouldReceive('isRetryable')->andReturn(true);
     $retry->shouldReceive('blocker')->andReturn(null);
-    $retry->shouldReceive('needsNetworkConfirmation')->andReturn(false);
+    $retry->shouldReceive('check')->andReturn(null);
     $retry->shouldReceive('execute')->andReturn(RetryOutcome::ChangedMeanwhile);
 
     try {

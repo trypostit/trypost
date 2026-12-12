@@ -95,6 +95,30 @@ class PinterestPublishException extends SocialPublishException
         );
     }
 
+    /**
+     * Pinterest takes no idempotency key on Pin create and returns no media id
+     * on a Pin, so a Pin whose answer was lost may exist: it is never sent
+     * again on its own.
+     */
+    public static function unconfirmedPin(?string $rawResponse = null): static
+    {
+        return new static(
+            userMessage: __('posts.errors.pinterest.pin_unconfirmed'),
+            category: ErrorCategory::ServerError,
+            rawResponse: $rawResponse,
+        );
+    }
+
+    public static function mediaStatusRefused(Response $response): static
+    {
+        return new static(
+            userMessage: 'Pinterest refused to check the uploaded video. Try again.',
+            category: ErrorCategory::Refused,
+            platformErrorCode: (string) $response->status(),
+            rawResponse: $response->body(),
+        );
+    }
+
     public static function fromProcessingStatus(string $status, ?string $rawResponse = null): static
     {
         if ($status === 'failed') {

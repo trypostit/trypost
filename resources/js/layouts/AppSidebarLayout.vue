@@ -25,7 +25,7 @@ import {
     SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { SIDEBAR_COOKIE_NAME } from '@/components/ui/sidebar/utils';
-import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
+import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import { index as postsIndex } from '@/routes/app/posts';
 
 type Props = {

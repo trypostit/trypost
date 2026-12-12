@@ -407,7 +407,7 @@ test('a confirmed retry of an unconfirmed create reuses its charge', function ()
     $sent = fakeXForCharging([new ConnectionException('Timed out'), 201]);
     runPublishJob($this->post);
 
-    expect(app(RetryFailedPost::class)->execute($this->post->fresh(), confirmedMissingOnNetwork: true))->toBe(RetryOutcome::Queued);
+    expect(app(RetryFailedPost::class)->execute($this->post->fresh(), networkChecked: true))->toBe(RetryOutcome::Queued);
 
     $post = $this->post->fresh();
     $charge = chargesOf($this->post)->sole();
@@ -423,7 +423,7 @@ test('a confirmed retry of an unconfirmed create reuses its charge', function ()
 test('a create resent after a confirmed retry stays paid when the resend gets no answer and the post is deleted', function () {
     fakeXForCharging([new ConnectionException('Timed out'), new ConnectionException('Timed out')]);
     runPublishJob($this->post);
-    app(RetryFailedPost::class)->execute($this->post->fresh(), confirmedMissingOnNetwork: true);
+    app(RetryFailedPost::class)->execute($this->post->fresh(), networkChecked: true);
     $charge = chargesOf($this->post)->sole();
     $this->post->delete();
 
@@ -439,7 +439,7 @@ test('a create confirmed missing is refunded while its retry stops before sendin
     fakeXForCharging([new ConnectionException('Timed out'), 201]);
     runPublishJob($this->post);
     $this->account->update(['status' => SocialAccountStatus::TokenExpired]);
-    app(RetryFailedPost::class)->execute($this->post->fresh(), confirmedMissingOnNetwork: true);
+    app(RetryFailedPost::class)->execute($this->post->fresh(), networkChecked: true);
     $kept = chargesOf($this->post)->sole();
 
     $this->travel(2)->hours();
@@ -594,7 +594,7 @@ test('a confirmed retry reusing the kept charge goes out from an empty wallet', 
     runPublishJob($this->post);
     $this->wallet->forceFill(['balance_micros' => 0])->save();
 
-    app(RetryFailedPost::class)->execute($this->post->fresh(), confirmedMissingOnNetwork: true);
+    app(RetryFailedPost::class)->execute($this->post->fresh(), networkChecked: true);
 
     expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
         ->and(chargesOf($this->post))->toHaveCount(1);
@@ -637,7 +637,7 @@ test('an ordinary retry after a confirmed retry keeps reusing the kept charge', 
     runPublishJob($this->post);
     $this->wallet->forceFill(['balance_micros' => 0])->save();
 
-    app(RetryFailedPost::class)->execute($this->post->fresh(), confirmedMissingOnNetwork: true);
+    app(RetryFailedPost::class)->execute($this->post->fresh(), networkChecked: true);
     $this->wallet->forceFill(['balance_micros' => 10_000_000])->save();
 
     expect(app(RetryFailedPost::class)->execute($this->post->fresh()))->toBe(RetryOutcome::Queued)
