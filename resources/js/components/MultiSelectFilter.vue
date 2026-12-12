@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="Option extends { id: string; label: string; searchText?: string; ariaLabel?: string }">
+<script setup lang="ts" generic="Option extends MultiSelectOption">
 import { IconChevronDown, IconSearch } from '@tabler/icons-vue';
 import { createReusableTemplate } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/popover';
 import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
 import { filterBySearch } from '@/lib/app/search';
+import type { MultiSelectOption } from '@/types/multi-select';
 
 const props = withDefaults(
     defineProps<{
