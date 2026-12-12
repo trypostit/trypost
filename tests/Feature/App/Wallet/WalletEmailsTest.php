@@ -203,7 +203,7 @@ test('a thread blocked for balance after its first post went out emails the memb
 
     Queue::assertPushed(SendNotification::class, 1);
     Queue::assertNotPushed(SendWalletPostsBlockedDigest::class);
-    expect(app(PublishAgainAfterTopUp::class)->isFailedForBalance($thread->fresh()))->toBeTrue();
+    expect(app(PublishAgainAfterTopUp::class)->canPublishAgain($thread->fresh()))->toBeTrue();
 
     Mail::fake();
     $blocked = blockedXPost($channel, $owner, now());

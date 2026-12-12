@@ -7,10 +7,8 @@ namespace App\Actions\Post;
 use App\Actions\Wallet\ChargeWallet;
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Wallet\Operation;
-use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Models\Post;
-use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XPublishCost;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -24,16 +22,12 @@ class PublishAgainAfterTopUp
 
     public function canPublishAgain(Post $post): bool
     {
-        if (! $this->isFailedForBalance($post)) {
-            return false;
-        }
-
-        return blank($this->retryFailedPost->blocker($post));
+        return filled($this->idsPublishableAgain(collect([$post])));
     }
 
     /**
-     * `canPublishAgain()` for a list, with one query for the blocks and
-     * no relation left on the posts, whose cards serialize every relation.
+     * One query for the blocks of the whole list, and no relation left on
+     * the posts, whose cards serialize every relation.
      *
      * @param  Collection<int, Post>  $posts
      * @return Collection<int, string>
@@ -53,13 +47,13 @@ class PublishAgainAfterTopUp
         return $candidates->pluck('id')->diff($held)->values();
     }
 
-    public function isFailedForBalance(Post $post): bool
+    private function isFailedForBalance(Post $post): bool
     {
-        if (! WalletBilling::isEnabled() || ! $this->retryFailedPost->isRetryable($post)) {
+        if (! $this->retryFailedPost->isRetryable($post)) {
             return false;
         }
 
-        if (ErrorCategory::tryFromContext($post->error_context) !== ErrorCategory::InsufficientBalance) {
+        if (! $post->failedForBalance()) {
             return false;
         }
 
@@ -71,7 +65,7 @@ class PublishAgainAfterTopUp
      */
     public function execute(Post $post): void
     {
-        if (filled($this->retryFailedPost->blocker($post))) {
+        if (! $this->canPublishAgain($post)) {
             throw $this->unavailable();
         }
 

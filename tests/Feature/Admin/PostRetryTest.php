@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Actions\Admin\Post\RetryFailedPostAndRecord;
 use App\Actions\Admin\RecordAction;
+use App\Actions\Post\RetryFailedPost;
+use App\Actions\Wallet\ChargeWallet;
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform;
@@ -177,6 +179,19 @@ test('an x post whose create may be live needs the admin to confirm, and the ret
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
     expect(PublishCheckpoint::xPostIsUnconfirmed($post->fresh()->error_context))->toBeFalse()
         ->and(data_get($post->fresh()->error_context, [PublishCheckpoint::X_CREATE_PENDING, 'confirmed_missing']))->toBeTrue();
+});
+
+test('an x retry whose charge cannot be marked confirmed missing leaves the post failed', function () {
+    Queue::fake();
+    $post = adminFailedPostOn(Platform::X, ['error_context' => [
+        PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'root-hash', 'key' => 'x-post:1:0:root-hash'],
+    ]]);
+    $this->mock(ChargeWallet::class)->shouldReceive('markChargesConfirmedMissing')->andThrow(new RuntimeException('deadlock'));
+
+    expect(fn () => app(RetryFailedPost::class)->execute($post, networkChecked: true))->toThrow(RuntimeException::class);
+
+    expect($post->fresh()->status)->toBe(PostStatus::Failed);
+    Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
 test('a pinterest post whose pin may be live needs the admin to confirm', function () {

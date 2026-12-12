@@ -733,9 +733,14 @@ class Post extends Model
         ]);
     }
 
+    public function failedForBalance(): bool
+    {
+        return ErrorCategory::tryFromContext($this->error_context) === ErrorCategory::InsufficientBalance;
+    }
+
     public function wasBlockedForBalanceBeforeSending(): bool
     {
-        if (ErrorCategory::tryFromContext($this->error_context) !== ErrorCategory::InsufficientBalance) {
+        if (! $this->failedForBalance()) {
             return false;
         }
 

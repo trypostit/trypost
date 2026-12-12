@@ -76,7 +76,7 @@ class RetryFailedPost
 
     public function resumesRemotePublish(Post $post): bool
     {
-        return filled(Arr::except((array) $this->contextForRetry($post->error_context), PublishCheckpoint::X_CREATE_PENDING));
+        return filled(Arr::except(Arr::wrap($this->contextForRetry($post->error_context)), PublishCheckpoint::X_CREATE_PENDING));
     }
 
     public function execute(Post $post, bool $networkChecked = false): RetryOutcome
@@ -92,14 +92,15 @@ class RetryFailedPost
         }
 
         $previousContext = $post->error_context;
+        $retryContext = $this->contextForRetry($previousContext);
 
-        if (! $this->prepareRetry($post, $this->contextForRetry($previousContext))) {
+        $this->markChargeConfirmedMissing($post, $retryContext);
+
+        if (! $this->prepareRetry($post, $retryContext)) {
             return RetryOutcome::ChangedMeanwhile;
         }
 
         $post->refresh();
-
-        $this->markChargeConfirmedMissing($post);
 
         if ($post->platform === SocialPlatform::TikTok && blank(PublishCheckpoint::tiktokPublishId($post->error_context))) {
             $this->tiktokPhotoDerivativeCleaner->cleanup($previousContext, $post->id);
@@ -110,9 +111,16 @@ class RetryFailedPost
         return RetryOutcome::Queued;
     }
 
-    private function markChargeConfirmedMissing(Post $post): void
+    /**
+     * Stamped before the retry commits, so a failed stamp leaves the post failed
+     * instead of Publishing with no job queued. A stamp on a retry that then
+     * loses the race is harmless: reconcile refunds only once the marker is gone.
+     *
+     * @param  array<string, mixed>|null  $retryContext
+     */
+    private function markChargeConfirmedMissing(Post $post, ?array $retryContext): void
     {
-        $confirmedKey = PublishCheckpoint::xConfirmedMissingCreateKey($post->error_context);
+        $confirmedKey = PublishCheckpoint::xConfirmedMissingCreateKey($retryContext);
 
         if (filled($confirmedKey)) {
             $this->chargeWallet->markChargesConfirmedMissing($post->workspace->account, $confirmedKey);
@@ -202,10 +210,6 @@ class RetryFailedPost
     }
 
     /**
-     * @param  array<string, mixed>|null  $context
-     * @return array<array-key, mixed>|null
-     */
-    /**
      * A Pin checked missing on Pinterest reuses the video Pinterest already
      * processed, whatever lost its answer.
      *
@@ -220,6 +224,10 @@ class RetryFailedPost
         return ErrorCategory::tryFromContext($context)?->isResumable() === true;
     }
 
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<array-key, mixed>|null
+     */
     private function tiktokDerivativePaths(?array $context): ?array
     {
         if (blank(PublishCheckpoint::tiktokPublishId($context))) {

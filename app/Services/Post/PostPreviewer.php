@@ -7,7 +7,6 @@ namespace App\Services\Post;
 use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
-use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
 use App\Services\Social\ContentSanitizer;
 use App\Support\Social\Poll;
@@ -83,7 +82,7 @@ class PostPreviewer
     {
         return match ($post->status) {
             Status::Draft, Status::PendingApproval, Status::Scheduled, Status::Publishing => true,
-            Status::Failed => ErrorCategory::tryFromContext($post->error_context) === ErrorCategory::InsufficientBalance,
+            Status::Failed => $post->failedForBalance(),
             Status::Published => false,
         };
     }
