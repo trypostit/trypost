@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Post\PublishAgainAfterTopUp;
 use App\Actions\Post\RetryFailedPost;
 use App\Actions\Wallet\ReconcileXCharges;
 use App\Enums\Post\PublishStatus;
@@ -69,18 +70,22 @@ beforeEach(function (): void {
 /**
  * @param  list<int|Throwable>  $tweets
  */
-function fakeXForCharging(array $tweets, int $metadataStatus = 200, bool $isMetadataUnanswered = false, ?Closure $whileUploading = null): ArrayObject
+function fakeXForCharging(array $tweets, int $metadataStatus = 200, bool $isMetadataUnanswered = false, ?Closure $whileUploading = null, ?Closure $whileSendingAltText = null): ArrayObject
 {
     $uploads = 0;
     $created = 0;
     $sent = new ArrayObject;
 
-    Http::fake(function (Request $request) use (&$tweets, &$uploads, &$created, $metadataStatus, $isMetadataUnanswered, $whileUploading, $sent) {
+    Http::fake(function (Request $request) use (&$tweets, &$uploads, &$created, $metadataStatus, $isMetadataUnanswered, $whileUploading, $whileSendingAltText, $sent) {
         if (str_contains($request->url(), '/media/metadata') && $isMetadataUnanswered) {
             throw new ConnectionException('Timed out');
         }
 
         if (str_contains($request->url(), '/media/metadata')) {
+            if ($whileSendingAltText !== null) {
+                $whileSendingAltText();
+            }
+
             return Http::response([], $metadataStatus);
         }
 
@@ -608,6 +613,29 @@ test('a retry does not send or charge the alt text of an image X already has', f
     expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Retrying);
 
     runPublishJob($this->post);
+
+    $metadataRequests = Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/media/metadata'));
+
+    expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
+        ->and($metadataRequests)->toHaveCount(1)
+        ->and(chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate))->toHaveCount(1);
+});
+
+test('publishing again after a top-up neither uploads nor charges again the alt text X already has', function () {
+    $this->post->update(['media' => [imageMedia('photo', 'a red bike')]]);
+    $drainsBalance = true;
+    fakeXForCharging([201], whileSendingAltText: function () use (&$drainsBalance): void {
+        if ($drainsBalance) {
+            Wallet::query()->whereKey($this->wallet->id)->update(['balance_micros' => 0]);
+        }
+    });
+    runPublishJob($this->post);
+
+    expect($this->post->fresh()->failedForBalance())->toBeTrue();
+
+    $drainsBalance = false;
+    Wallet::query()->whereKey($this->wallet->id)->update(['balance_micros' => 10_000_000]);
+    app(PublishAgainAfterTopUp::class)->execute($this->post->fresh());
 
     $metadataRequests = Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/media/metadata'));
 

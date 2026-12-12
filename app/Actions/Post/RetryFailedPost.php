@@ -163,6 +163,7 @@ class RetryFailedPost
         $checkpoints = Arr::whereNotNull([
             ThreadProgress::KEY => $this->threadProgress($context),
             ...$this->networkCheckpoints($context),
+            ...$this->xMediaCheckpoints($context),
             PublishCheckpoint::X_CREATE_PENDING => PublishCheckpoint::xPostConfirmedMissingMarker($context),
         ]);
 
@@ -200,6 +201,28 @@ class RetryFailedPost
             PublishCheckpoint::INSTAGRAM_WORKFLOW => PublishCheckpoint::instagramWorkflow($context),
             PublishCheckpoint::THREADS_WORKFLOW => PublishCheckpoint::threadsWorkflow($context),
             PublishCheckpoint::PINTEREST_WORKFLOW => PublishCheckpoint::pinterestWorkflow($context),
+        ];
+    }
+
+    /**
+     * A post refused for balance keeps the media X already holds, with its
+     * alt text, so publishing it again neither uploads nor pays for them twice.
+     *
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>
+     */
+    private function xMediaCheckpoints(?array $context): array
+    {
+        if (ErrorCategory::tryFromContext($context) !== ErrorCategory::InsufficientBalance) {
+            return [];
+        }
+
+        $media = PublishCheckpoint::xMedia($context);
+        $altText = PublishCheckpoint::xAltTextMediaIds($context);
+
+        return [
+            PublishCheckpoint::X_MEDIA => filled($media) ? $media : null,
+            PublishCheckpoint::X_ALT_TEXT => filled($altText) ? $altText : null,
         ];
     }
 

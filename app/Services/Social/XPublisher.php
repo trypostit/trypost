@@ -28,6 +28,7 @@ use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -242,7 +243,13 @@ class XPublisher
      */
     private function createTweet(array $data, ?string $username, int $segment, string $hash, ?string $parentId = null): array
     {
-        $charge = $this->chargeCreate((string) data_get($data, 'text', ''), $segment, $hash, $parentId);
+        try {
+            $charge = $this->chargeCreate((string) data_get($data, 'text', ''), $segment, $hash, $parentId);
+        } catch (InsufficientBalanceException $exception) {
+            $this->rememberUploadedMedia();
+
+            throw $exception;
+        }
 
         try {
             $response = $this->getHttpClient()
@@ -369,11 +376,25 @@ class XPublisher
         }
     }
 
+    private function rememberUploadedMedia(): void
+    {
+        if (blank($this->uploadedMedia)) {
+            return;
+        }
+
+        $this->post->writePublication([
+            'error_context' => [
+                ...Arr::wrap($this->post->error_context),
+                PublishCheckpoint::X_MEDIA => $this->uploadedMedia,
+            ],
+        ]);
+    }
+
     private function rememberAltText(string $mediaId): void
     {
         $this->post->writePublication([
             'error_context' => [
-                ...(array) $this->post->error_context,
+                ...Arr::wrap($this->post->error_context),
                 PublishCheckpoint::X_ALT_TEXT => [...PublishCheckpoint::xAltTextMediaIds($this->post->error_context), $mediaId],
             ],
         ]);
