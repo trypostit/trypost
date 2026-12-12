@@ -6,7 +6,7 @@ import type { XAnalyticsChannel } from '@/types/app/x-analytics';
 
 const props = defineProps<{ channel: XAnalyticsChannel }>();
 
-const { saving, enableAndReload } = useXAnalytics(() => props.channel.id, false);
+const { isSaving, enableAndReload } = useXAnalytics(() => props.channel.id, false);
 </script>
 
 <template>
@@ -14,7 +14,7 @@ const { saving, enableAndReload } = useXAnalytics(() => props.channel.id, false)
         {{ $t('channels.x_analytics.notice') }}
         <WarningLink
             v-if="channel.can_toggle_x_analytics"
-            :disabled="saving"
+            :disabled="isSaving"
             data-testid="x-analytics-enable"
             @click="enableAndReload"
         >

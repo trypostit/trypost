@@ -41,19 +41,19 @@ beforeEach(function (): void {
     $this->now = CarbonImmutable::now('UTC')->startOfHour()->addMinutes(50);
     $this->travelTo($this->now->subDays(2));
 
-    $this->account = SocialAccount::factory()->x()->create();
-    $this->wallet = Wallet::factory()->create(['account_id' => $this->account->workspace->account_id]);
+    $this->channel = SocialAccount::factory()->x()->create();
+    $this->wallet = Wallet::factory()->create(['account_id' => $this->channel->workspace->account_id]);
     creditWallet($this->wallet, 10_000_000);
 
     $this->travelTo($this->now);
 });
 
-function creditWallet(Wallet $wallet, int $micros): void
+function creditWallet(Wallet $wallet, int $amountMicros): void
 {
     DB::transaction(fn () => app(RecordWalletEntry::class)->execute(
         Wallet::query()->lockForUpdate()->findOrFail($wallet->id),
         TransactionType::TopUp,
-        $micros,
+        $amountMicros,
     ));
 }
 
@@ -106,7 +106,7 @@ function failedXPost(SocialAccount $account, array $errorContext = []): Post
 }
 
 test('an unsettled create whose post went out is settled with its X post id', function () {
-    $post = Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => '1900']);
+    $post = Post::factory()->forAccount($this->channel)->published()->create(['platform_post_id' => '1900']);
     $charge = xCreateChargeAt($this->now->subMinutes(70), $post);
 
     expect(reconcileNow())->toBe(['settled' => 1, 'refunded' => 0, 'charged' => 0])
@@ -117,7 +117,7 @@ test('an unsettled create whose post went out is settled with its X post id', fu
 });
 
 test('an unsettled reply create is settled from the thread checkpoint of a thread that stopped', function () {
-    $post = failedXPost($this->account, [ThreadProgress::KEY => [['hash' => 'a', 'id' => '1900'], ['hash' => 'b', 'id' => '1901']]]);
+    $post = failedXPost($this->channel, [ThreadProgress::KEY => [['hash' => 'a', 'id' => '1900'], ['hash' => 'b', 'id' => '1901']]]);
     $charge = xCreateChargeAt($this->now->subMinutes(70), $post, segment: 1);
 
     reconcileNow();
@@ -127,7 +127,7 @@ test('an unsettled reply create is settled from the thread checkpoint of a threa
 });
 
 test('an unsettled create whose segment never went out and that no pending marker holds is refunded in full', function () {
-    $post = failedXPost($this->account);
+    $post = failedXPost($this->channel);
     $charge = xCreateChargeAt($this->now->subMinutes(70), $post);
 
     expect(reconcileNow())->toBe(['settled' => 0, 'refunded' => 1, 'charged' => 0])
@@ -137,7 +137,7 @@ test('an unsettled create whose segment never went out and that no pending marke
 });
 
 test('a create the pending marker holds waits for the operator', function () {
-    $post = failedXPost($this->account);
+    $post = failedXPost($this->channel);
     $charge = xCreateChargeAt($this->now->subMinutes(70), $post, key: "x-post:{$post->id}:0:held");
     $post->update(['error_context' => [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'held', 'key' => "x-post:{$post->id}:0:held"]]]);
 
@@ -147,9 +147,9 @@ test('a create the pending marker holds waits for the operator', function () {
 });
 
 test('a create confirmed missing whose marker moved on is refunded once the segment went out on another charge', function () {
-    $post = failedXPost($this->account);
+    $post = failedXPost($this->channel);
     $orphan = xCreateChargeAt($this->now->subMinutes(85), $post, key: "x-post:{$post->id}:0:before-edit");
-    SettleWalletCharge::dispatchSync($orphan, ChargeOutcome::NoResponse);
+    SettleWalletCharge::dispatchSync($orphan, ChargeOutcome::Unconfirmed);
     confirmCreateMissing($post, "x-post:{$post->id}:0:before-edit");
     $live = xCreateChargeAt($this->now->subMinutes(75), $post, key: "x-post:{$post->id}:0:after-edit");
     SettleWalletCharge::dispatchSync($live, ChargeOutcome::Succeeded, 0, '1900');
@@ -163,7 +163,7 @@ test('a create confirmed missing whose marker moved on is refunded once the segm
 });
 
 test('an earlier attempt whose refusal was never settled is refunded once the segment went out on another charge', function () {
-    $post = failedXPost($this->account, [ThreadProgress::KEY => [['hash' => 'second', 'id' => '1900']]]);
+    $post = failedXPost($this->channel, [ThreadProgress::KEY => [['hash' => 'second', 'id' => '1900']]]);
     $refused = xCreateChargeAt($this->now->subMinutes(85), $post, key: "x-post:{$post->id}:0:first");
     $live = xCreateChargeAt($this->now->subMinutes(75), $post, key: "x-post:{$post->id}:0:second");
     SettleWalletCharge::dispatchSync($live, ChargeOutcome::Succeeded, 0, '1900');
@@ -175,7 +175,7 @@ test('an earlier attempt whose refusal was never settled is refunded once the se
 });
 
 test('of two attempts written in the same second, the later one owns the live segment', function () {
-    $post = failedXPost($this->account, [ThreadProgress::KEY => [['hash' => 'second', 'id' => '1900']]]);
+    $post = failedXPost($this->channel, [ThreadProgress::KEY => [['hash' => 'second', 'id' => '1900']]]);
     [$earlier, $later] = collect(range(1, 2))->map(fn (): string => (string) Str::uuid7())->sort()->values()->all();
     $attempt = fn (string $id): WalletTransaction => WalletTransaction::factory()->create([
         'id' => $id,
@@ -198,9 +198,9 @@ test('of two attempts written in the same second, the later one owns the live se
 });
 
 test('a create confirmed missing on a failed post is refunded although the marker still holds it', function () {
-    $post = failedXPost($this->account);
+    $post = failedXPost($this->channel);
     $charge = xCreateChargeAt($this->now->subMinutes(70), $post, key: "x-post:{$post->id}:0:sent");
-    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::NoResponse);
+    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Unconfirmed);
     keepConfirmedMissingMarker($post, "x-post:{$post->id}:0:sent");
 
     expect(reconcileNow())->toBe(['settled' => 0, 'refunded' => 1, 'charged' => 0])
@@ -208,9 +208,9 @@ test('a create confirmed missing on a failed post is refunded although the marke
 });
 
 test('a create confirmed missing waits while its post is being published again', function () {
-    $post = failedXPost($this->account);
+    $post = failedXPost($this->channel);
     $charge = xCreateChargeAt($this->now->subMinutes(70), $post, key: "x-post:{$post->id}:0:sent");
-    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::NoResponse);
+    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Unconfirmed);
     keepConfirmedMissingMarker($post, "x-post:{$post->id}:0:sent");
     $post->update(['status' => PostStatus::Publishing]);
 
@@ -219,10 +219,10 @@ test('a create confirmed missing waits while its post is being published again',
 });
 
 test('a refund the reconcile decided for a create confirmed missing is dropped once a retry sent it again', function () {
-    $post = failedXPost($this->account);
+    $post = failedXPost($this->channel);
     $key = "x-post:{$post->id}:0:sent";
     $charge = xCreateChargeAt($this->now->subMinutes(70), $post, key: $key);
-    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::NoResponse);
+    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Unconfirmed);
     keepConfirmedMissingMarker($post, $key);
     Queue::fake([SettleWalletCharge::class]);
 
@@ -236,9 +236,9 @@ test('a refund the reconcile decided for a create confirmed missing is dropped o
 });
 
 test('a create without an answer stays paid after its post is deleted, since X may have billed it', function () {
-    $post = failedXPost($this->account);
+    $post = failedXPost($this->channel);
     $charge = xCreateChargeAt($this->now->subMinutes(70), $post, key: "x-post:{$post->id}:0:sent");
-    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::NoResponse);
+    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Unconfirmed);
     $post->update(['error_context' => [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'sent', 'key' => "x-post:{$post->id}:0:sent"]]]);
     $post->delete();
 
@@ -248,7 +248,7 @@ test('a create without an answer stays paid after its post is deleted, since X m
 });
 
 test('a create whose settlement was lost stays paid after its post is deleted', function () {
-    $post = failedXPost($this->account);
+    $post = failedXPost($this->channel);
     $charge = xCreateChargeAt($this->now->subMinutes(70), $post);
     $post->delete();
 
@@ -259,9 +259,9 @@ test('a create whose settlement was lost stays paid after its post is deleted', 
 });
 
 test('a create confirmed missing whose marker moved on is refunded after its post is deleted', function () {
-    $post = failedXPost($this->account);
+    $post = failedXPost($this->channel);
     $charge = xCreateChargeAt($this->now->subMinutes(70), $post, key: "x-post:{$post->id}:0:sent");
-    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::NoResponse);
+    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Unconfirmed);
     confirmCreateMissing($post, "x-post:{$post->id}:0:sent");
     $post->delete();
 
@@ -271,9 +271,9 @@ test('a create confirmed missing whose marker moved on is refunded after its pos
 });
 
 test('a create without an answer stays paid when its post lost the marker without a confirmation', function () {
-    $post = failedXPost($this->account);
+    $post = failedXPost($this->channel);
     $charge = xCreateChargeAt($this->now->subMinutes(70), $post);
-    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::NoResponse);
+    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Unconfirmed);
 
     reconcileNow();
 
@@ -282,18 +282,18 @@ test('a create without an answer stays paid when its post lost the marker withou
 });
 
 test('a create without an answer is stamped unconfirmed', function () {
-    $charge = xCreateChargeAt($this->now->subMinutes(5), failedXPost($this->account));
+    $charge = xCreateChargeAt($this->now->subMinutes(5), failedXPost($this->channel));
 
-    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::NoResponse);
+    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Unconfirmed);
 
     expect($charge->fresh()->meta)->toEqual(['segment' => 0, 'unconfirmed' => true])
         ->and($charge->fresh()->settled_at)->toBeNull();
 });
 
 test('confirming on the retry that a create is missing on X stamps its charge', function () {
-    $post = failedXPost($this->account);
+    $post = failedXPost($this->channel);
     $charge = xCreateChargeAt($this->now->subMinutes(5), $post, key: "x-post:{$post->id}:0:sent");
-    $other = xCreateChargeAt($this->now->subMinutes(5), failedXPost($this->account));
+    $other = xCreateChargeAt($this->now->subMinutes(5), failedXPost($this->channel));
     $post->update(['error_context' => [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'sent', 'key' => "x-post:{$post->id}:0:sent"]]]);
 
     expect(app(RetryFailedPost::class)->execute($post->fresh(), networkChecked: true))->toBe(RetryOutcome::Queued)
@@ -302,7 +302,7 @@ test('confirming on the retry that a create is missing on X stamps its charge', 
 });
 
 test('a charge younger than the grace is left alone', function () {
-    $post = failedXPost($this->account);
+    $post = failedXPost($this->channel);
     $charge = xCreateChargeAt($this->now->subMinutes(50), $post);
 
     expect(reconcileNow())->toBe(['settled' => 0, 'refunded' => 0, 'charged' => 0])
@@ -311,7 +311,7 @@ test('a charge younger than the grace is left alone', function () {
 
 test('an unsettled read is refunded in full, since nothing confirmed what it returned', function () {
     $this->travelTo($this->now->subMinutes(70));
-    $charge = app(ChargeWallet::class)->execute($this->account->workspace->account, Operation::XPostRead, 10, $this->account, $this->account->workspace);
+    $charge = app(ChargeWallet::class)->execute($this->channel->workspace->account, Operation::XPostRead, 10, $this->channel, $this->channel->workspace);
     $this->travelTo($this->now);
 
     expect(reconcileNow())->toBe(['settled' => 0, 'refunded' => 1, 'charged' => 0])
@@ -320,7 +320,7 @@ test('an unsettled read is refunded in full, since nothing confirmed what it ret
 });
 
 test('an unsettled alt text is kept and settled, since X got the request', function () {
-    $post = failedXPost($this->account);
+    $post = failedXPost($this->channel);
     $charge = xCreateChargeAt($this->now->subMinutes(70), $post, operation: Operation::XMediaMetadataCreate);
 
     expect(reconcileNow())->toBe(['settled' => 1, 'refunded' => 0, 'charged' => 0])
@@ -328,17 +328,17 @@ test('an unsettled alt text is kept and settled, since X got the request', funct
         ->and($charge->refundedMicros())->toBe(0);
 });
 
-function walletFor(SocialAccount $account, int $micros): Wallet
+function creditedWalletFor(SocialAccount $account, int $amountMicros): Wallet
 {
     $wallet = Wallet::query()->where('account_id', $account->workspace->account_id)->first() ?? Wallet::factory()->create(['account_id' => $account->workspace->account_id]);
-    creditWallet($wallet, $micros);
+    creditWallet($wallet, $amountMicros);
 
     return $wallet->fresh();
 }
 
 test('a live X segment without a charge is charged as an adjustment and may take the wallet below zero', function () {
     $account = SocialAccount::factory()->x()->create();
-    $wallet = walletFor($account, 15_000);
+    $wallet = creditedWalletFor($account, 15_000);
     $post = Post::factory()->forAccount($account)->published()->create([
         'content' => 'Plain text',
         'published_at' => $this->now->subHours(2),
@@ -361,11 +361,11 @@ test('a live X segment without a charge is charged as an adjustment and may take
 });
 
 test('a live segment with a link is charged at the price with a link', function () {
-    $post = Post::factory()->forAccount($this->account)->published()->create([
+    $post = Post::factory()->forAccount($this->channel)->published()->create([
         'content' => 'Read https://example.com/post',
         'published_at' => $this->now->subHour(),
     ]);
-    xCreateChargeAt($this->now->subHours(3), failedXPost($this->account));
+    xCreateChargeAt($this->now->subHours(3), failedXPost($this->channel));
 
     reconcileNow();
 
@@ -374,7 +374,7 @@ test('a live segment with a link is charged at the price with a link', function 
 });
 
 test('two paid charges on one segment do not hide an unpaid one', function () {
-    $post = Post::factory()->forAccount($this->account)->published()->create([
+    $post = Post::factory()->forAccount($this->channel)->published()->create([
         'content' => 'Plain text',
         'published_at' => $this->now->subHours(2),
         'meta' => ['thread_replies' => [['text' => 'Second', 'media' => []]]],
@@ -391,7 +391,7 @@ test('two paid charges on one segment do not hide an unpaid one', function () {
 });
 
 test('back-charging locks no wallet when every live segment is paid', function () {
-    $post = Post::factory()->forAccount($this->account)->published()->create(['published_at' => $this->now->subHours(2)]);
+    $post = Post::factory()->forAccount($this->channel)->published()->create(['published_at' => $this->now->subHours(2)]);
     $paid = xCreateChargeAt($this->now->subHours(2), $post);
     SettleWalletCharge::dispatchSync($paid, ChargeOutcome::Succeeded, 0, $post->platform_post_id);
     $walletLocks = collect();
@@ -406,8 +406,8 @@ test('back-charging locks no wallet when every live segment is paid', function (
 });
 
 test('back-charging reads no post whose segments are all paid', function () {
-    $single = Post::factory()->forAccount($this->account)->published()->create(['published_at' => $this->now->subHours(2)]);
-    $thread = Post::factory()->forAccount($this->account)->published()->create([
+    $single = Post::factory()->forAccount($this->channel)->published()->create(['published_at' => $this->now->subHours(2)]);
+    $thread = Post::factory()->forAccount($this->channel)->published()->create([
         'published_at' => $this->now->subHours(2),
         'meta' => ['thread_replies' => [['text' => 'Second', 'media' => []]]],
         'thread_reply_ids' => ['1901'],
@@ -423,8 +423,9 @@ test('back-charging reads no post whose segments are all paid', function () {
 });
 
 test('back-charging never creates a wallet', function () {
-    xCreateChargeAt($this->now->subHours(3), failedXPost($this->account));
+    xCreateChargeAt($this->now->subHours(3), failedXPost($this->channel));
     $walletless = SocialAccount::factory()->x()->create();
+    Wallet::query()->where('account_id', $walletless->workspace->account_id)->delete();
     Post::factory()->forAccount($walletless)->published()->create(['published_at' => $this->now->subHour()]);
 
     reconcileNow();
@@ -433,8 +434,8 @@ test('back-charging never creates a wallet', function () {
 });
 
 test('X posts published before the first X charge are never charged', function () {
-    Post::factory()->forAccount($this->account)->published()->create(['published_at' => $this->now->subHours(3)]);
-    $post = failedXPost($this->account);
+    Post::factory()->forAccount($this->channel)->published()->create(['published_at' => $this->now->subHours(3)]);
+    $post = failedXPost($this->channel);
     xCreateChargeAt($this->now->subHours(2), $post);
 
     expect(reconcileNow()['charged'])->toBe(0)
@@ -442,9 +443,9 @@ test('X posts published before the first X charge are never charged', function (
 });
 
 test('a live X segment published over a week ago is never back-charged', function () {
-    xCreateChargeAt($this->now->subDays(10), failedXPost($this->account));
-    Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => '1800', 'published_at' => $this->now->subDays(8)]);
-    $recent = Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => '1900', 'published_at' => $this->now->subDays(2)]);
+    xCreateChargeAt($this->now->subDays(10), failedXPost($this->channel));
+    Post::factory()->forAccount($this->channel)->published()->create(['platform_post_id' => '1800', 'published_at' => $this->now->subDays(8)]);
+    $recent = Post::factory()->forAccount($this->channel)->published()->create(['platform_post_id' => '1900', 'published_at' => $this->now->subDays(2)]);
 
     reconcileNow();
 
@@ -453,10 +454,10 @@ test('a live X segment published over a week ago is never back-charged', functio
 });
 
 test('reconciling again changes nothing', function () {
-    $published = Post::factory()->forAccount($this->account)->published()->create(['published_at' => $this->now->subHour()]);
-    xCreateChargeAt($this->now->subHours(2), failedXPost($this->account));
+    $published = Post::factory()->forAccount($this->channel)->published()->create(['published_at' => $this->now->subHour()]);
+    xCreateChargeAt($this->now->subHours(2), failedXPost($this->channel));
     xCreateChargeAt($this->now->subMinutes(70), $published);
-    Post::factory()->forAccount($this->account)->published()->create(['published_at' => $this->now->subMinutes(30)]);
+    Post::factory()->forAccount($this->channel)->published()->create(['published_at' => $this->now->subMinutes(30)]);
 
     reconcileNow();
     $rows = WalletTransaction::query()->count();
@@ -468,7 +469,7 @@ test('reconciling again changes nothing', function () {
 });
 
 test('self-hosted reconciles nothing', function () {
-    $charge = xCreateChargeAt($this->now->subMinutes(70), failedXPost($this->account));
+    $charge = xCreateChargeAt($this->now->subMinutes(70), failedXPost($this->channel));
     config()->set('trypost.self_hosted', true);
 
     expect(reconcileNow())->toBe(['settled' => 0, 'refunded' => 0, 'charged' => 0])
@@ -476,7 +477,7 @@ test('self-hosted reconciles nothing', function () {
 });
 
 test('a ledger that adds up passes the check', function () {
-    xCreateChargeAt($this->now->subMinutes(5), failedXPost($this->account));
+    xCreateChargeAt($this->now->subMinutes(5), failedXPost($this->channel));
     Log::spy();
 
     expect(app(VerifyWalletLedger::class)->execute($this->wallet->fresh()))->toBeTrue();
@@ -485,7 +486,7 @@ test('a ledger that adds up passes the check', function () {
 });
 
 test('a balance changed outside the ledger fails the check and logs one error', function () {
-    xCreateChargeAt($this->now->subMinutes(5), failedXPost($this->account));
+    xCreateChargeAt($this->now->subMinutes(5), failedXPost($this->channel));
     DB::table('wallets')->where('id', $this->wallet->id)->update(['balance_micros' => 1]);
     Log::spy();
 
@@ -495,7 +496,7 @@ test('a balance changed outside the ledger fails the check and logs one error', 
 });
 
 test('a row whose balance does not follow the one before fails the check', function () {
-    xCreateChargeAt($this->now->subMinutes(5), failedXPost($this->account));
+    xCreateChargeAt($this->now->subMinutes(5), failedXPost($this->channel));
     DB::table('wallet_transactions')->where('wallet_id', $this->wallet->id)->where('type', TransactionType::TopUp->value)->update(['balance_after_micros' => 5]);
     Log::spy();
 
@@ -505,8 +506,8 @@ test('a row whose balance does not follow the one before fails the check', funct
 test('rows written in the same second are followed in the order they were written', function () {
     $wallet = Wallet::factory()->withBalance(800_000)->create();
     [$topUp, $charge, $refund, $next] = collect(range(1, 4))->map(fn (): string => (string) Str::uuid7())->all();
-    $row = fn (string $id, TransactionType $type, int $amount, int $after, CarbonImmutable $at, ?string $refunds = null): WalletTransaction => WalletTransaction::factory()->create([
-        'id' => $id, 'wallet_id' => $wallet->id, 'type' => $type, 'amount_micros' => $amount, 'balance_after_micros' => $after, 'refunded_transaction_id' => $refunds, 'created_at' => $at,
+    $row = fn (string $id, TransactionType $type, int $amountMicros, int $balanceAfterMicros, CarbonImmutable $at, ?string $refundedTransactionId = null): WalletTransaction => WalletTransaction::factory()->create([
+        'id' => $id, 'wallet_id' => $wallet->id, 'type' => $type, 'amount_micros' => $amountMicros, 'balance_after_micros' => $balanceAfterMicros, 'refunded_transaction_id' => $refundedTransactionId, 'created_at' => $at,
     ]);
 
     $row($topUp, TransactionType::TopUp, 1_000_000, 1_000_000, $this->now->subMinute());
@@ -518,7 +519,7 @@ test('rows written in the same second are followed in the order they were writte
 });
 
 test('refunds above their charge fail the check', function () {
-    $charge = xCreateChargeAt($this->now->subMinutes(5), failedXPost($this->account));
+    $charge = xCreateChargeAt($this->now->subMinutes(5), failedXPost($this->channel));
     DB::transaction(fn () => app(RecordWalletEntry::class)->execute(Wallet::query()->lockForUpdate()->findOrFail($this->wallet->id), TransactionType::Refund, 30_000, ['refunded_transaction_id' => $charge->id]));
     Log::spy();
 
@@ -526,7 +527,7 @@ test('refunds above their charge fail the check', function () {
 });
 
 test('the hourly reconcile settles what the queue missed and checks the wallets it touched', function () {
-    $charge = xCreateChargeAt($this->now->subMinutes(70), failedXPost($this->account));
+    $charge = xCreateChargeAt($this->now->subMinutes(70), failedXPost($this->channel));
     $untouched = Wallet::factory()->withBalance(5)->create();
     DB::table('wallets')->where('id', $this->wallet->id)->update(['balance_micros' => 1]);
     Log::spy();

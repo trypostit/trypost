@@ -338,13 +338,13 @@ class Post extends Model
     }
 
     /**
-     * `paid_x_segments`: how many segments of the post an X create charge or
+     * `paid_x_segments_count`: how many segments of the post an X create charge or
      * adjustment still pays for. Distinct segments, since a segment may have
      * been paid twice while another was not.
      */
     public function scopeWithPaidXSegments(Builder $query): Builder
     {
-        return $query->withCount(['walletTransactions as paid_x_segments' => function (Builder $charges): void {
+        return $query->withCount(['walletTransactions as paid_x_segments_count' => function (Builder $charges): void {
             $segment = $charges->getQuery()->getGrammar()->wrap($charges->qualifyColumn('meta->segment'));
 
             self::paidXCreates($charges)->select(DB::raw("count(distinct {$segment})"));

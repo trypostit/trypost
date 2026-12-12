@@ -1,7 +1,7 @@
 /**
  * Prints `xPostCostMicros()` of `resources/js/lib/app/xPostCost.ts` for each
  * post of a corpus (a list of segment lists) as JSON, so
- * `XPostCostParityTest.php` can diff it against `XPublishCost::remainingMicros()`.
+ * `XPostCostParityTest.php` can diff it against `XPublishCost::unpaidCostMicros()`.
  * The TLD set is handed in by the PHP side, as the composer receives it in its
  * page props.
  */

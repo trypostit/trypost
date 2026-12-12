@@ -28,10 +28,10 @@ const props = defineProps<{
     userName: string;
 }>();
 
-const adjustmentOpen = ref(false);
+const isAdjustmentDialogOpen = ref(false);
 
-const openAdjustment = (): void => {
-    adjustmentOpen.value = true;
+const openAdjustmentDialog = (): void => {
+    isAdjustmentDialogOpen.value = true;
 };
 
 type Subscription = NonNullable<AdminAccountBilling['subscription']>;
@@ -203,7 +203,7 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
             <div class="flex flex-col gap-4">
                 <DetailList :rows="walletRows" test-id="admin-user-wallet" />
                 <div>
-                    <Button variant="outline" data-testid="admin-user-wallet-adjust" @click="openAdjustment">
+                    <Button variant="outline" data-testid="admin-user-wallet-adjust" @click="openAdjustmentDialog">
                         Adjust balance
                     </Button>
                 </div>
@@ -360,6 +360,6 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
             </ul>
         </SettingsSection>
 
-        <WalletAdjustmentDialog v-model:open="adjustmentOpen" :user-id="userId" :user-name="userName" />
+        <WalletAdjustmentDialog v-model:open="isAdjustmentDialogOpen" :user-id="userId" :user-name="userName" />
     </div>
 </template>

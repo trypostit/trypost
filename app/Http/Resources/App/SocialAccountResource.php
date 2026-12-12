@@ -32,7 +32,7 @@ class SocialAccountResource extends JsonResource
             'has_posting_schedule' => $this->hasPostingSchedule(),
             'error_message' => $this->error_message,
             'missing_permissions' => (object) ChannelPermissions::missing($this->resource),
-            'x_analytics_enabled' => $this->collectsAnalytics(),
+            'collects_analytics' => $this->collectsAnalytics(),
             'can_toggle_x_analytics' => $this->canToggleXAnalytics($request),
             'last_used_at' => $this->last_used_at,
             'created_at' => $this->created_at,

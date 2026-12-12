@@ -11,7 +11,7 @@ use App\Models\SocialAccount;
 use App\Models\Wallet;
 use Illuminate\Support\Facades\Queue;
 
-function failedXPostForBalance(SocialAccount $channel, string $userId, ErrorCategory $category): Post
+function failedXPostWithCategory(SocialAccount $channel, string $userId, ErrorCategory $category): Post
 {
     $post = Post::factory()->forAccount($channel)->scheduled()->create(['user_id' => $userId, 'content' => '<p>Launch day</p>']);
     $post->forceFill([
@@ -36,8 +36,8 @@ beforeEach(function (): void {
 });
 
 test('Publish again shows on a post blocked for balance only, and queues it once the wallet is funded', function () {
-    $blocked = failedXPostForBalance($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
-    $other = failedXPostForBalance($this->channel, $this->owner->id, ErrorCategory::Timeout);
+    $blocked = failedXPostWithCategory($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
+    $other = failedXPostWithCategory($this->channel, $this->owner->id, ErrorCategory::Timeout);
 
     $this->actingAs($this->owner);
     $page = visit(route('app.posts.index', ['tab' => 'sent']));
@@ -55,14 +55,14 @@ test('Publish again shows on a post blocked for balance only, and queues it once
 
 test('a wallet that still cannot cover the post toasts the refusal and keeps the button', function () {
     $this->wallet->forceFill(['balance_micros' => 1_000])->save();
-    $blocked = failedXPostForBalance($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
+    $blocked = failedXPostWithCategory($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
 
     $this->actingAs($this->owner);
     $page = visit(route('app.posts.index', ['tab' => 'sent']));
 
     waitFor($page, "@post-publish-again-{$blocked->id}");
     $page->click("@post-publish-again-{$blocked->id}");
-    waitForText($page, '[data-sonner-toast]', __('posts.errors.x_insufficient_balance'));
+    waitForText($page, '[data-sonner-toast]', __('posts.errors.x.insufficient_balance'));
 
     $page->assertVisible("@post-publish-again-{$blocked->id}")->assertNoJavaScriptErrors();
     expect($blocked->fresh()->status)->toBe(PostStatus::Failed);
@@ -70,9 +70,9 @@ test('a wallet that still cannot cover the post toasts the refusal and keeps the
 });
 
 test('Publish again shows on the board card and in the post details of a post blocked for balance only', function () {
-    $fromCard = failedXPostForBalance($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
-    $fromDetails = failedXPostForBalance($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
-    $other = failedXPostForBalance($this->channel, $this->owner->id, ErrorCategory::Timeout);
+    $fromCard = failedXPostWithCategory($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
+    $fromDetails = failedXPostWithCategory($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
+    $other = failedXPostWithCategory($this->channel, $this->owner->id, ErrorCategory::Timeout);
 
     $this->actingAs($this->owner);
     $page = visit(route('app.posts.board'))->resize(1280, 900);

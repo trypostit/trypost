@@ -28,7 +28,7 @@ class CreditWalletTopUp
 
     public function execute(Account $account, string $paymentIntentId, int $amountMicros, TransactionType $type, ?string $actorId, ?string $paymentMethodId, TopUpPayment $payment): ?WalletTransaction
     {
-        $walletId = $account->walletOrCreate()->id;
+        $walletId = $account->wallet->id;
 
         return DB::transaction(function () use ($account, $walletId, $paymentIntentId, $amountMicros, $type, $actorId, $paymentMethodId, $payment): ?WalletTransaction {
             $wallet = Wallet::query()->lockForUpdate()->findOrFail($walletId);

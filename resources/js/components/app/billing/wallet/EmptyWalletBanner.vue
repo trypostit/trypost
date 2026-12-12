@@ -4,7 +4,7 @@ import { IconAlertTriangle } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import { billingBalanceTabUrl, billingPlanTabUrl } from '@/lib/app/billingLinks';
-import { X_POST_CREATE_MICROS } from '@/lib/app/xPostCost';
+import { X_POST_CREATE_PRICE_MICROS } from '@/lib/app/xPostCost';
 import { filled } from '@/lib/helpers';
 import type { SharedData } from '@/types';
 import type { WalletStatus } from '@/types/app/wallet';
@@ -28,7 +28,7 @@ const emptyWallet = computed((): WalletStatus | null => {
         return null;
     }
 
-    if (wallet.balance_micros >= X_POST_CREATE_MICROS) {
+    if (wallet.balance_micros >= X_POST_CREATE_PRICE_MICROS) {
         return null;
     }
 
@@ -48,7 +48,7 @@ const planUrl = billingPlanTabUrl();
         data-testid="empty-wallet-banner"
     >
         <IconAlertTriangle class="size-4 shrink-0 text-warning" />
-        <template v-if="emptyWallet.can_add_funds">
+        <template v-if="emptyWallet.can_top_up">
             <span>{{ $t('billing.wallet.banner.owner') }}</span>
             <Link
                 :href="balanceUrl"

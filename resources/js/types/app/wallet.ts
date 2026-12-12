@@ -6,25 +6,24 @@ export interface WalletAutoTopUp {
     threshold: string | null;
     amount: string | null;
     monthly_limit: string | null;
-    failed: boolean;
-    failed_at: string | null;
+    has_failed: boolean;
 }
 
 export interface Wallet {
     balance: string;
-    is_subscribed: boolean;
+    can_top_up: boolean;
     has_card: boolean;
     auto_top_up: WalletAutoTopUp;
     top_up: {
-        presets: number[];
-        min: number;
-        max: number;
+        preset_dollars: number[];
+        min_dollars: number;
+        max_dollars: number;
     };
 }
 
 export interface WalletStatus {
     balance_micros: number;
-    can_add_funds: boolean;
+    can_top_up: boolean;
     needs_subscription: boolean;
     owner_name: string;
     has_x_channel: boolean;

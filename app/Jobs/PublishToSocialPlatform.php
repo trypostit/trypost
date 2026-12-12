@@ -187,7 +187,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
                 $this->failWithPublishException($e);
                 break;
             } catch (InsufficientBalanceException) {
-                $this->markPlatformAsFailed(__('posts.errors.x_insufficient_balance'), $this->failureContext([
+                $this->markPlatformAsFailed(__('posts.errors.x.insufficient_balance'), $this->failureContext([
                     'category' => ErrorCategory::InsufficientBalance->value,
                 ]));
                 break;
@@ -621,8 +621,8 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             $message = __('posts.errors.instagram.comment_unconfirmed');
         }
 
-        if (PublishCheckpoint::xCreateIsUnconfirmed($failureContext)) {
-            $message = __('posts.errors.x.create_unconfirmed');
+        if (PublishCheckpoint::xPostIsUnconfirmed($failureContext)) {
+            $message = __('posts.errors.x.post_unconfirmed');
         }
 
         if (PublishCheckpoint::pinterestPinIsUnconfirmed($failureContext)) {

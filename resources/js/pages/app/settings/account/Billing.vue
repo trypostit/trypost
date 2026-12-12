@@ -412,12 +412,12 @@ const selectPlan = (planId: string): void => {
             <TabsContent value="balance" class="flex flex-col gap-10">
                 <WalletBalanceCard
                     :wallet="wallet"
-                    :subscribing="checkoutForm.processing"
+                    :is-subscribing="checkoutForm.processing"
                     @subscribe="subscribe"
                 />
 
                 <SettingsSection
-                    v-if="wallet.is_subscribed"
+                    v-if="wallet.can_top_up"
                     :title="$t('billing.wallet.auto_top_up.title')"
                 >
                     <AutoTopUpForm

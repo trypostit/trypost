@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs\Wallet;
 
-use App\Actions\Wallet\ResolveStaleAutoTopUp;
+use App\Actions\Wallet\ResolveStaleWalletAutoTopUp;
 use App\Mail\WalletLowBalance;
 use App\Models\Wallet;
 use App\Support\Wallet\WalletBilling;
@@ -31,7 +31,7 @@ class CheckWalletBalance implements ShouldBeUnique, ShouldQueue
         return (string) $this->wallet->id;
     }
 
-    public function handle(ResolveStaleAutoTopUp $resolveStaleAutoTopUp): void
+    public function handle(ResolveStaleWalletAutoTopUp $resolveStaleWalletAutoTopUp): void
     {
         if (! WalletBilling::isEnabled()) {
             return;
@@ -43,7 +43,7 @@ class CheckWalletBalance implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $resolveStaleAutoTopUp->execute($wallet);
+        $resolveStaleWalletAutoTopUp->execute($wallet);
         $wallet->refresh();
 
         if (TopUpWalletAutomatically::isDue($wallet)) {
@@ -63,7 +63,7 @@ class CheckWalletBalance implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        if (! $wallet->wasEverCredited() || ! $wallet->account->canFundWallet()) {
+        if (! $wallet->wasEverCredited() || ! $wallet->account->hasSubscription()) {
             return;
         }
 

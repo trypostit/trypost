@@ -185,7 +185,7 @@ return [
         'title' => '잔액이 자동 충전되었습니다',
         'heading' => '잔액이 자동 충전되었습니다',
         'intro' => '잔액이 부족해 카드 :card에 결제하고 :amount을(를) 추가했습니다. 현재 잔액은 :balance입니다.',
-        'month_with_limit' => '이번 달 자동 충전: :limit 중 :total',
+        'month_total_with_limit' => '이번 달 자동 충전: :limit 중 :total',
         'month_total' => '이번 달 자동 충전: :total',
         'manage' => '자동 충전은 언제든 변경하거나 끌 수 있습니다.',
         'button' => '자동 충전 변경',

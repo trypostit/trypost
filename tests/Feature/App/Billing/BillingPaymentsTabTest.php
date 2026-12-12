@@ -101,7 +101,7 @@ test('another account\'s invoice is not found', function () {
         ->assertNotFound();
 });
 
-test('only the account owner downloads an invoice', function () {
+test('only the account owner opens an invoice', function () {
     $invoice = Invoice::factory()->for($this->owner->account)->create();
     $admin = workspaceMember($this->owner->currentWorkspace, 'admin');
 

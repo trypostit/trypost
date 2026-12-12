@@ -47,7 +47,7 @@ const submit = (): void => {
 
 <template>
     <Dialog v-model:open="open">
-        <DialogContent data-testid="wallet-adjustment-dialog" class="gap-0 p-0 sm:max-w-lg">
+        <DialogContent data-testid="admin-wallet-adjustment-dialog" class="gap-0 p-0 sm:max-w-lg">
             <form @submit.prevent="submit">
                 <div class="flex flex-col gap-1.5 px-8 pt-7 pb-5">
                     <DialogTitle class="font-sans text-base font-emphasis">Adjust the balance of {{ userName }}</DialogTitle>
@@ -58,47 +58,47 @@ const submit = (): void => {
                 </div>
 
                 <div class="flex flex-col gap-5 px-8 pb-6">
-                    <RadioGroup v-model="form.direction" class="flex gap-6" data-testid="wallet-adjustment-direction">
+                    <RadioGroup v-model="form.direction" class="flex gap-6" data-testid="admin-wallet-adjustment-direction">
                         <Label class="flex items-center gap-2 font-normal">
-                            <RadioGroupItem value="credit" data-testid="wallet-adjustment-credit" />
+                            <RadioGroupItem value="credit" data-testid="admin-wallet-adjustment-credit" />
                             Credit
                         </Label>
                         <Label class="flex items-center gap-2 font-normal">
-                            <RadioGroupItem value="debit" data-testid="wallet-adjustment-debit" />
+                            <RadioGroupItem value="debit" data-testid="admin-wallet-adjustment-debit" />
                             Debit
                         </Label>
                     </RadioGroup>
                     <InputError :message="form.errors.direction" />
 
                     <div class="flex flex-col gap-2">
-                        <Label for="wallet-adjustment-amount">Amount</Label>
+                        <Label for="admin-wallet-adjustment-amount">Amount</Label>
                         <DollarAmountInput
-                            id="wallet-adjustment-amount"
+                            id="admin-wallet-adjustment-amount"
                             v-model="form.amount"
                             :decimal-places="2"
-                            data-testid="wallet-adjustment-amount"
+                            data-testid="admin-wallet-adjustment-amount"
                         />
                         <InputError :message="form.errors.amount" />
                     </div>
 
                     <div class="flex flex-col gap-2">
-                        <Label for="wallet-adjustment-reason">Reason</Label>
+                        <Label for="admin-wallet-adjustment-reason">Reason</Label>
                         <Textarea
-                            id="wallet-adjustment-reason"
+                            id="admin-wallet-adjustment-reason"
                             v-model="form.reason"
                             placeholder="Why are you adjusting this balance?"
                             rows="3"
-                            data-testid="wallet-adjustment-reason"
+                            data-testid="admin-wallet-adjustment-reason"
                         />
                         <InputError :message="form.errors.reason" />
                     </div>
                 </div>
 
                 <DialogFooter class="mx-2 mb-2">
-                    <Button variant="ghost" type="button" data-testid="wallet-adjustment-cancel" @click="closeDialog">
+                    <Button variant="ghost" type="button" data-testid="admin-wallet-adjustment-cancel" @click="closeDialog">
                         Cancel
                     </Button>
-                    <Button type="submit" data-testid="wallet-adjustment-submit" :loading="form.processing">
+                    <Button type="submit" data-testid="admin-wallet-adjustment-submit" :loading="form.processing">
                         Adjust balance
                     </Button>
                 </DialogFooter>

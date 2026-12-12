@@ -69,7 +69,7 @@ $direction = Locale::tryFrom(app()->getLocale())?->direction() ?? 'ltr';
                 </p>
                 <p style="margin: 16px 0 0; line-height: 24px">
                   @if($monthlyLimit !== null)
-                  {{ __('mail.wallet_auto_topped_up.month_with_limit', ['total' => $monthTotal, 'limit' => $monthlyLimit]) }}
+                  {{ __('mail.wallet_auto_topped_up.month_total_with_limit', ['total' => $monthTotal, 'limit' => $monthlyLimit]) }}
                   @else
                   {{ __('mail.wallet_auto_topped_up.month_total', ['total' => $monthTotal]) }}
                   @endif

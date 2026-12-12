@@ -185,7 +185,7 @@ return [
         'title' => 'Tegoed automatisch opgewaardeerd',
         'heading' => 'Tegoed automatisch opgewaardeerd',
         'intro' => 'Je tegoed was laag, dus hebben we je kaart :card belast en :amount toegevoegd. Je tegoed is nu :balance.',
-        'month_with_limit' => 'Automatisch opgewaardeerd deze maand: :total van :limit.',
+        'month_total_with_limit' => 'Automatisch opgewaardeerd deze maand: :total van :limit.',
         'month_total' => 'Automatisch opgewaardeerd deze maand: :total.',
         'manage' => 'Je kunt automatisch opwaarderen altijd wijzigen of uitzetten.',
         'button' => 'Automatisch opwaarderen wijzigen',

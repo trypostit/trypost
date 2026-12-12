@@ -16,6 +16,7 @@ import type { SocialAccountStatusValue } from '@/types/social-account-status';
 import type { WebhookStatusValue } from '@/types/webhook-status';
 
 /** Mirrors `App\Enums\Admin\UserStatusFilter`. */
+export type UserStatusFilter = 'all' | 'active' | 'blocked';
 
 export interface Invoice {
     id: string;
@@ -24,8 +25,6 @@ export interface Invoice {
     status: string;
     invoice_pdf: string | null;
 }
-
-export type UserStatusFilter = 'all' | 'active' | 'blocked';
 
 /** Mirrors `App\Enums\Admin\UserPlanFilter`. */
 export type UserPlanFilter = 'any' | 'with_plan' | 'no_plan';
@@ -225,14 +224,12 @@ export interface AdminAccountBilling {
 }
 
 export interface AdminWallet {
-    balance_micros: number;
     balance: string;
     auto_top_up: {
         enabled: boolean;
         threshold: string | null;
         amount: string | null;
         monthly_limit: string | null;
-        failed_at: string | null;
     };
     ledger_mismatch: {
         ledger_sum: string;
@@ -243,7 +240,6 @@ export interface AdminWallet {
         id: string;
         type: string;
         operation: string | null;
-        quantity: number;
         amount: string;
         balance_after: string;
         reason: string | null;

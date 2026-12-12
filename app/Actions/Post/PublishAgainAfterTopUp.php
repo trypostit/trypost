@@ -15,16 +15,16 @@ use App\Support\Wallet\XPublishCost;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
-class PublishAgainAfterFunding
+class PublishAgainAfterTopUp
 {
     public function __construct(
         private readonly RetryFailedPost $retryFailedPost,
         private readonly ChargeWallet $chargeWallet,
     ) {}
 
-    public function isBlockedForBalance(Post $post): bool
+    public function canPublishAgain(Post $post): bool
     {
-        if (! $this->failedForBalance($post)) {
+        if (! $this->isFailedForBalance($post)) {
             return false;
         }
 
@@ -32,17 +32,17 @@ class PublishAgainAfterFunding
     }
 
     /**
-     * `isBlockedForBalance()` for a list, with one query for the blocks and
+     * `canPublishAgain()` for a list, with one query for the blocks and
      * no relation left on the posts, whose cards serialize every relation.
      *
      * @param  Collection<int, Post>  $posts
      * @return Collection<int, string>
      */
-    public function idsBlockedForBalance(Collection $posts): Collection
+    public function idsPublishableAgain(Collection $posts): Collection
     {
         $candidates = $posts
-            ->filter(fn (Post $post): bool => $this->failedForBalance($post))
-            ->filter(fn (Post $post): bool => blank($this->retryFailedPost->commentBlocker($post)));
+            ->filter(fn (Post $post): bool => $this->isFailedForBalance($post))
+            ->filter(fn (Post $post): bool => blank($this->retryFailedPost->blockerBesidesHold($post)));
 
         if (blank($candidates)) {
             return collect();
@@ -53,7 +53,7 @@ class PublishAgainAfterFunding
         return $candidates->pluck('id')->diff($held)->values();
     }
 
-    public function failedForBalance(Post $post): bool
+    public function isFailedForBalance(Post $post): bool
     {
         if (! WalletBilling::isEnabled() || ! $this->retryFailedPost->isRetryable($post)) {
             return false;
@@ -76,9 +76,9 @@ class PublishAgainAfterFunding
         }
 
         try {
-            $this->chargeWallet->assertCovers($post->workspace->account, XPublishCost::remainingMicros($post), Operation::XPostCreate);
+            $this->chargeWallet->assertCovers($post->workspace->account, XPublishCost::unpaidCostMicros($post), Operation::XPostCreate);
         } catch (InsufficientBalanceException) {
-            throw ValidationException::withMessages(['post' => __('posts.errors.x_insufficient_balance')]);
+            throw ValidationException::withMessages(['post' => __('posts.errors.x.insufficient_balance')]);
         }
 
         $outcome = $this->retryFailedPost->execute($post);

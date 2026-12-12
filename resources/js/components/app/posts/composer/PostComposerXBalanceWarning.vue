@@ -25,8 +25,8 @@ const planUrl = billingPlanTabUrl();
 
 <template>
     <WarningLine data-testid="x-balance-warning">
-        <template v-if="wallet.can_add_funds">
-            {{ $t('posts.form.x_balance.warning', warningParams) }}
+        <template v-if="wallet.can_top_up">
+            {{ $t('posts.form.x_balance.warning.owner', warningParams) }}
             {{ ' ' }}
             <a
                 :href="balanceUrl"
@@ -40,7 +40,7 @@ const planUrl = billingPlanTabUrl();
             </a>
         </template>
         <template v-else-if="wallet.needs_subscription">
-            {{ $t('posts.form.x_balance.warning_unsubscribed', warningParams) }}
+            {{ $t('posts.form.x_balance.warning.owner_unsubscribed', warningParams) }}
             {{ ' ' }}
             <a
                 :href="planUrl"
@@ -54,7 +54,7 @@ const planUrl = billingPlanTabUrl();
             </a>
         </template>
         <template v-else>
-            {{ $t('posts.form.x_balance.warning_member', warningParams) }}
+            {{ $t('posts.form.x_balance.warning.member', warningParams) }}
         </template>
     </WarningLine>
 </template>

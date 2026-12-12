@@ -8,6 +8,7 @@ use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletBilling;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
 
 class StoreWalletTopUpRequest extends FormRequest
@@ -52,8 +53,10 @@ class StoreWalletTopUpRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                if (! $this->user()->account->canFundWallet()) {
-                    $validator->errors()->add('amount', __('billing.wallet.subscription_required'));
+                $topUp = Gate::forUser($this->user())->inspect('topUpWallet', $this->user()->account);
+
+                if ($topUp->denied()) {
+                    $validator->errors()->add('amount', $topUp->message());
                 }
             },
         ];

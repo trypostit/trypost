@@ -56,7 +56,7 @@ test('every admin page opens without a JavaScript error', function (string $rout
     'offers' => ['admin.billing.offers.index', [], 'admin-offers'],
 ]);
 
-test('the quotas page compares the X charges of each day with what X counted', function () {
+test('the quotas page shows the X read charges of the day next to what X counted', function () {
     config()->set('trypost.self_hosted', false);
     $wallet = Wallet::factory()->create(['account_id' => $this->owner->account_id]);
     WalletTransaction::factory()->create([
@@ -64,14 +64,14 @@ test('the quotas page compares the X charges of each day with what X counted', f
         'operation' => Operation::XPostRead,
         'quantity' => 3,
         'unit_price_micros' => Operation::XPostRead->priceMicros(),
-        'amount_micros' => -Operation::XPostRead->costOf(3),
+        'amount_micros' => -Operation::XPostRead->costMicros(3),
         'created_at' => now('UTC'),
     ]);
     $this->actingAs($this->admin);
 
     $page = visit(route('admin.quotas.index'));
 
-    waitForText($page, '@admin-quota-x-charged', '$0.015');
+    waitForText($page, '@admin-quota-x-charges', '$0.015');
     $page->assertNoJavaScriptErrors();
 });
 

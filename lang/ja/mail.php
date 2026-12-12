@@ -185,7 +185,7 @@ return [
         'title' => '残高を自動チャージしました',
         'heading' => '残高を自動チャージしました',
         'intro' => '残高が少なくなったため、カード :card に請求し、:amount を追加しました。現在の残高は :balance です。',
-        'month_with_limit' => '今月の自動チャージ：:limit のうち :total',
+        'month_total_with_limit' => '今月の自動チャージ：:limit のうち :total',
         'month_total' => '今月の自動チャージ：:total',
         'manage' => '自動チャージはいつでも変更またはオフにできます。',
         'button' => '自動チャージを変更',

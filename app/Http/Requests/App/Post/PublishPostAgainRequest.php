@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\App\Post;
 
-use App\Actions\Post\PublishAgainAfterFunding;
+use App\Actions\Post\PublishAgainAfterTopUp;
 use App\Models\Post;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Gate;
 
 class PublishPostAgainRequest extends FormRequest
 {
-    public function authorize(PublishAgainAfterFunding $publishAgain): Response
+    public function authorize(PublishAgainAfterTopUp $publishAgain): Response
     {
         /** @var Post $post */
         $post = $this->route('post');
@@ -22,7 +22,7 @@ class PublishPostAgainRequest extends FormRequest
             return $publishDirectly;
         }
 
-        if ($publishAgain->isBlockedForBalance($post)) {
+        if ($publishAgain->canPublishAgain($post)) {
             return Response::allow();
         }
 

@@ -335,12 +335,14 @@ return [
 
     'form' => [
         'x_balance' => [
-            'warning_unsubscribed' => 'This post costs :cost on X and your balance is :balance. To publish it now, subscribe and add funds.',
             'subscribe' => 'Subscribe now',
             'blocked' => 'Your balance doesn\'t cover this post on X',
             'cost' => 'Publishing costs :cost on X',
-            'warning' => 'This post costs :cost on X and your balance is :balance. To publish it now, add funds first.',
-            'warning_member' => 'This post costs :cost on X and the balance is :balance. To publish it now, :owner needs to add funds.',
+            'warning' => [
+                'owner' => 'This post costs :cost on X and your balance is :balance. To publish it now, add funds first.',
+                'member' => 'This post costs :cost on X and the balance is :balance. To publish it now, :owner needs to add funds.',
+                'owner_unsubscribed' => 'This post costs :cost on X and your balance is :balance. To publish it now, subscribe and add funds.',
+            ],
             'add_funds' => 'Add funds',
         ],
         'post_type' => 'Post Type',
@@ -989,9 +991,9 @@ return [
             'comment_unconfirmed' => 'Instagram didn\'t confirm the comment. Check the post on Instagram before trying again.',
         ],
         'x' => [
-            'create_unconfirmed' => 'X didn\'t confirm this post. Check your X profile, and if it isn\'t there, contact support to publish it again.',
+            'post_unconfirmed' => 'X didn\'t confirm this post. Check your X profile, and if it isn\'t there, contact support to publish it again.',
+            'insufficient_balance' => 'Your balance doesn\'t cover this post on X. Add funds, then publish again.',
         ],
-        'x_insufficient_balance' => 'Your balance doesn\'t cover this post on X. Add funds, then publish again.',
         'publish_again_unavailable' => 'This post can\'t be published again right now. Reload the page and check its status.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest didn\'t confirm the Pin. Check your board on Pinterest before trying again.',

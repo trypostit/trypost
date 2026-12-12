@@ -185,7 +185,7 @@ return [
         'title' => 'Saldo ricaricato in automatico',
         'heading' => 'Saldo ricaricato in automatico',
         'intro' => 'Il saldo era basso, quindi abbiamo addebitato la tua carta :card e aggiunto :amount. Il tuo saldo ora è :balance.',
-        'month_with_limit' => 'Ricariche automatiche questo mese: :total su :limit.',
+        'month_total_with_limit' => 'Ricariche automatiche questo mese: :total su :limit.',
         'month_total' => 'Ricariche automatiche questo mese: :total.',
         'manage' => 'Puoi modificare o disattivare la ricarica automatica quando vuoi.',
         'button' => 'Modifica ricarica',

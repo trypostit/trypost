@@ -80,7 +80,7 @@ class XPublisher
     {
         PublishContentValidator::validate($post);
 
-        if (PublishCheckpoint::xCreateIsUnconfirmed($post->error_context)) {
+        if (PublishCheckpoint::xPostIsUnconfirmed($post->error_context)) {
             throw $this->unconfirmedCreate();
         }
 
@@ -106,7 +106,7 @@ class XPublisher
             $post,
             $rootHash,
             fn (): array => $this->publishRoot($post, $content, $rootHash),
-            fn (string $text, Collection $media, array $parent, array $root, ?array $poll, string $hash, int $position): array => $this->publishReply($text, $media, $parent, $poll, $account->username, $position, $hash),
+            fn (string $text, Collection $media, array $parent, array $root, ?array $poll, string $hash, int $segment): array => $this->publishReply($text, $media, $parent, $poll, $account->username, $segment, $hash),
         );
     }
 
@@ -121,7 +121,7 @@ class XPublisher
             return;
         }
 
-        app(ChargeWallet::class)->assertCovers($this->post->workspace->account, XPublishCost::remainingMicros($this->post), Operation::XPostCreate);
+        app(ChargeWallet::class)->assertCovers($this->post->workspace->account, XPublishCost::unpaidCostMicros($this->post), Operation::XPostCreate);
     }
 
     /**
@@ -154,14 +154,14 @@ class XPublisher
      * @param  array<string, mixed>|null  $poll
      * @return array{id: string, url: ?string}
      */
-    private function publishReply(string $text, Collection $media, array $parent, ?array $poll, string $username, int $position, string $hash): array
+    private function publishReply(string $text, Collection $media, array $parent, ?array $poll, string $username, int $segment, string $hash): array
     {
         $data = $this->withText($text, [
-            ...$this->attachments($text, $media, filled($poll), ['poll' => $poll], $position),
+            ...$this->attachments($text, $media, filled($poll), ['poll' => $poll], $segment),
             'reply' => ['in_reply_to_tweet_id' => (string) data_get($parent, 'id')],
         ]);
 
-        return $this->createTweet($data, $username, $position, $hash, (string) data_get($parent, 'id'));
+        return $this->createTweet($data, $username, $segment, $hash, (string) data_get($parent, 'id'));
     }
 
     /**
@@ -283,14 +283,14 @@ class XPublisher
                 );
             }
 
-            $this->settle($charge, ChargeOutcome::NoResponse);
+            $this->settle($charge, ChargeOutcome::Unconfirmed);
 
             throw $this->unconfirmedCreate();
         }
 
         $outcome = $this->createOutcomeOf($response);
 
-        if (filled($charge) && $outcome === ChargeOutcome::NoResponse) {
+        if (filled($charge) && $outcome === ChargeOutcome::Unconfirmed) {
             $this->settle($charge, $outcome);
 
             throw $this->unconfirmedCreate($response);
@@ -336,7 +336,7 @@ class XPublisher
         $key = XPublishCost::createChargeKey($this->post, $segment, $hash, $parentId);
 
         return DB::transaction(function () use ($text, $segment, $hash, $key): ?WalletTransaction {
-            $charge = $this->charge(XPublishCost::segmentOperation($text), $segment, $key, reusesStandingCharge: $key === $this->reusableCreateKey);
+            $charge = $this->charge(XPublishCost::segmentOperation($text), $segment, $key, reusesUnrefundedCharge: $key === $this->reusableCreateKey);
 
             $this->post->writePublication([
                 'error_context' => [
@@ -349,7 +349,7 @@ class XPublisher
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
     }
 
-    private function charge(Operation $operation, int $segment, ?string $idempotencyKey = null, bool $reusesStandingCharge = false): ?WalletTransaction
+    private function charge(Operation $operation, int $segment, ?string $idempotencyKey = null, bool $reusesUnrefundedCharge = false): ?WalletTransaction
     {
         return app(ChargeWallet::class)->execute(
             $this->post->workspace->account,
@@ -359,7 +359,7 @@ class XPublisher
             $this->post->workspace,
             ['segment' => $segment],
             $idempotencyKey,
-            $reusesStandingCharge,
+            $reusesUnrefundedCharge,
         );
     }
 
@@ -378,7 +378,7 @@ class XPublisher
     private function createOutcomeOf(Response $response): ChargeOutcome
     {
         if ($response->successful() && blank($response->json('data.id'))) {
-            return ChargeOutcome::NoResponse;
+            return ChargeOutcome::Unconfirmed;
         }
 
         return $this->outcomeOf($response);
@@ -391,7 +391,7 @@ class XPublisher
         }
 
         if ($response->serverError() || $response->requestTimeout()) {
-            return ChargeOutcome::NoResponse;
+            return ChargeOutcome::Unconfirmed;
         }
 
         return ChargeOutcome::Failed;
@@ -416,7 +416,7 @@ class XPublisher
     private function unconfirmedCreate(?Response $response = null): XPublishException
     {
         return new XPublishException(
-            userMessage: __('posts.errors.x.create_unconfirmed'),
+            userMessage: __('posts.errors.x.post_unconfirmed'),
             category: ErrorCategory::Timeout,
             rawResponse: $response?->body(),
         );
@@ -461,7 +461,7 @@ class XPublisher
                 ],
             ]);
         } catch (ConnectionException) {
-            $this->settle($charge, ChargeOutcome::NoResponse);
+            $this->settle($charge, ChargeOutcome::Unconfirmed);
 
             return;
         }

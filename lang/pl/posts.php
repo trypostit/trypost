@@ -335,12 +335,14 @@ return [
 
     'form' => [
         'x_balance' => [
-            'warning_unsubscribed' => 'Ten post kosztuje :cost na X, a saldo wynosi :balance. Aby opublikować go teraz, wykup subskrypcję i doładuj saldo.',
             'subscribe' => 'Subskrybuj teraz',
             'blocked' => 'Saldo nie pokrywa tego posta na X',
             'cost' => 'Publikacja na X kosztuje :cost',
-            'warning' => 'Ten post kosztuje :cost na X, a saldo wynosi :balance. Aby opublikować go teraz, najpierw doładuj saldo.',
-            'warning_member' => 'Ten post kosztuje :cost na X, a saldo wynosi :balance. Aby opublikować go teraz, :owner musi doładować saldo.',
+            'warning' => [
+                'owner' => 'Ten post kosztuje :cost na X, a saldo wynosi :balance. Aby opublikować go teraz, najpierw doładuj saldo.',
+                'member' => 'Ten post kosztuje :cost na X, a saldo wynosi :balance. Aby opublikować go teraz, :owner musi doładować saldo.',
+                'owner_unsubscribed' => 'Ten post kosztuje :cost na X, a saldo wynosi :balance. Aby opublikować go teraz, wykup subskrypcję i doładuj saldo.',
+            ],
             'add_funds' => 'Doładuj saldo',
         ],
         'post_type' => 'Typ posta',
@@ -989,9 +991,9 @@ return [
             'comment_unconfirmed' => 'Instagram nie potwierdził komentarza. Sprawdź post na Instagramie przed ponowną próbą.',
         ],
         'x' => [
-            'create_unconfirmed' => 'X nie potwierdził tego posta. Sprawdź swój profil na X, a jeśli go tam nie ma, skontaktuj się z pomocą, aby opublikować go ponownie.',
+            'post_unconfirmed' => 'X nie potwierdził tego posta. Sprawdź swój profil na X, a jeśli go tam nie ma, skontaktuj się z pomocą, aby opublikować go ponownie.',
+            'insufficient_balance' => 'Saldo nie wystarcza na publikację tego posta na X. Doładuj saldo i opublikuj ponownie.',
         ],
-        'x_insufficient_balance' => 'Saldo nie wystarcza na publikację tego posta na X. Doładuj saldo i opublikuj ponownie.',
         'publish_again_unavailable' => 'Tego posta nie można teraz opublikować ponownie. Odśwież stronę i sprawdź jego status.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest nie potwierdził pinu. Sprawdź tablicę na Pintereście przed ponowną próbą.',

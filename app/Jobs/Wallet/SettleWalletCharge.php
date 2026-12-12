@@ -72,14 +72,14 @@ class SettleWalletCharge implements ShouldQueue
 
     private function staysUnsettled(WalletTransaction $charge): bool
     {
-        return $this->outcome === ChargeOutcome::NoResponse && $charge->operation->isWrite();
+        return $this->outcome === ChargeOutcome::Unconfirmed && $charge->operation->isWrite();
     }
 
     private function refundMicros(WalletTransaction $charge): int
     {
         return match ($this->outcome) {
             ChargeOutcome::Succeeded => 0,
-            ChargeOutcome::Failed, ChargeOutcome::NoResponse => abs($charge->amount_micros),
+            ChargeOutcome::Failed, ChargeOutcome::Unconfirmed => abs($charge->amount_micros),
             ChargeOutcome::Partial => max(0, $charge->quantity - $this->returnedQuantity) * $charge->unit_price_micros,
         };
     }

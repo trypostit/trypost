@@ -11,7 +11,7 @@ const props = defineProps<{
     estimate: XAnalyticsEstimate;
 }>();
 
-const { saving, enableAndReload } = useXAnalytics(() => props.channel.id, false);
+const { isSaving, enableAndReload } = useXAnalytics(() => props.channel.id, false);
 </script>
 
 <template>
@@ -24,7 +24,7 @@ const { saving, enableAndReload } = useXAnalytics(() => props.channel.id, false)
         <template #action>
             <Button
                 v-if="channel.can_toggle_x_analytics"
-                :loading="saving"
+                :loading="isSaving"
                 data-testid="x-analytics-enable"
                 @click="enableAndReload"
             >

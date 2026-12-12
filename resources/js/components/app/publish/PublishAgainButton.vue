@@ -19,7 +19,7 @@ const props = defineProps<{
 
 const reload = usePostCardReload(POST_CARD_APPROVAL_RELOAD);
 
-const publishing = ref(false);
+const isPublishing = ref(false);
 
 const publishAgain = (): void => {
     router.post(
@@ -29,10 +29,10 @@ const publishAgain = (): void => {
             ...reload(),
             preserveScroll: true,
             onStart: () => {
-                publishing.value = true;
+                isPublishing.value = true;
             },
             onFinish: () => {
-                publishing.value = false;
+                isPublishing.value = false;
             },
             onError: toastFirstError,
         },
@@ -44,7 +44,7 @@ const publishAgain = (): void => {
     <Button
         v-if="post.can_publish_again"
         variant="outline"
-        :loading="publishing"
+        :loading="isPublishing"
         :data-testid="`post-publish-again-${testKey}`"
         @click="publishAgain"
     >

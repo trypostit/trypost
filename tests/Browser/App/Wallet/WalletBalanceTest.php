@@ -18,7 +18,7 @@ afterEach(function (): void {
     ApiRequestor::setHttpClient(null);
 });
 
-test('the balance tab shows the balance without the activity of the account', function () {
+test('the balance tab shows the balance and not the payments list', function () {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.billing.index'));

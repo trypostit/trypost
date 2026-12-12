@@ -12,13 +12,13 @@ final class XAnalyticsEstimate
     private const int FOLLOWER_READS_PER_MONTH = 30;
 
     /**
-     * @return array{post: string, followers: string}
+     * @return array{per_post: string, followers_per_month: string}
      */
     public static function toArray(): array
     {
         return [
-            'post' => Micros::format(Operation::XPostRead->costOf(count(SyncCadence::X_METRICS_DAYS) + 1)),
-            'followers' => Micros::format(Operation::XUserRead->costOf(self::FOLLOWER_READS_PER_MONTH)),
+            'per_post' => Micros::format(Operation::XPostRead->costMicros(count(SyncCadence::X_METRICS_DAYS) + 1)),
+            'followers_per_month' => Micros::format(Operation::XUserRead->costMicros(self::FOLLOWER_READS_PER_MONTH)),
         ];
     }
 }

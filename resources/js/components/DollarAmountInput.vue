@@ -21,7 +21,7 @@ const updateAmount = (detail: MaskaDetail): void => {
     amount.value = detail.unmasked;
 };
 
-const dollars = computed(
+const dollarMask = computed(
     (): MaskInputOptions => ({
         number: { locale: 'en', fraction: props.decimalPlaces, unsigned: true },
         onMaska: updateAmount,
@@ -44,7 +44,7 @@ const inputMode = computed((): 'numeric' | 'decimal' => {
         </InputGroupAddon>
         <input
             v-bind="$attrs"
-            v-maska="dollars"
+            v-maska="dollarMask"
             :value="amount"
             type="text"
             :inputmode="inputMode"

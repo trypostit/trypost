@@ -8,8 +8,8 @@ use RuntimeException;
 
 class InsufficientBalanceException extends RuntimeException
 {
-    public function __construct(public readonly int $neededMicros, public readonly int $balanceMicros)
+    public function __construct(public readonly int $costMicros, public readonly int $balanceMicros)
     {
-        parent::__construct("The wallet holds {$balanceMicros} micros and the charge needs {$neededMicros}.");
+        parent::__construct("The wallet holds {$balanceMicros} micros and the charge needs {$costMicros}.");
     }
 }

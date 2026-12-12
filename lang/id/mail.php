@@ -185,7 +185,7 @@ return [
         'title' => 'Saldo diisi ulang otomatis',
         'heading' => 'Saldo diisi ulang otomatis',
         'intro' => 'Saldo Anda menipis, jadi kami menagih kartu :card dan menambahkan :amount. Saldo Anda sekarang :balance.',
-        'month_with_limit' => 'Isi ulang otomatis bulan ini: :total dari :limit.',
+        'month_total_with_limit' => 'Isi ulang otomatis bulan ini: :total dari :limit.',
         'month_total' => 'Isi ulang otomatis bulan ini: :total.',
         'manage' => 'Anda bisa mengubah atau mematikan isi ulang otomatis kapan saja.',
         'button' => 'Ubah isi ulang otomatis',

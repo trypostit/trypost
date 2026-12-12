@@ -108,3 +108,27 @@ test('useAi always allows when self-hosted', function () {
 
     expect($response->allowed())->toBeTrue();
 });
+
+test('topUpWallet allows the owner of a subscribed account', function () {
+    subscribeAccount($this->account);
+
+    $response = $this->policy->topUpWallet($this->owner, $this->account->fresh());
+
+    expect($response->allowed())->toBeTrue();
+});
+
+test('topUpWallet denies a member who is not the owner', function () {
+    subscribeAccount($this->account);
+    $member = User::factory()->create(['account_id' => $this->account->id]);
+
+    $response = $this->policy->topUpWallet($member, $this->account->fresh());
+
+    expect($response->denied())->toBeTrue();
+});
+
+test('topUpWallet denies the owner of an account without a subscription', function () {
+    $response = $this->policy->topUpWallet($this->owner, $this->account->fresh());
+
+    expect($response->denied())->toBeTrue()
+        ->and($response->message())->toBe(__('billing.wallet.subscription_required'));
+});

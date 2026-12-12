@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\App;
 
-use App\Actions\Wallet\UpdateAutoTopUp;
+use App\Actions\Wallet\UpdateWalletAutoTopUp;
 use App\Http\Requests\App\Wallet\UpdateWalletAutoTopUpRequest;
 use Illuminate\Http\RedirectResponse;
 
 class WalletAutoTopUpController extends Controller
 {
-    public function update(UpdateWalletAutoTopUpRequest $request, UpdateAutoTopUp $updateAutoTopUp): RedirectResponse
+    public function update(UpdateWalletAutoTopUpRequest $request, UpdateWalletAutoTopUp $updateWalletAutoTopUp): RedirectResponse
     {
-        $updateAutoTopUp->execute(
-            $request->user()->account->walletOrCreate(),
+        $updateWalletAutoTopUp->execute(
+            $request->user()->account->wallet,
             $request->boolean('enabled'),
             $request->microsFromDollars('threshold'),
             $request->microsFromDollars('amount'),

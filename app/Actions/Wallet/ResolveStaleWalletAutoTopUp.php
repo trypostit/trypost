@@ -15,7 +15,7 @@ use Stripe\Exception\InvalidRequestException;
 use Stripe\Exception\RateLimitException;
 use Stripe\PaymentIntent;
 
-class ResolveStaleAutoTopUp
+class ResolveStaleWalletAutoTopUp
 {
     public const int STALE_AFTER_MINUTES = 60;
 
@@ -30,7 +30,7 @@ class ResolveStaleAutoTopUp
             return;
         }
 
-        if (blank($wallet->auto_top_up_pending_payment_intent_id) && ! $wallet->account->canFundWallet()) {
+        if (blank($wallet->auto_top_up_pending_payment_intent_id) && ! $wallet->account->hasSubscription()) {
             $wallet->update(Wallet::NO_PENDING_AUTO_TOP_UP);
 
             return;
@@ -42,7 +42,7 @@ class ResolveStaleAutoTopUp
             return;
         }
 
-        $this->settle($wallet, $wallet->auto_top_up_pending_payment_intent_id);
+        $this->resolvePendingPaymentIntent($wallet, $wallet->auto_top_up_pending_payment_intent_id);
     }
 
     private function retryOrFailUnsentAttempt(Wallet $wallet): void
@@ -56,32 +56,32 @@ class ResolveStaleAutoTopUp
         $this->failAutoTopUp->forAttempt($wallet, $wallet->auto_top_up_pending_at->getTimestamp());
     }
 
-    private function settle(Wallet $wallet, string $paymentIntentId): void
+    private function resolvePendingPaymentIntent(Wallet $wallet, string $paymentIntentId): void
     {
         try {
-            $intent = Cashier::stripe()->paymentIntents->retrieve($paymentIntentId);
+            $paymentIntent = Cashier::stripe()->paymentIntents->retrieve($paymentIntentId);
         } catch (InvalidRequestException $exception) {
-            $this->forgetIfMissing($wallet, $paymentIntentId, $exception);
+            $this->clearPendingIfMissing($wallet, $paymentIntentId, $exception);
 
             return;
         } catch (ApiErrorException) {
             return;
         }
 
-        if ($intent->status === PaymentIntent::STATUS_SUCCEEDED) {
-            ProcessWalletStripeEvent::dispatchSync(StripeEvent::TYPE_PAYMENT_INTENT_SUCCEEDED, $intent->toArray());
+        if ($paymentIntent->status === PaymentIntent::STATUS_SUCCEEDED) {
+            ProcessWalletStripeEvent::dispatchSync(StripeEvent::TYPE_PAYMENT_INTENT_SUCCEEDED, $paymentIntent->toArray());
 
             $this->clearPending($wallet, $paymentIntentId);
 
             return;
         }
 
-        if (collect(TopUpWalletAutomatically::STATUSES_NEEDING_CUSTOMER)->contains($intent->status)) {
+        if (collect(TopUpWalletAutomatically::STATUSES_NEEDING_CUSTOMER)->contains($paymentIntent->status)) {
             $this->failAutoTopUp->execute($wallet, $paymentIntentId);
         }
     }
 
-    private function forgetIfMissing(Wallet $wallet, string $paymentIntentId, InvalidRequestException $exception): void
+    private function clearPendingIfMissing(Wallet $wallet, string $paymentIntentId, InvalidRequestException $exception): void
     {
         if ($exception instanceof RateLimitException || $exception->getStripeCode() !== ErrorObject::CODE_RESOURCE_MISSING) {
             return;

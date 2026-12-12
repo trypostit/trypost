@@ -315,9 +315,9 @@ return [
     'x_analytics' => [
         'title' => 'Insights',
         'enable' => 'Insightsをオンにする',
-        'description' => 'プロフィールの成長と投稿のパフォーマンスを確認できます。費用の目安: フォロワーの推移で月:followers、投稿1件ごとに:post。',
+        'description' => 'プロフィールの成長と投稿のパフォーマンスを確認できます。費用の目安: フォロワーの推移で月:followers_per_month、投稿1件ごとに:per_post。',
         'empty_title' => 'このチャンネルのInsightsはオフです',
-        'empty_description' => 'オンにすると、プロフィールの成長と投稿のパフォーマンスを確認できます。費用の目安: フォロワーの推移で月:followers、投稿1件ごとに:post。',
+        'empty_description' => 'オンにすると、プロフィールの成長と投稿のパフォーマンスを確認できます。費用の目安: フォロワーの推移で月:followers_per_month、投稿1件ごとに:per_post。',
         'notice' => 'このチャンネルのInsightsはオフのため、これらの数値は最後の更新時点で止まっています。',
         'owner_only' => 'このチャンネルのInsightsをオンにできるのは、アカウントのオーナーだけです。',
         'save_failed' => 'Insightsを更新できませんでした。もう一度お試しください。',

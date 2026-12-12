@@ -335,12 +335,14 @@ return [
 
     'form' => [
         'x_balance' => [
-            'warning_unsubscribed' => 'Dieser Beitrag kostet auf X :cost und dein Guthaben beträgt :balance. Um ihn jetzt zu veröffentlichen, schließe ein Abo ab und lade Guthaben auf.',
             'subscribe' => 'Jetzt abonnieren',
             'blocked' => 'Dein Guthaben reicht für diesen Beitrag auf X nicht',
             'cost' => 'Veröffentlichen kostet auf X :cost',
-            'warning' => 'Dieser Beitrag kostet auf X :cost und dein Guthaben beträgt :balance. Um ihn jetzt zu veröffentlichen, lade zuerst Guthaben auf.',
-            'warning_member' => 'Dieser Beitrag kostet auf X :cost und das Guthaben beträgt :balance. Um ihn jetzt zu veröffentlichen, muss :owner Guthaben aufladen.',
+            'warning' => [
+                'owner' => 'Dieser Beitrag kostet auf X :cost und dein Guthaben beträgt :balance. Um ihn jetzt zu veröffentlichen, lade zuerst Guthaben auf.',
+                'member' => 'Dieser Beitrag kostet auf X :cost und das Guthaben beträgt :balance. Um ihn jetzt zu veröffentlichen, muss :owner Guthaben aufladen.',
+                'owner_unsubscribed' => 'Dieser Beitrag kostet auf X :cost und dein Guthaben beträgt :balance. Um ihn jetzt zu veröffentlichen, schließe ein Abo ab und lade Guthaben auf.',
+            ],
             'add_funds' => 'Guthaben aufladen',
         ],
         'post_type' => 'Beitragstyp',
@@ -989,9 +991,9 @@ return [
             'comment_unconfirmed' => 'Instagram hat den Kommentar nicht bestätigt. Prüfe den Beitrag auf Instagram, bevor du es erneut versuchst.',
         ],
         'x' => [
-            'create_unconfirmed' => 'X hat diesen Beitrag nicht bestätigt. Prüfe dein X-Profil und kontaktiere den Support, falls er dort fehlt, damit er erneut veröffentlicht wird.',
+            'post_unconfirmed' => 'X hat diesen Beitrag nicht bestätigt. Prüfe dein X-Profil und kontaktiere den Support, falls er dort fehlt, damit er erneut veröffentlicht wird.',
+            'insufficient_balance' => 'Dein Guthaben reicht nicht, um diesen Beitrag auf X zu veröffentlichen. Lade Guthaben auf und veröffentliche erneut.',
         ],
-        'x_insufficient_balance' => 'Dein Guthaben reicht nicht, um diesen Beitrag auf X zu veröffentlichen. Lade Guthaben auf und veröffentliche erneut.',
         'publish_again_unavailable' => 'Dieser Beitrag kann gerade nicht erneut veröffentlicht werden. Lade die Seite neu und prüfe seinen Status.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest hat den Pin nicht bestätigt. Prüfe deine Pinnwand auf Pinterest, bevor du es erneut versuchst.',

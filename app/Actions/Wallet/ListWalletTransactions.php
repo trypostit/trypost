@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Collection;
 
 class ListWalletTransactions
 {
-    private const int LATEST = 20;
+    private const int LIMIT = 20;
 
     /**
      * @return Collection<int, WalletTransaction>
@@ -23,7 +23,7 @@ class ListWalletTransactions
             ->with('chargeable')
             ->latest()
             ->orderByDesc('id')
-            ->limit(self::LATEST)
+            ->limit(self::LIMIT)
             ->get();
     }
 }

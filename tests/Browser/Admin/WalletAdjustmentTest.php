@@ -15,19 +15,19 @@ test('two adjustments in a row each reach the ledger', function () {
 
     waitFor($page, '@admin-user-wallet-adjust');
     $page->click('@admin-user-wallet-adjust');
-    waitForOpen($page, '@wallet-adjustment-dialog');
-    $page->fill('@wallet-adjustment-amount', '5.00');
-    $page->fill('@wallet-adjustment-reason', 'Goodwill after the outage');
-    $page->click('@wallet-adjustment-submit');
-    waitForGone($page, '@wallet-adjustment-dialog');
+    waitForOpen($page, '@admin-wallet-adjustment-dialog');
+    $page->fill('@admin-wallet-adjustment-amount', '5.00');
+    $page->fill('@admin-wallet-adjustment-reason', 'Goodwill after the outage');
+    $page->click('@admin-wallet-adjustment-submit');
+    waitForGone($page, '@admin-wallet-adjustment-dialog');
 
     $page->click('@admin-user-wallet-adjust');
-    waitForOpen($page, '@wallet-adjustment-dialog');
-    $page->click('@wallet-adjustment-debit');
-    $page->fill('@wallet-adjustment-amount', '2.00');
-    $page->fill('@wallet-adjustment-reason', 'Part of the goodwill was a mistake');
-    $page->click('@wallet-adjustment-submit');
-    waitForGone($page, '@wallet-adjustment-dialog');
+    waitForOpen($page, '@admin-wallet-adjustment-dialog');
+    $page->click('@admin-wallet-adjustment-debit');
+    $page->fill('@admin-wallet-adjustment-amount', '2.00');
+    $page->fill('@admin-wallet-adjustment-reason', 'Part of the goodwill was a mistake');
+    $page->click('@admin-wallet-adjustment-submit');
+    waitForGone($page, '@admin-wallet-adjustment-dialog');
 
     $adjustments = WalletTransaction::query()->where('wallet_id', $wallet->id)->where('type', TransactionType::Adjustment)->oldest()->orderBy('id')->get();
 
@@ -46,12 +46,12 @@ test('the amount takes dollars and cents with the money mask and sends them as a
 
     waitFor($page, '@admin-user-wallet-adjust');
     $page->click('@admin-user-wallet-adjust');
-    waitForOpen($page, '@wallet-adjustment-dialog');
-    $page->type('@wallet-adjustment-amount', '1234.5');
-    waitForState($page, '@wallet-adjustment-amount', "element.value === '1,234.5'");
-    $page->fill('@wallet-adjustment-reason', 'Credit for the migration');
-    $page->click('@wallet-adjustment-submit');
-    waitForGone($page, '@wallet-adjustment-dialog');
+    waitForOpen($page, '@admin-wallet-adjustment-dialog');
+    $page->type('@admin-wallet-adjustment-amount', '1234.5');
+    waitForState($page, '@admin-wallet-adjustment-amount', "element.value === '1,234.5'");
+    $page->fill('@admin-wallet-adjustment-reason', 'Credit for the migration');
+    $page->click('@admin-wallet-adjustment-submit');
+    waitForGone($page, '@admin-wallet-adjustment-dialog');
 
     expect($wallet->fresh()->balance_micros)->toBe(1_234_500_000);
     $page->assertNoJavaScriptErrors();

@@ -315,9 +315,9 @@ return [
     'x_analytics' => [
         'title' => 'Insights',
         'enable' => 'Activar Insights',
-        'description' => 'Sigue el crecimiento de tu perfil y el rendimiento de tus publicaciones. Coste estimado: :followers al mes por el crecimiento de seguidores, más :post por publicación.',
+        'description' => 'Sigue el crecimiento de tu perfil y el rendimiento de tus publicaciones. Coste estimado: :followers_per_month al mes por el crecimiento de seguidores, más :per_post por publicación.',
         'empty_title' => 'Los Insights están desactivados en este canal',
-        'empty_description' => 'Actívalos para seguir el crecimiento de tu perfil y el rendimiento de tus publicaciones. Coste estimado: :followers al mes por el crecimiento de seguidores, más :post por publicación.',
+        'empty_description' => 'Actívalos para seguir el crecimiento de tu perfil y el rendimiento de tus publicaciones. Coste estimado: :followers_per_month al mes por el crecimiento de seguidores, más :per_post por publicación.',
         'notice' => 'Los Insights están desactivados en este canal, así que estas cifras se quedan en la última actualización.',
         'owner_only' => 'Solo el propietario de la cuenta puede activar los Insights de este canal.',
         'save_failed' => 'No se pudieron actualizar los Insights. Inténtalo de nuevo.',

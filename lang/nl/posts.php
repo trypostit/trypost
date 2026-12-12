@@ -335,12 +335,14 @@ return [
 
     'form' => [
         'x_balance' => [
-            'warning_unsubscribed' => 'Deze post kost :cost op X en je tegoed is :balance. Neem een abonnement en waardeer op om hem nu te publiceren.',
             'subscribe' => 'Nu abonneren',
             'blocked' => 'Je tegoed is niet genoeg voor deze post op X',
             'cost' => 'Publiceren kost :cost op X',
-            'warning' => 'Deze post kost :cost op X en je tegoed is :balance. Waardeer eerst op om hem nu te publiceren.',
-            'warning_member' => 'Deze post kost :cost op X en het tegoed is :balance. Om hem nu te publiceren, moet :owner opwaarderen.',
+            'warning' => [
+                'owner' => 'Deze post kost :cost op X en je tegoed is :balance. Waardeer eerst op om hem nu te publiceren.',
+                'member' => 'Deze post kost :cost op X en het tegoed is :balance. Om hem nu te publiceren, moet :owner opwaarderen.',
+                'owner_unsubscribed' => 'Deze post kost :cost op X en je tegoed is :balance. Neem een abonnement en waardeer op om hem nu te publiceren.',
+            ],
             'add_funds' => 'Opwaarderen',
         ],
         'post_type' => 'Posttype',
@@ -989,9 +991,9 @@ return [
             'comment_unconfirmed' => 'Instagram heeft de reactie niet bevestigd. Controleer je bericht op Instagram voordat je het opnieuw probeert.',
         ],
         'x' => [
-            'create_unconfirmed' => 'X heeft deze post niet bevestigd. Controleer je X-profiel en neem contact op met support als hij er niet staat, zodat hij opnieuw wordt gepubliceerd.',
+            'post_unconfirmed' => 'X heeft deze post niet bevestigd. Controleer je X-profiel en neem contact op met support als hij er niet staat, zodat hij opnieuw wordt gepubliceerd.',
+            'insufficient_balance' => 'Je tegoed is niet genoeg om deze post op X te publiceren. Waardeer op en publiceer opnieuw.',
         ],
-        'x_insufficient_balance' => 'Je tegoed is niet genoeg om deze post op X te publiceren. Waardeer op en publiceer opnieuw.',
         'publish_again_unavailable' => 'Deze post kan nu niet opnieuw worden gepubliceerd. Laad de pagina opnieuw en controleer de status.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest heeft de pin niet bevestigd. Controleer je bord op Pinterest voordat je het opnieuw probeert.',

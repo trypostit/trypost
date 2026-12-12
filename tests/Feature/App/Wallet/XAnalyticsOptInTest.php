@@ -43,28 +43,14 @@ beforeEach(function (): void {
     $this->bluesky = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Bluesky]);
 });
 
-function optInPublication(SocialAccount $channel, array $attributes = []): AnalyticsPublication
-{
-    return AnalyticsPublication::factory()->create([
-        'workspace_id' => $channel->workspace_id,
-        'social_account_id' => $channel->id,
-        'social_account_key' => $channel->id,
-        'platform' => $channel->platform,
-        'network' => $channel->platform->network(),
-        'platform_user_id' => $channel->platform_user_id,
-        'provider_published_at' => now('UTC')->subHours(3),
-        ...$attributes,
-    ]);
-}
-
 function jobWasPushedFor(string $job, string $property, string $id): bool
 {
     return Queue::pushed($job, fn (object $queued): bool => $queued->{$property} === $id)->isNotEmpty();
 }
 
 test('the daily metrics run queues nothing for an x channel whose analytics is off', function (): void {
-    $xPublication = optInPublication($this->x);
-    $blueskyPublication = optInPublication($this->bluesky);
+    $xPublication = analyticsPublicationFor($this->x);
+    $blueskyPublication = analyticsPublicationFor($this->bluesky);
 
     $this->artisan('analytics:dispatch-publication-metrics')->assertSuccessful();
 
@@ -74,7 +60,7 @@ test('the daily metrics run queues nothing for an x channel whose analytics is o
 
 test('the daily metrics run queues an x channel whose analytics is on', function (): void {
     $this->x->forceFill(['x_analytics_enabled_at' => now()])->save();
-    $xPublication = optInPublication($this->x);
+    $xPublication = analyticsPublicationFor($this->x);
 
     $this->artisan('analytics:dispatch-publication-metrics')->assertSuccessful();
 
@@ -124,7 +110,7 @@ test('publishing on an x channel whose analytics is off queues no metrics read',
 });
 
 test('a discovered page of an x channel whose analytics is off queues no metrics read', function (): void {
-    $publication = optInPublication($this->x, ['remote_id' => '1900000000000000001']);
+    $publication = analyticsPublicationFor($this->x, ['remote_id' => '1900000000000000001']);
 
     app(QueuePublicationMetricsForPage::class)->handle($this->x, new PublicationPage([
         new DiscoveredPublication(providerPostId: $publication->remote_id, publishedAt: now('UTC')->subHours(3)->toImmutable(), contentType: PublicationContentType::Text),
@@ -138,7 +124,7 @@ test('a post restored on an x channel whose analytics is off is not read again',
         'platform_post_id' => '1900000000000000001',
         'publish_status' => PublishStatus::Deleted,
     ]);
-    optInPublication($this->x, [
+    analyticsPublicationFor($this->x, [
         'post_id' => $post->id,
         'remote_id' => '1900000000000000001',
         'availability' => PublicationAvailability::Deleted,
@@ -156,7 +142,7 @@ test('a post restored on an x channel whose analytics is off is not read again',
 
 test('self-hosted queues x analytics without the opt-in', function (): void {
     config()->set('trypost.self_hosted', true);
-    $xPublication = optInPublication($this->x);
+    $xPublication = analyticsPublicationFor($this->x);
 
     $this->artisan('analytics:dispatch-publication-metrics')->assertSuccessful();
     $this->artisan('analytics:dispatch-account-daily')->assertSuccessful();

@@ -38,11 +38,11 @@ function chargeOn(Wallet $wallet, CarbonImmutable $at, Operation $operation, int
 }
 
 test('a day compares the X charges net of refunds with what X counted', function () {
-    $reads = chargeOn($this->wallet, $this->day->addHours(2), Operation::XPostRead, 100);
+    $readCharge = chargeOn($this->wallet, $this->day->addHours(2), Operation::XPostRead, 100);
     chargeOn($this->wallet, $this->day->addHours(3), Operation::XPostCreateWithLink);
     chargeOn($this->wallet, $this->day->addDay()->addHour(), Operation::XPostRead, 10);
     $this->travelTo($this->day->addDay()->addHours(2));
-    app(RefundWalletCharge::class)->execute($reads, 40 * Operation::XPostRead->priceMicros(), 'partial');
+    app(RefundWalletCharge::class)->execute($readCharge, 40 * Operation::XPostRead->priceMicros(), 'partial');
     QuotaSnapshot::put(QuotaSource::X, ['usage' => ['daily_project_usage' => [['date' => $this->day->toDateString(), 'usage' => 70]]]]);
 
     expect(BuildXChargeComparison::execute([$this->day->toDateString()]))->toBe([[

@@ -13,7 +13,7 @@ use App\Exceptions\Wallet\ExchangeRateUnavailableException;
  */
 final readonly class TopUpPayment
 {
-    public function __construct(public Currency $currency, public int $amount, public ?float $rate = null) {}
+    public function __construct(public Currency $currency, public int $amountMinorUnits, public ?float $usdBrlRate = null) {}
 
     /**
      * @throws ExchangeRateUnavailableException
@@ -28,9 +28,9 @@ final readonly class TopUpPayment
         };
     }
 
-    public static function inReais(int $cents, float $rate): self
+    public static function inReais(int $usdCents, float $usdBrlRate): self
     {
-        return new self(Currency::Brl, (int) ceil(round($cents * $rate, 6)), $rate);
+        return new self(Currency::Brl, (int) ceil(round($usdCents * $usdBrlRate, 6)), $usdBrlRate);
     }
 
     /**
@@ -48,8 +48,8 @@ final readonly class TopUpPayment
     {
         return new self(
             Currency::from((string) data_get($metadata, WalletStripeMetadata::PAYMENT_CURRENCY)),
-            (int) data_get($metadata, WalletStripeMetadata::PAYMENT_AMOUNT),
-            transform(data_get($metadata, WalletStripeMetadata::RATE), fn (string $rate): float => (float) $rate),
+            (int) data_get($metadata, WalletStripeMetadata::PAYMENT_AMOUNT_MINOR_UNITS),
+            transform(data_get($metadata, WalletStripeMetadata::USD_BRL_RATE), fn (string $rate): float => (float) $rate),
         );
     }
 
@@ -58,6 +58,6 @@ final readonly class TopUpPayment
      */
     public function toArray(): array
     {
-        return ['currency' => $this->currency->value, 'amount' => $this->amount, 'rate' => $this->rate];
+        return ['currency' => $this->currency->value, 'amount' => $this->amountMinorUnits, 'rate' => $this->usdBrlRate];
     }
 }

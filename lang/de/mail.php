@@ -185,7 +185,7 @@ return [
         'title' => 'Guthaben automatisch aufgeladen',
         'heading' => 'Guthaben automatisch aufgeladen',
         'intro' => 'Dein Guthaben war niedrig, deshalb haben wir deine Karte :card belastet und :amount aufgeladen. Dein Guthaben beträgt jetzt :balance.',
-        'month_with_limit' => 'Automatische Aufladungen diesen Monat: :total von :limit.',
+        'month_total_with_limit' => 'Automatische Aufladungen diesen Monat: :total von :limit.',
         'month_total' => 'Automatische Aufladungen diesen Monat: :total.',
         'manage' => 'Du kannst die automatische Aufladung jederzeit ändern oder ausschalten.',
         'button' => 'Aufladung ändern',

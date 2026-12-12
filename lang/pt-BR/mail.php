@@ -185,7 +185,7 @@ return [
         'title' => 'Saldo recarregado automaticamente',
         'heading' => 'Saldo recarregado automaticamente',
         'intro' => 'Seu saldo estava baixo, então cobramos seu cartão :card e adicionamos :amount. Seu saldo agora é :balance.',
-        'month_with_limit' => 'Recargas automáticas neste mês: :total de :limit.',
+        'month_total_with_limit' => 'Recargas automáticas neste mês: :total de :limit.',
         'month_total' => 'Recargas automáticas neste mês: :total.',
         'manage' => 'Você pode alterar ou desativar a recarga automática quando quiser.',
         'button' => 'Alterar recarga automática',

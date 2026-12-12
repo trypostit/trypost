@@ -63,19 +63,19 @@ trait ChargesXReads
         }
     }
 
-    protected function settleRead(?WalletTransaction $charge, int $returned): void
+    protected function settleRead(?WalletTransaction $charge, int $returnedQuantity): void
     {
         if (blank($charge)) {
             return;
         }
 
-        if ($returned >= $charge->quantity) {
+        if ($returnedQuantity >= $charge->quantity) {
             SettleWalletCharge::dispatch($charge, ChargeOutcome::Succeeded);
 
             return;
         }
 
-        SettleWalletCharge::dispatch($charge, ChargeOutcome::Partial, $returned);
+        SettleWalletCharge::dispatch($charge, ChargeOutcome::Partial, $returnedQuantity);
     }
 
     protected function refundRead(?WalletTransaction $charge): void

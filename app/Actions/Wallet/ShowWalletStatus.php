@@ -15,7 +15,7 @@ class ShowWalletStatus
     private const int CACHE_SECONDS = 60;
 
     /**
-     * @return array{balance_micros: int, can_add_funds: bool, needs_subscription: bool, owner_name: string, has_x_channel: bool}|null
+     * @return array{balance_micros: int, can_top_up: bool, needs_subscription: bool, owner_name: string, has_x_channel: bool}|null
      */
     public static function forPage(?User $user): ?array
     {
@@ -27,12 +27,12 @@ class ShowWalletStatus
 
         $account = $workspace->account;
         $managesBilling = $user->can('manageBilling', $account);
-        $canFundWallet = $account->canFundWallet();
+        $canTopUpWallet = $user->can('topUpWallet', $account);
 
         return [
             ...self::cached($account),
-            'can_add_funds' => $managesBilling && $canFundWallet,
-            'needs_subscription' => $managesBilling && ! $canFundWallet,
+            'can_top_up' => $canTopUpWallet,
+            'needs_subscription' => $managesBilling && ! $canTopUpWallet,
             'has_x_channel' => $workspace->socialAccounts()->where('platform', Platform::X)->exists(),
         ];
     }

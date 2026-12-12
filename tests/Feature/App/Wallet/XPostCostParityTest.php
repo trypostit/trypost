@@ -15,20 +15,6 @@ use Symfony\Component\Process\Process;
 /**
  * @return array<string, mixed>
  */
-function parityImage(string $id, ?string $altText = null): array
-{
-    return [
-        'id' => $id,
-        'path' => "media/photos/{$id}.jpg",
-        'url' => "https://example.com/media/photos/{$id}.jpg",
-        'mime_type' => 'image/jpeg',
-        'meta' => filled($altText) ? ['alt_text' => $altText] : [],
-    ];
-}
-
-/**
- * @return array<string, mixed>
- */
 function parityVideo(string $id): array
 {
     return [
@@ -41,18 +27,18 @@ function parityVideo(string $id): array
 }
 
 /**
- * @return list<array{text: string, media: list<array<string, mixed>>, poll: bool}>
+ * @return list<array{text: string, media: list<array<string, mixed>>, isPoll: bool}>
  */
 function composerSegments(Post $post): array
 {
     $sanitizer = app(ContentSanitizer::class);
 
     return [
-        ['text' => $sanitizer->sanitize((string) $post->content, Platform::X), 'media' => $post->media ?? [], 'poll' => $post->content_type === ContentType::XPoll],
+        ['text' => $sanitizer->sanitize((string) $post->content, Platform::X), 'media' => $post->media ?? [], 'isPoll' => $post->content_type === ContentType::XPoll],
         ...array_map(fn (array $reply): array => [
             'text' => $sanitizer->sanitize($reply['text'], Platform::X),
             'media' => $reply['media'],
-            'poll' => filled(data_get($reply, 'poll')),
+            'isPoll' => filled(data_get($reply, 'poll')),
         ], ThreadReplies::of($post->meta)),
     ];
 }
@@ -68,12 +54,12 @@ test('the composer prices an X post as the publisher charges it', function () {
         'bare host' => ['content' => 'Read acme.com'],
         'not a domain' => ['content' => 'Built with Node.js'],
         'markup' => ['content' => '<p>Read <strong>acme.com</strong></p>'],
-        'alt text' => ['content' => 'Bikes', 'media' => [parityImage('a', 'a red bike'), parityImage('b'), parityImage('c', '   '), parityVideo('d')]],
+        'alt text' => ['content' => 'Bikes', 'media' => [imageMedia('a', 'a red bike'), imageMedia('b'), imageMedia('c', '   '), parityVideo('d')]],
         'poll' => ['content' => 'Which one?', 'content_type' => ContentType::XPoll, 'meta' => ['poll' => $poll]],
-        'thread' => ['content' => 'Read https://acme.com', 'media' => [parityImage('e', 'alt')], 'meta' => ['thread_replies' => [
+        'thread' => ['content' => 'Read https://acme.com', 'media' => [imageMedia('e', 'alt')], 'meta' => ['thread_replies' => [
             ['text' => 'Second', 'media' => []],
-            ['text' => 'See acme.io', 'media' => [parityImage('f', 'reply alt')]],
-            ['text' => '', 'media' => [parityImage('g')]],
+            ['text' => 'See acme.io', 'media' => [imageMedia('f', 'reply alt')]],
+            ['text' => '', 'media' => [imageMedia('g')]],
             ['text' => 'Which one?', 'media' => [], 'poll' => $poll],
         ]]],
     ];
@@ -97,7 +83,7 @@ test('the composer prices an X post as the publisher charges it', function () {
         $this->markTestSkipped('node is unavailable: '.$process->getErrorOutput());
     }
 
-    $fromPhp = array_map(XPublishCost::remainingMicros(...), $posts);
+    $fromPhp = array_map(XPublishCost::unpaidCostMicros(...), $posts);
     $fromTypeScript = array_combine(array_keys($cases), json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
 
     expect($fromTypeScript)->toBe($fromPhp)

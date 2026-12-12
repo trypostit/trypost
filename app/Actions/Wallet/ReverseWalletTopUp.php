@@ -17,10 +17,6 @@ use Illuminate\Support\Facades\DB;
 
 class ReverseWalletTopUp
 {
-    private const string REFUNDED = WalletTransaction::REFUNDED_PAYMENT_INTENT;
-
-    private const string DISPUTED = WalletTransaction::DISPUTED_PAYMENT_INTENT;
-
     public function __construct(private RecordWalletEntry $recordWalletEntry) {}
 
     /**
@@ -28,13 +24,13 @@ class ReverseWalletTopUp
      * what that total adds to what this payment already took back: events
      * that repeat or arrive out of order debit nothing.
      */
-    public function forCardRefund(Account $account, string $paymentIntentId, int $topUpMicros, int $refundedCents): ?WalletTransaction
+    public function forCardRefund(Account $account, string $paymentIntentId, int $topUpMicros, int $refundedTopUpCents): ?WalletTransaction
     {
-        return $this->underLock($account, function (Wallet $wallet) use ($paymentIntentId, $topUpMicros, $refundedCents): ?WalletTransaction {
-            $wanted = Micros::fromCents($refundedCents) - $this->takenBackMicros($wallet, $paymentIntentId, [self::REFUNDED]);
-            $key = ChargeKey::forAttempt("card-refund:{$paymentIntentId}:{$refundedCents}", $this->restoredCount($wallet, $paymentIntentId) + 1);
+        return $this->underLock($account, function (Wallet $wallet) use ($paymentIntentId, $topUpMicros, $refundedTopUpCents): ?WalletTransaction {
+            $wantedMicros = Micros::fromCents($refundedTopUpCents) - $this->takenBackMicros($wallet, $paymentIntentId, [WalletTransaction::REFUNDED_PAYMENT_INTENT_ID]);
+            $key = ChargeKey::forAttempt("card-refund:{$paymentIntentId}:{$refundedTopUpCents}", $this->restoredCount($wallet, $paymentIntentId) + 1);
 
-            return $this->debit($wallet, $paymentIntentId, $topUpMicros, $wanted, $key, self::REFUNDED);
+            return $this->debit($wallet, $paymentIntentId, $topUpMicros, $wantedMicros, $key, WalletTransaction::REFUNDED_PAYMENT_INTENT_ID);
         });
     }
 
@@ -42,36 +38,36 @@ class ReverseWalletTopUp
      * A refund that failed or was canceled lowers the charge's running total
      * again, so the wallet gets back what its refunds took above that total.
      */
-    public function restoreUndoneCardRefund(Account $account, string $paymentIntentId, string $refundId, int $refundedCents): ?WalletTransaction
+    public function restoreUndoneCardRefund(Account $account, string $paymentIntentId, string $refundId, int $refundedTopUpCents): ?WalletTransaction
     {
         $key = "card-refund-undone:{$refundId}";
 
-        return $this->underLock($account, function (Wallet $wallet) use ($paymentIntentId, $refundedCents, $key): ?WalletTransaction {
-            $excess = $this->takenBackMicros($wallet, $paymentIntentId, [self::REFUNDED]) - Micros::fromCents($refundedCents);
+        return $this->underLock($account, function (Wallet $wallet) use ($paymentIntentId, $refundedTopUpCents, $key): ?WalletTransaction {
+            $excessMicros = $this->takenBackMicros($wallet, $paymentIntentId, [WalletTransaction::REFUNDED_PAYMENT_INTENT_ID]) - Micros::fromCents($refundedTopUpCents);
 
-            if ($excess <= 0 || $wallet->transactions()->where('idempotency_key', $key)->exists()) {
+            if ($excessMicros <= 0 || $wallet->transactions()->where('idempotency_key', $key)->exists()) {
                 return null;
             }
 
-            return $this->recordWalletEntry->execute($wallet, TransactionType::Adjustment, $excess, [
+            return $this->recordWalletEntry->execute($wallet, TransactionType::Adjustment, $excessMicros, [
                 'idempotency_key' => $key,
-                'meta' => [self::REFUNDED => $paymentIntentId],
+                'meta' => [WalletTransaction::REFUNDED_PAYMENT_INTENT_ID => $paymentIntentId],
             ]);
         });
     }
 
-    public function forLostDispute(Account $account, string $paymentIntentId, string $disputeId, int $topUpMicros, int $disputedCents): ?WalletTransaction
+    public function forLostDispute(Account $account, string $paymentIntentId, string $disputeId, int $topUpMicros, int $disputedTopUpCents): ?WalletTransaction
     {
         $key = "card-dispute:{$disputeId}";
 
-        return $this->underLock($account, function (Wallet $wallet) use ($paymentIntentId, $topUpMicros, $disputedCents, $key): ?WalletTransaction {
+        return $this->underLock($account, function (Wallet $wallet) use ($paymentIntentId, $topUpMicros, $disputedTopUpCents, $key): ?WalletTransaction {
             if ($wallet->transactions()->where('idempotency_key', $key)->exists()) {
                 return null;
             }
 
             $wallet->update(['auto_top_up_enabled' => false, 'auto_top_up_failed_at' => now()]);
 
-            return $this->debit($wallet, $paymentIntentId, $topUpMicros, Micros::fromCents($disputedCents), $key, self::DISPUTED);
+            return $this->debit($wallet, $paymentIntentId, $topUpMicros, Micros::fromCents($disputedTopUpCents), $key, WalletTransaction::DISPUTED_PAYMENT_INTENT_ID);
         });
     }
 
@@ -80,7 +76,7 @@ class ReverseWalletTopUp
      */
     private function underLock(Account $account, Closure $callback): ?WalletTransaction
     {
-        $walletId = $account->walletOrCreate()->id;
+        $walletId = $account->wallet->id;
 
         return DB::transaction(
             fn (): ?WalletTransaction => $callback(Wallet::query()->lockForUpdate()->findOrFail($walletId)),
@@ -88,17 +84,17 @@ class ReverseWalletTopUp
         );
     }
 
-    private function debit(Wallet $wallet, string $paymentIntentId, int $topUpMicros, int $wantedMicros, string $key, string $reason): ?WalletTransaction
+    private function debit(Wallet $wallet, string $paymentIntentId, int $topUpMicros, int $wantedMicros, string $key, string $metaKey): ?WalletTransaction
     {
-        $debit = min($wantedMicros, $topUpMicros - $this->takenBackMicros($wallet, $paymentIntentId, [self::REFUNDED, self::DISPUTED]));
+        $debitMicros = min($wantedMicros, $topUpMicros - $this->takenBackMicros($wallet, $paymentIntentId, [WalletTransaction::REFUNDED_PAYMENT_INTENT_ID, WalletTransaction::DISPUTED_PAYMENT_INTENT_ID]));
 
-        if ($debit <= 0) {
+        if ($debitMicros <= 0) {
             return null;
         }
 
-        return $this->recordWalletEntry->withoutAutoTopUp($wallet, TransactionType::Adjustment, -$debit, [
+        return $this->recordWalletEntry->withoutAutoTopUp($wallet, TransactionType::Adjustment, -$debitMicros, [
             'idempotency_key' => $key,
-            'meta' => [$reason => $paymentIntentId],
+            'meta' => [$metaKey => $paymentIntentId],
         ]);
     }
 
@@ -107,20 +103,20 @@ class ReverseWalletTopUp
         return $wallet->transactions()
             ->where('type', TransactionType::Adjustment)
             ->where('amount_micros', '>', 0)
-            ->where('meta->'.self::REFUNDED, $paymentIntentId)
+            ->where('meta->'.WalletTransaction::REFUNDED_PAYMENT_INTENT_ID, $paymentIntentId)
             ->count();
     }
 
     /**
-     * @param  list<string>  $reasons
+     * @param  list<string>  $metaKeys
      */
-    private function takenBackMicros(Wallet $wallet, string $paymentIntentId, array $reasons): int
+    private function takenBackMicros(Wallet $wallet, string $paymentIntentId, array $metaKeys): int
     {
         return -1 * (int) $wallet->transactions()
             ->where('type', TransactionType::Adjustment)
-            ->where(function (Builder $query) use ($reasons, $paymentIntentId): void {
-                foreach ($reasons as $reason) {
-                    $query->orWhere("meta->{$reason}", $paymentIntentId);
+            ->where(function (Builder $query) use ($metaKeys, $paymentIntentId): void {
+                foreach ($metaKeys as $metaKey) {
+                    $query->orWhere("meta->{$metaKey}", $paymentIntentId);
                 }
             })
             ->sum('amount_micros');

@@ -13,6 +13,7 @@ use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Post\UpdatePostTool;
 use App\Models\AccessToken;
 use App\Models\Account;
+use App\Models\AnalyticsPublication;
 use App\Models\Plan;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -36,6 +37,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Cashier\Cashier;
+use Laravel\Cashier\Events\WebhookReceived;
 use Laravel\Mcp\Server\Testing\TestResponse as McpTestResponse;
 use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
@@ -622,6 +624,45 @@ function fakeStripeFxQuote(?float $usdBrlRate = 5.4321): object
 function stripeFxQuoteRequests(): Collection
 {
     return Http::recorded(fn (HttpClientRequest $request): bool => $request->url() === Cashier::$apiBaseUrl.'/v1/fx_quotes');
+}
+
+function sendStripeWebhook(string $type, array $object): void
+{
+    event(new WebhookReceived(['id' => 'evt_'.fake()->uuid(), 'type' => $type, 'data' => ['object' => $object]]));
+}
+
+function analyticsPublicationFor(SocialAccount $channel, array $attributes = []): AnalyticsPublication
+{
+    return AnalyticsPublication::factory()->create([
+        'workspace_id' => $channel->workspace_id,
+        'social_account_id' => $channel->id,
+        'social_account_key' => $channel->id,
+        'platform' => $channel->platform,
+        'network' => $channel->platform->network(),
+        'platform_user_id' => $channel->platform_user_id,
+        'provider_published_at' => now('UTC')->subHours(3),
+        ...$attributes,
+    ]);
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function imageMedia(string $id, ?string $altText = null): array
+{
+    $image = [
+        'id' => $id,
+        'path' => "media/photos/{$id}.jpg",
+        'url' => "https://example.com/media/photos/{$id}.jpg",
+        'mime_type' => 'image/jpeg',
+        'original_filename' => "{$id}.jpg",
+    ];
+
+    if (filled($altText)) {
+        $image['meta'] = ['alt_text' => $altText];
+    }
+
+    return $image;
 }
 
 /**

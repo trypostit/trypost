@@ -8,13 +8,14 @@ use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletBilling;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
 
 class UpdateWalletAutoTopUpRequest extends FormRequest
 {
-    private const int MIN_THRESHOLD_DOLLARS = 5;
+    private const int THRESHOLD_MIN_DOLLARS = 5;
 
-    private const int MAX_MONTHLY_LIMIT_DOLLARS = 100_000;
+    private const int MONTHLY_LIMIT_MAX_DOLLARS = 100_000;
 
     public function authorize(): bool
     {
@@ -28,9 +29,9 @@ class UpdateWalletAutoTopUpRequest extends FormRequest
     {
         return [
             'enabled' => ['required', 'boolean'],
-            'threshold' => ['exclude_unless:enabled,true', 'required', 'integer', 'min:'.self::MIN_THRESHOLD_DOLLARS, 'max:'.WalletBilling::TOP_UP_MAX_DOLLARS],
+            'threshold' => ['exclude_unless:enabled,true', 'required', 'integer', 'min:'.self::THRESHOLD_MIN_DOLLARS, 'max:'.WalletBilling::TOP_UP_MAX_DOLLARS],
             'amount' => ['exclude_unless:enabled,true', 'required', 'integer', 'min:'.WalletBilling::TOP_UP_MIN_DOLLARS, 'max:'.WalletBilling::TOP_UP_MAX_DOLLARS],
-            'monthly_limit' => ['exclude_unless:enabled,true', 'nullable', 'integer', 'gte:amount', 'max:'.self::MAX_MONTHLY_LIMIT_DOLLARS],
+            'monthly_limit' => ['exclude_unless:enabled,true', 'nullable', 'integer', 'gte:amount', 'max:'.self::MONTHLY_LIMIT_MAX_DOLLARS],
         ];
     }
 
@@ -44,11 +45,11 @@ class UpdateWalletAutoTopUpRequest extends FormRequest
             'max' => Micros::format(Micros::fromDollars(WalletBilling::TOP_UP_MAX_DOLLARS)),
         ]);
         $thresholdRange = __('billing.wallet.validation.threshold', [
-            'min' => Micros::format(Micros::fromDollars(self::MIN_THRESHOLD_DOLLARS)),
+            'min' => Micros::format(Micros::fromDollars(self::THRESHOLD_MIN_DOLLARS)),
             'max' => Micros::format(Micros::fromDollars(WalletBilling::TOP_UP_MAX_DOLLARS)),
         ]);
         $monthlyLimitMax = __('billing.wallet.validation.monthly_limit', [
-            'max' => Micros::format(Micros::fromDollars(self::MAX_MONTHLY_LIMIT_DOLLARS)),
+            'max' => Micros::format(Micros::fromDollars(self::MONTHLY_LIMIT_MAX_DOLLARS)),
         ]);
 
         return [
@@ -77,8 +78,10 @@ class UpdateWalletAutoTopUpRequest extends FormRequest
                     return;
                 }
 
-                if (! $this->user()->account->canFundWallet()) {
-                    $validator->errors()->add('enabled', __('billing.wallet.subscription_required'));
+                $topUp = Gate::forUser($this->user())->inspect('topUpWallet', $this->user()->account);
+
+                if ($topUp->denied()) {
+                    $validator->errors()->add('enabled', $topUp->message());
 
                     return;
                 }

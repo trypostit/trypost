@@ -19,13 +19,13 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
-class WarnUnfundedXPosts implements ShouldQueue
+class WarnXPostsAtRisk implements ShouldQueue
 {
     use Queueable;
 
     private const int WINDOW_HOURS = 24;
 
-    private const int REMEMBER_HOURS = 48;
+    private const int WARNED_REMEMBERED_HOURS = 48;
 
     public function __construct()
     {
@@ -55,7 +55,7 @@ class WarnUnfundedXPosts implements ShouldQueue
     {
         $wallet = $account->wallet;
 
-        if (blank($account->owner) || ! $account->canFundWallet()) {
+        if (blank($account->owner) || ! $account->hasSubscription()) {
             return;
         }
 
@@ -64,13 +64,13 @@ class WarnUnfundedXPosts implements ShouldQueue
         }
 
         $balanceMicros = $wallet->balance_micros;
-        $costMicros = (int) $posts->sum(fn (Post $post): int => XPublishCost::remainingMicros($post));
+        $costMicros = (int) $posts->sum(fn (Post $post): int => XPublishCost::unpaidCostMicros($post));
 
         if ($costMicros <= $balanceMicros) {
             return;
         }
 
-        if ($wallet->autoTopUpWouldCover($costMicros) && self::autoTopUpCanCharge($wallet)) {
+        if ($wallet->autoTopUpWouldCover($costMicros) && self::canAutoTopUpPay($wallet)) {
             return;
         }
 
@@ -81,11 +81,11 @@ class WarnUnfundedXPosts implements ShouldQueue
         Mail::to($account->owner)->send(new WalletPostsAtRisk($account, $posts->pluck('id')->all(), $costMicros, $balanceMicros));
 
         $posts->each(function (Post $post): void {
-            Cache::put(self::warnedKey($post), true, now()->addHours(self::REMEMBER_HOURS));
+            Cache::put(self::warnedKey($post), true, now()->addHours(self::WARNED_REMEMBERED_HOURS));
         });
     }
 
-    private static function autoTopUpCanCharge(Wallet $wallet): bool
+    private static function canAutoTopUpPay(Wallet $wallet): bool
     {
         if (filled($wallet->auto_top_up_pending_payment)) {
             return true;

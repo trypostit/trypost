@@ -43,7 +43,7 @@ class RetryFailedPost
             return RetryCheck::PinterestPin;
         }
 
-        if (PublishCheckpoint::xCreateIsUnconfirmed($post->error_context)) {
+        if (PublishCheckpoint::xPostIsUnconfirmed($post->error_context)) {
             return RetryCheck::XPost;
         }
 
@@ -61,11 +61,11 @@ class RetryFailedPost
             return RetryOutcome::HeldByBlock;
         }
 
-        return $this->commentBlocker($post);
+        return $this->blockerBesidesHold($post);
     }
 
     /** What refuses the retry besides a blocked author or owner, which a list reads for all its posts at once. */
-    public function commentBlocker(Post $post): ?RetryOutcome
+    public function blockerBesidesHold(Post $post): ?RetryOutcome
     {
         if ($this->check($post) === RetryCheck::InstagramComment && ! ThreadProgress::hasPublishedRoot($post->error_context)) {
             return RetryOutcome::CommentPendingWithoutPost;
@@ -99,7 +99,7 @@ class RetryFailedPost
 
         $post->refresh();
 
-        $this->stampConfirmedMissingCharge($post);
+        $this->markChargeConfirmedMissing($post);
 
         if ($post->platform === SocialPlatform::TikTok && blank(PublishCheckpoint::tiktokPublishId($post->error_context))) {
             $this->tiktokPhotoDerivativeCleaner->cleanup($previousContext, $post->id);
@@ -110,12 +110,12 @@ class RetryFailedPost
         return RetryOutcome::Queued;
     }
 
-    private function stampConfirmedMissingCharge(Post $post): void
+    private function markChargeConfirmedMissing(Post $post): void
     {
         $confirmedKey = PublishCheckpoint::xConfirmedMissingCreateKey($post->error_context);
 
         if (filled($confirmedKey)) {
-            $this->chargeWallet->markConfirmedMissing($post->workspace->account, $confirmedKey);
+            $this->chargeWallet->markChargesConfirmedMissing($post->workspace->account, $confirmedKey);
         }
     }
 
@@ -161,7 +161,7 @@ class RetryFailedPost
         $checkpoints = Arr::whereNotNull([
             ThreadProgress::KEY => $this->threadProgress($context),
             ...$this->networkCheckpoints($context),
-            PublishCheckpoint::X_CREATE_PENDING => PublishCheckpoint::markXCreateConfirmedMissing($context),
+            PublishCheckpoint::X_CREATE_PENDING => PublishCheckpoint::xPostConfirmedMissingMarker($context),
         ]);
 
         return filled($checkpoints) ? $checkpoints : null;

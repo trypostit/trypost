@@ -52,7 +52,7 @@ const sortValue = (day: AdminXChargeDay, column: Column): SortValue => {
     return differenceMicros(day);
 };
 
-const xText = (text: string | null): string => {
+const orNotRead = (text: string | null): string => {
     if (filled(text)) {
         return text;
     }
@@ -73,7 +73,7 @@ const xText = (text: string | null): string => {
             :row-key="rowKey"
             :sort-value="sortValue"
             default-sort="date"
-            test-id="admin-quota-x-charged"
+            test-id="admin-quota-x-charges"
         >
             <template #cell-date="{ row }">
                 <span class="text-sm text-foreground">{{ date.formatDateOnly(row.date) }}</span>
@@ -85,10 +85,10 @@ const xText = (text: string | null): string => {
                 <span class="text-sm tabular-nums">{{ row.charged_reads }}</span>
             </template>
             <template #cell-x_debited="{ row }">
-                <span class="text-sm tabular-nums">{{ xText(row.x_debited) }}</span>
+                <span class="text-sm tabular-nums">{{ orNotRead(row.x_debited) }}</span>
             </template>
             <template #cell-difference="{ row }">
-                <span class="text-sm tabular-nums">{{ xText(row.difference) }}</span>
+                <span class="text-sm tabular-nums">{{ orNotRead(row.difference) }}</span>
             </template>
         </SortableTable>
     </AnalyticsSection>

@@ -47,16 +47,16 @@ class RecordWalletEntry
             throw new LogicException('Wallet entries are recorded inside a transaction holding the wallet lock.');
         }
 
-        $balanceAfter = $wallet->balance_micros + $amountMicros;
+        $balanceAfterMicros = $wallet->balance_micros + $amountMicros;
 
         $transaction = $wallet->transactions()->create([
             ...$attributes,
             'type' => $type,
             'amount_micros' => $amountMicros,
-            'balance_after_micros' => $balanceAfter,
+            'balance_after_micros' => $balanceAfterMicros,
         ]);
 
-        $wallet->update(['balance_micros' => $balanceAfter]);
+        $wallet->update(['balance_micros' => $balanceAfterMicros]);
 
         DB::afterCommit(fn () => ShowWalletStatus::forget($wallet->account_id));
 

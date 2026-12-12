@@ -129,10 +129,10 @@ test('the channel settings page tells the owner the toggle and the estimate', fu
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
         ->assertInertia(fn ($page) => $page
-            ->where('channel.x_analytics_enabled', false)
+            ->where('channel.collects_analytics', false)
             ->where('channel.can_toggle_x_analytics', true)
-            ->where('xAnalyticsEstimate.post', '$0.03')
-            ->where('xAnalyticsEstimate.followers', '$0.30'));
+            ->where('xAnalyticsEstimate.per_post', '$0.03')
+            ->where('xAnalyticsEstimate.followers_per_month', '$0.30'));
 });
 
 test('the channel settings page does not offer the toggle to a workspace admin', function () {
@@ -143,13 +143,13 @@ test('the channel settings page does not offer the toggle to a workspace admin',
         ->assertInertia(fn ($page) => $page->where('channel.can_toggle_x_analytics', false));
 });
 
-test('the channel settings page shows no X analytics on a self-hosted install', function () {
+test('the channel settings page offers no X analytics toggle or cost on a self-hosted install', function () {
     config()->set('trypost.self_hosted', true);
 
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
         ->assertInertia(fn ($page) => $page
-            ->where('channel.x_analytics_enabled', true)
+            ->where('channel.collects_analytics', true)
             ->where('channel.can_toggle_x_analytics', false)
             ->where('xAnalyticsEstimate', null));
 });
@@ -158,7 +158,7 @@ test('insights says whether an X channel with analytics off ever had a read', fu
     $this->actingAs($this->owner)
         ->get(route('app.channels.insights', $this->channel))
         ->assertInertia(fn ($page) => $page
-            ->where('channel.x_analytics_enabled', false)
+            ->where('channel.collects_analytics', false)
             ->where('hasStoredXReads', false));
 
     AnalyticsAccountDailySnapshot::factory()->create([

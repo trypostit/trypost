@@ -315,9 +315,9 @@ return [
     'x_analytics' => [
         'title' => 'Insights',
         'enable' => 'Insights 켜기',
-        'description' => '프로필 성장과 게시물 성과를 확인하세요. 예상 비용: 팔로워 증가 추적에 월 :followers, 게시물당 :post.',
+        'description' => '프로필 성장과 게시물 성과를 확인하세요. 예상 비용: 팔로워 증가 추적에 월 :followers_per_month, 게시물당 :per_post.',
         'empty_title' => '이 채널의 Insights가 꺼져 있습니다',
-        'empty_description' => '켜면 프로필 성장과 게시물 성과를 확인할 수 있습니다. 예상 비용: 팔로워 증가 추적에 월 :followers, 게시물당 :post.',
+        'empty_description' => '켜면 프로필 성장과 게시물 성과를 확인할 수 있습니다. 예상 비용: 팔로워 증가 추적에 월 :followers_per_month, 게시물당 :per_post.',
         'notice' => '이 채널의 Insights가 꺼져 있어 이 수치는 마지막 업데이트에서 멈춰 있습니다.',
         'owner_only' => '이 채널의 Insights는 계정 소유자만 켤 수 있습니다.',
         'save_failed' => 'Insights를 업데이트하지 못했습니다. 다시 시도하세요.',

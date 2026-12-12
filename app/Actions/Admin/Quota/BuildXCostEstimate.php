@@ -39,9 +39,9 @@ class BuildXCostEstimate
                     'reads' => $reads,
                     'plain' => $plain,
                     'with_link' => $withLink,
-                    'cost_reads' => round(Micros::toDollars(Operation::XPostRead->costOf($reads)), 3),
-                    'cost_plain' => round(Micros::toDollars(Operation::XPostCreate->costOf($plain)), 3),
-                    'cost_with_link' => round(Micros::toDollars(Operation::XPostCreateWithLink->costOf($withLink)), 3),
+                    'cost_reads' => round(Micros::toDollars(Operation::XPostRead->costMicros($reads)), 3),
+                    'cost_plain' => round(Micros::toDollars(Operation::XPostCreate->costMicros($plain)), 3),
+                    'cost_with_link' => round(Micros::toDollars(Operation::XPostCreateWithLink->costMicros($withLink)), 3),
                 ];
             })
             ->values()

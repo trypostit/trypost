@@ -74,12 +74,12 @@ class BuildXChargeComparison
             ->map(fn (WalletTransaction $charge): array => [
                 'date' => $charge->created_at->utc()->toDateString(),
                 'operation' => $charge->operation,
-                'net' => -$charge->amount_micros - (int) $charge->refunded_micros,
+                'net_micros' => -$charge->amount_micros - (int) $charge->refunded_micros,
             ])
             ->groupBy('date')
             ->map(fn (Collection $charges): array => [
-                'all' => (int) $charges->sum('net'),
-                'reads' => (int) $charges->where('operation', Operation::XPostRead)->sum('net'),
+                'all' => (int) $charges->sum('net_micros'),
+                'reads' => (int) $charges->where('operation', Operation::XPostRead)->sum('net_micros'),
             ])
             ->collect();
     }
@@ -107,6 +107,6 @@ class BuildXChargeComparison
             return null;
         }
 
-        return Operation::XPostRead->costOf((int) $xReads->get($day, 0));
+        return Operation::XPostRead->costMicros((int) $xReads->get($day, 0));
     }
 }

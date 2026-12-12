@@ -24,7 +24,7 @@ use App\Console\Commands\Wallet\ReconcileWallet;
 use App\Enums\SocialAccount\Platform;
 use App\Jobs\Analytics\FinalizeAccountDailySnapshots;
 use App\Jobs\Wallet\CheckStaleWalletAutoTopUps;
-use App\Jobs\Wallet\WarnUnfundedXPosts;
+use App\Jobs\Wallet\WarnXPostsAtRisk;
 use App\Services\PostHogService;
 use App\Support\Analytics\DiscoverySchedule;
 use Illuminate\Support\Facades\Schedule;
@@ -44,7 +44,7 @@ Schedule::command(RankPostingStreaks::class)->daily()->withoutOverlapping()->onO
 Schedule::command(PruneExpiredPostHistoryCommand::class)->daily()->withoutOverlapping()->onOneServer();
 Schedule::command(PruneTemporaryUploadsCommand::class)->hourly()->withoutOverlapping()->onOneServer();
 Schedule::command(ReconcileWallet::class)->hourly()->withoutOverlapping()->onOneServer();
-Schedule::job(new WarnUnfundedXPosts)->hourly()->onOneServer();
+Schedule::job(new WarnXPostsAtRisk)->hourly()->onOneServer();
 Schedule::job(new CheckStaleWalletAutoTopUps)->hourly()->onOneServer();
 Schedule::command(PollRepurposes::class)->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command(PollRssFeeds::class)->everyFiveMinutes()->withoutOverlapping()->onOneServer();

@@ -22,10 +22,10 @@ class FailWalletAutoTopUp
     }
 
     /** A decline Stripe answered without naming its payment ends the attempt that sent it. */
-    public function forAttempt(Wallet $wallet, int $attemptStartedAt): void
+    public function forAttempt(Wallet $wallet, int $attemptStartedTimestamp): void
     {
         $this->fail($wallet, fn (Wallet $locked): bool => blank($locked->auto_top_up_pending_payment_intent_id)
-            && $locked->auto_top_up_pending_at?->getTimestamp() === $attemptStartedAt);
+            && $locked->auto_top_up_pending_at?->getTimestamp() === $attemptStartedTimestamp);
     }
 
     /**

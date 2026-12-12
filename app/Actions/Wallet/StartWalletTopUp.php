@@ -17,7 +17,7 @@ use Laravel\Cashier\Cashier;
 
 class StartWalletTopUp
 {
-    public function __construct(private ResolveTopUpCurrency $resolveCurrency) {}
+    public function __construct(private ResolveWalletTopUpCurrency $resolveCurrency) {}
 
     /**
      * @throws ExchangeRateUnavailableException
@@ -40,7 +40,7 @@ class StartWalletTopUp
                 'quantity' => 1,
                 'price_data' => [
                     'currency' => $payment->currency->value,
-                    'unit_amount' => $payment->amount,
+                    'unit_amount' => $payment->amountMinorUnits,
                     'product_data' => ['name' => __('billing.wallet.checkout_item', [
                         'amount' => Number::format($dollars, precision: 2, locale: app()->getLocale()),
                     ])],

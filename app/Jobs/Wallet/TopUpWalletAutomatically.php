@@ -75,7 +75,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             return false;
         }
 
-        return $wallet->account->canFundWallet();
+        return $wallet->account->hasSubscription();
     }
 
     public function handle(FailWalletAutoTopUp $failAutoTopUp): void
@@ -84,13 +84,13 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $attempt = $this->reserveAttempt();
+        $reservedWallet = $this->reserveAttempt();
 
-        if (blank($attempt)) {
+        if (blank($reservedWallet)) {
             return;
         }
 
-        $this->pay($attempt, $failAutoTopUp);
+        $this->pay($reservedWallet, $failAutoTopUp);
     }
 
     /**
@@ -106,14 +106,14 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
         $limitReached = false;
         $usdBrlRate = $this->rateForReservation();
 
-        $attempt = DB::transaction(function () use (&$limitReached, $usdBrlRate): ?Wallet {
+        $reservedWallet = DB::transaction(function () use (&$limitReached, $usdBrlRate): ?Wallet {
             $wallet = Wallet::query()->lockForUpdate()->find($this->wallet->id);
 
             if (blank($wallet) || filled($wallet->auto_top_up_pending_payment_intent_id)) {
                 return null;
             }
 
-            if (self::reservedWithoutCharge($wallet)) {
+            if (self::isReservedWithoutPayment($wallet)) {
                 $wallet->update(Wallet::NO_PENDING_AUTO_TOP_UP);
             }
 
@@ -147,28 +147,28 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             $this->notifyLimitReached();
         }
 
-        return $attempt;
+        return $reservedWallet;
     }
 
     private function rateForReservation(): ?float
     {
         $wallet = $this->wallet->fresh();
 
-        if (blank($wallet) || filled($wallet->auto_top_up_pending_payment) || ! $wallet->account->canFundWallet()) {
+        if (blank($wallet) || filled($wallet->auto_top_up_pending_payment) || ! $wallet->account->hasSubscription()) {
             return null;
         }
 
         return UsdBrlRate::for($wallet->autoTopUpCurrency());
     }
 
-    private static function reservedWithoutCharge(Wallet $wallet): bool
+    private static function isReservedWithoutPayment(Wallet $wallet): bool
     {
         return filled($wallet->auto_top_up_pending_at) && blank($wallet->auto_top_up_pending_payment);
     }
 
     private function resumeAttempt(Wallet $wallet): ?Wallet
     {
-        if ($wallet->isAutoTopUpArmed() && $wallet->account->canFundWallet()) {
+        if ($wallet->isAutoTopUpArmed() && $wallet->account->hasSubscription()) {
             return $wallet;
         }
 
@@ -184,8 +184,8 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
         $payment = TopUpPayment::fromArray($wallet->auto_top_up_pending_payment);
 
         try {
-            $intent = Cashier::stripe()->paymentIntents->create([
-                'amount' => $payment->amount,
+            $paymentIntent = Cashier::stripe()->paymentIntents->create([
+                'amount' => $payment->amountMinorUnits,
                 'currency' => $payment->currency->value,
                 'customer' => $wallet->account->stripeId(),
                 'payment_method' => data_get($wallet->auto_top_up_pending_payment, 'payment_method'),
@@ -208,10 +208,10 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $this->recordPayment($wallet, $attemptStartedAt, $intent->id);
+        $this->recordPayment($wallet, $attemptStartedAt, $paymentIntent->id);
 
-        if (collect(self::STATUSES_NEEDING_CUSTOMER)->contains($intent->status)) {
-            $failAutoTopUp->execute($wallet, $intent->id);
+        if (collect(self::STATUSES_NEEDING_CUSTOMER)->contains($paymentIntent->status)) {
+            $failAutoTopUp->execute($wallet, $paymentIntent->id);
         }
     }
 

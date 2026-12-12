@@ -315,9 +315,9 @@ return [
     'x_analytics' => [
         'title' => 'Insights',
         'enable' => 'Insights aktivieren',
-        'description' => 'Verfolge das Wachstum deines Profils und wie deine Beiträge ankommen. Geschätzte Kosten: :followers im Monat für das Follower-Wachstum, plus :post pro Beitrag.',
+        'description' => 'Verfolge das Wachstum deines Profils und wie deine Beiträge ankommen. Geschätzte Kosten: :followers_per_month im Monat für das Follower-Wachstum, plus :per_post pro Beitrag.',
         'empty_title' => 'Insights sind für diesen Kanal aus',
-        'empty_description' => 'Aktiviere sie, um das Wachstum deines Profils und die Wirkung deiner Beiträge zu verfolgen. Geschätzte Kosten: :followers im Monat für das Follower-Wachstum, plus :post pro Beitrag.',
+        'empty_description' => 'Aktiviere sie, um das Wachstum deines Profils und die Wirkung deiner Beiträge zu verfolgen. Geschätzte Kosten: :followers_per_month im Monat für das Follower-Wachstum, plus :per_post pro Beitrag.',
         'notice' => 'Insights sind für diesen Kanal aus, deshalb enden diese Zahlen beim letzten Update.',
         'owner_only' => 'Nur der Kontoinhaber kann Insights für diesen Kanal aktivieren.',
         'save_failed' => 'Insights konnten nicht aktualisiert werden. Versuche es erneut.',

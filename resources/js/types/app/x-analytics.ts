@@ -1,10 +1,10 @@
 export type XAnalyticsEstimate = {
-    post: string;
-    followers: string;
+    per_post: string;
+    followers_per_month: string;
 };
 
 export interface XAnalyticsChannel {
     id: string;
-    x_analytics_enabled: boolean;
+    collects_analytics: boolean;
     can_toggle_x_analytics: boolean;
 }

@@ -185,7 +185,7 @@ return [
         'title' => 'Saldo doładowane automatycznie',
         'heading' => 'Saldo doładowane automatycznie',
         'intro' => 'Saldo było niskie, więc obciążyliśmy kartę :card i dodaliśmy :amount. Saldo wynosi teraz :balance.',
-        'month_with_limit' => 'Automatyczne doładowania w tym miesiącu: :total z :limit.',
+        'month_total_with_limit' => 'Automatyczne doładowania w tym miesiącu: :total z :limit.',
         'month_total' => 'Automatyczne doładowania w tym miesiącu: :total.',
         'manage' => 'Automatyczne doładowanie możesz zmienić lub wyłączyć w dowolnej chwili.',
         'button' => 'Zmień doładowanie',

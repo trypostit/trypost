@@ -315,9 +315,9 @@ return [
     'x_analytics' => [
         'title' => 'Insights',
         'enable' => 'Insights inschakelen',
-        'description' => 'Volg de groei van je profiel en hoe je berichten presteren. Geschatte kosten: :followers per maand voor de groei van je volgers, plus :post per bericht.',
+        'description' => 'Volg de groei van je profiel en hoe je berichten presteren. Geschatte kosten: :followers_per_month per maand voor de groei van je volgers, plus :per_post per bericht.',
         'empty_title' => 'Insights staan uit voor dit kanaal',
-        'empty_description' => 'Zet ze aan om de groei van je profiel en de prestaties van je berichten te volgen. Geschatte kosten: :followers per maand voor de groei van je volgers, plus :post per bericht.',
+        'empty_description' => 'Zet ze aan om de groei van je profiel en de prestaties van je berichten te volgen. Geschatte kosten: :followers_per_month per maand voor de groei van je volgers, plus :per_post per bericht.',
         'notice' => 'Insights staan uit voor dit kanaal, dus deze cijfers stoppen bij de laatste update.',
         'owner_only' => 'Alleen de accounteigenaar kan Insights voor dit kanaal inschakelen.',
         'save_failed' => 'Insights konden niet worden bijgewerkt. Probeer het opnieuw.',

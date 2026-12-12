@@ -42,31 +42,31 @@ class ChargeWallet
         ?Workspace $workspace = null,
         array $meta = [],
         ?string $idempotencyKey = null,
-        bool $reusesStandingCharge = true,
+        bool $reusesUnrefundedCharge = true,
     ): ?WalletTransaction {
         if (! WalletBilling::isEnabled()) {
             return null;
         }
 
-        $costMicros = $operation->costOf($quantity);
+        $costMicros = $operation->costMicros($quantity);
 
         if ($costMicros === 0) {
             return null;
         }
 
-        $wallet = $account->walletOrCreate();
+        $wallet = $account->wallet;
 
         try {
-            return DB::transaction(function () use ($wallet, $operation, $quantity, $costMicros, $chargeable, $workspace, $meta, $idempotencyKey, $reusesStandingCharge): WalletTransaction {
+            return DB::transaction(function () use ($wallet, $operation, $quantity, $costMicros, $chargeable, $workspace, $meta, $idempotencyKey, $reusesUnrefundedCharge): WalletTransaction {
                 $lockedWallet = Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
                 $storedKey = null;
 
                 if (filled($idempotencyKey)) {
                     $previousCharges = $this->chargesFor($idempotencyKey, forUpdate: true);
-                    $standingCharge = $previousCharges->where('wallet_id', $lockedWallet->id)->last();
+                    $unrefundedCharge = $previousCharges->where('wallet_id', $lockedWallet->id)->last();
 
-                    if ($reusesStandingCharge && filled($standingCharge) && $this->refundWalletCharge->remainingMicros($standingCharge) > 0) {
-                        return $this->markResent($standingCharge);
+                    if ($reusesUnrefundedCharge && filled($unrefundedCharge) && $this->refundWalletCharge->refundableMicros($unrefundedCharge) > 0) {
+                        return $this->markResent($unrefundedCharge);
                     }
 
                     $storedKey = ChargeKey::forAttempt($idempotencyKey, $previousCharges->count() + 1);
@@ -95,7 +95,7 @@ class ChargeWallet
         }
     }
 
-    public function assertCovers(Account $account, int $micros, Operation $operation): void
+    public function assertCovers(Account $account, int $costMicros, Operation $operation): void
     {
         if (! WalletBilling::isEnabled()) {
             return;
@@ -104,7 +104,7 @@ class ChargeWallet
         $wallet = $account->wallet()->first();
         $balanceMicros = (int) $wallet?->balance_micros;
 
-        if ($balanceMicros >= $micros) {
+        if ($balanceMicros >= $costMicros) {
             return;
         }
 
@@ -113,25 +113,25 @@ class ChargeWallet
             $this->trackChargeBlocked($wallet, $operation);
         }
 
-        throw new InsufficientBalanceException($micros, $balanceMicros);
+        throw new InsufficientBalanceException($costMicros, $balanceMicros);
     }
 
-    public function hasStandingCharge(Account $account, string $idempotencyKey): bool
+    public function hasUnrefundedCharge(Account $account, string $idempotencyKey): bool
     {
         if (! WalletBilling::isEnabled()) {
             return false;
         }
 
-        $standingCharge = $this->chargesFor($idempotencyKey, forUpdate: false)->where('wallet_id', $account->wallet()->value('id'))->last();
+        $unrefundedCharge = $this->chargesFor($idempotencyKey, forUpdate: false)->where('wallet_id', $account->wallet()->value('id'))->last();
 
-        if (blank($standingCharge)) {
+        if (blank($unrefundedCharge)) {
             return false;
         }
 
-        return $standingCharge->isStanding();
+        return $unrefundedCharge->hasUnrefundedAmount();
     }
 
-    public function markConfirmedMissing(Account $account, string $idempotencyKey): void
+    public function markChargesConfirmedMissing(Account $account, string $idempotencyKey): void
     {
         if (! WalletBilling::isEnabled()) {
             return;

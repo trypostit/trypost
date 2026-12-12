@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Wallet;
 
+use App\Enums\Billing\Currency;
 use App\Enums\Wallet\TransactionType;
 use Illuminate\Support\Arr;
 use Stripe\Checkout\Session as StripeCheckoutSession;
@@ -19,15 +20,13 @@ final class WalletStripeMetadata
 
     public const string ACTOR_ID = 'trypost_wallet_actor_id';
 
-    public const string CURRENCY = 'trypost_wallet_currency';
-
-    public const string DOLLARS = 'usd';
+    public const string CREDIT_CURRENCY = 'trypost_wallet_currency';
 
     public const string PAYMENT_CURRENCY = 'trypost_wallet_payment_currency';
 
-    public const string PAYMENT_AMOUNT = 'trypost_wallet_payment_amount';
+    public const string PAYMENT_AMOUNT_MINOR_UNITS = 'trypost_wallet_payment_amount';
 
-    public const string RATE = 'trypost_wallet_rate';
+    public const string USD_BRL_RATE = 'trypost_wallet_rate';
 
     /**
      * @return array<string, string|int>
@@ -39,10 +38,10 @@ final class WalletStripeMetadata
             self::AMOUNT_MICROS => $amountMicros,
             self::TYPE => $type->value,
             self::ACTOR_ID => $actorId,
-            self::CURRENCY => self::DOLLARS,
+            self::CREDIT_CURRENCY => Currency::Usd->value,
             self::PAYMENT_CURRENCY => $payment->currency->value,
-            self::PAYMENT_AMOUNT => $payment->amount,
-            self::RATE => transform($payment->rate, fn (float $rate): string => (string) $rate),
+            self::PAYMENT_AMOUNT_MINOR_UNITS => $payment->amountMinorUnits,
+            self::USD_BRL_RATE => transform($payment->usdBrlRate, fn (float $rate): string => (string) $rate),
         ]);
     }
 
@@ -78,9 +77,9 @@ final class WalletStripeMetadata
     /**
      * @param  array<string, mixed>  $metadata
      */
-    public static function isDollars(array $metadata): bool
+    public static function isCreditedInDollars(array $metadata): bool
     {
-        return data_get($metadata, self::CURRENCY) === self::DOLLARS;
+        return data_get($metadata, self::CREDIT_CURRENCY) === Currency::Usd->value;
     }
 
     /**
@@ -92,7 +91,7 @@ final class WalletStripeMetadata
             return false;
         }
 
-        return self::chargedAsQuoted($session, (int) data_get($session, 'amount_total'));
+        return self::matchesQuote($session, (int) data_get($session, 'amount_total'));
     }
 
     /**
@@ -100,13 +99,13 @@ final class WalletStripeMetadata
      */
     public static function isChargedAsQuoted(array $paymentIntent): bool
     {
-        return self::chargedAsQuoted($paymentIntent, (int) data_get($paymentIntent, 'amount'));
+        return self::matchesQuote($paymentIntent, (int) data_get($paymentIntent, 'amount'));
     }
 
     /**
      * @param  array<string, mixed>  $object
      */
-    private static function chargedAsQuoted(array $object, int $amount): bool
+    private static function matchesQuote(array $object, int $amount): bool
     {
         $metadata = self::of($object);
         $paymentCurrency = data_get($metadata, self::PAYMENT_CURRENCY);
@@ -115,6 +114,6 @@ final class WalletStripeMetadata
             return false;
         }
 
-        return $amount === (int) data_get($metadata, self::PAYMENT_AMOUNT);
+        return $amount === (int) data_get($metadata, self::PAYMENT_AMOUNT_MINOR_UNITS);
     }
 }

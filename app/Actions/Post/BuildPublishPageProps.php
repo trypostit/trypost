@@ -393,7 +393,7 @@ class BuildPublishPageProps
         $viewer = Auth::user();
         $deletable = [];
         $publishesDirectly = [];
-        $publishableAgain = app(PublishAgainAfterFunding::class)->idsBlockedForBalance($posts);
+        $publishableAgain = app(PublishAgainAfterTopUp::class)->idsPublishableAgain($posts);
 
         foreach ($posts as $post) {
             $authorship = implode(':', [

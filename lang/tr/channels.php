@@ -315,9 +315,9 @@ return [
     'x_analytics' => [
         'title' => 'Insights',
         'enable' => 'Insights\'ı aç',
-        'description' => 'Profilinizin büyümesini ve gönderilerinizin performansını takip edin. Tahmini maliyet: takipçi büyümesi için ayda :followers, artı gönderi başına :post.',
+        'description' => 'Profilinizin büyümesini ve gönderilerinizin performansını takip edin. Tahmini maliyet: takipçi büyümesi için ayda :followers_per_month, artı gönderi başına :per_post.',
         'empty_title' => 'Bu kanal için Insights kapalı',
-        'empty_description' => 'Profilinizin büyümesini ve gönderilerinizin performansını takip etmek için açın. Tahmini maliyet: takipçi büyümesi için ayda :followers, artı gönderi başına :post.',
+        'empty_description' => 'Profilinizin büyümesini ve gönderilerinizin performansını takip etmek için açın. Tahmini maliyet: takipçi büyümesi için ayda :followers_per_month, artı gönderi başına :per_post.',
         'notice' => 'Bu kanal için Insights kapalı, bu yüzden bu rakamlar son güncellemede kalır.',
         'owner_only' => 'Insights\'ı bu kanal için yalnızca hesap sahibi açabilir.',
         'save_failed' => 'Insights güncellenemedi. Tekrar deneyin.',

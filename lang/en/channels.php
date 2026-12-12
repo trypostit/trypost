@@ -315,9 +315,9 @@ return [
     'x_analytics' => [
         'title' => 'Insights',
         'enable' => 'Turn on Insights',
-        'description' => 'Track your profile\'s growth and how your posts perform. Estimated cost: :followers a month for follower growth, plus :post per post.',
+        'description' => 'Track your profile\'s growth and how your posts perform. Estimated cost: :followers_per_month a month for follower growth, plus :per_post per post.',
         'empty_title' => 'Insights are off for this channel',
-        'empty_description' => 'Turn them on to track your profile\'s growth and how your posts perform. Estimated cost: :followers a month for follower growth, plus :post per post.',
+        'empty_description' => 'Turn them on to track your profile\'s growth and how your posts perform. Estimated cost: :followers_per_month a month for follower growth, plus :per_post per post.',
         'notice' => 'Insights are off for this channel, so these numbers stop at the last update.',
         'owner_only' => 'Only the account owner can turn on Insights for this channel.',
         'save_failed' => 'Couldn\'t update Insights. Try again.',

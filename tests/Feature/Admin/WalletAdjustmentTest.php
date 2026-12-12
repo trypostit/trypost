@@ -57,7 +57,7 @@ test('a debit takes cents from the wallet and may leave it negative', function (
         ->and($wallet->transactions()->latest()->first()->amount_micros)->toBe(-2_500_000);
 });
 
-test('the amount, direction and reason are required and checked', function (array $body, string $field) {
+test('the amount, idempotency key, direction and reason are required and checked', function (array $body, string $field) {
     adjustWallet($this, $this->admin, $this->user, $body)->assertSessionHasErrors($field);
 
     expect(WalletTransaction::query()->exists())->toBeFalse();
@@ -95,7 +95,6 @@ test('the billing tab shows the balance, auto top-up and the last 20 ledger rows
             'billing',
             fn (AssertableInertia $reload) => $reload
                 ->where('billing.wallet.balance', '$22.00')
-                ->where('billing.wallet.balance_micros', 22_000_000)
                 ->where('billing.wallet.auto_top_up.enabled', true)
                 ->where('billing.wallet.auto_top_up.threshold', '$5.00')
                 ->where('billing.wallet.auto_top_up.amount', '$10.00')
@@ -137,12 +136,14 @@ test('the same key twice adjusts the wallet once and logs once', function () {
 });
 
 test('viewing the billing tab of an account without a wallet creates none', function () {
+    Wallet::query()->delete();
+
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'billing']))
         ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
             'billing',
             fn (AssertableInertia $reload) => $reload
-                ->where('billing.wallet.balance_micros', 0)
+                ->where('billing.wallet.balance', '$0.00')
                 ->where('billing.wallet.ledger_mismatch', null)
                 ->has('billing.wallet.transactions', 0),
         ));

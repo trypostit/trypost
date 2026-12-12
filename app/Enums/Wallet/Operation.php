@@ -24,7 +24,7 @@ enum Operation: string
         };
     }
 
-    public function costOf(int $quantity): int
+    public function costMicros(int $quantity): int
     {
         return $this->priceMicros() * $quantity;
     }

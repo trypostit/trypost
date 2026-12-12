@@ -335,12 +335,14 @@ return [
 
     'form' => [
         'x_balance' => [
-            'warning_unsubscribed' => 'Postingan ini berbiaya :cost di X dan saldo kamu :balance. Untuk menerbitkannya sekarang, berlangganan lalu tambah saldo.',
             'subscribe' => 'Berlangganan',
             'blocked' => 'Saldo kamu tidak cukup untuk postingan ini di X',
             'cost' => 'Menerbitkan berbiaya :cost di X',
-            'warning' => 'Postingan ini berbiaya :cost di X dan saldo kamu :balance. Untuk menerbitkannya sekarang, tambah saldo dulu.',
-            'warning_member' => 'Postingan ini berbiaya :cost di X dan saldonya :balance. Untuk menerbitkannya sekarang, :owner perlu menambah saldo.',
+            'warning' => [
+                'owner' => 'Postingan ini berbiaya :cost di X dan saldo kamu :balance. Untuk menerbitkannya sekarang, tambah saldo dulu.',
+                'member' => 'Postingan ini berbiaya :cost di X dan saldonya :balance. Untuk menerbitkannya sekarang, :owner perlu menambah saldo.',
+                'owner_unsubscribed' => 'Postingan ini berbiaya :cost di X dan saldo kamu :balance. Untuk menerbitkannya sekarang, berlangganan lalu tambah saldo.',
+            ],
             'add_funds' => 'Tambah saldo',
         ],
         'post_type' => 'Tipe postingan',
@@ -989,9 +991,9 @@ return [
             'comment_unconfirmed' => 'Instagram belum mengonfirmasi komentar. Periksa postingan di Instagram sebelum mencoba lagi.',
         ],
         'x' => [
-            'create_unconfirmed' => 'X belum mengonfirmasi postingan ini. Periksa profil X kamu, dan jika tidak ada di sana, hubungi dukungan agar diterbitkan lagi.',
+            'post_unconfirmed' => 'X belum mengonfirmasi postingan ini. Periksa profil X kamu, dan jika tidak ada di sana, hubungi dukungan agar diterbitkan lagi.',
+            'insufficient_balance' => 'Saldo kamu tidak cukup untuk menerbitkan postingan ini di X. Tambah saldo, lalu terbitkan lagi.',
         ],
-        'x_insufficient_balance' => 'Saldo kamu tidak cukup untuk menerbitkan postingan ini di X. Tambah saldo, lalu terbitkan lagi.',
         'publish_again_unavailable' => 'Postingan ini tidak bisa diterbitkan lagi sekarang. Muat ulang halaman dan periksa statusnya.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest belum mengonfirmasi Pin. Periksa papan Anda di Pinterest sebelum mencoba lagi.',

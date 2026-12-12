@@ -16,7 +16,7 @@ test('an attempt of a key reads back its number', function (string $storedKey, ?
     ['other:x-post:1:0:abc#2', null],
 ]);
 
-test('the attempts of a key run from the one asked', function () {
+test('the attempts of a key start at the attempt asked, the first attempt being the bare key', function () {
     expect(ChargeKey::attempts('k', 1, 3))->toBe(['k', 'k#2', 'k#3'])
         ->and(ChargeKey::attempts('k', 11, 2))->toBe(['k#11', 'k#12']);
 });

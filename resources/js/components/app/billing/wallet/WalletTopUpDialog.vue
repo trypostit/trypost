@@ -25,16 +25,16 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { default: false });
 
 const form = useForm({
-    amount: String(props.topUp.presets[0]),
+    amount: String(props.topUp.preset_dollars[0]),
 });
 
 const formatDollars = (dollars: number): string =>
     formatMicros(dollars * MICROS_PER_DOLLAR);
 
-const minAmount = computed((): string => formatDollars(props.topUp.min));
-const maxAmount = computed((): string => formatDollars(props.topUp.max));
+const minAmount = computed((): string => formatDollars(props.topUp.min_dollars));
+const maxAmount = computed((): string => formatDollars(props.topUp.max_dollars));
 
-const isPicked = (preset: number): boolean => form.amount === String(preset);
+const isPresetPicked = (preset: number): boolean => form.amount === String(preset);
 
 const pickPreset = (preset: number): void => {
     form.amount = String(preset);
@@ -92,12 +92,12 @@ const submit = (): void => {
                 <div class="flex flex-col gap-5 px-8 pb-6">
                     <div class="grid grid-cols-4 gap-2">
                         <Button
-                            v-for="preset in topUp.presets"
+                            v-for="preset in topUp.preset_dollars"
                             :key="preset"
                             type="button"
                             variant="outline"
                             class="tabular-nums aria-pressed:border-primary aria-pressed:bg-primary/10"
-                            :aria-pressed="isPicked(preset)"
+                            :aria-pressed="isPresetPicked(preset)"
                             :data-testid="`wallet-preset-${preset}`"
                             @click="pickPreset(preset)"
                         >

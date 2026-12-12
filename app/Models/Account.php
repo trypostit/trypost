@@ -7,9 +7,11 @@ namespace App\Models;
 use App\Enums\Account\LifecycleStage;
 use App\Models\Traits\BillsOwnerAsStripeCustomer;
 use App\Models\Traits\HasUsage;
+use App\Observers\AccountObserver;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Database\Factories\AccountFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Laravel\Cashier\Cashier;
 
+#[ObservedBy([AccountObserver::class])]
 class Account extends Model
 {
     /** @use HasFactory<AccountFactory> */
@@ -59,11 +62,6 @@ class Account extends Model
     public function wallet(): HasOne
     {
         return $this->hasOne(Wallet::class)->withDefault();
-    }
-
-    public function walletOrCreate(): Wallet
-    {
-        return $this->wallet()->firstOrCreate();
     }
 
     public function subscriptions(): HasMany
@@ -252,7 +250,7 @@ class Account extends Model
         return $this->subscriptions->first(fn (Subscription $subscription): bool => $subscription->isPaying());
     }
 
-    public function canFundWallet(): bool
+    public function hasSubscription(): bool
     {
         return $this->subscribed(self::SUBSCRIPTION_NAME);
     }

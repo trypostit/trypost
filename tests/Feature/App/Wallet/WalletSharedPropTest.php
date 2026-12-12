@@ -27,7 +27,7 @@ test('the owner gets the balance and may fund it', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('walletStatus', [
                 'balance_micros' => 120_000,
-                'can_add_funds' => true,
+                'can_top_up' => true,
                 'needs_subscription' => false,
                 'owner_name' => 'Ana Owner',
                 'has_x_channel' => true,
@@ -42,7 +42,7 @@ test('a member sees the balance and who can fund it', function () {
     $this->actingAs($member)
         ->get(route('app.calendar'))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('walletStatus.can_add_funds', false)
+            ->where('walletStatus.can_top_up', false)
             ->where('walletStatus.owner_name', 'Ana Owner')
             ->where('walletStatus.has_x_channel', false)
         );
@@ -54,7 +54,7 @@ test('an owner without an active subscription cannot fund the wallet and is told
     $this->actingAs($this->owner)
         ->get(route('app.calendar'))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('walletStatus.can_add_funds', false)
+            ->where('walletStatus.can_top_up', false)
             ->where('walletStatus.needs_subscription', true)
         );
 });
@@ -66,12 +66,14 @@ test('a member of an account without an active subscription is not told to subsc
     $this->actingAs($member)
         ->get(route('app.calendar'))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('walletStatus.can_add_funds', false)
+            ->where('walletStatus.can_top_up', false)
             ->where('walletStatus.needs_subscription', false)
         );
 });
 
 test('an account without a wallet reads a zero balance without creating one', function () {
+    Wallet::query()->delete();
+
     $this->actingAs($this->owner)
         ->get(route('app.calendar'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('walletStatus.balance_micros', 0));

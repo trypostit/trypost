@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 
 class ReconcileXCharges
 {
-    private const int UNCHARGED_LOOKBACK_DAYS = 7;
+    private const int UNPAID_LOOKBACK_DAYS = 7;
 
     public function __construct(private RecordWalletEntry $recordWalletEntry) {}
 
@@ -56,7 +56,7 @@ class ReconcileXCharges
                 $result[$this->resultKey($outcome)]++;
             });
 
-        $result['charged'] = $this->chargeUnbilledSegments();
+        $result['charged'] = $this->chargeUnpaidSegments();
 
         return $result;
     }
@@ -84,7 +84,7 @@ class ReconcileXCharges
             return [ChargeOutcome::Succeeded, $liveId];
         }
 
-        if (filled($post) && $this->heldByPendingMarker($charge, $post) && ! $this->awaitsNoResend($charge, $post)) {
+        if (filled($post) && $this->isHeldByPendingMarker($charge, $post) && ! $this->willNeverBeResent($charge, $post)) {
             return [null, null];
         }
 
@@ -122,7 +122,7 @@ class ReconcileXCharges
         return ! $charge->wasUnconfirmed();
     }
 
-    private function awaitsNoResend(WalletTransaction $charge, Post $post): bool
+    private function willNeverBeResent(WalletTransaction $charge, Post $post): bool
     {
         return $charge->wasConfirmedMissing() && ! $charge->wasResent() && $post->status === PostStatus::Failed;
     }
@@ -169,13 +169,13 @@ class ReconcileXCharges
 
         $owner = $attempts->first(fn (WalletTransaction $attempt): bool => data_get($attempt->meta, 'x_post_id') === $liveId)
             ?? $attempts
-                ->filter(fn (WalletTransaction $attempt): bool => $attempt->isStanding())
+                ->filter(fn (WalletTransaction $attempt): bool => $attempt->hasUnrefundedAmount())
                 ->last();
 
         return $owner?->is($charge) === true;
     }
 
-    private function heldByPendingMarker(WalletTransaction $charge, Post $post): bool
+    private function isHeldByPendingMarker(WalletTransaction $charge, Post $post): bool
     {
         $pendingKey = data_get($post->error_context, [PublishCheckpoint::X_CREATE_PENDING, 'key']);
 
@@ -204,7 +204,7 @@ class ReconcileXCharges
      * Posts published before the first X create was ever charged went out
      * before the wallet existed and are never charged.
      */
-    private function chargeUnbilledSegments(): int
+    private function chargeUnpaidSegments(): int
     {
         $firstCharge = WalletTransaction::query()
             ->where('type', TransactionType::Charge)
@@ -215,7 +215,7 @@ class ReconcileXCharges
             return 0;
         }
 
-        $since = CarbonImmutable::parse($firstCharge)->max(now()->subDays(self::UNCHARGED_LOOKBACK_DAYS));
+        $since = CarbonImmutable::parse($firstCharge)->max(now()->subDays(self::UNPAID_LOOKBACK_DAYS));
 
         return (int) Post::query()
             ->createdInTryPost()
@@ -226,39 +226,39 @@ class ReconcileXCharges
             ->withPaidXSegments()
             ->with('workspace.account.wallet')
             ->lazyById()
-            ->filter(fn (Post $post): bool => $post->paid_x_segments <= $post->sentReplyCount())
-            ->filter(fn (Post $post): bool => $post->paid_x_segments < count(XPublishCost::sentTexts($post)))
-            ->sum(fn (Post $post): int => $this->chargeUnbilledSegmentsOf($post));
+            ->filter(fn (Post $post): bool => $post->paid_x_segments_count <= $post->sentReplyCount())
+            ->filter(fn (Post $post): bool => $post->paid_x_segments_count < count(XPublishCost::sentTexts($post)))
+            ->sum(fn (Post $post): int => $this->chargeUnpaidSegmentsOf($post));
     }
 
-    private function chargeUnbilledSegmentsOf(Post $post): int
+    private function chargeUnpaidSegmentsOf(Post $post): int
     {
         $wallet = $post->workspace->account->wallet;
 
-        if (! $wallet->exists || blank($this->unbilledSegments($post))) {
+        if (! $wallet->exists || blank($this->unpaidSegments($post))) {
             return 0;
         }
 
         return DB::transaction(function () use ($post, $wallet): int {
             $lockedWallet = Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
-            $unbilled = $this->unbilledSegments($post);
+            $unpaid = $this->unpaidSegments($post);
 
-            $unbilled->each(fn (string $text, int $segment) => $this->chargeAsAdjustment($lockedWallet, $post, $segment, XPublishCost::segmentOperation($text)));
+            $unpaid->each(fn (string $text, int $segment) => $this->chargeAsAdjustment($lockedWallet, $post, $segment, XPublishCost::segmentOperation($text)));
 
-            return $unbilled->count();
+            return $unpaid->count();
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
     }
 
     /**
      * @return Collection<int, string>
      */
-    private function unbilledSegments(Post $post): Collection
+    private function unpaidSegments(Post $post): Collection
     {
-        $billed = $this->createChargesOf($post)
-            ->filter(fn (WalletTransaction $charge): bool => $charge->isStanding())
+        $paid = $this->createChargesOf($post)
+            ->filter(fn (WalletTransaction $charge): bool => $charge->hasUnrefundedAmount())
             ->map(fn (WalletTransaction $charge): int => (int) data_get($charge->meta, 'segment'));
 
-        return collect(XPublishCost::sentTexts($post))->reject(fn (string $text, int $segment): bool => $billed->contains($segment));
+        return collect(XPublishCost::sentTexts($post))->reject(fn (string $text, int $segment): bool => $paid->contains($segment));
     }
 
     private function chargeAsAdjustment(Wallet $wallet, Post $post, int $segment, Operation $operation): void
@@ -269,7 +269,7 @@ class ReconcileXCharges
             'unit_price_micros' => $operation->priceMicros(),
             'chargeable_type' => $post->getMorphClass(),
             'chargeable_id' => $post->id,
-            'idempotency_key' => XPublishCost::reconciledKey($post, $segment),
+            'idempotency_key' => XPublishCost::reconciledChargeKey($post, $segment),
             'meta' => ['segment' => $segment, 'reconciled' => true],
         ]);
     }

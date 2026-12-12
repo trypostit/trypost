@@ -142,13 +142,13 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         }
 
         $balanceMicros = (int) $account->workspace->account->wallet()->value('balance_micros');
-        $affordable = intdiv($balanceMicros, Operation::XPostRead->priceMicros());
+        $affordablePosts = intdiv($balanceMicros, Operation::XPostRead->priceMicros());
 
-        if ($affordable >= $pageSize) {
+        if ($affordablePosts >= $pageSize) {
             return $pageSize;
         }
 
-        return max(self::MIN_PAGE_SIZE, intdiv($affordable, self::MIN_PAGE_SIZE) * self::MIN_PAGE_SIZE);
+        return max(self::MIN_PAGE_SIZE, intdiv($affordablePosts, self::MIN_PAGE_SIZE) * self::MIN_PAGE_SIZE);
     }
 
     /**

@@ -335,12 +335,14 @@ return [
 
     'form' => [
         'x_balance' => [
-            'warning_unsubscribed' => 'Ce post coûte :cost sur X et votre solde est de :balance. Pour le publier maintenant, abonnez-vous et ajoutez des fonds.',
             'subscribe' => 'S\'abonner',
             'blocked' => 'Votre solde ne couvre pas ce post sur X',
             'cost' => 'Publier coûte :cost sur X',
-            'warning' => 'Ce post coûte :cost sur X et votre solde est de :balance. Pour le publier maintenant, ajoutez d’abord des fonds.',
-            'warning_member' => 'Ce post coûte :cost sur X et le solde est de :balance. Pour le publier maintenant, :owner doit ajouter des fonds.',
+            'warning' => [
+                'owner' => 'Ce post coûte :cost sur X et votre solde est de :balance. Pour le publier maintenant, ajoutez d’abord des fonds.',
+                'member' => 'Ce post coûte :cost sur X et le solde est de :balance. Pour le publier maintenant, :owner doit ajouter des fonds.',
+                'owner_unsubscribed' => 'Ce post coûte :cost sur X et votre solde est de :balance. Pour le publier maintenant, abonnez-vous et ajoutez des fonds.',
+            ],
             'add_funds' => 'Ajouter des fonds',
         ],
         'post_type' => 'Type de publication',
@@ -989,9 +991,9 @@ return [
             'comment_unconfirmed' => 'Instagram n’a pas confirmé le commentaire. Vérifiez la publication sur Instagram avant de réessayer.',
         ],
         'x' => [
-            'create_unconfirmed' => 'X n’a pas confirmé cette publication. Vérifiez votre profil X et, si elle n’y est pas, contactez le support pour la publier à nouveau.',
+            'post_unconfirmed' => 'X n’a pas confirmé cette publication. Vérifiez votre profil X et, si elle n’y est pas, contactez le support pour la publier à nouveau.',
+            'insufficient_balance' => 'Votre solde ne suffit pas pour publier ce post sur X. Ajoutez des fonds, puis publiez à nouveau.',
         ],
-        'x_insufficient_balance' => 'Votre solde ne suffit pas pour publier ce post sur X. Ajoutez des fonds, puis publiez à nouveau.',
         'publish_again_unavailable' => 'Ce post ne peut pas être publié à nouveau pour le moment. Rechargez la page et vérifiez son statut.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest n’a pas confirmé l’Épingle. Vérifiez votre tableau sur Pinterest avant de réessayer.',

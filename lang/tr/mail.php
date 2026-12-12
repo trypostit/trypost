@@ -185,7 +185,7 @@ return [
         'title' => 'Bakiye otomatik yüklendi',
         'heading' => 'Bakiye otomatik yüklendi',
         'intro' => 'Bakiyeniz azaldığı için :card kartınızdan ödeme alıp :amount ekledik. Bakiyeniz şimdi :balance.',
-        'month_with_limit' => 'Bu ay otomatik yüklemeler: :total / :limit.',
+        'month_total_with_limit' => 'Bu ay otomatik yüklemeler: :total / :limit.',
         'month_total' => 'Bu ay otomatik yüklemeler: :total.',
         'manage' => 'Otomatik yüklemeyi istediğiniz zaman değiştirebilir veya kapatabilirsiniz.',
         'button' => 'Otomatik yüklemeyi değiştir',

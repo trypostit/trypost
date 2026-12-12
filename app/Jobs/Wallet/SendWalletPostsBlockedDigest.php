@@ -38,7 +38,7 @@ class SendWalletPostsBlockedDigest implements ShouldBeUnique, ShouldQueue
 
     public function handle(): void
     {
-        if (blank($this->account->owner) || ! $this->account->canFundWallet()) {
+        if (blank($this->account->owner) || ! $this->account->hasSubscription()) {
             return;
         }
 
@@ -61,7 +61,7 @@ class SendWalletPostsBlockedDigest implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        Mail::to($this->account->owner)->send(new WalletPostsBlocked($this->account->walletOrCreate()->balance_micros, $postIds));
+        Mail::to($this->account->owner)->send(new WalletPostsBlocked($this->account->wallet->balance_micros, $postIds));
 
         Cache::put($this->cutoffKey(), $until->toIso8601String(), now()->addDays(self::CUTOFF_REMEMBERED_DAYS));
     }

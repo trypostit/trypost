@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Enums\Wallet\AdjustmentReason;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
 use Database\Factories\WalletTransactionFactory;
@@ -31,9 +30,9 @@ class WalletTransaction extends Model
 
     public const string RESENT = 'resent';
 
-    public const string REFUNDED_PAYMENT_INTENT = 'refunded_payment_intent_id';
+    public const string REFUNDED_PAYMENT_INTENT_ID = 'refunded_payment_intent_id';
 
-    public const string DISPUTED_PAYMENT_INTENT = 'disputed_payment_intent_id';
+    public const string DISPUTED_PAYMENT_INTENT_ID = 'disputed_payment_intent_id';
 
     private const array STAMPS = [self::UNCONFIRMED, self::CONFIRMED_MISSING, self::RESENT];
 
@@ -63,7 +62,7 @@ class WalletTransaction extends Model
         });
 
         static::updating(function (WalletTransaction $transaction): void {
-            if (! $transaction->onlySettles()) {
+            if (! $transaction->onlySettlesOrStamps()) {
                 throw new LogicException('Wallet transactions are append-only: only settled_at can be set, once.');
             }
         });
@@ -113,7 +112,7 @@ class WalletTransaction extends Model
         return (int) $this->refunds()->sum('amount_micros');
     }
 
-    public function isStanding(): bool
+    public function hasUnrefundedAmount(): bool
     {
         return abs($this->amount_micros) > $this->refundedMicros();
     }
@@ -133,27 +132,6 @@ class WalletTransaction extends Model
         return data_get($this->meta, self::UNCONFIRMED) === true;
     }
 
-    public function adjustmentReason(): ?AdjustmentReason
-    {
-        if ($this->type !== TransactionType::Adjustment) {
-            return null;
-        }
-
-        if (filled(data_get($this->meta, self::DISPUTED_PAYMENT_INTENT))) {
-            return AdjustmentReason::Chargeback;
-        }
-
-        if (blank(data_get($this->meta, self::REFUNDED_PAYMENT_INTENT))) {
-            return null;
-        }
-
-        if ($this->amount_micros < 0) {
-            return AdjustmentReason::CardRefund;
-        }
-
-        return AdjustmentReason::RefundCanceled;
-    }
-
     public function wasResent(): bool
     {
         return data_get($this->meta, self::RESENT) === true;
@@ -168,7 +146,7 @@ class WalletTransaction extends Model
      * The only writes after insert: settling once (an X create may then learn
      * its X post id) and, before that, stamping what happened to the request.
      */
-    private function onlySettles(): bool
+    private function onlySettlesOrStamps(): bool
     {
         $changes = collect($this->getDirty())->keys();
 

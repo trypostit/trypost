@@ -37,7 +37,7 @@ final class XPublishCost
         return "x-post:{$post->id}:{$segment}:{$hash}:{$parentId}";
     }
 
-    public static function reconciledKey(Post $post, int $segment): string
+    public static function reconciledChargeKey(Post $post, int $segment): string
     {
         return "x-post-reconciled:{$post->id}:{$segment}";
     }
@@ -67,10 +67,10 @@ final class XPublishCost
      * confirmed missing on X and its kept charge is the one the publisher
      * will reuse.
      */
-    public static function remainingMicros(Post $post): int
+    public static function unpaidCostMicros(Post $post): int
     {
         $replies = ThreadReplies::toPublish($post);
-        $live = ThreadProgress::resumable($post->error_context, Arr::pluck($replies, 'hash'));
+        $posted = ThreadProgress::resumable($post->error_context, Arr::pluck($replies, 'hash'));
 
         $segments = [
             [
@@ -82,35 +82,35 @@ final class XPublishCost
             ...Arr::map($replies, fn (array $reply): array => [...$reply, 'poll' => filled(data_get($reply, 'poll'))]),
         ];
 
-        $micros = (int) collect($segments)->slice(count($live))->sum(fn (array $segment): int => self::segmentMicros($segment));
+        $micros = (int) collect($segments)->slice(count($posted))->sum(fn (array $segment): int => self::segmentMicros($segment));
 
-        if (self::nextCreateIsPaid($post, $live, $segments)) {
-            return $micros - self::segmentOperation(data_get($segments, [count($live), 'text']))->priceMicros();
+        if (self::nextCreateIsPaid($post, $posted, $segments)) {
+            return $micros - self::segmentOperation(data_get($segments, [count($posted), 'text']))->priceMicros();
         }
 
         return $micros;
     }
 
     /**
-     * @param  list<array<string, mixed>>  $live
+     * @param  list<array<string, mixed>>  $posted
      * @param  list<array{text: string, hash: string}>  $segments
      */
-    private static function nextCreateIsPaid(Post $post, array $live, array $segments): bool
+    private static function nextCreateIsPaid(Post $post, array $posted, array $segments): bool
     {
-        $pendingKey = PublishCheckpoint::xConfirmedMissingCreateKey($post->error_context);
-        $next = count($live);
+        $confirmedMissingKey = PublishCheckpoint::xConfirmedMissingCreateKey($post->error_context);
+        $next = count($posted);
 
-        if (blank($pendingKey) || ! Arr::has($segments, $next)) {
+        if (blank($confirmedMissingKey) || ! Arr::has($segments, $next)) {
             return false;
         }
 
-        $parentId = data_get(Arr::last($live), 'id');
+        $parentId = data_get(Arr::last($posted), 'id');
 
-        if ($pendingKey !== self::createChargeKey($post, $next, data_get($segments, [$next, 'hash']), $parentId)) {
+        if ($confirmedMissingKey !== self::createChargeKey($post, $next, data_get($segments, [$next, 'hash']), $parentId)) {
             return false;
         }
 
-        return app(ChargeWallet::class)->hasStandingCharge($post->workspace->account, $pendingKey);
+        return app(ChargeWallet::class)->hasUnrefundedCharge($post->workspace->account, $confirmedMissingKey);
     }
 
     /**
@@ -120,15 +120,15 @@ final class XPublishCost
      */
     private static function segmentMicros(array $segment): int
     {
-        $create = self::segmentOperation(data_get($segment, 'text'))->priceMicros();
+        $createMicros = self::segmentOperation(data_get($segment, 'text'))->priceMicros();
 
         if (data_get($segment, 'poll')) {
-            return $create;
+            return $createMicros;
         }
 
-        $altTexts = data_get($segment, 'media')->filter(fn (MediaItem $item): bool => $item->isImage() && filled($item->altTextFor(Platform::X)))->count();
+        $altTextCount = data_get($segment, 'media')->filter(fn (MediaItem $item): bool => $item->isImage() && filled($item->altTextFor(Platform::X)))->count();
 
-        return $create + Operation::XMediaMetadataCreate->costOf($altTexts);
+        return $createMicros + Operation::XMediaMetadataCreate->costMicros($altTextCount);
     }
 
     private static function sanitizer(): ContentSanitizer

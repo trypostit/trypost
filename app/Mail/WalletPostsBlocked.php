@@ -44,7 +44,7 @@ class WalletPostsBlocked extends Mailable implements ShouldQueue
                 'url' => route('app.billing.index', ['tab' => 'balance']),
                 'count' => count($this->postIds),
                 'balance' => Micros::format($this->balanceMicros),
-                'cost' => Micros::format((int) $posts->sum(fn (Post $post): int => XPublishCost::remainingMicros($post))),
+                'cost' => Micros::format((int) $posts->sum(fn (Post $post): int => XPublishCost::unpaidCostMicros($post))),
                 'groups' => $this->groups($posts),
             ],
         );

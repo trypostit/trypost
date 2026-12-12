@@ -185,7 +185,7 @@ return [
         'title' => 'Solde rechargé automatiquement',
         'heading' => 'Solde rechargé automatiquement',
         'intro' => 'Votre solde était bas : nous avons débité votre carte :card et ajouté :amount. Votre solde est maintenant de :balance.',
-        'month_with_limit' => 'Recharges automatiques ce mois-ci : :total sur :limit.',
+        'month_total_with_limit' => 'Recharges automatiques ce mois-ci : :total sur :limit.',
         'month_total' => 'Recharges automatiques ce mois-ci : :total.',
         'manage' => 'Vous pouvez modifier ou désactiver la recharge automatique à tout moment.',
         'button' => 'Modifier la recharge auto',

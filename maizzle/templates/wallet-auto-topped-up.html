@@ -9,7 +9,7 @@
     </p>
     <p class="m-0 mt-4 leading-6">
       @if($monthlyLimit !== null)
-      @{{ __('mail.wallet_auto_topped_up.month_with_limit', ['total' => $monthTotal, 'limit' => $monthlyLimit]) }}
+      @{{ __('mail.wallet_auto_topped_up.month_total_with_limit', ['total' => $monthTotal, 'limit' => $monthlyLimit]) }}
       @else
       @{{ __('mail.wallet_auto_topped_up.month_total', ['total' => $monthTotal]) }}
       @endif

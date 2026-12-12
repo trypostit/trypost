@@ -48,7 +48,7 @@ export const useXPublishBalance = (
         return threadRepliesOf(meta).map((reply) => ({
             text: plainText(reply.text),
             media: reply.media,
-            poll: filled(reply.poll),
+            isPoll: filled(reply.poll),
         }));
     };
 
@@ -59,7 +59,7 @@ export const useXPublishBalance = (
             {
                 text: plainText(destination.content),
                 media: destination.media,
-                poll: destination.content_type === ContentType.XPoll,
+                isPoll: destination.content_type === ContentType.XPoll,
             },
             ...replySegments(account),
         ];

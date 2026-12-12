@@ -335,12 +335,14 @@ return [
 
     'form' => [
         'x_balance' => [
-            'warning_unsubscribed' => 'Bu gönderi X\'te :cost tutuyor ve bakiyeniz :balance. Hemen yayınlamak için abone olun ve bakiye yükleyin.',
             'subscribe' => 'Şimdi abone ol',
             'blocked' => 'Bakiyeniz X\'teki bu gönderiyi karşılamıyor',
             'cost' => 'X\'te yayınlamak :cost tutuyor',
-            'warning' => 'Bu gönderi X\'te :cost tutuyor ve bakiyeniz :balance. Hemen yayınlamak için önce bakiye yükleyin.',
-            'warning_member' => 'Bu gönderi X\'te :cost tutuyor ve bakiye :balance. Hemen yayınlamak için :owner bakiye yüklemeli.',
+            'warning' => [
+                'owner' => 'Bu gönderi X\'te :cost tutuyor ve bakiyeniz :balance. Hemen yayınlamak için önce bakiye yükleyin.',
+                'member' => 'Bu gönderi X\'te :cost tutuyor ve bakiye :balance. Hemen yayınlamak için :owner bakiye yüklemeli.',
+                'owner_unsubscribed' => 'Bu gönderi X\'te :cost tutuyor ve bakiyeniz :balance. Hemen yayınlamak için abone olun ve bakiye yükleyin.',
+            ],
             'add_funds' => 'Bakiye yükle',
         ],
         'post_type' => 'Gönderi Türü',
@@ -989,9 +991,9 @@ return [
             'comment_unconfirmed' => 'Instagram yorumu onaylamadı. Tekrar denemeden önce gönderiyi Instagram’da kontrol et.',
         ],
         'x' => [
-            'create_unconfirmed' => 'X bu gönderiyi onaylamadı. X profilinizi kontrol edin; gönderi orada yoksa yeniden yayınlanması için destekle iletişime geçin.',
+            'post_unconfirmed' => 'X bu gönderiyi onaylamadı. X profilinizi kontrol edin; gönderi orada yoksa yeniden yayınlanması için destekle iletişime geçin.',
+            'insufficient_balance' => 'Bakiyeniz bu gönderiyi X\'te yayınlamaya yetmiyor. Bakiye ekleyin ve yeniden yayınlayın.',
         ],
-        'x_insufficient_balance' => 'Bakiyeniz bu gönderiyi X\'te yayınlamaya yetmiyor. Bakiye ekleyin ve yeniden yayınlayın.',
         'publish_again_unavailable' => 'Bu gönderi şu anda yeniden yayınlanamıyor. Sayfayı yenileyip durumunu kontrol edin.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest pini onaylamadı. Tekrar denemeden önce Pinterest’teki panonu kontrol et.',

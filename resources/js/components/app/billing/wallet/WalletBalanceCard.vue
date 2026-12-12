@@ -11,7 +11,7 @@ import type { Wallet } from '@/types/app/wallet';
 
 const props = defineProps<{
     wallet: Wallet;
-    subscribing: boolean;
+    isSubscribing: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -20,10 +20,10 @@ const emit = defineEmits<{
 
 type Translate = (key: string, replacements?: Record<string, string>) => string;
 
-const isAddFundsOpen = ref(false);
+const isTopUpDialogOpen = ref(false);
 
-const openAddFunds = (): void => {
-    isAddFundsOpen.value = true;
+const openTopUpDialog = (): void => {
+    isTopUpDialogOpen.value = true;
 };
 
 const subscribe = (): void => {
@@ -56,24 +56,24 @@ const autoTopUpStatus = (translate: Translate): string => {
                 >
                     {{ wallet.balance }}
                 </p>
-                <template v-if="wallet.is_subscribed">
+                <template v-if="wallet.can_top_up">
                     <Button
                         class="shrink-0"
                         data-testid="wallet-top-up"
-                        @click="openAddFunds"
+                        @click="openTopUpDialog"
                     >
                         {{ $t('billing.wallet.add_funds.button') }}
                     </Button>
 
                     <WalletTopUpDialog
-                        v-model:open="isAddFundsOpen"
+                        v-model:open="isTopUpDialogOpen"
                         :top-up="wallet.top_up"
                     />
                 </template>
                 <Button
                     v-else
                     class="shrink-0"
-                    :loading="subscribing"
+                    :loading="isSubscribing"
                     data-testid="wallet-subscribe"
                     @click="subscribe"
                 >
@@ -81,7 +81,7 @@ const autoTopUpStatus = (translate: Translate): string => {
                 </Button>
             </div>
             <p
-                v-if="wallet.is_subscribed"
+                v-if="wallet.can_top_up"
                 class="flex items-start gap-1.5 border-t border-border bg-muted/40 px-5 py-3 text-sm text-muted-foreground sm:px-6"
                 data-testid="wallet-auto-top-up-rule"
             >

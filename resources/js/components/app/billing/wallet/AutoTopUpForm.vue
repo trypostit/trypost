@@ -26,7 +26,7 @@ const form = useForm({
     monthly_limit: dollarsField(props.autoTopUp.monthly_limit_dollars),
 });
 
-const isSwitchEnabled = computed((): boolean => {
+const canToggleAutoTopUp = computed((): boolean => {
     if (props.hasCard) {
         return true;
     }
@@ -64,7 +64,7 @@ const save = (): void => {
                 <Switch
                     id="wallet-auto-top-up-enabled"
                     :model-value="form.enabled"
-                    :disabled="!isSwitchEnabled"
+                    :disabled="!canToggleAutoTopUp"
                     class="shrink-0"
                     data-testid="wallet-auto-top-up-enabled"
                     @update:model-value="setEnabled"
@@ -73,7 +73,7 @@ const save = (): void => {
             <InputError :message="form.errors.enabled" />
 
             <WarningLine
-                v-if="autoTopUp.failed"
+                v-if="autoTopUp.has_failed"
                 data-testid="wallet-auto-top-up-failed"
             >
                 {{ $t('billing.wallet.auto_top_up.failed') }}

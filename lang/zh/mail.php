@@ -185,7 +185,7 @@ return [
         'title' => '余额已自动充值',
         'heading' => '余额已自动充值',
         'intro' => '你的余额偏低，因此我们从银行卡 :card 扣款并充值了 :amount。当前余额为 :balance。',
-        'month_with_limit' => '本月自动充值：:total / :limit。',
+        'month_total_with_limit' => '本月自动充值：:total / :limit。',
         'month_total' => '本月自动充值：:total。',
         'manage' => '你可以随时更改或关闭自动充值。',
         'button' => '更改自动充值',

@@ -185,7 +185,7 @@ return [
         'title' => 'Balance topped up automatically',
         'heading' => 'Balance topped up automatically',
         'intro' => 'Your balance was running low, so we charged your card :card and added :amount. Your balance is now :balance.',
-        'month_with_limit' => 'Automatic top-ups this month: :total of :limit.',
+        'month_total_with_limit' => 'Automatic top-ups this month: :total of :limit.',
         'month_total' => 'Automatic top-ups this month: :total.',
         'manage' => 'You can change or turn off auto top-up whenever you want.',
         'button' => 'Change auto top-up',

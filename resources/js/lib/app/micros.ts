@@ -2,7 +2,7 @@ export const MICROS_PER_DOLLAR = 1_000_000;
 
 const MICROS_PER_MILL = 1_000;
 
-const formatAbsolute = (absolute: number): string => {
+const formatAbsoluteMicros = (absolute: number): string => {
     const mills = Math.floor((absolute + MICROS_PER_MILL / 2) / MICROS_PER_MILL);
     const dollars = Math.floor(mills / 1000).toLocaleString('en-US');
 
@@ -14,7 +14,7 @@ const formatAbsolute = (absolute: number): string => {
 };
 
 export const formatMicros = (micros: number): string => {
-    const text = formatAbsolute(Math.abs(micros));
+    const text = formatAbsoluteMicros(Math.abs(micros));
 
     if (micros >= 0 || text === '$0.00') {
         return text;

@@ -17,7 +17,6 @@ use App\Jobs\Analytics\CollectPublicationMetrics;
 use App\Jobs\Analytics\DiscoverAccountPublications;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\AnalyticsAccountDailySnapshot;
-use App\Models\AnalyticsPublication;
 use App\Models\AnalyticsSyncState;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -43,21 +42,6 @@ beforeEach(function (): void {
     $this->wallet = Wallet::factory()->withBalance(10_000_000)->create(['account_id' => $this->channel->workspace->account_id]);
 });
 
-function xChargedPublication(SocialAccount $channel, array $attributes = []): AnalyticsPublication
-{
-    return AnalyticsPublication::factory()->create([
-        'workspace_id' => $channel->workspace_id,
-        'social_account_id' => $channel->id,
-        'social_account_key' => $channel->id,
-        'platform' => $channel->platform,
-        'network' => $channel->platform->network(),
-        'platform_user_id' => $channel->platform_user_id,
-        'remote_id' => '2117330256323379666',
-        'provider_published_at' => now('UTC')->subHours(3),
-        ...$attributes,
-    ]);
-}
-
 function xReadCharge(): WalletTransaction
 {
     return WalletTransaction::query()->where('type', TransactionType::Charge)->sole();
@@ -71,7 +55,7 @@ function xRefundedMicros(): int
 /**
  * @return array<string, mixed>
  */
-function xTimelineRows(int $count): array
+function xTimelineResponse(int $count): array
 {
     return [
         'data' => collect(range(1, $count))->map(fn (int $index): array => [
@@ -105,7 +89,7 @@ test('a metrics read of a post with two reply polls charges three posts and refu
         ]],
     ]);
     $post->forceFill(['thread_reply_ids' => ['2117330256323379667', '2117330256323379668']])->save();
-    $publication = xChargedPublication($this->channel, ['post_id' => $post->id]);
+    $publication = analyticsPublicationFor($this->channel, ['remote_id' => '2117330256323379666', 'post_id' => $post->id]);
     Http::fake([config('trypost.platforms.x.api').'/tweets*' => Http::response([
         'data' => [
             ['id' => '2117330256323379666', 'public_metrics' => ['impression_count' => 200, 'like_count' => 4]],
@@ -127,9 +111,9 @@ test('a metrics read of a post with two reply polls charges three posts and refu
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000);
 });
 
-test('a metrics read of a single post charges one post read and refunds it when X returns no post', function (Closure $answer, int $refunded): void {
+test('a metrics read of a single post charges one post read and refunds it when X returns no post', function (Closure $answer, int $refundedMicros): void {
     $post = Post::factory()->forAccount($this->channel, ContentType::XPost)->published()->create();
-    $publication = xChargedPublication($this->channel, ['post_id' => $post->id]);
+    $publication = analyticsPublicationFor($this->channel, ['remote_id' => '2117330256323379666', 'post_id' => $post->id]);
     Http::fake([config('trypost.platforms.x.api').'/tweets/2117330256323379666*' => $answer()]);
 
     rescue(fn () => CollectPublicationMetrics::dispatchSync($publication->id, now('UTC')->toDateString()), report: false);
@@ -140,7 +124,7 @@ test('a metrics read of a single post charges one post read and refunds it when 
         ->and($charge->amount_micros)->toBe(-5_000)
         ->and($charge->meta)->toMatchArray(['endpoint' => 'GET /2/tweets/:id', 'requested' => 1])
         ->and($charge->fresh()->settled_at)->not->toBeNull()
-        ->and(xRefundedMicros())->toBe($refunded);
+        ->and(xRefundedMicros())->toBe($refundedMicros);
 })->with([
     'returned' => [fn () => Http::response(['data' => ['id' => '2117330256323379666', 'public_metrics' => ['impression_count' => 200, 'like_count' => 4]]]), 0],
     'deleted' => [fn () => Http::response(['errors' => [['type' => 'https://api.twitter.com/2/problems/resource-not-found', 'resource_id' => '2117330256323379666']]]), 5_000],
@@ -189,7 +173,7 @@ test('a follower read x answers with an error is refunded', function (): void {
 test('a discovery page charges the page size and refunds the posts x did not return', function (): void {
     Queue::fake([CollectPublicationMetrics::class, BootstrapAccountAnalytics::class, CheckWalletBalance::class]);
     $state = xDiscoveryState($this->channel);
-    Http::fake([config('trypost.platforms.x.api')."/users/{$this->channel->platform_user_id}/tweets*" => Http::response(xTimelineRows(40))]);
+    Http::fake([config('trypost.platforms.x.api')."/users/{$this->channel->platform_user_id}/tweets*" => Http::response(xTimelineResponse(40))]);
 
     DiscoverAccountPublications::dispatchSync($this->channel->id, $state->id);
 
@@ -203,7 +187,7 @@ test('a discovery page charges the page size and refunds the posts x did not ret
 
 test('a discovery page shrinks to what the balance covers', function (): void {
     $this->wallet->forceFill(['balance_micros' => 60_000])->saveQuietly();
-    Http::fake([config('trypost.platforms.x.api')."/users/{$this->channel->platform_user_id}/tweets*" => Http::response(xTimelineRows(10))]);
+    Http::fake([config('trypost.platforms.x.api')."/users/{$this->channel->platform_user_id}/tweets*" => Http::response(xTimelineResponse(10))]);
 
     $page = app(XPublicationCollector::class)->page($this->channel, null, now('UTC')->subDays(7)->toImmutable());
 
@@ -247,7 +231,7 @@ test('a backfill the balance cannot cover keeps its reserved reads free', functi
 test('a metrics read with an empty wallet leaves the publication as it was', function (): void {
     $this->wallet->forceFill(['balance_micros' => 0])->saveQuietly();
     $post = Post::factory()->forAccount($this->channel, ContentType::XPost)->published()->create();
-    $publication = xChargedPublication($this->channel, ['post_id' => $post->id]);
+    $publication = analyticsPublicationFor($this->channel, ['remote_id' => '2117330256323379666', 'post_id' => $post->id]);
     Http::fake();
 
     CollectPublicationMetrics::dispatchSync($publication->id, now('UTC')->toDateString(), baseline: true);
@@ -262,7 +246,7 @@ test('a metrics read with an empty wallet leaves the publication as it was', fun
 
 test('a metrics job already queued for a channel whose analytics is off reads and charges nothing', function (): void {
     $this->channel->forceFill(['x_analytics_enabled_at' => null])->save();
-    $publication = xChargedPublication($this->channel);
+    $publication = analyticsPublicationFor($this->channel, ['remote_id' => '2117330256323379666']);
     Http::fake();
     Queue::fake([CollectPublicationMetrics::class, CheckWalletBalance::class]);
 

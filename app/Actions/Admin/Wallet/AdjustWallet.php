@@ -24,7 +24,7 @@ class AdjustWallet
 
     public function execute(User $admin, Account $account, int $amountMicros, string $reason, string $idempotencyKey): WalletTransaction
     {
-        $walletId = $account->walletOrCreate()->id;
+        $walletId = $account->wallet->id;
 
         return DB::transaction(function () use ($admin, $walletId, $amountMicros, $reason, $idempotencyKey): WalletTransaction {
             $wallet = Wallet::query()->lockForUpdate()->findOrFail($walletId);

@@ -31,11 +31,11 @@ test('the owner sees the wallet balance and auto top-up settings', function () {
             ->where('wallet.auto_top_up.amount_dollars', 25)
             ->where('wallet.auto_top_up.monthly_limit_dollars', 100)
             ->where('wallet.auto_top_up.threshold', '$5.00')
-            ->where('wallet.auto_top_up.failed', true)
-            ->where('wallet.top_up.presets', [10, 25, 50, 100])
-            ->where('wallet.top_up.min', 10)
-            ->where('wallet.top_up.max', 1000)
-            ->where('wallet.is_subscribed', true)
+            ->where('wallet.auto_top_up.has_failed', true)
+            ->where('wallet.top_up.preset_dollars', [10, 25, 50, 100])
+            ->where('wallet.top_up.min_dollars', 10)
+            ->where('wallet.top_up.max_dollars', 1000)
+            ->where('wallet.can_top_up', true)
             ->missing('payments')
         );
 });
@@ -68,6 +68,8 @@ test('a member who is not the owner cannot see the balance', function () {
 });
 
 test('opening billing without a wallet creates none', function () {
+    Wallet::query()->delete();
+
     $this->actingAs($this->owner)
         ->get(route('app.billing.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('wallet.balance', '$0.00'));
@@ -105,5 +107,5 @@ test('an account on the trial without a card cannot fund its wallet from the bal
     $this->actingAs($this->owner)
         ->get(route('app.billing.index'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('wallet.is_subscribed', false));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('wallet.can_top_up', false));
 });

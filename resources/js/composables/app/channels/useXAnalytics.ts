@@ -11,7 +11,7 @@ export const useXAnalytics = (
 ) => {
     const enabled = ref(initiallyEnabled);
     const http = useHttp<{ enabled: boolean }>({ enabled: initiallyEnabled });
-    const saving = computed(() => http.processing);
+    const isSaving = computed(() => http.processing);
 
     const setEnabled = async (next: boolean): Promise<boolean> => {
         if (http.processing) {
@@ -40,5 +40,5 @@ export const useXAnalytics = (
         }
     };
 
-    return { enabled, saving, setEnabled, enableAndReload };
+    return { enabled, isSaving, setEnabled, enableAndReload };
 };

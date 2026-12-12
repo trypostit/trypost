@@ -181,7 +181,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
     {
         $account = self::account($metadata);
 
-        if (blank($account) || ! WalletStripeMetadata::isDollars($metadata)) {
+        if (blank($account) || ! WalletStripeMetadata::isCreditedInDollars($metadata)) {
             return;
         }
 
@@ -202,15 +202,15 @@ class ProcessWalletStripeEvent implements ShouldQueue
      *
      * @param  array<string, mixed>  $metadata
      */
-    private static function shareOfTopUpCents(array $metadata, int $amount, int $charged): int
+    private static function shareOfTopUpCents(array $metadata, int $reversedMinorUnits, int $chargedMinorUnits): int
     {
         $topUpCents = Micros::toCents(self::topUpMicros($metadata));
 
-        if ($charged <= 0) {
+        if ($chargedMinorUnits <= 0) {
             return $topUpCents;
         }
 
-        return intdiv($topUpCents * min($amount, $charged), $charged);
+        return intdiv($topUpCents * min($reversedMinorUnits, $chargedMinorUnits), $chargedMinorUnits);
     }
 
     /**

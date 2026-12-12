@@ -13,7 +13,7 @@ use App\Models\User;
 use App\Services\PostHogService;
 use Illuminate\Support\Facades\DB;
 
-class ToggleXAnalytics
+class UpdateChannelXAnalytics
 {
     public function execute(SocialAccount $account, bool $enabled, User $actor): void
     {

@@ -315,9 +315,9 @@ return [
     'x_analytics' => [
         'title' => 'Insights',
         'enable' => '开启 Insights',
-        'description' => '跟踪你的主页增长和帖子表现。预计费用：粉丝增长每月 :followers，另加每条帖子 :post。',
+        'description' => '跟踪你的主页增长和帖子表现。预计费用：粉丝增长每月 :followers_per_month，另加每条帖子 :per_post。',
         'empty_title' => '此频道的 Insights 已关闭',
-        'empty_description' => '开启后即可跟踪你的主页增长和帖子表现。预计费用：粉丝增长每月 :followers，另加每条帖子 :post。',
+        'empty_description' => '开启后即可跟踪你的主页增长和帖子表现。预计费用：粉丝增长每月 :followers_per_month，另加每条帖子 :per_post。',
         'notice' => '此频道的 Insights 已关闭，所以这些数据停留在上一次更新。',
         'owner_only' => '只有账户所有者可以为此频道开启 Insights。',
         'save_failed' => '无法更新 Insights。请重试。',

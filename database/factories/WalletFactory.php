@@ -24,18 +24,35 @@ class WalletFactory extends Factory
         ];
     }
 
-    public function withBalance(int $micros): static
+    /**
+     * Every account gets its wallet when it is created, so the factory
+     * configures that wallet instead of adding a second one.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public function newModel(array $attributes = []): Wallet
     {
-        return $this->state(['balance_micros' => $micros]);
+        $wallet = Wallet::query()->firstWhere('account_id', data_get($attributes, 'account_id'));
+
+        if (blank($wallet)) {
+            return parent::newModel($attributes);
+        }
+
+        return $wallet->forceFill($attributes);
     }
 
-    public function autoTopUp(int $thresholdMicros, int $amountMicros, ?int $limitMicros = null): static
+    public function withBalance(int $balanceMicros): static
+    {
+        return $this->state(['balance_micros' => $balanceMicros]);
+    }
+
+    public function autoTopUp(int $thresholdMicros, int $amountMicros, ?int $monthlyLimitMicros = null): static
     {
         return $this->state([
             'auto_top_up_enabled' => true,
             'auto_top_up_threshold_micros' => $thresholdMicros,
             'auto_top_up_amount_micros' => $amountMicros,
-            'auto_top_up_monthly_limit_micros' => $limitMicros,
+            'auto_top_up_monthly_limit_micros' => $monthlyLimitMicros,
         ]);
     }
 

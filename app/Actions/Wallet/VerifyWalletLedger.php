@@ -43,7 +43,7 @@ class VerifyWalletLedger
 
         return collect([
             self::SUM => $rows->sum('amount_micros') === $wallet->balance_micros,
-            self::CHAIN => $this->followsEachOther($rows),
+            self::CHAIN => $this->balanceAfterFollowsEachRow($rows),
             self::REFUNDS => $this->refundsStayWithinTheirCharges($rows),
         ])->reject()->keys()->all();
     }
@@ -55,7 +55,7 @@ class VerifyWalletLedger
      *
      * @param  Collection<int, WalletTransaction>  $rows
      */
-    private function followsEachOther(Collection $rows): bool
+    private function balanceAfterFollowsEachRow(Collection $rows): bool
     {
         $balance = 0;
 

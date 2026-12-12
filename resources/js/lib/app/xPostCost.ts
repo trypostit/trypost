@@ -4,26 +4,26 @@ import { isImage } from '@/lib/mediaType';
 import type { MediaItem } from '@/types/app/media';
 
 /** What `App\Enums\Wallet\Operation::priceMicros()` charges, in micro-dollars. */
-export const X_POST_CREATE_MICROS = 15_000;
-const X_POST_CREATE_WITH_URL_MICROS = 200_000;
-const X_MEDIA_METADATA_CREATE_MICROS = 5_000;
+export const X_POST_CREATE_PRICE_MICROS = 15_000;
+const X_POST_CREATE_WITH_LINK_PRICE_MICROS = 200_000;
+const X_MEDIA_METADATA_CREATE_PRICE_MICROS = 5_000;
 
 export interface XCostSegment {
     text: string;
     media: Pick<MediaItem, 'type' | 'mime_type' | 'path' | 'meta'>[];
-    poll: boolean;
+    isPoll: boolean;
 }
 
-const createMicros = (text: string, tlds: ReadonlySet<string>): number => {
+const createPriceMicros = (text: string, tlds: ReadonlySet<string>): number => {
     if (containsXLink(text, tlds)) {
-        return X_POST_CREATE_WITH_URL_MICROS;
+        return X_POST_CREATE_WITH_LINK_PRICE_MICROS;
     }
 
-    return X_POST_CREATE_MICROS;
+    return X_POST_CREATE_PRICE_MICROS;
 };
 
 const altTextCount = (segment: XCostSegment): number => {
-    if (segment.poll) {
+    if (segment.isPoll) {
         return 0;
     }
 
@@ -32,7 +32,7 @@ const altTextCount = (segment: XCostSegment): number => {
     ).length;
 };
 
-/** What publishing these segments costs, as `XPublishCost::remainingMicros()` prices a post nothing of which went out yet. */
+/** What publishing these segments costs, as `XPublishCost::unpaidCostMicros()` prices a post nothing of which went out yet. */
 export const xPostCostMicros = (
     segments: XCostSegment[],
     tlds: ReadonlySet<string>,
@@ -40,7 +40,7 @@ export const xPostCostMicros = (
     segments.reduce(
         (total, segment) =>
             total +
-            createMicros(segment.text, tlds) +
-            altTextCount(segment) * X_MEDIA_METADATA_CREATE_MICROS,
+            createPriceMicros(segment.text, tlds) +
+            altTextCount(segment) * X_MEDIA_METADATA_CREATE_PRICE_MICROS,
         0,
     );

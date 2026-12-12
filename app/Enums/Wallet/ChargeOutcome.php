@@ -8,6 +8,6 @@ enum ChargeOutcome: string
 {
     case Succeeded = 'succeeded';
     case Failed = 'failed';
-    case NoResponse = 'no_response';
+    case Unconfirmed = 'unconfirmed';
     case Partial = 'partial';
 }
