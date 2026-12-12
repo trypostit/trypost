@@ -21,7 +21,7 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover';
 import { usePinterestBoards } from '@/composables/app/usePinterestBoards';
-import { filterBySearch } from '@/lib/app/search';
+import { filterBySearch } from '@/lib/search';
 import type { PinterestBoard, PinterestBoardsPayload } from '@/types';
 
 const props = withDefaults(

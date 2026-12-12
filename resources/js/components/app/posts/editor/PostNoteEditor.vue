@@ -19,8 +19,8 @@ import {
     PopoverAnchor,
     PopoverContent,
 } from '@/components/ui/popover';
-import { filterBySearch } from '@/lib/app/search';
 import { blank, filled, isString } from '@/lib/helpers';
+import { filterBySearch } from '@/lib/search';
 import type { PostNoteMentionable, PostNotePart } from '@/types/app/post-note';
 
 /**

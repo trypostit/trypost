@@ -9,8 +9,8 @@ import LabelForm from '@/components/app/labels/LabelForm.vue';
 import MultiSelectFilter from '@/components/MultiSelectFilter.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { matchesSearch } from '@/lib/app/search';
 import { filled } from '@/lib/helpers';
+import { matchesSearch } from '@/lib/search';
 import {
     index as labelsIndex,
     store as labelsStore,

@@ -3,11 +3,11 @@ import { useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
-import BottomSheet from '@/components/app/BottomSheet.vue';
+import BottomSheet from '@/components/BottomSheet.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
+import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import { store } from '@/routes/app/referral-source';
 import type { SharedData } from '@/types';
 
