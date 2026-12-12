@@ -162,7 +162,6 @@ function walletMetadata(Wallet $wallet, int $amountMicros = 25_000_000, string $
         'trypost_wallet_amount_micros' => (string) $amountMicros,
         'trypost_wallet_type' => $type,
         'trypost_wallet_actor_id' => $actorId ?? $wallet->account->owner_id,
-        'trypost_wallet_currency' => 'usd',
         'trypost_wallet_payment_currency' => $paymentCurrency,
         'trypost_wallet_payment_amount' => (string) ($paymentAmountMinorUnits ?? intdiv($amountMicros, 10_000)),
         'trypost_wallet_rate' => $rate,
@@ -266,7 +265,6 @@ test('the owner adds funds through a Stripe Checkout for the exact dollars', fun
         'trypost_wallet_amount_micros' => 25_000_000,
         'trypost_wallet_type' => 'top_up',
         'trypost_wallet_actor_id' => $this->owner->id,
-        'trypost_wallet_currency' => 'usd',
         'trypost_wallet_payment_currency' => 'usd',
         'trypost_wallet_payment_amount' => 2500,
     ];
@@ -293,7 +291,6 @@ test('an account billed in reais pays its dollars of credit in reais at Stripe\'
         'trypost_wallet_amount_micros' => 25_000_000,
         'trypost_wallet_type' => 'top_up',
         'trypost_wallet_actor_id' => $this->owner->id,
-        'trypost_wallet_currency' => 'usd',
         'trypost_wallet_payment_currency' => 'brl',
         'trypost_wallet_payment_amount' => 13_581,
         'trypost_wallet_rate' => '5.4321',
@@ -1020,18 +1017,6 @@ test('a top-up the queue cannot take fails the webhook so Stripe sends it again'
     expect(fn () => event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet))))->toThrow(RuntimeException::class, 'Queue is down.');
 });
 
-test('a payment intent whose metadata does not say dollars credits nothing', function () {
-    Mail::fake();
-    fakeWalletStripe();
-    $paymentIntent = walletPaymentIntent($this->wallet);
-    unset($paymentIntent['metadata']['trypost_wallet_currency']);
-
-    sendStripeWebhook('payment_intent.succeeded', $paymentIntent);
-
-    expect($this->wallet->fresh()->balance_micros)->toBe(0)
-        ->and(WalletTransaction::query()->count())->toBe(0);
-});
-
 test('a refund and a lost dispute together never take back more than the top-up credited', function () {
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 1000)]);
@@ -1042,6 +1027,24 @@ test('a refund and a lost dispute together never take back more than the top-up 
 
     expect(WalletTransaction::query()->where('type', TransactionType::Adjustment)->pluck('amount_micros')->sort()->values()->all())
         ->toBe([-15_000_000, -10_000_000])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(0);
+});
+
+test('reversals are found by their payment intent column', function () {
+    Mail::fake();
+    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 1000)]);
+    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+
+    sendStripeWebhook('charge.refunded', stripeChargePayload($this->wallet, 1000));
+    sendStripeWebhook('charge.refunded', stripeChargePayload($this->wallet, 1000));
+    sendStripeWebhook('charge.dispute.closed', ['id' => 'dp_wallet', 'object' => 'dispute', 'charge' => 'ch_wallet', 'payment_intent' => 'pi_wallet', 'amount' => 2500, 'currency' => 'usd', 'status' => 'lost', 'metadata' => []]);
+
+    $reversals = WalletTransaction::query()->where('type', TransactionType::Adjustment)->orderBy('amount_micros')->get();
+
+    expect($reversals->pluck('amount_micros')->all())->toBe([-15_000_000, -10_000_000])
+        ->and($reversals->pluck('idempotency_key')->all())->toBe(['card-dispute:dp_wallet', 'card-refund:pi_wallet:1000'])
+        ->and($reversals->pluck('reversed_payment_intent_id')->unique()->all())->toBe(['pi_wallet'])
+        ->and($reversals->pluck('meta')->filter()->all())->toBe([])
         ->and($this->wallet->fresh()->balance_micros)->toBe(0);
 });
 

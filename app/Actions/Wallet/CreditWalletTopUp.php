@@ -33,10 +33,6 @@ class CreditWalletTopUp
      */
     public function forStripePayment(array $metadata, string $paymentIntentId, ?string $paymentMethodId): ?WalletTransaction
     {
-        if (! WalletStripeMetadata::isWallet($metadata) || ! WalletStripeMetadata::isCreditedInDollars($metadata)) {
-            return null;
-        }
-
         $account = Account::query()->find(data_get($metadata, WalletStripeMetadata::ACCOUNT_ID));
 
         if (blank($account)) {

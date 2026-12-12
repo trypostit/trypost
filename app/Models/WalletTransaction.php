@@ -42,6 +42,7 @@ class WalletTransaction extends Model
         'segment',
         'x_post_id',
         'stripe_payment_intent_id',
+        'reversed_payment_intent_id',
         'actor_id',
         'meta',
         'settled_at',

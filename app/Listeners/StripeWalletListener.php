@@ -74,7 +74,8 @@ class StripeWalletListener
 
         return match ($type) {
             StripeEvent::TYPE_CHECKOUT_SESSION_COMPLETED => WalletStripeMetadata::isWallet($metadata) && WalletStripeMetadata::isPaidAsQuoted($object),
-            StripeEvent::TYPE_PAYMENT_INTENT_SUCCEEDED, StripeEvent::TYPE_CHARGE_REFUNDED => WalletStripeMetadata::isWallet($metadata),
+            StripeEvent::TYPE_PAYMENT_INTENT_SUCCEEDED => WalletStripeMetadata::isWallet($metadata) && WalletStripeMetadata::isChargedAsQuoted($object),
+            StripeEvent::TYPE_CHARGE_REFUNDED => WalletStripeMetadata::isWallet($metadata),
             StripeEvent::TYPE_PAYMENT_INTENT_PAYMENT_FAILED => data_get($metadata, WalletStripeMetadata::TYPE) === TransactionType::AutoTopUp->value,
             StripeEvent::TYPE_CHARGE_REFUND_UPDATED => WalletStripeMetadata::isUndoneRefund($object),
             StripeEvent::TYPE_CHARGE_DISPUTE_CLOSED => data_get($object, 'status') === StripeDispute::STATUS_LOST && filled(data_get($object, 'payment_intent')),

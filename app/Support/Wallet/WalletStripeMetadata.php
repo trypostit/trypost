@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Support\Wallet;
 
 use App\Dto\Wallet\TopUpPayment;
-use App\Enums\Billing\Currency;
 use App\Enums\Wallet\TransactionType;
 use Illuminate\Support\Arr;
 use Stripe\Checkout\Session as StripeCheckoutSession;
+use Stripe\ErrorObject;
+use Stripe\Exception\ApiErrorException;
+use Stripe\Exception\RateLimitException;
 use Stripe\Refund as StripeRefund;
 
 final class WalletStripeMetadata
@@ -20,8 +22,6 @@ final class WalletStripeMetadata
     public const string TYPE = 'trypost_wallet_type';
 
     public const string ACTOR_ID = 'trypost_wallet_actor_id';
-
-    public const string CREDIT_CURRENCY = 'trypost_wallet_currency';
 
     public const string PAYMENT_CURRENCY = 'trypost_wallet_payment_currency';
 
@@ -39,7 +39,6 @@ final class WalletStripeMetadata
             self::AMOUNT_MICROS => $amountMicros,
             self::TYPE => $type->value,
             self::ACTOR_ID => $actorId,
-            self::CREDIT_CURRENCY => Currency::Usd->value,
             self::PAYMENT_CURRENCY => $payment->currency->value,
             self::PAYMENT_AMOUNT_MINOR_UNITS => $payment->amountMinorUnits,
             self::USD_BRL_RATE => transform($payment->usdBrlRate, fn (float $rate): string => (string) $rate),
@@ -75,12 +74,14 @@ final class WalletStripeMetadata
         return filled(data_get($metadata, self::ACCOUNT_ID));
     }
 
-    /**
-     * @param  array<string, mixed>  $metadata
-     */
-    public static function isCreditedInDollars(array $metadata): bool
+    /** A rate limit is not a missing object, though Stripe sends it as an invalid request. */
+    public static function isGone(ApiErrorException $exception): bool
     {
-        return data_get($metadata, self::CREDIT_CURRENCY) === Currency::Usd->value;
+        if ($exception instanceof RateLimitException) {
+            return false;
+        }
+
+        return $exception->getStripeCode() === ErrorObject::CODE_RESOURCE_MISSING;
     }
 
     /**

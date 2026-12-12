@@ -221,7 +221,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
      */
     private static function isLostCard(InvalidRequestException $exception): bool
     {
-        return FailWalletAutoTopUp::isGoneFromStripe($exception) && collect(self::LOST_CARD_PARAMS)->contains($exception->getStripeParam());
+        return WalletStripeMetadata::isGone($exception) && collect(self::LOST_CARD_PARAMS)->contains($exception->getStripeParam());
     }
 
     private function failDeclined(Wallet $wallet, int $attemptStartedAt, ?string $paymentIntentId, FailWalletAutoTopUp $failAutoTopUp): void

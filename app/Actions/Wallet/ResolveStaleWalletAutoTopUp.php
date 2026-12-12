@@ -94,7 +94,7 @@ class ResolveStaleWalletAutoTopUp
 
     private function clearPendingIfMissing(Wallet $wallet, string $paymentIntentId, InvalidRequestException $exception): void
     {
-        if (! FailWalletAutoTopUp::isGoneFromStripe($exception)) {
+        if (! WalletStripeMetadata::isGone($exception)) {
             return;
         }
 

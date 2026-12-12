@@ -8,7 +8,6 @@ use App\Actions\Wallet\CreditWalletTopUp;
 use App\Actions\Wallet\FailWalletAutoTopUp;
 use App\Actions\Wallet\ReverseWalletTopUp;
 use App\Models\Account;
-use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -66,10 +65,6 @@ class ProcessWalletStripeEvent implements ShouldQueue
      */
     private function creditPaymentIntent(array $paymentIntent, CreditWalletTopUp $creditTopUp): void
     {
-        if (! WalletStripeMetadata::isChargedAsQuoted($paymentIntent)) {
-            return;
-        }
-
         $creditTopUp->forStripePayment(WalletStripeMetadata::of($paymentIntent), (string) data_get($paymentIntent, 'id'), data_get($paymentIntent, 'payment_method'));
     }
 
@@ -78,7 +73,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
      */
     private function failAutoTopUp(array $paymentIntent, FailWalletAutoTopUp $failAutoTopUp): void
     {
-        $account = self::account(WalletStripeMetadata::of($paymentIntent));
+        $account = Account::query()->find(data_get(WalletStripeMetadata::of($paymentIntent), WalletStripeMetadata::ACCOUNT_ID));
 
         if (blank($account)) {
             return;
@@ -96,19 +91,8 @@ class ProcessWalletStripeEvent implements ShouldQueue
     private function debitRefund(array $charge, ReverseWalletTopUp $reverseTopUp): void
     {
         $current = Cashier::stripe()->charges->retrieve((string) data_get($charge, 'id'));
-        $metadata = $current->metadata->toArray();
-        $account = self::account($metadata);
 
-        if (blank($account)) {
-            return;
-        }
-
-        $reverseTopUp->forCardRefund(
-            $account,
-            (string) $current->payment_intent,
-            self::topUpMicros($metadata),
-            self::shareOfTopUpCents($metadata, $current->amount_refunded, $current->amount),
-        );
+        $reverseTopUp->forCardRefundEvent($current->metadata->toArray(), (string) $current->payment_intent, $current->amount_refunded, $current->amount);
     }
 
     /**
@@ -117,19 +101,8 @@ class ProcessWalletStripeEvent implements ShouldQueue
     private function restoreUndoneRefund(array $refund, ReverseWalletTopUp $reverseTopUp): void
     {
         $charge = Cashier::stripe()->charges->retrieve((string) data_get($refund, 'charge'));
-        $metadata = $charge->metadata->toArray();
-        $account = self::account($metadata);
 
-        if (blank($account)) {
-            return;
-        }
-
-        $reverseTopUp->restoreUndoneCardRefund(
-            $account,
-            (string) $charge->payment_intent,
-            (string) data_get($refund, 'id'),
-            self::shareOfTopUpCents($metadata, $charge->amount_refunded, $charge->amount),
-        );
+        $reverseTopUp->restoreUndoneCardRefundEvent($charge->metadata->toArray(), (string) $charge->payment_intent, (string) data_get($refund, 'id'), $charge->amount_refunded, $charge->amount);
     }
 
     /**
@@ -138,56 +111,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
     private function debitLostDispute(array $dispute, ReverseWalletTopUp $reverseTopUp): void
     {
         $paymentIntent = Cashier::stripe()->paymentIntents->retrieve((string) data_get($dispute, 'payment_intent'));
-        $metadata = $paymentIntent->metadata->toArray();
-        $account = self::account($metadata);
 
-        if (blank($account)) {
-            return;
-        }
-
-        $reverseTopUp->forLostDispute(
-            $account,
-            $paymentIntent->id,
-            (string) data_get($dispute, 'id'),
-            self::topUpMicros($metadata),
-            self::shareOfTopUpCents($metadata, (int) data_get($dispute, 'amount'), $paymentIntent->amount),
-        );
-    }
-
-    /**
-     * A refund or a dispute is in the currency the customer paid, so the
-     * debit is the same share of the dollars the top-up credited.
-     *
-     * @param  array<string, mixed>  $metadata
-     */
-    private static function shareOfTopUpCents(array $metadata, int $reversedMinorUnits, int $chargedMinorUnits): int
-    {
-        $topUpCents = Micros::toCents(self::topUpMicros($metadata));
-
-        if ($chargedMinorUnits <= 0) {
-            return $topUpCents;
-        }
-
-        return intdiv($topUpCents * min($reversedMinorUnits, $chargedMinorUnits), $chargedMinorUnits);
-    }
-
-    /**
-     * @param  array<string, mixed>  $metadata
-     */
-    private static function topUpMicros(array $metadata): int
-    {
-        return (int) data_get($metadata, WalletStripeMetadata::AMOUNT_MICROS);
-    }
-
-    /**
-     * @param  array<string, mixed>  $metadata
-     */
-    private static function account(array $metadata): ?Account
-    {
-        if (! WalletStripeMetadata::isWallet($metadata)) {
-            return null;
-        }
-
-        return Account::query()->find(data_get($metadata, WalletStripeMetadata::ACCOUNT_ID));
+        $reverseTopUp->forLostDisputeEvent($paymentIntent->metadata->toArray(), $paymentIntent->id, (string) data_get($dispute, 'id'), (int) data_get($dispute, 'amount'), $paymentIntent->amount);
     }
 }

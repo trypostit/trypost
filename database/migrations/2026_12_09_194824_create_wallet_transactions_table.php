@@ -22,13 +22,21 @@ return new class extends Migration
             $table->bigInteger('balance_after_micros');
             $table->nullableUuidMorphs('chargeable');
             $table->uuid('refunded_transaction_id')->nullable();
-            $table->string('idempotency_key')->nullable()->unique();
+            $table->string('idempotency_key')->nullable();
+            $table->unsignedSmallInteger('attempt')->default(1);
             $table->string('stripe_payment_intent_id')->nullable()->unique();
+            $table->string('reversed_payment_intent_id')->nullable()->index();
             $table->foreignUuid('actor_id')->nullable()->constrained('users')->nullOnDelete();
             $table->json('meta')->nullable();
+            $table->unsignedSmallInteger('segment')->nullable();
+            $table->string('x_post_id')->nullable();
+            $table->timestamp('unconfirmed_at')->nullable();
+            $table->timestamp('confirmed_missing_at')->nullable();
+            $table->timestamp('resent_at')->nullable();
             $table->timestamp('settled_at')->nullable();
             $table->timestamp('created_at')->nullable();
 
+            $table->unique(['idempotency_key', 'attempt']);
             $table->index(['wallet_id', 'created_at']);
             $table->index('refunded_transaction_id');
             $table->index(['type', 'settled_at', 'created_at']);
