@@ -8,7 +8,6 @@ use App\Actions\Wallet\ReconcileXCharges;
 use App\Actions\Wallet\RecordWalletEntry;
 use App\Actions\Wallet\SettleWalletCharge as SettleWalletChargeAction;
 use App\Actions\Wallet\VerifyWalletLedger;
-use App\Console\Commands\Wallet\ReconcileWallet;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
@@ -78,7 +77,9 @@ function xCreateChargeAt(CarbonImmutable $at, Post $post, int $segment = 0, ?str
 
 function reconcileNow(): array
 {
-    return app(ReconcileXCharges::class)->execute(test()->now->subMinutes(ReconcileWallet::GRACE_MINUTES));
+    test()->travelTo(test()->now);
+
+    return app(ReconcileXCharges::class)->execute();
 }
 
 function confirmCreateMissing(Post $post, string $key): void
@@ -224,11 +225,13 @@ test('a refund the reconcile decided for a create confirmed missing is dropped o
     $charge = xCreateChargeAt($this->now->subMinutes(70), $post, key: $key);
     SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Unconfirmed);
     keepConfirmedMissingMarker($post, $key);
-    Queue::fake([SettleWalletCharge::class]);
+    $settleWalletCharge = app(SettleWalletChargeAction::class);
+    $this->mock(SettleWalletChargeAction::class)->shouldReceive('execute')->once()->andReturnUsing(function (mixed ...$arguments) use ($settleWalletCharge, $post, $key): void {
+        app(ChargeWallet::class)->execute($post->workspace->account, Operation::XPostCreate, 1, $post, $post->workspace, idempotencyKey: $key, reusesUnrefundedCharge: true, segment: 0);
+        $settleWalletCharge->execute(...$arguments);
+    });
 
     reconcileNow();
-    app(ChargeWallet::class)->execute($post->workspace->account, Operation::XPostCreate, 1, $post, $post->workspace, idempotencyKey: $key, reusesUnrefundedCharge: true, segment: 0);
-    Queue::pushedJobs()[SettleWalletCharge::class][0]['job']->handle(app(SettleWalletChargeAction::class));
 
     expect($charge->fresh()->settled_at)->toBeNull()
         ->and($charge->refundedMicros())->toBe(0)
@@ -469,7 +472,7 @@ test('reconciling again changes nothing', function () {
 });
 
 test('a self-hosted install never runs the reconciliation', function () {
-    $event = collect(app(Schedule::class)->events())->first(fn (Event $event): bool => Str::contains((string) $event->command, 'wallet:reconcile'));
+    $event = collect(app(Schedule::class)->events())->first(fn (Event $event): bool => Str::contains((string) $event->command, 'wallets:reconcile'));
 
     expect($event->filtersPass(app()))->toBeTrue();
 
@@ -534,7 +537,7 @@ test('the hourly reconcile settles what the queue missed and checks the wallets 
     DB::table('wallets')->where('id', $this->wallet->id)->update(['balance_micros' => 1]);
     Log::spy();
 
-    $this->artisan('wallet:reconcile')->assertSuccessful();
+    $this->artisan('wallets:reconcile')->assertSuccessful();
 
     expect($charge->fresh()->settled_at)->not->toBeNull();
     Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => $context === ['wallet_id' => $this->wallet->id]);
@@ -548,13 +551,13 @@ test('a ledger that fails the check does not stop the check of the wallets after
     DB::table('wallets')->whereIn('id', [$this->wallet->id, $other->id])->update(['balance_micros' => 1]);
     Log::spy();
 
-    $this->artisan('wallet:reconcile')->assertSuccessful();
+    $this->artisan('wallets:reconcile')->assertSuccessful();
 
     Log::shouldHaveReceived('error')->twice();
 });
 
 test('the reconcile runs every hour', function () {
-    $event = collect(app(Schedule::class)->events())->first(fn (Event $event): bool => Str::contains((string) $event->command, 'wallet:reconcile'));
+    $event = collect(app(Schedule::class)->events())->first(fn (Event $event): bool => Str::contains((string) $event->command, 'wallets:reconcile'));
 
     expect($event)->not->toBeNull()
         ->and($event->expression)->toBe('0 * * * *');

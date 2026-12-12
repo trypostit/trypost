@@ -17,8 +17,6 @@ use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\TikTok\PrivacyLevel;
-use App\Enums\Wallet\Operation;
-use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Social\ErrorCategory;
 use App\Observers\PostObserver;
 use App\Support\Media\MediaCopyBatch;
@@ -335,36 +333,6 @@ class Post extends Model
             ->orderByDesc('posts.scheduled_at')
             ->orderByDesc('posts.created_at')
             ->orderByDesc('posts.id');
-    }
-
-    /**
-     * `paid_x_segments_count`: how many segments of the post an X create charge or
-     * adjustment still pays for. Distinct segments, since a segment may have
-     * been paid twice while another was not.
-     */
-    public function scopeWithPaidXSegments(Builder $query): Builder
-    {
-        return $query->withCount(['walletTransactions as paid_x_segments_count' => function (Builder $charges): void {
-            $segment = $charges->getQuery()->getGrammar()->wrap($charges->qualifyColumn('segment'));
-
-            self::paidXCreates($charges)->select(DB::raw("count(distinct {$segment})"));
-        }]);
-    }
-
-    /** A post with thread replies may still have an unpaid reply, so only a post without them is decided here. */
-    public function scopeMayHaveUnpaidXSegments(Builder $query): Builder
-    {
-        return $query->where(fn (Builder $posts): Builder => $posts
-            ->whereJsonLength('posts.thread_reply_ids', '>', 0)
-            ->orWhereDoesntHave('walletTransactions', fn (Builder $charges): Builder => self::paidXCreates($charges)));
-    }
-
-    private static function paidXCreates(Builder $charges): Builder
-    {
-        return $charges
-            ->whereIn('type', [TransactionType::Charge, TransactionType::Adjustment])
-            ->whereIn('operation', Operation::xPostCreates())
-            ->whereDoesntHave('refunds');
     }
 
     public function scopeCreatedInTryPost(Builder $query): Builder

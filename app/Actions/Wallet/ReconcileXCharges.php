@@ -9,7 +9,6 @@ use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
-use App\Jobs\Wallet\SettleWalletCharge;
 use App\Models\Post;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
@@ -25,14 +24,19 @@ use Illuminate\Support\Facades\DB;
 
 class ReconcileXCharges
 {
+    private const int GRACE_MINUTES = 60;
+
     private const int UNPAID_LOOKBACK_DAYS = 7;
 
-    public function __construct(private RecordWalletEntry $recordWalletEntry) {}
+    public function __construct(
+        private RecordWalletEntry $recordWalletEntry,
+        private SettleWalletCharge $settleWalletCharge,
+    ) {}
 
     /**
      * @return array{settled: int, refunded: int, charged: int}
      */
-    public function execute(CarbonImmutable $olderThan): array
+    public function execute(): array
     {
         $result = ['settled' => 0, 'refunded' => 0, 'charged' => 0];
 
@@ -40,7 +44,7 @@ class ReconcileXCharges
             ->with('chargeable')
             ->where('type', TransactionType::Charge)
             ->unsettled()
-            ->where('created_at', '<', $olderThan)
+            ->where('created_at', '<', now()->subMinutes(self::GRACE_MINUTES))
             ->lazyById()
             ->each(function (WalletTransaction $charge) use (&$result): void {
                 [$outcome, $xPostId] = $this->outcomeOf($charge);
@@ -49,8 +53,8 @@ class ReconcileXCharges
                     return;
                 }
 
-                SettleWalletCharge::dispatch($charge, $outcome, xPostId: $xPostId, skipsIfResent: $outcome === ChargeOutcome::Failed);
-                $result[$this->resultKey($outcome)]++;
+                $this->settleWalletCharge->execute($charge, $outcome, xPostId: $xPostId, skipsIfResent: $outcome === ChargeOutcome::Failed);
+                $result[$outcome === ChargeOutcome::Succeeded ? 'settled' : 'refunded']++;
             });
 
         $result['charged'] = $this->chargeUnpaidSegments();
@@ -73,7 +77,7 @@ class ReconcileXCharges
             return [ChargeOutcome::Succeeded, null];
         }
 
-        $post = $this->postOf($charge);
+        $post = $charge->chargeable instanceof Post ? $charge->chargeable : null;
         $segment = (int) $charge->segment;
         $liveId = transform($post, fn (Post $post): ?string => $this->liveSegmentId($post, $segment));
 
@@ -90,15 +94,6 @@ class ReconcileXCharges
         }
 
         return [ChargeOutcome::Succeeded, null];
-    }
-
-    private function resultKey(ChargeOutcome $outcome): string
-    {
-        if ($outcome === ChargeOutcome::Succeeded) {
-            return 'settled';
-        }
-
-        return 'refunded';
     }
 
     /**
@@ -122,17 +117,6 @@ class ReconcileXCharges
     private function willNeverBeResent(WalletTransaction $charge, Post $post): bool
     {
         return $charge->wasConfirmedMissing() && ! $charge->wasResent() && $post->status === PostStatus::Failed;
-    }
-
-    private function postOf(WalletTransaction $charge): ?Post
-    {
-        $chargeable = $charge->chargeable;
-
-        if (! $chargeable instanceof Post) {
-            return null;
-        }
-
-        return $chargeable;
     }
 
     private function liveSegmentId(Post $post, int $segment): ?string
@@ -187,10 +171,9 @@ class ReconcileXCharges
      */
     private function createChargesOf(Post $post, ?int $segment = null): Collection
     {
-        return WalletTransaction::query()
-            ->whereMorphedTo('chargeable', $post)
-            ->whereIn('type', [TransactionType::Charge, TransactionType::Adjustment])
-            ->whereIn('operation', Operation::xPostCreates())
+        return $post->walletTransactions()
+            ->xPostCreateCharges()
+            ->withSum('refunds as refunded_micros', 'amount_micros')
             ->when(filled($segment), fn (Builder $charges): Builder => $charges->where('segment', $segment))
             ->orderBy('created_at')
             ->orderBy('id')
@@ -219,13 +202,20 @@ class ReconcileXCharges
             ->onPlatforms([Platform::X])
             ->wentOut()
             ->where('posts.published_at', '>=', $since)
-            ->mayHaveUnpaidXSegments()
-            ->withPaidXSegments()
+            ->where(fn (Builder $posts): Builder => $posts
+                ->whereJsonLength('posts.thread_reply_ids', '>', 0)
+                ->orWhereDoesntHave('walletTransactions', fn (Builder $charges): Builder => $this->paidXCreates($charges)))
+            ->withCount(['walletTransactions as paid_x_segments_count' => fn (Builder $charges): Builder => $this->paidXCreates($charges)
+                ->select(DB::raw('count(distinct wallet_transactions.segment)'))])
             ->with('workspace.account.wallet')
             ->lazyById()
             ->filter(fn (Post $post): bool => $post->paid_x_segments_count <= $post->sentReplyCount())
-            ->filter(fn (Post $post): bool => $post->paid_x_segments_count < count(XPublishCost::sentTexts($post)))
             ->sum(fn (Post $post): int => $this->chargeUnpaidSegmentsOf($post));
+    }
+
+    private function paidXCreates(Builder $charges): Builder
+    {
+        return $charges->xPostCreateCharges()->whereDoesntHave('refunds');
     }
 
     private function chargeUnpaidSegmentsOf(Post $post): int

@@ -20,7 +20,7 @@ use App\Console\Commands\Repurpose\PollRepurposes;
 use App\Console\Commands\ResolveTikTokVideoIds;
 use App\Console\Commands\RssFeed\PollRssFeeds;
 use App\Console\Commands\SyncPostHogLifecycleStages;
-use App\Console\Commands\Wallet\ReconcileWallet;
+use App\Console\Commands\Wallet\ReconcileWallets;
 use App\Enums\SocialAccount\Platform;
 use App\Jobs\Analytics\FinalizeAccountDailySnapshots;
 use App\Jobs\Wallet\CheckStaleWalletAutoTopUps;
@@ -44,7 +44,7 @@ Schedule::command(SyncPlatformQuotas::class)->everySixHours()->withoutOverlappin
 Schedule::command(RankPostingStreaks::class)->daily()->withoutOverlapping()->onOneServer();
 Schedule::command(PruneExpiredPostHistoryCommand::class)->daily()->withoutOverlapping()->onOneServer();
 Schedule::command(PruneTemporaryUploadsCommand::class)->hourly()->withoutOverlapping()->onOneServer();
-Schedule::command(ReconcileWallet::class)->hourly()->when(WalletBilling::isEnabled(...))->withoutOverlapping()->onOneServer();
+Schedule::command(ReconcileWallets::class)->hourly()->when(WalletBilling::isEnabled(...))->withoutOverlapping()->onOneServer();
 Schedule::job(new WarnXPostsAtRisk)->hourly()->when(WalletBilling::isEnabled(...))->onOneServer();
 Schedule::job(new CheckStaleWalletAutoTopUps)->hourly()->when(WalletBilling::isEnabled(...))->onOneServer();
 Schedule::command(PollRepurposes::class)->everyFiveMinutes()->withoutOverlapping()->onOneServer();

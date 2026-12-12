@@ -9,7 +9,6 @@ use App\Enums\Wallet\ChargeOutcome;
 use App\Models\WalletTransaction;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use InvalidArgumentException;
 
 class SettleWalletCharge implements ShouldQueue
 {
@@ -26,10 +25,6 @@ class SettleWalletCharge implements ShouldQueue
         public ?string $xPostId = null,
         public bool $skipsIfResent = false,
     ) {
-        if ($outcome === ChargeOutcome::Partial && $charge->operation->isWrite()) {
-            throw new InvalidArgumentException("A {$charge->operation->value} charge cannot be settled as partial.");
-        }
-
         $this->onQueue('wallet');
     }
 

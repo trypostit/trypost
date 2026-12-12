@@ -41,7 +41,7 @@ class SettleWalletCharge
                 $this->refundWalletCharge->execute($charge, $refundMicros, $outcome->value);
             }
 
-            $charge->update(['settled_at' => now(), 'x_post_id' => $this->settledXPostId($charge, $xPostId)]);
+            $charge->update(['settled_at' => now(), 'x_post_id' => $charge->operation->isXPostCreate() ? $xPostId : null]);
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
     }
 
@@ -52,14 +52,5 @@ class SettleWalletCharge
             ChargeOutcome::Failed, ChargeOutcome::Unconfirmed => abs($charge->amount_micros),
             ChargeOutcome::Partial => max(0, $charge->quantity - $returnedQuantity) * $charge->unit_price_micros,
         };
-    }
-
-    private function settledXPostId(WalletTransaction $charge, ?string $xPostId): ?string
-    {
-        if (! $charge->operation->isXPostCreate()) {
-            return null;
-        }
-
-        return $xPostId;
     }
 }

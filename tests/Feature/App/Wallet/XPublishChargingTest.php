@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Actions\Post\RetryFailedPost;
 use App\Actions\Wallet\ReconcileXCharges;
-use App\Console\Commands\Wallet\ReconcileWallet;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
@@ -453,7 +452,7 @@ test('a create resent after a confirmed retry stays paid when the resend gets no
     $this->post->delete();
 
     $this->travel(2)->hours();
-    app(ReconcileXCharges::class)->execute(now()->subMinutes(ReconcileWallet::GRACE_MINUTES));
+    app(ReconcileXCharges::class)->execute();
 
     expect($charge->fresh()->wasConfirmedMissing())->toBeTrue()
         ->and($charge->fresh()->wasResent())->toBeTrue()
@@ -469,7 +468,7 @@ test('a create confirmed missing is refunded while its retry stops before sendin
     $kept = chargesOf($this->post)->sole();
 
     $this->travel(2)->hours();
-    app(ReconcileXCharges::class)->execute(now()->subMinutes(ReconcileWallet::GRACE_MINUTES));
+    app(ReconcileXCharges::class)->execute();
 
     expect(refundedMicrosOf($kept))->toBe(15_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000);

@@ -169,6 +169,27 @@ test('refundedMicros sums the refunds of a charge', function () {
     expect($charge->refundedMicros())->toBe(8_000);
 });
 
+test('a charge loaded with its refund sum reads it without another query', function () {
+    $wallet = Wallet::factory()->create();
+    $charge = transactionFor($wallet, ['amount_micros' => -15_000]);
+    transactionFor($wallet, ['type' => TransactionType::Refund, 'refunded_transaction_id' => $charge->id, 'amount_micros' => 5_000]);
+    $loaded = WalletTransaction::query()->withSum('refunds as refunded_micros', 'amount_micros')->findOrFail($charge->id);
+    DB::enableQueryLog();
+
+    expect($loaded->refundableMicros())->toBe(10_000)
+        ->and($loaded->hasUnrefundedAmount())->toBeTrue()
+        ->and(DB::getQueryLog())->toBeEmpty();
+});
+
+test('a charge refunded in full has nothing left to refund', function () {
+    $wallet = Wallet::factory()->create();
+    $charge = transactionFor($wallet, ['amount_micros' => -15_000]);
+    transactionFor($wallet, ['type' => TransactionType::Refund, 'refunded_transaction_id' => $charge->id, 'amount_micros' => 15_000]);
+
+    expect($charge->refundableMicros())->toBe(0)
+        ->and($charge->hasUnrefundedAmount())->toBeFalse();
+});
+
 test('the wallet factory states set the balance, the auto top-up and the saved card', function () {
     $wallet = Wallet::factory()->withBalance(5_000_000)->autoTopUp(5_000_000, 10_000_000, 50_000_000)->withSavedCard()->create();
 

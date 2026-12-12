@@ -18,7 +18,6 @@ use Illuminate\Bus\UniqueLock;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -27,21 +26,6 @@ use Illuminate\Support\Str;
 beforeEach(function (): void {
     config()->set('trypost.self_hosted', false);
 });
-
-function lockingSelectsOn(string $table): Collection
-{
-    $selects = collect();
-
-    DB::listen(function (QueryExecuted $query) use ($selects, $table): void {
-        $sql = Str::lower($query->sql);
-
-        if (Str::startsWith($sql, 'select') && Str::contains($sql, $table) && Str::contains($sql, 'for update')) {
-            $selects->push($sql);
-        }
-    });
-
-    return $selects;
-}
 
 function walletWithBalance(int $balanceMicros): Wallet
 {
@@ -384,31 +368,6 @@ test('a write charge left unconfirmed is settled by a later success', function (
         ->and($charge->fresh()->wentUnanswered())->toBeTrue()
         ->and($charge->fresh()->x_post_id)->toBe('1890000000000000000')
         ->and($wallet->fresh()->balance_micros)->toBe(985_000);
-});
-
-test('a write charge cannot be settled as partial', function () {
-    $charge = chargeWallet(walletWithBalance(1_000_000), Operation::XPostCreate);
-
-    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Partial, 0);
-})->throws(InvalidArgumentException::class);
-
-test('refunds read the earlier refunds of the charge with a lock', function () {
-    $charge = chargeWallet(walletWithBalance(1_000_000));
-    $lockingSelects = lockingSelectsOn('wallet_transactions');
-
-    app(RefundWalletCharge::class)->execute($charge, 10_000, 'partial');
-
-    expect($lockingSelects)->not->toBeEmpty();
-});
-
-test('an idempotent charge reads its earlier charges with a lock', function () {
-    $wallet = walletWithBalance(1_000_000);
-    chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
-    $lockingSelects = lockingSelectsOn('wallet_transactions');
-
-    chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: true);
-
-    expect($lockingSelects)->toHaveCount(2);
 });
 
 test('an idempotent charge finds its earlier charges by their exact keys', function () {

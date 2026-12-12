@@ -105,12 +105,21 @@ class WalletTransaction extends Model
 
     public function refundedMicros(): int
     {
+        if ($this->hasAttribute('refunded_micros')) {
+            return (int) $this->refunded_micros;
+        }
+
         return (int) $this->refunds()->sum('amount_micros');
+    }
+
+    public function refundableMicros(): int
+    {
+        return abs($this->amount_micros) - $this->refundedMicros();
     }
 
     public function hasUnrefundedAmount(): bool
     {
-        return abs($this->amount_micros) > $this->refundedMicros();
+        return $this->refundableMicros() > 0;
     }
 
     public function markUnanswered(): void
@@ -148,6 +157,13 @@ class WalletTransaction extends Model
         return $query->whereNull('settled_at');
     }
 
+    public function scopeXPostCreateCharges(Builder $query): Builder
+    {
+        return $query
+            ->whereIn('type', [TransactionType::Charge, TransactionType::Adjustment])
+            ->whereIn('operation', Operation::xPostCreates());
+    }
+
     private function stamp(string $column): void
     {
         if (filled($this->{$column})) {
@@ -157,11 +173,6 @@ class WalletTransaction extends Model
         $this->update([$column => now()]);
     }
 
-    /**
-     * The only writes after insert: settling once (an X create may then learn
-     * its X post id) and, before that, stamping what happened to the request.
-     * Each is set once and never changed or cleared.
-     */
     private function onlySettlesOrStamps(): bool
     {
         if (filled($this->getOriginal('settled_at'))) {

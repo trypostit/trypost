@@ -23,10 +23,7 @@ use Illuminate\Support\Facades\DB;
 
 class ChargeWallet
 {
-    public function __construct(
-        private RecordWalletEntry $recordWalletEntry,
-        private RefundWalletCharge $refundWalletCharge,
-    ) {}
+    public function __construct(private RecordWalletEntry $recordWalletEntry) {}
 
     /**
      * @param  array<string, mixed>  $meta
@@ -60,10 +57,10 @@ class ChargeWallet
                 $attempt = 1;
 
                 if (filled($idempotencyKey)) {
-                    $previousCharges = $this->chargesFor($idempotencyKey, forUpdate: true);
+                    $previousCharges = $this->chargesFor($idempotencyKey);
                     $unrefundedCharge = $previousCharges->where('wallet_id', $lockedWallet->id)->last();
 
-                    if ($reusesUnrefundedCharge && filled($unrefundedCharge) && $this->refundWalletCharge->refundableMicros($unrefundedCharge) > 0) {
+                    if ($reusesUnrefundedCharge && $unrefundedCharge?->hasUnrefundedAmount() === true) {
                         return $this->resend($unrefundedCharge);
                     }
 
@@ -115,24 +112,17 @@ class ChargeWallet
 
     public function hasUnrefundedCharge(Account $account, string $idempotencyKey): bool
     {
-        $unrefundedCharge = $this->chargesFor($idempotencyKey, forUpdate: false)->where('wallet_id', $account->wallet->id)->last();
-
-        if (blank($unrefundedCharge)) {
-            return false;
-        }
-
-        return $unrefundedCharge->hasUnrefundedAmount();
+        return $this->chargesFor($idempotencyKey, $account->wallet)->last()?->hasUnrefundedAmount() === true;
     }
 
     public function markChargesConfirmedMissing(Account $account, string $idempotencyKey): void
     {
-        $walletId = $account->wallet->id;
+        $wallet = $account->wallet;
 
-        DB::transaction(function () use ($walletId, $idempotencyKey): void {
-            Wallet::query()->lockForUpdate()->findOrFail($walletId);
+        DB::transaction(function () use ($wallet, $idempotencyKey): void {
+            Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
 
-            $this->chargesFor($idempotencyKey, forUpdate: true)
-                ->where('wallet_id', $walletId)
+            $this->chargesFor($idempotencyKey, $wallet)
                 ->whereNull('settled_at')
                 ->each(fn (WalletTransaction $charge) => $charge->markConfirmedMissing());
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
@@ -162,13 +152,13 @@ class ChargeWallet
     /**
      * @return Collection<int, WalletTransaction>
      */
-    private function chargesFor(string $idempotencyKey, bool $forUpdate): Collection
+    private function chargesFor(string $idempotencyKey, ?Wallet $wallet = null): Collection
     {
         return WalletTransaction::query()
             ->where('type', TransactionType::Charge)
             ->where('idempotency_key', $idempotencyKey)
+            ->when(filled($wallet), fn (Builder $query): Builder => $query->whereBelongsTo($wallet))
             ->orderBy('attempt')
-            ->when($forUpdate, fn (Builder $query): Builder => $query->lockForUpdate())
             ->get();
     }
 }
