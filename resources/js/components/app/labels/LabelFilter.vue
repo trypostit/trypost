@@ -6,7 +6,7 @@ import { computed, ref } from 'vue';
 import FilterEmptyState from '@/components/app/FilterEmptyState.vue';
 import LabelBadge from '@/components/app/labels/LabelBadge.vue';
 import LabelForm from '@/components/app/labels/LabelForm.vue';
-import MultiSelectFilter from '@/components/app/MultiSelectFilter.vue';
+import MultiSelectFilter from '@/components/MultiSelectFilter.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { matchesSearch } from '@/lib/app/search';

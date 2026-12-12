@@ -10,12 +10,13 @@ import PublishedPostsTab from '@/components/admin/posts/PublishedPostsTab.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
 import NetworkFilter from '@/components/NetworkFilter.vue';
 import PageTabs from '@/components/PageTabs.vue';
+import { Skeleton } from '@/components/ui/skeleton';
 import { TabsContent } from '@/components/ui/tabs';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { filled } from '@/lib/helpers';
 import { index as postsIndex } from '@/routes/admin/posts';
-import type { AdminFailedPost, AdminPublishedPost, AdminPublishingStats, ErrorCategory } from '@/types/admin/posts';
+import type { AdminFailedPost, AdminPublishedPost, AdminPublishingStats, ErrorCategory, ErrorCategoryCount } from '@/types/admin/posts';
 import type { AdminRangeProps, ScrollPage } from '@/types/admin/shared';
 import type { AnalyticsFilters } from '@/types/analytics';
 import type { PlatformValue } from '@/types/platform';
@@ -33,10 +34,10 @@ const TAB_LABELS: Record<PostsTab, string> = {
 const props = defineProps<
     AdminRangeProps & {
         tab: string;
-        insights: AdminPublishingStats;
+        insights?: AdminPublishingStats;
         published?: ScrollPage<AdminPublishedPost>;
         failed?: ScrollPage<AdminFailedPost>;
-        categories: { category: ErrorCategory; count: number }[];
+        categories: ErrorCategoryCount[];
         alarmingFailureRate: number;
         networks: PlatformValue[];
         filters: AnalyticsFilters & { networks: PlatformValue[]; categories: ErrorCategory[] };
@@ -54,37 +55,34 @@ const openTab = computed((): PostsTab => {
 });
 
 const selectedNetworks = ref<PlatformValue[]>([...props.filters.networks]);
+const selectedCategories = ref<ErrorCategory[]>([...props.filters.categories]);
 
-const networkQuery = computed(
+const filterQuery = computed(
     (): Record<string, string[]> => ({
         networks: selectedNetworks.value,
+        categories: selectedCategories.value,
     }),
 );
 
-const reloadForNetworks = (): void => {
-    router.get(postsIndex.url({ mergeQuery: networkQuery.value }), {}, {
-        only: [openTab.value, 'categories', 'filters'],
-        reset: [openTab.value],
+const reloadList = (list: PostsTab, extra: string[]): void => {
+    router.get(postsIndex.url({ mergeQuery: filterQuery.value }), {}, {
+        only: [list, 'filters', ...extra],
+        reset: [list],
         preserveState: true,
         preserveScroll: true,
         replace: true,
     });
+};
+
+const reloadForNetworks = (): void => {
+    reloadList(openTab.value, ['categories']);
+};
+
+const reloadForCategories = (): void => {
+    reloadList('failed', []);
 };
 
 watch(selectedNetworks, reloadForNetworks, { deep: true });
-
-const selectedCategories = ref<ErrorCategory[]>([...props.filters.categories]);
-
-const reloadForCategories = (): void => {
-    router.get(postsIndex.url({ mergeQuery: { tab: 'failed', categories: selectedCategories.value } }), {}, {
-        only: ['failed', 'filters'],
-        reset: ['failed'],
-        preserveState: true,
-        preserveScroll: true,
-        replace: true,
-    });
-};
-
 watch(selectedCategories, reloadForCategories, { deep: true });
 
 const showsCategories = computed((): boolean => openTab.value === 'failed');
@@ -138,14 +136,20 @@ const rangeSubtitle = computed((): string =>
                         :bounds="bounds"
                         :url="postsIndex.url()"
                         :range="range"
-                        :keep="networkQuery"
+                        :keep="filterQuery"
                     />
                 </div>
                 <PostsInsightsTab
+                    v-if="filled(insights)"
                     :stats="insights"
                     :alarming-failure-rate="alarmingFailureRate"
                     :networks="selectedNetworks"
                     :subtitle="rangeSubtitle"
+                />
+                <Skeleton
+                    v-else
+                    class="h-96 w-full rounded-xl"
+                    data-testid="admin-publishing-loading"
                 />
             </TabsContent>
 

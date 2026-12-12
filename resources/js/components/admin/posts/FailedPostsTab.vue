@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { InfiniteScroll, Link, router } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import { IconEye, IconRefresh } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
 
 import PostDialog from '@/components/admin/posts/PostDialog.vue';
-import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
-import PlatformLogo from '@/components/PlatformLogo.vue';
+import PostsTable from '@/components/admin/posts/PostsTable.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,25 +15,14 @@ import {
     DialogFooter,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Skeleton } from '@/components/ui/skeleton';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableLoadMore,
-    TableRow,
-} from '@/components/ui/table';
 import date from '@/date';
-import { channelDisplayName, channelStatusLabel } from '@/lib/admin/channels';
+import { channelStatusLabel } from '@/lib/admin/channels';
 import { errorCategoryLabel } from '@/lib/admin/errorCategories';
 import { firstError, joinFilled, orDash } from '@/lib/admin/format';
-import { createdViaLabel } from '@/lib/admin/publishing';
+import { createdViaLabel, postCreatedVia } from '@/lib/admin/publishing';
 import { blank, filled, transform } from '@/lib/helpers';
 import { MISSING_VALUE } from '@/lib/utils';
 import { store as retryStore } from '@/routes/admin/posts/retry';
-import { show as userShow } from '@/routes/admin/users';
 import type { AdminFailedPost, ErrorCategory, RetryCheck } from '@/types/admin/posts';
 import type { AdminDetailRow, ScrollPage } from '@/types/admin/shared';
 import type { PlatformValue } from '@/types/platform';
@@ -80,14 +68,6 @@ const viewPost = (post: AdminFailedPost): void => {
     isPostDialogOpen.value = true;
 };
 
-const postCreatedVia = (post: AdminFailedPost): string => {
-    if (filled(post.created_via)) {
-        return createdViaLabel(post.created_via);
-    }
-
-    return MISSING_VALUE;
-};
-
 const viewedPostDetails = computed((): AdminDetailRow[] => {
     const post = viewedPost.value;
 
@@ -114,17 +94,6 @@ const viewedPostContext = computed((): string => {
     return '{}';
 });
 
-const isLoading = computed(() => blank(props.posts));
-
-const rows = computed((): AdminFailedPost[] => {
-    if (filled(props.posts)) {
-        return props.posts.data;
-    }
-
-    return [];
-});
-
-const hasPosts = computed(() => filled(rows.value));
 
 const emptyMessage = computed((): string => {
     if (filled(props.filters.categories)) {
@@ -223,163 +192,59 @@ const isRetryingAny = computed(() => filled(retryingId.value));
 
 <template>
     <div class="flex flex-col gap-4">
-        <Skeleton v-if="isLoading" class="h-80 w-full rounded-xl" data-testid="admin-failed-loading" />
-
-        <EmptyMessage
-            v-else-if="!hasPosts"
-            variant="page"
-            test-id="admin-failed-empty"
+        <PostsTable
+            :posts="posts"
+            data="failed"
+            test-id-prefix="admin-failed"
+            content-label="Error"
+            date-label="Failed"
+            :empty-message="emptyMessage"
         >
-            {{ emptyMessage }}
-        </EmptyMessage>
-
-        <div
-            v-else
-            class="overflow-hidden rounded-xl border border-border bg-card"
-        >
-            <InfiniteScroll
-                data="failed"
-                items-element="#admin-failed-body"
-                preserve-url
-            >
-                <div class="overflow-x-auto">
-                    <Table data-testid="admin-failed-posts">
-                        <TableHeader>
-                            <TableRow class="hover:bg-transparent">
-                                <TableHead class="h-11 border-r-0 px-4 sm:px-5">
-                                    Channel
-                                </TableHead>
-                                <TableHead class="h-11 border-r-0 px-4">
-                                    Error
-                                </TableHead>
-                                <TableHead class="h-11 border-r-0 px-4">
-                                    Failed
-                                </TableHead>
-                                <TableHead class="h-11 w-44 border-r-0 px-4">
-                                    <span class="sr-only">Actions</span>
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody id="admin-failed-body">
-                            <TableRow
-                                v-for="post in rows"
-                                :key="post.id"
-                                class="last:border-b-0"
-                                :data-testid="`admin-failed-post-${post.id}`"
-                            >
-                                <TableCell
-                                    class="border-r-0 px-4 py-3 align-top sm:px-5"
-                                >
-                                    <div class="flex min-w-0 items-start gap-3">
-                                        <PlatformLogo
-                                            :platform="post.platform"
-                                            size="xs"
-                                            class="mt-0.5"
-                                        />
-                                        <div class="grid min-w-0">
-                                            <span
-                                                class="truncate text-sm font-emphasis text-foreground"
-                                                >{{
-                                                    channelDisplayName(
-                                                        post.channel_name,
-                                                        post.platform,
-                                                    )
-                                                }}</span
-                                            >
-                                            <span
-                                                class="truncate text-xs text-muted-foreground"
-                                                >{{ post.workspace_name }}</span
-                                            >
-                                            <Link
-                                                v-if="filled(post.owner_id)"
-                                                :href="
-                                                    userShow.url(post.owner_id)
-                                                "
-                                                class="truncate text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-                                                >{{ post.owner_name }}</Link
-                                            >
-                                        </div>
-                                    </div>
-                                </TableCell>
-                                <TableCell
-                                    class="max-w-md border-r-0 px-4 py-3 align-top text-sm whitespace-normal text-foreground"
-                                >
-                                    <div class="flex flex-col gap-1">
-                                        <Badge
-                                            variant="destructive-subtle"
-                                            class="w-fit"
-                                            >{{
-                                                errorCategoryLabel(
-                                                    post.error_category,
-                                                )
-                                            }}</Badge
-                                        >
-                                        <p class="line-clamp-2">
-                                            {{ post.error_message }}
-                                        </p>
-                                        <p
-                                            class="text-xs text-muted-foreground"
-                                        >
-                                            {{ postSummaryLine(post) }}
-                                        </p>
-                                    </div>
-                                </TableCell>
-                                <TableCell
-                                    class="border-r-0 px-4 py-3 align-top text-sm whitespace-nowrap text-muted-foreground"
-                                    :title="date.formatDateTime(post.failed_at)"
-                                >
-                                    {{ failedAgo(post) }}
-                                </TableCell>
-                                <TableCell
-                                    class="border-r-0 px-4 py-3 align-top"
-                                >
-                                    <div
-                                        class="flex items-center justify-end gap-1.5"
-                                    >
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            :data-testid="`admin-view-post-${post.id}`"
-                                            @click="viewPost(post)"
-                                        >
-                                            <IconEye class="size-4" />
-                                            View
-                                        </Button>
-                                        <Badge
-                                            v-if="isChannelGone(post)"
-                                            variant="secondary"
-                                            title="The channel was disconnected and deleted."
-                                            >Channel gone</Badge
-                                        >
-                                        <Badge
-                                            v-else-if="mustReconnect(post)"
-                                            variant="warning"
-                                            title="The channel must be reconnected before a retry can work."
-                                            >Reconnect</Badge
-                                        >
-                                        <Button
-                                            v-else-if="post.retryable"
-                                            variant="outline"
-                                            size="sm"
-                                            :loading="isRetrying(post)"
-                                            :data-testid="`admin-retry-post-${post.id}`"
-                                            @click="retry(post)"
-                                        >
-                                            <IconRefresh class="size-4" />
-                                            Retry
-                                        </Button>
-                                    </div>
-                                </TableCell>
-                            </TableRow>
-                        </TableBody>
-                    </Table>
+            <template #content="{ post }">
+                <div class="flex flex-col gap-1">
+                    <Badge variant="destructive-subtle" class="w-fit">{{ errorCategoryLabel(post.error_category) }}</Badge>
+                    <p class="line-clamp-2">{{ post.error_message }}</p>
+                    <p class="text-xs text-muted-foreground">{{ postSummaryLine(post) }}</p>
                 </div>
-
-                <template #next="{ loading }">
-                    <TableLoadMore v-if="loading" />
-                </template>
-            </InfiniteScroll>
-        </div>
+            </template>
+            <template #date="{ post }">
+                <span :title="date.formatDateTime(post.failed_at)">{{ failedAgo(post) }}</span>
+            </template>
+            <template #actions="{ post }">
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    :data-testid="`admin-view-post-${post.id}`"
+                    @click="viewPost(post)"
+                >
+                    <IconEye class="size-4" />
+                    View
+                </Button>
+                <Badge
+                    v-if="isChannelGone(post)"
+                    variant="secondary"
+                    title="The channel was disconnected and deleted."
+                    >Channel gone</Badge
+                >
+                <Badge
+                    v-else-if="mustReconnect(post)"
+                    variant="warning"
+                    title="The channel must be reconnected before a retry can work."
+                    >Reconnect</Badge
+                >
+                <Button
+                    v-else-if="post.retryable"
+                    variant="outline"
+                    size="sm"
+                    :loading="isRetrying(post)"
+                    :data-testid="`admin-retry-post-${post.id}`"
+                    @click="retry(post)"
+                >
+                    <IconRefresh class="size-4" />
+                    Retry
+                </Button>
+            </template>
+        </PostsTable>
 
         <PostDialog
             v-model:open="isPostDialogOpen"

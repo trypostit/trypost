@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Option extends { id: string; label: string; searchText?: string; ariaLabel?: string }">
 import { IconChevronDown, IconSearch } from '@tabler/icons-vue';
 import { createReusableTemplate } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
@@ -15,16 +15,9 @@ import {
 import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
 import { filterBySearch } from '@/lib/app/search';
 
-interface FilterOption {
-    id: string;
-    label: string;
-    searchText?: string;
-    ariaLabel?: string;
-}
-
 const props = withDefaults(
     defineProps<{
-        options: FilterOption[];
+        options: Option[];
         label: string;
         searchPlaceholder: string;
         emptyMessage: string;
@@ -58,7 +51,7 @@ const asSheet = computed(() => props.sheetBelowSm && belowSm.value);
 
 const emit = defineEmits<{ clear: []; close: [] }>();
 
-const selectedIds = defineModel<string[]>({ required: true });
+const selectedIds = defineModel<Option['id'][]>({ required: true });
 const open = ref(false);
 const search = ref('');
 
@@ -75,7 +68,7 @@ const visibleOptions = computed(() =>
     ]),
 );
 
-const toggle = (id: string): void => {
+const toggle = (id: Option['id']): void => {
     selectedIds.value = selectedIds.value.includes(id)
         ? selectedIds.value.filter((selected) => selected !== id)
         : [...selectedIds.value, id];
