@@ -1177,8 +1177,10 @@ test('linkedin page verify sends the configured LinkedIn-Version', function () {
 
     expect((new ConnectionVerifier)->verify($account))->toBeTrue();
 
-    Http::assertSent(fn ($request) => str_contains($request->url(), '/rest/organizationAcls')
-        && $request->header('LinkedIn-Version')[0] === '202612');
+    [$request] = Http::recorded()->sole();
+
+    expect($request->url())->toStartWith(config('trypost.platforms.linkedin-page.api').'/rest/organizationAcls')
+        ->and($request->header('LinkedIn-Version'))->toBe(['202612']);
 });
 
 test('linkedin page verify treats a 5xx as platform unavailable, not a disconnect', function () {

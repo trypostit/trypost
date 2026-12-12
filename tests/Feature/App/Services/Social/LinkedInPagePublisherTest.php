@@ -97,12 +97,11 @@ test('linkedin page publisher uses correct headers', function () {
 
     $this->publisher->publish($this->post);
 
-    Http::assertSent(function ($request) {
-        return $request->hasHeader('Authorization')
-            && $request->hasHeader('X-Restli-Protocol-Version')
-            && $request->header('LinkedIn-Version')[0] === '202612'
-            && str_starts_with($request->header('Authorization')[0], 'Bearer ');
-    });
+    [$request] = Http::recorded()->sole();
+
+    expect($request->header('LinkedIn-Version'))->toBe(['202612'])
+        ->and($request->header('X-Restli-Protocol-Version'))->toBe(['2.0.0'])
+        ->and($request->header('Authorization')[0])->toStartWith('Bearer ');
 });
 
 test('linkedin page publisher throws exception on api error', function () {
