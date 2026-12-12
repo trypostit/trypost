@@ -93,6 +93,7 @@ test('instagram-unified callback exchanges the code and offers every assigned in
     Http::assertSent(fn ($request): bool => str_contains($request->url(), '/oauth/access_token')
         && $request['client_id'] === 'meta-app-id'
         && $request['client_secret'] === 'meta-app-secret'
+        && $request['redirect_uri'] === route('app.social.instagram-unified.callback')
         && $request['code'] === 'auth-code');
 
     finishSocialConnect(Platform::InstagramUnified, ['instagram-unified:ig_2'])->assertRedirect();

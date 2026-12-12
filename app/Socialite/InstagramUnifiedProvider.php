@@ -39,6 +39,7 @@ class InstagramUnifiedProvider extends AbstractProvider implements ProviderInter
         return [
             'client_id' => $this->clientId,
             'client_secret' => $this->clientSecret,
+            'redirect_uri' => $this->redirectUrl,
             'code' => $code,
         ];
     }
