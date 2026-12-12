@@ -64,7 +64,7 @@ class ChargeWallet
                     $unrefundedCharge = $previousCharges->where('wallet_id', $lockedWallet->id)->last();
 
                     if ($reusesUnrefundedCharge && filled($unrefundedCharge) && $this->refundWalletCharge->refundableMicros($unrefundedCharge) > 0) {
-                        return $this->markResent($unrefundedCharge);
+                        return $this->resend($unrefundedCharge);
                     }
 
                     $attempt = (int) $previousCharges->max('attempt') + 1;
@@ -134,7 +134,7 @@ class ChargeWallet
             $this->chargesFor($idempotencyKey, forUpdate: true)
                 ->where('wallet_id', $walletId)
                 ->whereNull('settled_at')
-                ->each(fn (WalletTransaction $charge) => $charge->stamp(WalletTransaction::CONFIRMED_MISSING_AT));
+                ->each(fn (WalletTransaction $charge) => $charge->markConfirmedMissing());
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
     }
 
@@ -150,10 +150,10 @@ class ChargeWallet
     }
 
     /** Its request goes out again, so a confirmation that the first one never reached X no longer covers it. */
-    private function markResent(WalletTransaction $charge): WalletTransaction
+    private function resend(WalletTransaction $charge): WalletTransaction
     {
         if (blank($charge->settled_at)) {
-            $charge->stamp(WalletTransaction::RESENT_AT);
+            $charge->markResent();
         }
 
         return $charge;

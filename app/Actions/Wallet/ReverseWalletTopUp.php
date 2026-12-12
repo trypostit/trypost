@@ -16,6 +16,10 @@ use Illuminate\Support\Facades\DB;
 
 class ReverseWalletTopUp
 {
+    private const string REFUNDED_PAYMENT_INTENT_ID = 'refunded_payment_intent_id';
+
+    private const string DISPUTED_PAYMENT_INTENT_ID = 'disputed_payment_intent_id';
+
     public function __construct(private RecordWalletEntry $recordWalletEntry) {}
 
     /**
@@ -26,11 +30,11 @@ class ReverseWalletTopUp
     public function forCardRefund(Account $account, string $paymentIntentId, int $topUpMicros, int $refundedTopUpCents): ?WalletTransaction
     {
         return $this->underLock($account, function (Wallet $wallet) use ($paymentIntentId, $topUpMicros, $refundedTopUpCents): ?WalletTransaction {
-            $wantedMicros = Micros::fromCents($refundedTopUpCents) - $this->takenBackMicros($wallet, $paymentIntentId, [WalletTransaction::REFUNDED_PAYMENT_INTENT_ID]);
+            $wantedMicros = Micros::fromCents($refundedTopUpCents) - $this->takenBackMicros($wallet, $paymentIntentId, [self::REFUNDED_PAYMENT_INTENT_ID]);
             $key = "card-refund:{$paymentIntentId}:{$refundedTopUpCents}";
             $attempt = $this->restoredCount($wallet, $paymentIntentId) + 1;
 
-            return $this->debit($wallet, $paymentIntentId, $topUpMicros, $wantedMicros, $key, $attempt, WalletTransaction::REFUNDED_PAYMENT_INTENT_ID);
+            return $this->debit($wallet, $paymentIntentId, $topUpMicros, $wantedMicros, $key, $attempt, self::REFUNDED_PAYMENT_INTENT_ID);
         });
     }
 
@@ -43,7 +47,7 @@ class ReverseWalletTopUp
         $key = "card-refund-undone:{$refundId}";
 
         return $this->underLock($account, function (Wallet $wallet) use ($paymentIntentId, $refundedTopUpCents, $key): ?WalletTransaction {
-            $excessMicros = $this->takenBackMicros($wallet, $paymentIntentId, [WalletTransaction::REFUNDED_PAYMENT_INTENT_ID]) - Micros::fromCents($refundedTopUpCents);
+            $excessMicros = $this->takenBackMicros($wallet, $paymentIntentId, [self::REFUNDED_PAYMENT_INTENT_ID]) - Micros::fromCents($refundedTopUpCents);
 
             if ($excessMicros <= 0 || $wallet->transactions()->where('idempotency_key', $key)->exists()) {
                 return null;
@@ -51,7 +55,7 @@ class ReverseWalletTopUp
 
             return $this->recordWalletEntry->execute($wallet, TransactionType::Adjustment, $excessMicros, [
                 'idempotency_key' => $key,
-                'meta' => [WalletTransaction::REFUNDED_PAYMENT_INTENT_ID => $paymentIntentId],
+                'meta' => [self::REFUNDED_PAYMENT_INTENT_ID => $paymentIntentId],
             ]);
         });
     }
@@ -67,7 +71,7 @@ class ReverseWalletTopUp
 
             $wallet->update(['auto_top_up_enabled' => false, 'auto_top_up_failed_at' => now()]);
 
-            return $this->debit($wallet, $paymentIntentId, $topUpMicros, Micros::fromCents($disputedTopUpCents), $key, 1, WalletTransaction::DISPUTED_PAYMENT_INTENT_ID);
+            return $this->debit($wallet, $paymentIntentId, $topUpMicros, Micros::fromCents($disputedTopUpCents), $key, 1, self::DISPUTED_PAYMENT_INTENT_ID);
         });
     }
 
@@ -86,7 +90,7 @@ class ReverseWalletTopUp
 
     private function debit(Wallet $wallet, string $paymentIntentId, int $topUpMicros, int $wantedMicros, string $key, int $attempt, string $metaKey): ?WalletTransaction
     {
-        $debitMicros = min($wantedMicros, $topUpMicros - $this->takenBackMicros($wallet, $paymentIntentId, [WalletTransaction::REFUNDED_PAYMENT_INTENT_ID, WalletTransaction::DISPUTED_PAYMENT_INTENT_ID]));
+        $debitMicros = min($wantedMicros, $topUpMicros - $this->takenBackMicros($wallet, $paymentIntentId, [self::REFUNDED_PAYMENT_INTENT_ID, self::DISPUTED_PAYMENT_INTENT_ID]));
 
         if ($debitMicros <= 0) {
             return null;
@@ -104,7 +108,7 @@ class ReverseWalletTopUp
         return $wallet->transactions()
             ->where('type', TransactionType::Adjustment)
             ->where('amount_micros', '>', 0)
-            ->where('meta->'.WalletTransaction::REFUNDED_PAYMENT_INTENT_ID, $paymentIntentId)
+            ->where('meta->'.self::REFUNDED_PAYMENT_INTENT_ID, $paymentIntentId)
             ->count();
     }
 

@@ -77,8 +77,8 @@ test('settling cannot change anything else', function (array $changes) {
 test('an unsettled charge may be stamped unconfirmed or confirmed missing, and keeps the stamps when it settles', function () {
     $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0]);
 
-    $transaction->stamp(WalletTransaction::UNCONFIRMED_AT);
-    $transaction->stamp(WalletTransaction::CONFIRMED_MISSING_AT);
+    $transaction->markUnanswered();
+    $transaction->markConfirmedMissing();
     $transaction->update(['settled_at' => now(), 'x_post_id' => '1']);
 
     $settled = $transaction->fresh();
@@ -91,11 +91,11 @@ test('an unsettled charge may be stamped unconfirmed or confirmed missing, and k
 
 test('stamping again keeps the first stamp', function () {
     $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0]);
-    $transaction->stamp(WalletTransaction::RESENT_AT);
+    $transaction->markResent();
     $stampedAt = $transaction->fresh()->resent_at;
 
     $this->travel(5)->minutes();
-    $transaction->stamp(WalletTransaction::RESENT_AT);
+    $transaction->markResent();
 
     expect($transaction->fresh()->resent_at->equalTo($stampedAt))->toBeTrue();
 });
@@ -118,7 +118,7 @@ test('a stamp cannot be changed or removed', function (?string $stampedAt) {
 test('a settled charge cannot be stamped', function () {
     $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0, 'settled_at' => now()]);
 
-    $transaction->stamp(WalletTransaction::CONFIRMED_MISSING_AT);
+    $transaction->markConfirmedMissing();
 })->throws(LogicException::class);
 
 test('the X post id is only written when the charge settles', function () {

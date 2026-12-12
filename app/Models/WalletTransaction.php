@@ -23,17 +23,7 @@ class WalletTransaction extends Model
 
     public const UPDATED_AT = null;
 
-    public const string UNCONFIRMED_AT = 'unconfirmed_at';
-
-    public const string CONFIRMED_MISSING_AT = 'confirmed_missing_at';
-
-    public const string RESENT_AT = 'resent_at';
-
-    public const string REFUNDED_PAYMENT_INTENT_ID = 'refunded_payment_intent_id';
-
-    public const string DISPUTED_PAYMENT_INTENT_ID = 'disputed_payment_intent_id';
-
-    private const array STAMPS = [self::UNCONFIRMED_AT, self::CONFIRMED_MISSING_AT, self::RESENT_AT];
+    private const array STAMPS = ['unconfirmed_at', 'confirmed_missing_at', 'resent_at'];
 
     protected $fillable = [
         'wallet_id',
@@ -122,13 +112,19 @@ class WalletTransaction extends Model
         return abs($this->amount_micros) > $this->refundedMicros();
     }
 
-    public function stamp(string $column): void
+    public function markUnanswered(): void
     {
-        if (filled($this->{$column})) {
-            return;
-        }
+        $this->stamp('unconfirmed_at');
+    }
 
-        $this->update([$column => now()]);
+    public function markConfirmedMissing(): void
+    {
+        $this->stamp('confirmed_missing_at');
+    }
+
+    public function markResent(): void
+    {
+        $this->stamp('resent_at');
     }
 
     public function wasConfirmedMissing(): bool
@@ -149,6 +145,15 @@ class WalletTransaction extends Model
     public function scopeUnsettled(Builder $query): Builder
     {
         return $query->whereNull('settled_at');
+    }
+
+    private function stamp(string $column): void
+    {
+        if (filled($this->{$column})) {
+            return;
+        }
+
+        $this->update([$column => now()]);
     }
 
     /**

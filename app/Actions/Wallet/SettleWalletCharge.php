@@ -30,7 +30,7 @@ class SettleWalletCharge
             }
 
             if ($outcome === ChargeOutcome::Unconfirmed && $charge->operation->isWrite()) {
-                $charge->stamp(WalletTransaction::UNCONFIRMED_AT);
+                $charge->markUnanswered();
 
                 return;
             }
