@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Actions\Wallet\CreateMissingWallets;
 use App\Models\Account;
 use App\Models\Wallet;
 use Illuminate\Support\Facades\DB;
@@ -14,14 +13,12 @@ test('it gives every account without a wallet an empty one and keeps existing wa
     $funded = Account::factory()->create();
     Wallet::factory()->withBalance(7_000_000)->create(['account_id' => $funded->id]);
 
-    $created = app(CreateMissingWallets::class)->execute();
-    $createdAgain = app(CreateMissingWallets::class)->execute();
+    $this->artisan('wallets:create-missing')->expectsOutput('Created 1 wallets.')->assertSuccessful();
+    $this->artisan('wallets:create-missing')->expectsOutput('Created 0 wallets.')->assertSuccessful();
 
     $wallets = Wallet::query()->where('account_id', $withoutWallet->id)->get();
 
-    expect($created)->toBe(1)
-        ->and($createdAgain)->toBe(0)
-        ->and($wallets)->toHaveCount(1)
+    expect($wallets)->toHaveCount(1)
         ->and($wallets->first()->balance_micros)->toBe(0)
         ->and($wallets->first()->auto_top_up_enabled)->toBeFalse()
         ->and(Wallet::query()->where('account_id', $funded->id)->sole()->balance_micros)->toBe(7_000_000);
@@ -44,10 +41,9 @@ test('it gives a wallet to every account when they span more than one page of th
     ]);
     $accounts->chunk(500)->each(fn ($chunk) => DB::table('accounts')->insert($chunk->values()->all()));
 
-    $created = app(CreateMissingWallets::class)->execute();
+    $this->artisan('wallets:create-missing')->expectsOutput('Created 1001 wallets.')->assertSuccessful();
 
-    expect($created)->toBe(1001)
-        ->and(Wallet::query()->whereIn('account_id', $accounts->pluck('id'))->count())->toBe(1001);
+    expect(Wallet::query()->whereIn('account_id', $accounts->pluck('id'))->count())->toBe(1001);
 });
 
 test('a wallet another process created meanwhile is kept, not duplicated', function () {
@@ -57,10 +53,9 @@ test('a wallet another process created meanwhile is kept, not duplicated', funct
         DB::table('wallets')->insert(['id' => (string) Str::uuid7(), 'account_id' => $retrieved->id, 'balance_micros' => 4_000_000, 'created_at' => now(), 'updated_at' => now()]);
     });
 
-    $created = app(CreateMissingWallets::class)->execute();
+    $this->artisan('wallets:create-missing')->expectsOutput('Created 0 wallets.')->assertSuccessful();
 
-    expect($created)->toBe(0)
-        ->and(Wallet::query()->where('account_id', $account->id)->sole()->balance_micros)->toBe(4_000_000);
+    expect(Wallet::query()->where('account_id', $account->id)->sole()->balance_micros)->toBe(4_000_000);
 });
 
 test('a new account gets its wallet on a self-hosted install too', function () {

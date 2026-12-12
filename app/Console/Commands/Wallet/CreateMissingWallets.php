@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Wallet;
 
-use App\Actions\Wallet\CreateMissingWallets as CreateMissingWalletsAction;
+use App\Models\Account;
+use App\Models\Wallet;
 use Illuminate\Console\Command;
 
 class CreateMissingWallets extends Command
@@ -13,9 +14,19 @@ class CreateMissingWallets extends Command
 
     protected $description = 'Create the wallet of every account that has none';
 
-    public function handle(CreateMissingWalletsAction $createMissingWallets): int
+    public function handle(): int
     {
-        $created = $createMissingWallets->execute();
+        $created = 0;
+
+        Account::query()
+            ->doesntHave('wallet')
+            ->eachById(function (Account $account) use (&$created): void {
+                $wallet = Wallet::query()->createOrFirst(['account_id' => $account->id]);
+
+                if ($wallet->wasRecentlyCreated) {
+                    $created++;
+                }
+            });
 
         $this->info("Created {$created} wallets.");
 
