@@ -230,7 +230,7 @@ return [
         'button' => 'Tambah saldo',
     ],
 
-    'x_post_blocked' => [
+    'wallet_posts_blocked' => [
         'subject' => '{1} :count postingan X tidak terbit: saldo tidak cukup|[0,*] :count postingan X tidak terbit: saldo tidak cukup',
         'title' => 'Postingan X tidak terbit',
         'heading' => 'Postingan X tidak terbit',

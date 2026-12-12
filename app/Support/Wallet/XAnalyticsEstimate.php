@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Wallet;
 
-use App\Enums\Wallet\WalletOperation;
+use App\Enums\Wallet\Operation;
 use App\Support\Analytics\SyncCadence;
 
 final class XAnalyticsEstimate
@@ -17,8 +17,8 @@ final class XAnalyticsEstimate
     public static function toArray(): array
     {
         return [
-            'post' => Micros::format(WalletOperation::XPostRead->costOf(count(SyncCadence::X_METRICS_DAYS) + 1)),
-            'followers' => Micros::format(WalletOperation::XUserRead->costOf(self::FOLLOWER_READS_PER_MONTH)),
+            'post' => Micros::format(Operation::XPostRead->costOf(count(SyncCadence::X_METRICS_DAYS) + 1)),
+            'followers' => Micros::format(Operation::XUserRead->costOf(self::FOLLOWER_READS_PER_MONTH)),
         ];
     }
 }

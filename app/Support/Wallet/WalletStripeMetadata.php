@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Wallet;
 
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\TransactionType;
 use Illuminate\Support\Arr;
 use Stripe\Checkout\Session as StripeCheckoutSession;
 use Stripe\Refund as StripeRefund;
@@ -23,16 +23,16 @@ final class WalletStripeMetadata
 
     public const string DOLLARS = 'usd';
 
-    public const string CHARGED_CURRENCY = 'trypost_wallet_charged_currency';
+    public const string PAYMENT_CURRENCY = 'trypost_wallet_payment_currency';
 
-    public const string CHARGED_AMOUNT = 'trypost_wallet_charged_amount';
+    public const string PAYMENT_AMOUNT = 'trypost_wallet_payment_amount';
 
     public const string RATE = 'trypost_wallet_rate';
 
     /**
      * @return array<string, string|int>
      */
-    public static function for(string $accountId, int $amountMicros, WalletTransactionType $type, ?string $actorId, TopUpCharge $charge): array
+    public static function for(string $accountId, int $amountMicros, TransactionType $type, ?string $actorId, TopUpPayment $payment): array
     {
         return Arr::whereNotNull([
             self::ACCOUNT_ID => $accountId,
@@ -40,9 +40,9 @@ final class WalletStripeMetadata
             self::TYPE => $type->value,
             self::ACTOR_ID => $actorId,
             self::CURRENCY => self::DOLLARS,
-            self::CHARGED_CURRENCY => $charge->currency->value,
-            self::CHARGED_AMOUNT => $charge->amount,
-            self::RATE => transform($charge->rate, fn (float $rate): string => (string) $rate),
+            self::PAYMENT_CURRENCY => $payment->currency->value,
+            self::PAYMENT_AMOUNT => $payment->amount,
+            self::RATE => transform($payment->rate, fn (float $rate): string => (string) $rate),
         ]);
     }
 
@@ -109,12 +109,12 @@ final class WalletStripeMetadata
     private static function chargedAsQuoted(array $object, int $amount): bool
     {
         $metadata = self::of($object);
-        $chargedCurrency = data_get($metadata, self::CHARGED_CURRENCY);
+        $paymentCurrency = data_get($metadata, self::PAYMENT_CURRENCY);
 
-        if (blank($chargedCurrency) || data_get($object, 'currency') !== $chargedCurrency) {
+        if (blank($paymentCurrency) || data_get($object, 'currency') !== $paymentCurrency) {
             return false;
         }
 
-        return $amount === (int) data_get($metadata, self::CHARGED_AMOUNT);
+        return $amount === (int) data_get($metadata, self::PAYMENT_AMOUNT);
     }
 }

@@ -8,19 +8,19 @@ use App\Enums\Billing\Currency;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\User\Locale;
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\SendNotification;
 use App\Jobs\Wallet\CheckWalletBalance;
-use App\Jobs\Wallet\SendXPostBlockedDigest;
+use App\Jobs\Wallet\SendWalletPostsBlockedDigest;
 use App\Jobs\Wallet\WarnUnfundedXPosts;
 use App\Mail\WalletAutoToppedUp;
 use App\Mail\WalletAutoTopUpFailed;
 use App\Mail\WalletAutoTopUpLimitReached;
 use App\Mail\WalletLowBalance;
 use App\Mail\WalletPostsAtRisk;
+use App\Mail\WalletPostsBlocked;
 use App\Mail\WalletToppedUp;
-use App\Mail\XPostBlocked;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
@@ -93,7 +93,7 @@ test('each wallet email renders its amounts in every checked locale', function (
     $atRisk->assertSeeInHtml('$2.00');
     $atRisk->assertSeeInHtml($channel->accountDisplayName());
 
-    $blocked = (new XPostBlocked($wallet->balance_micros, [$post->id]))->locale($locale->value);
+    $blocked = (new WalletPostsBlocked($wallet->balance_micros, [$post->id]))->locale($locale->value);
     $blocked->assertSeeInHtml('$30.00');
     $blocked->assertSeeInHtml('Hello');
     $blocked->assertSeeInHtml(route('app.posts.index', ['tab' => 'sent', 'post' => $post->id]));
@@ -104,7 +104,7 @@ test('the unpublished X posts email shows each post as plain text and names a po
     $withText = Post::factory()->forAccount($channel)->scheduled()->create(['content' => '<p>Tom &amp; Jerry&#39;s launch</p>']);
     $withoutText = Post::factory()->forAccount($channel)->scheduled()->create(['content' => '']);
 
-    $blocked = new XPostBlocked($wallet->balance_micros, [$withText->id, $withoutText->id]);
+    $blocked = new WalletPostsBlocked($wallet->balance_micros, [$withText->id, $withoutText->id]);
 
     $blocked->assertSeeInHtml("Tom & Jerry's launch");
     $blocked->assertDontSeeInHtml('&amp;amp;');
@@ -125,7 +125,7 @@ test('the balance emails speak of the balance, never a wallet', function () {
 
     collect(Locale::cases())->each(function (Locale $locale): void {
         $copy = collect(trans('mail', [], $locale->value))
-            ->only(['wallet_topped_up', 'wallet_auto_topped_up', 'wallet_auto_top_up_failed', 'wallet_auto_top_up_limit_reached', 'wallet_low_balance', 'wallet_posts_at_risk', 'x_post_blocked'])
+            ->only(['wallet_topped_up', 'wallet_auto_topped_up', 'wallet_auto_top_up_failed', 'wallet_auto_top_up_limit_reached', 'wallet_low_balance', 'wallet_posts_at_risk', 'wallet_posts_blocked'])
             ->flatten()
             ->implode(' ');
 
@@ -149,10 +149,10 @@ test('three X posts blocked in one hour queue one digest and no failed-post emai
         app(FinalizePostPublication::class)->handle($post);
     }
 
-    Queue::assertPushed(SendXPostBlockedDigest::class, 1);
+    Queue::assertPushed(SendWalletPostsBlockedDigest::class, 1);
     Queue::assertNotPushed(SendNotification::class);
 
-    $job = new SendXPostBlockedDigest($wallet->account, now()->startOfHour()->toIso8601String());
+    $job = new SendWalletPostsBlockedDigest($wallet->account, now()->startOfHour()->toIso8601String());
     expect($job->uniqueId())->toBe("{$wallet->account_id}:".now()->startOfHour()->toIso8601String());
 });
 
@@ -170,14 +170,14 @@ test('a thread blocked for balance after its first post went out emails the memb
     app(FinalizePostPublication::class)->handle($thread);
 
     Queue::assertPushed(SendNotification::class, 1);
-    Queue::assertNotPushed(SendXPostBlockedDigest::class);
+    Queue::assertNotPushed(SendWalletPostsBlockedDigest::class);
     expect(app(PublishAgainAfterFunding::class)->failedForBalance($thread->fresh()))->toBeTrue();
 
     Mail::fake();
     $blocked = blockedXPost($channel, $owner, now());
-    (new SendXPostBlockedDigest($wallet->account, now()->startOfHour()->toIso8601String()))->handle();
+    (new SendWalletPostsBlockedDigest($wallet->account, now()->startOfHour()->toIso8601String()))->handle();
 
-    Mail::assertQueued(XPostBlocked::class, fn (XPostBlocked $mail): bool => $mail->postIds === [$blocked->id]);
+    Mail::assertQueued(WalletPostsBlocked::class, fn (WalletPostsBlocked $mail): bool => $mail->postIds === [$blocked->id]);
 });
 
 test('the digest lists the posts blocked in that hour in one email', function () {
@@ -189,34 +189,34 @@ test('the digest lists the posts blocked in that hour in one email', function ()
     blockedXPost($channel, $owner, $hour->addMinutes(55));
     blockedXPost($channel, $owner, $hour->subHours(2));
 
-    (new SendXPostBlockedDigest($wallet->account, $hour->toIso8601String()))->handle();
+    (new SendWalletPostsBlockedDigest($wallet->account, $hour->toIso8601String()))->handle();
 
-    Mail::assertQueued(XPostBlocked::class, 1);
-    Mail::assertQueued(XPostBlocked::class, fn (XPostBlocked $mail): bool => count($mail->postIds) === 3 && $mail->hasTo($owner->email));
+    Mail::assertQueued(WalletPostsBlocked::class, 1);
+    Mail::assertQueued(WalletPostsBlocked::class, fn (WalletPostsBlocked $mail): bool => count($mail->postIds) === 3 && $mail->hasTo($owner->email));
 });
 
-test('an account without an active subscription is never asked by email to add funds', function (string $state) {
+test('an account without an active subscription is never asked by email to add funds', function (string $endSubscription) {
     Mail::fake();
     $hour = CarbonImmutable::now('UTC')->startOfHour();
     [$owner, , $wallet, $channel] = walletEmailOwner(['balance_micros' => 100_000]);
-    WalletTransaction::factory()->create(['wallet_id' => $wallet->id, 'type' => WalletTransactionType::TopUp, 'operation' => null, 'unit_price_micros' => null, 'amount_micros' => 10_000_000, 'balance_after_micros' => 10_000_000]);
+    WalletTransaction::factory()->create(['wallet_id' => $wallet->id, 'type' => TransactionType::TopUp, 'operation' => null, 'unit_price_micros' => null, 'amount_micros' => 10_000_000, 'balance_after_micros' => 10_000_000]);
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3), 'content' => '<p>Read https://example.com/launch</p>']);
     blockedXPost($channel, $owner, $hour->addMinutes(5));
-    withoutStripeSubscription($wallet->account, $state);
+    $endSubscription($wallet->account);
 
     CheckWalletBalance::dispatchSync($wallet);
     (new WarnUnfundedXPosts)->handle();
-    (new SendXPostBlockedDigest($wallet->account->fresh(), $hour->toIso8601String()))->handle();
+    (new SendWalletPostsBlockedDigest($wallet->account->fresh(), $hour->toIso8601String()))->handle();
 
     Mail::assertNothingQueued();
     Mail::assertNothingSent();
-})->with(['generic_trial', 'cancelled']);
+})->with(['on the no-card trial' => 'putOnGenericTrial', 'cancelled' => 'cancelStripeSubscription']);
 
 test('the digest sends nothing when no post was blocked in that hour', function () {
     Mail::fake();
     [, , $wallet] = walletEmailOwner();
 
-    (new SendXPostBlockedDigest($wallet->account, CarbonImmutable::now('UTC')->startOfHour()->toIso8601String()))->handle();
+    (new SendWalletPostsBlockedDigest($wallet->account, CarbonImmutable::now('UTC')->startOfHour()->toIso8601String()))->handle();
 
     Mail::assertNothingQueued();
 });
@@ -342,11 +342,11 @@ test('a post failing just before the hour turns is reported once, by the digest 
     $late = blockedXPost($channel, $owner, $hour->subSecond());
     $this->travelTo($hour->addMinutes(1));
 
-    (new SendXPostBlockedDigest($wallet->account, $hour->toIso8601String()))->handle();
-    (new SendXPostBlockedDigest($wallet->account, $hour->addHour()->toIso8601String()))->handle();
+    (new SendWalletPostsBlockedDigest($wallet->account, $hour->toIso8601String()))->handle();
+    (new SendWalletPostsBlockedDigest($wallet->account, $hour->addHour()->toIso8601String()))->handle();
 
-    Mail::assertQueued(XPostBlocked::class, 1);
-    Mail::assertQueued(XPostBlocked::class, fn (XPostBlocked $mail): bool => $mail->postIds === [$late->id]);
+    Mail::assertQueued(WalletPostsBlocked::class, 1);
+    Mail::assertQueued(WalletPostsBlocked::class, fn (WalletPostsBlocked $mail): bool => $mail->postIds === [$late->id]);
 });
 
 test('two digests never repeat a post', function () {
@@ -355,14 +355,14 @@ test('two digests never repeat a post', function () {
     [$owner, , $wallet, $channel] = walletEmailOwner();
     $first = blockedXPost($channel, $owner, $hour->subMinutes(10));
     $this->travelTo($hour->addMinutes(5));
-    (new SendXPostBlockedDigest($wallet->account, $hour->toIso8601String()))->handle();
+    (new SendWalletPostsBlockedDigest($wallet->account, $hour->toIso8601String()))->handle();
 
     $this->travelTo($hour->addMinutes(20));
     $second = blockedXPost($channel, $owner, $hour->addMinutes(10));
     $this->travelTo($hour->addHour()->addMinutes(1));
-    (new SendXPostBlockedDigest($wallet->account, $hour->addHour()->toIso8601String()))->handle();
+    (new SendWalletPostsBlockedDigest($wallet->account, $hour->addHour()->toIso8601String()))->handle();
 
-    $sent = Mail::queued(XPostBlocked::class)->map(fn (XPostBlocked $mail): array => $mail->postIds)->all();
+    $sent = Mail::queued(WalletPostsBlocked::class)->map(fn (WalletPostsBlocked $mail): array => $mail->postIds)->all();
     expect($sent)->toBe([[$first->id], [$second->id]]);
 });
 
@@ -427,7 +427,7 @@ test('an account without an owner is not warned about unfunded or blocked posts'
     $workspace->account->forceFill(['owner_id' => null])->save();
 
     (new WarnUnfundedXPosts)->handle();
-    (new SendXPostBlockedDigest($wallet->account->fresh(), $hour->toIso8601String()))->handle();
+    (new SendWalletPostsBlockedDigest($wallet->account->fresh(), $hour->toIso8601String()))->handle();
 
     Mail::assertNothingQueued();
 });
@@ -444,7 +444,7 @@ test('an auto top-up that would pass its monthly limit does not cover the posts'
     ]);
     WalletTransaction::factory()->create([
         'wallet_id' => $wallet->id,
-        'type' => WalletTransactionType::AutoTopUp,
+        'type' => TransactionType::AutoTopUp,
         'operation' => null,
         'amount_micros' => 10_000_000,
     ]);

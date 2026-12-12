@@ -4,7 +4,7 @@ import { computed } from 'vue';
 
 import QuotaBar from '@/components/admin/quotas/QuotaBar.vue';
 import QuotaSetupHint from '@/components/admin/quotas/QuotaSetupHint.vue';
-import XChargedVsX from '@/components/admin/quotas/XChargedVsX.vue';
+import XChargeComparison from '@/components/admin/quotas/XChargeComparison.vue';
 import XCostPerDay from '@/components/admin/quotas/XCostPerDay.vue';
 import XCreditBalance from '@/components/admin/quotas/XCreditBalance.vue';
 import XReadsPerDay from '@/components/admin/quotas/XReadsPerDay.vue';
@@ -159,7 +159,7 @@ const hasEstimate = computed(() => filled(props.quotas.x.estimate));
 
                     <XCostPerDay v-if="hasEstimate" :estimate="quotas.x.estimate" :prices="quotas.x.prices" />
 
-                    <XChargedVsX :days="xCharges" />
+                    <XChargeComparison :days="xCharges" />
 
                     <template v-if="quotas.x.configured">
                         <XReadsPerDay v-if="filled(quotas.x.usage)" :usage="quotas.x.usage" />

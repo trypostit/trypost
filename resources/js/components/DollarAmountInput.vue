@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { MaskaDetail, MaskInputOptions } from 'maska';
 import { vMaska } from 'maska/vue';
+import { computed } from 'vue';
 
 import {
     InputGroup,
@@ -10,16 +11,30 @@ import {
 
 defineOptions({ inheritAttrs: false });
 
+const props = withDefaults(defineProps<{ decimalPlaces?: number }>(), {
+    decimalPlaces: 0,
+});
+
 const amount = defineModel<string>({ default: '' });
 
 const updateAmount = (detail: MaskaDetail): void => {
     amount.value = detail.unmasked;
 };
 
-const wholeDollars: MaskInputOptions = {
-    number: { locale: 'en', fraction: 0, unsigned: true },
-    onMaska: updateAmount,
-};
+const dollars = computed(
+    (): MaskInputOptions => ({
+        number: { locale: 'en', fraction: props.decimalPlaces, unsigned: true },
+        onMaska: updateAmount,
+    }),
+);
+
+const inputMode = computed((): 'numeric' | 'decimal' => {
+    if (props.decimalPlaces > 0) {
+        return 'decimal';
+    }
+
+    return 'numeric';
+});
 </script>
 
 <template>
@@ -29,10 +44,10 @@ const wholeDollars: MaskInputOptions = {
         </InputGroupAddon>
         <input
             v-bind="$attrs"
-            v-maska="wholeDollars"
+            v-maska="dollars"
             :value="amount"
             type="text"
-            inputmode="numeric"
+            :inputmode="inputMode"
             data-slot="input-group-control"
             class="h-full w-full min-w-0 flex-1 bg-transparent pe-2 text-sm text-foreground tabular-nums outline-none placeholder:text-subtle-foreground disabled:cursor-not-allowed disabled:opacity-50"
         />

@@ -7,8 +7,8 @@ namespace App\Actions\Wallet;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\ChargeOutcome;
-use App\Enums\Wallet\WalletOperation;
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\Operation;
+use App\Enums\Wallet\TransactionType;
 use App\Jobs\Wallet\SettleWalletCharge;
 use App\Models\Post;
 use App\Models\Wallet;
@@ -35,13 +35,13 @@ class ReconcileXCharges
     {
         $result = ['settled' => 0, 'refunded' => 0, 'charged' => 0];
 
-        if (! WalletBilling::applies()) {
+        if (! WalletBilling::isEnabled()) {
             return $result;
         }
 
         WalletTransaction::query()
             ->with('chargeable')
-            ->where('type', WalletTransactionType::Charge)
+            ->where('type', TransactionType::Charge)
             ->unsettled()
             ->where('created_at', '<', $olderThan)
             ->lazyById()
@@ -52,7 +52,7 @@ class ReconcileXCharges
                     return;
                 }
 
-                SettleWalletCharge::dispatch($charge, $outcome, providerReference: $xPostId, unlessResent: $outcome === ChargeOutcome::Failed);
+                SettleWalletCharge::dispatch($charge, $outcome, xPostId: $xPostId, skipsIfResent: $outcome === ChargeOutcome::Failed);
                 $result[$this->resultKey($outcome)]++;
             });
 
@@ -169,7 +169,7 @@ class ReconcileXCharges
 
         $owner = $attempts->first(fn (WalletTransaction $attempt): bool => data_get($attempt->meta, 'x_post_id') === $liveId)
             ?? $attempts
-                ->filter(fn (WalletTransaction $attempt): bool => $attempt->holdsMoney())
+                ->filter(fn (WalletTransaction $attempt): bool => $attempt->isStanding())
                 ->last();
 
         return $owner?->is($charge) === true;
@@ -193,8 +193,8 @@ class ReconcileXCharges
     {
         return WalletTransaction::query()
             ->whereMorphedTo('chargeable', $post)
-            ->whereIn('type', [WalletTransactionType::Charge, WalletTransactionType::Adjustment])
-            ->whereIn('operation', WalletOperation::xPostCreates())
+            ->whereIn('type', [TransactionType::Charge, TransactionType::Adjustment])
+            ->whereIn('operation', Operation::xPostCreates())
             ->orderBy('created_at')
             ->orderBy('id')
             ->get();
@@ -207,8 +207,8 @@ class ReconcileXCharges
     private function chargeUnbilledSegments(): int
     {
         $firstCharge = WalletTransaction::query()
-            ->where('type', WalletTransactionType::Charge)
-            ->whereIn('operation', WalletOperation::xPostCreates())
+            ->where('type', TransactionType::Charge)
+            ->whereIn('operation', Operation::xPostCreates())
             ->min('created_at');
 
         if (blank($firstCharge)) {
@@ -227,7 +227,7 @@ class ReconcileXCharges
             ->with('workspace.account.wallet')
             ->lazyById()
             ->filter(fn (Post $post): bool => $post->paid_x_segments <= $post->sentReplyCount())
-            ->filter(fn (Post $post): bool => $post->paid_x_segments < count(XPublishCost::textsSent($post)))
+            ->filter(fn (Post $post): bool => $post->paid_x_segments < count(XPublishCost::sentTexts($post)))
             ->sum(fn (Post $post): int => $this->chargeUnbilledSegmentsOf($post));
     }
 
@@ -255,15 +255,15 @@ class ReconcileXCharges
     private function unbilledSegments(Post $post): Collection
     {
         $billed = $this->createChargesOf($post)
-            ->filter(fn (WalletTransaction $charge): bool => $charge->holdsMoney())
+            ->filter(fn (WalletTransaction $charge): bool => $charge->isStanding())
             ->map(fn (WalletTransaction $charge): int => (int) data_get($charge->meta, 'segment'));
 
-        return collect(XPublishCost::textsSent($post))->reject(fn (string $text, int $segment): bool => $billed->contains($segment));
+        return collect(XPublishCost::sentTexts($post))->reject(fn (string $text, int $segment): bool => $billed->contains($segment));
     }
 
-    private function chargeAsAdjustment(Wallet $wallet, Post $post, int $segment, WalletOperation $operation): void
+    private function chargeAsAdjustment(Wallet $wallet, Post $post, int $segment, Operation $operation): void
     {
-        $this->recordWalletEntry->execute($wallet, WalletTransactionType::Adjustment, -$operation->priceMicros(), [
+        $this->recordWalletEntry->execute($wallet, TransactionType::Adjustment, -$operation->priceMicros(), [
             'workspace_id' => $post->workspace_id,
             'operation' => $operation,
             'unit_price_micros' => $operation->priceMicros(),

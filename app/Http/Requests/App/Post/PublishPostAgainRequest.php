@@ -10,7 +10,7 @@ use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
-class PublishAgainRequest extends FormRequest
+class PublishPostAgainRequest extends FormRequest
 {
     public function authorize(PublishAgainAfterFunding $publishAgain): Response
     {

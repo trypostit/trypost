@@ -10,7 +10,7 @@ use App\Enums\Media\Type as MediaType;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\ChargeOutcome;
-use App\Enums\Wallet\WalletOperation;
+use App\Enums\Wallet\Operation;
 use App\Enums\X\MediaProcessingState;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\ErrorCategory;
@@ -85,7 +85,7 @@ class XPublisher
         }
 
         $this->post = $post;
-        $this->billsWallet = WalletBilling::applies();
+        $this->billsWallet = WalletBilling::isEnabled();
         $this->reusableCreateKey = PublishCheckpoint::xConfirmedMissingCreateKey($post->error_context);
         $this->ensureWalletCovers();
 
@@ -121,7 +121,7 @@ class XPublisher
             return;
         }
 
-        app(ChargeWallet::class)->assertCovers($this->post->workspace->account, XPublishCost::remainingMicros($this->post), WalletOperation::XPostCreate);
+        app(ChargeWallet::class)->assertCovers($this->post->workspace->account, XPublishCost::remainingMicros($this->post), Operation::XPostCreate);
     }
 
     /**
@@ -333,7 +333,7 @@ class XPublisher
             return null;
         }
 
-        $key = XPublishCost::createKey($this->post, $segment, $hash, $parentId);
+        $key = XPublishCost::createChargeKey($this->post, $segment, $hash, $parentId);
 
         return DB::transaction(function () use ($text, $segment, $hash, $key): ?WalletTransaction {
             $charge = $this->charge(XPublishCost::segmentOperation($text), $segment, $key, reusesStandingCharge: $key === $this->reusableCreateKey);
@@ -349,7 +349,7 @@ class XPublisher
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
     }
 
-    private function charge(WalletOperation $operation, int $segment, ?string $idempotencyKey = null, bool $reusesStandingCharge = false): ?WalletTransaction
+    private function charge(Operation $operation, int $segment, ?string $idempotencyKey = null, bool $reusesStandingCharge = false): ?WalletTransaction
     {
         return app(ChargeWallet::class)->execute(
             $this->post->workspace->account,
@@ -410,7 +410,7 @@ class XPublisher
             return;
         }
 
-        SettleWalletCharge::dispatch($charge, $outcome, providerReference: $xPostId);
+        SettleWalletCharge::dispatch($charge, $outcome, xPostId: $xPostId);
     }
 
     private function unconfirmedCreate(?Response $response = null): XPublishException
@@ -475,7 +475,7 @@ class XPublisher
             return null;
         }
 
-        return $this->charge(WalletOperation::XMediaMetadataCreate, $segment);
+        return $this->charge(Operation::XMediaMetadataCreate, $segment);
     }
 
     private function downloadKeepingUploadedMedia(string $url): ?string

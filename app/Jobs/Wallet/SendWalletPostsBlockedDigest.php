@@ -6,7 +6,7 @@ namespace App\Jobs\Wallet;
 
 use App\Enums\Post\PublishStatus;
 use App\Exceptions\Social\ErrorCategory;
-use App\Mail\XPostBlocked;
+use App\Mail\WalletPostsBlocked;
 use App\Models\Account;
 use App\Models\Post;
 use Carbon\CarbonImmutable;
@@ -16,7 +16,7 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
-class SendXPostBlockedDigest implements ShouldBeUnique, ShouldQueue
+class SendWalletPostsBlockedDigest implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
@@ -61,7 +61,7 @@ class SendXPostBlockedDigest implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        Mail::to($this->account->owner)->send(new XPostBlocked($this->account->walletOrCreate()->balance_micros, $postIds));
+        Mail::to($this->account->owner)->send(new WalletPostsBlocked($this->account->walletOrCreate()->balance_micros, $postIds));
 
         Cache::put($this->cutoffKey(), $until->toIso8601String(), now()->addDays(self::CUTOFF_REMEMBERED_DAYS));
     }
@@ -79,6 +79,6 @@ class SendXPostBlockedDigest implements ShouldBeUnique, ShouldQueue
 
     private function cutoffKey(): string
     {
-        return "wallet:x-blocked-digest-cutoff:{$this->account->id}";
+        return "wallet:posts-blocked-digest-cutoff:{$this->account->id}";
     }
 }

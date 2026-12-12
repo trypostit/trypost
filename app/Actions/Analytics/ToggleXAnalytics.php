@@ -13,7 +13,7 @@ use App\Models\User;
 use App\Services\PostHogService;
 use Illuminate\Support\Facades\DB;
 
-class SetXAnalytics
+class ToggleXAnalytics
 {
     public function execute(SocialAccount $account, bool $enabled, User $actor): void
     {

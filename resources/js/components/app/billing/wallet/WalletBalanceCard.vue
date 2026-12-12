@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import { IconInfoCircle, IconRepeat } from '@tabler/icons-vue';
 import { ref } from 'vue';
 
-import AddFundsDialog from '@/components/app/billing/wallet/AddFundsDialog.vue';
+import WalletTopUpDialog from '@/components/app/billing/wallet/WalletTopUpDialog.vue';
+import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Button } from '@/components/ui/button';
+import { autoTopUpRule } from '@/lib/app/autoTopUp';
+import { filled } from '@/lib/helpers';
 import type { Wallet } from '@/types/app/wallet';
 
-defineProps<{
+const props = defineProps<{
     wallet: Wallet;
     subscribing: boolean;
 }>();
@@ -13,6 +17,8 @@ defineProps<{
 const emit = defineEmits<{
     subscribe: [];
 }>();
+
+type Translate = (key: string, replacements?: Record<string, string>) => string;
 
 const isAddFundsOpen = ref(false);
 
@@ -23,55 +29,73 @@ const openAddFunds = (): void => {
 const subscribe = (): void => {
     emit('subscribe');
 };
+
+const autoTopUpStatus = (translate: Translate): string => {
+    const rule = autoTopUpRule(props.wallet.auto_top_up, translate);
+
+    if (filled(rule)) {
+        return rule;
+    }
+
+    return translate('billing.wallet.auto_top_up.off');
+};
 </script>
 
 <template>
-    <div
-        class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-5 sm:p-6"
+    <SettingsSection
+        :title="$t('billing.wallet.balance.title')"
+        :description="$t('billing.wallet.balance.description')"
     >
-        <div class="flex min-w-0 flex-col gap-2">
-            <p class="text-sm text-muted-foreground">
-                {{ $t('billing.wallet.balance.title') }}
-            </p>
-            <p
-                class="text-3xl leading-none font-emphasis tracking-tight text-foreground tabular-nums"
-                data-testid="wallet-balance"
+        <div class="overflow-hidden rounded-xl border border-border bg-card">
+            <div
+                class="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6"
             >
-                {{ wallet.balance }}
-            </p>
-            <p class="text-sm text-muted-foreground">
-                {{ $t('billing.wallet.balance.description') }}
+                <p
+                    class="text-3xl leading-none font-emphasis tracking-tight text-foreground tabular-nums"
+                    data-testid="wallet-balance"
+                >
+                    {{ wallet.balance }}
+                </p>
+                <template v-if="wallet.is_subscribed">
+                    <Button
+                        class="shrink-0"
+                        data-testid="wallet-top-up"
+                        @click="openAddFunds"
+                    >
+                        {{ $t('billing.wallet.add_funds.button') }}
+                    </Button>
+
+                    <WalletTopUpDialog
+                        v-model:open="isAddFundsOpen"
+                        :top-up="wallet.top_up"
+                    />
+                </template>
+                <Button
+                    v-else
+                    class="shrink-0"
+                    :loading="subscribing"
+                    data-testid="wallet-subscribe"
+                    @click="subscribe"
+                >
+                    {{ $t('billing.wallet.subscribe') }}
+                </Button>
+            </div>
+            <p
+                v-if="wallet.is_subscribed"
+                class="flex items-start gap-1.5 border-t border-border bg-muted/40 px-5 py-3 text-sm text-muted-foreground sm:px-6"
+                data-testid="wallet-auto-top-up-rule"
+            >
+                <IconRepeat class="mt-0.5 size-4 shrink-0" />
+                {{ autoTopUpStatus($t) }}
             </p>
             <p
-                v-if="!wallet.can_fund"
-                class="text-sm text-foreground"
+                v-else
+                class="flex items-start gap-1.5 border-t border-border bg-muted/40 px-5 py-3 text-sm text-muted-foreground sm:px-6"
                 data-testid="wallet-subscription-required"
             >
+                <IconInfoCircle class="mt-0.5 size-4 shrink-0" />
                 {{ $t('billing.wallet.subscription_required') }}
             </p>
         </div>
-        <template v-if="wallet.can_fund">
-            <Button
-                class="shrink-0"
-                data-testid="wallet-add-funds"
-                @click="openAddFunds"
-            >
-                {{ $t('billing.wallet.add_funds.button') }}
-            </Button>
-
-            <AddFundsDialog
-                v-model:open="isAddFundsOpen"
-                :top-up="wallet.top_up"
-            />
-        </template>
-        <Button
-            v-else
-            class="shrink-0"
-            :loading="subscribing"
-            data-testid="wallet-subscribe"
-            @click="subscribe"
-        >
-            {{ $t('billing.wallet.subscribe') }}
-        </Button>
-    </div>
+    </SettingsSection>
 </template>

@@ -12,7 +12,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * @mixin Wallet
  */
-class WalletResource extends JsonResource
+class BalanceResource extends JsonResource
 {
     /**
      * @return array{balance_micros: int, balance: string, auto_top_up: array{enabled: bool, threshold_micros: int|null, amount_micros: int|null, monthly_limit_micros: int|null}}

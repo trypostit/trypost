@@ -7,7 +7,7 @@ namespace App\Services\Analytics\Collectors\Metrics;
 use App\Dto\Analytics\PublicationMetricObservation;
 use App\Enums\Analytics\MetricKey;
 use App\Enums\SocialAccount\GatedFeature;
-use App\Enums\Wallet\WalletOperation;
+use App\Enums\Wallet\Operation;
 use App\Enums\X\ProblemType;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\AnalyticsPublication;
@@ -79,8 +79,8 @@ class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
     private function readPost(SocialAccount $account, AnalyticsPublication $publication, array $fields): array
     {
         $id = $publication->remote_id;
-        $charge = $this->chargeRead($account, WalletOperation::XPostRead, 1, $publication, ['endpoint' => 'GET /2/tweets/:id']);
-        $response = $this->chargedRead($charge, fn (): Response => $this->get($account, config('trypost.platforms.x.api')."/tweets/{$id}", $this->lookupParameters($fields)));
+        $charge = $this->chargeRead($account, Operation::XPostRead, 1, $publication, ['endpoint' => 'GET /2/tweets/:id']);
+        $response = $this->sendChargedRead($charge, fn (): Response => $this->get($account, config('trypost.platforms.x.api')."/tweets/{$id}", $this->lookupParameters($fields)));
         $this->settleRead($charge, filled($response->json('data')) ? 1 : 0);
 
         return [$this->postTweet($response, $id, $response->json('data')), $response->json('includes.polls.0'), []];
@@ -98,8 +98,8 @@ class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
     {
         $id = $publication->remote_id;
         $ids = [$id, ...$replyPolls];
-        $charge = $this->chargeRead($account, WalletOperation::XPostRead, count($ids), $publication, ['endpoint' => 'GET /2/tweets']);
-        $response = $this->chargedRead($charge, fn (): Response => $this->get($account, config('trypost.platforms.x.api').'/tweets', [
+        $charge = $this->chargeRead($account, Operation::XPostRead, count($ids), $publication, ['endpoint' => 'GET /2/tweets']);
+        $response = $this->sendChargedRead($charge, fn (): Response => $this->get($account, config('trypost.platforms.x.api').'/tweets', [
             ...$this->lookupParameters([...$fields, 'attachments']),
             'ids' => Arr::join($ids, ','),
         ]));

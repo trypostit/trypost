@@ -150,7 +150,7 @@ const autoTopUpSummary = computed((): string => {
     return `Adds ${orDash(autoTopUp.amount)} below ${orDash(autoTopUp.threshold)} (monthly limit ${limit})`;
 });
 
-const ledgerFailedChecks = computed((): string => transform(props.data.wallet.ledger_mismatch, (mismatch) => mismatch.failed.map(humanize).join(', '), ''));
+const ledgerFailedChecks = computed((): string => transform(props.data.wallet.ledger_mismatch, (mismatch) => mismatch.failed_checks.map(humanize).join(', '), ''));
 
 const walletRows = computed((): AdminDetailRow[] => [
     { key: 'balance', label: 'Balance', value: props.data.wallet.balance },
@@ -199,15 +199,15 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
             {{ data.wallet.ledger_mismatch.ledger_sum }}, a difference of {{ data.wallet.ledger_mismatch.difference }}. Failed checks: {{ ledgerFailedChecks }}.
         </UserAlert>
 
-        <SettingsSection title="Wallet">
+        <SettingsSection title="Balance">
             <div class="flex flex-col gap-4">
                 <DetailList :rows="walletRows" test-id="admin-user-wallet" />
                 <div>
                     <Button variant="outline" data-testid="admin-user-wallet-adjust" @click="openAdjustment">
-                        Adjust wallet
+                        Adjust balance
                     </Button>
                 </div>
-                <EmptyMessage v-if="blank(data.wallet.transactions)">No wallet activity.</EmptyMessage>
+                <EmptyMessage v-if="blank(data.wallet.transactions)">No balance activity.</EmptyMessage>
                 <ul
                     v-else
                     class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"

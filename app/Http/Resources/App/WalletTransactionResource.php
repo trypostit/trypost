@@ -16,7 +16,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class WalletTransactionResource extends JsonResource
 {
     /**
-     * @return array{id: string, type: string, adjustment_reason: string|null, operation: string|null, quantity: int, amount: string, balance_after: string, post_id: string|null, created_at: string}
+     * @return array{id: string, type: string, adjustment_reason: string|null, operation: string|null, quantity: int, is_credit: bool, amount: string, balance_after: string, post_id: string|null, created_at: string}
      */
     public function toArray(Request $request): array
     {
@@ -26,6 +26,7 @@ class WalletTransactionResource extends JsonResource
             'adjustment_reason' => $this->adjustmentReason()?->value,
             'operation' => $this->operation?->value,
             'quantity' => $this->quantity,
+            'is_credit' => $this->amount_micros > 0,
             'amount' => Micros::format($this->amount_micros),
             'balance_after' => Micros::format($this->balance_after_micros),
             'post_id' => $this->linkablePostId($request),

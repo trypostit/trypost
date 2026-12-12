@@ -49,7 +49,7 @@ import {
     isPricedPlanSlug,
     type PlanOption,
 } from '@/types/app/plan';
-import type { Wallet, WalletLedger as WalletLedgerPage } from '@/types/app/wallet';
+import type { Wallet, WalletTransactionPage } from '@/types/app/wallet';
 import { DEFAULT_BILLING_INTERVAL, type BillingInterval } from '@/types/billing';
 import type {
     Invoice,
@@ -86,7 +86,7 @@ const props = defineProps<{
     paymentMethods: PaymentMethod[];
     discount: SubscriptionDiscount | null;
     wallet: Wallet;
-    balance?: WalletLedgerPage;
+    balance?: WalletTransactionPage;
     tab: string;
 }>();
 
@@ -520,16 +520,13 @@ const selectPlan = (planId: string): void => {
                 />
 
                 <SettingsSection
-                    v-if="wallet.can_fund"
+                    v-if="wallet.is_subscribed"
                     :title="$t('billing.wallet.auto_top_up.title')"
-                    :description="$t('billing.wallet.auto_top_up.description')"
                 >
-                    <div class="rounded-xl border border-border bg-card p-5 sm:p-6">
-                        <AutoTopUpForm
-                            :auto-top-up="wallet.auto_top_up"
-                            :has-card="wallet.has_card"
-                        />
-                    </div>
+                    <AutoTopUpForm
+                        :auto-top-up="wallet.auto_top_up"
+                        :has-card="wallet.has_card"
+                    />
                 </SettingsSection>
 
                 <SettingsSection :title="$t('billing.wallet.ledger.title')">

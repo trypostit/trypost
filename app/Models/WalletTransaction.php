@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\Wallet\AdjustmentReason;
-use App\Enums\Wallet\WalletOperation;
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\Operation;
+use App\Enums\Wallet\TransactionType;
 use Database\Factories\WalletTransactionFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -48,7 +48,7 @@ class WalletTransaction extends Model
         'balance_after_micros',
         'chargeable_type',
         'chargeable_id',
-        'refunds_id',
+        'refunded_transaction_id',
         'idempotency_key',
         'stripe_payment_intent_id',
         'actor_id',
@@ -72,8 +72,8 @@ class WalletTransaction extends Model
     protected function casts(): array
     {
         return [
-            'type' => WalletTransactionType::class,
-            'operation' => WalletOperation::class,
+            'type' => TransactionType::class,
+            'operation' => Operation::class,
             'quantity' => 'integer',
             'unit_price_micros' => 'integer',
             'amount_micros' => 'integer',
@@ -100,7 +100,12 @@ class WalletTransaction extends Model
 
     public function refunds(): HasMany
     {
-        return $this->hasMany(self::class, 'refunds_id');
+        return $this->hasMany(self::class, 'refunded_transaction_id');
+    }
+
+    public function refundedTransaction(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'refunded_transaction_id');
     }
 
     public function refundedMicros(): int
@@ -108,7 +113,7 @@ class WalletTransaction extends Model
         return (int) $this->refunds()->sum('amount_micros');
     }
 
-    public function holdsMoney(): bool
+    public function isStanding(): bool
     {
         return abs($this->amount_micros) > $this->refundedMicros();
     }
@@ -130,7 +135,7 @@ class WalletTransaction extends Model
 
     public function adjustmentReason(): ?AdjustmentReason
     {
-        if ($this->type !== WalletTransactionType::Adjustment) {
+        if ($this->type !== TransactionType::Adjustment) {
             return null;
         }
 

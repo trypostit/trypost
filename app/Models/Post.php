@@ -17,8 +17,8 @@ use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\TikTok\PrivacyLevel;
-use App\Enums\Wallet\WalletOperation;
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\Operation;
+use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Social\ErrorCategory;
 use App\Observers\PostObserver;
 use App\Support\Media\MediaCopyBatch;
@@ -362,8 +362,8 @@ class Post extends Model
     private static function paidXCreates(Builder $charges): Builder
     {
         return $charges
-            ->whereIn('type', [WalletTransactionType::Charge, WalletTransactionType::Adjustment])
-            ->whereIn('operation', WalletOperation::xPostCreates())
+            ->whereIn('type', [TransactionType::Charge, TransactionType::Adjustment])
+            ->whereIn('operation', Operation::xPostCreates())
             ->whereDoesntHave('refunds');
     }
 

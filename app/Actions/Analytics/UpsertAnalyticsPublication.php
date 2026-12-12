@@ -432,7 +432,7 @@ class UpsertAnalyticsPublication
      */
     private function readAgain(AnalyticsPublication $publication): void
     {
-        if (! $publication->mayBeRead()) {
+        if (! $publication->collectsAnalytics()) {
             return;
         }
 

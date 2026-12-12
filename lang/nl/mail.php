@@ -230,7 +230,7 @@ return [
         'button' => 'Opwaarderen',
     ],
 
-    'x_post_blocked' => [
+    'wallet_posts_blocked' => [
         'subject' => '{1} :count X-post is niet gepubliceerd: te weinig tegoed|[0,*] :count X-posts zijn niet gepubliceerd: te weinig tegoed',
         'title' => 'X-posts niet gepubliceerd',
         'heading' => 'X-posts niet gepubliceerd',

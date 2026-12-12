@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Actions\Admin\Quota\BuildQuotaUsage;
 use App\Dto\Analytics\DateRange;
 use App\Enums\Admin\QuotaSource;
-use App\Enums\Wallet\WalletOperation;
+use App\Enums\Wallet\Operation;
 use App\Support\Admin\Quota\QuotaSnapshot;
 use App\Support\Admin\Quota\YouTubeQuota;
 use App\Support\Wallet\Micros;
@@ -52,9 +52,9 @@ test('the x card estimates the cost of every day of the range', function () {
         ->and(collect($x['estimate'])->last()['date'])->toBe($today)
         ->and(collect($x['estimate'])->firstWhere('date', $yesterday)['reads'])->toBe(200)
         ->and($x['prices'])->toBe([
-            'read' => WalletOperation::XPostRead->priceMicros() / Micros::PER_DOLLAR,
-            'plain' => WalletOperation::XPostCreate->priceMicros() / Micros::PER_DOLLAR,
-            'with_link' => WalletOperation::XPostCreateWithUrl->priceMicros() / Micros::PER_DOLLAR,
+            'read' => Operation::XPostRead->priceMicros() / Micros::PER_DOLLAR,
+            'plain' => Operation::XPostCreate->priceMicros() / Micros::PER_DOLLAR,
+            'with_link' => Operation::XPostCreateWithLink->priceMicros() / Micros::PER_DOLLAR,
         ]);
 });
 

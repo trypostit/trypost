@@ -5,8 +5,8 @@ declare(strict_types=1);
 use App\Actions\Wallet\ChargeWallet;
 use App\Actions\Wallet\RefundWalletCharge;
 use App\Enums\Wallet\ChargeOutcome;
-use App\Enums\Wallet\WalletOperation;
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\Operation;
+use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Jobs\Wallet\SettleWalletCharge;
@@ -45,7 +45,7 @@ function walletWithBalance(int $micros): Wallet
     return Wallet::factory()->withBalance($micros)->create();
 }
 
-function chargeWallet(Wallet $wallet, WalletOperation $operation = WalletOperation::XPostCreateWithUrl, int $quantity = 1, ?string $idempotencyKey = null): ?WalletTransaction
+function chargeWallet(Wallet $wallet, Operation $operation = Operation::XPostCreateWithLink, int $quantity = 1, ?string $idempotencyKey = null): ?WalletTransaction
 {
     return app(ChargeWallet::class)->execute($wallet->account, $operation, $quantity, idempotencyKey: $idempotencyKey);
 }
@@ -56,7 +56,7 @@ test('a charge takes the price from the balance and records the post', function 
 
     $charge = app(ChargeWallet::class)->execute(
         $wallet->account,
-        WalletOperation::XPostCreateWithUrl,
+        Operation::XPostCreateWithLink,
         1,
         $post,
         $post->workspace,
@@ -64,8 +64,8 @@ test('a charge takes the price from the balance and records the post', function 
     );
 
     expect($wallet->fresh()->balance_micros)->toBe(9_800_000)
-        ->and($charge->type)->toBe(WalletTransactionType::Charge)
-        ->and($charge->operation)->toBe(WalletOperation::XPostCreateWithUrl)
+        ->and($charge->type)->toBe(TransactionType::Charge)
+        ->and($charge->operation)->toBe(Operation::XPostCreateWithLink)
         ->and($charge->quantity)->toBe(1)
         ->and($charge->unit_price_micros)->toBe(200_000)
         ->and($charge->amount_micros)->toBe(-200_000)
@@ -115,8 +115,8 @@ test('a successful charge checks the balance once it commits', function () {
 test('the same idempotency key charges once while the charge stands', function () {
     $wallet = walletWithBalance(1_000_000);
 
-    $first = chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
-    $second = chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+    $first = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
+    $second = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
 
     expect($second->id)->toBe($first->id)
         ->and($wallet->transactions()->count())->toBe(1)
@@ -125,45 +125,45 @@ test('the same idempotency key charges once while the charge stands', function (
 
 test('the same idempotency key charges again once the charge was fully refunded', function () {
     $wallet = walletWithBalance(1_000_000);
-    $first = chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+    $first = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
     app(RefundWalletCharge::class)->execute($first, 200_000, 'failed');
 
-    $second = chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
-    $repeated = chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+    $second = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
+    $repeated = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
     app(RefundWalletCharge::class)->execute($second, 200_000, 'failed');
-    $third = chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+    $third = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
 
     expect($second->id)->not->toBe($first->id)
         ->and($repeated->id)->toBe($second->id)
         ->and($third->id)->not->toBe($second->id)
-        ->and($wallet->transactions()->where('type', WalletTransactionType::Charge)->count())->toBe(3)
+        ->and($wallet->transactions()->where('type', TransactionType::Charge)->count())->toBe(3)
         ->and($wallet->fresh()->balance_micros)->toBe(800_000);
 });
 
 test('a charge that may not reuse its key charges again next to the standing charge', function () {
     $wallet = walletWithBalance(1_000_000);
-    $first = chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+    $first = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
 
-    $second = app(ChargeWallet::class)->execute($wallet->account, WalletOperation::XPostCreateWithUrl, 1, idempotencyKey: 'x_post:1:0:abc', reusesStandingCharge: false);
+    $second = app(ChargeWallet::class)->execute($wallet->account, Operation::XPostCreateWithLink, 1, idempotencyKey: 'x-post:1:0:abc', reusesStandingCharge: false);
 
     expect($second->id)->not->toBe($first->id)
-        ->and($second->idempotency_key)->toBe('x_post:1:0:abc#2')
+        ->and($second->idempotency_key)->toBe('x-post:1:0:abc#2')
         ->and($wallet->fresh()->balance_micros)->toBe(600_000);
 });
 
 test('a partly refunded charge is still returned for its idempotency key', function () {
     $wallet = walletWithBalance(1_000_000);
-    $first = chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+    $first = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
     app(RefundWalletCharge::class)->execute($first, 100_000, 'partial');
 
-    expect(chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc')->id)->toBe($first->id);
+    expect(chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc')->id)->toBe($first->id);
 });
 
 test('self-hosted charges nothing and creates no wallet', function () {
     config()->set('trypost.self_hosted', true);
     $account = Account::factory()->create();
 
-    $charge = app(ChargeWallet::class)->execute($account, WalletOperation::XPostCreate, 1);
+    $charge = app(ChargeWallet::class)->execute($account, Operation::XPostCreate, 1);
 
     expect($charge)->toBeNull()
         ->and(Wallet::query()->where('account_id', $account->id)->exists())->toBeFalse();
@@ -181,18 +181,18 @@ test('a balance check that refuses names the shortfall and asks the wallet to to
     $wallet = walletWithBalance(100_000);
     $chargeWallet = app(ChargeWallet::class);
 
-    $chargeWallet->assertCovers($wallet->account, 100_000, WalletOperation::XPostCreate);
+    $chargeWallet->assertCovers($wallet->account, 100_000, Operation::XPostCreate);
     Queue::assertNothingPushed();
 
-    expect(fn () => $chargeWallet->assertCovers($wallet->account, 100_001, WalletOperation::XPostCreate))
+    expect(fn () => $chargeWallet->assertCovers($wallet->account, 100_001, Operation::XPostCreate))
         ->toThrow(fn (InsufficientBalanceException $exception) => expect([$exception->neededMicros, $exception->balanceMicros])->toBe([100_001, 100_000]));
     Queue::assertPushed(CheckWalletBalance::class, fn (CheckWalletBalance $job): bool => $job->wallet->is($wallet));
 
-    expect(fn () => $chargeWallet->assertCovers(Account::factory()->create(), 1, WalletOperation::XPostCreate))->toThrow(InsufficientBalanceException::class);
+    expect(fn () => $chargeWallet->assertCovers(Account::factory()->create(), 1, Operation::XPostCreate))->toThrow(InsufficientBalanceException::class);
 
     config()->set('trypost.self_hosted', true);
 
-    $chargeWallet->assertCovers($wallet->account, 100_001, WalletOperation::XPostCreate);
+    $chargeWallet->assertCovers($wallet->account, 100_001, Operation::XPostCreate);
 });
 
 test('a burst of balance checks on one wallet queues one', function () {
@@ -209,7 +209,7 @@ test('a burst of balance checks on one wallet queues one', function () {
 test('refunds stop at what is left of the charge', function () {
     $wallet = walletWithBalance(1_000_000);
     $post = Post::factory()->create();
-    $charge = app(ChargeWallet::class)->execute($wallet->account, WalletOperation::XPostCreate, 1, $post, $post->workspace);
+    $charge = app(ChargeWallet::class)->execute($wallet->account, Operation::XPostCreate, 1, $post, $post->workspace);
     $refundWalletCharge = app(RefundWalletCharge::class);
 
     $first = $refundWalletCharge->execute($charge, 10_000, 'partial');
@@ -218,9 +218,9 @@ test('refunds stop at what is left of the charge', function () {
 
     expect($first->amount_micros)->toBe(10_000)
         ->and($second->amount_micros)->toBe(5_000)
-        ->and($second->type)->toBe(WalletTransactionType::Refund)
-        ->and($second->refunds_id)->toBe($charge->id)
-        ->and($second->operation)->toBe(WalletOperation::XPostCreate)
+        ->and($second->type)->toBe(TransactionType::Refund)
+        ->and($second->refunded_transaction_id)->toBe($charge->id)
+        ->and($second->operation)->toBe(Operation::XPostCreate)
         ->and($second->chargeable->is($post))->toBeTrue()
         ->and($second->workspace_id)->toBe($post->workspace_id)
         ->and($second->meta)->toEqual(['reason' => 'partial'])
@@ -240,9 +240,9 @@ test('charges lock the wallet so the second of two cannot overdraw it', function
         }
     });
 
-    chargeWallet($wallet, WalletOperation::XPostCreateWithUrl);
+    chargeWallet($wallet, Operation::XPostCreateWithLink);
 
-    expect(fn () => app(ChargeWallet::class)->execute($wallet->account, WalletOperation::XUserRead, 15))
+    expect(fn () => app(ChargeWallet::class)->execute($wallet->account, Operation::XUserRead, 15))
         ->toThrow(InsufficientBalanceException::class);
 
     expect($wallet->transactions()->count())->toBe(1)
@@ -251,7 +251,7 @@ test('charges lock the wallet so the second of two cannot overdraw it', function
 
 test('settling a successful charge only stamps it', function () {
     $wallet = walletWithBalance(1_000_000);
-    $charge = chargeWallet($wallet, WalletOperation::XUserRead);
+    $charge = chargeWallet($wallet, Operation::XUserRead);
 
     SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Succeeded, 0, 'ignored-for-reads');
     SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Failed);
@@ -277,7 +277,7 @@ test('settling a failed charge refunds it in full once', function () {
 
 test('settling a partial read refunds what was not returned', function () {
     $wallet = walletWithBalance(1_000_000);
-    $charge = chargeWallet($wallet, WalletOperation::XPostRead, 100);
+    $charge = chargeWallet($wallet, Operation::XPostRead, 100);
 
     SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Partial, 60);
     SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Partial, 60);
@@ -289,7 +289,7 @@ test('settling a partial read refunds what was not returned', function () {
 
 test('a partial read that returned everything settles without a refund', function () {
     $wallet = walletWithBalance(1_000_000);
-    $charge = chargeWallet($wallet, WalletOperation::XPostRead, 10);
+    $charge = chargeWallet($wallet, Operation::XPostRead, 10);
 
     SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Partial, 10);
 
@@ -299,7 +299,7 @@ test('a partial read that returned everything settles without a refund', functio
 
 test('a write without a response stays charged and unsettled', function () {
     $wallet = walletWithBalance(1_000_000);
-    $charge = chargeWallet($wallet, WalletOperation::XPostCreate);
+    $charge = chargeWallet($wallet, Operation::XPostCreate);
 
     SettleWalletCharge::dispatchSync($charge, ChargeOutcome::NoResponse);
     SettleWalletCharge::dispatchSync($charge, ChargeOutcome::NoResponse);
@@ -311,7 +311,7 @@ test('a write without a response stays charged and unsettled', function () {
 
 test('a read without a response is refunded and settled', function () {
     $wallet = walletWithBalance(1_000_000);
-    $charge = chargeWallet($wallet, WalletOperation::XUserRead, 3);
+    $charge = chargeWallet($wallet, Operation::XUserRead, 3);
 
     SettleWalletCharge::dispatchSync($charge, ChargeOutcome::NoResponse);
     SettleWalletCharge::dispatchSync($charge, ChargeOutcome::NoResponse);
@@ -330,20 +330,20 @@ test('settlement runs on the wallet queue and is retried', function () {
         ->and($job->backoff())->not->toBeEmpty();
 });
 
-test('every write operation is billed by X even without a response', function (WalletOperation $operation, bool $isWrite) {
+test('every write operation is billed by X even without a response', function (Operation $operation, bool $isWrite) {
     expect($operation->isWrite())->toBe($isWrite);
 })->with([
-    [WalletOperation::XPostCreate, true],
-    [WalletOperation::XPostCreateWithUrl, true],
-    [WalletOperation::XMediaMetadataCreate, true],
-    [WalletOperation::XPostRead, false],
-    [WalletOperation::XUserRead, false],
+    [Operation::XPostCreate, true],
+    [Operation::XPostCreateWithLink, true],
+    [Operation::XMediaMetadataCreate, true],
+    [Operation::XPostRead, false],
+    [Operation::XUserRead, false],
 ]);
 
 test('a write charge left unconfirmed is settled by a later success', function () {
     Queue::fake([SettleWalletCharge::class]);
     $wallet = walletWithBalance(1_000_000);
-    $charge = chargeWallet($wallet, WalletOperation::XPostCreate);
+    $charge = chargeWallet($wallet, Operation::XPostCreate);
 
     SettleWalletCharge::dispatch($charge, ChargeOutcome::NoResponse);
     SettleWalletCharge::dispatch($charge, ChargeOutcome::Succeeded, 0, '1890000000000000000');
@@ -357,7 +357,7 @@ test('a write charge left unconfirmed is settled by a later success', function (
 });
 
 test('a write charge cannot be settled as partial', function () {
-    $charge = chargeWallet(walletWithBalance(1_000_000), WalletOperation::XPostCreate);
+    $charge = chargeWallet(walletWithBalance(1_000_000), Operation::XPostCreate);
 
     SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Partial, 0);
 })->throws(InvalidArgumentException::class);
@@ -373,21 +373,21 @@ test('refunds read the earlier refunds of the charge with a lock', function () {
 
 test('an idempotent charge reads its earlier charges with a lock', function () {
     $wallet = walletWithBalance(1_000_000);
-    chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+    chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
     $lockingSelects = lockingSelectsOn('wallet_transactions');
 
-    chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+    chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
 
     expect($lockingSelects)->toHaveCount(2);
 });
 
 test('an idempotent charge finds its earlier charges by their exact keys', function () {
     $wallet = walletWithBalance(1_000_000);
-    chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+    chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
     $selects = collect();
     DB::listen(fn (QueryExecuted $query) => $selects->push(Str::lower($query->sql)));
 
-    chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+    chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
 
     expect($selects->filter(fn (string $sql): bool => Str::contains($sql, 'wallet_transactions') && Str::contains($sql, ' like ')))->toBeEmpty();
 });
@@ -396,37 +396,37 @@ test('a key charged again many times keeps counting its attempts', function () {
     $wallet = walletWithBalance(10_000_000);
 
     $charges = collect(range(1, 12))->map(function () use ($wallet): WalletTransaction {
-        $charge = chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+        $charge = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
         app(RefundWalletCharge::class)->execute($charge, 200_000, 'failed');
 
         return $charge;
     });
 
-    $next = chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+    $next = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
 
-    expect($charges->last()->idempotency_key)->toBe('x_post:1:0:abc#12')
-        ->and($next->idempotency_key)->toBe('x_post:1:0:abc#13')
-        ->and(chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc')->id)->toBe($next->id);
+    expect($charges->last()->idempotency_key)->toBe('x-post:1:0:abc#12')
+        ->and($next->idempotency_key)->toBe('x-post:1:0:abc#13')
+        ->and(chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc')->id)->toBe($next->id);
 });
 
 test('an idempotency key is only matched within its own wallet', function () {
-    $otherCharge = chargeWallet(walletWithBalance(1_000_000), idempotencyKey: 'x_post:1:0:abc');
+    $otherCharge = chargeWallet(walletWithBalance(1_000_000), idempotencyKey: 'x-post:1:0:abc');
     $wallet = walletWithBalance(1_000_000);
 
-    $charge = chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc');
+    $charge = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
 
     expect($charge->id)->not->toBe($otherCharge->id)
         ->and($charge->wallet_id)->toBe($wallet->id)
         ->and($wallet->fresh()->balance_micros)->toBe(800_000)
-        ->and(chargeWallet($wallet, idempotencyKey: 'x_post:1:0:abc')->id)->toBe($charge->id);
+        ->and(chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc')->id)->toBe($charge->id);
 });
 
-test('only X post creation carries the X post id', function (WalletOperation $operation, bool $isXPostCreate) {
+test('only X post creation carries the X post id', function (Operation $operation, bool $isXPostCreate) {
     expect($operation->isXPostCreate())->toBe($isXPostCreate);
 })->with([
-    [WalletOperation::XPostCreate, true],
-    [WalletOperation::XPostCreateWithUrl, true],
-    [WalletOperation::XMediaMetadataCreate, false],
-    [WalletOperation::XPostRead, false],
-    [WalletOperation::XUserRead, false],
+    [Operation::XPostCreate, true],
+    [Operation::XPostCreateWithLink, true],
+    [Operation::XMediaMetadataCreate, false],
+    [Operation::XPostRead, false],
+    [Operation::XUserRead, false],
 ]);

@@ -21,7 +21,7 @@ class CheckStaleWalletAutoTopUps implements ShouldQueue
 
     public function handle(): void
     {
-        if (! WalletBilling::applies()) {
+        if (! WalletBilling::isEnabled()) {
             return;
         }
 

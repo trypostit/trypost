@@ -98,7 +98,6 @@ return [
     'posts.form.x_balance.subscribe' => 17,
     'billing.wallet.add_funds.submit' => 15,
     'billing.wallet.auto_top_up.save' => 11,
-    'billing.wallet.ledger.columns.date' => 10,
     'billing.wallet.ledger.columns.description' => 12,
     'billing.wallet.ledger.columns.amount' => 7,
     'billing.wallet.ledger.columns.balance' => 8,

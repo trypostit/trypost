@@ -2,10 +2,10 @@
 import { useForm } from '@inertiajs/vue3';
 import { watch } from 'vue';
 
+import DollarAmountInput from '@/components/DollarAmountInput.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
@@ -50,7 +50,7 @@ const submit = (): void => {
         <DialogContent data-testid="wallet-adjustment-dialog" class="gap-0 p-0 sm:max-w-lg">
             <form @submit.prevent="submit">
                 <div class="flex flex-col gap-1.5 px-8 pt-7 pb-5">
-                    <DialogTitle class="font-sans text-base font-emphasis">Adjust the wallet of {{ userName }}</DialogTitle>
+                    <DialogTitle class="font-sans text-base font-emphasis">Adjust the balance of {{ userName }}</DialogTitle>
                     <DialogDescription class="text-sm text-muted-foreground">
                         This changes their balance at once, may leave it negative, and stays in the ledger and the admin
                         activity log with your name and the reason.
@@ -71,12 +71,11 @@ const submit = (): void => {
                     <InputError :message="form.errors.direction" />
 
                     <div class="flex flex-col gap-2">
-                        <Label for="wallet-adjustment-amount">Amount in dollars</Label>
-                        <Input
+                        <Label for="wallet-adjustment-amount">Amount</Label>
+                        <DollarAmountInput
                             id="wallet-adjustment-amount"
                             v-model="form.amount"
-                            inputmode="decimal"
-                            placeholder="5.00"
+                            :decimal-places="2"
                             data-testid="wallet-adjustment-amount"
                         />
                         <InputError :message="form.errors.amount" />
@@ -87,7 +86,7 @@ const submit = (): void => {
                         <Textarea
                             id="wallet-adjustment-reason"
                             v-model="form.reason"
-                            placeholder="Why are you adjusting this wallet?"
+                            placeholder="Why are you adjusting this balance?"
                             rows="3"
                             data-testid="wallet-adjustment-reason"
                         />
@@ -100,7 +99,7 @@ const submit = (): void => {
                         Cancel
                     </Button>
                     <Button type="submit" data-testid="wallet-adjustment-submit" :loading="form.processing">
-                        Adjust wallet
+                        Adjust balance
                     </Button>
                 </DialogFooter>
             </form>

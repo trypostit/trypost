@@ -81,7 +81,7 @@ class AnalyticsPublication extends Model
         return $this->belongsTo(SocialAccount::class);
     }
 
-    public function mayBeRead(): bool
+    public function collectsAnalytics(): bool
     {
         $account = $this->socialAccount()->first();
 
@@ -89,7 +89,7 @@ class AnalyticsPublication extends Model
             return true;
         }
 
-        return $account->xAnalyticsEnabled();
+        return $account->collectsAnalytics();
     }
 
     public function post(): BelongsTo

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Admin\RecordAction;
 use App\Enums\Admin\ActionType;
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\TransactionType;
 use App\Models\Activity;
 use App\Models\User;
 use App\Models\Wallet;
@@ -31,13 +31,13 @@ test('an admin credits the wallet with a reason, as an adjustment of the admin',
     $transaction = WalletTransaction::query()->where('wallet_id', $wallet->id)->firstOrFail();
 
     expect($wallet->balance_micros)->toBe(5_000_000)
-        ->and($transaction->type)->toBe(WalletTransactionType::Adjustment)
+        ->and($transaction->type)->toBe(TransactionType::Adjustment)
         ->and($transaction->amount_micros)->toBe(5_000_000)
         ->and($transaction->balance_after_micros)->toBe(5_000_000)
         ->and($transaction->actor_id)->toBe($this->admin->id)
         ->and($transaction->meta['reason'])->toBe('Goodwill after the outage');
 
-    $activity = Activity::query()->where('log_name', RecordAction::LOG)->where('event', ActionType::WalletAdjusted->value)->firstOrFail();
+    $activity = Activity::query()->where('log_name', RecordAction::LOG)->where('event', ActionType::AdjustWallet->value)->firstOrFail();
 
     expect($activity->causer_id)->toBe($this->admin->id)
         ->and($activity->subject_id)->toBe($wallet->id)
@@ -121,7 +121,7 @@ test('the billing tab shows the difference when the balance is not the sum of th
             fn (AssertableInertia $reload) => $reload
                 ->where('billing.wallet.ledger_mismatch.ledger_sum', '$5.00')
                 ->where('billing.wallet.ledger_mismatch.difference', '$2.00')
-                ->where('billing.wallet.ledger_mismatch.failed', ['balance_is_the_sum_of_the_ledger']),
+                ->where('billing.wallet.ledger_mismatch.failed_checks', ['balance_is_the_sum_of_the_ledger']),
         ));
 });
 
@@ -133,7 +133,7 @@ test('the same key twice adjusts the wallet once and logs once', function () {
 
     expect($this->user->account->wallet()->firstOrFail()->balance_micros)->toBe(5_000_000)
         ->and(WalletTransaction::query()->count())->toBe(1)
-        ->and(Activity::query()->where('event', ActionType::WalletAdjusted->value)->count())->toBe(1);
+        ->and(Activity::query()->where('event', ActionType::AdjustWallet->value)->count())->toBe(1);
 });
 
 test('viewing the billing tab of an account without a wallet creates none', function () {
@@ -152,8 +152,8 @@ test('viewing the billing tab of an account without a wallet creates none', func
 
 test('the billing tab shows a top-up charged in reais in US dollars only', function () {
     $wallet = Wallet::factory()->withBalance(0)->create(['account_id' => $this->user->account_id]);
-    WalletTransaction::factory()->create(['wallet_id' => $wallet->id, 'type' => WalletTransactionType::TopUp, 'operation' => null, 'unit_price_micros' => null, 'amount_micros' => 25_000_000, 'balance_after_micros' => 25_000_000, 'meta' => ['charge' => ['currency' => 'brl', 'amount' => 13_581, 'rate' => 5.4321]], 'created_at' => now()->subMinute()]);
-    WalletTransaction::factory()->create(['wallet_id' => $wallet->id, 'type' => WalletTransactionType::TopUp, 'operation' => null, 'unit_price_micros' => null, 'amount_micros' => 10_000_000, 'balance_after_micros' => 35_000_000, 'meta' => ['charge' => ['currency' => 'usd', 'amount' => 1000, 'rate' => null]]]);
+    WalletTransaction::factory()->create(['wallet_id' => $wallet->id, 'type' => TransactionType::TopUp, 'operation' => null, 'unit_price_micros' => null, 'amount_micros' => 25_000_000, 'balance_after_micros' => 25_000_000, 'meta' => ['payment' => ['currency' => 'brl', 'amount' => 13_581, 'rate' => 5.4321]], 'created_at' => now()->subMinute()]);
+    WalletTransaction::factory()->create(['wallet_id' => $wallet->id, 'type' => TransactionType::TopUp, 'operation' => null, 'unit_price_micros' => null, 'amount_micros' => 10_000_000, 'balance_after_micros' => 35_000_000, 'meta' => ['payment' => ['currency' => 'usd', 'amount' => 1000, 'rate' => null]]]);
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'billing']))

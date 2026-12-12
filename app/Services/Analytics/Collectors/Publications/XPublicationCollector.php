@@ -8,7 +8,7 @@ use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Analytics\PublicationPage;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\SocialAccount\GatedFeature;
-use App\Enums\Wallet\WalletOperation;
+use App\Enums\Wallet\Operation;
 use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Concerns\ChargesXReads;
 use App\Support\ChannelPermissions;
@@ -49,8 +49,8 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         }
 
         $pageSize = $this->affordablePageSize($account, $pageSize);
-        $charge = $this->chargeRead($account, WalletOperation::XPostRead, $pageSize, meta: ['endpoint' => 'GET /2/users/:id/tweets']);
-        $response = $this->chargedRead($charge, fn (): Response => $this->get(
+        $charge = $this->chargeRead($account, Operation::XPostRead, $pageSize, meta: ['endpoint' => 'GET /2/users/:id/tweets']);
+        $response = $this->sendChargedRead($charge, fn (): Response => $this->get(
             $account,
             config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets",
             [
@@ -137,12 +137,12 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
      */
     private function affordablePageSize(SocialAccount $account, int $pageSize): int
     {
-        if (! WalletBilling::applies()) {
+        if (! WalletBilling::isEnabled()) {
             return $pageSize;
         }
 
         $balanceMicros = (int) $account->workspace->account->wallet()->value('balance_micros');
-        $affordable = intdiv($balanceMicros, WalletOperation::XPostRead->priceMicros());
+        $affordable = intdiv($balanceMicros, Operation::XPostRead->priceMicros());
 
         if ($affordable >= $pageSize) {
             return $pageSize;

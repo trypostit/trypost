@@ -21,7 +21,7 @@ return new class extends Migration
             $table->bigInteger('amount_micros');
             $table->bigInteger('balance_after_micros');
             $table->nullableUuidMorphs('chargeable');
-            $table->uuid('refunds_id')->nullable();
+            $table->uuid('refunded_transaction_id')->nullable();
             $table->string('idempotency_key')->nullable()->unique();
             $table->string('stripe_payment_intent_id')->nullable()->unique();
             $table->foreignUuid('actor_id')->nullable()->constrained('users')->nullOnDelete();
@@ -30,13 +30,13 @@ return new class extends Migration
             $table->timestamp('created_at')->nullable();
 
             $table->index(['wallet_id', 'created_at']);
-            $table->index('refunds_id');
+            $table->index('refunded_transaction_id');
             $table->index(['type', 'settled_at', 'created_at']);
             $table->index(['operation', 'created_at']);
         });
 
         Schema::table('wallet_transactions', function (Blueprint $table): void {
-            $table->foreign('refunds_id')->references('id')->on('wallet_transactions')->cascadeOnDelete();
+            $table->foreign('refunded_transaction_id')->references('id')->on('wallet_transactions')->cascadeOnDelete();
         });
     }
 

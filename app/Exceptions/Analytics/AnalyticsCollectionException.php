@@ -21,6 +21,7 @@ class AnalyticsCollectionException extends Exception
         public readonly bool $gone = false,
         public readonly bool $missingObject = false,
         public readonly bool $deletedOnNetwork = false,
+        public readonly bool $skipped = false,
     ) {
         parent::__construct($message);
     }
@@ -35,18 +36,10 @@ class AnalyticsCollectionException extends Exception
         return new self('malformed', $message);
     }
 
-    /**
-     * A paid read TryPost did not make (X analytics off for the channel, or a
-     * wallet that cannot cover it): the job ends without a retry, a failure or a log.
-     */
+    /** A paid read TryPost did not make: the job ends without a retry, a failure or a log. */
     public static function skipped(string $message): self
     {
-        return new self('skipped', $message);
-    }
-
-    public function isSkipped(): bool
-    {
-        return $this->category === 'skipped';
+        return new self('skipped', $message, skipped: true);
     }
 
     /**

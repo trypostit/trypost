@@ -8,5 +8,5 @@ enum WalletEvent: string
 {
     case ToppedUp = 'wallet.topped_up';
     case AutoTopUpFailed = 'wallet.auto_top_up_failed';
-    case BalanceBlocked = 'wallet.balance_blocked';
+    case ChargeBlocked = 'wallet.charge_blocked';
 }

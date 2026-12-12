@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\Billing\Currency;
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\TransactionType;
 use App\Support\Timezone;
 use Database\Factories\WalletFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,10 +21,10 @@ class Wallet extends Model
     use HasFactory, HasUuids;
 
     public const array NO_PENDING_AUTO_TOP_UP = [
-        'auto_top_up_pending_intent_id' => null,
+        'auto_top_up_pending_payment_intent_id' => null,
         'auto_top_up_pending_at' => null,
         'auto_top_up_pending_amount_micros' => null,
-        'auto_top_up_pending_charge' => null,
+        'auto_top_up_pending_payment' => null,
     ];
 
     protected $attributes = [
@@ -41,10 +41,10 @@ class Wallet extends Model
         'auto_top_up_monthly_limit_micros',
         'auto_top_up_payment_method_id',
         'auto_top_up_currency',
-        'auto_top_up_pending_intent_id',
+        'auto_top_up_pending_payment_intent_id',
         'auto_top_up_pending_at',
         'auto_top_up_pending_amount_micros',
-        'auto_top_up_pending_charge',
+        'auto_top_up_pending_payment',
         'auto_top_up_failed_at',
         'low_balance_notified_at',
     ];
@@ -60,7 +60,7 @@ class Wallet extends Model
             'auto_top_up_pending_at' => 'immutable_datetime',
             'auto_top_up_currency' => Currency::class,
             'auto_top_up_pending_amount_micros' => 'integer',
-            'auto_top_up_pending_charge' => 'array',
+            'auto_top_up_pending_payment' => 'array',
             'auto_top_up_failed_at' => 'immutable_datetime',
             'low_balance_notified_at' => 'immutable_datetime',
         ];
@@ -81,14 +81,14 @@ class Wallet extends Model
         $monthStart = now($this->account->owner?->timezone ?? Timezone::DEFAULT)->startOfMonth()->utc();
 
         $creditedMicros = (int) $this->transactions()
-            ->where('type', WalletTransactionType::AutoTopUp)
+            ->where('type', TransactionType::AutoTopUp)
             ->where('created_at', '>=', $monthStart)
             ->sum('amount_micros');
 
         return $creditedMicros + $this->pendingAutoTopUpMicros();
     }
 
-    public function topUpCurrency(): Currency
+    public function autoTopUpCurrency(): Currency
     {
         return $this->auto_top_up_currency ?? Currency::Usd;
     }
@@ -97,12 +97,12 @@ class Wallet extends Model
     {
         return $this->transactions()
             ->where(fn (Builder $query) => $query
-                ->whereIn('type', [WalletTransactionType::TopUp, WalletTransactionType::AutoTopUp])
-                ->orWhere(fn (Builder $adjustment) => $adjustment->where('type', WalletTransactionType::Adjustment)->where('amount_micros', '>', 0)))
+                ->whereIn('type', [TransactionType::TopUp, TransactionType::AutoTopUp])
+                ->orWhere(fn (Builder $adjustment) => $adjustment->where('type', TransactionType::Adjustment)->where('amount_micros', '>', 0)))
             ->exists();
     }
 
-    public function autoTopUpIsArmed(): bool
+    public function isAutoTopUpArmed(): bool
     {
         if (! $this->auto_top_up_enabled || filled($this->auto_top_up_failed_at)) {
             return false;
@@ -111,9 +111,9 @@ class Wallet extends Model
         return filled($this->auto_top_up_payment_method_id);
     }
 
-    public function autoTopUpCovers(): bool
+    public function canAutoTopUp(): bool
     {
-        if (! $this->autoTopUpIsArmed()) {
+        if (! $this->isAutoTopUpArmed()) {
             return false;
         }
 
@@ -121,13 +121,13 @@ class Wallet extends Model
             return true;
         }
 
-        return ! $this->autoTopUpPassesMonthlyLimit();
+        return ! $this->autoTopUpWouldExceedMonthlyLimit();
     }
 
     /** Only a top-up that starts before the posts go out funds them: the balance must already be under the threshold. */
-    public function autoTopUpFunds(int $costMicros): bool
+    public function autoTopUpWouldCover(int $costMicros): bool
     {
-        if (! $this->autoTopUpCovers()) {
+        if (! $this->canAutoTopUp()) {
             return false;
         }
 
@@ -142,7 +142,7 @@ class Wallet extends Model
         return $this->balance_micros + (int) $this->auto_top_up_amount_micros >= $costMicros;
     }
 
-    public function autoTopUpPassesMonthlyLimit(): bool
+    public function autoTopUpWouldExceedMonthlyLimit(): bool
     {
         if (blank($this->auto_top_up_monthly_limit_micros)) {
             return false;

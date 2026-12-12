@@ -15,7 +15,7 @@ class WalletAutoTopUpLimitReached extends Mailable implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public int $monthTotalMicros, public int $limitMicros, public int $amountMicros, public int $balanceMicros) {}
+    public function __construct(public int $monthTotalMicros, public int $monthlyLimitMicros, public int $amountMicros, public int $balanceMicros) {}
 
     public function envelope(): Envelope
     {
@@ -30,8 +30,8 @@ class WalletAutoTopUpLimitReached extends Mailable implements ShouldQueue
                 'title' => __('mail.wallet_auto_top_up_limit_reached.title'),
                 'previewText' => __('mail.wallet_auto_top_up_limit_reached.subject'),
                 'url' => route('app.billing.index', ['tab' => 'balance']),
-                'total' => Micros::format($this->monthTotalMicros),
-                'limit' => Micros::format($this->limitMicros),
+                'monthTotal' => Micros::format($this->monthTotalMicros),
+                'monthlyLimit' => Micros::format($this->monthlyLimitMicros),
                 'amount' => Micros::format($this->amountMicros),
                 'balance' => Micros::format($this->balanceMicros),
             ],

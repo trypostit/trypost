@@ -100,7 +100,7 @@ class CollectPublicationMetrics implements ShouldQueue
         $channel = $publication ? SocialAccount::query()
             ->connected()
             ->includedInAnalytics()
-            ->withXReadsAllowed()
+            ->collectingAnalytics()
             ->find($publication->social_account_id) : null;
 
         if (! $publication
@@ -130,7 +130,7 @@ class CollectPublicationMetrics implements ShouldQueue
                 $publication->forceFill(['metric_failures' => 0])->save();
             }
         } catch (AnalyticsCollectionException $exception) {
-            if ($exception->isSkipped()) {
+            if ($exception->skipped) {
                 return;
             }
 

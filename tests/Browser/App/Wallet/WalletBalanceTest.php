@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Enums\Wallet\WalletOperation;
-use App\Enums\Wallet\WalletTransactionType;
-use App\Models\Invoice;
+use App\Enums\Wallet\Operation;
+use App\Enums\Wallet\TransactionType;
 use App\Models\Post;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
@@ -27,7 +26,7 @@ test('the balance tab shows the balance and the ledger, each charge linking to i
     $post = Post::factory()->create(['workspace_id' => $this->owner->current_workspace_id]);
     WalletTransaction::factory()->create([
         'wallet_id' => $this->wallet->id,
-        'operation' => WalletOperation::XPostCreateWithUrl,
+        'operation' => Operation::XPostCreateWithLink,
         'amount_micros' => -200_000,
         'balance_after_micros' => 9_800_000,
         'chargeable_type' => 'post',
@@ -52,7 +51,7 @@ test('the balance tab shows the balance and the ledger, each charge linking to i
 test('the ledger names card refunds, undone refunds and chargebacks', function () {
     WalletTransaction::factory()->create([
         'wallet_id' => $this->wallet->id,
-        'type' => WalletTransactionType::Adjustment,
+        'type' => TransactionType::Adjustment,
         'operation' => null,
         'unit_price_micros' => null,
         'amount_micros' => -10_000_000,
@@ -61,7 +60,7 @@ test('the ledger names card refunds, undone refunds and chargebacks', function (
     ]);
     WalletTransaction::factory()->create([
         'wallet_id' => $this->wallet->id,
-        'type' => WalletTransactionType::Adjustment,
+        'type' => TransactionType::Adjustment,
         'operation' => null,
         'unit_price_micros' => null,
         'amount_micros' => 10_000_000,
@@ -70,7 +69,7 @@ test('the ledger names card refunds, undone refunds and chargebacks', function (
     ]);
     WalletTransaction::factory()->create([
         'wallet_id' => $this->wallet->id,
-        'type' => WalletTransactionType::Adjustment,
+        'type' => TransactionType::Adjustment,
         'operation' => null,
         'unit_price_micros' => null,
         'amount_micros' => -10_000_000,
@@ -84,9 +83,9 @@ test('the ledger names card refunds, undone refunds and chargebacks', function (
 
     $rows = elementsMap($page, '@wallet-ledger-row', 'element.innerText');
 
-    expect($rows[0])->toContain('Chargeback')
-        ->and($rows[1])->toContain('Refund canceled')
-        ->and($rows[2])->toContain('Card refund');
+    expect($rows[0])->toContain('Chargeback')->toContain('-$10.00')
+        ->and($rows[1])->toContain('Refund canceled')->toContain('+$10.00')
+        ->and($rows[2])->toContain('Card refund')->toContain('-$10.00');
     $page->assertDontSee('Adjustment')
         ->assertNoJavaScriptErrors();
 });
@@ -95,75 +94,20 @@ test('add funds opens a dialog with the preset amounts, Cancel first', function 
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.billing.index', ['tab' => 'balance']));
-    waitFor($page, '@wallet-add-funds');
+    waitFor($page, '@wallet-top-up');
 
-    $page->click('@wallet-add-funds');
-    waitForOpen($page, '@wallet-add-funds-dialog');
+    $page->click('@wallet-top-up');
+    waitForOpen($page, '@wallet-top-up-dialog');
 
     $page->click('@wallet-preset-25');
     waitForState($page, '@wallet-preset-25', "element.getAttribute('aria-pressed') === 'true'");
 
-    $order = elementsMap($page, '@wallet-add-funds-dialog [data-testid^="wallet-add-funds-"]', 'element.dataset.testid');
+    $order = elementsMap($page, '@wallet-top-up-dialog [data-testid^="wallet-top-up-"]', 'element.dataset.testid');
 
-    expect(array_values(array_filter($order, fn (string $id): bool => in_array($id, ['wallet-add-funds-cancel', 'wallet-add-funds-submit'], true))))
-        ->toBe(['wallet-add-funds-cancel', 'wallet-add-funds-submit']);
+    expect(array_values(array_filter($order, fn (string $id): bool => in_array($id, ['wallet-top-up-cancel', 'wallet-top-up-submit'], true))))
+        ->toBe(['wallet-top-up-cancel', 'wallet-top-up-submit']);
 
-    $page->assertSeeIn('@wallet-add-funds-submit', '$25.00')
-        ->assertNoJavaScriptErrors();
-});
-
-test('an account billed in reais sees in the add funds dialog the reais it will pay for the dollars it picks', function () {
-    Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->owner->account_id]);
-    fakeStripeFxQuote();
-    $this->actingAs($this->owner->fresh());
-
-    $page = visit(route('app.billing.index', ['tab' => 'balance']));
-    waitFor($page, '@wallet-add-funds');
-
-    $page->click('@wallet-add-funds');
-    waitForOpen($page, '@wallet-add-funds-dialog');
-    waitForText($page, '@wallet-add-funds-charge', 'R$54.33');
-
-    $page->click('@wallet-preset-25');
-    waitForText($page, '@wallet-add-funds-charge', 'R$135.81');
-
-    $page->fill('@wallet-add-funds-amount', '100');
-    waitForText($page, '@wallet-add-funds-charge', 'R$543.21');
-
-    $page->assertSeeIn('@wallet-add-funds-charge', "You'll pay")
-        ->assertNoJavaScriptErrors();
-});
-
-test('an account billed in dollars sees no other currency in the add funds dialog', function () {
-    $this->actingAs($this->owner->fresh());
-
-    $page = visit(route('app.billing.index', ['tab' => 'balance']));
-    waitFor($page, '@wallet-add-funds');
-
-    $page->click('@wallet-add-funds');
-    waitForOpen($page, '@wallet-add-funds-dialog');
-    waitForState($page, '@wallet-add-funds-dialog', "element.dataset.quoteLoaded === 'true'");
-
-    $page->assertMissing('@wallet-add-funds-charge')
-        ->assertMissing('@wallet-add-funds-charge-unavailable')
-        ->assertSeeIn('@wallet-add-funds-submit', '$10.00')
-        ->assertNoJavaScriptErrors();
-});
-
-test('an account billed in reais is told once in the add funds dialog when there is no rate, and cannot add funds', function () {
-    Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->owner->account_id]);
-    fakeStripeFxQuote(null);
-    $this->actingAs($this->owner->fresh());
-
-    $page = visit(route('app.billing.index', ['tab' => 'balance']));
-    waitFor($page, '@wallet-add-funds');
-
-    $page->click('@wallet-add-funds');
-    waitForOpen($page, '@wallet-add-funds-dialog');
-    waitForText($page, '@wallet-add-funds-charge-unavailable', "Couldn't get the exchange rate to charge in reais. Try again.");
-    waitForState($page, '@wallet-add-funds-submit', 'element.disabled');
-
-    $page->assertMissing('@wallet-add-funds-charge')
+    $page->assertSeeIn('@wallet-top-up-submit', '$25.00')
         ->assertNoJavaScriptErrors();
 });
 
@@ -216,15 +160,15 @@ test('the ledger loads older entries as it scrolls', function () {
 });
 
 test('an owner on the trial without a card is asked to subscribe instead of adding funds', function () {
-    withoutStripeSubscription($this->owner->account, 'generic_trial');
+    putOnGenericTrial($this->owner->account);
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.billing.index', ['tab' => 'balance']));
     waitFor($page, '@wallet-subscribe');
 
-    $page->assertSeeIn('@wallet-subscription-required', "You don't have an active subscription yet. To add funds for your posts on X, subscribe to your plan.")
+    $page->assertSeeIn('@wallet-subscription-required', "You don't have a plan yet. To add funds, subscribe first.")
         ->assertSeeIn('@wallet-subscribe', 'Subscribe now')
-        ->assertMissing('@wallet-add-funds')
+        ->assertMissing('@wallet-top-up')
         ->assertMissing('@wallet-auto-top-up-enabled')
         ->assertNoJavaScriptErrors();
 });

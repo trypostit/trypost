@@ -173,7 +173,7 @@ class HandleInertiaRequests extends Middleware
      */
     private function xLinkTldsProp(?User $user): array
     {
-        if (blank($user) || ! WalletBilling::applies()) {
+        if (blank($user) || ! WalletBilling::isEnabled()) {
             return [];
         }
 

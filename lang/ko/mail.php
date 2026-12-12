@@ -230,7 +230,7 @@ return [
         'button' => '잔액 추가',
     ],
 
-    'x_post_blocked' => [
+    'wallet_posts_blocked' => [
         'subject' => '{1} X 게시물 :count개를 게시하지 못했습니다: 잔액 부족|[0,*] X 게시물 :count개를 게시하지 못했습니다: 잔액 부족',
         'title' => 'X 게시물을 게시하지 못했습니다',
         'heading' => 'X 게시물을 게시하지 못했습니다',

@@ -15,9 +15,9 @@ class WalletAutoTopUpController extends Controller
         $updateAutoTopUp->execute(
             $request->user()->account->walletOrCreate(),
             $request->boolean('enabled'),
-            $request->micros('threshold'),
-            $request->micros('amount'),
-            $request->micros('monthly_limit'),
+            $request->microsFromDollars('threshold'),
+            $request->microsFromDollars('amount'),
+            $request->microsFromDollars('monthly_limit'),
         );
 
         return back();

@@ -14,7 +14,7 @@ class UpdateWalletAutoTopUpRequest extends FormRequest
 {
     private const int MIN_THRESHOLD_DOLLARS = 5;
 
-    private const int MAX_LIMIT_DOLLARS = 100_000;
+    private const int MAX_MONTHLY_LIMIT_DOLLARS = 100_000;
 
     public function authorize(): bool
     {
@@ -30,7 +30,7 @@ class UpdateWalletAutoTopUpRequest extends FormRequest
             'enabled' => ['required', 'boolean'],
             'threshold' => ['exclude_unless:enabled,true', 'required', 'integer', 'min:'.self::MIN_THRESHOLD_DOLLARS, 'max:'.WalletBilling::TOP_UP_MAX_DOLLARS],
             'amount' => ['exclude_unless:enabled,true', 'required', 'integer', 'min:'.WalletBilling::TOP_UP_MIN_DOLLARS, 'max:'.WalletBilling::TOP_UP_MAX_DOLLARS],
-            'monthly_limit' => ['exclude_unless:enabled,true', 'nullable', 'integer', 'gte:amount', 'max:'.self::MAX_LIMIT_DOLLARS],
+            'monthly_limit' => ['exclude_unless:enabled,true', 'nullable', 'integer', 'gte:amount', 'max:'.self::MAX_MONTHLY_LIMIT_DOLLARS],
         ];
     }
 
@@ -48,7 +48,7 @@ class UpdateWalletAutoTopUpRequest extends FormRequest
             'max' => Micros::format(Micros::fromDollars(WalletBilling::TOP_UP_MAX_DOLLARS)),
         ]);
         $monthlyLimitMax = __('billing.wallet.validation.monthly_limit', [
-            'max' => Micros::format(Micros::fromDollars(self::MAX_LIMIT_DOLLARS)),
+            'max' => Micros::format(Micros::fromDollars(self::MAX_MONTHLY_LIMIT_DOLLARS)),
         ]);
 
         return [
@@ -90,7 +90,7 @@ class UpdateWalletAutoTopUpRequest extends FormRequest
         ];
     }
 
-    public function micros(string $field): ?int
+    public function microsFromDollars(string $field): ?int
     {
         if (! $this->filled($field)) {
             return null;

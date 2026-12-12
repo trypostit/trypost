@@ -32,10 +32,10 @@ beforeEach(function (): void {
     $this->workspace = $this->owner->currentWorkspace;
     $this->channel = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $this->wallet = Wallet::factory()->withBalance(1_000_000)->create(['account_id' => $this->workspace->account_id]);
-    $this->post = failedForBalance($this->channel, $this->owner);
+    $this->post = postFailedForBalance($this->channel, $this->owner);
 });
 
-function failedForBalance(SocialAccount $channel, $author, array $context = ['category' => 'insufficient_balance']): Post
+function postFailedForBalance(SocialAccount $channel, $author, array $context = ['category' => 'insufficient_balance']): Post
 {
     $post = Post::factory()->forAccount($channel)->scheduled()->create(['user_id' => $author->id, 'content' => '<p>Launch day</p>']);
     $post->forceFill([
@@ -77,7 +77,7 @@ test('a user outside the post\'s workspace cannot publish it again', function ()
 
 test('the live segments of a thread survive publishing again', function () {
     $progress = [ThreadProgress::KEY => [['id' => 'tweet-1', 'hash' => 'abc']]];
-    $post = failedForBalance($this->channel, $this->owner, ['category' => ErrorCategory::InsufficientBalance->value, ...$progress]);
+    $post = postFailedForBalance($this->channel, $this->owner, ['category' => ErrorCategory::InsufficientBalance->value, ...$progress]);
 
     $this->actingAs($this->owner)->post(route('app.posts.publish-again.store', $post))->assertRedirect();
 
@@ -99,7 +99,7 @@ test('a wallet that still cannot cover the post refuses with the balance message
 });
 
 test('a post that failed for another reason cannot be published again here', function () {
-    $post = failedForBalance($this->channel, $this->owner, ['category' => ErrorCategory::Timeout->value]);
+    $post = postFailedForBalance($this->channel, $this->owner, ['category' => ErrorCategory::Timeout->value]);
 
     $this->actingAs($this->owner)->post(route('app.posts.publish-again.store', $post))->assertForbidden();
 
@@ -137,7 +137,7 @@ test('two clicks queue the publish once', function () {
 
 test('the cards say who can publish again', function () {
     $member = workspaceMember($this->workspace, 'approval');
-    $other = failedForBalance($this->channel, $this->owner, ['category' => ErrorCategory::Timeout->value]);
+    $other = postFailedForBalance($this->channel, $this->owner, ['category' => ErrorCategory::Timeout->value]);
 
     $this->actingAs($this->owner)->get(route('app.posts.index', ['tab' => 'sent']))
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -167,7 +167,7 @@ test('the cards check the authors for a block without a query per post', functio
     };
     $withOne = $blockQueries();
 
-    collect(range(1, 3))->each(fn () => failedForBalance($this->channel, workspaceMember($this->workspace, 'member')));
+    collect(range(1, 3))->each(fn () => postFailedForBalance($this->channel, workspaceMember($this->workspace, 'member')));
 
     expect($blockQueries())->toBe($withOne);
 });
@@ -188,12 +188,12 @@ test('a card blocked for balance carries no workspace, account or owner data', f
 });
 
 test('a post held by a blocked author or with an unconfirmed X create is not offered Publish again', function () {
-    $held = failedForBalance($this->channel, $this->owner);
+    $held = postFailedForBalance($this->channel, $this->owner);
     $held->user->forceFill(['blocked_at' => now()])->save();
-    $unconfirmed = failedForBalance(
+    $unconfirmed = postFailedForBalance(
         $this->channel,
         workspaceMember($this->workspace, 'member'),
-        ['category' => ErrorCategory::InsufficientBalance->value, PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'abc', 'key' => 'x_post:1:0:abc']],
+        ['category' => ErrorCategory::InsufficientBalance->value, PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'abc', 'key' => 'x-post:1:0:abc']],
     );
     $publishAgain = app(PublishAgainAfterFunding::class);
 

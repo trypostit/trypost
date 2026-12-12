@@ -8,7 +8,7 @@ use App\Actions\Wallet\ChargeWallet;
 use App\Dto\MediaItem;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
-use App\Enums\Wallet\WalletOperation;
+use App\Enums\Wallet\Operation;
 use App\Models\Post;
 use App\Services\Social\ContentSanitizer;
 use App\Support\Social\PublishCheckpoint;
@@ -19,27 +19,27 @@ use Illuminate\Support\Collection;
 
 final class XPublishCost
 {
-    public static function segmentOperation(string $sanitizedText): WalletOperation
+    public static function segmentOperation(string $sanitizedText): Operation
     {
         if (self::sanitizer()->containsXLink($sanitizedText)) {
-            return WalletOperation::XPostCreateWithUrl;
+            return Operation::XPostCreateWithLink;
         }
 
-        return WalletOperation::XPostCreate;
+        return Operation::XPostCreate;
     }
 
-    public static function createKey(Post $post, int $segment, string $hash, ?string $parentId): string
+    public static function createChargeKey(Post $post, int $segment, string $hash, ?string $parentId): string
     {
         if (blank($parentId)) {
-            return "x_post:{$post->id}:{$segment}:{$hash}";
+            return "x-post:{$post->id}:{$segment}:{$hash}";
         }
 
-        return "x_post:{$post->id}:{$segment}:{$hash}:{$parentId}";
+        return "x-post:{$post->id}:{$segment}:{$hash}:{$parentId}";
     }
 
     public static function reconciledKey(Post $post, int $segment): string
     {
-        return "x_post_reconciled:{$post->id}:{$segment}";
+        return "x-post-reconciled:{$post->id}:{$segment}";
     }
 
     /**
@@ -47,7 +47,7 @@ final class XPublishCost
      *
      * @return list<string>
      */
-    public static function textsSent(Post $post): array
+    public static function sentTexts(Post $post): array
     {
         $sanitizer = self::sanitizer();
         $replies = collect(ThreadReplies::of($post->meta))
@@ -106,7 +106,7 @@ final class XPublishCost
 
         $parentId = data_get(Arr::last($live), 'id');
 
-        if ($pendingKey !== self::createKey($post, $next, data_get($segments, [$next, 'hash']), $parentId)) {
+        if ($pendingKey !== self::createChargeKey($post, $next, data_get($segments, [$next, 'hash']), $parentId)) {
             return false;
         }
 
@@ -128,7 +128,7 @@ final class XPublishCost
 
         $altTexts = data_get($segment, 'media')->filter(fn (MediaItem $item): bool => $item->isImage() && filled($item->altTextFor(Platform::X)))->count();
 
-        return $create + WalletOperation::XMediaMetadataCreate->costOf($altTexts);
+        return $create + Operation::XMediaMetadataCreate->costOf($altTexts);
     }
 
     private static function sanitizer(): ContentSanitizer

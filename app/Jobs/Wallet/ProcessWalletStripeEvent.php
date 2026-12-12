@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Jobs\Wallet;
 
 use App\Actions\Wallet\CreditWalletTopUp;
-use App\Actions\Wallet\DebitWalletRefund;
 use App\Actions\Wallet\FailWalletAutoTopUp;
-use App\Enums\Wallet\WalletTransactionType;
+use App\Actions\Wallet\ReverseWalletTopUp;
+use App\Enums\Wallet\TransactionType;
 use App\Models\Account;
 use App\Models\User;
 use App\Support\Wallet\Micros;
-use App\Support\Wallet\TopUpCharge;
+use App\Support\Wallet\TopUpPayment;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -42,15 +42,15 @@ class ProcessWalletStripeEvent implements ShouldQueue
         return [10, 60, 300, 900, 3600];
     }
 
-    public function handle(CreditWalletTopUp $creditTopUp, DebitWalletRefund $debitRefund, FailWalletAutoTopUp $failAutoTopUp): void
+    public function handle(CreditWalletTopUp $creditTopUp, ReverseWalletTopUp $reverseTopUp, FailWalletAutoTopUp $failAutoTopUp): void
     {
         match ($this->type) {
             StripeEvent::TYPE_CHECKOUT_SESSION_COMPLETED => $this->creditCheckout($this->object, $creditTopUp),
             StripeEvent::TYPE_PAYMENT_INTENT_SUCCEEDED => $this->creditPaymentIntent($this->object, $creditTopUp),
             StripeEvent::TYPE_PAYMENT_INTENT_PAYMENT_FAILED => $this->failAutoTopUp($this->object, $failAutoTopUp),
-            StripeEvent::TYPE_CHARGE_REFUNDED => $this->debitRefund($this->object, $debitRefund),
-            StripeEvent::TYPE_CHARGE_REFUND_UPDATED => $this->restoreUndoneRefund($this->object, $debitRefund),
-            StripeEvent::TYPE_CHARGE_DISPUTE_CLOSED => $this->debitLostDispute($this->object, $debitRefund),
+            StripeEvent::TYPE_CHARGE_REFUNDED => $this->debitRefund($this->object, $reverseTopUp),
+            StripeEvent::TYPE_CHARGE_REFUND_UPDATED => $this->restoreUndoneRefund($this->object, $reverseTopUp),
+            StripeEvent::TYPE_CHARGE_DISPUTE_CLOSED => $this->debitLostDispute($this->object, $reverseTopUp),
         };
     }
 
@@ -92,7 +92,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
             return;
         }
 
-        if (data_get($metadata, WalletStripeMetadata::TYPE) !== WalletTransactionType::AutoTopUp->value) {
+        if (data_get($metadata, WalletStripeMetadata::TYPE) !== TransactionType::AutoTopUp->value) {
             return;
         }
 
@@ -105,7 +105,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
      *
      * @param  array<string, mixed>  $charge
      */
-    private function debitRefund(array $charge, DebitWalletRefund $debitRefund): void
+    private function debitRefund(array $charge, ReverseWalletTopUp $reverseTopUp): void
     {
         $current = Cashier::stripe()->charges->retrieve((string) data_get($charge, 'id'));
         $metadata = $current->metadata->toArray();
@@ -115,7 +115,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
             return;
         }
 
-        $debitRefund->execute(
+        $reverseTopUp->forCardRefund(
             $account,
             (string) $current->payment_intent,
             self::topUpMicros($metadata),
@@ -126,7 +126,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
     /**
      * @param  array<string, mixed>  $refund
      */
-    private function restoreUndoneRefund(array $refund, DebitWalletRefund $debitRefund): void
+    private function restoreUndoneRefund(array $refund, ReverseWalletTopUp $reverseTopUp): void
     {
         if (! WalletStripeMetadata::isUndoneRefund($refund)) {
             return;
@@ -140,7 +140,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
             return;
         }
 
-        $debitRefund->restoreUndone(
+        $reverseTopUp->restoreUndoneCardRefund(
             $account,
             (string) $charge->payment_intent,
             (string) data_get($refund, 'id'),
@@ -151,7 +151,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
     /**
      * @param  array<string, mixed>  $dispute
      */
-    private function debitLostDispute(array $dispute, DebitWalletRefund $debitRefund): void
+    private function debitLostDispute(array $dispute, ReverseWalletTopUp $reverseTopUp): void
     {
         if (data_get($dispute, 'status') !== StripeDispute::STATUS_LOST) {
             return;
@@ -165,7 +165,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
             return;
         }
 
-        $debitRefund->forLostDispute(
+        $reverseTopUp->forLostDispute(
             $account,
             $paymentIntent->id,
             (string) data_get($dispute, 'id'),
@@ -189,10 +189,10 @@ class ProcessWalletStripeEvent implements ShouldQueue
             $account,
             $paymentIntentId,
             self::topUpMicros($metadata),
-            WalletTransactionType::from((string) data_get($metadata, WalletStripeMetadata::TYPE)),
+            TransactionType::from((string) data_get($metadata, WalletStripeMetadata::TYPE)),
             User::query()->whereKey(data_get($metadata, WalletStripeMetadata::ACTOR_ID))->value('id'),
             $paymentMethodId,
-            TopUpCharge::fromMetadata($metadata),
+            TopUpPayment::fromMetadata($metadata),
         );
     }
 

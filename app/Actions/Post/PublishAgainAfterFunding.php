@@ -6,7 +6,7 @@ namespace App\Actions\Post;
 
 use App\Actions\Wallet\ChargeWallet;
 use App\Enums\Post\RetryOutcome;
-use App\Enums\Wallet\WalletOperation;
+use App\Enums\Wallet\Operation;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Models\Post;
@@ -55,7 +55,7 @@ class PublishAgainAfterFunding
 
     public function failedForBalance(Post $post): bool
     {
-        if (! WalletBilling::applies() || ! $this->retryFailedPost->isRetryable($post)) {
+        if (! WalletBilling::isEnabled() || ! $this->retryFailedPost->isRetryable($post)) {
             return false;
         }
 
@@ -76,7 +76,7 @@ class PublishAgainAfterFunding
         }
 
         try {
-            $this->chargeWallet->assertCovers($post->workspace->account, XPublishCost::remainingMicros($post), WalletOperation::XPostCreate);
+            $this->chargeWallet->assertCovers($post->workspace->account, XPublishCost::remainingMicros($post), Operation::XPostCreate);
         } catch (InsufficientBalanceException) {
             throw ValidationException::withMessages(['post' => __('posts.errors.x_insufficient_balance')]);
         }

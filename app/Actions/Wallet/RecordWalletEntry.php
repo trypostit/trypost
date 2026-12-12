@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Wallet;
 
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\TransactionType;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
@@ -16,7 +16,7 @@ class RecordWalletEntry
     /**
      * @param  array<string, mixed>  $attributes
      */
-    public function execute(Wallet $wallet, WalletTransactionType $type, int $amountMicros, array $attributes = []): WalletTransaction
+    public function execute(Wallet $wallet, TransactionType $type, int $amountMicros, array $attributes = []): WalletTransaction
     {
         $transaction = $this->write($wallet, $type, $amountMicros, $attributes);
 
@@ -33,7 +33,7 @@ class RecordWalletEntry
      *
      * @param  array<string, mixed>  $attributes
      */
-    public function withoutBalanceCheck(Wallet $wallet, WalletTransactionType $type, int $amountMicros, array $attributes = []): WalletTransaction
+    public function withoutAutoTopUp(Wallet $wallet, TransactionType $type, int $amountMicros, array $attributes = []): WalletTransaction
     {
         return $this->write($wallet, $type, $amountMicros, $attributes);
     }
@@ -41,7 +41,7 @@ class RecordWalletEntry
     /**
      * @param  array<string, mixed>  $attributes
      */
-    private function write(Wallet $wallet, WalletTransactionType $type, int $amountMicros, array $attributes): WalletTransaction
+    private function write(Wallet $wallet, TransactionType $type, int $amountMicros, array $attributes): WalletTransaction
     {
         if (DB::transactionLevel() === 0) {
             throw new LogicException('Wallet entries are recorded inside a transaction holding the wallet lock.');

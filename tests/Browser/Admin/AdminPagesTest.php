@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Changelog\Reaction;
 use App\Enums\SocialAccount\Platform;
-use App\Enums\Wallet\WalletOperation;
+use App\Enums\Wallet\Operation;
 use App\Models\Account;
 use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\ChangelogEntry;
@@ -60,10 +60,10 @@ test('the quotas page compares the X charges of each day with what X counted', f
     $wallet = Wallet::factory()->create(['account_id' => $this->owner->account_id]);
     WalletTransaction::factory()->create([
         'wallet_id' => $wallet->id,
-        'operation' => WalletOperation::XPostRead,
+        'operation' => Operation::XPostRead,
         'quantity' => 3,
-        'unit_price_micros' => WalletOperation::XPostRead->priceMicros(),
-        'amount_micros' => -WalletOperation::XPostRead->costOf(3),
+        'unit_price_micros' => Operation::XPostRead->priceMicros(),
+        'amount_micros' => -Operation::XPostRead->costOf(3),
         'created_at' => now('UTC'),
     ]);
     $this->actingAs($this->admin);

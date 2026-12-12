@@ -3,8 +3,8 @@ import { IconExternalLink } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import WarningLine from '@/components/app/WarningLine.vue';
+import { billingBalanceTabUrl, billingPlanTabUrl } from '@/lib/app/billingLinks';
 import { formatMicros } from '@/lib/app/micros';
-import { walletBalanceUrl, walletPlanUrl } from '@/lib/app/walletLinks';
 import type { WalletStatus } from '@/types/app/wallet';
 
 const props = defineProps<{
@@ -18,14 +18,14 @@ const warningParams = computed((): Record<string, string> => ({
     owner: props.wallet.owner_name,
 }));
 
-const balanceUrl = walletBalanceUrl();
+const balanceUrl = billingBalanceTabUrl();
 
-const planUrl = walletPlanUrl();
+const planUrl = billingPlanTabUrl();
 </script>
 
 <template>
     <WarningLine data-testid="x-balance-warning">
-        <template v-if="wallet.can_fund">
+        <template v-if="wallet.can_add_funds">
             {{ $t('posts.form.x_balance.warning', warningParams) }}
             {{ ' ' }}
             <a
@@ -33,7 +33,7 @@ const planUrl = walletPlanUrl();
                 target="_blank"
                 rel="noopener noreferrer"
                 class="inline-flex items-center gap-1 font-medium underline underline-offset-2 hover:text-foreground/80"
-                data-testid="x-balance-add-funds"
+                data-testid="x-balance-top-up"
             >
                 {{ $t('posts.form.x_balance.add_funds') }}
                 <IconExternalLink class="size-3.5 shrink-0" aria-hidden="true" />

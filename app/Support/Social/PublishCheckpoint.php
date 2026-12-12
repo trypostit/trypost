@@ -146,7 +146,7 @@ final class PublishCheckpoint
      * @param  array<string, mixed>|null  $context
      * @return array<string, mixed>|null
      */
-    public static function xCreateConfirmedMissing(?array $context): ?array
+    public static function markXCreateConfirmedMissing(?array $context): ?array
     {
         $pending = data_get($context, self::X_CREATE_PENDING);
 

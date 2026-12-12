@@ -34,7 +34,7 @@ class WarnUnfundedXPosts implements ShouldQueue
 
     public function handle(): void
     {
-        if (! WalletBilling::applies()) {
+        if (! WalletBilling::isEnabled()) {
             return;
         }
 
@@ -70,7 +70,7 @@ class WarnUnfundedXPosts implements ShouldQueue
             return;
         }
 
-        if ($wallet->autoTopUpFunds($costMicros) && self::autoTopUpCanCharge($wallet)) {
+        if ($wallet->autoTopUpWouldCover($costMicros) && self::autoTopUpCanCharge($wallet)) {
             return;
         }
 
@@ -87,11 +87,11 @@ class WarnUnfundedXPosts implements ShouldQueue
 
     private static function autoTopUpCanCharge(Wallet $wallet): bool
     {
-        if (filled($wallet->auto_top_up_pending_charge)) {
+        if (filled($wallet->auto_top_up_pending_payment)) {
             return true;
         }
 
-        if ($wallet->topUpCurrency() !== Currency::Brl) {
+        if ($wallet->autoTopUpCurrency() !== Currency::Brl) {
             return true;
         }
 

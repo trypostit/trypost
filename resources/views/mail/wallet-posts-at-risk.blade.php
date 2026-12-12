@@ -70,7 +70,7 @@ $direction = Locale::tryFrom(app()->getLocale())?->direction() ?? 'ltr';
                 <p style="margin: 0; line-height: 24px">
                   {{ __('mail.wallet_posts_at_risk.intro', ['balance' => $balance, 'cost' => $cost]) }}
                 </p>
-                @foreach($atRiskGroups as $group)
+                @foreach($groups as $group)
                 <table role="presentation" style="margin-top: 16px; width: 100%" cellpadding="0" cellspacing="0">
                   <tr>
                     <td class="sm-p-4" style="border-radius: 12px; border: 1px solid #eae8e5; padding: 20px">@php

@@ -14,7 +14,7 @@ defineProps<{
 
 const COLUMNS: TableColumn<Column>[] = [
     { key: 'date', label: 'Day (UTC)' },
-    { key: 'charged', label: 'Charged to wallets', numeric: true },
+    { key: 'charged', label: 'Charged to balances', numeric: true },
     { key: 'charged_reads', label: 'Post reads charged', numeric: true },
     { key: 'x_debited', label: 'Post reads X counted', numeric: true },
     { key: 'difference', label: 'Difference', numeric: true },
@@ -26,7 +26,7 @@ const rowKey = (day: AdminXChargeDay): string => day.date;
 
 const differenceMicros = (day: AdminXChargeDay): number | null => {
     if (filled(day.x_debited_micros)) {
-        return day.charged_read_micros - day.x_debited_micros;
+        return day.charged_reads_micros - day.x_debited_micros;
     }
 
     return null;
@@ -42,7 +42,7 @@ const sortValue = (day: AdminXChargeDay, column: Column): SortValue => {
     }
 
     if (column === 'charged_reads') {
-        return day.charged_read_micros;
+        return day.charged_reads_micros;
     }
 
     if (column === 'x_debited') {

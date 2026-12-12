@@ -23,7 +23,7 @@ class ReconcileWallet extends Command
 
     public function handle(ReconcileXCharges $reconcileXCharges, VerifyWalletLedger $verifyWalletLedger): int
     {
-        if (! WalletBilling::applies()) {
+        if (! WalletBilling::isEnabled()) {
             return self::SUCCESS;
         }
 

@@ -6,7 +6,7 @@ namespace App\Services\Analytics\Collectors\Concerns;
 
 use App\Actions\Wallet\ChargeWallet;
 use App\Enums\Wallet\ChargeOutcome;
-use App\Enums\Wallet\WalletOperation;
+use App\Enums\Wallet\Operation;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Jobs\Wallet\SettleWalletCharge;
@@ -24,9 +24,9 @@ trait ChargesXReads
      *
      * @throws AnalyticsCollectionException
      */
-    protected function chargeRead(SocialAccount $account, WalletOperation $operation, int $quantity, ?Model $chargeable = null, array $meta = []): ?WalletTransaction
+    protected function chargeRead(SocialAccount $account, Operation $operation, int $quantity, ?Model $chargeable = null, array $meta = []): ?WalletTransaction
     {
-        if (! $account->xAnalyticsEnabled()) {
+        if (! $account->collectsAnalytics()) {
             throw AnalyticsCollectionException::skipped('X analytics is off for this channel.');
         }
 
@@ -52,12 +52,12 @@ trait ChargesXReads
      *
      * @param  Closure(): Response  $read
      */
-    protected function chargedRead(?WalletTransaction $charge, Closure $read): Response
+    protected function sendChargedRead(?WalletTransaction $charge, Closure $read): Response
     {
         try {
             return $read();
         } catch (Throwable $exception) {
-            $this->failRead($charge);
+            $this->refundRead($charge);
 
             throw $exception;
         }
@@ -78,7 +78,7 @@ trait ChargesXReads
         SettleWalletCharge::dispatch($charge, ChargeOutcome::Partial, $returned);
     }
 
-    protected function failRead(?WalletTransaction $charge): void
+    protected function refundRead(?WalletTransaction $charge): void
     {
         if (blank($charge)) {
             return;

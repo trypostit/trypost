@@ -66,11 +66,11 @@ $direction = Locale::tryFrom(app()->getLocale())?->direction() ?? 'ltr';
             </tr>
             <tr>
               <td align="{{ $direction === 'rtl' ? 'right' : 'left' }}" class="sm-p-6" style="border-radius: 12px; border: 1px solid #eae8e5; background-color: #ffffff; padding: 32px; font-size: 16px; line-height: 24px; color: #292928">
-                <h1 style="margin: 0 0 24px; font-family: Outfit, Inter, Arial, Helvetica, sans-serif; font-size: 24px; font-weight: 600; line-height: 32px; color: #292928"> {{ __('mail.x_post_blocked.heading') }}</h1>
+                <h1 style="margin: 0 0 24px; font-family: Outfit, Inter, Arial, Helvetica, sans-serif; font-size: 24px; font-weight: 600; line-height: 32px; color: #292928"> {{ __('mail.wallet_posts_blocked.heading') }}</h1>
                 <p style="margin: 0; line-height: 24px">
-                  {{ trans_choice('mail.x_post_blocked.intro', $count, ['balance' => $balance, 'cost' => $cost]) }}
+                  {{ trans_choice('mail.wallet_posts_blocked.intro', $count, ['balance' => $balance, 'cost' => $cost]) }}
                 </p>
-                @foreach($blockedGroups as $group)
+                @foreach($groups as $group)
                 <table role="presentation" style="margin-top: 16px; width: 100%" cellpadding="0" cellspacing="0">
                   <tr>
                     <td class="sm-p-4" style="border-radius: 12px; border: 1px solid #eae8e5; padding: 20px">@php
@@ -90,9 +90,9 @@ $direction = Locale::tryFrom(app()->getLocale())?->direction() ?? 'ltr';
                           </td>
                         </tr>
                       </table>
-                      @foreach($group['posts'] as $blockedPost)
+                      @foreach($group['posts'] as $post)
                       <p style="margin: 12px 0 0; font-size: 14px; color: #5a5a59">
-                        <a href="{{ $blockedPost['url'] }}" style="color: inherit; text-decoration: underline;">{{ $blockedPost['excerpt'] }}</a>
+                        <a href="{{ $post['url'] }}" style="color: inherit; text-decoration: underline;">{{ $post['excerpt'] }}</a>
                       </p>
                       @endforeach
                     </td>
@@ -100,13 +100,13 @@ $direction = Locale::tryFrom(app()->getLocale())?->direction() ?? 'ltr';
                 </table>
                 @endforeach
                 <p style="margin: 16px 0 0; line-height: 24px">
-                  {{ __('mail.x_post_blocked.cta') }}
+                  {{ __('mail.wallet_posts_blocked.cta') }}
                 </p>
                 <div role="separator" style="line-height: 24px">&zwj;</div>
                 <div style="text-align: center">
                   <a href="{{ $url }}" style="display: inline-block; text-decoration: none; font-weight: 600; border-radius: 8px; border: 1px solid #ddd6fe; background-color: #ddd6fe; padding: 12px 24px; text-align: center; font-size: 16px; line-height: 24px; color: #292928">
                     <!--[if mso]><i style="mso-font-width: 150%; mso-text-raise: 31px" hidden>&emsp;</i><![endif]-->
-                    <span style="mso-text-raise: 16px">{{ __('mail.x_post_blocked.button') }}</span>
+                    <span style="mso-text-raise: 16px">{{ __('mail.wallet_posts_blocked.button') }}</span>
                     <!--[if mso]><i hidden style="mso-font-width: 150%">&emsp;&#8203;</i><![endif]-->
                   </a>
                 </div>

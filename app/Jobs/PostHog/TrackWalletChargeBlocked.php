@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs\PostHog;
 
 use App\Enums\PostHog\WalletEvent;
-use App\Enums\Wallet\WalletOperation;
+use App\Enums\Wallet\Operation;
 use App\Models\Account;
 use App\Services\PostHogService;
 use Illuminate\Bus\Queueable;
@@ -14,7 +14,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
-class TrackWalletBalanceBlocked implements ShouldQueue
+class TrackWalletChargeBlocked implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
@@ -22,14 +22,14 @@ class TrackWalletBalanceBlocked implements ShouldQueue
 
     public int $timeout = 30;
 
-    public function __construct(public string $accountId, public WalletOperation $operation)
+    public function __construct(public string $accountId, public Operation $operation)
     {
         $this->onQueue('posthog');
     }
 
     public function event(): WalletEvent
     {
-        return WalletEvent::BalanceBlocked;
+        return WalletEvent::ChargeBlocked;
     }
 
     public function handle(PostHogService $postHog): void

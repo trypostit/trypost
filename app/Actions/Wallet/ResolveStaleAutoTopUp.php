@@ -30,22 +30,22 @@ class ResolveStaleAutoTopUp
             return;
         }
 
-        if (blank($wallet->auto_top_up_pending_intent_id) && ! $wallet->account->canFundWallet()) {
+        if (blank($wallet->auto_top_up_pending_payment_intent_id) && ! $wallet->account->canFundWallet()) {
             $wallet->update(Wallet::NO_PENDING_AUTO_TOP_UP);
 
             return;
         }
 
-        if (blank($wallet->auto_top_up_pending_intent_id)) {
-            $this->askAgain($wallet);
+        if (blank($wallet->auto_top_up_pending_payment_intent_id)) {
+            $this->retryOrFailUnsentAttempt($wallet);
 
             return;
         }
 
-        $this->settle($wallet, $wallet->auto_top_up_pending_intent_id);
+        $this->settle($wallet, $wallet->auto_top_up_pending_payment_intent_id);
     }
 
-    private function askAgain(Wallet $wallet): void
+    private function retryOrFailUnsentAttempt(Wallet $wallet): void
     {
         if ($wallet->auto_top_up_pending_at->isAfter(now()->subHours(self::RESEND_WITHIN_HOURS))) {
             TopUpWalletAutomatically::dispatch($wallet);
@@ -76,7 +76,7 @@ class ResolveStaleAutoTopUp
             return;
         }
 
-        if (collect(TopUpWalletAutomatically::NEEDS_THE_CUSTOMER)->contains($intent->status)) {
+        if (collect(TopUpWalletAutomatically::STATUSES_NEEDING_CUSTOMER)->contains($intent->status)) {
             $this->failAutoTopUp->execute($wallet, $paymentIntentId);
         }
     }
@@ -94,7 +94,7 @@ class ResolveStaleAutoTopUp
     {
         Wallet::query()
             ->whereKey($wallet->id)
-            ->where('auto_top_up_pending_intent_id', $paymentIntentId)
+            ->where('auto_top_up_pending_payment_intent_id', $paymentIntentId)
             ->update(Wallet::NO_PENDING_AUTO_TOP_UP);
     }
 }

@@ -11,8 +11,8 @@ use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Status as SocialAccountStatus;
 use App\Enums\Wallet\ChargeOutcome;
-use App\Enums\Wallet\WalletOperation;
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\Operation;
+use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\XPublishException;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
@@ -148,7 +148,7 @@ function curlFailure(int $errno): ConnectionException
 function chargesOf(Post $post): Collection
 {
     return WalletTransaction::query()
-        ->where('type', WalletTransactionType::Charge)
+        ->where('type', TransactionType::Charge)
         ->where('chargeable_type', $post->getMorphClass())
         ->where('chargeable_id', $post->id)
         ->orderBy('id')
@@ -171,7 +171,7 @@ test('a plain post is charged as a plain post', function () {
     runPublishJob($this->post);
 
     expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
-        ->and(chargesOf($this->post)->pluck('operation')->all())->toBe([WalletOperation::XPostCreate])
+        ->and(chargesOf($this->post)->pluck('operation')->all())->toBe([Operation::XPostCreate])
         ->and(chargesOf($this->post)->first()->settled_at)->not->toBeNull()
         ->and(chargesOf($this->post)->first()->meta)->toEqual(['segment' => 0, 'x_post_id' => '101'])
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000);
@@ -183,7 +183,7 @@ test('a post with a link X counts is charged as a post with a URL', function (st
 
     runPublishJob($this->post);
 
-    expect(chargesOf($this->post)->pluck('operation')->all())->toBe([WalletOperation::XPostCreateWithUrl])
+    expect(chargesOf($this->post)->pluck('operation')->all())->toBe([Operation::XPostCreateWithLink])
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 200_000);
 })->with([
     'with a scheme' => 'Read https://acme.com',
@@ -207,12 +207,12 @@ test('each request of a mixed thread is charged at its own price with its segmen
     (new XPublisher)->publish($this->post->fresh());
 
     expect(chargesOf($this->post)->map(fn (WalletTransaction $charge): array => [$charge->operation, data_get($charge->meta, 'segment')])->all())->toBe([
-        [WalletOperation::XMediaMetadataCreate, 0],
-        [WalletOperation::XMediaMetadataCreate, 0],
-        [WalletOperation::XPostCreateWithUrl, 0],
-        [WalletOperation::XPostCreate, 1],
-        [WalletOperation::XPostCreate, 2],
-        [WalletOperation::XPostCreate, 3],
+        [Operation::XMediaMetadataCreate, 0],
+        [Operation::XMediaMetadataCreate, 0],
+        [Operation::XPostCreateWithLink, 0],
+        [Operation::XPostCreate, 1],
+        [Operation::XPostCreate, 2],
+        [Operation::XPostCreate, 3],
     ])->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 255_000);
 });
 
@@ -224,7 +224,7 @@ test('a reply poll whose question carries a link is charged as a post with a URL
 
     (new XPublisher)->publish($this->post->fresh());
 
-    expect(chargesOf($this->post)->pluck('operation')->all())->toBe([WalletOperation::XPostCreate, WalletOperation::XPostCreateWithUrl]);
+    expect(chargesOf($this->post)->pluck('operation')->all())->toBe([Operation::XPostCreate, Operation::XPostCreateWithLink]);
 });
 
 test('an image alt text is charged, and refunded when X refuses it while the post still goes out', function (int $metadataStatus, int $refunded) {
@@ -233,7 +233,7 @@ test('an image alt text is charged, and refunded when X refuses it while the pos
 
     runPublishJob($this->post);
 
-    $altText = chargesOf($this->post)->firstWhere('operation', WalletOperation::XMediaMetadataCreate);
+    $altText = chargesOf($this->post)->firstWhere('operation', Operation::XMediaMetadataCreate);
 
     expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
         ->and($altText->amount_micros)->toBe(-5_000)
@@ -250,7 +250,7 @@ test('an alt text X never answers stays charged while the post still goes out', 
 
     runPublishJob($this->post);
 
-    $altText = chargesOf($this->post)->firstWhere('operation', WalletOperation::XMediaMetadataCreate);
+    $altText = chargesOf($this->post)->firstWhere('operation', Operation::XMediaMetadataCreate);
 
     expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
         ->and(refundedMicrosOf($altText))->toBe(0)
@@ -559,11 +559,11 @@ test('a live reply edited after the thread stopped is charged again at its new p
     $charges = chargesOf($this->post);
 
     expect($charges->map(fn (WalletTransaction $charge): array => [data_get($charge->meta, 'segment'), $charge->operation, refundedMicrosOf($charge)])->all())->toBe([
-        [0, WalletOperation::XPostCreate, 0],
-        [1, WalletOperation::XPostCreate, 0],
-        [2, WalletOperation::XPostCreate, 15_000],
-        [1, WalletOperation::XPostCreateWithUrl, 0],
-        [2, WalletOperation::XPostCreate, 0],
+        [0, Operation::XPostCreate, 0],
+        [1, Operation::XPostCreate, 0],
+        [2, Operation::XPostCreate, 15_000],
+        [1, Operation::XPostCreateWithLink, 0],
+        [2, Operation::XPostCreate, 0],
     ]);
 });
 
@@ -574,7 +574,7 @@ test('an alt text sent again after the create failed is charged again', function
     runPublishJob($this->post);
     (new XPublisher)->publish($this->post->fresh());
 
-    $altTexts = chargesOf($this->post)->where('operation', WalletOperation::XMediaMetadataCreate);
+    $altTexts = chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate);
 
     expect($altTexts)->toHaveCount(2)
         ->and($altTexts->map(refundedMicrosOf(...))->values()->all())->toBe([0, 0]);

@@ -230,7 +230,7 @@ return [
         'button' => '充值',
     ],
 
-    'x_post_blocked' => [
+    'wallet_posts_blocked' => [
         'subject' => '{1} :count 条 X 帖子未发布：余额不足|[0,*] :count 条 X 帖子未发布：余额不足',
         'title' => 'X 帖子未发布',
         'heading' => 'X 帖子未发布',

@@ -632,10 +632,10 @@ class SocialAccount extends Model
             return false;
         }
 
-        return WalletBilling::applies();
+        return WalletBilling::isEnabled();
     }
 
-    public function xAnalyticsEnabled(): bool
+    public function collectsAnalytics(): bool
     {
         if (! $this->billsXReads()) {
             return true;
@@ -644,9 +644,9 @@ class SocialAccount extends Model
         return filled($this->x_analytics_enabled_at);
     }
 
-    public function scopeWithXReadsAllowed(Builder $query): Builder
+    public function scopeCollectingAnalytics(Builder $query): Builder
     {
-        if (! WalletBilling::applies()) {
+        if (! WalletBilling::isEnabled()) {
             return $query;
         }
 

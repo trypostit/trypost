@@ -230,7 +230,7 @@ return [
         'button' => 'Add funds',
     ],
 
-    'x_post_blocked' => [
+    'wallet_posts_blocked' => [
         'subject' => '{1} :count X post wasn\'t published: not enough funds|[0,*] :count X posts weren\'t published: not enough funds',
         'title' => 'X posts not published',
         'heading' => 'X posts not published',

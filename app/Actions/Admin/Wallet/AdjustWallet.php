@@ -7,7 +7,7 @@ namespace App\Actions\Admin\Wallet;
 use App\Actions\Admin\RecordAction;
 use App\Actions\Wallet\RecordWalletEntry;
 use App\Enums\Admin\ActionType;
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\TransactionType;
 use App\Models\Account;
 use App\Models\User;
 use App\Models\Wallet;
@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 class AdjustWallet
 {
     public function __construct(
-        private readonly RecordWalletEntry $recordEntry,
+        private readonly RecordWalletEntry $recordWalletEntry,
         private readonly RecordAction $recordAction,
     ) {}
 
@@ -36,13 +36,13 @@ class AdjustWallet
                 return $existing;
             }
 
-            $transaction = $this->recordEntry->withoutBalanceCheck($wallet, WalletTransactionType::Adjustment, $amountMicros, [
+            $transaction = $this->recordWalletEntry->withoutAutoTopUp($wallet, TransactionType::Adjustment, $amountMicros, [
                 'idempotency_key' => $key,
                 'actor_id' => $admin->id,
                 'meta' => ['reason' => $reason],
             ]);
 
-            $this->recordAction->execute($admin, ActionType::WalletAdjusted, $wallet, [
+            $this->recordAction->execute($admin, ActionType::AdjustWallet, $wallet, [
                 'transaction_id' => $transaction->id,
                 'amount_micros' => $amountMicros,
                 'reason' => $reason,

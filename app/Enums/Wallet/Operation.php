@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Enums\Wallet;
 
 /** @see https://docs.x.com/x-api/getting-started/pricing */
-enum WalletOperation: string
+enum Operation: string
 {
     case XPostCreate = 'x.post.create';
-    case XPostCreateWithUrl = 'x.post.create_with_url';
+    case XPostCreateWithLink = 'x.post.create_with_link';
     case XPostRead = 'x.post.read';
     case XUserRead = 'x.user.read';
     case XMediaMetadataCreate = 'x.media_metadata.create';
@@ -17,7 +17,7 @@ enum WalletOperation: string
     {
         return match ($this) {
             self::XPostCreate => 15_000,
-            self::XPostCreateWithUrl => 200_000,
+            self::XPostCreateWithLink => 200_000,
             self::XPostRead => 5_000,
             self::XUserRead => 10_000,
             self::XMediaMetadataCreate => 5_000,
@@ -33,7 +33,7 @@ enum WalletOperation: string
     {
         return match ($this) {
             self::XPostCreate,
-            self::XPostCreateWithUrl,
+            self::XPostCreateWithLink,
             self::XMediaMetadataCreate => true,
             self::XPostRead,
             self::XUserRead => false,
@@ -44,7 +44,7 @@ enum WalletOperation: string
     {
         return match ($this) {
             self::XPostCreate,
-            self::XPostCreateWithUrl => true,
+            self::XPostCreateWithLink => true,
             self::XPostRead,
             self::XUserRead,
             self::XMediaMetadataCreate => false,

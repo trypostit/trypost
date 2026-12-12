@@ -6,7 +6,7 @@ namespace App\Services\Analytics\Collectors\Followers;
 
 use App\Dto\Analytics\AccountDailyObservation;
 use App\Enums\SocialAccount\GatedFeature;
-use App\Enums\Wallet\WalletOperation;
+use App\Enums\Wallet\Operation;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Concerns\ChargesXReads;
@@ -20,8 +20,8 @@ class XFollowerCollector extends AbstractFollowerCollector
     {
         AnalyticsCollectionException::unlessPermitted($account, GatedFeature::Followers);
 
-        $charge = $this->chargeRead($account, WalletOperation::XUserRead, 1, meta: ['endpoint' => 'GET /2/users/:id']);
-        $response = $this->chargedRead($charge, fn () => $this->get(
+        $charge = $this->chargeRead($account, Operation::XUserRead, 1, meta: ['endpoint' => 'GET /2/users/:id']);
+        $response = $this->sendChargedRead($charge, fn () => $this->get(
             $account,
             config('trypost.platforms.x.api')."/users/{$account->platform_user_id}",
             ['user.fields' => 'public_metrics'],

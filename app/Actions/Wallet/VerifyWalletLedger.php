@@ -39,7 +39,7 @@ class VerifyWalletLedger
      */
     public function failedChecks(Wallet $wallet): array
     {
-        $rows = $wallet->transactions()->oldest()->orderBy('id')->get(['id', 'amount_micros', 'balance_after_micros', 'refunds_id', 'created_at']);
+        $rows = $wallet->transactions()->oldest()->orderBy('id')->get(['id', 'amount_micros', 'balance_after_micros', 'refunded_transaction_id', 'created_at']);
 
         return collect([
             self::SUM => $rows->sum('amount_micros') === $wallet->balance_micros,
@@ -84,8 +84,8 @@ class VerifyWalletLedger
         $charges = $rows->keyBy('id');
 
         return $rows
-            ->whereNotNull('refunds_id')
-            ->groupBy('refunds_id')
+            ->whereNotNull('refunded_transaction_id')
+            ->groupBy('refunded_transaction_id')
             ->every(fn (Collection $refunds, string $chargeId): bool => $refunds->sum('amount_micros') <= abs((int) $charges->get($chargeId)?->amount_micros));
     }
 }

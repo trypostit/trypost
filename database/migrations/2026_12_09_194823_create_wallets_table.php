@@ -20,10 +20,10 @@ return new class extends Migration
             $table->bigInteger('auto_top_up_monthly_limit_micros')->nullable();
             $table->string('auto_top_up_payment_method_id')->nullable();
             $table->string('auto_top_up_currency', 3)->nullable();
-            $table->string('auto_top_up_pending_intent_id')->nullable();
+            $table->string('auto_top_up_pending_payment_intent_id')->nullable();
             $table->timestamp('auto_top_up_pending_at')->nullable();
             $table->bigInteger('auto_top_up_pending_amount_micros')->nullable();
-            $table->json('auto_top_up_pending_charge')->nullable();
+            $table->json('auto_top_up_pending_payment')->nullable();
             $table->timestamp('auto_top_up_failed_at')->nullable();
             $table->timestamp('low_balance_notified_at')->nullable();
             $table->timestamps();

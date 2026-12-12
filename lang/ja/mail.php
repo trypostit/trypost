@@ -230,7 +230,7 @@ return [
         'button' => '残高を追加',
     ],
 
-    'x_post_blocked' => [
+    'wallet_posts_blocked' => [
         'subject' => '{1} X 投稿 :count 件を公開できませんでした：残高不足|[0,*] X 投稿 :count 件を公開できませんでした：残高不足',
         'title' => 'X 投稿を公開できませんでした',
         'heading' => 'X 投稿を公開できませんでした',

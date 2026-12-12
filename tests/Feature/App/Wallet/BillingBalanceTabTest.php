@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Enums\Wallet\WalletOperation;
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\Operation;
+use App\Enums\Wallet\TransactionType;
 use App\Models\Invoice;
 use App\Models\Post;
 use App\Models\Wallet;
@@ -32,15 +32,15 @@ test('the owner sees the wallet balance and auto top-up settings', function () {
             ->where('wallet.balance', '$9.80')
             ->where('wallet.has_card', true)
             ->where('wallet.auto_top_up.enabled', true)
-            ->where('wallet.auto_top_up.threshold', 5)
-            ->where('wallet.auto_top_up.amount', 25)
-            ->where('wallet.auto_top_up.monthly_limit', 100)
-            ->where('wallet.auto_top_up.threshold_formatted', '$5.00')
+            ->where('wallet.auto_top_up.threshold_dollars', 5)
+            ->where('wallet.auto_top_up.amount_dollars', 25)
+            ->where('wallet.auto_top_up.monthly_limit_dollars', 100)
+            ->where('wallet.auto_top_up.threshold', '$5.00')
             ->where('wallet.auto_top_up.failed', true)
             ->where('wallet.top_up.presets', [10, 25, 50, 100])
             ->where('wallet.top_up.min', 10)
             ->where('wallet.top_up.max', 1000)
-            ->where('wallet.can_fund', true)
+            ->where('wallet.is_subscribed', true)
             ->missing('balance')
         );
 });
@@ -52,7 +52,7 @@ test('an account without a wallet starts at zero without a card', function () {
             ->where('wallet.balance', '$0.00')
             ->where('wallet.has_card', false)
             ->where('wallet.auto_top_up.enabled', false)
-            ->where('wallet.auto_top_up.threshold', null)
+            ->where('wallet.auto_top_up.threshold_dollars', null)
         );
 });
 
@@ -62,7 +62,7 @@ test('the balance tab loads the ledger newest first with signed amounts and the 
 
     WalletTransaction::factory()->create([
         'wallet_id' => $wallet->id,
-        'type' => WalletTransactionType::TopUp,
+        'type' => TransactionType::TopUp,
         'operation' => null,
         'quantity' => 1,
         'unit_price_micros' => null,
@@ -72,7 +72,7 @@ test('the balance tab loads the ledger newest first with signed amounts and the 
     ]);
     WalletTransaction::factory()->create([
         'wallet_id' => $wallet->id,
-        'operation' => WalletOperation::XPostCreateWithUrl,
+        'operation' => Operation::XPostCreateWithLink,
         'amount_micros' => -200_000,
         'balance_after_micros' => 9_800_000,
         'chargeable_type' => 'post',
@@ -87,7 +87,7 @@ test('the balance tab loads the ledger newest first with signed amounts and the 
             ->loadDeferredProps(fn (AssertableInertia $reload) => $reload
                 ->has('balance.data', 2)
                 ->where('balance.data.0.type', 'charge')
-                ->where('balance.data.0.operation', 'x.post.create_with_url')
+                ->where('balance.data.0.operation', 'x.post.create_with_link')
                 ->where('balance.data.0.amount', '-$0.20')
                 ->where('balance.data.0.balance_after', '$9.80')
                 ->where('balance.data.0.post_id', $post->id)
@@ -103,7 +103,7 @@ test('an adjustment says whether it was a card refund, an undone refund, a charg
     $wallet = Wallet::factory()->create(['account_id' => $this->owner->account_id]);
     WalletTransaction::factory()->create([
         'wallet_id' => $wallet->id,
-        'type' => WalletTransactionType::Adjustment,
+        'type' => TransactionType::Adjustment,
         'operation' => null,
         'unit_price_micros' => null,
         'amount_micros' => $amountMicros,
@@ -267,10 +267,10 @@ test('the billing page asks Stripe for no rate, even for an account billed in re
 });
 
 test('an account on the trial without a card cannot fund its wallet from the balance tab', function () {
-    withoutStripeSubscription($this->owner->account, 'generic_trial');
+    putOnGenericTrial($this->owner->account);
 
     $this->actingAs($this->owner)
         ->get(route('app.billing.index'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('wallet.can_fund', false));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('wallet.is_subscribed', false));
 });

@@ -230,7 +230,7 @@ return [
         'button' => 'Bakiye ekle',
     ],
 
-    'x_post_blocked' => [
+    'wallet_posts_blocked' => [
         'subject' => '{1} :count X gönderisi yayınlanmadı: bakiye yetersiz|[0,*] :count X gönderisi yayınlanmadı: bakiye yetersiz',
         'title' => 'X gönderileri yayınlanmadı',
         'heading' => 'X gönderileri yayınlanmadı',

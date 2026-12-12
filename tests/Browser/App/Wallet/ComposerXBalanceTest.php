@@ -41,11 +41,11 @@ test('a post the balance does not cover holds back Publish now, and the owner ca
 
     $page->assertSeeIn('@x-balance-warning', '$0.10')
         ->assertSeeIn('@x-publish-cost', '$0.20')
-        ->assertVisible('@x-balance-add-funds');
+        ->assertVisible('@x-balance-top-up');
     waitForState($page, '@composer-submit', "element.dataset.scheduleMode === 'now' && element.getAttribute('aria-disabled') === 'true'");
 
-    $page->assertAttribute('@x-balance-add-funds', 'href', route('app.billing.index', ['tab' => 'balance'], absolute: false))
-        ->assertAttribute('@x-balance-add-funds', 'target', '_blank')
+    $page->assertAttribute('@x-balance-top-up', 'href', route('app.billing.index', ['tab' => 'balance'], absolute: false))
+        ->assertAttribute('@x-balance-top-up', 'target', '_blank')
         ->assertNoJavaScriptErrors();
 });
 
@@ -102,7 +102,7 @@ test('a member is told who can add funds', function () {
     $page = openXComposer($member, $this->x, 'Read acme.com');
     waitForText($page, '@x-balance-warning', 'Ana Owner');
 
-    $page->assertMissing('@x-balance-add-funds')
+    $page->assertMissing('@x-balance-top-up')
         ->assertNoJavaScriptErrors();
 });
 
@@ -140,8 +140,8 @@ test('the empty balance banner shows on a workspace with an X channel, with add 
     $page = visit(route('app.calendar'));
     waitFor($page, '@empty-wallet-banner');
 
-    $page->assertVisible('@empty-wallet-banner-add-funds')
-        ->click('@empty-wallet-banner-add-funds');
+    $page->assertVisible('@empty-wallet-banner-top-up')
+        ->click('@empty-wallet-banner-top-up');
     waitForCondition($page, "new URLSearchParams(location.search).get('tab') === 'balance'");
 
     $page->assertMissing('@empty-wallet-banner')
@@ -157,7 +157,7 @@ test('the banner names the owner for a member and stays away without an X channe
     $page = visit(route('app.calendar'));
     waitFor($page, '@empty-wallet-banner');
     $page->assertSeeIn('@empty-wallet-banner', 'Ana Owner')
-        ->assertMissing('@empty-wallet-banner-add-funds');
+        ->assertMissing('@empty-wallet-banner-top-up');
 
     $this->x->delete();
 

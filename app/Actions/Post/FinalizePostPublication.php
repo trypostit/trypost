@@ -9,7 +9,7 @@ use App\Enums\Post\Status as PostStatus;
 use App\Jobs\PostHog\TrackPostFailed;
 use App\Jobs\PostHog\TrackPostPublished;
 use App\Jobs\SendNotification;
-use App\Jobs\Wallet\SendXPostBlockedDigest;
+use App\Jobs\Wallet\SendWalletPostsBlockedDigest;
 use App\Mail\PostPublished;
 use App\Mail\PostPublishFailed;
 use App\Models\Post;
@@ -107,6 +107,6 @@ class FinalizePostPublication
     {
         $hour = now()->startOfHour();
 
-        SendXPostBlockedDigest::dispatch($post->workspace->account, $hour->toIso8601String())->delay($hour->addHour());
+        SendWalletPostsBlockedDigest::dispatch($post->workspace->account, $hour->toIso8601String())->delay($hour->addHour());
     }
 }

@@ -17,10 +17,10 @@ use App\Mail\WalletAutoTopUpFailed;
 use App\Mail\WalletAutoTopUpLimitReached;
 use App\Mail\WalletLowBalance;
 use App\Mail\WalletPostsAtRisk;
+use App\Mail\WalletPostsBlocked;
 use App\Mail\WalletToppedUp;
 use App\Mail\WorkspaceConnectionsDisconnected;
 use App\Mail\WorkspaceInvite;
-use App\Mail\XPostBlocked;
 use App\Models\Account;
 use App\Models\Invite;
 use App\Models\Post;
@@ -520,11 +520,11 @@ test('every wallet email renders without a missing translation key in every loca
         new WalletAutoTopUpLimitReached(390_000_000, 400_000_000, 25_000_000, $wallet->balance_micros),
         new WalletLowBalance($wallet->balance_micros),
         new WalletPostsAtRisk($wallet->account, [$post->id], 400_000, $wallet->balance_micros),
-        new XPostBlocked($wallet->balance_micros, [$post->id]),
+        new WalletPostsBlocked($wallet->balance_micros, [$post->id]),
     ])->each(function ($mailable) use ($locale): void {
         $html = $mailable->locale($locale->value)->render();
 
-        expect($html)->not->toContain('mail.wallet_', 'mail.x_post_blocked', ':amount', ':balance', ':count', ':total', ':limit');
+        expect($html)->not->toContain('mail.wallet_', 'mail.wallet_posts_blocked', ':amount', ':balance', ':count', ':total', ':limit');
     });
 })->with(Locale::cases());
 
@@ -541,6 +541,6 @@ test('every wallet email links to the balance tab of the billing page', function
         new WalletAutoTopUpLimitReached(390_000_000, 400_000_000, 25_000_000, $wallet->balance_micros),
         new WalletLowBalance($wallet->balance_micros),
         new WalletPostsAtRisk($wallet->account, [$post->id], 400_000, $wallet->balance_micros),
-        new XPostBlocked($wallet->balance_micros, [$post->id]),
+        new WalletPostsBlocked($wallet->balance_micros, [$post->id]),
     ])->each(fn ($mailable) => expect($mailable->render())->toContain("href=\"{$balanceTab}\""));
 });

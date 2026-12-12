@@ -26,8 +26,8 @@ class SettleWalletCharge implements ShouldQueue
         public WalletTransaction $charge,
         public ChargeOutcome $outcome,
         public int $returnedQuantity = 0,
-        public ?string $providerReference = null,
-        public bool $unlessResent = false,
+        public ?string $xPostId = null,
+        public bool $skipsIfResent = false,
     ) {
         if ($outcome === ChargeOutcome::Partial && $charge->operation->isWrite()) {
             throw new InvalidArgumentException("A {$charge->operation->value} charge cannot be settled as partial.");
@@ -50,7 +50,7 @@ class SettleWalletCharge implements ShouldQueue
             Wallet::query()->lockForUpdate()->findOrFail($this->charge->wallet_id);
             $charge = $this->charge->fresh();
 
-            if (filled($charge->settled_at) || ($this->unlessResent && $charge->wasResent())) {
+            if (filled($charge->settled_at) || ($this->skipsIfResent && $charge->wasResent())) {
                 return;
             }
 
@@ -89,10 +89,10 @@ class SettleWalletCharge implements ShouldQueue
      */
     private function settledMeta(WalletTransaction $charge): ?array
     {
-        if (blank($this->providerReference) || ! $charge->operation->isXPostCreate()) {
+        if (blank($this->xPostId) || ! $charge->operation->isXPostCreate()) {
             return $charge->meta;
         }
 
-        return [...(array) $charge->meta, 'x_post_id' => $this->providerReference];
+        return [...(array) $charge->meta, 'x_post_id' => $this->xPostId];
     }
 }

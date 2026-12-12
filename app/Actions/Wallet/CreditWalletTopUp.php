@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Wallet;
 
 use App\Enums\PostHog\WalletEvent;
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\TransactionType;
 use App\Jobs\PostHog\CaptureAccountEvent;
 use App\Mail\WalletAutoToppedUp;
 use App\Mail\WalletToppedUp;
@@ -14,7 +14,7 @@ use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Services\PostHogService;
 use App\Support\Wallet\Micros;
-use App\Support\Wallet\TopUpCharge;
+use App\Support\Wallet\TopUpPayment;
 use App\Support\Wallet\WalletBilling;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\DB;
@@ -23,32 +23,32 @@ use Laravel\Cashier\Cashier;
 
 class CreditWalletTopUp
 {
-    public function __construct(private RecordWalletEntry $recordEntry) {}
+    public function __construct(private RecordWalletEntry $recordWalletEntry) {}
 
-    public function execute(Account $account, string $paymentIntentId, int $amountMicros, WalletTransactionType $type, ?string $actorId, ?string $paymentMethodId, TopUpCharge $charge): ?WalletTransaction
+    public function execute(Account $account, string $paymentIntentId, int $amountMicros, TransactionType $type, ?string $actorId, ?string $paymentMethodId, TopUpPayment $payment): ?WalletTransaction
     {
         $walletId = $account->walletOrCreate()->id;
 
-        return DB::transaction(function () use ($account, $walletId, $paymentIntentId, $amountMicros, $type, $actorId, $paymentMethodId, $charge): ?WalletTransaction {
+        return DB::transaction(function () use ($account, $walletId, $paymentIntentId, $amountMicros, $type, $actorId, $paymentMethodId, $payment): ?WalletTransaction {
             $wallet = Wallet::query()->lockForUpdate()->findOrFail($walletId);
 
             if ($wallet->transactions()->where('stripe_payment_intent_id', $paymentIntentId)->exists()) {
                 return null;
             }
 
-            $transaction = $this->recordEntry->execute($wallet, $type, $amountMicros, [
+            $transaction = $this->recordWalletEntry->execute($wallet, $type, $amountMicros, [
                 'stripe_payment_intent_id' => $paymentIntentId,
                 'actor_id' => $actorId,
-                'meta' => ['charge' => $charge->toArray()],
+                'meta' => ['payment' => $payment->toArray()],
             ]);
 
             $wallet->fill(['low_balance_notified_at' => null]);
 
             if (filled($paymentMethodId)) {
-                $wallet->fill(['auto_top_up_payment_method_id' => $paymentMethodId, 'auto_top_up_currency' => $charge->currency]);
+                $wallet->fill(['auto_top_up_payment_method_id' => $paymentMethodId, 'auto_top_up_currency' => $payment->currency]);
             }
 
-            if ($type === WalletTransactionType::AutoTopUp && $wallet->auto_top_up_pending_intent_id === $paymentIntentId) {
+            if ($type === TransactionType::AutoTopUp && $wallet->auto_top_up_pending_payment_intent_id === $paymentIntentId) {
                 $wallet->fill(Wallet::NO_PENDING_AUTO_TOP_UP);
             }
 
@@ -97,17 +97,17 @@ class CreditWalletTopUp
         $wallet = $transaction->wallet;
 
         return match ($transaction->type) {
-            WalletTransactionType::TopUp => new WalletToppedUp($transaction->amount_micros, $transaction->balance_after_micros),
-            WalletTransactionType::AutoTopUp => new WalletAutoToppedUp(
+            TransactionType::TopUp => new WalletToppedUp($transaction->amount_micros, $transaction->balance_after_micros),
+            TransactionType::AutoTopUp => new WalletAutoToppedUp(
                 $transaction->amount_micros,
                 $this->cardLast4($paymentMethodId),
                 $wallet->autoTopUpMonthTotalMicros(),
                 $transaction->balance_after_micros,
                 $wallet->auto_top_up_monthly_limit_micros,
             ),
-            WalletTransactionType::Charge,
-            WalletTransactionType::Refund,
-            WalletTransactionType::Adjustment => null,
+            TransactionType::Charge,
+            TransactionType::Refund,
+            TransactionType::Adjustment => null,
         };
     }
 

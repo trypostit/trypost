@@ -16,7 +16,7 @@ final class WalletBilling
 
     public const array TOP_UP_PRESET_DOLLARS = [10, 25, 50, 100];
 
-    public static function applies(): bool
+    public static function isEnabled(): bool
     {
         return ! config('trypost.self_hosted');
     }

@@ -45,3 +45,11 @@ export const transactionLabel = (
         count: String(transaction.quantity),
     });
 };
+
+export const signedAmount = (transaction: WalletTransaction): string => {
+    if (transaction.is_credit) {
+        return `+${transaction.amount}`;
+    }
+
+    return transaction.amount;
+};

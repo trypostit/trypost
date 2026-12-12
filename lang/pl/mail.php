@@ -230,7 +230,7 @@ return [
         'button' => 'Doładuj saldo',
     ],
 
-    'x_post_blocked' => [
+    'wallet_posts_blocked' => [
         'subject' => '{1} :count post na X nie został opublikowany: za mało środków|[0,*] Posty na X nie zostały opublikowane (:count): za mało środków',
         'title' => 'Posty na X nieopublikowane',
         'heading' => 'Posty na X nieopublikowane',

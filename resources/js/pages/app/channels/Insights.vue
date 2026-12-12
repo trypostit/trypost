@@ -13,8 +13,8 @@ import PostingActivityCard from '@/components/app/analytics/PostingActivityCard.
 import ImportCoverage from '@/components/app/analytics/workspace/ImportCoverage.vue';
 import SummaryCards from '@/components/app/analytics/workspace/SummaryCards.vue';
 import ChannelInsightsPermissionNotice from '@/components/app/channels/ChannelInsightsPermissionNotice.vue';
-import XAnalyticsInsightsEmpty from '@/components/app/channels/XAnalyticsInsightsEmpty.vue';
-import XAnalyticsInsightsNotice from '@/components/app/channels/XAnalyticsInsightsNotice.vue';
+import XAnalyticsEmpty from '@/components/app/channels/XAnalyticsEmpty.vue';
+import XAnalyticsNotice from '@/components/app/channels/XAnalyticsNotice.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import LabelFilter from '@/components/app/labels/LabelFilter.vue';
 import PublishHeader from '@/components/app/publish/PublishHeader.vue';
@@ -76,7 +76,7 @@ useAnalyticsCoveragePoll(() => props.report?.coverage, {
     ],
 });
 
-const xAnalyticsOff = computed((): boolean => {
+const isXAnalyticsOff = computed((): boolean => {
     if (props.channel.platform !== Platform.X) {
         return false;
     }
@@ -88,7 +88,7 @@ const xAnalyticsOff = computed((): boolean => {
     return !props.channel.x_analytics_enabled;
 });
 const xAnalyticsEmptyEstimate = computed((): XAnalyticsEstimate | null => {
-    if (!xAnalyticsOff.value) {
+    if (!isXAnalyticsOff.value) {
         return null;
     }
 
@@ -99,7 +99,7 @@ const xAnalyticsEmptyEstimate = computed((): XAnalyticsEstimate | null => {
     return props.xAnalyticsEstimate;
 });
 const showsXAnalyticsNotice = computed((): boolean => {
-    if (!xAnalyticsOff.value) {
+    if (!isXAnalyticsOff.value) {
         return false;
     }
 
@@ -286,7 +286,7 @@ watch(selectedTypes, applyFilters, { deep: true });
                 :features="INSIGHTS_FEATURES"
             />
 
-            <XAnalyticsInsightsNotice
+            <XAnalyticsNotice
                 v-if="showsXAnalyticsNotice"
                 :channel="channel"
             />
@@ -303,7 +303,7 @@ watch(selectedTypes, applyFilters, { deep: true });
                 "
             />
 
-            <XAnalyticsInsightsEmpty
+            <XAnalyticsEmpty
                 v-else-if="xAnalyticsEmptyEstimate"
                 :channel="channel"
                 :estimate="xAnalyticsEmptyEstimate"

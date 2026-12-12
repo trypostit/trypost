@@ -17,7 +17,7 @@ test('the typescript link detector agrees with the php one on every corpus entry
         'node',
         base_path('tests/fixtures/x-link-detection-harness.ts'),
         $tldsPath,
-        resource_path('js/lib/app/xLinks.ts'),
+        resource_path('js'),
         $corpusPath,
     ]);
     $process->run();

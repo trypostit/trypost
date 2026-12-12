@@ -3,7 +3,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { IconAlertTriangle } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
-import { walletBalanceUrl, walletPlanUrl } from '@/lib/app/walletLinks';
+import { billingBalanceTabUrl, billingPlanTabUrl } from '@/lib/app/billingLinks';
 import { X_POST_CREATE_MICROS } from '@/lib/app/xPostCost';
 import { filled } from '@/lib/helpers';
 import type { SharedData } from '@/types';
@@ -35,9 +35,9 @@ const emptyWallet = computed((): WalletStatus | null => {
     return wallet;
 });
 
-const balanceUrl = walletBalanceUrl();
+const balanceUrl = billingBalanceTabUrl();
 
-const planUrl = walletPlanUrl();
+const planUrl = billingPlanTabUrl();
 </script>
 
 <template>
@@ -48,12 +48,12 @@ const planUrl = walletPlanUrl();
         data-testid="empty-wallet-banner"
     >
         <IconAlertTriangle class="size-4 shrink-0 text-warning" />
-        <template v-if="emptyWallet.can_fund">
+        <template v-if="emptyWallet.can_add_funds">
             <span>{{ $t('billing.wallet.banner.owner') }}</span>
             <Link
                 :href="balanceUrl"
                 class="font-medium underline underline-offset-2 hover:text-foreground/80"
-                data-testid="empty-wallet-banner-add-funds"
+                data-testid="empty-wallet-banner-top-up"
             >
                 {{ $t('billing.wallet.banner.add_funds') }}
             </Link>

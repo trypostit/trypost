@@ -11,7 +11,7 @@ use App\Models\SocialAccount;
 use App\Models\Wallet;
 use Illuminate\Support\Facades\Queue;
 
-function failedXPost(SocialAccount $channel, string $userId, ErrorCategory $category): Post
+function failedXPostForBalance(SocialAccount $channel, string $userId, ErrorCategory $category): Post
 {
     $post = Post::factory()->forAccount($channel)->scheduled()->create(['user_id' => $userId, 'content' => '<p>Launch day</p>']);
     $post->forceFill([
@@ -36,8 +36,8 @@ beforeEach(function (): void {
 });
 
 test('Publish again shows on a post blocked for balance only, and queues it once the wallet is funded', function () {
-    $blocked = failedXPost($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
-    $other = failedXPost($this->channel, $this->owner->id, ErrorCategory::Timeout);
+    $blocked = failedXPostForBalance($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
+    $other = failedXPostForBalance($this->channel, $this->owner->id, ErrorCategory::Timeout);
 
     $this->actingAs($this->owner);
     $page = visit(route('app.posts.index', ['tab' => 'sent']));
@@ -55,7 +55,7 @@ test('Publish again shows on a post blocked for balance only, and queues it once
 
 test('a wallet that still cannot cover the post toasts the refusal and keeps the button', function () {
     $this->wallet->forceFill(['balance_micros' => 1_000])->save();
-    $blocked = failedXPost($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
+    $blocked = failedXPostForBalance($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
 
     $this->actingAs($this->owner);
     $page = visit(route('app.posts.index', ['tab' => 'sent']));
@@ -70,9 +70,9 @@ test('a wallet that still cannot cover the post toasts the refusal and keeps the
 });
 
 test('Publish again shows on the board card and in the post details of a post blocked for balance only', function () {
-    $fromCard = failedXPost($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
-    $fromDetails = failedXPost($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
-    $other = failedXPost($this->channel, $this->owner->id, ErrorCategory::Timeout);
+    $fromCard = failedXPostForBalance($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
+    $fromDetails = failedXPostForBalance($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
+    $other = failedXPostForBalance($this->channel, $this->owner->id, ErrorCategory::Timeout);
 
     $this->actingAs($this->owner);
     $page = visit(route('app.posts.board'))->resize(1280, 900);

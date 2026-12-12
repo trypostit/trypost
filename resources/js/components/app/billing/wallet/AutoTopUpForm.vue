@@ -2,13 +2,13 @@
 import { useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-import DollarAmountInput from '@/components/app/billing/wallet/DollarAmountInput.vue';
 import WarningLine from '@/components/app/WarningLine.vue';
+import DollarAmountInput from '@/components/DollarAmountInput.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { filled, transform } from '@/lib/helpers';
+import { transform } from '@/lib/helpers';
 import { update } from '@/routes/app/billing/wallet/auto-top-up';
 import type { WalletAutoTopUp } from '@/types/app/wallet';
 
@@ -21,12 +21,12 @@ const dollarsField = (dollars: number | null): string => transform(dollars, Stri
 
 const form = useForm({
     enabled: props.autoTopUp.enabled,
-    threshold: dollarsField(props.autoTopUp.threshold),
-    amount: dollarsField(props.autoTopUp.amount),
-    monthly_limit: dollarsField(props.autoTopUp.monthly_limit),
+    threshold: dollarsField(props.autoTopUp.threshold_dollars),
+    amount: dollarsField(props.autoTopUp.amount_dollars),
+    monthly_limit: dollarsField(props.autoTopUp.monthly_limit_dollars),
 });
 
-const canTurnOn = computed((): boolean => {
+const isSwitchEnabled = computed((): boolean => {
     if (props.hasCard) {
         return true;
     }
@@ -34,40 +34,7 @@ const canTurnOn = computed((): boolean => {
     return form.enabled;
 });
 
-type Translate = (key: string, replacements?: Record<string, string>) => string;
-
-const ruleText = (translate: Translate): string | null => {
-    const { enabled, threshold_formatted, amount_formatted, monthly_limit_formatted } = props.autoTopUp;
-
-    if (!enabled) {
-        return null;
-    }
-
-    if (!filled(threshold_formatted)) {
-        return null;
-    }
-
-    if (!filled(amount_formatted)) {
-        return null;
-    }
-
-    const rule = translate('billing.wallet.auto_top_up.rule', {
-        threshold: threshold_formatted,
-        amount: amount_formatted,
-    });
-
-    if (!filled(monthly_limit_formatted)) {
-        return rule;
-    }
-
-    const limit = translate('billing.wallet.auto_top_up.rule_limit', {
-        limit: monthly_limit_formatted,
-    });
-
-    return `${rule} ${limit}`;
-};
-
-const toggle = (enabled: boolean): void => {
+const setEnabled = (enabled: boolean): void => {
     form.enabled = enabled;
 };
 
@@ -77,39 +44,55 @@ const save = (): void => {
 </script>
 
 <template>
-    <form class="flex flex-col gap-5" @submit.prevent="save">
-        <WarningLine
-            v-if="autoTopUp.failed"
-            data-testid="wallet-auto-top-up-failed"
-        >
-            {{ $t('billing.wallet.auto_top_up.failed') }}
-        </WarningLine>
-        <p
-            v-else-if="!hasCard"
-            class="text-sm text-muted-foreground"
-            data-testid="wallet-auto-top-up-needs-card"
-        >
-            {{ $t('billing.wallet.auto_top_up.needs_card') }}
-        </p>
+    <form
+        class="overflow-hidden rounded-xl border border-border bg-card"
+        @submit.prevent="save"
+    >
+        <div class="flex flex-col gap-4 p-5 sm:p-6">
+            <div class="flex items-start justify-between gap-4">
+                <div class="flex min-w-0 flex-col gap-1">
+                    <Label
+                        for="wallet-auto-top-up-enabled"
+                        class="font-emphasis"
+                    >
+                        {{ $t('billing.wallet.auto_top_up.enabled') }}
+                    </Label>
+                    <p class="text-sm text-muted-foreground">
+                        {{ $t('billing.wallet.auto_top_up.description') }}
+                    </p>
+                </div>
+                <Switch
+                    id="wallet-auto-top-up-enabled"
+                    :model-value="form.enabled"
+                    :disabled="!isSwitchEnabled"
+                    class="shrink-0"
+                    data-testid="wallet-auto-top-up-enabled"
+                    @update:model-value="setEnabled"
+                />
+            </div>
+            <InputError :message="form.errors.enabled" />
 
-        <div class="flex items-center justify-between gap-4">
-            <Label for="wallet-auto-top-up-enabled" class="font-emphasis">
-                {{ $t('billing.wallet.auto_top_up.enabled') }}
-            </Label>
-            <Switch
-                id="wallet-auto-top-up-enabled"
-                :model-value="form.enabled"
-                :disabled="!canTurnOn"
-                class="shrink-0"
-                data-testid="wallet-auto-top-up-enabled"
-                @update:model-value="toggle"
-            />
+            <WarningLine
+                v-if="autoTopUp.failed"
+                data-testid="wallet-auto-top-up-failed"
+            >
+                {{ $t('billing.wallet.auto_top_up.failed') }}
+            </WarningLine>
+            <p
+                v-else-if="!hasCard"
+                class="text-sm text-muted-foreground"
+                data-testid="wallet-auto-top-up-needs-card"
+            >
+                {{ $t('billing.wallet.auto_top_up.needs_card') }}
+            </p>
         </div>
-        <InputError :message="form.errors.enabled" />
 
-        <div v-if="form.enabled" class="grid gap-4 sm:grid-cols-3">
+        <div
+            v-if="form.enabled"
+            class="grid gap-4 border-t border-border p-5 sm:grid-cols-3 sm:p-6"
+        >
             <div class="grid content-start gap-2 sm:row-span-3 sm:grid-rows-subgrid">
-                <Label for="wallet-auto-top-up-threshold">
+                <Label for="wallet-auto-top-up-threshold" class="leading-snug">
                     {{ $t('billing.wallet.auto_top_up.threshold') }}
                 </Label>
                 <DollarAmountInput
@@ -120,7 +103,7 @@ const save = (): void => {
                 <InputError :message="form.errors.threshold" />
             </div>
             <div class="grid content-start gap-2 sm:row-span-3 sm:grid-rows-subgrid">
-                <Label for="wallet-auto-top-up-amount">
+                <Label for="wallet-auto-top-up-amount" class="leading-snug">
                     {{ $t('billing.wallet.auto_top_up.amount') }}
                 </Label>
                 <DollarAmountInput
@@ -131,7 +114,7 @@ const save = (): void => {
                 <InputError :message="form.errors.amount" />
             </div>
             <div class="grid content-start gap-2 sm:row-span-3 sm:grid-rows-subgrid">
-                <Label for="wallet-auto-top-up-monthly-limit">
+                <Label for="wallet-auto-top-up-monthly-limit" class="leading-snug">
                     {{ $t('billing.wallet.auto_top_up.monthly_limit') }}
                 </Label>
                 <DollarAmountInput
@@ -152,18 +135,12 @@ const save = (): void => {
             </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-4">
-            <p
-                v-if="ruleText($t)"
-                class="text-sm text-muted-foreground"
-                data-testid="wallet-auto-top-up-rule"
-            >
-                {{ ruleText($t) }}
-            </p>
+        <div
+            class="flex justify-end border-t border-border bg-muted/40 px-5 py-3 sm:px-6"
+        >
             <Button
                 type="submit"
                 variant="outline"
-                class="ms-auto"
                 :loading="form.processing"
                 data-testid="wallet-auto-top-up-save"
             >

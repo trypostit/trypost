@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Jobs\Wallet;
 
 use App\Actions\Wallet\FailWalletAutoTopUp;
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\TransactionType;
 use App\Mail\WalletAutoTopUpLimitReached;
 use App\Models\Wallet;
-use App\Support\Wallet\TopUpCharge;
+use App\Support\Wallet\TopUpPayment;
 use App\Support\Wallet\UsdBrlRate;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\WalletStripeMetadata;
@@ -31,7 +31,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
 
     private const array LOST_CARD_PARAMS = ['payment_method', 'customer'];
 
-    public const array NEEDS_THE_CUSTOMER = [
+    public const array STATUSES_NEEDING_CUSTOMER = [
         PaymentIntent::STATUS_REQUIRES_ACTION,
         PaymentIntent::STATUS_REQUIRES_PAYMENT_METHOD,
         PaymentIntent::STATUS_CANCELED,
@@ -67,7 +67,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
 
     public static function isDue(Wallet $wallet): bool
     {
-        if (! $wallet->autoTopUpIsArmed() || filled($wallet->auto_top_up_pending_at)) {
+        if (! $wallet->isAutoTopUpArmed() || filled($wallet->auto_top_up_pending_at)) {
             return false;
         }
 
@@ -80,7 +80,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
 
     public function handle(FailWalletAutoTopUp $failAutoTopUp): void
     {
-        if (! WalletBilling::applies()) {
+        if (! WalletBilling::isEnabled()) {
             return;
         }
 
@@ -109,7 +109,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
         $attempt = DB::transaction(function () use (&$limitReached, $usdBrlRate): ?Wallet {
             $wallet = Wallet::query()->lockForUpdate()->find($this->wallet->id);
 
-            if (blank($wallet) || filled($wallet->auto_top_up_pending_intent_id)) {
+            if (blank($wallet) || filled($wallet->auto_top_up_pending_payment_intent_id)) {
                 return null;
             }
 
@@ -125,7 +125,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
                 return null;
             }
 
-            if ($wallet->autoTopUpPassesMonthlyLimit()) {
+            if ($wallet->autoTopUpWouldExceedMonthlyLimit()) {
                 $limitReached = true;
 
                 return null;
@@ -134,8 +134,8 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             $wallet->update([
                 'auto_top_up_pending_at' => now()->startOfSecond(),
                 'auto_top_up_pending_amount_micros' => $wallet->auto_top_up_amount_micros,
-                'auto_top_up_pending_charge' => [
-                    ...TopUpCharge::quote($wallet->auto_top_up_amount_micros, $wallet->topUpCurrency(), $usdBrlRate)->toArray(),
+                'auto_top_up_pending_payment' => [
+                    ...TopUpPayment::quote($wallet->auto_top_up_amount_micros, $wallet->autoTopUpCurrency(), $usdBrlRate)->toArray(),
                     'payment_method' => $wallet->auto_top_up_payment_method_id,
                 ],
             ]);
@@ -154,21 +154,21 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
     {
         $wallet = $this->wallet->fresh();
 
-        if (blank($wallet) || filled($wallet->auto_top_up_pending_charge) || ! $wallet->account->canFundWallet()) {
+        if (blank($wallet) || filled($wallet->auto_top_up_pending_payment) || ! $wallet->account->canFundWallet()) {
             return null;
         }
 
-        return UsdBrlRate::for($wallet->topUpCurrency());
+        return UsdBrlRate::for($wallet->autoTopUpCurrency());
     }
 
     private static function reservedWithoutCharge(Wallet $wallet): bool
     {
-        return filled($wallet->auto_top_up_pending_at) && blank($wallet->auto_top_up_pending_charge);
+        return filled($wallet->auto_top_up_pending_at) && blank($wallet->auto_top_up_pending_payment);
     }
 
     private function resumeAttempt(Wallet $wallet): ?Wallet
     {
-        if ($wallet->autoTopUpIsArmed() && $wallet->account->canFundWallet()) {
+        if ($wallet->isAutoTopUpArmed() && $wallet->account->canFundWallet()) {
             return $wallet;
         }
 
@@ -179,23 +179,23 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
 
     private function pay(Wallet $wallet, FailWalletAutoTopUp $failAutoTopUp): void
     {
-        $attempt = $wallet->auto_top_up_pending_at->getTimestamp();
+        $attemptStartedAt = $wallet->auto_top_up_pending_at->getTimestamp();
         $amountMicros = (int) $wallet->auto_top_up_pending_amount_micros;
-        $charge = TopUpCharge::fromArray($wallet->auto_top_up_pending_charge);
+        $payment = TopUpPayment::fromArray($wallet->auto_top_up_pending_payment);
 
         try {
             $intent = Cashier::stripe()->paymentIntents->create([
-                'amount' => $charge->amount,
-                'currency' => $charge->currency->value,
+                'amount' => $payment->amount,
+                'currency' => $payment->currency->value,
                 'customer' => $wallet->account->stripeId(),
-                'payment_method' => data_get($wallet->auto_top_up_pending_charge, 'payment_method'),
+                'payment_method' => data_get($wallet->auto_top_up_pending_payment, 'payment_method'),
                 'payment_method_types' => ['card'],
                 'off_session' => true,
                 'confirm' => true,
-                'metadata' => WalletStripeMetadata::for($wallet->account_id, $amountMicros, WalletTransactionType::AutoTopUp, null, $charge),
-            ], ['idempotency_key' => "wallet-auto-top-up:{$wallet->id}:{$attempt}"]);
+                'metadata' => WalletStripeMetadata::for($wallet->account_id, $amountMicros, TransactionType::AutoTopUp, null, $payment),
+            ], ['idempotency_key' => "wallet-auto-top-up:{$wallet->id}:{$attemptStartedAt}"]);
         } catch (CardException $exception) {
-            $this->failDeclined($wallet, $attempt, data_get($exception->getError(), 'payment_intent.id'), $failAutoTopUp);
+            $this->failDeclined($wallet, $attemptStartedAt, data_get($exception->getError(), 'payment_intent.id'), $failAutoTopUp);
 
             return;
         } catch (InvalidRequestException $exception) {
@@ -203,14 +203,14 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
                 throw $exception;
             }
 
-            $this->failDeclined($wallet, $attempt, data_get($exception->getError(), 'payment_intent.id'), $failAutoTopUp);
+            $this->failDeclined($wallet, $attemptStartedAt, data_get($exception->getError(), 'payment_intent.id'), $failAutoTopUp);
 
             return;
         }
 
-        $this->recordPayment($wallet, $attempt, $intent->id);
+        $this->recordPayment($wallet, $attemptStartedAt, $intent->id);
 
-        if (collect(self::NEEDS_THE_CUSTOMER)->contains($intent->status)) {
+        if (collect(self::STATUSES_NEEDING_CUSTOMER)->contains($intent->status)) {
             $failAutoTopUp->execute($wallet, $intent->id);
         }
     }
@@ -228,25 +228,25 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
         return collect(self::LOST_CARD_PARAMS)->contains($exception->getStripeParam());
     }
 
-    private function failDeclined(Wallet $wallet, int $attempt, ?string $paymentIntentId, FailWalletAutoTopUp $failAutoTopUp): void
+    private function failDeclined(Wallet $wallet, int $attemptStartedAt, ?string $paymentIntentId, FailWalletAutoTopUp $failAutoTopUp): void
     {
         if (blank($paymentIntentId)) {
-            $failAutoTopUp->forAttempt($wallet, $attempt);
+            $failAutoTopUp->forAttempt($wallet, $attemptStartedAt);
 
             return;
         }
 
-        $this->recordPayment($wallet, $attempt, $paymentIntentId);
+        $this->recordPayment($wallet, $attemptStartedAt, $paymentIntentId);
         $failAutoTopUp->execute($wallet, $paymentIntentId);
     }
 
     /** Its webhook may already have credited it, before the payment was recorded here. */
-    private function recordPayment(Wallet $wallet, int $attempt, string $paymentIntentId): void
+    private function recordPayment(Wallet $wallet, int $attemptStartedAt, string $paymentIntentId): void
     {
-        DB::transaction(function () use ($wallet, $attempt, $paymentIntentId): void {
+        DB::transaction(function () use ($wallet, $attemptStartedAt, $paymentIntentId): void {
             $locked = Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
 
-            if ($locked->auto_top_up_pending_at?->getTimestamp() !== $attempt || filled($locked->auto_top_up_pending_intent_id)) {
+            if ($locked->auto_top_up_pending_at?->getTimestamp() !== $attemptStartedAt || filled($locked->auto_top_up_pending_payment_intent_id)) {
                 return;
             }
 
@@ -256,7 +256,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
                 return;
             }
 
-            $locked->update(['auto_top_up_pending_intent_id' => $paymentIntentId]);
+            $locked->update(['auto_top_up_pending_payment_intent_id' => $paymentIntentId]);
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
     }
 

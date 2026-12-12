@@ -1,4 +1,4 @@
-export type WalletTransactionType =
+export type TransactionType =
     | 'top_up'
     | 'auto_top_up'
     | 'charge'
@@ -12,19 +12,19 @@ export type WalletAdjustmentReason =
 
 export interface WalletAutoTopUp {
     enabled: boolean;
-    threshold: number | null;
-    amount: number | null;
-    monthly_limit: number | null;
-    threshold_formatted: string | null;
-    amount_formatted: string | null;
-    monthly_limit_formatted: string | null;
+    threshold_dollars: number | null;
+    amount_dollars: number | null;
+    monthly_limit_dollars: number | null;
+    threshold: string | null;
+    amount: string | null;
+    monthly_limit: string | null;
     failed: boolean;
     failed_at: string | null;
 }
 
 export interface Wallet {
     balance: string;
-    can_fund: boolean;
+    is_subscribed: boolean;
     has_card: boolean;
     auto_top_up: WalletAutoTopUp;
     top_up: {
@@ -34,30 +34,26 @@ export interface Wallet {
     };
 }
 
-export interface WalletTopUpQuote {
-    currency: 'usd' | 'brl';
-    rate: number | null;
-}
-
 export interface WalletTransaction {
     id: string;
-    type: WalletTransactionType;
+    type: TransactionType;
     adjustment_reason: WalletAdjustmentReason | null;
     operation: string | null;
     quantity: number;
+    is_credit: boolean;
     amount: string;
     balance_after: string;
     post_id: string | null;
     created_at: string;
 }
 
-export interface WalletLedger {
+export interface WalletTransactionPage {
     data: WalletTransaction[];
 }
 
 export interface WalletStatus {
     balance_micros: number;
-    can_fund: boolean;
+    can_add_funds: boolean;
     needs_subscription: boolean;
     owner_name: string;
     has_x_channel: boolean;

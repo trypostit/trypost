@@ -18,14 +18,14 @@ class FailWalletAutoTopUp
     /** The decline reaches us twice (the request and its webhook); only the payment still in flight is acted on. */
     public function execute(Wallet $wallet, string $paymentIntentId): void
     {
-        $this->fail($wallet, fn (Wallet $locked): bool => $locked->auto_top_up_pending_intent_id === $paymentIntentId);
+        $this->fail($wallet, fn (Wallet $locked): bool => $locked->auto_top_up_pending_payment_intent_id === $paymentIntentId);
     }
 
     /** A decline Stripe answered without naming its payment ends the attempt that sent it. */
-    public function forAttempt(Wallet $wallet, int $attempt): void
+    public function forAttempt(Wallet $wallet, int $attemptStartedAt): void
     {
-        $this->fail($wallet, fn (Wallet $locked): bool => blank($locked->auto_top_up_pending_intent_id)
-            && $locked->auto_top_up_pending_at?->getTimestamp() === $attempt);
+        $this->fail($wallet, fn (Wallet $locked): bool => blank($locked->auto_top_up_pending_payment_intent_id)
+            && $locked->auto_top_up_pending_at?->getTimestamp() === $attemptStartedAt);
     }
 
     /**

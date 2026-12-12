@@ -7,8 +7,8 @@ use App\Enums\Analytics\SyncCollector;
 use App\Enums\Analytics\SyncStatus;
 use App\Enums\Post\PublishStatus;
 use App\Enums\PostPlatform\ContentType;
-use App\Enums\Wallet\WalletOperation;
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\Operation;
+use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Jobs\Analytics\BackfillAccountPublications;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
@@ -58,14 +58,14 @@ function xChargedPublication(SocialAccount $channel, array $attributes = []): An
     ]);
 }
 
-function xReadCharges(): WalletTransaction
+function xReadCharge(): WalletTransaction
 {
-    return WalletTransaction::query()->where('type', WalletTransactionType::Charge)->sole();
+    return WalletTransaction::query()->where('type', TransactionType::Charge)->sole();
 }
 
 function xRefundedMicros(): int
 {
-    return (int) WalletTransaction::query()->where('type', WalletTransactionType::Refund)->sum('amount_micros');
+    return (int) WalletTransaction::query()->where('type', TransactionType::Refund)->sum('amount_micros');
 }
 
 /**
@@ -115,8 +115,8 @@ test('a metrics read of a post with two reply polls charges three posts and refu
 
     CollectPublicationMetrics::dispatchSync($publication->id, now('UTC')->toDateString());
 
-    $charge = xReadCharges();
-    expect($charge->operation)->toBe(WalletOperation::XPostRead)
+    $charge = xReadCharge();
+    expect($charge->operation)->toBe(Operation::XPostRead)
         ->and($charge->quantity)->toBe(3)
         ->and($charge->amount_micros)->toBe(-15_000)
         ->and($charge->chargeable->is($publication))->toBeTrue()
@@ -134,8 +134,8 @@ test('a metrics read of a single post charges one post read and refunds it when 
 
     rescue(fn () => CollectPublicationMetrics::dispatchSync($publication->id, now('UTC')->toDateString()), report: false);
 
-    $charge = xReadCharges();
-    expect($charge->operation)->toBe(WalletOperation::XPostRead)
+    $charge = xReadCharge();
+    expect($charge->operation)->toBe(Operation::XPostRead)
         ->and($charge->quantity)->toBe(1)
         ->and($charge->amount_micros)->toBe(-5_000)
         ->and($charge->meta)->toMatchArray(['endpoint' => 'GET /2/tweets/:id', 'requested' => 1])
@@ -154,8 +154,8 @@ test('a follower read charges one user read', function (): void {
 
     CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
 
-    $charge = xReadCharges();
-    expect($charge->operation)->toBe(WalletOperation::XUserRead)
+    $charge = xReadCharge();
+    expect($charge->operation)->toBe(Operation::XUserRead)
         ->and($charge->amount_micros)->toBe(-10_000)
         ->and($charge->chargeable->is($this->channel))->toBeTrue()
         ->and(xRefundedMicros())->toBe(0)
@@ -181,7 +181,7 @@ test('a follower read x answers with an error is refunded', function (): void {
 
     CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
 
-    expect(xReadCharges()->amount_micros)->toBe(-10_000)
+    expect(xReadCharge()->amount_micros)->toBe(-10_000)
         ->and(xRefundedMicros())->toBe(10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000);
 });
@@ -193,7 +193,7 @@ test('a discovery page charges the page size and refunds the posts x did not ret
 
     DiscoverAccountPublications::dispatchSync($this->channel->id, $state->id);
 
-    $charge = xReadCharges();
+    $charge = xReadCharge();
     expect($charge->quantity)->toBe(100)
         ->and($charge->amount_micros)->toBe(-500_000)
         ->and($charge->chargeable->is($this->channel))->toBeTrue()
@@ -208,7 +208,7 @@ test('a discovery page shrinks to what the balance covers', function (): void {
     $page = app(XPublicationCollector::class)->page($this->channel, null, now('UTC')->subDays(7)->toImmutable());
 
     expect($page->publications)->toHaveCount(10)
-        ->and(xReadCharges()->quantity)->toBe(10);
+        ->and(xReadCharge()->quantity)->toBe(10);
     Http::assertSent(fn (Request $request): bool => (int) $request['max_results'] === 10);
 });
 
@@ -279,7 +279,7 @@ test('the x collector refuses to read for a channel whose analytics is off', fun
     Http::fake();
 
     expect(fn () => app(XPublicationCollector::class)->page($this->channel, null, CarbonImmutable::now('UTC')->subDays(7)))
-        ->toThrow(fn (AnalyticsCollectionException $exception) => expect($exception->isSkipped())->toBeTrue());
+        ->toThrow(fn (AnalyticsCollectionException $exception) => expect($exception->skipped)->toBeTrue());
     Http::assertNothingSent();
 });
 

@@ -230,7 +230,7 @@ return [
         'button' => 'Ajouter des fonds',
     ],
 
-    'x_post_blocked' => [
+    'wallet_posts_blocked' => [
         'subject' => '{1} :count post X n’a pas été publié : fonds insuffisants|[0,*] :count posts X n’ont pas été publiés : fonds insuffisants',
         'title' => 'Posts X non publiés',
         'heading' => 'Posts X non publiés',

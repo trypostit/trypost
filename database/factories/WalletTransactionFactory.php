@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
-use App\Enums\Wallet\WalletOperation;
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\Operation;
+use App\Enums\Wallet\TransactionType;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -22,11 +22,11 @@ class WalletTransactionFactory extends Factory
     {
         return [
             'wallet_id' => Wallet::factory(),
-            'type' => WalletTransactionType::Charge,
-            'operation' => WalletOperation::XPostCreate,
+            'type' => TransactionType::Charge,
+            'operation' => Operation::XPostCreate,
             'quantity' => 1,
-            'unit_price_micros' => WalletOperation::XPostCreate->priceMicros(),
-            'amount_micros' => -WalletOperation::XPostCreate->priceMicros(),
+            'unit_price_micros' => Operation::XPostCreate->priceMicros(),
+            'amount_micros' => -Operation::XPostCreate->priceMicros(),
             'balance_after_micros' => 0,
         ];
     }

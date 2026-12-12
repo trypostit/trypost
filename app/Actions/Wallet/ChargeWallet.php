@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Actions\Wallet;
 
-use App\Enums\Wallet\WalletOperation;
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\Operation;
+use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Wallet\InsufficientBalanceException;
-use App\Jobs\PostHog\TrackWalletBalanceBlocked;
+use App\Jobs\PostHog\TrackWalletChargeBlocked;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\Account;
 use App\Models\Wallet;
@@ -36,7 +36,7 @@ class ChargeWallet
      */
     public function execute(
         Account $account,
-        WalletOperation $operation,
+        Operation $operation,
         int $quantity,
         ?Model $chargeable = null,
         ?Workspace $workspace = null,
@@ -44,7 +44,7 @@ class ChargeWallet
         ?string $idempotencyKey = null,
         bool $reusesStandingCharge = true,
     ): ?WalletTransaction {
-        if (! WalletBilling::applies()) {
+        if (! WalletBilling::isEnabled()) {
             return null;
         }
 
@@ -76,7 +76,7 @@ class ChargeWallet
                     throw new InsufficientBalanceException($costMicros, $lockedWallet->balance_micros);
                 }
 
-                return $this->recordWalletEntry->execute($lockedWallet, WalletTransactionType::Charge, -$costMicros, [
+                return $this->recordWalletEntry->execute($lockedWallet, TransactionType::Charge, -$costMicros, [
                     'workspace_id' => $workspace?->id,
                     'operation' => $operation,
                     'quantity' => $quantity,
@@ -89,15 +89,15 @@ class ChargeWallet
             }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
         } catch (InsufficientBalanceException $exception) {
             CheckWalletBalance::dispatch($wallet);
-            $this->trackBalanceBlocked($wallet, $operation);
+            $this->trackChargeBlocked($wallet, $operation);
 
             throw $exception;
         }
     }
 
-    public function assertCovers(Account $account, int $micros, WalletOperation $operation): void
+    public function assertCovers(Account $account, int $micros, Operation $operation): void
     {
-        if (! WalletBilling::applies()) {
+        if (! WalletBilling::isEnabled()) {
             return;
         }
 
@@ -110,7 +110,7 @@ class ChargeWallet
 
         if (filled($wallet)) {
             CheckWalletBalance::dispatch($wallet);
-            $this->trackBalanceBlocked($wallet, $operation);
+            $this->trackChargeBlocked($wallet, $operation);
         }
 
         throw new InsufficientBalanceException($micros, $balanceMicros);
@@ -118,7 +118,7 @@ class ChargeWallet
 
     public function hasStandingCharge(Account $account, string $idempotencyKey): bool
     {
-        if (! WalletBilling::applies()) {
+        if (! WalletBilling::isEnabled()) {
             return false;
         }
 
@@ -128,12 +128,12 @@ class ChargeWallet
             return false;
         }
 
-        return $standingCharge->holdsMoney();
+        return $standingCharge->isStanding();
     }
 
     public function markConfirmedMissing(Account $account, string $idempotencyKey): void
     {
-        if (! WalletBilling::applies()) {
+        if (! WalletBilling::isEnabled()) {
             return;
         }
 
@@ -153,11 +153,11 @@ class ChargeWallet
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
     }
 
-    private function trackBalanceBlocked(Wallet $wallet, WalletOperation $operation): void
+    private function trackChargeBlocked(Wallet $wallet, Operation $operation): void
     {
         rescue(function () use ($wallet, $operation): void {
-            TrackWalletBalanceBlocked::dispatchIf(
-                PostHogService::isEnabled() && Cache::add("wallet:balance-blocked:{$wallet->id}", true, now()->addHour()),
+            TrackWalletChargeBlocked::dispatchIf(
+                PostHogService::isEnabled() && Cache::add("wallet:charge-blocked:{$wallet->id}", true, now()->addHour()),
                 (string) $wallet->account_id,
                 $operation,
             );
@@ -183,7 +183,7 @@ class ChargeWallet
 
         do {
             $batch = WalletTransaction::query()
-                ->where('type', WalletTransactionType::Charge)
+                ->where('type', TransactionType::Charge)
                 ->whereIn('idempotency_key', ChargeKey::attempts($idempotencyKey, $charges->count() + 1, self::KEY_PROBE_BATCH))
                 ->when($forUpdate, fn (Builder $query): Builder => $query->lockForUpdate())
                 ->get();

@@ -69,7 +69,7 @@ import MediaEditorDialog, {
 } from '@/components/app/posts/composer/MediaEditorDialog.vue';
 import PostComposerPermissionWarning from '@/components/app/posts/composer/PostComposerPermissionWarning.vue';
 import PostComposerXBalanceWarning from '@/components/app/posts/composer/PostComposerXBalanceWarning.vue';
-import PostComposerXCost from '@/components/app/posts/composer/PostComposerXCost.vue';
+import PostComposerXPublishCost from '@/components/app/posts/composer/PostComposerXPublishCost.vue';
 import ResumeUnfinishedPostDialog from '@/components/app/posts/composer/ResumeUnfinishedPostDialog.vue';
 import ThreadUnavailableWarning from '@/components/app/posts/composer/ThreadUnavailableWarning.vue';
 import ChannelMediaWarnings from '@/components/app/posts/editor/ChannelMediaWarnings.vue';
@@ -1557,8 +1557,7 @@ type DestinationIssue = {
     params: Record<string, string>;
     warning?: MediaValidationWarning;
     contentType: string;
-    /** Holds back publishing now only; scheduling still goes through. */
-    publishNowOnly?: boolean;
+    blocksPublishNowOnly?: boolean;
 };
 const destinationIssues = (account: ComposerAccount): DestinationIssue[] => {
     const destination = composition.resolvedDestination(account);
@@ -1657,13 +1656,13 @@ const destinationIssues = (account: ComposerAccount): DestinationIssue[] => {
     }
     if (
         account.platform === Platform.X &&
-        xPublishBalance.isShort.value
+        xPublishBalance.isBalanceShort.value
     ) {
         issues.push({
             key: 'posts.form.x_balance.blocked',
             params: {},
             contentType,
-            publishNowOnly: true,
+            blocksPublishNowOnly: true,
         });
     }
     const replyContentType = threadReplyPostType(account.platform);
@@ -1706,7 +1705,7 @@ const groupIssues = (group: NetworkGroup): DestinationIssue[] => {
 
     return group.accounts
         .flatMap(destinationIssues)
-        .filter(holdsSubmit)
+        .filter(blocksSubmit)
         .filter((issue) => {
             const id = `${issue.key}:${JSON.stringify(issue.params)}`;
             if (seen.has(id)) {
@@ -1733,8 +1732,8 @@ const publishesNow = computed((): boolean => {
 
     return scheduleMode.value === 'now';
 });
-const holdsSubmit = (issue: DestinationIssue): boolean => {
-    if (!issue.publishNowOnly) {
+const blocksSubmit = (issue: DestinationIssue): boolean => {
+    if (!issue.blocksPublishNowOnly) {
         return true;
     }
 
@@ -1742,7 +1741,7 @@ const holdsSubmit = (issue: DestinationIssue): boolean => {
 };
 const blockingIssue = computed(() => {
     for (const account of selectedAccounts.value) {
-        const issue = destinationIssues(account).find(holdsSubmit);
+        const issue = destinationIssues(account).find(blocksSubmit);
         if (issue) return { ...issue, account };
     }
 
@@ -3016,7 +3015,7 @@ const onDialogOpenChange = (value: boolean): void => {
                                     v-else-if="showsXCostFor(group)"
                                     #header
                                 >
-                                    <PostComposerXCost
+                                    <PostComposerXPublishCost
                                         :cost-micros="xPublishBalance.costMicros.value"
                                     />
                                 </template>
@@ -3038,8 +3037,8 @@ const onDialogOpenChange = (value: boolean): void => {
                                     />
                                     <template v-if="isXGroup(group)">
                                         <PostComposerXBalanceWarning
-                                            v-if="xPublishBalance.shortWallet.value"
-                                            :wallet="xPublishBalance.shortWallet.value"
+                                            v-if="xPublishBalance.walletShortOfCost.value"
+                                            :wallet="xPublishBalance.walletShortOfCost.value"
                                             :cost-micros="xPublishBalance.costMicros.value"
                                         />
                                     </template>

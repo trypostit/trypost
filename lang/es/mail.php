@@ -230,7 +230,7 @@ return [
         'button' => 'Añadir saldo',
     ],
 
-    'x_post_blocked' => [
+    'wallet_posts_blocked' => [
         'subject' => '{1} :count publicación de X no se publicó: saldo insuficiente|[0,*] :count publicaciones de X no se publicaron: saldo insuficiente',
         'title' => 'Publicaciones de X no publicadas',
         'heading' => 'Publicaciones de X no publicadas',

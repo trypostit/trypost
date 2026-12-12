@@ -15,13 +15,13 @@ class ShowWalletStatus
     private const int CACHE_SECONDS = 60;
 
     /**
-     * @return array{balance_micros: int, can_fund: bool, needs_subscription: bool, owner_name: string, has_x_channel: bool}|null
+     * @return array{balance_micros: int, can_add_funds: bool, needs_subscription: bool, owner_name: string, has_x_channel: bool}|null
      */
     public static function forPage(?User $user): ?array
     {
         $workspace = $user?->currentWorkspace;
 
-        if (blank($workspace) || ! WalletBilling::applies()) {
+        if (blank($workspace) || ! WalletBilling::isEnabled()) {
             return null;
         }
 
@@ -31,7 +31,7 @@ class ShowWalletStatus
 
         return [
             ...self::cached($account),
-            'can_fund' => $managesBilling && $canFundWallet,
+            'can_add_funds' => $managesBilling && $canFundWallet,
             'needs_subscription' => $managesBilling && ! $canFundWallet,
             'has_x_channel' => $workspace->socialAccounts()->where('platform', Platform::X)->exists(),
         ];
@@ -59,6 +59,6 @@ class ShowWalletStatus
 
     private static function cacheKey(string $accountId): string
     {
-        return "wallet-status:{$accountId}";
+        return "wallet:status:{$accountId}";
     }
 }

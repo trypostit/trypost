@@ -11,7 +11,7 @@ use App\Exceptions\Wallet\ExchangeRateUnavailableException;
  * What a top-up charges the card for its dollars of credit: the same cents in
  * dollars, or in reais at `UsdBrlRate` rounded up to the centavo.
  */
-final readonly class TopUpCharge
+final readonly class TopUpPayment
 {
     public function __construct(public Currency $currency, public int $amount, public ?float $rate = null) {}
 
@@ -34,11 +34,11 @@ final readonly class TopUpCharge
     }
 
     /**
-     * @param  array{currency: string, amount: int, rate?: float|null}  $charge
+     * @param  array{currency: string, amount: int, rate?: float|null}  $payment
      */
-    public static function fromArray(array $charge): self
+    public static function fromArray(array $payment): self
     {
-        return new self(Currency::from(data_get($charge, 'currency')), (int) data_get($charge, 'amount'), data_get($charge, 'rate'));
+        return new self(Currency::from(data_get($payment, 'currency')), (int) data_get($payment, 'amount'), data_get($payment, 'rate'));
     }
 
     /**
@@ -47,8 +47,8 @@ final readonly class TopUpCharge
     public static function fromMetadata(array $metadata): self
     {
         return new self(
-            Currency::from((string) data_get($metadata, WalletStripeMetadata::CHARGED_CURRENCY)),
-            (int) data_get($metadata, WalletStripeMetadata::CHARGED_AMOUNT),
+            Currency::from((string) data_get($metadata, WalletStripeMetadata::PAYMENT_CURRENCY)),
+            (int) data_get($metadata, WalletStripeMetadata::PAYMENT_AMOUNT),
             transform(data_get($metadata, WalletStripeMetadata::RATE), fn (string $rate): float => (float) $rate),
         );
     }

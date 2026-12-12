@@ -230,7 +230,7 @@ return [
         'button' => 'Guthaben aufladen',
     ],
 
-    'x_post_blocked' => [
+    'wallet_posts_blocked' => [
         'subject' => '{1} :count X-Beitrag wurde nicht veröffentlicht: zu wenig Guthaben|[0,*] :count X-Beiträge wurden nicht veröffentlicht: zu wenig Guthaben',
         'title' => 'X-Beiträge nicht veröffentlicht',
         'heading' => 'X-Beiträge nicht veröffentlicht',

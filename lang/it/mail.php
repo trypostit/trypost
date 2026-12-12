@@ -230,7 +230,7 @@ return [
         'button' => 'Aggiungi credito',
     ],
 
-    'x_post_blocked' => [
+    'wallet_posts_blocked' => [
         'subject' => '{1} :count post su X non è stato pubblicato: credito insufficiente|[0,*] :count post su X non sono stati pubblicati: credito insufficiente',
         'title' => 'Post su X non pubblicati',
         'heading' => 'Post su X non pubblicati',

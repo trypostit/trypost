@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Wallet\RecordWalletEntry;
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\TransactionType;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Wallet;
@@ -27,7 +27,7 @@ test('the owner gets the balance and may fund it', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('walletStatus', [
                 'balance_micros' => 120_000,
-                'can_fund' => true,
+                'can_add_funds' => true,
                 'needs_subscription' => false,
                 'owner_name' => 'Ana Owner',
                 'has_x_channel' => true,
@@ -42,31 +42,31 @@ test('a member sees the balance and who can fund it', function () {
     $this->actingAs($member)
         ->get(route('app.calendar'))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('walletStatus.can_fund', false)
+            ->where('walletStatus.can_add_funds', false)
             ->where('walletStatus.owner_name', 'Ana Owner')
             ->where('walletStatus.has_x_channel', false)
         );
 });
 
 test('an owner without an active subscription cannot fund the wallet and is told to subscribe', function () {
-    withoutStripeSubscription($this->owner->account, 'generic_trial');
+    putOnGenericTrial($this->owner->account);
 
     $this->actingAs($this->owner)
         ->get(route('app.calendar'))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('walletStatus.can_fund', false)
+            ->where('walletStatus.can_add_funds', false)
             ->where('walletStatus.needs_subscription', true)
         );
 });
 
 test('a member of an account without an active subscription is not told to subscribe', function () {
-    withoutStripeSubscription($this->owner->account, 'generic_trial');
+    putOnGenericTrial($this->owner->account);
     $member = workspaceMember($this->workspace, 'admin');
 
     $this->actingAs($member)
         ->get(route('app.calendar'))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('walletStatus.can_fund', false)
+            ->where('walletStatus.can_add_funds', false)
             ->where('walletStatus.needs_subscription', false)
         );
 });
@@ -96,7 +96,7 @@ test('a ledger write shows the new balance on the next page', function () {
         ->get(route('app.calendar'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('walletStatus.balance_micros', 120_000));
 
-    DB::transaction(fn () => app(RecordWalletEntry::class)->execute($wallet, WalletTransactionType::TopUp, 10_000_000));
+    DB::transaction(fn () => app(RecordWalletEntry::class)->execute($wallet, TransactionType::TopUp, 10_000_000));
 
     $this->actingAs($this->owner)
         ->get(route('app.calendar'))

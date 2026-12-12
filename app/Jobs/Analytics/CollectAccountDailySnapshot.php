@@ -72,7 +72,7 @@ class CollectAccountDailySnapshot implements ShouldQueue
 
         $channel = SocialAccount::query()
             ->connected()
-            ->withXReadsAllowed()
+            ->collectingAnalytics()
             ->find($this->socialAccountId);
 
         if (! $channel?->workspace->account->hasAppAccess()
@@ -99,7 +99,7 @@ class CollectAccountDailySnapshot implements ShouldQueue
             $writer->handle($channel, $observation);
             $log->record($channel, 'followers', $this->observationDate, $this->attempts(), 'actual');
         } catch (AnalyticsCollectionException $exception) {
-            if ($exception->isSkipped()) {
+            if ($exception->skipped) {
                 return;
             }
 

@@ -14,7 +14,7 @@ use App\Support\Wallet\Micros;
 class BuildWallet
 {
     /**
-     * @return array{balance_micros: int, balance: string, auto_top_up: array{enabled: bool, threshold: string|null, amount: string|null, monthly_limit: string|null, failed_at: string|null}, ledger_mismatch: array{ledger_sum: string, difference: string, failed: list<string>}|null, transactions: list<array{id: string, type: string, operation: string|null, quantity: int, amount: string, balance_after: string, reason: string|null, actor: string|null, created_at: string}>}
+     * @return array{balance_micros: int, balance: string, auto_top_up: array{enabled: bool, threshold: string|null, amount: string|null, monthly_limit: string|null, failed_at: string|null}, ledger_mismatch: array{ledger_sum: string, difference: string, failed_checks: list<string>}|null, transactions: list<array{id: string, type: string, operation: string|null, quantity: int, amount: string, balance_after: string, reason: string|null, actor: string|null, created_at: string}>}
      */
     public static function execute(Account $account): array
     {
@@ -36,7 +36,7 @@ class BuildWallet
     }
 
     /**
-     * @return array{ledger_sum: string, difference: string, failed: list<string>}|null
+     * @return array{ledger_sum: string, difference: string, failed_checks: list<string>}|null
      */
     private static function ledgerMismatch(Wallet $wallet): ?array
     {
@@ -44,9 +44,9 @@ class BuildWallet
             return null;
         }
 
-        $failed = app(VerifyWalletLedger::class)->failedChecks($wallet);
+        $failedChecks = app(VerifyWalletLedger::class)->failedChecks($wallet);
 
-        if (blank($failed)) {
+        if (blank($failedChecks)) {
             return null;
         }
 
@@ -55,7 +55,7 @@ class BuildWallet
         return [
             'ledger_sum' => Micros::format($ledgerSum),
             'difference' => Micros::format($wallet->balance_micros - $ledgerSum),
-            'failed' => $failed,
+            'failed_checks' => $failedChecks,
         ];
     }
 

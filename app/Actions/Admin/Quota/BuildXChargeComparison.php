@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Actions\Admin\Quota;
 
 use App\Enums\Admin\QuotaSource;
-use App\Enums\Wallet\WalletOperation;
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\Operation;
+use App\Enums\Wallet\TransactionType;
 use App\Models\WalletTransaction;
 use App\Services\Admin\Quota\XQuotaReader;
 use App\Support\Admin\Quota\QuotaSnapshot;
@@ -21,7 +21,7 @@ class BuildXChargeComparison
      * charges are what its number is compared with.
      *
      * @param  list<string>  $days  UTC calendar days, `Y-m-d`
-     * @return list<array{date: string, charged_micros: int, charged_read_micros: int, x_debited_micros: int|null, charged: string, charged_reads: string, x_debited: string|null, difference: string|null}>
+     * @return list<array{date: string, charged_micros: int, charged_reads_micros: int, x_debited_micros: int|null, charged: string, charged_reads: string, x_debited: string|null, difference: string|null}>
      */
     public static function execute(array $days): array
     {
@@ -36,18 +36,18 @@ class BuildXChargeComparison
         return $days
             ->map(function (string $day) use ($charged, $xReads): array {
                 $chargedMicros = (int) data_get($charged, "{$day}.all", 0);
-                $chargedReadMicros = (int) data_get($charged, "{$day}.reads", 0);
+                $chargedReadsMicros = (int) data_get($charged, "{$day}.reads", 0);
                 $xDebitedMicros = self::xDebitedOn($day, $xReads);
 
                 return [
                     'date' => $day,
                     'charged_micros' => $chargedMicros,
-                    'charged_read_micros' => $chargedReadMicros,
+                    'charged_reads_micros' => $chargedReadsMicros,
                     'x_debited_micros' => $xDebitedMicros,
                     'charged' => Micros::format($chargedMicros),
-                    'charged_reads' => Micros::format($chargedReadMicros),
+                    'charged_reads' => Micros::format($chargedReadsMicros),
                     'x_debited' => Micros::formatOrNull($xDebitedMicros),
-                    'difference' => transform($xDebitedMicros, fn (int $micros): string => Micros::format($chargedReadMicros - $micros)),
+                    'difference' => transform($xDebitedMicros, fn (int $micros): string => Micros::format($chargedReadsMicros - $micros)),
                 ];
             })
             ->values()
@@ -62,8 +62,8 @@ class BuildXChargeComparison
     private static function chargedByDay(string $first, string $last): Collection
     {
         return WalletTransaction::query()
-            ->whereIn('type', [WalletTransactionType::Charge, WalletTransactionType::Adjustment])
-            ->whereIn('operation', WalletOperation::cases())
+            ->whereIn('type', [TransactionType::Charge, TransactionType::Adjustment])
+            ->whereIn('operation', Operation::cases())
             ->whereBetween('created_at', [
                 CarbonImmutable::parse($first, 'UTC')->startOfDay(),
                 CarbonImmutable::parse($last, 'UTC')->endOfDay(),
@@ -79,7 +79,7 @@ class BuildXChargeComparison
             ->groupBy('date')
             ->map(fn (Collection $charges): array => [
                 'all' => (int) $charges->sum('net'),
-                'reads' => (int) $charges->where('operation', WalletOperation::XPostRead)->sum('net'),
+                'reads' => (int) $charges->where('operation', Operation::XPostRead)->sum('net'),
             ])
             ->collect();
     }
@@ -107,6 +107,6 @@ class BuildXChargeComparison
             return null;
         }
 
-        return WalletOperation::XPostRead->costOf((int) $xReads->get($day, 0));
+        return Operation::XPostRead->costOf((int) $xReads->get($day, 0));
     }
 }

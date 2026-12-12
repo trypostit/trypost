@@ -15,14 +15,25 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import date from '@/date';
-import { transactionLabel } from '@/lib/app/walletLedger';
+import { signedAmount, transactionLabel } from '@/lib/app/walletLedger';
 import { blank, range } from '@/lib/helpers';
 import { edit as editPost } from '@/routes/app/posts';
-import type { WalletLedger } from '@/types/app/wallet';
+import type {
+    WalletTransaction,
+    WalletTransactionPage,
+} from '@/types/app/wallet';
 
 const props = defineProps<{
-    ledger: WalletLedger | undefined;
+    ledger: WalletTransactionPage | undefined;
 }>();
+
+const amountColor = (transaction: WalletTransaction): string => {
+    if (transaction.is_credit) {
+        return 'text-success-text';
+    }
+
+    return 'text-foreground';
+};
 
 const hasNoTransactions = computed((): boolean => blank(props.ledger?.data));
 </script>
@@ -64,9 +75,6 @@ const hasNoTransactions = computed((): boolean => blank(props.ledger?.data));
                     <TableHeader>
                         <TableRow class="hover:bg-transparent">
                             <TableHead class="h-11 border-r-0 px-4 sm:px-5">
-                                {{ $t('billing.wallet.ledger.columns.date') }}
-                            </TableHead>
-                            <TableHead class="h-11 border-r-0 px-4">
                                 {{ $t('billing.wallet.ledger.columns.description') }}
                             </TableHead>
                             <TableHead class="h-11 border-r-0 px-4 text-right">
@@ -84,28 +92,29 @@ const hasNoTransactions = computed((): boolean => blank(props.ledger?.data));
                             class="last:border-b-0"
                             data-testid="wallet-ledger-row"
                         >
-                            <TableCell
-                                class="border-r-0 px-4 py-3 whitespace-nowrap text-muted-foreground sm:px-5"
-                            >
-                                {{ date.formatDateTime(transaction.created_at) }}
-                            </TableCell>
-                            <TableCell class="border-r-0 px-4 py-3 text-foreground">
-                                <Link
-                                    v-if="transaction.post_id"
-                                    :href="editPost.url(transaction.post_id)"
-                                    class="underline-offset-4 hover:underline"
-                                    data-testid="wallet-ledger-post-link"
-                                >
-                                    {{ transactionLabel(transaction, $t) }}
-                                </Link>
-                                <template v-else>
-                                    {{ transactionLabel(transaction, $t) }}
-                                </template>
+                            <TableCell class="border-r-0 px-4 py-3 sm:px-5">
+                                <div class="flex min-w-0 flex-col gap-0.5">
+                                    <Link
+                                        v-if="transaction.post_id"
+                                        :href="editPost.url(transaction.post_id)"
+                                        class="text-foreground underline-offset-4 hover:underline"
+                                        data-testid="wallet-ledger-post-link"
+                                    >
+                                        {{ transactionLabel(transaction, $t) }}
+                                    </Link>
+                                    <span v-else class="text-foreground">
+                                        {{ transactionLabel(transaction, $t) }}
+                                    </span>
+                                    <span class="text-xs text-muted-foreground">
+                                        {{ date.formatDateTime(transaction.created_at) }}
+                                    </span>
+                                </div>
                             </TableCell>
                             <TableCell
                                 class="border-r-0 px-4 py-3 text-right whitespace-nowrap tabular-nums"
+                                :class="amountColor(transaction)"
                             >
-                                {{ transaction.amount }}
+                                {{ signedAmount(transaction) }}
                             </TableCell>
                             <TableCell
                                 class="border-r-0 px-4 py-3 text-right whitespace-nowrap text-muted-foreground tabular-nums sm:px-5"

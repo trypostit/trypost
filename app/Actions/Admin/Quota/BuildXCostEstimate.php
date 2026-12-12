@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Admin\Quota;
 
 use App\Enums\SocialAccount\Platform;
-use App\Enums\Wallet\WalletOperation;
+use App\Enums\Wallet\Operation;
 use App\Models\Post;
 use App\Services\Social\ContentSanitizer;
 use App\Support\Wallet\Micros;
@@ -39,9 +39,9 @@ class BuildXCostEstimate
                     'reads' => $reads,
                     'plain' => $plain,
                     'with_link' => $withLink,
-                    'cost_reads' => round(Micros::toDollars(WalletOperation::XPostRead->costOf($reads)), 3),
-                    'cost_plain' => round(Micros::toDollars(WalletOperation::XPostCreate->costOf($plain)), 3),
-                    'cost_with_link' => round(Micros::toDollars(WalletOperation::XPostCreateWithUrl->costOf($withLink)), 3),
+                    'cost_reads' => round(Micros::toDollars(Operation::XPostRead->costOf($reads)), 3),
+                    'cost_plain' => round(Micros::toDollars(Operation::XPostCreate->costOf($plain)), 3),
+                    'cost_with_link' => round(Micros::toDollars(Operation::XPostCreateWithLink->costOf($withLink)), 3),
                 ];
             })
             ->values()
@@ -66,7 +66,7 @@ class BuildXCostEstimate
             ->select(['id', 'content', 'meta', 'thread_reply_ids', 'published_at', 'platform'])
             ->cursor()
             ->map(function (Post $post) use ($sanitizer): array {
-                $texts = collect(XPublishCost::textsSent($post));
+                $texts = collect(XPublishCost::sentTexts($post));
                 $withLink = $texts->filter(fn (string $text): bool => $sanitizer->containsXLink($text))->count();
 
                 return ['date' => $post->published_at->utc()->toDateString(), 'plain' => $texts->count() - $withLink, 'with_link' => $withLink];

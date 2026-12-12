@@ -42,7 +42,7 @@ class WalletPostsAtRisk extends Mailable implements ShouldQueue
                 'balance' => Micros::format($this->balanceMicros),
                 'cost' => Micros::format($this->costMicros),
                 'timezone' => RecipientTime::timezone($this->recipient()),
-                'atRiskGroups' => $this->atRiskGroups(),
+                'groups' => $this->groups(),
             ],
         );
     }
@@ -55,7 +55,7 @@ class WalletPostsAtRisk extends Mailable implements ShouldQueue
     /**
      * @return Collection<int, array{account: mixed, postCount: int, times: string}>
      */
-    private function atRiskGroups(): Collection
+    private function groups(): Collection
     {
         $recipient = $this->recipient();
 

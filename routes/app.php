@@ -62,7 +62,6 @@ use App\Http\Controllers\App\TourController;
 use App\Http\Controllers\App\UnsplashController;
 use App\Http\Controllers\App\WalletAutoTopUpController;
 use App\Http\Controllers\App\WalletTopUpController;
-use App\Http\Controllers\App\WalletTopUpQuoteController;
 use App\Http\Controllers\App\WebhookController;
 use App\Http\Controllers\App\WelcomeController;
 use App\Http\Controllers\App\WorkspaceController;
@@ -88,7 +87,7 @@ use App\Http\Controllers\Auth\XController;
 use App\Http\Controllers\Auth\YouTubeController;
 use App\Http\Middleware\App\EnsureAccountReady;
 use App\Http\Middleware\App\EnsureHasWorkspace;
-use App\Http\Middleware\App\EnsureWalletBilling;
+use App\Http\Middleware\EnsureWalletEnabled;
 use App\Support\TemplateLibrary;
 use Illuminate\Support\Facades\Route;
 
@@ -241,7 +240,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::post('channels/{account}/posting-schedule/copy', [ChannelPostingScheduleController::class, 'copy'])->name('app.channels.posting-schedule.copy');
     Route::put('channels/{account}/queue/order', [ChannelQueueController::class, 'reorder'])->name('app.channels.queue.order');
     Route::put('channels/{account}/queue/slot', [ChannelQueueController::class, 'moveToSlot'])->name('app.channels.queue.slot');
-    Route::put('channels/{account}/x-analytics', [ChannelXAnalyticsController::class, 'update'])->middleware(EnsureWalletBilling::class)->name('app.channels.x-analytics.update');
+    Route::put('channels/{account}/x-analytics', [ChannelXAnalyticsController::class, 'update'])->middleware(EnsureWalletEnabled::class)->name('app.channels.x-analytics.update');
 
     Route::get('insights', [InsightsController::class, 'index'])->name('app.insights');
     Route::get('insights/download/{format}', [InsightsController::class, 'download'])
@@ -273,7 +272,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::get('posts/{post}/group', [PostGroupController::class, 'show'])->name('app.posts.group.show');
     Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('app.posts.destroy');
     Route::post('posts/{post}/duplicate', [PostController::class, 'duplicate'])->name('app.posts.duplicate');
-    Route::post('posts/{post}/publish-again', [PostPublishAgainController::class, 'store'])->middleware(EnsureWalletBilling::class)->name('app.posts.publish-again.store');
+    Route::post('posts/{post}/publish-again', [PostPublishAgainController::class, 'store'])->middleware(EnsureWalletEnabled::class)->name('app.posts.publish-again.store');
     Route::post('posts/link-preview', LinkPreviewController::class)
         ->middleware('throttle:30,1')
         ->name('app.posts.link-preview');
@@ -440,9 +439,8 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::get('settings/account/billing/portal', [BillingController::class, 'portal'])->name('app.billing.portal');
     Route::post('settings/account/billing/change-plan', [BillingController::class, 'changePlan'])->name('app.billing.change-plan');
     Route::post('settings/account/billing/checkout', [BillingController::class, 'checkout'])->name('app.billing.checkout');
-    Route::middleware(EnsureWalletBilling::class)->group(function (): void {
+    Route::middleware(EnsureWalletEnabled::class)->group(function (): void {
         Route::post('settings/account/billing/wallet/top-up', [WalletTopUpController::class, 'store'])->name('app.billing.wallet.top-up.store');
-        Route::get('settings/account/billing/wallet/top-up/quote', [WalletTopUpQuoteController::class, 'show'])->name('app.billing.wallet.top-up.quote.show');
         Route::put('settings/account/billing/wallet/auto-top-up', [WalletAutoTopUpController::class, 'update'])->name('app.billing.wallet.auto-top-up.update');
     });
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Enums\Wallet\WalletTransactionType;
+use App\Enums\Wallet\TransactionType;
 use App\Models\Account;
 use App\Models\User;
 use App\Models\Wallet;
@@ -117,7 +117,7 @@ test('deleting the account removes its wallet and transactions', function () {
 test('deleting the actor keeps the row with a null actor', function () {
     $admin = User::factory()->create();
     $transaction = chargeFor(Wallet::factory()->create(), [
-        'type' => WalletTransactionType::Adjustment,
+        'type' => TransactionType::Adjustment,
         'actor_id' => $admin->id,
     ]);
 
@@ -129,8 +129,8 @@ test('deleting the actor keeps the row with a null actor', function () {
 test('refundedMicros sums the refunds of a charge', function () {
     $wallet = Wallet::factory()->create();
     $charge = chargeFor($wallet, ['amount_micros' => -15_000]);
-    chargeFor($wallet, ['type' => WalletTransactionType::Refund, 'refunds_id' => $charge->id, 'amount_micros' => 5_000]);
-    chargeFor($wallet, ['type' => WalletTransactionType::Refund, 'refunds_id' => $charge->id, 'amount_micros' => 3_000]);
+    chargeFor($wallet, ['type' => TransactionType::Refund, 'refunded_transaction_id' => $charge->id, 'amount_micros' => 5_000]);
+    chargeFor($wallet, ['type' => TransactionType::Refund, 'refunded_transaction_id' => $charge->id, 'amount_micros' => 3_000]);
 
     expect($charge->refundedMicros())->toBe(8_000);
 });
