@@ -250,11 +250,6 @@ class Account extends Model
         return $this->subscriptions->first(fn (Subscription $subscription): bool => $subscription->isPaying());
     }
 
-    public function hasSubscription(): bool
-    {
-        return $this->subscribed(self::SUBSCRIPTION_NAME);
-    }
-
     public function hasAppAccess(): bool
     {
         if (config('trypost.self_hosted')) {

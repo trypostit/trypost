@@ -121,7 +121,7 @@ class Wallet extends Model
             return false;
         }
 
-        return $this->account->hasSubscription();
+        return $this->account->hasActiveSubscription();
     }
 
     public function canAutoTopUp(): bool

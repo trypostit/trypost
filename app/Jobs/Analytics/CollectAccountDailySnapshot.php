@@ -72,7 +72,7 @@ class CollectAccountDailySnapshot implements ShouldQueue
 
         $channel = SocialAccount::query()
             ->connected()
-            ->collectingAnalytics()
+            ->analyticsEnabled()
             ->find($this->socialAccountId);
 
         if (! $channel?->workspace->account->hasAppAccess()

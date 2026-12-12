@@ -55,7 +55,7 @@ class CheckWalletBalance implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        if (! $wallet->wasEverCredited() || ! $wallet->account->hasSubscription()) {
+        if (! $wallet->wasEverCredited() || ! $wallet->account->hasActiveSubscription()) {
             return;
         }
 

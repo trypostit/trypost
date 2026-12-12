@@ -25,7 +25,7 @@ class QueuePublicationMetricsForPage
             return;
         }
 
-        if (! $account->collectsAnalytics()) {
+        if (! $account->isAnalyticsEnabled()) {
             return;
         }
 
@@ -46,7 +46,7 @@ class QueuePublicationMetricsForPage
             return;
         }
 
-        if (! $publication->collectsAnalytics()) {
+        if (! $publication->isAnalyticsEnabled()) {
             return;
         }
 

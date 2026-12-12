@@ -28,7 +28,7 @@ class ResolveStaleWalletAutoTopUp
             return;
         }
 
-        if (blank($wallet->auto_top_up_pending_payment_intent_id) && ! $wallet->account->hasSubscription()) {
+        if (blank($wallet->auto_top_up_pending_payment_intent_id) && ! $wallet->account->hasActiveSubscription()) {
             $wallet->update(Wallet::NO_PENDING_AUTO_TOP_UP);
 
             return;

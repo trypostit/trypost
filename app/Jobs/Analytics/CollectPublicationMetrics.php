@@ -100,7 +100,7 @@ class CollectPublicationMetrics implements ShouldQueue
         $channel = $publication ? SocialAccount::query()
             ->connected()
             ->includedInAnalytics()
-            ->collectingAnalytics()
+            ->analyticsEnabled()
             ->find($publication->social_account_id) : null;
 
         if (! $publication

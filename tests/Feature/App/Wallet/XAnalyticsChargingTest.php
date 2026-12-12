@@ -196,7 +196,7 @@ test('a publication whose channel is gone still collects analytics', function ()
     $publication = analyticsPublicationFor($this->channel, ['remote_id' => '2117330256323379666']);
     $publication->forceFill(['social_account_id' => null])->save();
 
-    expect($publication->fresh()->collectsAnalytics())->toBeTrue();
+    expect($publication->fresh()->isAnalyticsEnabled())->toBeTrue();
 });
 
 test('a discovery page charges the page size and refunds the posts x did not return', function (): void {

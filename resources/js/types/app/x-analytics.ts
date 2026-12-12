@@ -5,6 +5,6 @@ export type XAnalyticsEstimate = {
 
 export interface XAnalyticsChannel {
     id: string;
-    collects_analytics: boolean;
+    analytics_enabled: boolean;
     can_toggle_x_analytics: boolean;
 }

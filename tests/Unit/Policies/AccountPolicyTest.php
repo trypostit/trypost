@@ -111,6 +111,8 @@ test('useAi always allows when self-hosted', function () {
 });
 
 test('topUpWallet allows the owner of a subscribed account', function () {
+    config()->set('trypost.self_hosted', false);
+
     subscribeAccount($this->account);
 
     $response = $this->policy->topUpWallet($this->owner, $this->account->fresh());
@@ -119,6 +121,8 @@ test('topUpWallet allows the owner of a subscribed account', function () {
 });
 
 test('topUpWallet denies a member who is not the owner', function () {
+    config()->set('trypost.self_hosted', false);
+
     subscribeAccount($this->account);
     $member = User::factory()->create(['account_id' => $this->account->id]);
 
@@ -128,6 +132,8 @@ test('topUpWallet denies a member who is not the owner', function () {
 });
 
 test('topUpWallet denies the owner of an account without a subscription', function () {
+    config()->set('trypost.self_hosted', false);
+
     $response = $this->policy->topUpWallet($this->owner, $this->account->fresh());
 
     expect($response->denied())->toBeTrue()
@@ -135,6 +141,8 @@ test('topUpWallet denies the owner of an account without a subscription', functi
 });
 
 test('topUpWallet denies the owner of an account on the trial without a card', function () {
+    config()->set('trypost.self_hosted', false);
+
     putOnGenericTrial($this->account);
 
     $response = $this->policy->topUpWallet($this->owner, $this->account->fresh());
@@ -144,6 +152,8 @@ test('topUpWallet denies the owner of an account on the trial without a card', f
 });
 
 test('topUpWallet allows the owner of a cancelled subscription still in its grace period', function () {
+    config()->set('trypost.self_hosted', false);
+
     subscribeAccount($this->account, ['ends_at' => now()->addDays(10)]);
 
     $response = $this->policy->topUpWallet($this->owner, $this->account->fresh());
@@ -152,6 +162,8 @@ test('topUpWallet allows the owner of a cancelled subscription still in its grac
 });
 
 test('topUpWallet allows the owner of a past due subscription, which Cashier keeps active', function () {
+    config()->set('trypost.self_hosted', false);
+
     subscribeAccount($this->account, ['stripe_status' => StripeSubscription::STATUS_PAST_DUE]);
 
     $response = $this->policy->topUpWallet($this->owner, $this->account->fresh());

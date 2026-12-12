@@ -635,7 +635,7 @@ class SocialAccount extends Model
         return WalletBilling::isEnabled();
     }
 
-    public function collectsAnalytics(): bool
+    public function isAnalyticsEnabled(): bool
     {
         if (! $this->billsXReads()) {
             return true;
@@ -644,7 +644,7 @@ class SocialAccount extends Model
         return filled($this->x_analytics_enabled_at);
     }
 
-    public function scopeCollectingAnalytics(Builder $query): Builder
+    public function scopeAnalyticsEnabled(Builder $query): Builder
     {
         if (! WalletBilling::isEnabled()) {
             return $query;

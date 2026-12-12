@@ -40,7 +40,7 @@ class AccountPolicy
             return Response::deny();
         }
 
-        if (! $account->hasSubscription()) {
+        if (! $account->hasActiveSubscription()) {
             return Response::deny(__('billing.wallet.subscription_required'));
         }
 

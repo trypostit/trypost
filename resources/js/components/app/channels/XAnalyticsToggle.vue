@@ -13,7 +13,7 @@ const props = defineProps<{
 
 const { enabled, isSaving, setEnabled } = useXAnalytics(
     () => props.channel.id,
-    props.channel.collects_analytics,
+    props.channel.analytics_enabled,
 );
 
 const toggleXAnalytics = (value: boolean): void => {

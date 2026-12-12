@@ -26,7 +26,7 @@ trait ChargesXReads
      */
     protected function chargeRead(SocialAccount $account, Operation $operation, int $quantity, ?Model $chargeable = null, array $meta = []): ?WalletTransaction
     {
-        if (! $account->collectsAnalytics()) {
+        if (! $account->isAnalyticsEnabled()) {
             throw AnalyticsCollectionException::skipped('X analytics is off for this channel.');
         }
 

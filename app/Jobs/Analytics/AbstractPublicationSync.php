@@ -89,7 +89,7 @@ abstract class AbstractPublicationSync implements ShouldQueue
         $channel = SocialAccount::query()
             ->connected()
             ->includedInAnalytics()
-            ->collectingAnalytics()
+            ->analyticsEnabled()
             ->find($this->socialAccountId);
 
         if (! $channel?->workspace->account->hasAppAccess() || ! $this->mayStart($channel)) {

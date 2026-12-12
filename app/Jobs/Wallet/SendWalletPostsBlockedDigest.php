@@ -35,7 +35,7 @@ class SendWalletPostsBlockedDigest implements ShouldBeUnique, ShouldQueue
 
     public function handle(): void
     {
-        if (blank($this->account->owner) || ! $this->account->hasSubscription()) {
+        if (blank($this->account->owner) || ! $this->account->hasActiveSubscription()) {
             return;
         }
 

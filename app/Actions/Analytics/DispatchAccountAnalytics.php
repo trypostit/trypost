@@ -21,7 +21,7 @@ class DispatchAccountAnalytics
             $connectedChannel = SocialAccount::query()
                 ->connected()
                 ->includedInAnalytics()
-                ->collectingAnalytics()
+                ->analyticsEnabled()
                 ->find($socialAccount->id);
 
             if (! $connectedChannel?->workspace->account->hasAppAccess()) {

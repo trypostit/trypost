@@ -85,7 +85,7 @@ const isXAnalyticsOff = computed((): boolean => {
         return false;
     }
 
-    return !props.channel.collects_analytics;
+    return !props.channel.analytics_enabled;
 });
 const xAnalyticsEmptyEstimate = computed((): XAnalyticsEstimate | null => {
     if (!isXAnalyticsOff.value) {

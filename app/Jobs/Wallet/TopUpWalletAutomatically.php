@@ -157,7 +157,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
 
     private function rateForReservation(): ?float
     {
-        if (filled($this->wallet->auto_top_up_pending_payment) || ! $this->wallet->account->hasSubscription()) {
+        if (filled($this->wallet->auto_top_up_pending_payment) || ! $this->wallet->account->hasActiveSubscription()) {
             return null;
         }
 
@@ -171,7 +171,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
 
     private function resumeAttempt(Wallet $wallet): ?Wallet
     {
-        if ($wallet->isAutoTopUpArmed() && $wallet->account->hasSubscription()) {
+        if ($wallet->isAutoTopUpArmed() && $wallet->account->hasActiveSubscription()) {
             return $wallet;
         }
 

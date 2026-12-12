@@ -50,7 +50,7 @@ class WarnXPostsAtRisk implements ShouldQueue
     {
         $wallet = $account->wallet;
 
-        if (blank($account->owner) || ! $account->hasSubscription()) {
+        if (blank($account->owner) || ! $account->hasActiveSubscription()) {
             return;
         }
 

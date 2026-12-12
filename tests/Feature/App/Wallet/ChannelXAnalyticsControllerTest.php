@@ -153,7 +153,7 @@ test('the channel settings page tells the owner the toggle and the estimate', fu
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
         ->assertInertia(fn ($page) => $page
-            ->where('channel.collects_analytics', false)
+            ->where('channel.analytics_enabled', false)
             ->where('channel.can_toggle_x_analytics', true)
             ->where('xAnalyticsEstimate.per_post', '$0.03')
             ->where('xAnalyticsEstimate.followers_per_month', '$0.30'));
@@ -173,7 +173,7 @@ test('the channel settings page offers no X analytics toggle or cost on a self-h
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
         ->assertInertia(fn ($page) => $page
-            ->where('channel.collects_analytics', true)
+            ->where('channel.analytics_enabled', true)
             ->where('channel.can_toggle_x_analytics', false)
             ->where('xAnalyticsEstimate', null));
 });
@@ -182,7 +182,7 @@ test('insights says whether an X channel with analytics off ever had a read', fu
     $this->actingAs($this->owner)
         ->get(route('app.channels.insights', $this->channel))
         ->assertInertia(fn ($page) => $page
-            ->where('channel.collects_analytics', false)
+            ->where('channel.analytics_enabled', false)
             ->where('hasStoredXReads', false));
 
     AnalyticsAccountDailySnapshot::factory()->create([
