@@ -1166,6 +1166,23 @@ test('linkedin verify throws TokenExpiredException on a bare 401', function () {
         ->toThrow(TokenExpiredException::class);
 });
 
+test('linkedin page verify sends the configured LinkedIn-Version', function () {
+    config(['trypost.platforms.linkedin-page.api_version' => '202612']);
+
+    Http::fake([
+        config('trypost.platforms.linkedin-page.api').'/rest/organizationAcls*' => Http::response(['elements' => []], 200),
+    ]);
+
+    $account = SocialAccount::factory()->linkedinPage()->create();
+
+    expect((new ConnectionVerifier)->verify($account))->toBeTrue();
+
+    [$request] = Http::recorded()->sole();
+
+    expect($request->url())->toStartWith(config('trypost.platforms.linkedin-page.api').'/rest/organizationAcls')
+        ->and($request->header('LinkedIn-Version'))->toBe(['202612']);
+});
+
 test('linkedin page verify treats a 5xx as platform unavailable, not a disconnect', function () {
     Http::fake([
         config('trypost.platforms.linkedin-page.api').'/rest/organizationAcls*' => Http::response(['message' => 'Internal Server Error'], 500),

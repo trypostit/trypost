@@ -87,6 +87,8 @@ test('linkedin page publisher throws exception when organization id missing', fu
 });
 
 test('linkedin page publisher uses correct headers', function () {
+    config(['trypost.platforms.linkedin-page.api_version' => '202612']);
+
     Http::fake([
         config('trypost.platforms.linkedin-page.api').'/rest/posts' => Http::response(null, 201, [
             'x-restli-id' => 'urn:li:share:1234567890',
@@ -95,12 +97,11 @@ test('linkedin page publisher uses correct headers', function () {
 
     $this->publisher->publish($this->post);
 
-    Http::assertSent(function ($request) {
-        return $request->hasHeader('Authorization')
-            && $request->hasHeader('X-Restli-Protocol-Version')
-            && $request->hasHeader('LinkedIn-Version')
-            && str_starts_with($request->header('Authorization')[0], 'Bearer ');
-    });
+    [$request] = Http::recorded()->sole();
+
+    expect($request->header('LinkedIn-Version'))->toBe(['202612'])
+        ->and($request->header('X-Restli-Protocol-Version'))->toBe(['2.0.0'])
+        ->and($request->header('Authorization')[0])->toStartWith('Bearer ');
 });
 
 test('linkedin page publisher throws exception on api error', function () {

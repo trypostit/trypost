@@ -78,8 +78,6 @@ abstract class AbstractLinkedInPublisher
      */
     private const string LITTLE_TEXT_PATTERN = '/(?:https?:\/\/|www\.)\S+|(?<![\p{L}\p{N}_\/=&])#(?=\p{N}*\p{L})(*SKIP)(*FAIL)|'.self::LITTLE_RESERVED.'/iu';
 
-    private string $apiVersion = '202601';
-
     private string $accessToken;
 
     protected SocialAccount $account;
@@ -801,7 +799,7 @@ abstract class AbstractLinkedInPublisher
         return $this->socialHttp()->withToken($this->accessToken)
             ->withHeaders([
                 'X-Restli-Protocol-Version' => '2.0.0',
-                'LinkedIn-Version' => $this->apiVersion,
+                'LinkedIn-Version' => config("trypost.platforms.{$this->platform()->value}.api_version"),
                 'Content-Type' => 'application/json',
             ]);
     }
