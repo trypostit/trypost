@@ -396,7 +396,7 @@ test('the confirmation page does not exist for networks connected without a redi
     $this->actingAs($this->user)
         ->get(route('app.social.connect.show', $platform))
         ->assertNotFound();
-})->with([Platform::Telegram, Platform::LinkedInPage]);
+})->with([Platform::Telegram]);
 
 test('a guest is sent to log in', function () {
     $this->get(route('app.social.connect.show', Platform::X))->assertRedirect(route('login'));

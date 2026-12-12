@@ -49,6 +49,16 @@ return [
         'redirect' => env('LINKEDIN_CLIENT_REDIRECT'),
     ],
 
+    // A LinkedIn app of its own for company pages. LinkedIn lets the Community
+    // Management API be the only product on an app, so it cannot share one with
+    // "Sign In with LinkedIn using OpenID Connect". Leave it unset to connect
+    // pages through the app above.
+    'linkedin-page' => [
+        'client_id' => env('LINKEDIN_PAGE_CLIENT_ID'),
+        'client_secret' => env('LINKEDIN_PAGE_CLIENT_SECRET'),
+        'redirect' => env('LINKEDIN_PAGE_CLIENT_REDIRECT'),
+    ],
+
     'x' => [
         'client_id' => env('X_CLIENT_ID'),
         'client_secret' => env('X_CLIENT_SECRET'),

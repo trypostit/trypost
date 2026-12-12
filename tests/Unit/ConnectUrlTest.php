@@ -6,7 +6,7 @@ use App\Enums\SocialAccount\Platform;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
-test('the composer reconnects every network through its connect route, a linkedin page through linkedin', function () {
+test('the composer reconnects every network through its connect route, a linkedin page through its own route', function () {
     $node = (new ExecutableFinder)->find('node');
 
     if ($node === null) {
@@ -18,7 +18,7 @@ test('the composer reconnects every network through its connect route, a linkedi
     $urls = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
     $reconnect = ['return_to' => '/schedule', 'reconnect' => 'channel-1'];
 
-    expect($urls[Platform::LinkedInPage->value])->toBe(route('app.social.linkedin.connect', $reconnect, false))
+    expect($urls[Platform::LinkedInPage->value])->toBe(route('app.social.linkedin-page.connect', $reconnect, false))
         ->and($urls[Platform::LinkedIn->value])->toBe(route('app.social.linkedin.connect', $reconnect, false))
         ->and($urls[Platform::Mastodon->value])->toBe(route('app.social.mastodon.connect', $reconnect, false))
         ->and($urls[Platform::Telegram->value])->toBeNull()
