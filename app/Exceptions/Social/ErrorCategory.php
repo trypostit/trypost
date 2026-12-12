@@ -16,6 +16,7 @@ enum ErrorCategory: string
     case Timeout = 'timeout';
     case TokenExpired = 'token_expired';
     case JobFailed = 'job_failed';
+    case Refused = 'refused';
 
     public function isResumable(): bool
     {
@@ -31,6 +32,11 @@ enum ErrorCategory: string
             self::MediaFormat, self::RateLimit, self::Permission, self::ContentPolicy => true,
             default => false,
         };
+    }
+
+    public static function fromValueOrUnknown(?string $category): self
+    {
+        return self::tryFrom((string) $category) ?? self::Unknown;
     }
 
     /**

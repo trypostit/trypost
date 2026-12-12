@@ -7,7 +7,9 @@ namespace App\Services\Analytics\Collectors\Publications;
 use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Analytics\PublicationPage;
 use App\Enums\Analytics\PublicationContentType;
+use App\Enums\SocialAccount\GatedFeature;
 use App\Models\SocialAccount;
+use App\Support\ChannelPermissions;
 use App\Support\Social\XPoll;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
@@ -17,9 +19,26 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
 {
     private const PAGE_SIZE = 100;
 
+    private const MIN_PAGE_SIZE = 5;
+
+    public static function backfillPageSize(int $readsSoFar): int
+    {
+        $remaining = config()->integer('trypost.analytics.x_backfill_limit') - $readsSoFar;
+        if ($remaining < self::MIN_PAGE_SIZE) {
+            return 0;
+        }
+
+        return min($remaining, self::PAGE_SIZE);
+    }
+
     public function page(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff): PublicationPage
     {
-        if ($account->missingScope('tweet.read', 'users.read') !== null) {
+        return $this->pageOfSize($account, $cursor, $cutoff, self::PAGE_SIZE);
+    }
+
+    public function pageOfSize(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, int $pageSize): PublicationPage
+    {
+        if (! ChannelPermissions::permits($account, GatedFeature::PostHistory)) {
             return PublicationPage::scopeMissing();
         }
 
@@ -27,7 +46,7 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
             $account,
             config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets",
             [
-                'max_results' => self::PAGE_SIZE,
+                'max_results' => $pageSize,
                 'start_time' => $cutoff->toIso8601ZuluString(),
                 'pagination_token' => $cursor,
                 'exclude' => 'retweets,replies',
@@ -41,10 +60,10 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         $media = collect((array) $response->json('includes.media', []))->keyBy('media_key');
         $publications = [];
         $crossedCutoff = false;
-        $walkedRows = 0;
+        $rows = $response->collect('data');
         $providerLimited = false;
 
-        foreach ((array) $response->json('data', []) as $row) {
+        foreach ($rows as $row) {
             $publishedAt = $this->publishedAt(data_get($row, 'created_at'));
 
             if ($publishedAt?->lessThan($cutoff)) {
@@ -52,8 +71,6 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
 
                 break;
             }
-
-            $walkedRows++;
 
             if (! $publishedAt) {
                 $providerLimited = true;
@@ -91,15 +108,17 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
             );
         }
 
-        $nextCursor = data_get($response->json(), 'meta.next_token');
-        $hasNext = is_string($nextCursor) && $nextCursor !== '' && ! $crossedCutoff;
+        $nextCursor = $response->json('meta.next_token');
+        if ($crossedCutoff || blank($nextCursor)) {
+            $nextCursor = null;
+        }
 
         return new PublicationPage(
             $publications,
-            $hasNext ? $nextCursor : null,
-            ! $hasNext,
+            $nextCursor,
+            blank($nextCursor),
             $providerLimited,
-            providerRowCount: $walkedRows,
+            providerRowCount: $rows->count(),
         );
     }
 

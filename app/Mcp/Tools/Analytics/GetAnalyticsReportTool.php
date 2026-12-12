@@ -8,9 +8,11 @@ use App\Actions\Analytics\BuildWorkspaceAnalyticsReport;
 use App\Actions\Analytics\ResolveAnalyticsChannelFilter;
 use App\Actions\Analytics\ResolveAnalyticsRangePreset;
 use App\Dto\Analytics\PublicationFilter;
+use App\Enums\Analytics\DateRangePreset;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Arr;
 use Illuminate\Support\ValidatedInput;
 use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
@@ -47,7 +49,7 @@ class GetAnalyticsReportTool extends Tool
         $presence = $request->get('range') === 'custom' ? ['required'] : ['sometimes', 'required'];
         $exclude = Rule::excludeIf(ResolveAnalyticsRangePreset::ignoresDates($request->get('range')));
         $validated = $request->validate([
-            'range' => ['sometimes', Rule::in(ResolveAnalyticsRangePreset::PRESETS)],
+            'range' => ['sometimes', Rule::enum(DateRangePreset::class)->only(DateRangePreset::app())],
             'start' => [$exclude, ...$presence, 'date_format:Y-m-d'],
             'end' => [$exclude, ...$presence, 'date_format:Y-m-d', 'after_or_equal:start'],
             'labels' => ['sometimes', 'array'],
@@ -73,7 +75,7 @@ class GetAnalyticsReportTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'range' => $schema->string()->enum(ResolveAnalyticsRangePreset::PRESETS)->description('Optional range preset: 7d, 30d, mtd or custom. Defaults to 30d; custom requires start and end, other presets ignore them.'),
+            'range' => $schema->string()->enum(Arr::pluck(DateRangePreset::app(), 'value'))->description('Optional range preset: 7d, 30d, mtd or custom. Defaults to 30d; custom requires start and end, other presets ignore them.'),
             'start' => $schema->string()->description('Optional start date in YYYY-MM-DD format.'),
             'end' => $schema->string()->description('Optional end date in YYYY-MM-DD format.'),
             'channels' => $schema->array()->items($schema->string())->description('Optional social account UUIDs to report on; omitted or empty reports every channel included in analytics.'),

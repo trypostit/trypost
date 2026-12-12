@@ -82,7 +82,7 @@ return [
         'default' => 'Varsayılan',
         'description' => 'Kartınızı veya fatura bilgilerinizi Stripe’da güncelleyin.',
         'no_payment_method' => 'Henüz kayıtlı ödeme yöntemi yok.',
-        'expires_on' => 'Son kullanma: :month/:year',
+        'expires_on' => 'Son kullanma: :date',
         'manage_stripe' => 'Stripe\'ta yönet',
     ],
 

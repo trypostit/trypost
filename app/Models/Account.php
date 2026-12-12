@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Laravel\Cashier\Cashier;
 
 class Account extends Model
 {
@@ -52,6 +53,13 @@ class Account extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Cashier::$subscriptionModel, $this->getForeignKey())
+            ->orderBy('created_at', 'desc')
+            ->chaperone('owner');
     }
 
     public function plan(): BelongsTo
@@ -110,6 +118,21 @@ class Account extends Model
     public function socialAccounts(): HasManyThrough
     {
         return $this->hasManyThrough(SocialAccount::class, Workspace::class);
+    }
+
+    /**
+     * The query twin of `hasAppAccess()`, wide on purpose: a live subscription
+     * of any status or a generic trial; `hasAppAccess()` decides per account.
+     */
+    public function scopeSubscribedOrOnTrial(Builder $query): Builder
+    {
+        if (config('trypost.self_hosted')) {
+            return $query;
+        }
+
+        return $query->where(fn (Builder $access): Builder => $access
+            ->whereHas('subscriptions', fn (Builder $subscriptions): Builder => $subscriptions->live())
+            ->orWhere('accounts.trial_ends_at', '>', now()));
     }
 
     /**
@@ -211,6 +234,11 @@ class Account extends Model
         $subscription = $this->subscription(self::SUBSCRIPTION_NAME);
 
         return $subscription?->valid() ? $subscription : null;
+    }
+
+    public function payingSubscription(): ?Subscription
+    {
+        return $this->subscriptions->first(fn (Subscription $subscription): bool => $subscription->isPaying());
     }
 
     public function hasAppAccess(): bool

@@ -57,6 +57,7 @@ return [
         'posts' => '投稿',
         'total_followers' => 'フォロワー合計',
         'total_posts' => '投稿合計',
+        'show_more_channels' => '{1} さらに :count チャンネルを表示|[0,*] さらに :count チャンネルを表示',
         'reactions' => 'リアクション',
         'comments' => 'コメント',
         'engagement_rate' => 'エンゲージメント率',
@@ -106,11 +107,20 @@ return [
     'ranges' => [
         '7d' => '7日間',
         '30d' => '30日間',
+        '60d' => '60日間',
+        '90d' => '90日間',
         'mtd' => '今月',
         'custom' => 'カスタム',
         'versus' => ':rangeと比較',
         'versus_hint' => '変化はこの期間を:rangeと比較しています。',
         'label' => '期間',
+    ],
+
+    'pagination' => [
+        'label' => 'ページ送り',
+        'previous' => '前のページ',
+        'next' => '次のページ',
+        'page' => 'ページ :page',
     ],
 
     'channel' => [
@@ -125,12 +135,6 @@ return [
         'posts_count' => '投稿 · :count',
         'no_posts' => 'この期間に公開された投稿はありません。',
         'columns' => '列',
-        'pagination' => [
-            'label' => 'ページ送り',
-            'previous' => '前のページ',
-            'next' => '次のページ',
-            'page' => 'ページ :page',
-        ],
         'row' => [
             'actions' => 'その他の操作',
             'details' => '詳細を見る',
@@ -428,6 +432,11 @@ return [
         'caption_workspace' => '全チャンネルの:metric: :value (:range) 📈',
         'caption_summary_workspace' => ':rangeの数字 📈 :metrics',
         'caption_summary_channel' => ':channelの:rangeの数字 📈 :metrics',
+        'caption_posting_activity' => [
+            'record_streak' => '🔥 :days連続で投稿中、これまでで最長の記録です！過去12か月の投稿は:posts件。',
+            'on_streak' => '🔥 :days連続で投稿中。最長記録は:bestで、過去12か月の投稿は:posts件です。',
+            'no_streak' => '📅 過去12か月の投稿は:posts件、最長連続記録は:bestです。',
+        ],
         'export_failed' => '画像を作成できませんでした。もう一度お試しください。',
         'colors' => [
             'violet' => 'バイオレット',
@@ -447,5 +456,34 @@ return [
             'orange' => 'オレンジ',
             'slate' => 'スレート',
         ],
+    ],
+    'posting_activity' => [
+        'title' => '投稿アクティビティ',
+        'subtitle' => '過去12か月',
+        'current_streak' => '現在の連続記録',
+        'best_streak' => '最長連続記録',
+        'total' => '投稿',
+        'days' => ':count日',
+        'less' => '少',
+        'more' => '多',
+        'posts_on_day' => '{0} 投稿なし|[1,*] :count件の投稿',
+        'about' => [
+            'current_streak' => '連続で投稿した日数です。記録を続けるには毎日1回以上投稿しましょう。',
+            'best_streak' => '過去12か月で、連続して投稿した最長の日数です。',
+            'total' => '過去12か月の投稿すべてです。TryPost 以外で投稿したものも含みます。',
+        ],
+    ],
+    'posting_streak' => [
+        'button' => '連続記録を見る',
+        'title' => ':count週連続',
+        'top' => '上位:percent%',
+        'rank_tooltip' => '他の TryPost ユーザーとの比較',
+        'keep_going' => 'すばらしい！来週の投稿を予約して記録を続けましょう。',
+        'post_this_week' => '今週はまだ投稿していません。投稿を予約して記録を続けましょう。',
+        'schedule' => '投稿を予約',
+        'share' => '記録をシェア',
+        'share_caption' => 'TryPostで:count週連続で投稿しています！',
+        'image_weeks' => '週',
+        'image_tagline' => '継続して投稿中！',
     ],
 ];

@@ -27,8 +27,8 @@ class OfferResource extends JsonResource
 
         return [
             'key' => $key,
-            'has_banner' => $this->show_banner && $this->hasCopy("offers.{$key}.name") && $this->hasCopy("offers.{$key}.headline"),
-            'has_checkout_copy' => $this->hasCopy("offers.{$key}.price") && $this->hasCopy("offers.{$key}.period") && $this->hasCopy("offers.{$key}.checkout_button"),
+            'has_banner' => $this->show_banner && $this->hasEveryCopy($key, Offer::BANNER_COPY),
+            'has_checkout_copy' => $this->hasEveryCopy($key, Offer::CHECKOUT_COPY),
             'has_unit' => $this->hasCopy("offers.{$key}.unit"),
             'has_terms' => $this->hasCopy("offers.{$key}.terms"),
         ];
@@ -37,5 +37,11 @@ class OfferResource extends JsonResource
     private function hasCopy(string $key): bool
     {
         return Lang::has($key, null, false);
+    }
+
+    /** @param  list<string>  $fields */
+    private function hasEveryCopy(string $key, array $fields): bool
+    {
+        return collect($fields)->every(fn (string $field): bool => $this->hasCopy("offers.{$key}.{$field}"));
     }
 }

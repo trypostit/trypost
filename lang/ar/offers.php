@@ -23,10 +23,25 @@ return [
         'period' => 'لمدة 7 أيام',
         'checkout_button' => 'ابدأ التجربة المجانية',
     ],
+    'ytcreator7d' => [
+        'name' => 'عرض المبدعين',
+        'headline' => 'عرض خاص لك 💜',
+        'price' => 'مجانًا',
+        'period' => 'لمدة 7 أيام',
+        'checkout_button' => 'ابدأ التجربة المجانية',
+    ],
     'ft7dnc' => [
         'price' => 'مجانًا',
         'period' => 'لمدة 7 أيام',
         'checkout_button' => 'ابدأ التجربة المجانية',
         'terms' => 'لا حاجة إلى بطاقة ائتمان',
+    ],
+    'bipcom' => [
+        'name' => 'BuildinPublic.com',
+        'headline' => 'عرض خاص لك 💜',
+        'price' => 'مجانًا',
+        'period' => 'لمدة 7 أيام',
+        'checkout_button' => 'ابدأ التجربة المجانية',
+        'terms' => 'ثم $9.50/شهر لمدة 3 أشهر. ألغِ في أي وقت',
     ],
 ];

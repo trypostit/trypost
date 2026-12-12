@@ -35,4 +35,12 @@ class AnalyticsSyncStateFactory extends Factory
             'last_error_category' => null,
         ];
     }
+
+    public function forAccount(SocialAccount $account): static
+    {
+        return $this->state([
+            ...AnalyticsSyncState::identityFor($account),
+            'social_account_id' => $account->id,
+        ]);
+    }
 }

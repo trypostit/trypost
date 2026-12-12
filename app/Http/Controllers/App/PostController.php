@@ -15,6 +15,7 @@ use App\Enums\Post\Action as PostAction;
 use App\Enums\Post\CreatedVia;
 use App\Enums\Post\Status as PostStatus;
 use App\Http\Controllers\App\Concerns\RendersPublishPage;
+use App\Http\Controllers\Concerns\FlashesToast;
 use App\Http\Requests\App\Post\StorePostRequest;
 use App\Http\Requests\App\Post\UpdatePostRequest;
 use App\Models\Post;
@@ -28,7 +29,7 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class PostController extends Controller
 {
-    use RendersPublishPage;
+    use FlashesToast, RendersPublishPage;
 
     public function index(Request $request): Response|RedirectResponse
     {
@@ -74,7 +75,7 @@ class PostController extends Controller
             ]);
         }
 
-        return Inertia::render('posts/Calendar', BuildCalendarPageProps::handle($request, $workspace, null, $view ?? $request->query('view')));
+        return Inertia::render('app/posts/Calendar', BuildCalendarPageProps::handle($request, $workspace, null, $view ?? $request->query('view')));
     }
 
     public function board(Request $request): Response|RedirectResponse
@@ -140,6 +141,10 @@ class PostController extends Controller
             default => [],
         };
 
+        if ($request->filled('queue')) {
+            $this->flashQueuedToast($posts->first(), trans_choice('posts.composer.queue.added', $posts->count(), ['count' => $posts->count()]));
+        }
+
         return redirect($this->originPageUrl($tab))
             ->with('created_post_ids', $posts->pluck('id')->all());
     }
@@ -175,10 +180,15 @@ class PostController extends Controller
         $action = data_get($result, 'action');
 
         if ($action === PostAction::Finalized) {
-            session()->flash('flash.banner', __('posts.flash.cannot_edit_finalized'));
-            session()->flash('flash.bannerStyle', 'danger');
+            $message = __('posts.flash.cannot_edit_finalized');
 
-            return back();
+            $details = ['post' => $post->id];
+            $url = $this->publishPageReturnUrl([...$details, 'tab' => null]);
+
+            return redirect($url ?? route('app.posts.index', $details))
+                ->with('flash.banner', $message)
+                ->with('flash.bannerStyle', 'danger')
+                ->withErrors(['post' => $message]);
         }
 
         $tab = match (true) {

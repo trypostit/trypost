@@ -13,4 +13,10 @@ enum LifecycleStage: string
     case Active = 'active';
     case AtRisk = 'at_risk';
     case Dormant = 'dormant';
+
+    /** @return list<self> The stages of an account that has the app: every stage but churned and signed up. */
+    public static function appAccessStages(): array
+    {
+        return [self::Onboarding, self::Connected, self::Active, self::AtRisk, self::Dormant];
+    }
 }

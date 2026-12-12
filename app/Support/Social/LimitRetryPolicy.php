@@ -24,12 +24,6 @@ final class LimitRetryPolicy
     public const string ATTEMPTS_KEY = 'limit_retries';
 
     /**
-     * Keeps the scheduler's dispatches apart from the platform-unavailable
-     * attempts in PublishToSocialPlatform's unique id.
-     */
-    public const int UNIQUE_ATTEMPT_OFFSET = 1000;
-
-    /**
      * @param  array<string, mixed>|null  $context
      */
     public static function retriesSoFar(?array $context): int

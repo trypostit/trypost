@@ -17,6 +17,8 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\HostsProcessedImages;
+use App\Support\Social\MediaDownload;
+use App\Support\Social\PublishContentValidator;
 use App\Support\YouTubeDescription;
 use App\Support\YouTubeMetadata;
 use Google\Client as GoogleClient;
@@ -27,7 +29,6 @@ use Google\Service\YouTube\VideoSnippet;
 use Google\Service\YouTube\VideoStatus;
 use Google_Http_MediaFileUpload;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class YouTubePublisher
@@ -45,7 +46,7 @@ class YouTubePublisher
 
     public function publish(Post $post): array
     {
-        $this->validateContentLength($post);
+        PublishContentValidator::validate($post);
 
         $metadataViolation = YouTubeMetadata::violation($post->meta);
 
@@ -148,13 +149,7 @@ class YouTubePublisher
             return [File::get($path), (string) $cover->mime_type];
         }
 
-        $converted = $this->jpegFrom($path, Platform::YouTube, self::COVER_MAX_BYTES);
-
-        try {
-            return [File::get($converted), 'image/jpeg'];
-        } finally {
-            File::delete($converted);
-        }
+        return [$this->convertToJpegBytes($path, Platform::YouTube, self::COVER_MAX_BYTES), 'image/jpeg'];
     }
 
     protected function cropFailureException(string $message): SocialPublishException
@@ -204,17 +199,16 @@ class YouTubePublisher
             );
         }
 
-        $tempFile = tempnam(sys_get_temp_dir(), 'yt_upload_');
+        $tempFile = MediaDownload::toTempFile($media->url, 'yt_upload_');
 
-        if ($tempFile === false) {
+        if (blank($tempFile)) {
             throw new YouTubePublishException(
-                userMessage: 'Failed to create temp file for YouTube upload',
+                userMessage: __('posts.errors.media_unavailable', ['platform' => Platform::YouTube->label()]),
                 category: ErrorCategory::ServerError,
             );
         }
 
         try {
-            $this->downloadVideo($media, $tempFile);
             $video = $this->uploadVideo($media, $account, $tempFile, $this->buildVideo($meta, (string) $content, $description), $this->insertParameters($meta));
             $videoId = $video->getId();
 
@@ -234,21 +228,7 @@ class YouTubePublisher
 
             throw $e;
         } finally {
-            @unlink($tempFile);
-        }
-    }
-
-    private function downloadVideo(MediaItem $media, string $path): void
-    {
-        $response = Http::withOptions(['sink' => $path])
-            ->timeout(600)
-            ->get($media->url);
-
-        if ($response->failed()) {
-            throw new YouTubePublishException(
-                userMessage: 'Failed to download video for YouTube upload: HTTP '.$response->status(),
-                category: ErrorCategory::ServerError,
-            );
+            File::delete($tempFile);
         }
     }
 
@@ -257,9 +237,9 @@ class YouTubePublisher
      */
     private function uploadVideo(MediaItem $media, SocialAccount $account, string $path, Video $video, array $insertParameters): Video
     {
-        $fileSize = filesize($path);
+        $fileSize = File::size($path);
 
-        if ($fileSize === false || $fileSize < 1024) {
+        if ($fileSize < 1024) {
             throw new YouTubePublishException(
                 userMessage: 'Downloaded video is too small or empty ('.$fileSize.' bytes), aborting upload',
                 category: ErrorCategory::MediaFormat,

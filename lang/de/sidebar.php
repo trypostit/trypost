@@ -18,6 +18,7 @@ return [
         'member' => 'Teammitglied einladen',
     ],
     'settings' => 'Einstellungen',
+    'admin' => 'Admin',
     'plans_billing' => 'Tarife & Abrechnung',
     'log_out' => 'Abmelden',
     'help' => 'Hilfe',

@@ -18,6 +18,7 @@ return [
         'member' => '邀请团队成员',
     ],
     'settings' => '设置',
+    'admin' => '管理后台',
     'plans_billing' => '套餐与账单',
     'log_out' => '退出登录',
     'help' => '帮助',

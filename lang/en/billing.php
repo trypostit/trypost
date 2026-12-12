@@ -82,7 +82,7 @@ return [
         'default' => 'Default',
         'description' => 'Update your card or billing details on Stripe.',
         'no_payment_method' => 'No payment method on file yet.',
-        'expires_on' => 'Expires :month/:year',
+        'expires_on' => 'Expires :date',
         'manage_stripe' => 'Manage on Stripe',
     ],
 

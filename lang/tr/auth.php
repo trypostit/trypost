@@ -18,6 +18,10 @@ return [
     'failed' => 'Bu kimlik bilgileri kayıtlarımızla eşleşmiyor.',
     'password' => 'Girilen parola yanlış.',
     'throttle' => 'Çok fazla giriş denemesi. Lütfen :seconds saniye sonra tekrar deneyin.',
+    'blocked' => 'Bu hesap askıya alındı. Bunun bir hata olduğunu düşünüyorsan destekle iletişime geç.',
+    'blocked_title' => 'Hesabın askıya alındı',
+    'blocked_help' => 'Bunun bir hata olduğunu düşünüyorsan destekle iletişime geç.',
+    'blocked_contact' => 'Destekle iletişime geç',
 
     'flash' => [
         'welcome' => 'TryPost\'a hoş geldiniz!',

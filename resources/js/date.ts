@@ -1,5 +1,6 @@
 import dayjs from '@/dayjs';
 import { activeLocale } from '@/language';
+import { formatFullNumber } from '@/lib/utils';
 import { timeFormat, userTimezone } from '@/preferences';
 import type { DateRange } from '@/types/analytics';
 
@@ -144,6 +145,11 @@ export default {
         return dayjs.utc(date).format('LL');
     },
 
+    /** A card's expiry as cards print it: `MM/YYYY`. */
+    formatCardExpiry(month: number, year: number): string {
+        return dayjs(`${year}-${month}`, 'YYYY-M').format('MM/YYYY');
+    },
+
     formatDateTime(date: string | null | undefined) {
         if (!date) {
             return '—';
@@ -225,6 +231,11 @@ export default {
      */
     formatMonthDay(date: string | Date) {
         return localized(date).format('D MMM');
+    },
+
+    /** A weekday by its number (0 = Sunday), short: "Mon". */
+    formatShortWeekday(weekday: number) {
+        return localized().day(weekday).format('ddd');
     },
 
     formatDayMonthYear(date: string | Date) {
@@ -456,12 +467,17 @@ export default {
     },
 
     /**
-     * Formata a data de build da aplicação no timezone do usuário
-     * @param date - Data/hora em ISO string (UTC)
-     * @returns String formatada (ex: "31/12/2025 14:25")
+     * When the app was built, short enough for one sidebar line, in the user's
+     * zone and language, always with dots: "26.11.2026 14:32" in pt-BR,
+     * "11.26.2026 2:32 PM" in en.
      */
     formatBuildDate(date: string): string {
-        return dayjs.utc(date).tz(getUserTimezone()).format(`L ${timeToken()}`);
+        return dayjs
+            .utc(date)
+            .tz(getUserTimezone())
+            .locale(activeLocale.value.toLowerCase())
+            .format(`L ${timeToken()}`)
+            .replace(/[/-]/g, '.');
     },
 
     /** The signed-in user's time zone (`users.timezone`), never the browser's. */
@@ -520,22 +536,21 @@ export default {
     },
 
     /**
-     * Formata minutos para formato legível
-     * @param minutes - Número de minutos
-     * @returns String formatada (ex: "1h", "1h 41min", "30min")
+     * Format a span of minutes in its largest fitting unit: minutes under an
+     * hour, hours under two days, then days (e.g. "45 min", "26 h", "3 days").
      */
-    formatMinutes(minutes: number): string {
-        const duration = dayjs.duration(minutes, 'minutes');
-        const h = duration.hours();
-        const m = duration.minutes();
+    formatElapsedMinutes(minutes: number): string {
+        const elapsed = dayjs.duration(minutes, 'minutes');
 
-        if (h > 0 && m > 0) {
-            return `${h}h ${m}min`;
+        if (elapsed.asHours() < 1) {
+            return `${formatFullNumber(Math.round(elapsed.asMinutes()))} min`;
         }
-        if (h > 0) {
-            return `${h}h`;
+
+        if (elapsed.asDays() < 2) {
+            return `${formatFullNumber(Math.round(elapsed.asHours()))} h`;
         }
-        return `${m}min`;
+
+        return `${formatFullNumber(Math.round(elapsed.asDays()))} days`;
     },
 
     /**

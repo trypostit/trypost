@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Auth\LogoutAndInvalidateSession;
 use App\Enums\Auth\SocialAuthProvider;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\App\Auth\LoginRequest;
@@ -13,7 +14,6 @@ use App\Services\PostHogService;
 use App\Socialite\OidcProvider;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Socialite\Facades\Socialite;
@@ -26,7 +26,7 @@ class AuthenticatedSessionController extends Controller
      */
     public function create(Request $request): Response
     {
-        return Inertia::render('auth/Login', [
+        return Inertia::render('app/auth/Login', [
             'status' => session('status'),
             'email' => $request->query('email'),
             'invite' => $request->query('invite'),
@@ -67,11 +67,7 @@ class AuthenticatedSessionController extends Controller
         // token of this session as a hint for the provider.
         $endSessionUrl = $this->oidcEndSessionUrl($request);
 
-        Auth::guard('web')->logout();
-
-        $request->session()->invalidate();
-
-        $request->session()->regenerateToken();
+        LogoutAndInvalidateSession::execute($request);
 
         // Logging out is posted by Inertia, so an ordinary redirect would be
         // followed by fetch() and die on the provider's CORS preflight - the

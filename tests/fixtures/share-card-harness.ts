@@ -1,6 +1,6 @@
 /**
- * Runs the share card's pure arithmetic (`resources/js/lib/shareCard/scale.ts`,
- * `curve.ts` and `lib/labelLayout.ts`) over fixed inputs and prints the results
+ * Runs the share card's pure arithmetic (`resources/js/lib/app/shareCard/scale.ts`,
+ * `curve.ts` and `lib/app/labelLayout.ts`) over fixed inputs and prints the results
  * as JSON, so `ShareCardArithmeticTest.php` can hold them to d3's own output
  * and to hand-worked layouts.
  *
@@ -27,9 +27,9 @@ registerHooks({
 type Op = [string, ...number[]];
 
 const load = (file: string) => import(pathToFileURL(path.join(root, file)).href);
-const { comboDates, evenDates, fittingColumns, linearTicks, valueAxis } = await load('lib/shareCard/scale.ts');
-const { traceMonotone } = await load('lib/shareCard/curve.ts');
-const { spreadLabels } = await load('lib/labelLayout.ts');
+const { comboDates, evenDates, fittingColumns, linearTicks, quantizeLevel, valueAxis } = await load('lib/app/shareCard/scale.ts');
+const { traceMonotone } = await load('lib/app/shareCard/curve.ts');
+const { spreadLabels } = await load('lib/app/labelLayout.ts');
 
 /** A canvas context that records the path it is asked to draw. */
 const recorder = () => {
@@ -55,6 +55,14 @@ const curve = (points: [number, number][]): Op[] => {
 
 const axis = valueAxis([-26, 30], 5);
 
+/** The first count on each step, from one post to the busiest day, as the card shades them. */
+const levelStarts = (maxCount: number): number[] => {
+    const counts = Array.from({ length: Math.max(maxCount, 1) }, (_, index) => index + 1);
+    const levels = counts.map((count) => quantizeLevel(count, maxCount, 4));
+
+    return counts.filter((_, index) => index === 0 || levels[index] !== levels[index - 1]);
+};
+
 console.log(
     JSON.stringify({
         ticks: {
@@ -72,6 +80,7 @@ console.log(
             rising: curve([[0, 0], [10, 1], [20, 10], [30, 30]]),
             two: curve([[0, 0], [10, 5]]),
         },
+        levels: { one: levelStarts(1), four: levelStarts(4), ten: levelStarts(10), odd: levelStarts(37), busy: levelStarts(250) },
         labels: {
             apart: spreadLabels([100, 102, 300], { gap: 24, top: 0, bottom: 400 }),
             atTheBottom: spreadLabels([390, 395], { gap: 24, top: 0, bottom: 400 }),

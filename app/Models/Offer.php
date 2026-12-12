@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\Admin\Offer\OfferState;
 use Database\Factories\OfferFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -15,6 +16,12 @@ use Illuminate\Support\Str;
 
 class Offer extends Model
 {
+    /** Copy every offer needs in `lang/<locale>/offers.php`. */
+    public const array CHECKOUT_COPY = ['price', 'period', 'checkout_button'];
+
+    /** Copy an offer that shows its banner needs too. */
+    public const array BANNER_COPY = ['name', 'headline'];
+
     /** @use HasFactory<OfferFactory> */
     use HasFactory, HasUuids;
 
@@ -95,6 +102,52 @@ class Offer extends Model
     public function hasTrial(): bool
     {
         return $this->trial_days > 0;
+    }
+
+    public function state(): OfferState
+    {
+        if (filled($this->ends_at) && ! $this->ends_at->isFuture()) {
+            return OfferState::Ended;
+        }
+
+        if ($this->starts_at->isFuture()) {
+            return OfferState::Scheduled;
+        }
+
+        if (filled($this->max_redemptions) && $this->redemptionsCount() >= $this->max_redemptions) {
+            return OfferState::Full;
+        }
+
+        return OfferState::Live;
+    }
+
+    public function canEnd(): bool
+    {
+        return $this->state() !== OfferState::Ended;
+    }
+
+    /** An offer someone claimed may still be redeemed by a checkout already open, so it can only end. */
+    public function canDelete(): bool
+    {
+        return $this->claimsCount() === 0;
+    }
+
+    private function claimsCount(): int
+    {
+        if ($this->hasAttribute('accounts_count')) {
+            return (int) $this->accounts_count;
+        }
+
+        return $this->accounts()->count();
+    }
+
+    private function redemptionsCount(): int
+    {
+        if ($this->hasAttribute('redemptions_count')) {
+            return (int) $this->redemptions_count;
+        }
+
+        return $this->redemptions()->count();
     }
 
     /**

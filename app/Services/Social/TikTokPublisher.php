@@ -17,14 +17,16 @@ use App\Models\SocialAccount;
 use App\Services\Media\MediaOptimizer;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Support\PostPlatformMetaRules;
+use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishCheckpoint;
+use App\Support\Social\PublishContentValidator;
 use App\Support\Social\TikTokPhotoDerivativeCleaner;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
@@ -72,7 +74,7 @@ class TikTokPublisher
 
     public function publish(Post $post): array
     {
-        $this->validateContentLength($post);
+        PublishContentValidator::validate($post);
 
         $content = app(ContentSanitizer::class)->forPost($post);
 
@@ -378,21 +380,19 @@ class TikTokPublisher
      */
     private function renderCompliantPhoto(MediaItem $image): array
     {
-        $tempInput = tempnam(sys_get_temp_dir(), 'tiktok_photo_');
+        $tempInput = MediaDownload::toTempFile($image->url, 'tiktok_photo_', MediaDownload::SMALL_FILE_TIMEOUT_SECONDS);
+
+        if (blank($tempInput)) {
+            throw new TikTokPublishException(
+                userMessage: __('posts.errors.media_unavailable', ['platform' => Platform::TikTok->label()]),
+                category: ErrorCategory::ServerError,
+            );
+        }
 
         try {
-            $download = Http::sink($tempInput)->timeout(120)->get($image->url);
-
-            if ($download->failed()) {
-                throw new TikTokPublishException(
-                    userMessage: 'Failed to download image for TikTok resizing',
-                    category: ErrorCategory::ServerError,
-                );
-            }
-
             return $this->hostResizedPhoto($tempInput);
         } finally {
-            @unlink($tempInput);
+            File::delete($tempInput);
         }
     }
 
@@ -412,7 +412,7 @@ class TikTokPublisher
                 $path = TikTokPhotoDerivativeCleaner::DIRECTORY.'/'.Str::uuid()->toString().'.jpg';
                 Storage::put($path, file_get_contents($optimized));
             } finally {
-                @unlink($optimized);
+                File::delete($optimized);
             }
 
             return [Storage::url($path), $path];
@@ -497,7 +497,7 @@ class TikTokPublisher
      * Persist the publish_id before status polling so a crash after /init/
      * can resume without creating a second publish, with the moment the status
      * checks are timed from. A resume whose checkpoint has no such moment
-     * (written before it existed, or reset by posts:retry) starts it there.
+     * (written before it existed, or reset by a retry) starts it there.
      *
      * @param  list<string>  $derivatives
      */

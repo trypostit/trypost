@@ -9,11 +9,14 @@ import { createApp, h } from 'vue';
 
 import { initializeDataLayer } from '@/datalayer';
 import { bootLocale, i18nConfig, syncLocale, textDirection } from '@/language';
-import { syncContentTypeMediaRules } from '@/lib/contentTypeMediaRules';
-import { trackInAppPushes } from '@/lib/inAppHistory';
-import { capturePageview, initializePostHog, syncPostHogContext } from '@/posthog';
+import { syncContentTypeMediaRules } from '@/lib/app/contentTypeMediaRules';
+import { trackInAppPushes } from '@/lib/app/inAppHistory';
+import {
+    capturePageview,
+    syncPostHogContext,
+    syncPostHogTracking,
+} from '@/posthog';
 import { syncPreferences } from '@/preferences';
-import type { Auth } from '@/types';
 
 const appName = import.meta.env.VITE_APP_NAME || 'TryPost.it';
 
@@ -28,23 +31,12 @@ createInertiaApp({
         const locale = bootLocale(props.initialPage.props);
         syncPreferences(props.initialPage.props);
 
-        const auth = props.initialPage.props.auth as Auth | undefined;
-        const flash = props.initialPage.props.flash as
-            | { conversion_event?: string; [key: string]: unknown }
-            | undefined;
-
-        initializeDataLayer(
-            auth,
-            flash,
-            props.initialPage.props.applicationUrl as string,
-            props.initialPage.props.env as string,
-        );
+        initializeDataLayer(props.initialPage);
 
         // Initial PostHog identify + dual-group context + first pageview.
         // The same hooks fire on every Inertia navigation below so the
         // account group counts stay reactive and workspace switches
         // re-attach the right workspace group.
-        initializePostHog();
         syncPostHogContext(props.initialPage);
         syncContentTypeMediaRules(props.initialPage);
         capturePageview();
@@ -55,6 +47,11 @@ createInertiaApp({
         router.on('success', (event) => {
             syncLocale(event.detail.page.props);
             syncPreferences(event.detail.page.props);
+        });
+
+        // Before Inertia shows a page, so a private one is never sent.
+        router.on('beforeUpdate', (event) => {
+            syncPostHogTracking(event.detail.page);
         });
 
         trackInAppPushes();

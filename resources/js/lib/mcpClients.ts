@@ -15,7 +15,8 @@ import OpenWebui from '@thesvg/vue/open-webui';
 import OpenaiChatgpt from '@thesvg/vue/openai-chatgpt';
 import Opencode from '@thesvg/vue/opencode';
 
-import type { McpAppLogo, McpClient } from '@/types/mcp';
+import { filled } from '@/lib/helpers';
+import type { McpAppLogo, McpClient } from '@/types/app/mcp';
 
 /** TryPost's page in the ChatGPT app store. */
 const CHATGPT_APP_URL =
@@ -81,3 +82,17 @@ export const mcpAppLogos: McpAppLogo[] = [
     { id: 'hermes', name: 'hermes', logo: NousresearchHermes },
     ...mcpClients.map((client) => ({ id: client.id, name: client.label.toLowerCase(), logo: client.logo })),
 ];
+
+export const mcpAppLogoFor = (name: string | null): McpAppLogo | null => {
+    if (!filled(name)) {
+        return null;
+    }
+
+    const brand = mcpAppLogos.find((app) => name.toLowerCase().includes(app.name));
+
+    if (filled(brand)) {
+        return brand;
+    }
+
+    return null;
+};

@@ -2,7 +2,7 @@
 import { router } from '@inertiajs/vue3';
 import { IconCheck, IconCopy } from '@tabler/icons-vue';
 import { trans } from 'laravel-vue-i18n';
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, ref } from 'vue';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -20,7 +20,6 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { copyToClipboard } from '@/lib/utils';
 
 const props = defineProps({
     title: {
@@ -65,34 +64,6 @@ const payload = ref<Record<string, unknown>>({});
 const request = ref<(() => Promise<void>) | null>(null);
 const visit = ref<{ only?: string[]; reset?: string[] }>({});
 
-const keywordCopied = ref(false);
-let keywordCopiedTimeout: ReturnType<typeof setTimeout> | null = null;
-
-const copyKeyword = async () => {
-    const didCopy = await copyToClipboard(confirmText.value, undefined, {
-        showSuccessToast: false,
-    });
-
-    if (!didCopy) {
-        return;
-    }
-
-    keywordCopied.value = true;
-
-    if (keywordCopiedTimeout) {
-        clearTimeout(keywordCopiedTimeout);
-    }
-
-    keywordCopiedTimeout = setTimeout(() => {
-        keywordCopied.value = false;
-    }, 2000);
-};
-
-onBeforeUnmount(() => {
-    if (keywordCopiedTimeout) {
-        clearTimeout(keywordCopiedTimeout);
-    }
-});
 
 const requiresConfirmation = computed(() => confirmText.value.length > 0);
 const isConfirmed = computed(
@@ -212,20 +183,21 @@ defineExpose({
                         <TooltipProvider>
                             <Tooltip>
                                 <TooltipTrigger as-child>
-                                    <button
-                                        type="button"
+                                    <Button
+                                        v-slot="{ copied }"
+                                        :copy="confirmText"
+                                        variant="ghost"
                                         tabindex="-1"
-                                        class="inline-flex shrink-0 cursor-pointer items-center rounded text-muted-foreground hover:text-foreground"
+                                        class="h-auto rounded p-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
                                         data-testid="confirm-delete-copy-keyword"
-                                        @click="copyKeyword"
                                     >
                                         <IconCheck
-                                            v-if="keywordCopied"
+                                            v-if="copied"
                                             class="size-3 text-success-text"
                                             data-testid="confirm-delete-keyword-copied"
                                         />
                                         <IconCopy v-else class="size-3" />
-                                    </button>
+                                    </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>
                                     <p>

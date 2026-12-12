@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 namespace App\Actions\Analytics;
 
-use DateTimeInterface;
+use App\Enums\Analytics\DateRangePreset;
 use Illuminate\Support\Arr;
 
 class ResolveAnalyticsRangePreset
 {
-    public const array PRESETS = ['7d', '30d', 'mtd', 'custom'];
-
-    public const string DEFAULT = '30d';
-
+    /** Reads the raw request input, before validation, so it may be anything. */
     public static function ignoresDates(mixed $range): bool
     {
-        return is_string($range) && $range !== '' && $range !== 'custom';
+        if (! is_string($range) || blank($range)) {
+            return false;
+        }
+
+        return $range !== DateRangePreset::Custom->value;
     }
 
     /**
@@ -24,42 +25,35 @@ class ResolveAnalyticsRangePreset
      */
     public function selection(array $validated, string $timezone): array
     {
-        $selection = array_filter(Arr::only($validated, ['start', 'end']), fn (mixed $date): bool => $date !== null);
-        $range = data_get($validated, 'range') ?? ($selection !== [] ? 'custom' : self::DEFAULT);
+        $selection = Arr::whereNotNull(Arr::only($validated, ['start', 'end']));
+        $preset = self::preset(data_get($validated, 'range'), $selection);
 
-        if ($range !== 'custom') {
-            $selection = $this->handle($range, null, null, $timezone);
+        if ($preset !== DateRangePreset::Custom) {
+            $selection = $preset->dates($timezone);
         }
 
-        if ($range !== 'custom' && data_get($selection, 'end') === now($timezone)->toDateString()) {
-            $selection['observed_through'] = now('UTC')->toDateString();
+        if ($preset !== DateRangePreset::Custom && data_get($selection, 'end') === now($timezone)->toDateString()) {
+            data_set($selection, 'observed_through', now('UTC')->toDateString());
         }
 
-        $selection['timezone'] = $timezone;
+        data_set($selection, 'timezone', $timezone);
 
-        return ['range' => $range, 'selection' => $selection, 'clamped' => $range === 'custom'];
+        return ['range' => $preset->value, 'selection' => $selection, 'clamped' => $preset === DateRangePreset::Custom];
     }
 
     /**
-     * @return array{start: string, end: string}
+     * @param  array<string, string>  $selection
      */
-    public function handle(string $range, ?string $start, ?string $end, string $timezone): array
+    private static function preset(?string $range, array $selection): DateRangePreset
     {
-        $today = now($timezone)->startOfDay();
+        if (filled($range)) {
+            return DateRangePreset::from($range);
+        }
 
-        return match ($range) {
-            '7d' => $this->between($today->subDays(6), $today),
-            '30d' => $this->between($today->subDays(29), $today),
-            'mtd' => $this->between($today->startOfMonth(), $today),
-            default => ['start' => (string) $start, 'end' => (string) $end],
-        };
-    }
+        if (filled($selection)) {
+            return DateRangePreset::Custom;
+        }
 
-    /**
-     * @return array{start: string, end: string}
-     */
-    private function between(DateTimeInterface $start, DateTimeInterface $end): array
-    {
-        return ['start' => $start->format('Y-m-d'), 'end' => $end->format('Y-m-d')];
+        return DateRangePreset::DEFAULT;
     }
 }

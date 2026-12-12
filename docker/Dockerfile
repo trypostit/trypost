@@ -112,6 +112,7 @@ ARG VITE_REVERB_SCHEME=http
 ARG VITE_POSTHOG_ENABLED=false
 ARG VITE_POSTHOG_API_KEY=
 ARG VITE_POSTHOG_HOST=https://us.i.posthog.com
+ARG BUILD_COMMIT=
 
 # Stub PHP envs so artisan can boot (overridden at runtime).
 ENV APP_KEY=base64:c3R1Yi13YXlmaW5kZXItZ2VuLWtleS1mb3ItYnVpbGRpbmctYXNzZXRzMA== \
@@ -125,7 +126,8 @@ ENV APP_KEY=base64:c3R1Yi13YXlmaW5kZXItZ2VuLWtleS1mb3ItYnVpbGRpbmctYXNzZXRzMA== 
     VITE_REVERB_SCHEME=${VITE_REVERB_SCHEME} \
     VITE_POSTHOG_ENABLED=${VITE_POSTHOG_ENABLED} \
     VITE_POSTHOG_API_KEY=${VITE_POSTHOG_API_KEY} \
-    VITE_POSTHOG_HOST=${VITE_POSTHOG_HOST}
+    VITE_POSTHOG_HOST=${VITE_POSTHOG_HOST} \
+    BUILD_COMMIT=${BUILD_COMMIT}
 
 COPY --from=composer-deps /var/www/html/vendor ./vendor
 COPY . .
@@ -141,8 +143,7 @@ RUN mkdir -p storage/framework/cache/data \
 RUN composer dump-autoload --no-scripts --optimize \
     && php artisan wayfinder:generate --with-form \
     && npm ci --no-audit --no-fund \
-    && npm run build \
-    && npm run build:ssr
+    && npm run build
 
 # ----------------------------------------------------------------------------
 # Stage 6: dev — local development image (bind-mount the source at runtime)
@@ -192,8 +193,8 @@ COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
 # Application source + generated wayfinder TS + built assets — all from
-# asset-build (the merged stage that ran php artisan wayfinder:generate,
-# npm run build, and npm run build:ssr).
+# asset-build (the merged stage that ran php artisan wayfinder:generate
+# and npm run build).
 COPY --from=asset-build /var/www/html /var/www/html
 
 # Replace the dev-equipped vendor/ with production-only deps. composer-deps-prod

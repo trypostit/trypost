@@ -23,7 +23,7 @@ return [
 
     'ssr' => [
 
-        'enabled' => (bool) env('INERTIA_SSR_ENABLED', false),
+        'enabled' => false,
 
         'runtime' => env('INERTIA_SSR_RUNTIME', 'node'),
 
@@ -36,8 +36,6 @@ return [
         'timeout' => env('INERTIA_SSR_TIMEOUT'),
 
         'ensure_bundle_exists' => (bool) env('INERTIA_SSR_ENSURE_BUNDLE_EXISTS', true),
-
-        // 'bundle' => base_path('bootstrap/ssr/ssr.mjs'),
 
         /*
         |--------------------------------------------------------------------------

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\Billing\Interval;
 use App\Enums\Plan\Slug;
 use Database\Factories\PlanFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -56,5 +57,17 @@ class Plan extends Model
             $query->whereIn('stripe_monthly_price_id', $priceIds)
                 ->orWhereIn('stripe_yearly_price_id', $priceIds);
         });
+    }
+
+    public static function intervalForStripePrice(?string $stripePriceId): ?Interval
+    {
+        if (blank($stripePriceId)) {
+            return null;
+        }
+
+        return transform(
+            self::forStripePrices([$stripePriceId])->first(),
+            fn (Plan $plan): Interval => Interval::forPrice($plan, $stripePriceId),
+        );
     }
 }

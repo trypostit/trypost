@@ -57,6 +57,7 @@ return [
         'posts' => 'Postingan',
         'total_followers' => 'Total pengikut',
         'total_posts' => 'Total postingan',
+        'show_more_channels' => '{1} Tampilkan :count channel lagi|[0,*] Tampilkan :count channel lagi',
         'reactions' => 'Reaksi',
         'comments' => 'Komentar',
         'engagement_rate' => 'Tingkat interaksi',
@@ -106,11 +107,20 @@ return [
     'ranges' => [
         '7d' => '7 hari',
         '30d' => '30 hari',
+        '60d' => '60 hari',
+        '90d' => '90 hari',
         'mtd' => 'Sejak awal bulan',
         'custom' => 'Kustom',
         'versus' => 'vs :range',
         'versus_hint' => 'Perubahan dihitung dengan membandingkan periode ini dan :range.',
         'label' => 'Rentang tanggal',
+    ],
+
+    'pagination' => [
+        'label' => 'Paginasi',
+        'previous' => 'Halaman sebelumnya',
+        'next' => 'Halaman berikutnya',
+        'page' => 'Halaman :page',
     ],
 
     'channel' => [
@@ -125,12 +135,6 @@ return [
         'posts_count' => 'Postingan · :count',
         'no_posts' => 'Tidak ada postingan yang diterbitkan di periode ini.',
         'columns' => 'Kolom',
-        'pagination' => [
-            'label' => 'Paginasi',
-            'previous' => 'Halaman sebelumnya',
-            'next' => 'Halaman berikutnya',
-            'page' => 'Halaman :page',
-        ],
         'row' => [
             'actions' => 'Aksi lainnya',
             'details' => 'Lihat detail',
@@ -428,6 +432,11 @@ return [
         'caption_workspace' => ':metric di semua channel kami: :value (:range) 📈',
         'caption_summary_workspace' => 'Angka kami untuk :range 📈 :metrics',
         'caption_summary_channel' => 'Angka kami di :channel untuk :range 📈 :metrics',
+        'caption_posting_activity' => [
+            'record_streak' => '🔥 :days berturut-turut memposting, rangkaian terpanjang kami sejauh ini! :posts postingan dalam 12 bulan terakhir.',
+            'on_streak' => '🔥 :days berturut-turut memposting. Rekor kami :best, dengan :posts postingan dalam 12 bulan terakhir.',
+            'no_streak' => '📅 :posts postingan dalam 12 bulan terakhir, dengan rangkaian terpanjang :best berturut-turut.',
+        ],
         'export_failed' => 'Gambar gagal dibuat. Coba lagi.',
         'colors' => [
             'violet' => 'Violet',
@@ -447,5 +456,34 @@ return [
             'orange' => 'Oranye',
             'slate' => 'Abu kebiruan',
         ],
+    ],
+    'posting_activity' => [
+        'title' => 'Aktivitas posting',
+        'subtitle' => '12 bulan terakhir',
+        'current_streak' => 'Rangkaian saat ini',
+        'best_streak' => 'Rangkaian terpanjang',
+        'total' => 'Postingan',
+        'days' => ':count hari',
+        'less' => 'Lebih sedikit',
+        'more' => 'Lebih banyak',
+        'posts_on_day' => '{0} Tidak ada postingan|[1,*] :count postingan',
+        'about' => [
+            'current_streak' => 'Hari berturut-turut kamu memposting. Posting setidaknya sekali sehari agar rangkaiannya berlanjut.',
+            'best_streak' => 'Hari berturut-turut terbanyak kamu memposting dalam 12 bulan terakhir.',
+            'total' => 'Semua yang kamu posting dalam 12 bulan terakhir, termasuk postingan di luar TryPost.',
+        ],
+    ],
+    'posting_streak' => [
+        'button' => 'Lihat rangkaian',
+        'title' => 'Rangkaian :count minggu',
+        'top' => 'Top :percent%',
+        'rank_tooltip' => 'Dibandingkan dengan pengguna TryPost lainnya',
+        'keep_going' => 'Kerja bagus! Jadwalkan postingan untuk minggu depan agar rangkaiannya berlanjut.',
+        'post_this_week' => 'Kamu belum memposting minggu ini. Jadwalkan postingan agar rangkaianmu berlanjut.',
+        'schedule' => 'Jadwalkan postingan',
+        'share' => 'Bagikan rangkaian',
+        'share_caption' => 'Aku sudah :count minggu berturut-turut memposting dengan TryPost!',
+        'image_weeks' => 'minggu',
+        'image_tagline' => 'posting secara konsisten!',
     ],
 ];

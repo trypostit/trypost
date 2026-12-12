@@ -2,7 +2,7 @@
 import { IconWorld } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
-import MultiSelectFilter from '@/components/MultiSelectFilter.vue';
+import MultiSelectFilter from '@/components/app/MultiSelectFilter.vue';
 import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 
@@ -46,7 +46,9 @@ const options = computed(() =>
         :sheet-below-sm="sheetBelowSm"
     >
         <template #icon>
-            <IconWorld class="size-4" />
+            <slot name="icon">
+                <IconWorld class="size-4" />
+            </slot>
         </template>
         <template #option="{ option }">
             <span class="flex min-w-0 items-center gap-3">

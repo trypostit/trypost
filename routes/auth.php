@@ -63,6 +63,8 @@ Route::get('/auth/oidc/callback', [OidcController::class, 'callback'])
     ->name('auth.oidc.callback');
 
 Route::middleware(['auth'])->group(function () {
+    Route::inertia('/login/blocked', 'app/auth/Blocked')->name('login.blocked');
+
     Route::get('/verify-email', EmailVerificationPromptController::class)->name('verification.notice');
 
     Route::get('/verify-email/{id}/{hash}', VerifyEmailController::class)

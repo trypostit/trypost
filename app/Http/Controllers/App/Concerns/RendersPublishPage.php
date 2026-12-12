@@ -6,6 +6,7 @@ namespace App\Http\Controllers\App\Concerns;
 
 use App\Actions\Post\BuildPublishPageProps;
 use App\Enums\Post\Status as PostStatus;
+use App\Http\Controllers\Concerns\FlashesToast;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
@@ -26,6 +27,8 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 trait RendersPublishPage
 {
+    use FlashesToast;
+
     private const array PUBLISH_PAGE_ROUTES = ['app.posts.index', 'app.channels.publish'];
 
     private function renderPublishPage(Request $request, Workspace $workspace, ?SocialAccount $channel = null): Response|RedirectResponse
@@ -46,7 +49,7 @@ trait RendersPublishPage
             }
         }
 
-        return Inertia::render('publish/Index', BuildPublishPageProps::handle($request, $workspace, $channel, $composerPost));
+        return Inertia::render('app/publish/Index', BuildPublishPageProps::handle($request, $workspace, $channel, $composerPost));
     }
 
     /**
@@ -68,7 +71,7 @@ trait RendersPublishPage
      * with its tab, time zone and filters, minus the composer and notes context.
      * Null when the request came from any other page.
      *
-     * @param  array<string, string>  $extraQuery
+     * @param  array<string, string|null>  $extraQuery
      */
     private function publishPageReturnUrl(array $extraQuery = []): ?string
     {
@@ -76,7 +79,7 @@ trait RendersPublishPage
     }
 
     /**
-     * @param  array<string, string>  $extraQuery
+     * @param  array<string, string|null>  $extraQuery
      */
     private function publishPageUrl(?RoutingRoute $route, array $extraQuery): ?string
     {
@@ -102,7 +105,7 @@ trait RendersPublishPage
      * that matches no route of the app, or cannot be read, returns to the home page.
      *
      * @param  list<string>  $except
-     * @param  array<string, string>  $extraQuery
+     * @param  array<string, string|null>  $extraQuery
      */
     private function previousUrl(?RoutingRoute $route, array $except = [], array $extraQuery = []): string
     {
@@ -162,6 +165,14 @@ trait RendersPublishPage
                     'assistant' => $request->boolean('ai') || $request->boolean('assistant'),
                 ],
             ]);
+    }
+
+    /** The toast once a post goes to the queue, linking to it: a member who needs approval only asked for it. */
+    private function flashQueuedToast(Post $post, string $queued): void
+    {
+        $message = $post->status === PostStatus::PendingApproval ? __('posts.approvals.requested') : $queued;
+
+        $this->flashSuccessWithLink($message, __('posts.actions.view'), route('app.posts.index', ['post' => $post->id]));
     }
 
     private function canOpenComposer(Post $post): bool

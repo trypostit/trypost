@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\ExecutableFinder;
@@ -9,7 +10,7 @@ use Symfony\Component\Process\Process;
 
 /**
  * `resources/js/lib/helpers.ts` mirrors Laravel's helpers (`blank()`, `filled()`,
- * `transform()`, `Number::clamp()`, `isEmpty()` on a string or a collection) and PHP's `is_string()` / `is_int()` /
+ * `transform()`, `Number::clamp()`, `Collection::range()`, `isEmpty()` on a string or a collection) and PHP's `is_string()` / `is_int()` /
  * `is_float()`, so a check reads the same on the front end. Both sides answer
  * for the same corpus of JSON values (null, blank and filled strings, numbers
  * and booleans, empty and filled arrays and objects), and every answer must
@@ -49,6 +50,10 @@ test('the typescript helpers agree with laravel on every corpus entry', function
         fn (array $range): int|float => Number::clamp(...$range),
         [[5, 1, 10], [-3, 1, 10], [42, 1, 10], [1, 1, 10], [10, 1, 10], [2.5, 0, 1]],
     );
+    $ranges = array_map(
+        fn (array $bounds): array => Collection::range(...$bounds)->all(),
+        [[0, 3], [0, 0], [3, 0], [-2, 2]],
+    );
 
     $labels = array_map(
         fn (int $index, mixed $value): string => "{$index}: ".json_encode($value, JSON_THROW_ON_ERROR),
@@ -58,5 +63,6 @@ test('the typescript helpers agree with laravel on every corpus entry', function
 
     expect(array_combine($labels, data_get($fromTypeScript, 'values')))->toEqual(array_combine($labels, $fromPhp))
         ->and(data_get($fromTypeScript, 'clamped'))->toEqual($clamped)
-        ->and(data_get($fromTypeScript, 'empties'))->toEqual($empties);
+        ->and(data_get($fromTypeScript, 'empties'))->toEqual($empties)
+        ->and(data_get($fromTypeScript, 'ranges'))->toEqual($ranges);
 });

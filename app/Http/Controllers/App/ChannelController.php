@@ -7,6 +7,7 @@ namespace App\Http\Controllers\App;
 use App\Actions\Analytics\BuildChannelMetricSeries;
 use App\Actions\Analytics\BuildFollowerGrowthRateSeries;
 use App\Actions\Analytics\BuildInsightsExport;
+use App\Actions\Analytics\BuildPostingActivity;
 use App\Actions\Analytics\BuildWorkspaceAnalyticsReport;
 use App\Actions\Analytics\ListAvailableChannelMetrics;
 use App\Actions\Analytics\ListChannelPublicationPerformance;
@@ -22,6 +23,7 @@ use App\Enums\Analytics\ExportFormat;
 use App\Enums\PostPlatform\ContentType;
 use App\Http\Controllers\App\Concerns\EnsuresChannelInCurrentWorkspace;
 use App\Http\Controllers\App\Concerns\RendersPublishPage;
+use App\Http\Controllers\Concerns\FlashesToast;
 use App\Http\Requests\App\Channel\ChannelInsightsRequest;
 use App\Http\Requests\App\Channel\DownloadChannelInsightsRequest;
 use App\Http\Requests\App\Channel\ListChannelsRequest;
@@ -45,7 +47,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ChannelController extends Controller
 {
-    use EnsuresChannelInCurrentWorkspace, RendersPublishPage;
+    use EnsuresChannelInCurrentWorkspace, FlashesToast, RendersPublishPage;
 
     public function index(ListChannelsRequest $request): Response
     {
@@ -54,7 +56,7 @@ class ChannelController extends Controller
         $search = $request->search();
         $networks = $request->networks();
 
-        return Inertia::render('settings/workspace/Channels', [
+        return Inertia::render('app/settings/workspace/Channels', [
             'connectedChannels' => Inertia::scroll(fn () => ChannelListRowResource::collection(
                 ListWorkspaceChannels::page($workspace, $search, $networks, $weekStart),
             ))->matchOn('data.id'),
@@ -105,7 +107,7 @@ class ChannelController extends Controller
         $this->authorize('view', $request->user()->currentWorkspace);
         abort_unless($account->platform->hasProfileGrid(), HttpResponse::HTTP_NOT_FOUND);
 
-        return Inertia::render('channels/Grid', [
+        return Inertia::render('app/channels/Grid', [
             'channel' => BuildPublishPageProps::channelHeader($account, $request->user()->week_starts_on),
             'posts' => Inertia::scroll(fn () => InstagramGridTileResource::collection(ListInstagramGridPosts::execute($account))),
         ]);
@@ -133,7 +135,7 @@ class ChannelController extends Controller
             ]);
         }
 
-        return Inertia::render('posts/Calendar', BuildCalendarPageProps::handle($request, $workspace, $account, $view));
+        return Inertia::render('app/posts/Calendar', BuildCalendarPageProps::handle($request, $workspace, $account, $view));
     }
 
     public function board(Request $request, SocialAccount $account): Response|RedirectResponse
@@ -167,6 +169,7 @@ class ChannelController extends Controller
         ListChannelPublicationPerformance $performance,
         BuildChannelMetricSeries $series,
         BuildFollowerGrowthRateSeries $growthRate,
+        BuildPostingActivity $postingActivity,
     ): Response {
         $workspace = $request->user()->currentWorkspace;
         $this->authorize('view', $workspace);
@@ -178,7 +181,7 @@ class ChannelController extends Controller
         ];
 
         if (! $supported) {
-            return Inertia::render('channels/Insights', $props);
+            return Inertia::render('app/channels/Insights', $props);
         }
 
         ['range' => $range, 'selection' => $selection, 'clamped' => $clamped] = $presets->selection(
@@ -199,7 +202,7 @@ class ChannelController extends Controller
         $metrics = fn (): array => $availableMetrics->handle($account, $accountKey, $resolveAvailability());
         $sort = fn (): string => ChannelMetrics::sortFor($request->validated('sort'), $metrics());
 
-        return Inertia::render('channels/Insights', [
+        return Inertia::render('app/channels/Insights', [
             ...$props,
             'sortableMetrics' => ChannelMetrics::sortable(),
             'sync' => SyncCadence::toArray(),
@@ -238,6 +241,7 @@ class ChannelController extends Controller
                         : null,
                 ];
             }),
+            'postingActivity' => Inertia::defer(fn (): array => $postingActivity->execute($workspace, [$accountKey], $request->user()->timezone, $filter), 'activity'),
             'publications' => function () use ($resolve, $performance, $account, $accountKey, $period, $sort, $filter, $request): LengthAwarePaginator {
                 $current = data_get($resolve(), 'range');
 
@@ -282,7 +286,7 @@ class ChannelController extends Controller
         $workspace = $request->user()->currentWorkspace;
         $this->authorize('manageAccounts', $workspace);
 
-        return Inertia::render('channels/Settings', [
+        return Inertia::render('app/channels/Settings', [
             'channel' => SocialAccountResource::make($account)->resolve(),
             'schedule' => ChannelPostingScheduleResource::make($account)->resolve(),
             'timezones' => Timezone::options(),

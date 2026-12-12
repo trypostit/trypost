@@ -1,0 +1,421 @@
+<script setup lang="ts">
+import { Head } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+
+import NetworkPermissionsCard from '@/components/admin/networks/NetworkPermissionsCard.vue';
+import BarList from '@/components/admin/shared/BarList.vue';
+import DailyLineChart from '@/components/admin/shared/DailyLineChart.vue';
+import DailyStackedBarChart from '@/components/admin/shared/DailyStackedBarChart.vue';
+import StatGrid from '@/components/admin/shared/StatGrid.vue';
+import StatTabs from '@/components/admin/shared/StatTabs.vue';
+import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
+import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
+import PageTabs from '@/components/PageTabs.vue';
+import PlatformLogo from '@/components/PlatformLogo.vue';
+import SortableTable from '@/components/SortableTable.vue';
+import { Badge, type BadgeVariant } from '@/components/ui/badge';
+import { TabsContent } from '@/components/ui/tabs';
+import { getPlatformLabel } from '@/composables/usePlatformLogo';
+import date from '@/date';
+import AdminLayout from '@/layouts/AdminLayout.vue';
+import { percentOf } from '@/lib/admin/format';
+import { accountColor } from '@/lib/analyticsColors';
+import { filled } from '@/lib/helpers';
+import {
+    formatFullNumber,
+    formatPercent,
+    MISSING_VALUE,
+} from '@/lib/utils';
+import { index as networksIndex } from '@/routes/admin/networks';
+import type {
+    AdminChannelDistribution,
+    AdminChannelGrowth,
+    AdminNetworkHealth,
+    AdminNetworkPermissions,
+    AdminNetworkShare,
+} from '@/types/admin/networks';
+import type {
+    BarListRow,
+    StatTab,
+    AdminStat,
+    AdminChartSeries, AdminRangeProps } from '@/types/admin/shared';
+import type { PlatformValue } from '@/types/platform';
+import type { TableColumn } from '@/types/table';
+
+const props = defineProps<
+    AdminRangeProps & {
+        tab: string;
+        alarmingFailureRate: number;
+        networks: AdminNetworkHealth[];
+        distribution: AdminChannelDistribution;
+        permissions: AdminNetworkPermissions[];
+        growth: AdminChannelGrowth;
+    }
+>();
+
+type NetworksTab = 'health' | 'permissions';
+
+const TABS: NetworksTab[] = ['health', 'permissions'];
+
+const TAB_LABELS: Record<NetworksTab, string> = {
+    health: 'Health',
+    permissions: 'Permissions',
+};
+
+const growthSeries = computed((): AdminChartSeries[] =>
+    Object.entries(props.growth.by_network).map(([network, perDay], index) => ({
+        key: network,
+        label: getPlatformLabel(network),
+        color: accountColor(index),
+        values: perDay,
+    })),
+);
+
+type GrowthView = 'total' | 'new';
+
+const growthView = ref<GrowthView>('total');
+
+const growthViews = computed((): StatTab<GrowthView>[] => [
+    {
+        key: 'total',
+        label: 'Total channels now',
+        value: formatFullNumber(props.growth.total_now),
+        hint: 'Every channel, connected or waiting to reconnect',
+    },
+    {
+        key: 'new',
+        label: 'New channels in the period',
+        value: formatFullNumber(props.growth.new_in_range),
+        hint: 'Per day, by first connection',
+    },
+]);
+
+const isGrowthView = (value: GrowthView): boolean => growthView.value === value;
+
+const growthSubtitle = computed((): string =>
+    date.formatDayMonthYearRange(props.range),
+);
+
+type DistributionView = 'channels' | 'accounts' | 'first';
+
+const distributionView = ref<DistributionView>('channels');
+
+const distributionViews = computed((): StatTab<DistributionView>[] => [
+    {
+        key: 'channels',
+        label: 'Connected channels',
+        value: formatFullNumber(props.distribution.totals.channels),
+        hint: 'Every channel counted',
+    },
+    {
+        key: 'accounts',
+        label: 'Accounts using it',
+        value: formatFullNumber(props.distribution.totals.accounts),
+        hint: 'An account counts on each network it uses',
+    },
+    {
+        key: 'first',
+        label: 'Network they started with',
+        value: formatFullNumber(props.distribution.totals.first),
+        hint: 'Accounts, each counted once',
+    },
+]);
+
+const perAccountHint = (perAccount: number): string =>
+    `${formatFullNumber(perAccount)} per account`;
+
+const shareRow = (row: AdminNetworkShare): BarListRow => ({
+    key: row.network,
+    label: row.label,
+    platform: row.network,
+    count: row.count,
+    share: row.share,
+});
+
+const distributionRows = computed((): BarListRow[] => {
+    if (distributionView.value === 'accounts') {
+        return props.distribution.accounts.map((row) => ({
+            ...shareRow(row),
+            hint: perAccountHint(row.per_account),
+        }));
+    }
+
+    if (distributionView.value === 'first') {
+        return props.distribution.first.map(shareRow);
+    }
+
+    return props.distribution.channels.map(shareRow);
+});
+
+const sum = (pick: (network: AdminNetworkHealth) => number): number =>
+    props.networks.reduce((total, network) => total + pick(network), 0);
+
+const toReconnect = (network: AdminNetworkHealth): number =>
+    network.channels.token_expired + network.channels.disconnected;
+
+const summary = computed((): AdminStat[] => {
+    const published = sum((network) => network.last_24h.published);
+    const failed = sum((network) => network.last_24h.failed);
+    const total = published + failed;
+
+    return [
+        {
+            key: 'connected',
+            label: 'Connected channels',
+            value: formatFullNumber(
+                sum((network) => network.channels.connected),
+            ),
+        },
+        {
+            key: 'reconnect',
+            label: 'Need reconnecting',
+            value: formatFullNumber(sum(toReconnect)),
+        },
+        {
+            key: 'failed-24h',
+            label: 'Failed in 24h',
+            value: formatFullNumber(failed),
+        },
+        {
+            key: 'rate-24h',
+            label: 'Failure rate in 24h',
+            value: formatPercent(percentOf(failed, total), 1),
+        },
+    ];
+});
+
+type NetworkRow = {
+    platform: PlatformValue;
+    label: string;
+    connected: number;
+    reconnect: number;
+    published: number;
+    failed: number;
+    failure_rate: number;
+    failure_rate_7d: number;
+    last_failure_at: string | null;
+};
+
+const COLUMNS: TableColumn[] = [
+    { key: 'label', label: 'Network' },
+    { key: 'connected', label: 'Connected', numeric: true },
+    { key: 'reconnect', label: 'Need reconnecting', numeric: true },
+    { key: 'published', label: 'Published 24h', numeric: true },
+    { key: 'failed', label: 'Failed 24h', numeric: true },
+    { key: 'failure_rate', label: 'Failure rate 24h', numeric: true },
+    { key: 'failure_rate_7d', label: 'Failure rate 7d', numeric: true },
+    { key: 'last_failure_at', label: 'Last failure' },
+];
+
+const rows = computed((): NetworkRow[] =>
+    props.networks.map((network) => ({
+        platform: network.platform,
+        label: network.label,
+        connected: network.channels.connected,
+        reconnect: toReconnect(network),
+        published: network.last_24h.published,
+        failed: network.last_24h.failed,
+        failure_rate: network.last_24h.failure_rate,
+        failure_rate_7d: network.last_7d.failure_rate,
+        last_failure_at: network.last_failure_at,
+    })),
+);
+
+const rowKey = (row: NetworkRow): string => row.platform;
+
+const rateVariant = (row: NetworkRow): BadgeVariant => {
+    if (row.published + row.failed === 0) {
+        return 'secondary';
+    }
+
+    if (row.failure_rate >= props.alarmingFailureRate) {
+        return 'destructive';
+    }
+
+    if (row.failed > 0) {
+        return 'warning';
+    }
+
+    return 'success';
+};
+
+const countClass = (count: number): string => {
+    if (count === 0) {
+        return 'text-sm text-muted-foreground/60';
+    }
+
+    return 'text-sm text-foreground';
+};
+
+const lastFailure = (row: NetworkRow): string => {
+    if (filled(row.last_failure_at)) {
+        return date.diffForHumans(row.last_failure_at);
+    }
+
+    return MISSING_VALUE;
+};
+</script>
+
+<template>
+    <Head title="Networks" />
+
+    <AdminLayout
+        title="Networks"
+        description="How each network is doing: its channels and the posts sent there."
+    >
+        <PageTabs
+            :model-value="tab"
+            :tabs="TABS"
+            test-id-prefix="admin-networks-tab"
+            class="flex flex-col gap-6"
+            data-testid="admin-networks"
+            keeps-tab-in-url
+        >
+            <template #label="{ tab: value }">{{ TAB_LABELS[value] }}</template>
+
+            <TabsContent value="health" class="flex flex-col gap-6">
+                <AnalyticsSection
+                    title="Channels connected"
+                    :subtitle="growthSubtitle"
+                    flush
+                >
+                    <template #actions>
+                        <AnalyticsRangePresets
+                            :presets="ranges"
+                            :filters="filters"
+                            :bounds="bounds"
+                            :url="networksIndex.url()"
+                            :range="range"
+                        />
+                    </template>
+                    <StatTabs
+                        v-model="growthView"
+                        :tabs="growthViews"
+                        test-id="admin-networks-growth"
+                    />
+                    <div class="border-t border-border px-4 py-4 sm:px-5">
+                        <DailyLineChart
+                            v-if="isGrowthView('total')"
+                            :days="growth.days"
+                            :values="growth.total_by_day"
+                            label="Channels"
+                            :color="accountColor(0)"
+                            test-id="admin-networks-total"
+                        />
+                        <DailyStackedBarChart
+                            v-else
+                            :days="growth.days"
+                            :series="growthSeries"
+                            show-total
+                            test-id="admin-networks-growth"
+                        />
+                    </div>
+                </AnalyticsSection>
+
+                <AnalyticsSection title="Right now" flush>
+                    <StatGrid :stats="summary" />
+                </AnalyticsSection>
+
+                <AnalyticsSection
+                    title="Networks"
+                    subtitle="How the networks spread · Instagram and LinkedIn count every way they connect"
+                    flush
+                >
+                    <StatTabs
+                        v-model="distributionView"
+                        :tabs="distributionViews"
+                        test-id="admin-networks-distribution-tabs"
+                    />
+                    <BarList
+                        :rows="distributionRows"
+                        test-id="admin-networks-distribution"
+                    />
+                </AnalyticsSection>
+
+                <AnalyticsSection
+                    title="By network"
+                    subtitle="Most channels first; click a column to sort. Failure rate = failed ÷ (published + failed), posts still on their way left out."
+                    flush
+                >
+                    <SortableTable
+                        :columns="COLUMNS"
+                        :rows="rows"
+                        :row-key="rowKey"
+                        default-sort="connected"
+                        test-id="admin-networks-table"
+                    >
+                        <template #cell-label="{ row }">
+                            <span
+                                class="flex items-center gap-2.5"
+                                :data-testid="`admin-network-${row.platform}`"
+                            >
+                                <PlatformLogo
+                                    :platform="row.platform"
+                                    size="xs"
+                                />
+                                <span
+                                    class="text-sm font-medium text-foreground"
+                                    >{{ row.label }}</span
+                                >
+                            </span>
+                        </template>
+                        <template #cell-connected="{ row }">
+                            <span class="text-sm font-medium text-foreground">{{
+                                formatFullNumber(row.connected)
+                            }}</span>
+                        </template>
+                        <template #cell-reconnect="{ row }">
+                            <span :class="countClass(row.reconnect)">{{
+                                formatFullNumber(row.reconnect)
+                            }}</span>
+                        </template>
+                        <template #cell-published="{ row }">
+                            <span :class="countClass(row.published)">{{
+                                formatFullNumber(row.published)
+                            }}</span>
+                        </template>
+                        <template #cell-failed="{ row }">
+                            <span :class="countClass(row.failed)">{{
+                                formatFullNumber(row.failed)
+                            }}</span>
+                        </template>
+                        <template #cell-failure_rate="{ row }">
+                            <Badge :variant="rateVariant(row)">{{
+                                formatPercent(row.failure_rate, 1)
+                            }}</Badge>
+                        </template>
+                        <template #cell-failure_rate_7d="{ row }">
+                            <span class="text-sm text-muted-foreground">{{
+                                formatPercent(row.failure_rate_7d, 1)
+                            }}</span>
+                        </template>
+                        <template #cell-last_failure_at="{ row }">
+                            <span
+                                class="text-sm whitespace-nowrap text-muted-foreground"
+                                >{{ lastFailure(row) }}</span
+                            >
+                        </template>
+                    </SortableTable>
+                </AnalyticsSection>
+            </TabsContent>
+
+            <TabsContent value="permissions" class="flex flex-col gap-4">
+                <p class="text-sm text-muted-foreground">
+                    What each network's connect asks the user to grant, and the
+                    features those scopes turn on. Whether an app review
+                    approved a scope can't be read from the networks' APIs.
+                </p>
+                <div
+                    class="gap-4 lg:columns-2"
+                    data-testid="admin-network-permissions"
+                >
+                    <NetworkPermissionsCard
+                        v-for="network in permissions"
+                        :key="network.platform"
+                        :network="network"
+                    />
+                </div>
+            </TabsContent>
+        </PageTabs>
+    </AdminLayout>
+</template>

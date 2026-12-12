@@ -1,3 +1,7 @@
+export type BillingInterval = 'monthly' | 'yearly';
+
+export const DEFAULT_BILLING_INTERVAL: BillingInterval = 'monthly';
+
 export interface Subscription {
     stripe_status: string;
     ends_at: string | null;
