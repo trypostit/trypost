@@ -67,6 +67,8 @@ test('linkedin publisher can publish text-only post', function () {
 });
 
 test('linkedin publisher uses correct headers', function () {
+    config(['trypost.platforms.linkedin.api_version' => '202612']);
+
     Http::fake([
         config('trypost.platforms.linkedin.api').'/rest/posts' => Http::response(null, 201, [
             'x-restli-id' => 'urn:li:share:1234567890',
@@ -77,7 +79,7 @@ test('linkedin publisher uses correct headers', function () {
 
     [$request] = Http::recorded()->sole();
 
-    expect($request->header('LinkedIn-Version'))->toBe([config('trypost.platforms.linkedin.api_version')])
+    expect($request->header('LinkedIn-Version'))->toBe(['202612'])
         ->and($request->header('X-Restli-Protocol-Version'))->toBe(['2.0.0'])
         ->and($request->header('Authorization')[0])->toStartWith('Bearer ');
 });
