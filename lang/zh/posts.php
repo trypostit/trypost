@@ -330,9 +330,21 @@ return [
 
     'actions' => [
         'view' => '查看帖子',
+        'publish_again' => '重新发布',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => '立即订阅',
+            'blocked' => '你的余额不足以支付这条 X 帖子',
+            'cost' => '在 X 上发布需要 :cost',
+            'warning' => [
+                'owner' => '这条帖子在 X 上需要 :cost，你的余额为 :balance。要立即发布，请先充值。',
+                'member' => '这条帖子在 X 上需要 :cost，余额为 :balance。要立即发布，需要 :owner 充值。',
+                'owner_unsubscribed' => '这条帖子在 X 上需要 :cost，你的余额为 :balance。要立即发布，请订阅并充值。',
+            ],
+            'add_funds' => '充值',
+        ],
         'post_type' => '帖子类型',
         'board' => '图板',
         'select_board' => '选择一个图板',
@@ -978,6 +990,11 @@ return [
             'processing_failed' => 'Instagram 无法处理此媒体，请换一个文件。',
             'comment_unconfirmed' => 'Instagram 未确认评论。请先在 Instagram 查看帖子，再重试。',
         ],
+        'x' => [
+            'post_unconfirmed' => 'X 未确认此帖子。请查看你的 X 主页，如果帖子不在，请联系支持团队重新发布。',
+            'insufficient_balance' => '余额不足，无法在 X 上发布此帖子。请充值后重新发布。',
+        ],
+        'publish_again_unavailable' => '现在无法重新发布这条帖子。请刷新页面并查看其状态。',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest 未确认 Pin。请先在 Pinterest 查看你的图板，再重试。',
         ],

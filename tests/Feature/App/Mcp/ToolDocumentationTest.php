@@ -31,6 +31,7 @@ use App\Mcp\Tools\SocialAccount\SearchInstagramAudioTool;
 use App\Mcp\Tools\SocialAccount\UpdatePostingScheduleTool;
 use App\Mcp\Tools\Webhook\CreateWebhookTool;
 use App\Support\PostPlatformMetaRules;
+use App\Support\Wallet\XPublishCost;
 use Laravel\Mcp\Server\Attributes\Instructions;
 
 function mcpToolText(string $tool): string
@@ -67,6 +68,16 @@ test('instagram first comments are advertised while discovering post formats', f
     expect(mcpServerInstructions())->toContain('one comment (LinkedIn, Instagram feed posts and reels)')
         ->and(mcpToolDescription(ListContentTypesTool::class))->toContain('one comment on LinkedIn and on Instagram feed posts and reels');
 });
+
+test('tools that create or send posts say what an x post costs and where to check it', function (string $tool) {
+    expect(mcpToolDescription($tool))->toContain(XPublishCost::TOOL_DESCRIPTION)
+        ->toContain('x_cost', 'preview-post-tool', 'get-balance-tool');
+})->with([
+    'create-post' => [CreatePostTool::class],
+    'create-posts' => [CreatePostsTool::class],
+    'update-post' => [UpdatePostTool::class],
+    'publish-post' => [PublishPostTool::class],
+]);
 
 test('post writing tools say content is plain text', function (string $tool) {
     expect(mcpToolText($tool))->toContain('plain text')->not->toContain('<strong>')->not->toContain('or HTML');

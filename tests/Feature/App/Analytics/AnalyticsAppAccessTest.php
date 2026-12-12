@@ -32,7 +32,7 @@ beforeEach(function () {
 
 function analyticsAccount(bool $subscribed): SocialAccount
 {
-    $account = SocialAccount::factory()->create(['platform' => Platform::X]);
+    $account = SocialAccount::factory()->create(['platform' => Platform::X, 'x_analytics_enabled_at' => now()]);
 
     if ($subscribed) {
         subscribeAccount($account->workspace->account);

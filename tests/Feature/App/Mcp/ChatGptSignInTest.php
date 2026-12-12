@@ -12,6 +12,7 @@ const CHATGPT_SIGN_IN_CHATGPT_IP = '203.0.113.5';
 const CHATGPT_SIGN_IN_OTHER_IP = '198.51.100.7';
 
 beforeEach(function () {
+    config()->set('trypost.self_hosted', false);
     fakeChatGptEgressRanges(['203.0.113.0/24']);
 
     $result = createApiTestToken();

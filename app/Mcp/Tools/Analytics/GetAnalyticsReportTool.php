@@ -9,6 +9,7 @@ use App\Actions\Analytics\ResolveAnalyticsChannelFilter;
 use App\Actions\Analytics\ResolveAnalyticsRangePreset;
 use App\Dto\Analytics\PublicationFilter;
 use App\Enums\Analytics\DateRangePreset;
+use App\Http\Resources\Api\SocialAccountResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -27,7 +28,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(true)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
-#[Description('Get the current workspace analytics report for a date range (range preset 7d, 30d, mtd or custom with start and end; defaults to the last 30 days in your time zone), optionally narrowed to some channels (unknown channel ids are ignored, like the web Insights page) and by labels or untagged posts (post metrics only; followers stay account-wide), including summary, follower and post charts, top posts, per-account performance, data bounds, and sync coverage.')]
+#[Description('Get the current workspace analytics report for a date range (range preset 7d, 30d, mtd or custom with start and end; defaults to the last 30 days in your time zone), optionally narrowed to some channels (unknown channel ids are ignored, like the web Insights page) and by labels or untagged posts (post metrics only; followers stay account-wide), including summary, follower and post charts, top posts, per-account performance, data bounds, and sync coverage. '.SocialAccountResource::ANALYTICS_ENABLED_DESCRIPTION)]
 class GetAnalyticsReportTool extends Tool
 {
     use AuthorizesMcpTool;

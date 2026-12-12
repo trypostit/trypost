@@ -88,19 +88,26 @@ return [
 
     'tabs' => [
         'plan' => 'Plan',
-        'invoices' => 'Facturas',
+        'payments' => 'Pagos',
+        'balance' => 'Saldo',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Fecha',
+            'type' => 'Tipo',
             'amount' => 'Importe',
             'status' => 'Estado',
         ],
-        'empty_title' => 'Aún no hay facturas',
-        'empty_description' => 'Tus facturas aparecerán aquí después de tu primer pago.',
+        'kinds' => [
+            'subscription' => 'Suscripción',
+            'wallet' => 'Recarga de saldo',
+        ],
+        'empty_title' => 'Aún no hay pagos',
+        'empty_description' => 'Tus pagos aparecerán aquí después del primero.',
         'paid' => 'Pagado',
-        'download' => 'Descargar factura',
+        'view' => 'Ver factura',
+        'invoice_unavailable' => 'No se pudo abrir esta factura. Inténtalo de nuevo.',
     ],
 
     'flash' => [
@@ -114,5 +121,50 @@ return [
         'page_title' => 'Procesando...',
         'title' => 'Procesando tu suscripción',
         'description' => 'Espera mientras configuramos tu cuenta. Solo tomará un momento.',
+    ],
+    'wallet' => [
+        'subscription_required' => 'Todavía no tienes un plan. Para añadir saldo, suscríbete primero.',
+        'subscribe' => 'Suscribirse ahora',
+        'banner' => [
+            'owner_unsubscribed' => 'No tienes saldo, así que tus publicaciones en X no pueden salir. Para añadir saldo, suscríbete primero.',
+            'subscribe' => 'Suscribirse ahora',
+            'owner' => 'No tienes saldo, así que tus publicaciones en X no pueden salir.',
+            'member' => 'No hay saldo, así que las publicaciones en X no pueden salir. :owner puede añadir saldo.',
+            'add_funds' => 'Añadir saldo',
+        ],
+        'checkout_item' => 'Saldo de TryPost: US$ :amount',
+        'balance' => [
+            'title' => 'Saldo actual',
+            'description' => 'Paga tus publicaciones y los Insights en X.',
+        ],
+        'add_funds' => [
+            'button' => 'Añadir saldo',
+            'description' => 'Elige un importe de :min a :max.',
+            'custom' => 'Otro importe',
+            'submit' => 'Añadir :amount',
+            'rate_unavailable' => 'No se pudo cargar el precio en reales. Inténtalo de nuevo.',
+        ],
+        'validation' => [
+            'amount' => 'Elige un importe de :min a :max.',
+            'threshold_required' => 'Indica el saldo en el que se recarga.',
+            'threshold' => 'Indica un saldo de :min a :max.',
+            'monthly_limit' => 'Indica un límite mensual de hasta :max.',
+            'monthly_limit_below_amount' => 'El límite mensual debe ser al menos igual al importe que añades.',
+        ],
+        'auto_top_up' => [
+            'needs_card' => 'Todavía no has guardado una tarjeta. Para activar la recarga automática, añade saldo una vez con tu tarjeta.',
+            'title' => 'Recarga automática',
+            'description' => 'Cargamos tu tarjeta cuando te queda poco saldo, para que tus publicaciones en X sigan saliendo.',
+            'enabled' => 'Recargar automáticamente',
+            'threshold' => 'Cuando el saldo baje de',
+            'amount' => 'Añadir',
+            'monthly_limit' => 'Límite mensual',
+            'monthly_limit_help' => 'Déjalo vacío para no tener límite.',
+            'save' => 'Guardar',
+            'off' => 'La recarga automática está desactivada.',
+            'rule' => 'Cuando tu saldo baje de :threshold, añadimos :amount desde tu tarjeta.',
+            'rule_limit' => 'Hasta :limit al mes.',
+            'failed' => 'Tu última recarga automática no se completó, así que la desactivamos. Revisa tu tarjeta o añade saldo con otra y guarda para volver a activarla.',
+        ],
     ],
 ];

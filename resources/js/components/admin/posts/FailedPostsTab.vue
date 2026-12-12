@@ -122,6 +122,12 @@ const RETRY_CHECK_COPY: Record<RetryCheck, { title: string; description: string;
             'Pinterest may have created this Pin without confirming it. Retry only after checking that the Pin is missing from the board, or it will be posted twice.',
         confirm: 'The Pin is missing, retry',
     },
+    x_post: {
+        title: 'Check the post on X',
+        description:
+            'X never answered when TryPost sent this post, so it may be live. Retry only after checking that it is missing on X, or it will be posted twice.',
+        confirm: 'The post is missing, retry',
+    },
 };
 
 const confirmingCheck = ref<RetryCheck>('instagram_comment');

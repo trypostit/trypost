@@ -63,19 +63,13 @@ test('treats null content as an empty string and passes', function () {
     expect($errors)->toBe([]);
 });
 
-test('measures the defused length for x so a link post that will fit is accepted', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
-    $errors = runFitsRule(str_repeat('a', 263).' https://acme.com/x', [Platform::X]);
+test('measures a link at its written length for x', function () {
+    expect(runFitsRule(str_repeat('a', 260).' https://acme.com/x', [Platform::X]))->toBe([]);
 
-    expect($errors)->toBe([]);
-});
-
-test('measures the defused length for x so a link post that will not fit is rejected', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
-    $errors = runFitsRule(str_repeat('a', 271).' acme.com', [Platform::X]);
+    $errors = runFitsRule(str_repeat('a', 273).' https://acme.com/x', [Platform::X]);
 
     expect($errors)->toHaveCount(1);
-    expect($errors[0])->toContain('X')->toContain('280')->toContain('2');
+    expect($errors[0])->toContain('X')->toContain('280');
 });
 
 test('does not count html markup toward a platform cap', function () {

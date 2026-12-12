@@ -37,6 +37,8 @@ export interface PublishSocialAccount {
     status?: SocialAccountStatusValue | null;
     /** The features the channel lacks a scope for (`ChannelPermissions::missing()`). */
     missing_permissions?: MissingPermissions;
+    analytics_enabled: boolean;
+    can_toggle_x_analytics: boolean;
 }
 
 export interface PublishChannel extends PublishSocialAccount {
@@ -107,6 +109,7 @@ export interface PostCard {
     notes_count: number;
     media?: MediaItem[];
     can_delete: boolean;
+    can_publish_again?: boolean;
     metrics?: PostCardMetrics | null;
 }
 

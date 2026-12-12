@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'Your current posting times will be replaced.',
         'confirm' => 'Replace',
         'cancel' => 'Cancel',
-        'empty' => 'No posting slots yet. Generate them from your goal or add times below.',
+        'empty' => 'No posting slots yet. Generate them from your goal or add times above.',
         'saved' => 'Posting schedule saved',
         'save_failed' => 'Could not save the posting schedule. Please try again.',
     ],
@@ -310,5 +310,16 @@ return [
             'message' => 'To add a cover to Reels on :network, reconnect this channel and allow TryPost to set it.',
             'member_message' => 'To add a cover to Reels on :network, a workspace admin needs to reconnect this channel.',
         ],
+    ],
+
+    'x_analytics' => [
+        'title' => 'Insights',
+        'enable' => 'Turn on Insights',
+        'description' => 'Track your profile\'s growth and how your posts perform. Estimated cost: :followers_per_month a month for follower growth, plus :per_post per post.',
+        'empty_title' => 'Insights are off for this channel',
+        'empty_description' => 'Turn them on to track your profile\'s growth and how your posts perform. Estimated cost: :followers_per_month a month for follower growth, plus :per_post per post.',
+        'notice' => 'Insights are off for this channel, so these numbers stop at the last update.',
+        'owner_only' => 'Only the account owner can turn on Insights for this channel.',
+        'save_failed' => 'Couldn\'t update Insights. Try again.',
     ],
 ];

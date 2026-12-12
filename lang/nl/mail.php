@@ -171,4 +171,72 @@ return [
         'expiry' => 'Deze uitnodiging verloopt over 7 dagen.',
     ],
 
+    'wallet_topped_up' => [
+        'subject' => 'We hebben :amount aan je tegoed toegevoegd',
+        'title' => 'Tegoed toegevoegd',
+        'heading' => 'Tegoed toegevoegd',
+        'intro' => 'We hebben :amount aan je tegoed toegevoegd. Je tegoed is nu :balance.',
+        'usage' => 'Je posts en insights op X worden van dit tegoed betaald. Elke afschrijving staat in je tegoedgeschiedenis.',
+        'button' => 'Tegoed bekijken',
+    ],
+
+    'wallet_auto_topped_up' => [
+        'subject' => 'We hebben automatisch :amount aan je tegoed toegevoegd',
+        'title' => 'Tegoed automatisch opgewaardeerd',
+        'heading' => 'Tegoed automatisch opgewaardeerd',
+        'intro' => 'Je tegoed was laag, dus hebben we je kaart :card belast en :amount toegevoegd. Je tegoed is nu :balance.',
+        'month_total_with_limit' => 'Automatisch opgewaardeerd deze maand: :total van :limit.',
+        'month_total' => 'Automatisch opgewaardeerd deze maand: :total.',
+        'manage' => 'Je kunt automatisch opwaarderen altijd wijzigen of uitzetten.',
+        'button' => 'Automatisch opwaarderen wijzigen',
+    ],
+
+    'wallet_auto_top_up_failed' => [
+        'subject' => 'Automatisch opwaarderen mislukt: waardeer je tegoed op',
+        'title' => 'Automatisch opwaarderen mislukt',
+        'heading' => 'Automatisch opwaarderen mislukt',
+        'intro' => 'We konden je kaart niet belasten om je tegoed op te waarderen, dus automatisch opwaarderen staat nu uit.',
+        'balance' => 'Je tegoed is :balance. Als het op is, stoppen je posts en insights op X.',
+        'cta' => 'Waardeer op om ze draaiende te houden en zet automatisch opwaarderen daarna weer aan.',
+        'button' => 'Opwaarderen',
+    ],
+
+    'wallet_auto_top_up_limit_reached' => [
+        'subject' => 'Automatisch opwaarderen gepauzeerd: maandlimiet bereikt',
+        'title' => 'Maandlimiet voor opwaarderen bereikt',
+        'heading' => 'Maandlimiet voor opwaarderen bereikt',
+        'intro' => 'Je automatische opwaarderingen komen deze maand op :total van je limiet van :limit, dus de volgende opwaardering van :amount zou erboven gaan. We belasten je kaart pas volgende maand weer.',
+        'balance' => 'Je tegoed is :balance. Als het op is, stoppen je posts en insights op X.',
+        'cta' => 'Waardeer nu op of verhoog de maandlimiet in je facturatie-instellingen.',
+        'button' => 'Opwaarderen',
+    ],
+
+    'wallet_low_balance' => [
+        'subject' => 'Je tegoed is bijna op: :balance',
+        'title' => 'Laag tegoed',
+        'heading' => 'Laag tegoed',
+        'intro' => 'Je tegoed is :balance. Je posts en insights op X worden hiervan betaald.',
+        'cta' => 'Waardeer op voordat het op is, zodat je posts en insights op X blijven doorgaan.',
+        'button' => 'Opwaarderen',
+    ],
+
+    'wallet_posts_at_risk' => [
+        'subject' => '{1} :count ingeplande X-post wordt mogelijk niet gepubliceerd|[0,*] :count ingeplande X-posts worden mogelijk niet gepubliceerd',
+        'title' => 'Ingeplande X-posts komen mogelijk niet online',
+        'heading' => 'Ingeplande X-posts komen mogelijk niet online',
+        'intro' => 'De X-posts die je voor de komende 24 uur hebt ingepland, kosten :cost om te publiceren. Je tegoed is :balance.',
+        'posts_label' => '{1} :count post ingepland: :times (:timezone)|[0,*] :count posts ingepland: :times (:timezone)',
+        'cta' => 'Waardeer op zodat ze op tijd verschijnen.',
+        'button' => 'Opwaarderen',
+    ],
+
+    'wallet_posts_blocked' => [
+        'subject' => '{1} :count X-post is niet gepubliceerd: te weinig tegoed|[0,*] :count X-posts zijn niet gepubliceerd: te weinig tegoed',
+        'title' => 'X-posts niet gepubliceerd',
+        'heading' => 'X-posts niet gepubliceerd',
+        'intro' => '{1} Je tegoed is :balance en deze X-post publiceren kost :cost, dus hij is niet gepubliceerd.|[0,*] Je tegoed is :balance en deze X-posts publiceren kost :cost, dus ze zijn niet gepubliceerd.',
+        'cta' => 'Waardeer op, open dan elke post en kies Opnieuw publiceren.',
+        'button' => 'Opwaarderen',
+    ],
+
 ];

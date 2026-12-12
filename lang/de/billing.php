@@ -88,19 +88,26 @@ return [
 
     'tabs' => [
         'plan' => 'Tarif',
-        'invoices' => 'Rechnungen',
+        'payments' => 'Zahlungen',
+        'balance' => 'Guthaben',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Datum',
+            'type' => 'Art',
             'amount' => 'Betrag',
             'status' => 'Status',
         ],
-        'empty_title' => 'Noch keine Rechnungen',
-        'empty_description' => 'Deine Rechnungen erscheinen hier nach deiner ersten Zahlung.',
+        'kinds' => [
+            'subscription' => 'Abonnement',
+            'wallet' => 'Guthabenaufladung',
+        ],
+        'empty_title' => 'Noch keine Zahlungen',
+        'empty_description' => 'Deine Zahlungen erscheinen hier nach der ersten.',
         'paid' => 'Bezahlt',
-        'download' => 'Rechnung herunterladen',
+        'view' => 'Rechnung ansehen',
+        'invoice_unavailable' => 'Die Rechnung konnte nicht geöffnet werden. Versuche es erneut.',
     ],
 
     'flash' => [
@@ -114,5 +121,50 @@ return [
         'page_title' => 'Wird verarbeitet...',
         'title' => 'Dein Abonnement wird verarbeitet',
         'description' => 'Bitte warte, während wir dein Konto einrichten. Das dauert nur einen Moment.',
+    ],
+    'wallet' => [
+        'subscription_required' => 'Du hast noch kein Abo. Um Guthaben aufzuladen, schließe zuerst ein Abo ab.',
+        'subscribe' => 'Jetzt abonnieren',
+        'banner' => [
+            'owner_unsubscribed' => 'Du hast kein Guthaben, deshalb können deine Beiträge auf X nicht erscheinen. Um Guthaben aufzuladen, schließe zuerst ein Abo ab.',
+            'subscribe' => 'Jetzt abonnieren',
+            'owner' => 'Du hast kein Guthaben, deshalb können deine Beiträge auf X nicht erscheinen.',
+            'member' => 'Es ist kein Guthaben vorhanden, deshalb können Beiträge auf X nicht erscheinen. :owner kann Guthaben aufladen.',
+            'add_funds' => 'Guthaben aufladen',
+        ],
+        'checkout_item' => 'TryPost-Guthaben: :amount US$',
+        'balance' => [
+            'title' => 'Aktuelles Guthaben',
+            'description' => 'Bezahlt deine Beiträge und Insights auf X.',
+        ],
+        'add_funds' => [
+            'button' => 'Guthaben aufladen',
+            'description' => 'Wähle einen Betrag von :min bis :max.',
+            'custom' => 'Anderer Betrag',
+            'submit' => ':amount aufladen',
+            'rate_unavailable' => 'Der Preis in Real konnte nicht geladen werden. Versuche es erneut.',
+        ],
+        'validation' => [
+            'amount' => 'Wähle einen Betrag von :min bis :max.',
+            'threshold_required' => 'Gib das Guthaben ein, ab dem aufgeladen wird.',
+            'threshold' => 'Gib ein Guthaben von :min bis :max ein.',
+            'monthly_limit' => 'Gib ein Monatslimit von höchstens :max ein.',
+            'monthly_limit_below_amount' => 'Das Monatslimit muss mindestens so hoch sein wie der Aufladebetrag.',
+        ],
+        'auto_top_up' => [
+            'needs_card' => 'Du hast noch keine Karte gespeichert. Um die automatische Aufladung einzuschalten, lade einmal Guthaben mit deiner Karte auf.',
+            'title' => 'Automatische Aufladung',
+            'description' => 'Wir belasten deine Karte, wenn dein Guthaben knapp wird, damit deine Beiträge auf X weiter erscheinen.',
+            'enabled' => 'Automatisch aufladen',
+            'threshold' => 'Guthaben unter',
+            'amount' => 'Aufladen',
+            'monthly_limit' => 'Monatliches Limit',
+            'monthly_limit_help' => 'Leer lassen für kein Limit.',
+            'save' => 'Speichern',
+            'off' => 'Die automatische Aufladung ist aus.',
+            'rule' => 'Fällt dein Guthaben unter :threshold, laden wir :amount von deiner Karte auf.',
+            'rule_limit' => 'Bis zu :limit pro Monat.',
+            'failed' => 'Deine letzte automatische Aufladung ist nicht durchgegangen, deshalb haben wir sie ausgeschaltet. Prüfe deine Karte oder lade mit einer anderen auf und speichere dann, um sie wieder einzuschalten.',
+        ],
     ],
 ];

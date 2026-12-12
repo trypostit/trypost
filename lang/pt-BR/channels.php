@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'Seus horários de postagem atuais serão substituídos.',
         'confirm' => 'Substituir',
         'cancel' => 'Cancelar',
-        'empty' => 'Nenhum horário de postagem ainda. Gere-os a partir da sua meta ou adicione horários abaixo.',
+        'empty' => 'Nenhum horário de postagem ainda. Gere-os a partir da sua meta ou adicione horários acima.',
         'saved' => 'Agenda de postagem salva',
         'save_failed' => 'Não foi possível salvar a agenda de postagem. Tente novamente.',
     ],
@@ -310,5 +310,16 @@ return [
             'message' => 'Para adicionar capa aos Reels no :network, reconecte este canal e permita que o TryPost a aplique.',
             'member_message' => 'Para adicionar capa aos Reels no :network, um admin do workspace precisa reconectar este canal.',
         ],
+    ],
+
+    'x_analytics' => [
+        'title' => 'Insights',
+        'enable' => 'Ativar Insights',
+        'description' => 'Acompanhe o crescimento do seu perfil e o desempenho dos seus posts. Custo estimado: :followers_per_month por mês pelo crescimento de seguidores, mais :per_post por post.',
+        'empty_title' => 'Os Insights estão desativados neste canal',
+        'empty_description' => 'Ative para acompanhar o crescimento do seu perfil e o desempenho dos seus posts. Custo estimado: :followers_per_month por mês pelo crescimento de seguidores, mais :per_post por post.',
+        'notice' => 'Os Insights estão desativados neste canal, então estes números ficam parados na última atualização.',
+        'owner_only' => 'Só o dono da conta pode ativar os Insights deste canal.',
+        'save_failed' => 'Não foi possível atualizar os Insights. Tente de novo.',
     ],
 ];

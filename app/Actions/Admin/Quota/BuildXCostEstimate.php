@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Actions\Admin\Quota;
 
 use App\Enums\SocialAccount\Platform;
+use App\Enums\Wallet\Operation;
 use App\Models\Post;
 use App\Services\Social\ContentSanitizer;
-use App\Support\Admin\Quota\XPricing;
-use App\Support\ThreadReplies;
+use App\Support\Wallet\Micros;
+use App\Support\Wallet\XPublishCost;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -38,9 +39,9 @@ class BuildXCostEstimate
                     'reads' => $reads,
                     'plain' => $plain,
                     'with_link' => $withLink,
-                    'cost_reads' => round($reads * XPricing::POST_READ, 3),
-                    'cost_plain' => round($plain * XPricing::POST_CREATE_PLAIN, 3),
-                    'cost_with_link' => round($withLink * XPricing::POST_CREATE_WITH_LINK, 3),
+                    'cost_reads' => round(Micros::toDollars(Operation::XPostRead->costMicros($reads)), 3),
+                    'cost_plain' => round(Micros::toDollars(Operation::XPostCreate->costMicros($plain)), 3),
+                    'cost_with_link' => round(Micros::toDollars(Operation::XPostCreateWithLink->costMicros($withLink)), 3),
                 ];
             })
             ->values()
@@ -65,24 +66,13 @@ class BuildXCostEstimate
             ->select(['id', 'content', 'meta', 'thread_reply_ids', 'published_at', 'platform'])
             ->cursor()
             ->map(function (Post $post) use ($sanitizer): array {
-                $texts = collect(self::textsSent($post));
-                $withLink = $texts->filter(fn (string $text): bool => $sanitizer->containsXLink($sanitizer->sanitize($text, Platform::X)))->count();
+                $texts = collect(XPublishCost::sentTexts($post));
+                $withLink = $texts->filter(fn (string $text): bool => $sanitizer->containsXLink($text))->count();
 
                 return ['date' => $post->published_at->utc()->toDateString(), 'plain' => $texts->count() - $withLink, 'with_link' => $withLink];
             })
             ->groupBy('date')
             ->map(fn (Collection $posts): array => ['plain' => (int) $posts->sum('plain'), 'with_link' => (int) $posts->sum('with_link')])
             ->collect();
-    }
-
-    /** @return list<string> */
-    private static function textsSent(Post $post): array
-    {
-        $liveReplies = collect($post->thread_reply_ids)->count();
-
-        return [
-            (string) $post->content,
-            ...collect(ThreadReplies::of($post->meta))->take($liveReplies)->pluck('text')->all(),
-        ];
     }
 }

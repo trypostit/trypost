@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Post;
 
+use App\Actions\Wallet\ChargeWallet;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\RetryCheck;
 use App\Enums\Post\RetryOutcome;
@@ -22,6 +23,7 @@ class RetryFailedPost
 {
     public function __construct(
         private readonly TikTokPhotoDerivativeCleaner $tiktokPhotoDerivativeCleaner,
+        private readonly ChargeWallet $chargeWallet,
     ) {}
 
     public function isRetryable(Post $post): bool
@@ -41,6 +43,10 @@ class RetryFailedPost
             return RetryCheck::PinterestPin;
         }
 
+        if (PublishCheckpoint::xPostIsUnconfirmed($post->error_context)) {
+            return RetryCheck::XPost;
+        }
+
         return null;
     }
 
@@ -55,6 +61,12 @@ class RetryFailedPost
             return RetryOutcome::HeldByBlock;
         }
 
+        return $this->blockerBesidesHold($post);
+    }
+
+    /** What refuses the retry besides a blocked author or owner, which a list reads for all its posts at once. */
+    public function blockerBesidesHold(Post $post): ?RetryOutcome
+    {
         if ($this->check($post) === RetryCheck::InstagramComment && ! ThreadProgress::hasPublishedRoot($post->error_context)) {
             return RetryOutcome::CommentPendingWithoutPost;
         }
@@ -64,7 +76,7 @@ class RetryFailedPost
 
     public function resumesRemotePublish(Post $post): bool
     {
-        return filled($this->contextForRetry($post->error_context));
+        return filled(Arr::except((array) $this->contextForRetry($post->error_context), PublishCheckpoint::X_CREATE_PENDING));
     }
 
     public function execute(Post $post, bool $networkChecked = false): RetryOutcome
@@ -87,6 +99,8 @@ class RetryFailedPost
 
         $post->refresh();
 
+        $this->markChargeConfirmedMissing($post);
+
         if ($post->platform === SocialPlatform::TikTok && blank(PublishCheckpoint::tiktokPublishId($post->error_context))) {
             $this->tiktokPhotoDerivativeCleaner->cleanup($previousContext, $post->id);
         }
@@ -94,6 +108,15 @@ class RetryFailedPost
         PublishToSocialPlatform::dispatch($post);
 
         return RetryOutcome::Queued;
+    }
+
+    private function markChargeConfirmedMissing(Post $post): void
+    {
+        $confirmedKey = PublishCheckpoint::xConfirmedMissingCreateKey($post->error_context);
+
+        if (filled($confirmedKey)) {
+            $this->chargeWallet->markChargesConfirmedMissing($post->workspace->account, $confirmedKey);
+        }
     }
 
     /**
@@ -138,6 +161,7 @@ class RetryFailedPost
         $checkpoints = Arr::whereNotNull([
             ThreadProgress::KEY => $this->threadProgress($context),
             ...$this->networkCheckpoints($context),
+            PublishCheckpoint::X_CREATE_PENDING => PublishCheckpoint::xPostConfirmedMissingMarker($context),
         ]);
 
         return filled($checkpoints) ? $checkpoints : null;

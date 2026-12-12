@@ -38,11 +38,20 @@ trait LoadsTabProps
      * @param  array<string, Closure(): mixed>  $tabs
      * @return array<string, ScrollProp>
      */
-    protected function tabScrollProps(Request $request, array $tabs): array
+    protected function tabScrollProps(Request $request, array $tabs, ?string $matchOn = null): array
     {
         return collect($tabs)
             ->only($request->string('tab')->toString())
-            ->map(fn (Closure $build): ScrollProp => Inertia::scroll($build))
+            ->map(fn (Closure $build): ScrollProp => $this->scrollProp($build, $matchOn))
             ->all();
+    }
+
+    private function scrollProp(Closure $build, ?string $matchOn): ScrollProp
+    {
+        if (blank($matchOn)) {
+            return Inertia::scroll($build);
+        }
+
+        return Inertia::scroll($build)->matchOn($matchOn);
     }
 }

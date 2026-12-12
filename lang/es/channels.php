@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'Tus horarios de publicación actuales serán reemplazados.',
         'confirm' => 'Reemplazar',
         'cancel' => 'Cancelar',
-        'empty' => 'Aún no hay horarios de publicación. Genéralos a partir de tu objetivo o añade horarios abajo.',
+        'empty' => 'Aún no hay horarios de publicación. Genéralos a partir de tu objetivo o añade horarios arriba.',
         'saved' => 'Calendario de publicación guardado',
         'save_failed' => 'No se pudo guardar el calendario de publicación. Inténtalo de nuevo.',
     ],
@@ -310,5 +310,16 @@ return [
             'message' => 'Para añadir una portada a los Reels en :network, vuelve a conectar este canal y permite que TryPost la aplique.',
             'member_message' => 'Para añadir una portada a los Reels en :network, un administrador del workspace debe volver a conectar este canal.',
         ],
+    ],
+
+    'x_analytics' => [
+        'title' => 'Insights',
+        'enable' => 'Activar Insights',
+        'description' => 'Sigue el crecimiento de tu perfil y el rendimiento de tus publicaciones. Coste estimado: :followers_per_month al mes por el crecimiento de seguidores, más :per_post por publicación.',
+        'empty_title' => 'Los Insights están desactivados en este canal',
+        'empty_description' => 'Actívalos para seguir el crecimiento de tu perfil y el rendimiento de tus publicaciones. Coste estimado: :followers_per_month al mes por el crecimiento de seguidores, más :per_post por publicación.',
+        'notice' => 'Los Insights están desactivados en este canal, así que estas cifras se quedan en la última actualización.',
+        'owner_only' => 'Solo el propietario de la cuenta puede activar los Insights de este canal.',
+        'save_failed' => 'No se pudieron actualizar los Insights. Inténtalo de nuevo.',
     ],
 ];

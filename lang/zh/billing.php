@@ -88,19 +88,26 @@ return [
 
     'tabs' => [
         'plan' => '套餐',
-        'invoices' => '发票',
+        'payments' => '付款',
+        'balance' => '余额',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => '日期',
+            'type' => '类型',
             'amount' => '金额',
             'status' => '状态',
         ],
-        'empty_title' => '暂无发票',
-        'empty_description' => '首次付款后，你的发票会显示在这里。',
+        'kinds' => [
+            'subscription' => '订阅',
+            'wallet' => '余额充值',
+        ],
+        'empty_title' => '暂无付款',
+        'empty_description' => '首次付款后，你的付款记录会显示在这里。',
         'paid' => '已支付',
-        'download' => '下载发票',
+        'view' => '查看发票',
+        'invoice_unavailable' => '无法打开此发票。请重试。',
     ],
 
     'flash' => [
@@ -114,5 +121,50 @@ return [
         'page_title' => '处理中…',
         'title' => '正在处理你的订阅',
         'description' => '正在为你设置账户，请稍候。这只需片刻。',
+    ],
+    'wallet' => [
+        'subscription_required' => '你还没有套餐。要充值，请先订阅。',
+        'subscribe' => '立即订阅',
+        'banner' => [
+            'owner_unsubscribed' => '你没有余额，X 上的帖子无法发出。要充值，请先订阅。',
+            'subscribe' => '立即订阅',
+            'owner' => '你没有余额，X 上的帖子无法发出。',
+            'member' => '没有余额，X 上的帖子无法发出。:owner 可以充值。',
+            'add_funds' => '充值',
+        ],
+        'checkout_item' => 'TryPost 余额：:amount 美元',
+        'balance' => [
+            'title' => '当前余额',
+            'description' => '用于支付你在 X 上的帖子和 Insights 费用。',
+        ],
+        'add_funds' => [
+            'button' => '充值',
+            'description' => '选择 :min 到 :max 之间的金额。',
+            'custom' => '其他金额',
+            'submit' => '充值 :amount',
+            'rate_unavailable' => '无法加载雷亚尔价格。请重试。',
+        ],
+        'validation' => [
+            'amount' => '选择 :min 到 :max 之间的金额。',
+            'threshold_required' => '输入触发充值的余额。',
+            'threshold' => '输入 :min 到 :max 之间的余额。',
+            'monthly_limit' => '输入不超过 :max 的每月上限。',
+            'monthly_limit_below_amount' => '每月上限不能低于充值金额。',
+        ],
+        'auto_top_up' => [
+            'needs_card' => '你还没有保存银行卡。要开启自动充值，请先用你的银行卡充值一次。',
+            'title' => '自动充值',
+            'description' => '余额不足时，我们会从你的银行卡扣款，让你在 X 上的帖子持续发布。',
+            'enabled' => '自动充值',
+            'threshold' => '当余额低于',
+            'amount' => '充值金额',
+            'monthly_limit' => '每月上限',
+            'monthly_limit_help' => '留空表示不设上限。',
+            'save' => '保存',
+            'off' => '自动充值已关闭。',
+            'rule' => '当余额低于 :threshold 时，我们会从你的银行卡充值 :amount。',
+            'rule_limit' => '每月最多 :limit。',
+            'failed' => '上一次自动充值未成功，已为你关闭。检查你的银行卡或用其他银行卡充值，然后保存即可重新开启。',
+        ],
     ],
 ];

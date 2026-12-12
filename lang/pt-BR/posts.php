@@ -330,9 +330,21 @@ return [
 
     'actions' => [
         'view' => 'Ver post',
+        'publish_again' => 'Publicar de novo',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => 'Assinar agora',
+            'blocked' => 'Seu saldo não cobre este post no X',
+            'cost' => 'Publicar custa :cost no X',
+            'warning' => [
+                'owner' => 'Este post custa :cost no X e seu saldo é :balance. Para publicar agora, adicione saldo antes.',
+                'member' => 'Este post custa :cost no X e o saldo é :balance. Para publicar agora, :owner precisa adicionar saldo.',
+                'owner_unsubscribed' => 'Este post custa :cost no X e seu saldo é :balance. Para publicar agora, assine e adicione saldo.',
+            ],
+            'add_funds' => 'Adicionar saldo',
+        ],
         'post_type' => 'Tipo de Post',
         'board' => 'Pasta',
         'select_board' => 'Selecione uma pasta',
@@ -978,6 +990,11 @@ return [
             'processing_failed' => 'O Instagram não conseguiu processar esta mídia. Tente outro arquivo.',
             'comment_unconfirmed' => 'O Instagram não confirmou o comentário. Confira o post no Instagram antes de tentar de novo.',
         ],
+        'x' => [
+            'post_unconfirmed' => 'O X não confirmou este post. Confira seu perfil no X e, se ele não estiver lá, fale com o suporte para publicá-lo de novo.',
+            'insufficient_balance' => 'Seu saldo não é suficiente para publicar este post no X. Adicione saldo e publique de novo.',
+        ],
+        'publish_again_unavailable' => 'Não dá para publicar este post de novo agora. Recarregue a página e confira o status dele.',
         'pinterest' => [
             'pin_unconfirmed' => 'O Pinterest não confirmou o Pin. Confira seu quadro no Pinterest antes de tentar de novo.',
         ],

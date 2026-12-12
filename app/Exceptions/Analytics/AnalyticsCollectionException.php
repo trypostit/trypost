@@ -21,6 +21,7 @@ class AnalyticsCollectionException extends Exception
         public readonly bool $gone = false,
         public readonly bool $missingObject = false,
         public readonly bool $deletedOnNetwork = false,
+        public readonly bool $skipped = false,
     ) {
         parent::__construct($message);
     }
@@ -33,6 +34,12 @@ class AnalyticsCollectionException extends Exception
     public static function malformed(string $message): self
     {
         return new self('malformed', $message);
+    }
+
+    /** A paid read TryPost did not make: the job ends without a retry, a failure or a log. */
+    public static function skipped(string $message): self
+    {
+        return new self('skipped', $message, skipped: true);
     }
 
     /**

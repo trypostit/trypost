@@ -151,3 +151,25 @@ test('retrying an Instagram post asks first whether the first comment is missing
     expect($post->fresh()->status)->toBe(Status::Publishing);
     $page->assertNoJavaScriptErrors();
 });
+
+test('retrying an X post X never answered asks first whether the post is missing on X', function () {
+    Queue::fake();
+    $this->actingAs(admin());
+    $post = adminBrowserFailedPost();
+    $post->forceFill(['error_context' => [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0]]])->save();
+
+    $page = visit(route('admin.posts.index', ['tab' => 'failed']));
+    waitFor($page, "@admin-retry-post-{$post->id}");
+    $page->click("@admin-retry-post-{$post->id}");
+    waitForOpen($page, '@admin-retry-check-dialog');
+    $page->assertSeeIn('@admin-retry-check-dialog', 'Check the post on X');
+
+    Queue::assertNotPushed(PublishToSocialPlatform::class);
+
+    $page->click('@admin-retry-check-confirm');
+    waitForGone($page, "@admin-failed-post-{$post->id}");
+
+    Queue::assertPushed(PublishToSocialPlatform::class, 1);
+    expect(PublishCheckpoint::xPostIsUnconfirmed($post->fresh()->error_context))->toBeFalse();
+    $page->assertNoJavaScriptErrors();
+});

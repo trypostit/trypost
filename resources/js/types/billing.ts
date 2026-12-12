@@ -21,11 +21,3 @@ export interface SubscriptionDiscount {
     duration: 'once' | 'repeating' | 'forever';
     ends_at: string | null;
 }
-
-export interface Invoice {
-    id: string;
-    date: string;
-    total: string;
-    status: string;
-    invoice_pdf: string | null;
-}

@@ -330,9 +330,21 @@ return [
 
     'actions' => [
         'view' => 'Visualizza post',
+        'publish_again' => 'Pubblica di nuovo',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => 'Abbonati ora',
+            'blocked' => 'Il tuo saldo non copre questo post su X',
+            'cost' => 'Pubblicare costa :cost su X',
+            'warning' => [
+                'owner' => 'Questo post costa :cost su X e il tuo saldo è di :balance. Per pubblicarlo ora, aggiungi prima credito.',
+                'member' => 'Questo post costa :cost su X e il saldo è di :balance. Per pubblicarlo ora, :owner deve aggiungere credito.',
+                'owner_unsubscribed' => 'Questo post costa :cost su X e il tuo saldo è di :balance. Per pubblicarlo ora, abbonati e aggiungi credito.',
+            ],
+            'add_funds' => 'Aggiungi credito',
+        ],
         'post_type' => 'Tipo di post',
         'board' => 'Bacheca',
         'select_board' => 'Seleziona una bacheca',
@@ -978,6 +990,11 @@ return [
             'processing_failed' => 'Instagram non è riuscito a elaborare questo file. Prova con un altro.',
             'comment_unconfirmed' => 'Instagram non ha confermato il commento. Controlla il post su Instagram prima di riprovare.',
         ],
+        'x' => [
+            'post_unconfirmed' => 'X non ha confermato questo post. Controlla il tuo profilo X e, se non c’è, contatta il supporto per pubblicarlo di nuovo.',
+            'insufficient_balance' => 'Il tuo saldo non basta per pubblicare questo post su X. Aggiungi credito e pubblica di nuovo.',
+        ],
+        'publish_again_unavailable' => 'Questo post non può essere pubblicato di nuovo ora. Ricarica la pagina e controlla il suo stato.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest non ha confermato il pin. Controlla la tua bacheca su Pinterest prima di riprovare.',
         ],

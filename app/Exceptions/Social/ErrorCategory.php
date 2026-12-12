@@ -17,6 +17,7 @@ enum ErrorCategory: string
     case TokenExpired = 'token_expired';
     case JobFailed = 'job_failed';
     case Refused = 'refused';
+    case InsufficientBalance = 'insufficient_balance';
 
     public function isResumable(): bool
     {
@@ -29,7 +30,7 @@ enum ErrorCategory: string
     public function needsUserAction(): bool
     {
         return match ($this) {
-            self::MediaFormat, self::RateLimit, self::Permission, self::ContentPolicy => true,
+            self::MediaFormat, self::RateLimit, self::Permission, self::ContentPolicy, self::InsufficientBalance => true,
             default => false,
         };
     }

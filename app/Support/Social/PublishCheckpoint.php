@@ -29,6 +29,8 @@ final class PublishCheckpoint
 
     public const string X_MEDIA = 'x_media';
 
+    public const string X_CREATE_PENDING = 'x_create_pending';
+
     public const string THREADS_WORKFLOW = 'threads_workflow';
 
     public const string PINTEREST_WORKFLOW = 'pinterest_workflow';
@@ -97,6 +99,59 @@ final class PublishCheckpoint
         }
 
         return blank(data_get($context, [ThreadProgress::KEY, 1, 'id']));
+    }
+
+    /**
+     * A segment's create was sent and X never answered: it may be live, so
+     * nothing may send it again until an operator confirms it is missing.
+     *
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function xPostIsUnconfirmed(?array $context): bool
+    {
+        $segment = data_get($context, [self::X_CREATE_PENDING, 'segment']);
+
+        if (! is_int($segment) || self::xPostIsConfirmedMissing($context)) {
+            return false;
+        }
+
+        return blank(data_get($context, [ThreadProgress::KEY, $segment, 'id']));
+    }
+
+    /**
+     * The charge key of an X create someone confirmed is missing on X: the
+     * only charge the next attempt may reuse, since X never got its request.
+     *
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function xConfirmedMissingCreateKey(?array $context): ?string
+    {
+        $key = data_get($context, [self::X_CREATE_PENDING, 'key']);
+
+        if (! self::xPostIsConfirmedMissing($context) || blank($key)) {
+            return null;
+        }
+
+        return $key;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>|null
+     */
+    public static function xPostConfirmedMissingMarker(?array $context): ?array
+    {
+        $pending = data_get($context, self::X_CREATE_PENDING);
+
+        if (! is_array($pending)) {
+            return null;
+        }
+
+        if (self::xPostIsConfirmedMissing($context) || self::xPostIsUnconfirmed($context)) {
+            return [...$pending, 'confirmed_missing' => true];
+        }
+
+        return null;
     }
 
     /**
@@ -202,5 +257,13 @@ final class PublishCheckpoint
         }
 
         return filled($value) ? $value : null;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     */
+    private static function xPostIsConfirmedMissing(?array $context): bool
+    {
+        return data_get($context, [self::X_CREATE_PENDING, 'confirmed_missing']) === true;
     }
 }

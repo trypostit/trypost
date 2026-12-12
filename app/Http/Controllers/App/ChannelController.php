@@ -9,6 +9,7 @@ use App\Actions\Analytics\BuildFollowerGrowthRateSeries;
 use App\Actions\Analytics\BuildInsightsExport;
 use App\Actions\Analytics\BuildPostingActivity;
 use App\Actions\Analytics\BuildWorkspaceAnalyticsReport;
+use App\Actions\Analytics\HasStoredXReads;
 use App\Actions\Analytics\ListAvailableChannelMetrics;
 use App\Actions\Analytics\ListChannelPublicationPerformance;
 use App\Actions\Analytics\ResolveAnalyticsAccountKey;
@@ -21,6 +22,7 @@ use App\Actions\SocialAccount\ListWorkspaceChannels;
 use App\Actions\SocialAccount\ReorderSocialAccounts;
 use App\Enums\Analytics\ExportFormat;
 use App\Enums\PostPlatform\ContentType;
+use App\Enums\SocialAccount\Platform;
 use App\Http\Controllers\App\Concerns\EnsuresChannelInCurrentWorkspace;
 use App\Http\Controllers\App\Concerns\RendersPublishPage;
 use App\Http\Controllers\Concerns\FlashesToast;
@@ -37,6 +39,7 @@ use App\Support\Analytics\ChannelMetrics;
 use App\Support\Analytics\InsightsExportWriter;
 use App\Support\Analytics\SyncCadence;
 use App\Support\Timezone;
+use App\Support\Wallet\XAnalyticsEstimate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -165,6 +168,7 @@ class ChannelController extends Controller
         ResolveAnalyticsRangePreset $presets,
         ResolveAnalyticsAccountKey $accountKeys,
         BuildWorkspaceAnalyticsReport $analytics,
+        HasStoredXReads $hasStoredXReads,
         ListAvailableChannelMetrics $availableMetrics,
         ListChannelPublicationPerformance $performance,
         BuildChannelMetricSeries $series,
@@ -178,6 +182,8 @@ class ChannelController extends Controller
         $props = [
             'channel' => fn (): array => BuildPublishPageProps::channelHeader($account, $request->user()->week_starts_on),
             'supported' => $supported,
+            'xAnalyticsEstimate' => $this->xAnalyticsEstimate($account),
+            'hasStoredXReads' => fn (): bool => $account->platform === Platform::X && $hasStoredXReads->execute($account),
         ];
 
         if (! $supported) {
@@ -288,6 +294,7 @@ class ChannelController extends Controller
 
         return Inertia::render('app/channels/Settings', [
             'channel' => SocialAccountResource::make($account)->resolve(),
+            'xAnalyticsEstimate' => $this->xAnalyticsEstimate($account),
             'schedule' => ChannelPostingScheduleResource::make($account)->resolve(),
             'timezones' => Timezone::options(),
             'otherChannels' => $workspace->socialAccounts()
@@ -305,5 +312,17 @@ class ChannelController extends Controller
                 ->values()
                 ->all(),
         ]);
+    }
+
+    /**
+     * @return array{per_post: string, followers_per_month: string}|null
+     */
+    private function xAnalyticsEstimate(SocialAccount $account): ?array
+    {
+        if (! $account->billsXReads()) {
+            return null;
+        }
+
+        return XAnalyticsEstimate::toArray();
     }
 }

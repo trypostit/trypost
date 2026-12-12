@@ -1,0 +1,240 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\Analytics\SyncCollector;
+use App\Enums\Analytics\SyncStatus;
+use App\Enums\PostHog\XAnalyticsEvent;
+use App\Jobs\Analytics\BootstrapAccountAnalytics;
+use App\Jobs\PostHog\TrackXAnalyticsToggled;
+use App\Models\AnalyticsAccountDailySnapshot;
+use App\Models\AnalyticsPublicationDailySnapshot;
+use App\Models\AnalyticsSyncState;
+use App\Models\SocialAccount;
+use App\Models\User;
+use App\Models\Workspace;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Queue;
+
+beforeEach(function (): void {
+    config()->set('trypost.self_hosted', false);
+    Queue::fake([BootstrapAccountAnalytics::class]);
+
+    $this->owner = User::factory()->create();
+    $this->workspace = Workspace::factory()->create(['account_id' => $this->owner->account_id, 'user_id' => $this->owner->id]);
+    $this->workspace->members()->attach($this->owner->id, membershipPivot('admin'));
+    $this->owner->update(['current_workspace_id' => $this->workspace->id]);
+    subscribeAccount($this->workspace->account);
+    $this->channel = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
+});
+
+test('the owner turns X analytics on and the channel starts without a backfill', function () {
+    enablePostHog();
+    Bus::fake([TrackXAnalyticsToggled::class]);
+
+    $this->actingAs($this->owner)
+        ->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => true])
+        ->assertNoContent();
+
+    expect($this->channel->fresh()->x_analytics_enabled_at)->not->toBeNull();
+
+    $states = AnalyticsSyncState::query()->where('social_account_id', $this->channel->id)->get()->keyBy(fn ($state) => $state->collector->value);
+    expect($states[SyncCollector::PublicationBackfill->value]->status)->toBe(SyncStatus::Complete)
+        ->and($states[SyncCollector::PublicationDiscovery->value]->status)->toBe(SyncStatus::Complete)
+        ->and($states[SyncCollector::PublicationDiscovery->value]->high_watermark_at)->not->toBeNull();
+    Queue::assertNotPushed(BootstrapAccountAnalytics::class);
+    Bus::assertDispatched(TrackXAnalyticsToggled::class, fn (TrackXAnalyticsToggled $job): bool => $job->enabled
+        && $job->socialAccountId === $this->channel->id
+        && $job->userId === $this->owner->id
+        && $job->event() === XAnalyticsEvent::Enabled);
+});
+
+test('turning it on again keeps the sync state the channel already had', function () {
+    $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
+    $state = AnalyticsSyncState::factory()->create([
+        ...AnalyticsSyncState::identityFor($this->channel),
+        'social_account_id' => $this->channel->id,
+        'collector' => SyncCollector::PublicationBackfill,
+        'status' => SyncStatus::Partial,
+    ]);
+
+    $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => false])->assertNoContent();
+    $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => true])->assertNoContent();
+
+    expect($state->fresh()->status)->toBe(SyncStatus::Partial);
+});
+
+test('turning it on skips the history a channel already had in its sync states', function () {
+    $this->freezeSecond();
+    $backfill = AnalyticsSyncState::factory()->create([
+        ...AnalyticsSyncState::identityFor($this->channel),
+        'social_account_id' => $this->channel->id,
+        'collector' => SyncCollector::PublicationBackfill,
+        'status' => SyncStatus::Pending,
+    ]);
+    $discovery = AnalyticsSyncState::factory()->create([
+        ...AnalyticsSyncState::identityFor($this->channel),
+        'social_account_id' => $this->channel->id,
+        'collector' => SyncCollector::PublicationDiscovery,
+        'high_watermark_at' => now()->subDays(30),
+    ]);
+
+    $this->actingAs($this->owner)
+        ->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => true])
+        ->assertNoContent();
+
+    expect($backfill->fresh()->status)->toBe(SyncStatus::Complete)
+        ->and($discovery->fresh()->high_watermark_at->equalTo(now()))->toBeTrue();
+});
+
+test('the owner turns it off', function () {
+    enablePostHog();
+    Bus::fake([TrackXAnalyticsToggled::class]);
+    $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
+
+    $this->actingAs($this->owner)
+        ->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => false])
+        ->assertNoContent();
+
+    expect($this->channel->fresh()->x_analytics_enabled_at)->toBeNull();
+    Bus::assertDispatched(TrackXAnalyticsToggled::class, fn (TrackXAnalyticsToggled $job): bool => $job->event() === XAnalyticsEvent::Disabled);
+});
+
+test('tracking is skipped when PostHog is off', function () {
+    config(['services.posthog.enabled' => false]);
+    Bus::fake([TrackXAnalyticsToggled::class]);
+
+    $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => true])->assertNoContent();
+
+    Bus::assertNotDispatched(TrackXAnalyticsToggled::class);
+});
+
+test('a workspace admin who is not the owner cannot change it', function () {
+    $admin = workspaceMember($this->workspace, 'admin');
+
+    $this->actingAs($admin)
+        ->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => true])
+        ->assertForbidden();
+
+    expect($this->channel->fresh()->x_analytics_enabled_at)->toBeNull();
+});
+
+test('a channel that is not X is not found', function () {
+    $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->actingAs($this->owner)
+        ->putJson(route('app.channels.x-analytics.update', $linkedin), ['enabled' => true])
+        ->assertNotFound();
+});
+
+test('a channel of another workspace is not found', function () {
+    $other = SocialAccount::factory()->x()->create();
+
+    $this->actingAs($this->owner)
+        ->putJson(route('app.channels.x-analytics.update', $other), ['enabled' => true])
+        ->assertNotFound();
+});
+
+test('the value must be a boolean', function () {
+    $this->actingAs($this->owner)
+        ->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => 'maybe'])
+        ->assertJsonValidationErrors('enabled');
+});
+
+test('the route is not found on a self-hosted install', function () {
+    config()->set('trypost.self_hosted', true);
+
+    $this->actingAs($this->owner)
+        ->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => true])
+        ->assertNotFound();
+});
+
+test('the channel settings page tells the owner the toggle and the estimate', function () {
+    $this->actingAs($this->owner)
+        ->get(route('app.channels.settings', $this->channel))
+        ->assertInertia(fn ($page) => $page
+            ->where('channel.analytics_enabled', false)
+            ->where('channel.can_toggle_x_analytics', true)
+            ->where('xAnalyticsEstimate.per_post', '$0.03')
+            ->where('xAnalyticsEstimate.followers_per_month', '$0.30'));
+});
+
+test('the channel settings page does not offer the toggle to a workspace admin', function () {
+    $admin = workspaceMember($this->workspace, 'admin');
+
+    $this->actingAs($admin)
+        ->get(route('app.channels.settings', $this->channel))
+        ->assertInertia(fn ($page) => $page->where('channel.can_toggle_x_analytics', false));
+});
+
+test('the channel settings page offers no X analytics toggle or cost on a self-hosted install', function () {
+    config()->set('trypost.self_hosted', true);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.channels.settings', $this->channel))
+        ->assertInertia(fn ($page) => $page
+            ->where('channel.analytics_enabled', true)
+            ->where('channel.can_toggle_x_analytics', false)
+            ->where('xAnalyticsEstimate', null));
+});
+
+test('insights says whether an X channel with analytics off ever had a read', function () {
+    $this->actingAs($this->owner)
+        ->get(route('app.channels.insights', $this->channel))
+        ->assertInertia(fn ($page) => $page
+            ->where('channel.analytics_enabled', false)
+            ->where('hasStoredXReads', false));
+
+    AnalyticsAccountDailySnapshot::factory()->create([
+        ...AnalyticsSyncState::providerIdentityFor($this->channel),
+        'social_account_id' => $this->channel->id,
+        'social_account_key' => $this->channel->id,
+        'platform' => $this->channel->platform,
+    ]);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.channels.insights', $this->channel))
+        ->assertInertia(fn ($page) => $page->where('hasStoredXReads', true));
+});
+
+test('insights finds a past read of an X channel in its publication snapshots too', function () {
+    $publication = analyticsPublicationFor($this->channel, ['remote_id' => '2117330256323379666']);
+    AnalyticsPublicationDailySnapshot::factory()->create(['publication_id' => $publication->id]);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.channels.insights', $this->channel))
+        ->assertInertia(fn ($page) => $page->where('hasStoredXReads', true));
+});
+
+test('insights gives the X analytics estimate to an X channel only', function () {
+    $bluesky = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.channels.insights', $this->channel))
+        ->assertInertia(fn ($page) => $page->where('xAnalyticsEstimate.per_post', '$0.03'));
+
+    $this->actingAs($this->owner)
+        ->get(route('app.channels.insights', $bluesky))
+        ->assertInertia(fn ($page) => $page->where('xAnalyticsEstimate', null)->where('hasStoredXReads', false));
+});
+
+test('setting the state it already has changes nothing and tracks nothing', function () {
+    enablePostHog();
+    Bus::fake([TrackXAnalyticsToggled::class]);
+
+    $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => true])->assertNoContent();
+    $enabledAt = $this->channel->fresh()->x_analytics_enabled_at;
+    $watermark = AnalyticsSyncState::query()->where('social_account_id', $this->channel->id)->forCollector(SyncCollector::PublicationDiscovery)->value('high_watermark_at');
+
+    $this->travel(5)->minutes();
+    $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => true])->assertNoContent();
+
+    expect($this->channel->fresh()->x_analytics_enabled_at->equalTo($enabledAt))->toBeTrue()
+        ->and(AnalyticsSyncState::query()->where('social_account_id', $this->channel->id)->forCollector(SyncCollector::PublicationDiscovery)->value('high_watermark_at'))->toEqual($watermark);
+    Bus::assertDispatchedTimes(TrackXAnalyticsToggled::class, 1);
+
+    $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => false])->assertNoContent();
+    $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => false])->assertNoContent();
+
+    Bus::assertDispatchedTimes(TrackXAnalyticsToggled::class, 2);
+});

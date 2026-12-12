@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\App\Wallet;
+
+use App\Support\Wallet\Micros;
+use App\Support\Wallet\WalletBilling;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Validator;
+
+class UpdateWalletAutoTopUpRequest extends FormRequest
+{
+    private const int THRESHOLD_MIN_DOLLARS = 5;
+
+    private const int MONTHLY_LIMIT_MAX_DOLLARS = 100_000;
+
+    public function authorize(): bool
+    {
+        return $this->user()->can('manageBilling', $this->user()->account);
+    }
+
+    /**
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'enabled' => ['required', 'boolean'],
+            'threshold' => ['exclude_unless:enabled,true', 'required', 'integer', 'min:'.self::THRESHOLD_MIN_DOLLARS, 'max:'.WalletBilling::TOP_UP_MAX_DOLLARS],
+            'amount' => ['exclude_unless:enabled,true', 'required', 'integer', 'min:'.WalletBilling::TOP_UP_MIN_DOLLARS, 'max:'.WalletBilling::TOP_UP_MAX_DOLLARS],
+            'monthly_limit' => ['exclude_unless:enabled,true', 'nullable', 'integer', 'gte:amount', 'max:'.self::MONTHLY_LIMIT_MAX_DOLLARS],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        $amountRange = __('billing.wallet.validation.amount', [
+            'min' => Micros::format(Micros::fromDollars(WalletBilling::TOP_UP_MIN_DOLLARS)),
+            'max' => Micros::format(Micros::fromDollars(WalletBilling::TOP_UP_MAX_DOLLARS)),
+        ]);
+        $thresholdRange = __('billing.wallet.validation.threshold', [
+            'min' => Micros::format(Micros::fromDollars(self::THRESHOLD_MIN_DOLLARS)),
+            'max' => Micros::format(Micros::fromDollars(WalletBilling::TOP_UP_MAX_DOLLARS)),
+        ]);
+        $monthlyLimitMax = __('billing.wallet.validation.monthly_limit', [
+            'max' => Micros::format(Micros::fromDollars(self::MONTHLY_LIMIT_MAX_DOLLARS)),
+        ]);
+
+        return [
+            'threshold.required' => __('billing.wallet.validation.threshold_required'),
+            'threshold.integer' => $thresholdRange,
+            'threshold.min' => $thresholdRange,
+            'threshold.max' => $thresholdRange,
+            'amount.required' => $amountRange,
+            'amount.integer' => $amountRange,
+            'amount.min' => $amountRange,
+            'amount.max' => $amountRange,
+            'monthly_limit.integer' => $monthlyLimitMax,
+            'monthly_limit.max' => $monthlyLimitMax,
+            'monthly_limit.gte' => __('billing.wallet.validation.monthly_limit_below_amount'),
+        ];
+    }
+
+    /**
+     * @return list<callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->isNotEmpty() || ! $this->boolean('enabled')) {
+                    return;
+                }
+
+                $topUp = Gate::forUser($this->user())->inspect('topUpWallet', $this->user()->account);
+
+                if ($topUp->denied()) {
+                    $validator->errors()->add('enabled', $topUp->message());
+
+                    return;
+                }
+
+                if (blank($this->user()->account->wallet->auto_top_up_payment_method_id)) {
+                    $validator->errors()->add('enabled', __('billing.wallet.auto_top_up.needs_card'));
+                }
+            },
+        ];
+    }
+
+    public function microsFromDollars(string $field): ?int
+    {
+        if (! $this->filled($field)) {
+            return null;
+        }
+
+        return Micros::fromDollars($this->integer($field));
+    }
+}

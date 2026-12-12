@@ -88,19 +88,26 @@ return [
 
     'tabs' => [
         'plan' => 'Offre',
-        'invoices' => 'Factures',
+        'payments' => 'Paiements',
+        'balance' => 'Solde',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Date',
+            'type' => 'Type',
             'amount' => 'Montant',
             'status' => 'Statut',
         ],
-        'empty_title' => 'Aucune facture pour l\'instant',
-        'empty_description' => 'Vos factures apparaîtront ici après votre premier paiement.',
+        'kinds' => [
+            'subscription' => 'Abonnement',
+            'wallet' => 'Recharge du solde',
+        ],
+        'empty_title' => 'Aucun paiement pour l\'instant',
+        'empty_description' => 'Vos paiements apparaîtront ici après le premier.',
         'paid' => 'Payée',
-        'download' => 'Télécharger la facture',
+        'view' => 'Voir la facture',
+        'invoice_unavailable' => 'Impossible d\'ouvrir cette facture. Réessayez.',
     ],
 
     'flash' => [
@@ -114,5 +121,50 @@ return [
         'page_title' => 'Traitement...',
         'title' => 'Traitement de votre abonnement',
         'description' => 'Veuillez patienter pendant que nous configurons votre compte. Cela ne prendra qu\'un instant.',
+    ],
+    'wallet' => [
+        'subscription_required' => 'Vous n\'avez pas encore de forfait. Pour ajouter des fonds, abonnez-vous d\'abord.',
+        'subscribe' => 'S\'abonner',
+        'banner' => [
+            'owner_unsubscribed' => 'Vous n\'avez pas de solde : vos posts sur X ne peuvent pas partir. Pour ajouter des fonds, abonnez-vous d\'abord.',
+            'subscribe' => 'S\'abonner',
+            'owner' => 'Vous n\'avez pas de solde : vos posts sur X ne peuvent pas partir.',
+            'member' => 'Il n\'y a pas de solde : les posts sur X ne peuvent pas partir. :owner peut ajouter des fonds.',
+            'add_funds' => 'Ajouter des fonds',
+        ],
+        'checkout_item' => 'Solde TryPost : :amount $ US',
+        'balance' => [
+            'title' => 'Solde actuel',
+            'description' => 'Paie vos posts et vos Insights sur X.',
+        ],
+        'add_funds' => [
+            'button' => 'Ajouter des fonds',
+            'description' => 'Choisissez un montant de :min à :max.',
+            'custom' => 'Autre montant',
+            'submit' => 'Ajouter :amount',
+            'rate_unavailable' => 'Impossible de charger le prix en réaux. Réessayez.',
+        ],
+        'validation' => [
+            'amount' => 'Choisissez un montant de :min à :max.',
+            'threshold_required' => 'Indiquez le solde auquel recharger.',
+            'threshold' => 'Indiquez un solde de :min à :max.',
+            'monthly_limit' => 'Indiquez une limite mensuelle de :max maximum.',
+            'monthly_limit_below_amount' => 'La limite mensuelle doit être au moins égale au montant ajouté.',
+        ],
+        'auto_top_up' => [
+            'needs_card' => 'Vous n\'avez pas encore enregistré de carte. Pour activer la recharge automatique, ajoutez des fonds une fois avec votre carte.',
+            'title' => 'Recharge automatique',
+            'description' => 'Nous débitons votre carte quand votre solde baisse, pour que vos posts sur X continuent de partir.',
+            'enabled' => 'Recharger automatiquement',
+            'threshold' => 'Quand le solde est sous',
+            'amount' => 'Ajouter',
+            'monthly_limit' => 'Limite mensuelle',
+            'monthly_limit_help' => 'Laissez vide pour aucune limite.',
+            'save' => 'Enregistrer',
+            'off' => 'La recharge automatique est désactivée.',
+            'rule' => 'Quand votre solde passe sous :threshold, nous ajoutons :amount depuis votre carte.',
+            'rule_limit' => 'Jusqu\'à :limit par mois.',
+            'failed' => 'Votre dernière recharge automatique n\'a pas abouti, nous l\'avons donc désactivée. Vérifiez votre carte ou ajoutez des fonds avec une autre, puis enregistrez pour la réactiver.',
+        ],
     ],
 ];

@@ -1143,7 +1143,6 @@ test('pinterest publisher treats media status 401 as token expired', function ()
 });
 
 test('pinterest publisher keeps links intact', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
 
     $this->post->update([
         'content' => 'New post: https://acme.com/blog',

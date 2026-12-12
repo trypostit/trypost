@@ -9,6 +9,7 @@ use App\Enums\Post\Status as PostStatus;
 use App\Jobs\PostHog\TrackPostFailed;
 use App\Jobs\PostHog\TrackPostPublished;
 use App\Jobs\SendNotification;
+use App\Jobs\Wallet\SendWalletPostsBlockedDigest;
 use App\Mail\PostPublished;
 use App\Mail\PostPublishFailed;
 use App\Models\Post;
@@ -88,11 +89,24 @@ class FinalizePostPublication
      */
     private function notify(Post $post, bool $successful): void
     {
+        if (! $successful && $post->wasBlockedForBalanceBeforeSending()) {
+            $this->queueBlockedDigest($post);
+
+            return;
+        }
+
         $post->workspace->members()->get()
             ->each(fn (User $member) => SendNotification::dispatch(
                 user: $member,
                 type: $successful ? Type::PostPublished : Type::PostFailed,
                 mailable: $successful ? new PostPublished($post) : new PostPublishFailed($post),
             ));
+    }
+
+    private function queueBlockedDigest(Post $post): void
+    {
+        $hour = ($post->publication_updated_at ?? now())->startOfHour();
+
+        SendWalletPostsBlockedDigest::dispatch($post->workspace->account, $hour->toIso8601String())->delay($hour->addHour());
     }
 }

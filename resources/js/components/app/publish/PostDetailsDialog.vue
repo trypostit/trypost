@@ -20,6 +20,7 @@ import PostMetricsBand from '@/components/app/publish/PostMetricsBand.vue';
 import PostPollResults from '@/components/app/publish/PostPollResults.vue';
 import PostPollResultsList from '@/components/app/publish/PostPollResultsList.vue';
 import PostStatusBadge from '@/components/app/publish/PostStatusBadge.vue';
+import PublishAgainButton from '@/components/app/publish/PublishAgainButton.vue';
 import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -576,6 +577,10 @@ const siblingMoment = (sibling: PostCard): string | null => {
                                 <IconSend class="size-4" />
                                 {{ $t('posts.publish.actions.publish_now') }}
                             </Button>
+                            <PublishAgainButton
+                                :post="current"
+                                :test-key="`details-${currentKey}`"
+                            />
                             <Button
                                 v-if="isEditable"
                                 variant="outline"

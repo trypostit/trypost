@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Post;
+
+use App\Actions\Wallet\ChargeWallet;
+use App\Enums\Post\RetryOutcome;
+use App\Enums\Wallet\Operation;
+use App\Exceptions\Social\ErrorCategory;
+use App\Exceptions\Wallet\InsufficientBalanceException;
+use App\Models\Post;
+use App\Support\Wallet\WalletBilling;
+use App\Support\Wallet\XPublishCost;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
+
+class PublishAgainAfterTopUp
+{
+    public function __construct(
+        private readonly RetryFailedPost $retryFailedPost,
+        private readonly ChargeWallet $chargeWallet,
+    ) {}
+
+    public function canPublishAgain(Post $post): bool
+    {
+        if (! $this->isFailedForBalance($post)) {
+            return false;
+        }
+
+        return blank($this->retryFailedPost->blocker($post));
+    }
+
+    /**
+     * `canPublishAgain()` for a list, with one query for the blocks and
+     * no relation left on the posts, whose cards serialize every relation.
+     *
+     * @param  Collection<int, Post>  $posts
+     * @return Collection<int, string>
+     */
+    public function idsPublishableAgain(Collection $posts): Collection
+    {
+        $candidates = $posts
+            ->filter(fn (Post $post): bool => $this->isFailedForBalance($post))
+            ->filter(fn (Post $post): bool => blank($this->retryFailedPost->blockerBesidesHold($post)));
+
+        if (blank($candidates)) {
+            return collect();
+        }
+
+        $held = Post::query()->whereKey($candidates->pluck('id'))->heldByBlock()->pluck('id');
+
+        return $candidates->pluck('id')->diff($held)->values();
+    }
+
+    public function isFailedForBalance(Post $post): bool
+    {
+        if (! WalletBilling::isEnabled() || ! $this->retryFailedPost->isRetryable($post)) {
+            return false;
+        }
+
+        if (ErrorCategory::tryFromContext($post->error_context) !== ErrorCategory::InsufficientBalance) {
+            return false;
+        }
+
+        return blank($this->retryFailedPost->check($post));
+    }
+
+    /**
+     * @throws ValidationException when the wallet still cannot cover what is left to send, or the post changed meanwhile
+     */
+    public function execute(Post $post): void
+    {
+        if (filled($this->retryFailedPost->blocker($post))) {
+            throw $this->unavailable();
+        }
+
+        try {
+            $this->chargeWallet->assertCovers($post->workspace->account, XPublishCost::unpaidCostMicros($post), Operation::XPostCreate);
+        } catch (InsufficientBalanceException) {
+            throw ValidationException::withMessages(['post' => __('posts.errors.x.insufficient_balance')]);
+        }
+
+        $outcome = $this->retryFailedPost->execute($post);
+
+        if ($outcome === RetryOutcome::Queued) {
+            return;
+        }
+
+        throw $this->unavailable();
+    }
+
+    private function unavailable(): ValidationException
+    {
+        return ValidationException::withMessages(['post' => __('posts.errors.publish_again_unavailable')]);
+    }
+}

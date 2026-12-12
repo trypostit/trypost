@@ -7,7 +7,7 @@ import type {
 import type { MediaSourceOption } from '@/types';
 import type { LifecycleStage } from '@/types/admin/shared';
 import type { ChurnSignal, RiskLevel } from '@/types/admin/userInsights';
-import type { Invoice, PaymentMethod, SubscriptionDiscount } from '@/types/billing';
+import type { PaymentMethod, SubscriptionDiscount } from '@/types/billing';
 import type { ChangelogReaction } from '@/types/changelog';
 import type { GatedFeatureValue } from '@/types/channel-permission';
 import type { PostStatusValue } from '@/types/post-status';
@@ -17,6 +17,14 @@ import type { WebhookStatusValue } from '@/types/webhook-status';
 
 /** Mirrors `App\Enums\Admin\UserStatusFilter`. */
 export type UserStatusFilter = 'all' | 'active' | 'blocked';
+
+export interface Invoice {
+    id: string;
+    date: string;
+    total: string;
+    status: string;
+    invoice_pdf: string | null;
+}
 
 /** Mirrors `App\Enums\Admin\UserPlanFilter`. */
 export type UserPlanFilter = 'any' | 'with_plan' | 'no_plan';
@@ -212,6 +220,32 @@ export interface AdminAccountBilling {
         invoices: Invoice[];
         error: string | null;
     } | null;
+    wallet: AdminWallet;
+}
+
+export interface AdminWallet {
+    balance: string;
+    auto_top_up: {
+        enabled: boolean;
+        threshold: string | null;
+        amount: string | null;
+        monthly_limit: string | null;
+    };
+    ledger_mismatch: {
+        ledger_sum: string;
+        difference: string;
+        failed_checks: string[];
+    } | null;
+    transactions: {
+        id: string;
+        type: string;
+        operation: string | null;
+        amount: string;
+        balance_after: string;
+        reason: string | null;
+        actor: string | null;
+        created_at: string;
+    }[];
 }
 
 export type AdminUserBillingData = AdminAccountBilling | { account: null };

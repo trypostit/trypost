@@ -17,9 +17,12 @@ use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\TikTok\PrivacyLevel;
+use App\Enums\Wallet\Operation;
+use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Social\ErrorCategory;
 use App\Observers\PostObserver;
 use App\Support\Media\MediaCopyBatch;
+use App\Support\Social\ThreadProgress;
 use Carbon\CarbonInterface;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -32,6 +35,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -191,6 +195,11 @@ class Post extends Model
         return $this->hasMany(Media::class, 'post_id')->orderBy('order');
     }
 
+    public function walletTransactions(): MorphMany
+    {
+        return $this->morphMany(WalletTransaction::class, 'chargeable');
+    }
+
     public function socialAccount(): BelongsTo
     {
         return $this->belongsTo(SocialAccount::class);
@@ -326,6 +335,36 @@ class Post extends Model
             ->orderByDesc('posts.scheduled_at')
             ->orderByDesc('posts.created_at')
             ->orderByDesc('posts.id');
+    }
+
+    /**
+     * `paid_x_segments_count`: how many segments of the post an X create charge or
+     * adjustment still pays for. Distinct segments, since a segment may have
+     * been paid twice while another was not.
+     */
+    public function scopeWithPaidXSegments(Builder $query): Builder
+    {
+        return $query->withCount(['walletTransactions as paid_x_segments_count' => function (Builder $charges): void {
+            $segment = $charges->getQuery()->getGrammar()->wrap($charges->qualifyColumn('segment'));
+
+            self::paidXCreates($charges)->select(DB::raw("count(distinct {$segment})"));
+        }]);
+    }
+
+    /** A post with thread replies may still have an unpaid reply, so only a post without them is decided here. */
+    public function scopeMayHaveUnpaidXSegments(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $posts): Builder => $posts
+            ->whereJsonLength('posts.thread_reply_ids', '>', 0)
+            ->orWhereDoesntHave('walletTransactions', fn (Builder $charges): Builder => self::paidXCreates($charges)));
+    }
+
+    private static function paidXCreates(Builder $charges): Builder
+    {
+        return $charges
+            ->whereIn('type', [TransactionType::Charge, TransactionType::Adjustment])
+            ->whereIn('operation', Operation::xPostCreates())
+            ->whereDoesntHave('refunds');
     }
 
     public function scopeCreatedInTryPost(Builder $query): Builder
@@ -724,6 +763,20 @@ class Post extends Model
             'error_message' => $errorMessage,
             'error_context' => $errorContext,
         ]);
+    }
+
+    public function wasBlockedForBalanceBeforeSending(): bool
+    {
+        if (ErrorCategory::tryFromContext($this->error_context) !== ErrorCategory::InsufficientBalance) {
+            return false;
+        }
+
+        return ! ThreadProgress::hasPublishedRoot($this->error_context);
+    }
+
+    public function sentReplyCount(): int
+    {
+        return collect($this->thread_reply_ids)->count();
     }
 
     /**

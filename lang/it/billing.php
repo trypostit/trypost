@@ -88,19 +88,26 @@ return [
 
     'tabs' => [
         'plan' => 'Piano',
-        'invoices' => 'Fatture',
+        'payments' => 'Pagamenti',
+        'balance' => 'Saldo',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Data',
+            'type' => 'Tipo',
             'amount' => 'Importo',
             'status' => 'Stato',
         ],
-        'empty_title' => 'Ancora nessuna fattura',
-        'empty_description' => 'Le tue fatture appariranno qui dopo il primo pagamento.',
+        'kinds' => [
+            'subscription' => 'Abbonamento',
+            'wallet' => 'Ricarica del credito',
+        ],
+        'empty_title' => 'Ancora nessun pagamento',
+        'empty_description' => 'I tuoi pagamenti appariranno qui dopo il primo.',
         'paid' => 'Pagata',
-        'download' => 'Scarica fattura',
+        'view' => 'Vedi fattura',
+        'invoice_unavailable' => 'Impossibile aprire questa fattura. Riprova.',
     ],
 
     'flash' => [
@@ -114,5 +121,50 @@ return [
         'page_title' => 'Elaborazione...',
         'title' => 'Elaborazione del tuo abbonamento',
         'description' => 'Attendi mentre configuriamo il tuo account. Ci vorrà solo un momento.',
+    ],
+    'wallet' => [
+        'subscription_required' => 'Non hai ancora un piano. Per aggiungere credito, abbonati prima.',
+        'subscribe' => 'Abbonati ora',
+        'banner' => [
+            'owner_unsubscribed' => 'Non hai saldo, quindi i tuoi post su X non possono uscire. Per aggiungere credito, abbonati prima.',
+            'subscribe' => 'Abbonati ora',
+            'owner' => 'Non hai saldo, quindi i tuoi post su X non possono uscire.',
+            'member' => 'Non c\'è saldo, quindi i post su X non possono uscire. :owner può aggiungere credito.',
+            'add_funds' => 'Aggiungi credito',
+        ],
+        'checkout_item' => 'Saldo TryPost: :amount USD',
+        'balance' => [
+            'title' => 'Saldo attuale',
+            'description' => 'Paga i tuoi post e gli Insights su X.',
+        ],
+        'add_funds' => [
+            'button' => 'Aggiungi credito',
+            'description' => 'Scegli un importo da :min a :max.',
+            'custom' => 'Altro importo',
+            'submit' => 'Aggiungi :amount',
+            'rate_unavailable' => 'Impossibile caricare il prezzo in real. Riprova.',
+        ],
+        'validation' => [
+            'amount' => 'Scegli un importo da :min a :max.',
+            'threshold_required' => 'Inserisci il saldo a cui ricaricare.',
+            'threshold' => 'Inserisci un saldo da :min a :max.',
+            'monthly_limit' => 'Inserisci un limite mensile fino a :max.',
+            'monthly_limit_below_amount' => 'Il limite mensile deve essere almeno pari all\'importo che aggiungi.',
+        ],
+        'auto_top_up' => [
+            'needs_card' => 'Non hai ancora salvato una carta. Per attivare la ricarica automatica, aggiungi credito una volta con la tua carta.',
+            'title' => 'Ricarica automatica',
+            'description' => 'Addebitiamo la tua carta quando il saldo è basso, così i tuoi post su X continuano a uscire.',
+            'enabled' => 'Ricarica automaticamente',
+            'threshold' => 'Quando il saldo è sotto',
+            'amount' => 'Aggiungi',
+            'monthly_limit' => 'Limite mensile',
+            'monthly_limit_help' => 'Lascia vuoto per nessun limite.',
+            'save' => 'Salva',
+            'off' => 'La ricarica automatica è disattivata.',
+            'rule' => 'Quando il saldo scende sotto :threshold, aggiungiamo :amount dalla tua carta.',
+            'rule_limit' => 'Fino a :limit al mese.',
+            'failed' => 'La tua ultima ricarica automatica non è andata a buon fine, quindi l\'abbiamo disattivata. Controlla la carta o aggiungi credito con un\'altra, poi salva per riattivarla.',
+        ],
     ],
 ];

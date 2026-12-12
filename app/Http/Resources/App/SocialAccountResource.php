@@ -32,8 +32,23 @@ class SocialAccountResource extends JsonResource
             'has_posting_schedule' => $this->hasPostingSchedule(),
             'error_message' => $this->error_message,
             'missing_permissions' => (object) ChannelPermissions::missing($this->resource),
+            'analytics_enabled' => $this->isAnalyticsEnabled(),
+            'can_toggle_x_analytics' => $this->canToggleXAnalytics($request),
             'last_used_at' => $this->last_used_at,
             'created_at' => $this->created_at,
         ];
+    }
+
+    private function canToggleXAnalytics(Request $request): bool
+    {
+        if (! $this->resource->billsXReads()) {
+            return false;
+        }
+
+        if (blank($request->user())) {
+            return false;
+        }
+
+        return $request->user()->can('manageBilling', $this->resource->loadMissing('workspace.account')->workspace->account);
     }
 }

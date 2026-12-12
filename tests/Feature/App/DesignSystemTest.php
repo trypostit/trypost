@@ -47,8 +47,8 @@ test('the shared tokens match the design system', function () {
         ->toContain('bg-success-subtle text-success-text');
 
     expect(file_get_contents(resource_path('js/components/ui/switch/Switch.vue')))
-        ->toContain('data-[state=checked]:bg-primary-strong')
-        ->not->toContain('bg-success');
+        ->toContain('data-[state=checked]:bg-success')
+        ->not->toContain('bg-primary-strong');
 
     expect(file_get_contents(resource_path('js/components/app/command-palette/CommandPaletteItem.vue')))
         ->toContain('bg-primary-subtle')

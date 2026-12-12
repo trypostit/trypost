@@ -171,4 +171,72 @@ return [
         'expiry' => '该邀请 7 天后失效。',
     ],
 
+    'wallet_topped_up' => [
+        'subject' => '我们已向你的余额添加 :amount',
+        'title' => '余额已添加',
+        'heading' => '余额已添加',
+        'intro' => '我们已向你的余额添加 :amount。当前余额为 :balance。',
+        'usage' => '你在 X 上的帖子和 Insights 费用从此余额中扣除。每笔扣款都会显示在余额记录中。',
+        'button' => '查看余额',
+    ],
+
+    'wallet_auto_topped_up' => [
+        'subject' => '我们已自动为你的余额充值 :amount',
+        'title' => '余额已自动充值',
+        'heading' => '余额已自动充值',
+        'intro' => '你的余额偏低，因此我们从银行卡 :card 扣款并充值了 :amount。当前余额为 :balance。',
+        'month_total_with_limit' => '本月自动充值：:total / :limit。',
+        'month_total' => '本月自动充值：:total。',
+        'manage' => '你可以随时更改或关闭自动充值。',
+        'button' => '更改自动充值',
+    ],
+
+    'wallet_auto_top_up_failed' => [
+        'subject' => '自动充值失败：请充值余额',
+        'title' => '自动充值失败',
+        'heading' => '自动充值失败',
+        'intro' => '我们无法从你的银行卡扣款来为余额充值，因此已关闭自动充值。',
+        'balance' => '当前余额为 :balance。余额用完后，你在 X 上的帖子和 Insights 将停止。',
+        'cta' => '请充值以保持它们运行，然后重新开启自动充值。',
+        'button' => '充值',
+    ],
+
+    'wallet_auto_top_up_limit_reached' => [
+        'subject' => '自动充值已暂停：已达到月度上限',
+        'title' => '已达到月度自动充值上限',
+        'heading' => '已达到月度自动充值上限',
+        'intro' => '本月自动充值已达 :total（上限 :limit），下一次 :amount 的充值将超出上限。下个月前我们不会再从银行卡扣款。',
+        'balance' => '当前余额为 :balance。余额用完后，你在 X 上的帖子和 Insights 将停止。',
+        'cta' => '请现在充值，或在账单设置中提高月度上限。',
+        'button' => '充值',
+    ],
+
+    'wallet_low_balance' => [
+        'subject' => '余额偏低：:balance',
+        'title' => '余额偏低',
+        'heading' => '余额偏低',
+        'intro' => '你的余额为 :balance。你在 X 上的帖子和 Insights 费用从中扣除。',
+        'cta' => '请在余额用完前充值，让你在 X 上的帖子和 Insights 继续运行。',
+        'button' => '充值',
+    ],
+
+    'wallet_posts_at_risk' => [
+        'subject' => '{1} :count 条已排期的 X 帖子可能无法发布|[0,*] :count 条已排期的 X 帖子可能无法发布',
+        'title' => '已排期的 X 帖子可能无法发布',
+        'heading' => '已排期的 X 帖子可能无法发布',
+        'intro' => '发布你在未来 24 小时内排期的 X 帖子需要 :cost，而你的余额为 :balance。',
+        'posts_label' => '{1} 已排期 :count 条帖子：:times（:timezone）|[0,*] 已排期 :count 条帖子：:times（:timezone）',
+        'cta' => '请充值，让它们按时发布。',
+        'button' => '充值',
+    ],
+
+    'wallet_posts_blocked' => [
+        'subject' => '{1} :count 条 X 帖子未发布：余额不足|[0,*] :count 条 X 帖子未发布：余额不足',
+        'title' => 'X 帖子未发布',
+        'heading' => 'X 帖子未发布',
+        'intro' => '{1} 你的余额为 :balance，发布这条 X 帖子需要 :cost，因此未能发布。|[0,*] 你的余额为 :balance，发布这些 X 帖子需要 :cost，因此未能发布。',
+        'cta' => '请充值，然后打开每条帖子并选择“重新发布”。',
+        'button' => '充值',
+    ],
+
 ];

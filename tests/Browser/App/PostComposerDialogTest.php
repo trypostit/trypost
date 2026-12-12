@@ -922,8 +922,7 @@ test('going back to the shared step asks first and discards the per-network edit
         ->assertValue('@composer-base-content', 'LinkedIn only')
         ->assertNoJavaScriptErrors();
 });
-test('X remaining characters use the same link defusing as its preview', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
+test('X remaining characters count a link as written', function () {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -935,12 +934,11 @@ test('X remaining characters use the same link defusing as its preview', functio
     $page = visit(route('app.posts.create'));
     waitForComposerReady($page);
     $page->click('@composer-add-account')->click("@composer-account-option-{$account->id}")
-        ->fill("@composer-caption-{$account->id}", 'https://example.com/post')
-        ->assertVisible("@composer-char-count-{$account->id}");
+        ->fill("@composer-caption-{$account->id}", 'https://example.com/post');
 
-    expect(trim((string) $page->script("document.querySelector('[data-testid=\"composer-char-count-{$account->id}\"]').textContent")))
-        ->toBe((string) (280 - mb_strlen('example(.)com/post')));
-    $page->assertSee('example(.)com/post');
+    waitForState($page, "@composer-char-count-{$account->id}", "element.textContent.trim() === '".(280 - mb_strlen('https://example.com/post'))."'");
+    $page->assertSee('https://example.com/post')
+        ->assertNoJavaScriptErrors();
 });
 
 test('selecting a new image uploads an asset before any post is saved', function () {

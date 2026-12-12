@@ -88,19 +88,26 @@ return [
 
     'tabs' => [
         'plan' => '요금제',
-        'invoices' => '청구서',
+        'payments' => '결제',
+        'balance' => '잔액',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => '날짜',
+            'type' => '유형',
             'amount' => '금액',
             'status' => '상태',
         ],
-        'empty_title' => '아직 청구서가 없습니다',
-        'empty_description' => '첫 결제 후 청구서가 여기에 표시됩니다.',
+        'kinds' => [
+            'subscription' => '구독',
+            'wallet' => '잔액 충전',
+        ],
+        'empty_title' => '아직 결제 내역이 없습니다',
+        'empty_description' => '첫 결제 후 결제 내역이 여기에 표시됩니다.',
         'paid' => '결제 완료',
-        'download' => '인보이스 다운로드',
+        'view' => '청구서 보기',
+        'invoice_unavailable' => '이 청구서를 열 수 없습니다. 다시 시도하세요.',
     ],
 
     'flash' => [
@@ -114,5 +121,50 @@ return [
         'page_title' => '처리 중...',
         'title' => '구독을 처리하는 중',
         'description' => '계정을 설정하는 동안 잠시 기다려 주세요. 잠깐이면 됩니다.',
+    ],
+    'wallet' => [
+        'subscription_required' => '아직 플랜이 없습니다. 잔액을 추가하려면 먼저 구독하세요.',
+        'subscribe' => '지금 구독하기',
+        'banner' => [
+            'owner_unsubscribed' => '잔액이 없어 X 게시물을 게시할 수 없습니다. 잔액을 추가하려면 먼저 구독하세요.',
+            'subscribe' => '지금 구독하기',
+            'owner' => '잔액이 없어 X 게시물을 게시할 수 없습니다.',
+            'member' => '잔액이 없어 X 게시물을 게시할 수 없습니다. :owner 님이 잔액을 추가할 수 있습니다.',
+            'add_funds' => '잔액 추가',
+        ],
+        'checkout_item' => 'TryPost 잔액: US$ :amount',
+        'balance' => [
+            'title' => '현재 잔액',
+            'description' => 'X의 게시물과 Insights 비용에 사용됩니다.',
+        ],
+        'add_funds' => [
+            'button' => '잔액 추가',
+            'description' => ':min부터 :max까지 금액을 선택하세요.',
+            'custom' => '다른 금액',
+            'submit' => ':amount 추가',
+            'rate_unavailable' => '헤알 가격을 불러오지 못했습니다. 다시 시도하세요.',
+        ],
+        'validation' => [
+            'amount' => ':min부터 :max까지 금액을 선택하세요.',
+            'threshold_required' => '충전할 잔액 기준을 입력하세요.',
+            'threshold' => ':min부터 :max까지 잔액을 입력하세요.',
+            'monthly_limit' => '월 한도는 :max 이하로 입력하세요.',
+            'monthly_limit_below_amount' => '월 한도는 추가할 금액 이상으로 설정하세요.',
+        ],
+        'auto_top_up' => [
+            'needs_card' => '아직 저장된 카드가 없습니다. 자동 충전을 켜려면 카드로 한 번 잔액을 추가하세요.',
+            'title' => '자동 충전',
+            'description' => '잔액이 부족해지면 카드로 결제해 X 게시물이 계속 게시되도록 합니다.',
+            'enabled' => '자동으로 충전',
+            'threshold' => '잔액이 다음보다 적을 때',
+            'amount' => '추가할 금액',
+            'monthly_limit' => '월 한도',
+            'monthly_limit_help' => '한도 없이 사용하려면 비워 두세요.',
+            'save' => '저장',
+            'off' => '자동 충전이 꺼져 있습니다.',
+            'rule' => '잔액이 :threshold 미만이 되면 카드에서 :amount을(를) 추가합니다.',
+            'rule_limit' => '월 최대 :limit.',
+            'failed' => '마지막 자동 충전이 완료되지 않아 꺼졌습니다. 카드를 확인하거나 다른 카드로 잔액을 추가한 뒤 저장하면 다시 켜집니다.',
+        ],
     ],
 ];

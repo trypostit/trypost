@@ -330,9 +330,21 @@ return [
 
     'actions' => [
         'view' => '投稿を表示',
+        'publish_again' => 'もう一度公開',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => '今すぐ申し込む',
+            'blocked' => '残高が X のこの投稿の料金に足りません',
+            'cost' => 'X での公開には :cost かかります',
+            'warning' => [
+                'owner' => 'この投稿は X で :cost かかり、残高は :balance です。今すぐ公開するには、先に残高を追加してください。',
+                'member' => 'この投稿は X で :cost かかり、残高は :balance です。今すぐ公開するには、:owner が残高を追加する必要があります。',
+                'owner_unsubscribed' => 'この投稿は X で :cost かかり、残高は :balance です。今すぐ公開するには、プランに申し込んで残高を追加してください。',
+            ],
+            'add_funds' => '残高を追加',
+        ],
         'post_type' => '投稿タイプ',
         'board' => 'ボード',
         'select_board' => 'ボードを選択',
@@ -978,6 +990,11 @@ return [
             'processing_failed' => 'Instagram でこのメディアを処理できませんでした。別のファイルをお試しください。',
             'comment_unconfirmed' => 'Instagram でコメントを確認できませんでした。再試行する前に Instagram で投稿を確認してください。',
         ],
+        'x' => [
+            'post_unconfirmed' => 'X でこの投稿を確認できませんでした。X のプロフィールを確認し、投稿がない場合はサポートに連絡して再公開してください。',
+            'insufficient_balance' => '残高が足りないため、この投稿を X に公開できません。残高を追加してから、もう一度公開してください。',
+        ],
+        'publish_again_unavailable' => 'この投稿は今は再公開できません。ページを再読み込みして状態を確認してください。',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest でピンを確認できませんでした。再試行する前に Pinterest でボードを確認してください。',
         ],

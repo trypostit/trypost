@@ -13,6 +13,7 @@ use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Post\UpdatePostTool;
 use App\Models\AccessToken;
 use App\Models\Account;
+use App\Models\AnalyticsPublication;
 use App\Models\Plan;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -24,14 +25,19 @@ use App\Support\ChannelPermissions;
 use App\Support\Social\PendingConnection;
 use App\Support\Social\Poll;
 use Carbon\CarbonInterface;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpClientRequest;
+use Illuminate\Http\Client\Response as HttpClientResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Laravel\Cashier\Cashier;
+use Laravel\Cashier\Events\WebhookReceived;
 use Laravel\Mcp\Server\Testing\TestResponse as McpTestResponse;
 use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
@@ -387,6 +393,17 @@ function subscribeAccount(Account $account, array $attributes = []): Subscriptio
     ]);
 }
 
+function putOnGenericTrial(Account $account): void
+{
+    $account->subscriptions()->delete();
+    $account->forceFill(['trial_ends_at' => now()->addDays(7)])->save();
+}
+
+function cancelStripeSubscription(Account $account): void
+{
+    $account->subscriptions()->update(['stripe_status' => StripeSubscription::STATUS_CANCELED, 'ends_at' => now()->subDay()]);
+}
+
 /**
  * @param  array<string, mixed>  $attributes
  * @param  array<string, mixed>  $workspaceAttributes
@@ -482,6 +499,7 @@ function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discou
                     }],
                 ],
                 str_contains($absUrl, '/v1/invoices') => $this->invoices($params),
+                str_contains($absUrl, '/v1/checkout/sessions') => ['id' => 'cs_fake', 'object' => 'checkout.session', 'url' => route('app.billing.index', ['tab' => 'balance', 'checkout' => 'stripe'])],
                 default => ['object' => 'list', 'data' => [], 'has_more' => false, 'url' => '/v1/invoices'],
             };
 
@@ -559,6 +577,93 @@ function fakeStripeReads(array $prices = [], array $subscriptions = [], bool $do
     ApiRequestor::setHttpClient($client);
 
     return $client;
+}
+
+/**
+ * Answers Stripe's `POST /v1/fx_quotes` for dollars into reais with the
+ * returned object's rate, or with an error while it holds none. Http::fake
+ * keeps the first stub for a URL, so a test changes the object, never fakes again.
+ */
+function fakeStripeFxQuote(?float $usdBrlRate = 5.4321): object
+{
+    config(['cashier.secret' => 'sk_test_fake']);
+
+    $quote = new class($usdBrlRate)
+    {
+        public ?Closure $whileQuoting = null;
+
+        public function __construct(public ?float $usdBrlRate) {}
+    };
+
+    Http::fake([Cashier::$apiBaseUrl.'/v1/fx_quotes' => function () use ($quote): PromiseInterface {
+        if ($quote->whileQuoting !== null) {
+            ($quote->whileQuoting)();
+        }
+
+        if (blank($quote->usdBrlRate)) {
+            return Http::response(['error' => ['type' => 'api_error', 'message' => 'Stripe is down']], 500);
+        }
+
+        return Http::response([
+            'id' => 'fxq_wallet',
+            'object' => 'fx_quote',
+            'lock_duration' => 'none',
+            'to_currency' => 'brl',
+            'rates' => ['usd' => [
+                'exchange_rate' => round($quote->usdBrlRate * 0.98, 5),
+                'rate_details' => ['base_rate' => $quote->usdBrlRate, 'duration_premium' => 0, 'fx_fee_rate' => 0.02, 'reference_rate' => $quote->usdBrlRate, 'reference_rate_provider' => 'ecb'],
+            ]],
+        ]);
+    }]);
+
+    return $quote;
+}
+
+/**
+ * @return Collection<int, array{0: HttpClientRequest, 1: ?HttpClientResponse}>
+ */
+function stripeFxQuoteRequests(): Collection
+{
+    return Http::recorded(fn (HttpClientRequest $request): bool => $request->url() === Cashier::$apiBaseUrl.'/v1/fx_quotes');
+}
+
+function sendStripeWebhook(string $type, array $object): void
+{
+    event(new WebhookReceived(['id' => 'evt_'.fake()->uuid(), 'type' => $type, 'data' => ['object' => $object]]));
+}
+
+function analyticsPublicationFor(SocialAccount $channel, array $attributes = []): AnalyticsPublication
+{
+    return AnalyticsPublication::factory()->create([
+        'workspace_id' => $channel->workspace_id,
+        'social_account_id' => $channel->id,
+        'social_account_key' => $channel->id,
+        'platform' => $channel->platform,
+        'network' => $channel->platform->network(),
+        'platform_user_id' => $channel->platform_user_id,
+        'provider_published_at' => now('UTC')->subHours(3),
+        ...$attributes,
+    ]);
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function imageMedia(string $id, ?string $altText = null): array
+{
+    $image = [
+        'id' => $id,
+        'path' => "media/photos/{$id}.jpg",
+        'url' => "https://example.com/media/photos/{$id}.jpg",
+        'mime_type' => 'image/jpeg',
+        'original_filename' => "{$id}.jpg",
+    ];
+
+    if (filled($altText)) {
+        $image['meta'] = ['alt_text' => $altText];
+    }
+
+    return $image;
 }
 
 /**

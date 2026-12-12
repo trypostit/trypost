@@ -88,19 +88,26 @@ return [
 
     'tabs' => [
         'plan' => 'Plano',
-        'invoices' => 'Faturas',
+        'payments' => 'Pagamentos',
+        'balance' => 'Saldo',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Data',
+            'type' => 'Tipo',
             'amount' => 'Valor',
             'status' => 'Status',
         ],
-        'empty_title' => 'Nenhuma fatura ainda',
-        'empty_description' => 'Suas faturas aparecem aqui depois do primeiro pagamento.',
+        'kinds' => [
+            'subscription' => 'Assinatura',
+            'wallet' => 'Recarga de saldo',
+        ],
+        'empty_title' => 'Nenhum pagamento ainda',
+        'empty_description' => 'Seus pagamentos aparecem aqui depois do primeiro.',
         'paid' => 'Pago',
-        'download' => 'Baixar fatura',
+        'view' => 'Ver fatura',
+        'invoice_unavailable' => 'Não foi possível abrir esta fatura. Tente novamente.',
     ],
 
     'flash' => [
@@ -114,5 +121,50 @@ return [
         'page_title' => 'Processando...',
         'title' => 'Processando sua assinatura',
         'description' => 'Aguarde enquanto configuramos sua conta. Isso levará apenas um momento.',
+    ],
+    'wallet' => [
+        'subscription_required' => 'Você ainda não tem um plano. Para adicionar saldo, assine primeiro.',
+        'subscribe' => 'Assinar agora',
+        'banner' => [
+            'owner_unsubscribed' => 'Você não tem saldo, então seus posts no X não podem sair. Para adicionar saldo, assine primeiro.',
+            'subscribe' => 'Assinar agora',
+            'owner' => 'Você não tem saldo, então seus posts no X não podem sair.',
+            'member' => 'Não há saldo, então os posts no X não podem sair. :owner pode adicionar saldo.',
+            'add_funds' => 'Adicionar saldo',
+        ],
+        'checkout_item' => 'Saldo TryPost: US$ :amount',
+        'balance' => [
+            'title' => 'Saldo atual',
+            'description' => 'Paga seus posts e Insights no X.',
+        ],
+        'add_funds' => [
+            'button' => 'Adicionar saldo',
+            'description' => 'Escolha um valor de :min a :max.',
+            'custom' => 'Outro valor',
+            'submit' => 'Adicionar :amount',
+            'rate_unavailable' => 'Não conseguimos carregar o preço em reais. Tente de novo.',
+        ],
+        'validation' => [
+            'amount' => 'Escolha um valor de :min a :max.',
+            'threshold_required' => 'Informe o saldo em que a recarga acontece.',
+            'threshold' => 'Informe um saldo de :min a :max.',
+            'monthly_limit' => 'Informe um limite mensal de até :max.',
+            'monthly_limit_below_amount' => 'O limite mensal precisa ser pelo menos igual ao valor que você adiciona.',
+        ],
+        'auto_top_up' => [
+            'needs_card' => 'Você ainda não salvou um cartão. Para ativar a recarga automática, adicione saldo uma vez com seu cartão.',
+            'title' => 'Recarga automática',
+            'description' => 'Cobramos seu cartão quando seu saldo ficar baixo, para seus posts no X continuarem saindo.',
+            'enabled' => 'Recarregar automaticamente',
+            'threshold' => 'Saldo abaixo de',
+            'amount' => 'Adicionar',
+            'monthly_limit' => 'Limite mensal',
+            'monthly_limit_help' => 'Deixe vazio para não ter limite.',
+            'save' => 'Salvar',
+            'off' => 'A recarga automática está desligada.',
+            'rule' => 'Quando seu saldo ficar abaixo de :threshold, adicionamos :amount do seu cartão.',
+            'rule_limit' => 'Até :limit por mês.',
+            'failed' => 'Sua última recarga automática não foi concluída, então a desativamos. Confira seu cartão ou adicione saldo com outro, depois salve para reativá-la.',
+        ],
     ],
 ];

@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Invoice;
+use App\Models\Wallet;
+use App\Models\Workspace;
+use Inertia\Testing\AssertableInertia;
+
+beforeEach(function (): void {
+    config()->set('trypost.self_hosted', false);
+
+    $this->owner = workspaceOwner();
+    subscribeAccount($this->owner->account);
+});
+
+test('the owner sees the wallet balance and auto top-up settings', function () {
+    Wallet::factory()->withBalance(9_800_000)->autoTopUp(5_000_000, 25_000_000, 100_000_000)->withSavedCard()->create([
+        'account_id' => $this->owner->account_id,
+        'auto_top_up_failed_at' => now()->subDay(),
+    ]);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.index'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('wallet.balance', '$9.80')
+            ->where('wallet.has_card', true)
+            ->where('wallet.auto_top_up.enabled', true)
+            ->where('wallet.auto_top_up.threshold_dollars', 5)
+            ->where('wallet.auto_top_up.amount_dollars', 25)
+            ->where('wallet.auto_top_up.monthly_limit_dollars', 100)
+            ->where('wallet.auto_top_up.threshold', '$5.00')
+            ->where('wallet.auto_top_up.has_failed', true)
+            ->where('wallet.top_up.preset_dollars', [10, 25, 50, 100])
+            ->where('wallet.top_up.min_dollars', 10)
+            ->where('wallet.top_up.max_dollars', 1000)
+            ->where('wallet.can_top_up', true)
+            ->missing('payments')
+        );
+});
+
+test('an account without a wallet starts at zero without a card', function () {
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('wallet.balance', '$0.00')
+            ->where('wallet.has_card', false)
+            ->where('wallet.auto_top_up.enabled', false)
+            ->where('wallet.auto_top_up.threshold_dollars', null)
+        );
+});
+
+test('self-hosted has no billing page and so no wallet', function () {
+    config()->set('trypost.self_hosted', true);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.index', ['tab' => 'balance']))
+        ->assertRedirect(route('app.calendar'));
+});
+
+test('a member who is not the owner cannot see the balance', function () {
+    $admin = workspaceMember($this->owner->currentWorkspace, 'admin');
+
+    $this->actingAs($admin)
+        ->get(route('app.billing.index', ['tab' => 'balance']))
+        ->assertForbidden();
+});
+
+test('the billing page shows the owner\'s own wallet while working in another account\'s workspace', function () {
+    Wallet::factory()->withBalance(9_800_000)->create(['account_id' => $this->owner->account_id]);
+    $elsewhere = Workspace::factory()->create();
+    subscribeAccount($elsewhere->account);
+    $elsewhere->members()->attach($this->owner->id, membershipPivot('admin'));
+    $this->owner->update(['current_workspace_id' => $elsewhere->id]);
+
+    $this->actingAs($this->owner->fresh())
+        ->get(route('app.billing.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('wallet.balance', '$9.80'));
+});
+
+test('the billing page asks Stripe for no rate, even for an account billed in reais', function () {
+    Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->owner->account_id]);
+    fakeStripeFxQuote();
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.index'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->missing('wallet.top_up.brl_rate'));
+
+    expect(stripeFxQuoteRequests())->toBeEmpty();
+});
+
+test('an account on the trial without a card cannot fund its wallet from the balance tab', function () {
+    putOnGenericTrial($this->owner->account);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.index'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('wallet.can_top_up', false));
+});

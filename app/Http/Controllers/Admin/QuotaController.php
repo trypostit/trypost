@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Admin\Quota\BuildQuotaUsage;
+use App\Actions\Admin\Quota\BuildXChargeComparison;
 use App\Actions\Analytics\ResolveAnalyticsDateRange;
 use App\Actions\Analytics\ResolveAnalyticsRangePreset;
 use App\Enums\Analytics\DateRangePreset;
@@ -25,6 +26,7 @@ class QuotaController extends Controller
         return Inertia::render('admin/quotas/Index', [
             'tab' => $request->string('tab')->toString(),
             'quotas' => BuildQuotaUsage::execute($range),
+            'xCharges' => BuildXChargeComparison::execute($range->calendarDays()),
             'ranges' => DateRangePreset::admin(),
             'range' => $range->toArray(),
             'bounds' => $bounds,

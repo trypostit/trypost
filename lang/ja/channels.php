@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => '現在の投稿時間は置き換えられます。',
         'confirm' => '置き換える',
         'cancel' => 'キャンセル',
-        'empty' => '投稿時間はまだありません。目標から生成するか、下から時間を追加してください。',
+        'empty' => '投稿時間はまだありません。目標から生成するか、上から時間を追加してください。',
         'saved' => '投稿スケジュールを保存しました',
         'save_failed' => '投稿スケジュールを保存できませんでした。もう一度お試しください。',
     ],
@@ -310,5 +310,16 @@ return [
             'message' => ':networkのリールにカバーを追加するには、このチャンネルを再接続してTryPostに設定を許可してください。',
             'member_message' => ':networkのリールにカバーを追加するには、ワークスペースの管理者がこのチャンネルを再接続する必要があります。',
         ],
+    ],
+
+    'x_analytics' => [
+        'title' => 'Insights',
+        'enable' => 'Insightsをオンにする',
+        'description' => 'プロフィールの成長と投稿のパフォーマンスを確認できます。費用の目安: フォロワーの推移で月:followers_per_month、投稿1件ごとに:per_post。',
+        'empty_title' => 'このチャンネルのInsightsはオフです',
+        'empty_description' => 'オンにすると、プロフィールの成長と投稿のパフォーマンスを確認できます。費用の目安: フォロワーの推移で月:followers_per_month、投稿1件ごとに:per_post。',
+        'notice' => 'このチャンネルのInsightsはオフのため、これらの数値は最後の更新時点で止まっています。',
+        'owner_only' => 'このチャンネルのInsightsをオンにできるのは、アカウントのオーナーだけです。',
+        'save_failed' => 'Insightsを更新できませんでした。もう一度お試しください。',
     ],
 ];

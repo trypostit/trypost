@@ -88,19 +88,26 @@ return [
 
     'tabs' => [
         'plan' => 'Plan',
-        'invoices' => 'Facturen',
+        'payments' => 'Betalingen',
+        'balance' => 'Tegoed',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Datum',
+            'type' => 'Type',
             'amount' => 'Bedrag',
             'status' => 'Status',
         ],
-        'empty_title' => 'Nog geen facturen',
-        'empty_description' => 'Je facturen verschijnen hier na je eerste betaling.',
+        'kinds' => [
+            'subscription' => 'Abonnement',
+            'wallet' => 'Opwaardering',
+        ],
+        'empty_title' => 'Nog geen betalingen',
+        'empty_description' => 'Je betalingen verschijnen hier na de eerste.',
         'paid' => 'Betaald',
-        'download' => 'Factuur downloaden',
+        'view' => 'Factuur bekijken',
+        'invoice_unavailable' => 'Deze factuur kon niet worden geopend. Probeer het opnieuw.',
     ],
 
     'flash' => [
@@ -114,5 +121,50 @@ return [
         'page_title' => 'Verwerken...',
         'title' => 'Je abonnement wordt verwerkt',
         'description' => 'Wacht even terwijl we je account instellen. Dit duurt maar een moment.',
+    ],
+    'wallet' => [
+        'subscription_required' => 'Je hebt nog geen abonnement. Om tegoed toe te voegen, neem je eerst een abonnement.',
+        'subscribe' => 'Nu abonneren',
+        'banner' => [
+            'owner_unsubscribed' => 'Je hebt geen tegoed, dus je posts op X kunnen niet worden geplaatst. Neem eerst een abonnement om op te waarderen.',
+            'subscribe' => 'Nu abonneren',
+            'owner' => 'Je hebt geen tegoed, dus je posts op X kunnen niet worden geplaatst.',
+            'member' => 'Er is geen tegoed, dus posts op X kunnen niet worden geplaatst. :owner kan opwaarderen.',
+            'add_funds' => 'Opwaarderen',
+        ],
+        'checkout_item' => 'TryPost-tegoed: US$ :amount',
+        'balance' => [
+            'title' => 'Huidig tegoed',
+            'description' => 'Betaalt je posts en insights op X.',
+        ],
+        'add_funds' => [
+            'button' => 'Opwaarderen',
+            'description' => 'Kies een bedrag van :min tot :max.',
+            'custom' => 'Ander bedrag',
+            'submit' => ':amount opwaarderen',
+            'rate_unavailable' => 'Kon de prijs in reais niet laden. Probeer het opnieuw.',
+        ],
+        'validation' => [
+            'amount' => 'Kies een bedrag van :min tot :max.',
+            'threshold_required' => 'Vul het tegoed in waarbij wordt opgewaardeerd.',
+            'threshold' => 'Vul een tegoed in van :min tot :max.',
+            'monthly_limit' => 'Vul een maandlimiet in van maximaal :max.',
+            'monthly_limit_below_amount' => 'De maandlimiet moet minstens zo hoog zijn als het bedrag waarmee je opwaardeert.',
+        ],
+        'auto_top_up' => [
+            'needs_card' => 'Je hebt nog geen kaart opgeslagen. Om automatisch opwaarderen aan te zetten, waardeer je één keer op met je kaart.',
+            'title' => 'Automatisch opwaarderen',
+            'description' => 'We belasten je kaart als je tegoed laag is, zodat je posts op X blijven verschijnen.',
+            'enabled' => 'Automatisch opwaarderen',
+            'threshold' => 'Als tegoed lager is dan',
+            'amount' => 'Opwaarderen met',
+            'monthly_limit' => 'Maandlimiet',
+            'monthly_limit_help' => 'Laat leeg voor geen limiet.',
+            'save' => 'Opslaan',
+            'off' => 'Automatisch opwaarderen staat uit.',
+            'rule' => 'Als je tegoed onder :threshold komt, waarderen we :amount op vanaf je kaart.',
+            'rule_limit' => 'Tot :limit per maand.',
+            'failed' => 'Je laatste automatische opwaardering is niet gelukt, dus we hebben automatisch opwaarderen uitgezet. Controleer je kaart of waardeer op met een andere en sla op om het weer aan te zetten.',
+        ],
     ],
 ];

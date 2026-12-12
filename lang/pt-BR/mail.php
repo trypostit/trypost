@@ -171,4 +171,72 @@ return [
         'expiry' => 'Este convite expira em 7 dias.',
     ],
 
+    'wallet_topped_up' => [
+        'subject' => 'Adicionamos :amount ao seu saldo',
+        'title' => 'Saldo adicionado',
+        'heading' => 'Saldo adicionado',
+        'intro' => 'Adicionamos :amount ao seu saldo. Seu saldo agora é :balance.',
+        'usage' => 'Seus posts e Insights no X são pagos com esse saldo. Cada cobrança aparece no seu histórico de saldo.',
+        'button' => 'Ver saldo',
+    ],
+
+    'wallet_auto_topped_up' => [
+        'subject' => 'Adicionamos :amount ao seu saldo automaticamente',
+        'title' => 'Saldo recarregado automaticamente',
+        'heading' => 'Saldo recarregado automaticamente',
+        'intro' => 'Seu saldo estava baixo, então cobramos seu cartão :card e adicionamos :amount. Seu saldo agora é :balance.',
+        'month_total_with_limit' => 'Recargas automáticas neste mês: :total de :limit.',
+        'month_total' => 'Recargas automáticas neste mês: :total.',
+        'manage' => 'Você pode alterar ou desativar a recarga automática quando quiser.',
+        'button' => 'Alterar recarga automática',
+    ],
+
+    'wallet_auto_top_up_failed' => [
+        'subject' => 'A recarga automática falhou: adicione saldo',
+        'title' => 'A recarga automática falhou',
+        'heading' => 'A recarga automática falhou',
+        'intro' => 'Não conseguimos cobrar seu cartão para recarregar seu saldo, então a recarga automática foi desativada.',
+        'balance' => 'Seu saldo é :balance. Quando acabar, seus posts e Insights no X param.',
+        'cta' => 'Adicione saldo para mantê-los funcionando e depois ative a recarga automática de novo.',
+        'button' => 'Adicionar saldo',
+    ],
+
+    'wallet_auto_top_up_limit_reached' => [
+        'subject' => 'Recarga automática pausada: limite mensal atingido',
+        'title' => 'Limite mensal de recarga automática atingido',
+        'heading' => 'Limite mensal de recarga automática atingido',
+        'intro' => 'As recargas automáticas deste mês somam :total do seu limite de :limit, então a próxima recarga de :amount passaria dele. Não cobraremos seu cartão de novo até o próximo mês.',
+        'balance' => 'Seu saldo é :balance. Quando acabar, seus posts e Insights no X param.',
+        'cta' => 'Adicione saldo agora ou aumente o limite mensal nas configurações de cobrança.',
+        'button' => 'Adicionar saldo',
+    ],
+
+    'wallet_low_balance' => [
+        'subject' => 'Seu saldo está baixo: :balance',
+        'title' => 'Saldo baixo',
+        'heading' => 'Saldo baixo',
+        'intro' => 'Seu saldo é :balance. Seus posts e Insights no X são pagos com ele.',
+        'cta' => 'Adicione saldo antes que acabe para seus posts e Insights no X continuarem funcionando.',
+        'button' => 'Adicionar saldo',
+    ],
+
+    'wallet_posts_at_risk' => [
+        'subject' => '{1} :count post agendado no X pode não ser publicado|[0,*] :count posts agendados no X podem não ser publicados',
+        'title' => 'Posts agendados no X podem não ser publicados',
+        'heading' => 'Posts agendados no X podem não ser publicados',
+        'intro' => 'Publicar os posts do X agendados para as próximas 24 horas custa :cost, e seu saldo é :balance.',
+        'posts_label' => '{1} :count post agendado: :times (:timezone)|[0,*] :count posts agendados: :times (:timezone)',
+        'cta' => 'Adicione saldo para que sejam publicados no horário.',
+        'button' => 'Adicionar saldo',
+    ],
+
+    'wallet_posts_blocked' => [
+        'subject' => '{1} :count post do X não foi publicado: saldo insuficiente|[0,*] :count posts do X não foram publicados: saldo insuficiente',
+        'title' => 'Posts do X não publicados',
+        'heading' => 'Posts do X não publicados',
+        'intro' => '{1} Seu saldo é :balance e publicar este post do X custa :cost, então ele não foi publicado.|[0,*] Seu saldo é :balance e publicar estes posts do X custa :cost, então eles não foram publicados.',
+        'cta' => 'Adicione saldo, depois abra cada post e escolha Publicar de novo.',
+        'button' => 'Adicionar saldo',
+    ],
+
 ];

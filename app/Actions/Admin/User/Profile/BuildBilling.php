@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Actions\Admin\User\Profile;
 
 use App\Actions\Billing\ListAccountCards;
+use App\Http\Resources\Admin\InvoiceResource;
 use App\Http\Resources\Admin\OfferRedemptionResource;
-use App\Http\Resources\App\InvoiceResource;
 use App\Http\Resources\App\PaymentMethodResource;
 use App\Http\Resources\App\SubscriptionDiscountResource;
 use App\Models\Account;
@@ -52,6 +52,7 @@ class BuildBilling
             'subscription' => self::subscription($subscription),
             'offers' => OfferRedemptionResource::collection($account->offers)->resolve(),
             'stripe' => self::fromStripe($account, $subscription),
+            'wallet' => BuildWallet::execute($account),
         ];
     }
 

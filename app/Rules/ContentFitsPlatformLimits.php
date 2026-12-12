@@ -24,7 +24,7 @@ use Illuminate\Translation\PotentiallyTranslatedString;
  *
  * Each platform is measured against its own sanitized content, matching what the
  * publisher will actually send: the editor stores HTML, and per-platform rules
- * (X link defusing, Telegram entity escaping) change the length again. Measuring
+ * (Telegram entity escaping) change the length again. Measuring
  * the raw draft would block saving a post that publishes fine, and vice versa.
  * A captionless content type (a Story) sends no text, so it is not measured.
  */

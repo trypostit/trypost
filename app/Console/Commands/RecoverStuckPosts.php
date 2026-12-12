@@ -76,6 +76,10 @@ class RecoverStuckPosts extends Command
             return 'posts.errors.instagram.comment_unconfirmed';
         }
 
+        if (PublishCheckpoint::xPostIsUnconfirmed($post->error_context)) {
+            return 'posts.errors.x.post_unconfirmed';
+        }
+
         if (PublishCheckpoint::pinterestPinIsUnconfirmed($post->error_context)) {
             return 'posts.errors.pinterest.pin_unconfirmed';
         }

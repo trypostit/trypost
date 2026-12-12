@@ -88,19 +88,26 @@ return [
 
     'tabs' => [
         'plan' => 'Paket',
-        'invoices' => 'Faktur',
+        'payments' => 'Pembayaran',
+        'balance' => 'Saldo',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Tanggal',
+            'type' => 'Jenis',
             'amount' => 'Jumlah',
             'status' => 'Status',
         ],
-        'empty_title' => 'Belum ada faktur',
-        'empty_description' => 'Fakturmu akan muncul di sini setelah pembayaran pertama.',
+        'kinds' => [
+            'subscription' => 'Langganan',
+            'wallet' => 'Isi ulang saldo',
+        ],
+        'empty_title' => 'Belum ada pembayaran',
+        'empty_description' => 'Pembayaranmu akan muncul di sini setelah yang pertama.',
         'paid' => 'Lunas',
-        'download' => 'Unduh faktur',
+        'view' => 'Lihat faktur',
+        'invoice_unavailable' => 'Tidak dapat membuka faktur ini. Coba lagi.',
     ],
 
     'flash' => [
@@ -114,5 +121,50 @@ return [
         'page_title' => 'Memproses...',
         'title' => 'Memproses langgananmu',
         'description' => 'Tunggu sebentar, kami sedang menyiapkan akunmu. Ini hanya butuh beberapa saat.',
+    ],
+    'wallet' => [
+        'subscription_required' => 'Kamu belum punya paket. Untuk menambah saldo, berlangganan dulu.',
+        'subscribe' => 'Berlangganan',
+        'banner' => [
+            'owner_unsubscribed' => 'Kamu tidak punya saldo, jadi postingan kamu di X tidak bisa terbit. Untuk menambah saldo, berlangganan dulu.',
+            'subscribe' => 'Berlangganan',
+            'owner' => 'Kamu tidak punya saldo, jadi postingan kamu di X tidak bisa terbit.',
+            'member' => 'Tidak ada saldo, jadi postingan di X tidak bisa terbit. :owner bisa menambah saldo.',
+            'add_funds' => 'Tambah saldo',
+        ],
+        'checkout_item' => 'Saldo TryPost: US$ :amount',
+        'balance' => [
+            'title' => 'Saldo saat ini',
+            'description' => 'Membayar postingan dan Insight kamu di X.',
+        ],
+        'add_funds' => [
+            'button' => 'Tambah saldo',
+            'description' => 'Pilih jumlah dari :min sampai :max.',
+            'custom' => 'Jumlah lain',
+            'submit' => 'Tambah :amount',
+            'rate_unavailable' => 'Harga dalam real tidak bisa dimuat. Coba lagi.',
+        ],
+        'validation' => [
+            'amount' => 'Pilih jumlah dari :min sampai :max.',
+            'threshold_required' => 'Masukkan saldo untuk isi ulang.',
+            'threshold' => 'Masukkan saldo dari :min sampai :max.',
+            'monthly_limit' => 'Masukkan batas bulanan hingga :max.',
+            'monthly_limit_below_amount' => 'Batas bulanan minimal harus sama dengan jumlah yang kamu tambahkan.',
+        ],
+        'auto_top_up' => [
+            'needs_card' => 'Kamu belum menyimpan kartu. Untuk menyalakan isi ulang otomatis, tambahkan saldo sekali dengan kartumu.',
+            'title' => 'Isi ulang otomatis',
+            'description' => 'Kami menagih kartumu saat saldo hampir habis, agar postingan kamu di X tetap terbit.',
+            'enabled' => 'Isi ulang otomatis',
+            'threshold' => 'Saat saldo di bawah',
+            'amount' => 'Tambah',
+            'monthly_limit' => 'Batas bulanan',
+            'monthly_limit_help' => 'Kosongkan jika tanpa batas.',
+            'save' => 'Simpan',
+            'off' => 'Isi ulang otomatis nonaktif.',
+            'rule' => 'Saat saldomu di bawah :threshold, kami menambah :amount dari kartumu.',
+            'rule_limit' => 'Hingga :limit per bulan.',
+            'failed' => 'Isi ulang otomatis terakhirmu tidak berhasil, jadi kami mematikannya. Periksa kartumu atau tambah saldo dengan kartu lain, lalu simpan untuk menyalakannya lagi.',
+        ],
     ],
 ];

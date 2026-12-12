@@ -8,6 +8,9 @@ use App\Jobs\Media\AdoptWorkspaceLibraryJob;
 use App\Jobs\Media\ImportRemoteMedia;
 use App\Jobs\RssFeed\FetchRssFeed;
 use App\Jobs\RssFeed\FetchRssFeedItemImage;
+use App\Jobs\Wallet\IssueWalletTopUpInvoice;
+use App\Jobs\Wallet\ProcessWalletStripeEvent;
+use App\Jobs\Wallet\TopUpWalletAutomatically;
 
 test('no horizon supervisor works the ai queue', function () {
     $queues = collect(config('horizon.defaults'))
@@ -79,4 +82,31 @@ test('the library adoption is worked only by its own supervisor, which outlives 
         ->and(config('horizon.defaults.media-adoption.timeout'))->toBeGreaterThan((new ReflectionClass(AdoptWorkspaceLibraryJob::class))->getProperty('timeout')->getDefaultValue())
         ->and(config('horizon.environments.production.media-adoption.maxProcesses'))->toBe(20)
         ->and(config('horizon.environments.local.media-adoption'))->toBeArray();
+});
+
+test('a supervisor works the wallet queue in production and local', function () {
+    $supervisors = collect(config('horizon.defaults'))
+        ->filter(fn (array $supervisor): bool => in_array('wallet', (array) data_get($supervisor, 'queue', []), true))
+        ->keys();
+
+    expect($supervisors->all())->toBe(['wallet'])
+        ->and(config('horizon.environments.production.wallet'))->toBeArray()
+        ->and(config('horizon.environments.local.wallet'))->toBeArray();
+});
+
+test('the wallet supervisor outlives the wallet jobs it runs', function () {
+    $timeout = config('horizon.defaults.wallet.timeout');
+
+    expect($timeout)->toBeGreaterThan((new ReflectionClass(TopUpWalletAutomatically::class))->getProperty('timeout')->getDefaultValue())
+        ->and($timeout)->toBeGreaterThan((new ReflectionClass(IssueWalletTopUpInvoice::class))->getProperty('timeout')->getDefaultValue());
+});
+
+test('the Stripe wallet events run on the default queue, whose supervisor outlives them', function () {
+    $job = new ProcessWalletStripeEvent('charge.refunded', []);
+
+    expect($job->queue)->toBeNull()
+        ->and(config('horizon.defaults.supervisor-1.queue'))->toContain('default')
+        ->and(config('horizon.defaults.supervisor-1.timeout'))->toBeGreaterThan($job->timeout)
+        ->and(config('horizon.environments.production.supervisor-1'))->toBeArray()
+        ->and(config('horizon.environments.local.supervisor-1'))->toBeArray();
 });

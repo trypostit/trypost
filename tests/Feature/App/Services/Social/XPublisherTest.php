@@ -1562,22 +1562,7 @@ test('x publisher fails when tweet rejects invalid media ids', function () {
         ->toThrow(XPublishException::class, 'Invalid request. Check your post content.');
 });
 
-test('x publisher sends the tweet with links defused', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
-    $this->post->update(['content' => 'New post: https://trypost.it/blog']);
-
-    Http::fake([
-        config('trypost.platforms.x.api').'/tweets' => Http::response(['data' => ['id' => '111']], 200),
-    ]);
-
-    $this->publisher->publish($this->post);
-
-    Http::assertSent(fn ($request) => str_contains($request->url(), '/2/tweets')
-        && $request['text'] === 'New post: trypost(.)it/blog');
-});
-
-test('x publisher leaves the tweet untouched when defusing is disabled', function () {
-    config()->set('trypost.platforms.x.defuse_links', false);
+test('x publisher sends the tweet with its links as written', function () {
     $this->post->update(['content' => 'New post: https://trypost.it/blog']);
 
     Http::fake([
@@ -1590,29 +1575,27 @@ test('x publisher leaves the tweet untouched when defusing is disabled', functio
         && $request['text'] === 'New post: https://trypost.it/blog');
 });
 
-test('x publisher rejects a post that only fits before its links are defused', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
+test('x publisher measures a link at its written length', function () {
     $this->post->update(['content' => str_repeat('a', 271).' acme.com']);
-
-    Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::response(['data' => ['id' => '1']], 200)]);
-
-    expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(fn (ContentLimitException $exception) => expect($exception->category)->toBe(ErrorCategory::ContentPolicy)
-            ->and($exception->userMessage)->toBe(__('posts.errors.content_too_long', ['platform' => 'X', 'max' => 280, 'provided' => 282]))
-            ->and($exception->platform())->toBe('x'));
-
-    Http::assertNothingSent();
-});
-
-test('x publisher accepts a post that only fits once its links are defused', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
-    $this->post->update(['content' => str_repeat('a', 263).' https://acme.com/x']);
 
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::response(['data' => ['id' => '1']], 200)]);
 
     $this->publisher->publish($this->post);
 
-    Http::assertSent(fn ($request) => mb_strlen($request['text']) === 276);
+    Http::assertSent(fn ($request) => mb_strlen($request['text']) === 280);
+});
+
+test('x publisher rejects a post whose written link makes it too long', function () {
+    $this->post->update(['content' => str_repeat('a', 273).' https://acme.com/x']);
+
+    Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::response(['data' => ['id' => '1']], 200)]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(fn (ContentLimitException $exception) => expect($exception->category)->toBe(ErrorCategory::ContentPolicy)
+            ->and($exception->userMessage)->toBe(__('posts.errors.content_too_long', ['platform' => 'X', 'max' => 280, 'provided' => 292]))
+            ->and($exception->platform())->toBe('x'));
+
+    Http::assertNothingSent();
 });
 
 test('x publisher does not count html markup toward the character limit', function () {

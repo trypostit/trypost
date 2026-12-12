@@ -330,9 +330,21 @@ return [
 
     'actions' => [
         'view' => 'Ver post',
+        'publish_again' => 'Publicar de nuevo',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => 'Suscribirse ahora',
+            'blocked' => 'Tu saldo no cubre esta publicación en X',
+            'cost' => 'Publicar cuesta :cost en X',
+            'warning' => [
+                'owner' => 'Esta publicación cuesta :cost en X y tu saldo es :balance. Para publicarla ahora, añade saldo antes.',
+                'member' => 'Esta publicación cuesta :cost en X y el saldo es :balance. Para publicarla ahora, :owner tiene que añadir saldo.',
+                'owner_unsubscribed' => 'Esta publicación cuesta :cost en X y tu saldo es :balance. Para publicarla ahora, suscríbete y añade saldo.',
+            ],
+            'add_funds' => 'Añadir saldo',
+        ],
         'post_type' => 'Tipo de post',
         'board' => 'Tablero',
         'select_board' => 'Seleccionar tablero',
@@ -978,6 +990,11 @@ return [
             'processing_failed' => 'Instagram no pudo procesar este archivo. Prueba con otro.',
             'comment_unconfirmed' => 'Instagram no confirmó el comentario. Revisa la publicación en Instagram antes de volver a intentarlo.',
         ],
+        'x' => [
+            'post_unconfirmed' => 'X no confirmó esta publicación. Revisa tu perfil de X y, si no aparece, contacta con soporte para volver a publicarla.',
+            'insufficient_balance' => 'Tu saldo no cubre esta publicación en X. Añade saldo y vuelve a publicar.',
+        ],
+        'publish_again_unavailable' => 'Esta publicación no se puede publicar de nuevo ahora. Recarga la página y revisa su estado.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest no confirmó el pin. Revisa tu tablero en Pinterest antes de volver a intentarlo.',
         ],

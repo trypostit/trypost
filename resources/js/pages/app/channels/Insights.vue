@@ -13,6 +13,8 @@ import PostingActivityCard from '@/components/app/analytics/PostingActivityCard.
 import ImportCoverage from '@/components/app/analytics/workspace/ImportCoverage.vue';
 import SummaryCards from '@/components/app/analytics/workspace/SummaryCards.vue';
 import ChannelInsightsPermissionNotice from '@/components/app/channels/ChannelInsightsPermissionNotice.vue';
+import XAnalyticsEmpty from '@/components/app/channels/XAnalyticsEmpty.vue';
+import XAnalyticsNotice from '@/components/app/channels/XAnalyticsNotice.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import LabelFilter from '@/components/app/labels/LabelFilter.vue';
 import PublishHeader from '@/components/app/publish/PublishHeader.vue';
@@ -21,6 +23,7 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { accountLabel } from '@/lib/app/analyticsAccounts';
 import { showsPostTypeFilter } from '@/lib/app/channelInsights';
+import { blank } from '@/lib/helpers';
 import { insights } from '@/routes/app/channels';
 import type {
     AnalyticsReport,
@@ -34,7 +37,9 @@ import type {
 } from '@/types/analytics';
 import { channelName } from '@/types/app/channel';
 import type { PublishChannel } from '@/types/app/publish';
+import type { XAnalyticsEstimate } from '@/types/app/x-analytics';
 import { GatedFeature } from '@/types/channel-permission';
+import { Platform } from '@/types/platform';
 
 /** The analytics features whose missing scope this page warns about. */
 const INSIGHTS_FEATURES = [
@@ -46,6 +51,8 @@ const INSIGHTS_FEATURES = [
 const props = defineProps<{
     channel: PublishChannel;
     supported: boolean;
+    xAnalyticsEstimate: XAnalyticsEstimate | null;
+    hasStoredXReads: boolean;
     report?: AnalyticsReport;
     filters?: ChannelInsightsFilters;
     availableMetrics?: SummaryMetric[];
@@ -67,6 +74,36 @@ useAnalyticsCoveragePoll(() => props.report?.coverage, {
         'metricSeries',
         'postingActivity',
     ],
+});
+
+const isXAnalyticsOff = computed((): boolean => {
+    if (props.channel.platform !== Platform.X) {
+        return false;
+    }
+
+    if (blank(props.xAnalyticsEstimate)) {
+        return false;
+    }
+
+    return !props.channel.analytics_enabled;
+});
+const xAnalyticsEmptyEstimate = computed((): XAnalyticsEstimate | null => {
+    if (!isXAnalyticsOff.value) {
+        return null;
+    }
+
+    if (props.hasStoredXReads) {
+        return null;
+    }
+
+    return props.xAnalyticsEstimate;
+});
+const showsXAnalyticsNotice = computed((): boolean => {
+    if (!isXAnalyticsOff.value) {
+        return false;
+    }
+
+    return props.hasStoredXReads;
 });
 
 const url = computed(() => insights.url(props.channel.id));
@@ -249,6 +286,11 @@ watch(selectedTypes, applyFilters, { deep: true });
                 :features="INSIGHTS_FEATURES"
             />
 
+            <XAnalyticsNotice
+                v-if="showsXAnalyticsNotice"
+                :channel="channel"
+            />
+
             <EmptyState
                 v-if="!supported"
                 data-testid="insights-unsupported"
@@ -259,6 +301,12 @@ watch(selectedTypes, applyFilters, { deep: true });
                         network: getPlatformLabel(channel.platform),
                     })
                 "
+            />
+
+            <XAnalyticsEmpty
+                v-else-if="xAnalyticsEmptyEstimate"
+                :channel="channel"
+                :estimate="xAnalyticsEmptyEstimate"
             />
 
             <template v-else-if="report">

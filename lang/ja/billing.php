@@ -88,19 +88,26 @@ return [
 
     'tabs' => [
         'plan' => 'プラン',
-        'invoices' => '請求書',
+        'payments' => 'お支払い',
+        'balance' => '残高',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => '日付',
+            'type' => '種類',
             'amount' => '金額',
             'status' => 'ステータス',
         ],
-        'empty_title' => '請求書はまだありません',
-        'empty_description' => '初回のお支払い後、請求書がここに表示されます。',
+        'kinds' => [
+            'subscription' => 'サブスクリプション',
+            'wallet' => '残高のチャージ',
+        ],
+        'empty_title' => 'お支払いはまだありません',
+        'empty_description' => '初回のお支払い後、ここに表示されます。',
         'paid' => '支払い済み',
-        'download' => '請求書をダウンロード',
+        'view' => '請求書を表示',
+        'invoice_unavailable' => 'この請求書を開けませんでした。もう一度お試しください。',
     ],
 
     'flash' => [
@@ -114,5 +121,50 @@ return [
         'page_title' => '処理中...',
         'title' => 'サブスクリプションを処理しています',
         'description' => 'アカウントを設定していますので、しばらくお待ちください。すぐに完了します。',
+    ],
+    'wallet' => [
+        'subscription_required' => 'プランにまだ申し込んでいません。残高を追加するには、先に申し込んでください。',
+        'subscribe' => '今すぐ申し込む',
+        'banner' => [
+            'owner_unsubscribed' => '残高がないため、X への投稿を公開できません。残高を追加するには、まずサブスクリプションに登録してください。',
+            'subscribe' => '今すぐ申し込む',
+            'owner' => '残高がないため、X への投稿を公開できません。',
+            'member' => '残高がないため、X への投稿を公開できません。:owner が残高を追加できます。',
+            'add_funds' => '残高を追加',
+        ],
+        'checkout_item' => 'TryPost残高：:amount米ドル',
+        'balance' => [
+            'title' => '現在の残高',
+            'description' => 'Xでの投稿とInsightsの料金に充てられます。',
+        ],
+        'add_funds' => [
+            'button' => '残高を追加',
+            'description' => ':minから:maxまでの金額を選んでください。',
+            'custom' => 'その他の金額',
+            'submit' => ':amountを追加',
+            'rate_unavailable' => 'レアルでの価格を読み込めませんでした。もう一度お試しください。',
+        ],
+        'validation' => [
+            'amount' => ':minから:maxまでの金額を選んでください。',
+            'threshold_required' => 'チャージする残高を入力してください。',
+            'threshold' => ':minから:maxまでの残高を入力してください。',
+            'monthly_limit' => '月間上限は:max以下で入力してください。',
+            'monthly_limit_below_amount' => '月間上限は追加する金額以上にしてください。',
+        ],
+        'auto_top_up' => [
+            'needs_card' => 'カードがまだ保存されていません。自動チャージをオンにするには、一度カードで残高を追加してください。',
+            'title' => '自動チャージ',
+            'description' => '残高が少なくなるとカードに請求し、Xへの投稿が止まらないようにします。',
+            'enabled' => '自動でチャージ',
+            'threshold' => '残高がこの金額を下回ったら',
+            'amount' => '追加する金額',
+            'monthly_limit' => '月間上限',
+            'monthly_limit_help' => '上限なしにする場合は空欄のまま。',
+            'save' => '保存',
+            'off' => '自動チャージはオフです。',
+            'rule' => '残高が:thresholdを下回ると、カードから:amountを追加します。',
+            'rule_limit' => '月:limitまで。',
+            'failed' => '前回の自動チャージが完了しなかったため、オフにしました。カードを確認するか別のカードで残高を追加してから保存すると、オンに戻ります。',
+        ],
     ],
 ];

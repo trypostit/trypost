@@ -26,6 +26,7 @@ const KIND_COLORS: Record<RevenueKind, string> = {
     new: 'var(--chart-1)',
     renewal: 'var(--chart-3)',
     plan_change: 'var(--chart-5)',
+    wallet: 'var(--chart-2)',
     other: 'var(--chart-4)',
 };
 

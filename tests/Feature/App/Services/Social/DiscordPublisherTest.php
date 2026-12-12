@@ -357,7 +357,6 @@ test('maps a missing-permission error to a publish exception', function () {
 });
 
 test('discord publisher keeps links intact', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
 
     $this->post->update(['content' => 'New post: https://acme.com/blog']);
 

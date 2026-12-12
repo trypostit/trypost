@@ -330,9 +330,21 @@ return [
 
     'actions' => [
         'view' => 'Beitrag ansehen',
+        'publish_again' => 'Erneut veröffentlichen',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => 'Jetzt abonnieren',
+            'blocked' => 'Dein Guthaben reicht für diesen Beitrag auf X nicht',
+            'cost' => 'Veröffentlichen kostet auf X :cost',
+            'warning' => [
+                'owner' => 'Dieser Beitrag kostet auf X :cost und dein Guthaben beträgt :balance. Um ihn jetzt zu veröffentlichen, lade zuerst Guthaben auf.',
+                'member' => 'Dieser Beitrag kostet auf X :cost und das Guthaben beträgt :balance. Um ihn jetzt zu veröffentlichen, muss :owner Guthaben aufladen.',
+                'owner_unsubscribed' => 'Dieser Beitrag kostet auf X :cost und dein Guthaben beträgt :balance. Um ihn jetzt zu veröffentlichen, schließe ein Abo ab und lade Guthaben auf.',
+            ],
+            'add_funds' => 'Guthaben aufladen',
+        ],
         'post_type' => 'Beitragstyp',
         'board' => 'Pinnwand',
         'select_board' => 'Pinnwand auswählen',
@@ -978,6 +990,11 @@ return [
             'processing_failed' => 'Instagram konnte diese Datei nicht verarbeiten. Versuche eine andere Datei.',
             'comment_unconfirmed' => 'Instagram hat den Kommentar nicht bestätigt. Prüfe den Beitrag auf Instagram, bevor du es erneut versuchst.',
         ],
+        'x' => [
+            'post_unconfirmed' => 'X hat diesen Beitrag nicht bestätigt. Prüfe dein X-Profil und kontaktiere den Support, falls er dort fehlt, damit er erneut veröffentlicht wird.',
+            'insufficient_balance' => 'Dein Guthaben reicht nicht, um diesen Beitrag auf X zu veröffentlichen. Lade Guthaben auf und veröffentliche erneut.',
+        ],
+        'publish_again_unavailable' => 'Dieser Beitrag kann gerade nicht erneut veröffentlicht werden. Lade die Seite neu und prüfe seinen Status.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest hat den Pin nicht bestätigt. Prüfe deine Pinnwand auf Pinterest, bevor du es erneut versuchst.',
         ],

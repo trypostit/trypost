@@ -171,4 +171,72 @@ return [
         'expiry' => 'Undangan ini kedaluwarsa dalam 7 hari.',
     ],
 
+    'wallet_topped_up' => [
+        'subject' => 'Kami menambahkan :amount ke saldo Anda',
+        'title' => 'Saldo ditambahkan',
+        'heading' => 'Saldo ditambahkan',
+        'intro' => 'Kami menambahkan :amount ke saldo Anda. Saldo Anda sekarang :balance.',
+        'usage' => 'Postingan dan Insight di X dibayar dari saldo ini. Setiap pemotongan tampil di riwayat saldo Anda.',
+        'button' => 'Lihat saldo',
+    ],
+
+    'wallet_auto_topped_up' => [
+        'subject' => 'Kami menambahkan :amount ke saldo Anda secara otomatis',
+        'title' => 'Saldo diisi ulang otomatis',
+        'heading' => 'Saldo diisi ulang otomatis',
+        'intro' => 'Saldo Anda menipis, jadi kami menagih kartu :card dan menambahkan :amount. Saldo Anda sekarang :balance.',
+        'month_total_with_limit' => 'Isi ulang otomatis bulan ini: :total dari :limit.',
+        'month_total' => 'Isi ulang otomatis bulan ini: :total.',
+        'manage' => 'Anda bisa mengubah atau mematikan isi ulang otomatis kapan saja.',
+        'button' => 'Ubah isi ulang otomatis',
+    ],
+
+    'wallet_auto_top_up_failed' => [
+        'subject' => 'Isi ulang otomatis gagal: tambahkan saldo',
+        'title' => 'Isi ulang otomatis gagal',
+        'heading' => 'Isi ulang otomatis gagal',
+        'intro' => 'Kami tidak bisa menagih kartu Anda untuk mengisi saldo, jadi isi ulang otomatis sekarang mati.',
+        'balance' => 'Saldo Anda :balance. Jika habis, postingan dan Insight di X berhenti.',
+        'cta' => 'Tambahkan saldo agar tetap berjalan, lalu nyalakan lagi isi ulang otomatis.',
+        'button' => 'Tambah saldo',
+    ],
+
+    'wallet_auto_top_up_limit_reached' => [
+        'subject' => 'Isi ulang otomatis dijeda: batas bulanan tercapai',
+        'title' => 'Batas isi ulang otomatis bulanan tercapai',
+        'heading' => 'Batas isi ulang otomatis bulanan tercapai',
+        'intro' => 'Isi ulang otomatis bulan ini sudah berjumlah :total dari batas :limit Anda, jadi isi ulang berikutnya sebesar :amount akan melebihinya. Kami tidak akan menagih kartu Anda lagi sampai bulan depan.',
+        'balance' => 'Saldo Anda :balance. Jika habis, postingan dan Insight di X berhenti.',
+        'cta' => 'Tambahkan saldo sekarang, atau naikkan batas bulanan di pengaturan penagihan.',
+        'button' => 'Tambah saldo',
+    ],
+
+    'wallet_low_balance' => [
+        'subject' => 'Saldo Anda menipis: :balance',
+        'title' => 'Saldo menipis',
+        'heading' => 'Saldo menipis',
+        'intro' => 'Saldo Anda :balance. Postingan dan Insight di X dibayar dari saldo ini.',
+        'cta' => 'Tambahkan saldo sebelum habis agar postingan dan Insight di X tetap berjalan.',
+        'button' => 'Tambah saldo',
+    ],
+
+    'wallet_posts_at_risk' => [
+        'subject' => '{1} :count postingan X terjadwal mungkin tidak terbit|[0,*] :count postingan X terjadwal mungkin tidak terbit',
+        'title' => 'Postingan X terjadwal mungkin tidak terbit',
+        'heading' => 'Postingan X terjadwal mungkin tidak terbit',
+        'intro' => 'Memublikasikan postingan X yang Anda jadwalkan dalam 24 jam ke depan membutuhkan :cost, sedangkan saldo Anda :balance.',
+        'posts_label' => '{1} :count postingan terjadwal: :times (:timezone)|[0,*] :count postingan terjadwal: :times (:timezone)',
+        'cta' => 'Tambahkan saldo agar terbit tepat waktu.',
+        'button' => 'Tambah saldo',
+    ],
+
+    'wallet_posts_blocked' => [
+        'subject' => '{1} :count postingan X tidak terbit: saldo tidak cukup|[0,*] :count postingan X tidak terbit: saldo tidak cukup',
+        'title' => 'Postingan X tidak terbit',
+        'heading' => 'Postingan X tidak terbit',
+        'intro' => '{1} Saldo Anda :balance dan memublikasikan postingan X ini membutuhkan :cost, jadi tidak terbit.|[0,*] Saldo Anda :balance dan memublikasikan postingan X ini membutuhkan :cost, jadi tidak terbit.',
+        'cta' => 'Tambahkan saldo, lalu buka setiap postingan dan pilih Terbitkan lagi.',
+        'button' => 'Tambah saldo',
+    ],
+
 ];

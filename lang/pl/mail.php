@@ -171,4 +171,72 @@ return [
         'expiry' => 'To zaproszenie wygasa za 7 dni.',
     ],
 
+    'wallet_topped_up' => [
+        'subject' => 'Dodaliśmy :amount do Twojego salda',
+        'title' => 'Środki dodane',
+        'heading' => 'Środki dodane',
+        'intro' => 'Dodaliśmy :amount do Twojego salda. Saldo wynosi teraz :balance.',
+        'usage' => 'Posty i Insights na X są opłacane z tego salda. Każde obciążenie widać w historii salda.',
+        'button' => 'Zobacz saldo',
+    ],
+
+    'wallet_auto_topped_up' => [
+        'subject' => 'Automatycznie dodaliśmy :amount do Twojego salda',
+        'title' => 'Saldo doładowane automatycznie',
+        'heading' => 'Saldo doładowane automatycznie',
+        'intro' => 'Saldo było niskie, więc obciążyliśmy kartę :card i dodaliśmy :amount. Saldo wynosi teraz :balance.',
+        'month_total_with_limit' => 'Automatyczne doładowania w tym miesiącu: :total z :limit.',
+        'month_total' => 'Automatyczne doładowania w tym miesiącu: :total.',
+        'manage' => 'Automatyczne doładowanie możesz zmienić lub wyłączyć w dowolnej chwili.',
+        'button' => 'Zmień doładowanie',
+    ],
+
+    'wallet_auto_top_up_failed' => [
+        'subject' => 'Automatyczne doładowanie nie powiodło się: doładuj saldo',
+        'title' => 'Automatyczne doładowanie nie powiodło się',
+        'heading' => 'Automatyczne doładowanie nie powiodło się',
+        'intro' => 'Nie udało się obciążyć karty, żeby doładować saldo, więc automatyczne doładowanie zostało wyłączone.',
+        'balance' => 'Saldo wynosi :balance. Gdy się skończy, Twoje posty na X i Insights przestaną działać.',
+        'cta' => 'Doładuj saldo, żeby działały dalej, a potem włącz automatyczne doładowanie ponownie.',
+        'button' => 'Doładuj saldo',
+    ],
+
+    'wallet_auto_top_up_limit_reached' => [
+        'subject' => 'Automatyczne doładowanie wstrzymane: osiągnięto limit miesięczny',
+        'title' => 'Osiągnięto miesięczny limit doładowań',
+        'heading' => 'Osiągnięto miesięczny limit doładowań',
+        'intro' => 'Automatyczne doładowania w tym miesiącu wynoszą :total z limitu :limit, więc kolejne doładowanie o :amount by go przekroczyło. Następne obciążenie karty nastąpi dopiero w przyszłym miesiącu.',
+        'balance' => 'Saldo wynosi :balance. Gdy się skończy, Twoje posty na X i Insights przestaną działać.',
+        'cta' => 'Doładuj saldo teraz albo podnieś limit miesięczny w ustawieniach płatności.',
+        'button' => 'Doładuj saldo',
+    ],
+
+    'wallet_low_balance' => [
+        'subject' => 'Niskie saldo: :balance',
+        'title' => 'Niskie saldo',
+        'heading' => 'Niskie saldo',
+        'intro' => 'Saldo wynosi :balance. Posty na X i Insights są z niego opłacane.',
+        'cta' => 'Doładuj saldo, zanim się skończy, aby posty i Insights na X działały dalej.',
+        'button' => 'Doładuj saldo',
+    ],
+
+    'wallet_posts_at_risk' => [
+        'subject' => '{1} :count zaplanowany post na X może się nie opublikować|[0,*] Zaplanowane posty na X, które mogą się nie opublikować: :count',
+        'title' => 'Zaplanowane posty na X mogą się nie opublikować',
+        'heading' => 'Zaplanowane posty na X mogą się nie opublikować',
+        'intro' => 'Opublikowanie postów na X zaplanowanych na najbliższe 24 godziny kosztuje :cost, a saldo wynosi :balance.',
+        'posts_label' => '{1} :count zaplanowany post: :times (:timezone)|[0,*] Zaplanowane posty (:count): :times (:timezone)',
+        'cta' => 'Doładuj saldo, żeby posty opublikowały się o czasie.',
+        'button' => 'Doładuj saldo',
+    ],
+
+    'wallet_posts_blocked' => [
+        'subject' => '{1} :count post na X nie został opublikowany: za mało środków|[0,*] Posty na X nie zostały opublikowane (:count): za mało środków',
+        'title' => 'Posty na X nieopublikowane',
+        'heading' => 'Posty na X nieopublikowane',
+        'intro' => '{1} Saldo wynosi :balance, a publikacja tego posta na X kosztuje :cost, więc nie został opublikowany.|[0,*] Saldo wynosi :balance, a publikacja tych postów na X kosztuje :cost, więc nie zostały opublikowane.',
+        'cta' => 'Doładuj saldo, potem otwórz każdy post i wybierz Opublikuj ponownie.',
+        'button' => 'Doładuj saldo',
+    ],
+
 ];

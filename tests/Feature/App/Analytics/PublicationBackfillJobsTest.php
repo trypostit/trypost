@@ -42,6 +42,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
 
 beforeEach(fn () => Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]));
@@ -2356,4 +2357,21 @@ test('retrying a partial Pinterest backfill starts at the first page and measure
     Http::assertSent(fn (Request $request): bool => ! array_key_exists('bookmark', $request->data()));
     expect($state->fresh()->status)->toBe(SyncStatus::Complete)
         ->and(Post::query()->imported()->sole()->platform_post_id)->toBe('123');
+});
+
+test('reserved reads are released only for the channel and attempt that reserved them', function () {
+    $account = SocialAccount::factory()->x()->create();
+    $other = SocialAccount::factory()->x()->create();
+    $state = AnalyticsSyncState::factory()->forAccount($account)->create(['checkpoint' => ['revision' => 3, 'reserved_reads' => 5]]);
+    $sync = app(AdvanceAnalyticsSyncState::class);
+
+    $sync->releaseReservedReads($state->id, 3, $other->id);
+    $sync->releaseReservedReads($state->id, 2, $account->id);
+    $sync->releaseReservedReads((string) Str::uuid(), 3, $account->id);
+
+    expect($state->fresh()->checkpoint)->toBe(['revision' => 3, 'reserved_reads' => 5]);
+
+    $sync->releaseReservedReads($state->id, 3, $account->id);
+
+    expect($state->fresh()->checkpoint)->toBe(['revision' => 3]);
 });

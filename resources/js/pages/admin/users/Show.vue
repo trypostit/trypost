@@ -234,6 +234,8 @@ const unblock = (): void => {
                             <UserBillingTab
                                 v-if="filled(billingDetails)"
                                 :data="billingDetails"
+                                :user-id="user.id"
+                                :user-name="user.name"
                             />
                             <EmptyMessage
                                 v-else

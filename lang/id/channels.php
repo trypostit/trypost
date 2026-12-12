@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'Waktu postingmu saat ini akan diganti.',
         'confirm' => 'Ganti',
         'cancel' => 'Batal',
-        'empty' => 'Belum ada slot posting. Buat dari targetmu atau tambahkan waktu di bawah.',
+        'empty' => 'Belum ada slot posting. Buat dari targetmu atau tambahkan waktu di atas.',
         'saved' => 'Jadwal posting disimpan',
         'save_failed' => 'Jadwal posting gagal disimpan. Coba lagi.',
     ],
@@ -310,5 +310,16 @@ return [
             'message' => 'Untuk menambahkan sampul ke Reels di :network, hubungkan kembali kanal ini dan izinkan TryPost mengaturnya.',
             'member_message' => 'Untuk menambahkan sampul ke Reels di :network, admin workspace perlu menghubungkan kembali kanal ini.',
         ],
+    ],
+
+    'x_analytics' => [
+        'title' => 'Insight',
+        'enable' => 'Aktifkan Insight',
+        'description' => 'Pantau pertumbuhan profil dan performa postingan kamu. Perkiraan biaya: :followers_per_month per bulan untuk pertumbuhan pengikut, ditambah :per_post per postingan.',
+        'empty_title' => 'Insight nonaktif untuk kanal ini',
+        'empty_description' => 'Aktifkan untuk memantau pertumbuhan profil dan performa postingan kamu. Perkiraan biaya: :followers_per_month per bulan untuk pertumbuhan pengikut, ditambah :per_post per postingan.',
+        'notice' => 'Insight nonaktif untuk kanal ini, jadi angka ini berhenti di pembaruan terakhir.',
+        'owner_only' => 'Hanya pemilik akun yang bisa mengaktifkan Insight untuk kanal ini.',
+        'save_failed' => 'Insight tidak bisa diperbarui. Coba lagi.',
     ],
 ];

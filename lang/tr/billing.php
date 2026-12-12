@@ -88,19 +88,26 @@ return [
 
     'tabs' => [
         'plan' => 'Plan',
-        'invoices' => 'Faturalar',
+        'payments' => 'Ödemeler',
+        'balance' => 'Bakiye',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Tarih',
+            'type' => 'Tür',
             'amount' => 'Tutar',
             'status' => 'Durum',
         ],
-        'empty_title' => 'Henüz fatura yok',
-        'empty_description' => 'Faturalarınız ilk ödemenizden sonra burada görünür.',
+        'kinds' => [
+            'subscription' => 'Abonelik',
+            'wallet' => 'Bakiye yükleme',
+        ],
+        'empty_title' => 'Henüz ödeme yok',
+        'empty_description' => 'Ödemeleriniz ilk ödemenizden sonra burada görünür.',
         'paid' => 'Ödendi',
-        'download' => 'Faturayı indir',
+        'view' => 'Faturayı görüntüle',
+        'invoice_unavailable' => 'Bu fatura açılamadı. Tekrar deneyin.',
     ],
 
     'flash' => [
@@ -114,5 +121,50 @@ return [
         'page_title' => 'İşleniyor...',
         'title' => 'Aboneliğiniz işleniyor',
         'description' => 'Hesabınızı ayarlarken lütfen bekleyin. Bu yalnızca bir an sürecek.',
+    ],
+    'wallet' => [
+        'subscription_required' => 'Henüz bir planınız yok. Bakiye yüklemek için önce abone olun.',
+        'subscribe' => 'Şimdi abone ol',
+        'banner' => [
+            'owner_unsubscribed' => 'Bakiyeniz yok, bu yüzden X gönderileriniz yayınlanamıyor. Bakiye eklemek için önce abone olun.',
+            'subscribe' => 'Şimdi abone ol',
+            'owner' => 'Bakiyeniz yok, bu yüzden X gönderileriniz yayınlanamıyor.',
+            'member' => 'Bakiye yok, bu yüzden X gönderileri yayınlanamıyor. Bakiyeyi :owner yükleyebilir.',
+            'add_funds' => 'Bakiye yükle',
+        ],
+        'checkout_item' => 'TryPost bakiyesi: :amount ABD$',
+        'balance' => [
+            'title' => 'Güncel bakiye',
+            'description' => 'X\'teki gönderilerinizin ve Insights\'ın ücretini öder.',
+        ],
+        'add_funds' => [
+            'button' => 'Bakiye yükle',
+            'description' => ':min ile :max arasında bir tutar seçin.',
+            'custom' => 'Başka tutar',
+            'submit' => ':amount yükle',
+            'rate_unavailable' => 'Real cinsinden fiyat yüklenemedi. Tekrar deneyin.',
+        ],
+        'validation' => [
+            'amount' => ':min ile :max arasında bir tutar seçin.',
+            'threshold_required' => 'Yüklemenin yapılacağı bakiyeyi girin.',
+            'threshold' => ':min ile :max arasında bir bakiye girin.',
+            'monthly_limit' => 'En fazla :max olan bir aylık limit girin.',
+            'monthly_limit_below_amount' => 'Aylık limit, yüklenecek tutardan az olamaz.',
+        ],
+        'auto_top_up' => [
+            'needs_card' => 'Henüz bir kart kaydetmediniz. Otomatik yüklemeyi açmak için kartınızla bir kez bakiye yükleyin.',
+            'title' => 'Otomatik yükleme',
+            'description' => 'Bakiyeniz azaldığında kartınızdan ödeme alırız, böylece X gönderileriniz yayınlanmaya devam eder.',
+            'enabled' => 'Otomatik yükle',
+            'threshold' => 'Bakiye şunun altındaysa',
+            'amount' => 'Yüklenecek tutar',
+            'monthly_limit' => 'Aylık limit',
+            'monthly_limit_help' => 'Limit istemiyorsanız boş bırakın.',
+            'save' => 'Kaydet',
+            'off' => 'Otomatik yükleme kapalı.',
+            'rule' => 'Bakiyeniz :threshold altına düştüğünde kartınızdan :amount yükleriz.',
+            'rule_limit' => 'Ayda en fazla :limit.',
+            'failed' => 'Son otomatik yüklemeniz gerçekleşmedi, bu yüzden kapattık. Kartınızı kontrol edin ya da başka bir kartla bakiye yükleyin, sonra tekrar açmak için kaydedin.',
+        ],
     ],
 ];

@@ -6,6 +6,7 @@ use App\Actions\Billing\Invoice\SyncStripeInvoice;
 use App\Enums\Billing\Currency;
 use App\Enums\Billing\Interval;
 use App\Enums\Invoice\BillingReason;
+use App\Enums\Invoice\Kind;
 use App\Enums\Invoice\Status;
 use App\Enums\Plan\Slug;
 use App\Jobs\Billing\SyncInvoice;
@@ -305,6 +306,25 @@ test('a plan change takes the plan of the line it charges, not of the credit for
 
     expect($invoice->plan_id)->toBe($workspaces->id)
         ->and($invoice->interval)->toBe(Interval::Yearly);
+});
+
+test('an invoice carrying a balance top-up is a top-up, and any other is a subscription', function () {
+    fakeStripeInvoices(
+        [
+            'in_top_up' => stripeInvoicePayload([
+                'id' => 'in_top_up',
+                'billing_reason' => 'manual',
+                'parent' => null,
+                'metadata' => ['trypost_wallet_account_id' => fake()->uuid(), 'trypost_wallet_type' => 'top_up'],
+            ]),
+            'in_usd' => stripeInvoicePayload(),
+        ],
+        ['pi_usd' => stripePaymentIntentPayload('pi_usd')],
+    );
+
+    expect(SyncStripeInvoice::execute('in_top_up')->kind)->toBe(Kind::Wallet)
+        ->and(SyncStripeInvoice::execute('in_usd')->kind)->toBe(Kind::Subscription)
+        ->and(SyncStripeInvoice::execute('in_top_up')->stripe_subscription_id)->toBeNull();
 });
 
 test('a stripe error other than a missing invoice is thrown and keeps the invoice', function () {

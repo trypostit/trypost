@@ -17,10 +17,11 @@ export type ErrorCategory =
     | 'permission'
     | 'platform_unavailable'
     | 'job_failed'
-    | 'refused';
+    | 'refused'
+    | 'insufficient_balance';
 
 /** Mirrors `App\Enums\Post\RetryCheck`. */
-export type RetryCheck = 'instagram_comment' | 'pinterest_pin';
+export type RetryCheck = 'instagram_comment' | 'pinterest_pin' | 'x_post';
 
 export interface ErrorCategoryCount {
     category: ErrorCategory;

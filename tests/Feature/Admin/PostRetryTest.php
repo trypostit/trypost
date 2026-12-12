@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Admin\Post\RetryFailedPostAndRecord;
 use App\Actions\Admin\RecordAction;
+use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status as SocialAccountStatus;
@@ -155,6 +156,27 @@ test('an instagram post whose first comment may be live needs the admin to confi
         ->assertRedirect();
 
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
+});
+
+test('an x post whose create may be live needs the admin to confirm, and the retry sends it again', function () {
+    Queue::fake();
+    $post = adminFailedPostOn(Platform::X, ['error_context' => [
+        PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'root-hash'],
+    ]]);
+
+    $this->actingAs($this->admin)
+        ->post(route('admin.posts.retry.store', $post))
+        ->assertSessionHasErrors(['network_checked' => RetryOutcome::AwaitsNetworkCheck->message()]);
+
+    Queue::assertNotPushed(PublishToSocialPlatform::class);
+
+    $this->actingAs($this->admin)
+        ->post(route('admin.posts.retry.store', $post), ['network_checked' => true])
+        ->assertRedirect();
+
+    Queue::assertPushed(PublishToSocialPlatform::class, 1);
+    expect(PublishCheckpoint::xPostIsUnconfirmed($post->fresh()->error_context))->toBeFalse()
+        ->and(data_get($post->fresh()->error_context, [PublishCheckpoint::X_CREATE_PENDING, 'confirmed_missing']))->toBeTrue();
 });
 
 test('a pinterest post whose pin may be live needs the admin to confirm', function () {

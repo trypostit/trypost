@@ -1599,8 +1599,9 @@ test('member can create post', function () {
     $response->assertRedirect();
 });
 
-test('the editor receives the tld list only while x link defusing is on', function (bool $enabled, bool $expectsList) {
-    config()->set('trypost.platforms.x.defuse_links', $enabled);
+test('the editor receives the tld list on cloud and not on self-hosted', function (bool $selfHosted, bool $expectsList) {
+    config()->set('trypost.self_hosted', $selfHosted);
+    subscribeAccount($this->user->account);
 
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -1616,8 +1617,8 @@ test('the editor receives the tld list only while x link defusing is on', functi
             ->when(! $expectsList, fn ($page) => $page->missing('xLinkTlds'))
         );
 })->with([
-    'enabled' => [true, true],
-    'disabled' => [false, false],
+    'cloud' => [false, true],
+    'self-hosted' => [true, false],
 ]);
 
 test('composer data carries each channel posting schedule', function () {

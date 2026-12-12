@@ -290,6 +290,27 @@ class AdvanceAnalyticsSyncState
         });
     }
 
+    /** A run that read nothing gives back the X reads `begin()` reserved for its page. */
+    public function releaseReservedReads(string $stateId, int $capturedRevision, string $socialAccountId): void
+    {
+        DB::transaction(function () use ($capturedRevision, $socialAccountId, $stateId): void {
+            $state = AnalyticsSyncState::query()
+                ->where('social_account_id', $socialAccountId)
+                ->lockForUpdate()
+                ->find($stateId);
+
+            if (blank($state)) {
+                return;
+            }
+
+            if ((int) data_get($state->checkpoint, 'revision', 0) !== $capturedRevision) {
+                return;
+            }
+
+            $state->update(['checkpoint' => Arr::except(Arr::wrap($state->checkpoint), 'reserved_reads')]);
+        });
+    }
+
     public function recordFailure(
         string $stateId,
         int $capturedRevision,
