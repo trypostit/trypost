@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\Billing\Currency;
 use App\Enums\Billing\Interval;
 use App\Enums\Invoice\BillingReason;
+use App\Enums\Invoice\Kind;
 use App\Enums\Invoice\Status;
 use Carbon\CarbonInterface;
 use Database\Factories\InvoiceFactory;
@@ -28,6 +29,7 @@ class Invoice extends Model
         'stripe_subscription_id',
         'number',
         'status',
+        'kind',
         'billing_reason',
         'plan_id',
         'stripe_price_id',
@@ -68,6 +70,7 @@ class Invoice extends Model
     {
         return [
             'status' => Status::class,
+            'kind' => Kind::class,
             'billing_reason' => BillingReason::class,
             'interval' => Interval::class,
             'currency' => Currency::class,

@@ -88,20 +88,25 @@ return [
 
     'tabs' => [
         'plan' => 'プラン',
-        'invoices' => '請求書',
+        'payments' => 'お支払い',
         'balance' => '残高',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => '日付',
+            'type' => '種類',
             'amount' => '金額',
             'status' => 'ステータス',
         ],
-        'empty_title' => '請求書はまだありません',
-        'empty_description' => '初回のお支払い後、請求書がここに表示されます。',
+        'kinds' => [
+            'subscription' => 'サブスクリプション',
+            'wallet' => '残高のチャージ',
+        ],
+        'empty_title' => 'お支払いはまだありません',
+        'empty_description' => '初回のお支払い後、ここに表示されます。',
         'paid' => '支払い済み',
-        'download' => '請求書をダウンロード',
+        'view' => '請求書を表示',
     ],
 
     'flash' => [
@@ -159,35 +164,6 @@ return [
             'rule' => '残高が:thresholdを下回ると、カードから:amountを追加します。',
             'rule_limit' => '月:limitまで。',
             'failed' => '前回の自動チャージが完了しなかったため、オフにしました。カードを確認するか別のカードで残高を追加してから保存すると、オンに戻ります。',
-        ],
-        'ledger' => [
-            'title' => '利用履歴',
-            'columns' => [
-                'description' => '内容',
-                'amount' => '金額',
-                'balance' => '残高',
-            ],
-            'empty_title' => 'まだ利用履歴はありません',
-            'empty_description' => '追加した残高とXでの利用額がここに表示されます。',
-            'quantity' => ':description × :count',
-        ],
-        'types' => [
-            'top_up' => '残高を追加',
-            'auto_top_up' => '自動チャージ',
-            'charge' => '請求',
-            'refund' => '返金',
-            'refund_of' => '返金: :operation',
-            'adjustment' => '調整',
-            'card_refund' => 'カードへの返金',
-            'refund_canceled' => '返金の取り消し',
-            'chargeback' => 'チャージバック',
-        ],
-        'operations' => [
-            'x_post_create' => 'Xへの投稿',
-            'x_post_create_with_link' => 'Xへのリンク付き投稿',
-            'x_post_read' => 'Xの投稿Insights',
-            'x_user_read' => 'XのプロフィールInsights',
-            'x_media_metadata_create' => 'Xの代替テキスト',
         ],
     ],
 ];

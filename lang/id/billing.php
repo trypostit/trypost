@@ -88,20 +88,25 @@ return [
 
     'tabs' => [
         'plan' => 'Paket',
-        'invoices' => 'Faktur',
+        'payments' => 'Pembayaran',
         'balance' => 'Saldo',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Tanggal',
+            'type' => 'Jenis',
             'amount' => 'Jumlah',
             'status' => 'Status',
         ],
-        'empty_title' => 'Belum ada faktur',
-        'empty_description' => 'Fakturmu akan muncul di sini setelah pembayaran pertama.',
+        'kinds' => [
+            'subscription' => 'Langganan',
+            'wallet' => 'Isi ulang saldo',
+        ],
+        'empty_title' => 'Belum ada pembayaran',
+        'empty_description' => 'Pembayaranmu akan muncul di sini setelah yang pertama.',
         'paid' => 'Lunas',
-        'download' => 'Unduh faktur',
+        'view' => 'Lihat faktur',
     ],
 
     'flash' => [
@@ -159,35 +164,6 @@ return [
             'rule' => 'Saat saldomu di bawah :threshold, kami menambah :amount dari kartumu.',
             'rule_limit' => 'Hingga :limit per bulan.',
             'failed' => 'Isi ulang otomatis terakhirmu tidak berhasil, jadi kami mematikannya. Periksa kartumu atau tambah saldo dengan kartu lain, lalu simpan untuk menyalakannya lagi.',
-        ],
-        'ledger' => [
-            'title' => 'Aktivitas',
-            'columns' => [
-                'description' => 'Keterangan',
-                'amount' => 'Jumlah',
-                'balance' => 'Saldo',
-            ],
-            'empty_title' => 'Belum ada aktivitas',
-            'empty_description' => 'Saldo yang kamu tambahkan dan pengeluaranmu di X muncul di sini.',
-            'quantity' => ':description × :count',
-        ],
-        'types' => [
-            'top_up' => 'Saldo ditambahkan',
-            'auto_top_up' => 'Isi ulang otomatis',
-            'charge' => 'Tagihan',
-            'refund' => 'Pengembalian dana',
-            'refund_of' => 'Pengembalian dana: :operation',
-            'adjustment' => 'Penyesuaian',
-            'card_refund' => 'Pengembalian dana ke kartu',
-            'refund_canceled' => 'Pengembalian dana dibatalkan',
-            'chargeback' => 'Chargeback',
-        ],
-        'operations' => [
-            'x_post_create' => 'Postingan di X',
-            'x_post_create_with_link' => 'Postingan dengan tautan di X',
-            'x_post_read' => 'Insight postingan dari X',
-            'x_user_read' => 'Insight profil dari X',
-            'x_media_metadata_create' => 'Teks alternatif di X',
         ],
     ],
 ];

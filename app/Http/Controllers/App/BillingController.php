@@ -5,17 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Controllers\App;
 
 use App\Actions\Billing\ChangePlan;
+use App\Actions\Billing\Invoice\ListAccountPayments;
 use App\Actions\Billing\ListAccountCards;
 use App\Actions\Billing\ShowSubscriptionDiscount;
-use App\Actions\Wallet\ListWalletTransactions;
 use App\Enums\Billing\CheckoutOrigin;
 use App\Enums\Billing\Interval;
 use App\Http\Controllers\Concerns\LoadsTabProps;
 use App\Http\Requests\App\Billing\ChangePlanRequest;
-use App\Http\Resources\App\InvoiceResource;
+use App\Http\Resources\App\PaymentResource;
 use App\Http\Resources\App\PlanResource;
 use App\Http\Resources\App\WalletResource;
-use App\Http\Resources\App\WalletTransactionResource;
 use App\Models\Account;
 use App\Models\Plan;
 use Illuminate\Http\RedirectResponse;
@@ -69,15 +68,12 @@ class BillingController extends Controller
             'subscription' => $subscription?->only(['stripe_status', 'ends_at']),
             'plan' => transform($account->plan, fn (Plan $plan): array => PlanResource::make($plan)->resolve()),
             'workspaceCount' => $account->workspaces()->count(),
-            'invoices' => Inertia::scroll(fn () => InvoiceResource::collection(
-                $account->cursorPaginateInvoices((int) config('app.pagination.default'), ['status' => 'paid']),
-            ))->matchOn('data.id'),
             'paymentMethods' => fn (): array => ListAccountCards::execute($account, $subscription),
             'discount' => fn (): ?array => ShowSubscriptionDiscount::execute($account, $subscription),
             'wallet' => fn (): array => WalletResource::make($account->wallet()->firstOrNew())->resolve(),
             ...$this->tabProps($request, [
-                'balance' => fn (): ScrollProp => Inertia::scroll(fn () => WalletTransactionResource::collection(
-                    ListWalletTransactions::execute($account),
+                'payments' => fn (): ScrollProp => Inertia::scroll(fn () => PaymentResource::collection(
+                    ListAccountPayments::execute($account),
                 ))->matchOn('data.id'),
             ]),
         ]);

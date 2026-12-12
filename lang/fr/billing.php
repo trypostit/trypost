@@ -88,20 +88,25 @@ return [
 
     'tabs' => [
         'plan' => 'Offre',
-        'invoices' => 'Factures',
+        'payments' => 'Paiements',
         'balance' => 'Solde',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Date',
+            'type' => 'Type',
             'amount' => 'Montant',
             'status' => 'Statut',
         ],
-        'empty_title' => 'Aucune facture pour l\'instant',
-        'empty_description' => 'Vos factures apparaîtront ici après votre premier paiement.',
+        'kinds' => [
+            'subscription' => 'Abonnement',
+            'wallet' => 'Recharge du solde',
+        ],
+        'empty_title' => 'Aucun paiement pour l\'instant',
+        'empty_description' => 'Vos paiements apparaîtront ici après le premier.',
         'paid' => 'Payée',
-        'download' => 'Télécharger la facture',
+        'view' => 'Voir la facture',
     ],
 
     'flash' => [
@@ -159,35 +164,6 @@ return [
             'rule' => 'Quand votre solde passe sous :threshold, nous ajoutons :amount depuis votre carte.',
             'rule_limit' => 'Jusqu\'à :limit par mois.',
             'failed' => 'Votre dernière recharge automatique n\'a pas abouti, nous l\'avons donc désactivée. Vérifiez votre carte ou ajoutez des fonds avec une autre, puis enregistrez pour la réactiver.',
-        ],
-        'ledger' => [
-            'title' => 'Activité',
-            'columns' => [
-                'description' => 'Description',
-                'amount' => 'Montant',
-                'balance' => 'Solde',
-            ],
-            'empty_title' => 'Aucune activité pour l\'instant',
-            'empty_description' => 'Les fonds ajoutés et vos dépenses sur X s\'affichent ici.',
-            'quantity' => ':description × :count',
-        ],
-        'types' => [
-            'top_up' => 'Fonds ajoutés',
-            'auto_top_up' => 'Recharge automatique',
-            'charge' => 'Débit',
-            'refund' => 'Remboursement',
-            'refund_of' => 'Remboursement : :operation',
-            'adjustment' => 'Ajustement',
-            'card_refund' => 'Remboursement sur carte',
-            'refund_canceled' => 'Remboursement annulé',
-            'chargeback' => 'Rétrofacturation',
-        ],
-        'operations' => [
-            'x_post_create' => 'Publication sur X',
-            'x_post_create_with_link' => 'Publication avec lien sur X',
-            'x_post_read' => 'Insights de posts sur X',
-            'x_user_read' => 'Insights de profil sur X',
-            'x_media_metadata_create' => 'Texte alternatif sur X',
         ],
     ],
 ];

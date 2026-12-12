@@ -88,20 +88,25 @@ return [
 
     'tabs' => [
         'plan' => '套餐',
-        'invoices' => '发票',
+        'payments' => '付款',
         'balance' => '余额',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => '日期',
+            'type' => '类型',
             'amount' => '金额',
             'status' => '状态',
         ],
-        'empty_title' => '暂无发票',
-        'empty_description' => '首次付款后，你的发票会显示在这里。',
+        'kinds' => [
+            'subscription' => '订阅',
+            'wallet' => '余额充值',
+        ],
+        'empty_title' => '暂无付款',
+        'empty_description' => '首次付款后，你的付款记录会显示在这里。',
         'paid' => '已支付',
-        'download' => '下载发票',
+        'view' => '查看发票',
     ],
 
     'flash' => [
@@ -159,35 +164,6 @@ return [
             'rule' => '当余额低于 :threshold 时，我们会从你的银行卡充值 :amount。',
             'rule_limit' => '每月最多 :limit。',
             'failed' => '上一次自动充值未成功，已为你关闭。检查你的银行卡或用其他银行卡充值，然后保存即可重新开启。',
-        ],
-        'ledger' => [
-            'title' => '记录',
-            'columns' => [
-                'description' => '说明',
-                'amount' => '金额',
-                'balance' => '余额',
-            ],
-            'empty_title' => '还没有记录',
-            'empty_description' => '你的充值和在 X 上的花费会显示在这里。',
-            'quantity' => ':description × :count',
-        ],
-        'types' => [
-            'top_up' => '已充值',
-            'auto_top_up' => '自动充值',
-            'charge' => '扣费',
-            'refund' => '退款',
-            'refund_of' => '退款：:operation',
-            'adjustment' => '调整',
-            'card_refund' => '退款至银行卡',
-            'refund_canceled' => '退款已取消',
-            'chargeback' => '拒付',
-        ],
-        'operations' => [
-            'x_post_create' => 'X 帖子',
-            'x_post_create_with_link' => 'X 带链接帖子',
-            'x_post_read' => 'X 帖子 Insights',
-            'x_user_read' => 'X 个人资料 Insights',
-            'x_media_metadata_create' => 'X 替代文本',
         ],
     ],
 ];

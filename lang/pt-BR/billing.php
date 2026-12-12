@@ -88,20 +88,25 @@ return [
 
     'tabs' => [
         'plan' => 'Plano',
-        'invoices' => 'Faturas',
+        'payments' => 'Pagamentos',
         'balance' => 'Saldo',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Data',
+            'type' => 'Tipo',
             'amount' => 'Valor',
             'status' => 'Status',
         ],
-        'empty_title' => 'Nenhuma fatura ainda',
-        'empty_description' => 'Suas faturas aparecem aqui depois do primeiro pagamento.',
+        'kinds' => [
+            'subscription' => 'Assinatura',
+            'wallet' => 'Recarga de saldo',
+        ],
+        'empty_title' => 'Nenhum pagamento ainda',
+        'empty_description' => 'Seus pagamentos aparecem aqui depois do primeiro.',
         'paid' => 'Pago',
-        'download' => 'Baixar fatura',
+        'view' => 'Ver fatura',
     ],
 
     'flash' => [
@@ -159,35 +164,6 @@ return [
             'rule' => 'Quando seu saldo ficar abaixo de :threshold, adicionamos :amount do seu cartão.',
             'rule_limit' => 'Até :limit por mês.',
             'failed' => 'Sua última recarga automática não foi concluída, então a desativamos. Confira seu cartão ou adicione saldo com outro, depois salve para reativá-la.',
-        ],
-        'ledger' => [
-            'title' => 'Atividade',
-            'columns' => [
-                'description' => 'Descrição',
-                'amount' => 'Valor',
-                'balance' => 'Saldo',
-            ],
-            'empty_title' => 'Nenhuma atividade ainda',
-            'empty_description' => 'O saldo que você adiciona e o que você gasta no X aparecem aqui.',
-            'quantity' => ':description × :count',
-        ],
-        'types' => [
-            'top_up' => 'Saldo adicionado',
-            'auto_top_up' => 'Recarga automática',
-            'charge' => 'Cobrança',
-            'refund' => 'Reembolso',
-            'refund_of' => 'Reembolso: :operation',
-            'adjustment' => 'Ajuste',
-            'card_refund' => 'Reembolso no cartão',
-            'refund_canceled' => 'Reembolso cancelado',
-            'chargeback' => 'Contestação',
-        ],
-        'operations' => [
-            'x_post_create' => 'Post no X',
-            'x_post_create_with_link' => 'Post com link no X',
-            'x_post_read' => 'Insights de posts do X',
-            'x_user_read' => 'Insights de perfil do X',
-            'x_media_metadata_create' => 'Texto alternativo no X',
         ],
     ],
 ];

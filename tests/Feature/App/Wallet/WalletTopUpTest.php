@@ -7,6 +7,7 @@ use App\Enums\Billing\Currency;
 use App\Enums\PostHog\WalletEvent;
 use App\Enums\Wallet\TransactionType;
 use App\Jobs\PostHog\CaptureAccountEvent;
+use App\Jobs\Wallet\IssueWalletTopUpInvoice;
 use App\Jobs\Wallet\ProcessWalletStripeEvent;
 use App\Listeners\StripeWalletListener;
 use App\Mail\WalletToppedUp;
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
 use Laravel\Cashier\Events\WebhookReceived;
 use Stripe\ApiRequestor;
@@ -38,6 +40,8 @@ function fakeWalletStripe(array $paymentIntents = [], int $failuresFirst = 0, ar
     {
         /** @var list<array{method: string, path: string, params: array<string, mixed>, headers: list<string>}> */
         public array $requests = [];
+
+        public string $invoiceStatus = 'draft';
 
         public function __construct(public array $paymentIntents, public int $failuresLeft, public array $charges, public ?string $customerCurrency) {}
 
@@ -57,9 +61,33 @@ function fakeWalletStripe(array $paymentIntents = [], int $failuresFirst = 0, ar
                 'checkout' => ['id' => 'cs_wallet', 'object' => 'checkout.session', 'url' => 'https://checkout.stripe.test/cs_wallet'],
                 'payment_intents' => data_get($this->paymentIntents, $segments->get(2)),
                 'charges' => data_get($this->charges, $segments->get(2)),
+                'invoices' => $this->invoice($segments->get(3)),
+                'invoiceitems' => ['id' => 'ii_wallet', 'object' => 'invoiceitem'],
             };
 
             return [json_encode($body), Response::HTTP_OK, []];
+        }
+
+        /**
+         * @return array<string, string>
+         */
+        private function invoice(?string $action): array
+        {
+            $status = match ($action) {
+                null => $this->invoiceStatus,
+                'finalize' => 'open',
+                'attach_payment' => 'paid',
+            };
+
+            return ['id' => 'in_wallet', 'object' => 'invoice', 'status' => $status];
+        }
+
+        /**
+         * @return list<array{method: string, path: string, params: array<string, mixed>, headers: list<string>}>
+         */
+        public function invoiceRequests(): array
+        {
+            return collect($this->requests)->filter(fn (array $request): bool => Str::startsWith($request['path'], 'v1/invoice'))->values()->all();
         }
     };
 
@@ -366,6 +394,45 @@ test('a paid Checkout credits the wallet, saves the card and emails the owner', 
     Mail::assertQueued(WalletToppedUp::class, fn (WalletToppedUp $mail): bool => $mail->hasTo($this->owner->email)
         && $mail->amountMicros === 25_000_000);
     Mail::assertQueuedCount(1);
+});
+
+test('a paid top-up gets a paid Stripe invoice for its payment, issued once per payment', function () {
+    Mail::fake();
+    $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet, overrides: ['customer' => 'cus_wallet'])]);
+
+    event(new WebhookReceived(sessionCompleted($this->wallet)));
+
+    $requests = collect($stripe->invoiceRequests());
+
+    expect($requests->pluck('path')->all())->toBe(['v1/invoices', 'v1/invoiceitems', 'v1/invoices/in_wallet/finalize', 'v1/invoices/in_wallet/attach_payment'])
+        ->and($requests->get(0)['params'])->toMatchArray([
+            'customer' => 'cus_wallet',
+            'currency' => 'usd',
+            'collection_method' => 'charge_automatically',
+            'auto_advance' => 'false',
+            'metadata' => walletMetadata($this->wallet),
+        ])
+        ->and($requests->get(0)['headers'])->toContain('Idempotency-Key: wallet-top-up-invoice:pi_wallet')
+        ->and($requests->get(1)['params'])->toMatchArray(['invoice' => 'in_wallet', 'amount' => 2500, 'currency' => 'usd', 'description' => 'TryPost balance: US$ 25.00'])
+        ->and($requests->get(1)['headers'])->toContain('Idempotency-Key: wallet-top-up-invoice-item:pi_wallet')
+        ->and($requests->get(3)['params'])->toBe(['payment_intent' => 'pi_wallet']);
+});
+
+test('a top-up whose invoice is already paid is not invoiced again', function () {
+    $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
+    $stripe->invoiceStatus = 'paid';
+
+    IssueWalletTopUpInvoice::dispatchSync($this->account, 'pi_wallet');
+
+    expect(collect($stripe->invoiceRequests())->pluck('path')->all())->toBe(['v1/invoices']);
+});
+
+test('a payment that did not succeed gets no invoice', function () {
+    $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet, overrides: ['status' => 'requires_payment_method'])]);
+
+    IssueWalletTopUpInvoice::dispatchSync($this->account, 'pi_wallet');
+
+    expect($stripe->invoiceRequests())->toBeEmpty();
 });
 
 test('the top-up email shows the balance the top-up left, even after a charge spends some of it', function () {

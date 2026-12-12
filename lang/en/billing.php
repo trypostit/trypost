@@ -88,20 +88,25 @@ return [
 
     'tabs' => [
         'plan' => 'Plan',
-        'invoices' => 'Invoices',
+        'payments' => 'Payments',
         'balance' => 'Balance',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Date',
+            'type' => 'Type',
             'amount' => 'Amount',
             'status' => 'Status',
         ],
-        'empty_title' => 'No invoices yet',
-        'empty_description' => 'Your invoices show up here after your first payment.',
+        'kinds' => [
+            'subscription' => 'Subscription',
+            'wallet' => 'Balance top-up',
+        ],
+        'empty_title' => 'No payments yet',
+        'empty_description' => 'Your payments show up here after the first one.',
         'paid' => 'Paid',
-        'download' => 'Download invoice',
+        'view' => 'View invoice',
     ],
 
     'flash' => [
@@ -159,35 +164,6 @@ return [
             'rule' => 'When your balance falls below :threshold, we add :amount from your card.',
             'rule_limit' => 'Up to :limit a month.',
             'failed' => 'Your last auto top-up didn\'t go through, so we turned it off. Check your card or add funds with another one, then save to turn it back on.',
-        ],
-        'ledger' => [
-            'title' => 'Activity',
-            'columns' => [
-                'description' => 'Description',
-                'amount' => 'Amount',
-                'balance' => 'Balance',
-            ],
-            'empty_title' => 'No activity yet',
-            'empty_description' => 'Funds you add and what you spend on X show up here.',
-            'quantity' => ':description × :count',
-        ],
-        'types' => [
-            'top_up' => 'Funds added',
-            'auto_top_up' => 'Auto top-up',
-            'charge' => 'Charge',
-            'refund' => 'Refund',
-            'refund_of' => 'Refund: :operation',
-            'adjustment' => 'Adjustment',
-            'card_refund' => 'Card refund',
-            'refund_canceled' => 'Refund canceled',
-            'chargeback' => 'Chargeback',
-        ],
-        'operations' => [
-            'x_post_create' => 'Post on X',
-            'x_post_create_with_link' => 'Post with link on X',
-            'x_post_read' => 'Post insights from X',
-            'x_user_read' => 'Profile insights from X',
-            'x_media_metadata_create' => 'Alt text on X',
         ],
     ],
 ];

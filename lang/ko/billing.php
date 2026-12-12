@@ -88,20 +88,25 @@ return [
 
     'tabs' => [
         'plan' => '요금제',
-        'invoices' => '청구서',
+        'payments' => '결제',
         'balance' => '잔액',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => '날짜',
+            'type' => '유형',
             'amount' => '금액',
             'status' => '상태',
         ],
-        'empty_title' => '아직 청구서가 없습니다',
-        'empty_description' => '첫 결제 후 청구서가 여기에 표시됩니다.',
+        'kinds' => [
+            'subscription' => '구독',
+            'wallet' => '잔액 충전',
+        ],
+        'empty_title' => '아직 결제 내역이 없습니다',
+        'empty_description' => '첫 결제 후 결제 내역이 여기에 표시됩니다.',
         'paid' => '결제 완료',
-        'download' => '인보이스 다운로드',
+        'view' => '청구서 보기',
     ],
 
     'flash' => [
@@ -159,35 +164,6 @@ return [
             'rule' => '잔액이 :threshold 미만이 되면 카드에서 :amount을(를) 추가합니다.',
             'rule_limit' => '월 최대 :limit.',
             'failed' => '마지막 자동 충전이 완료되지 않아 꺼졌습니다. 카드를 확인하거나 다른 카드로 잔액을 추가한 뒤 저장하면 다시 켜집니다.',
-        ],
-        'ledger' => [
-            'title' => '활동',
-            'columns' => [
-                'description' => '설명',
-                'amount' => '금액',
-                'balance' => '잔액',
-            ],
-            'empty_title' => '아직 활동이 없습니다',
-            'empty_description' => '추가한 잔액과 X에서 사용한 금액이 여기에 표시됩니다.',
-            'quantity' => ':description × :count',
-        ],
-        'types' => [
-            'top_up' => '잔액 추가',
-            'auto_top_up' => '자동 충전',
-            'charge' => '청구',
-            'refund' => '환불',
-            'refund_of' => '환불: :operation',
-            'adjustment' => '조정',
-            'card_refund' => '카드 환불',
-            'refund_canceled' => '환불 취소',
-            'chargeback' => '지불 거절',
-        ],
-        'operations' => [
-            'x_post_create' => 'X 게시물',
-            'x_post_create_with_link' => 'X 링크 포함 게시물',
-            'x_post_read' => 'X 게시물 Insights',
-            'x_user_read' => 'X 프로필 Insights',
-            'x_media_metadata_create' => 'X 대체 텍스트',
         ],
     ],
 ];

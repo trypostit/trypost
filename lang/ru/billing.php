@@ -88,20 +88,25 @@ return [
 
     'tabs' => [
         'plan' => 'План',
-        'invoices' => 'Счета',
+        'payments' => 'Платежи',
         'balance' => 'Баланс',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Дата',
+            'type' => 'Тип',
             'amount' => 'Сумма',
             'status' => 'Статус',
         ],
-        'empty_title' => 'Счетов пока нет',
-        'empty_description' => 'Счета появятся здесь после первой оплаты.',
+        'kinds' => [
+            'subscription' => 'Подписка',
+            'wallet' => 'Пополнение баланса',
+        ],
+        'empty_title' => 'Платежей пока нет',
+        'empty_description' => 'Платежи появятся здесь после первой оплаты.',
         'paid' => 'Оплачено',
-        'download' => 'Скачать счёт',
+        'view' => 'Открыть счёт',
     ],
 
     'flash' => [
@@ -159,35 +164,6 @@ return [
             'rule' => 'Когда баланс опускается ниже :threshold, мы пополняем его на :amount с вашей карты.',
             'rule_limit' => 'До :limit в месяц.',
             'failed' => 'Последнее автопополнение не прошло, поэтому мы его отключили. Проверьте карту или пополните баланс другой, затем сохраните, чтобы включить снова.',
-        ],
-        'ledger' => [
-            'title' => 'Операции',
-            'columns' => [
-                'description' => 'Описание',
-                'amount' => 'Сумма',
-                'balance' => 'Баланс',
-            ],
-            'empty_title' => 'Операций пока нет',
-            'empty_description' => 'Здесь появятся пополнения и расходы на X.',
-            'quantity' => ':description × :count',
-        ],
-        'types' => [
-            'top_up' => 'Пополнение',
-            'auto_top_up' => 'Автопополнение',
-            'charge' => 'Списание',
-            'refund' => 'Возврат',
-            'refund_of' => 'Возврат: :operation',
-            'adjustment' => 'Корректировка',
-            'card_refund' => 'Возврат на карту',
-            'refund_canceled' => 'Возврат отменён',
-            'chargeback' => 'Чарджбэк',
-        ],
-        'operations' => [
-            'x_post_create' => 'Пост в X',
-            'x_post_create_with_link' => 'Пост со ссылкой в X',
-            'x_post_read' => 'Insights постов из X',
-            'x_user_read' => 'Insights профиля из X',
-            'x_media_metadata_create' => 'Альтернативный текст в X',
         ],
     ],
 ];

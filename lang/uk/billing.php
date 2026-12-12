@@ -88,20 +88,25 @@ return [
 
     'tabs' => [
         'plan' => 'План',
-        'invoices' => 'Рахунки',
+        'payments' => 'Платежі',
         'balance' => 'Баланс',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Дата',
+            'type' => 'Тип',
             'amount' => 'Сума',
             'status' => 'Статус',
         ],
-        'empty_title' => 'Рахунків поки немає',
-        'empty_description' => 'Рахунки з’являться тут після першої оплати.',
+        'kinds' => [
+            'subscription' => 'Підписка',
+            'wallet' => 'Поповнення балансу',
+        ],
+        'empty_title' => 'Платежів поки немає',
+        'empty_description' => 'Платежі з’являться тут після першої оплати.',
         'paid' => 'Оплачено',
-        'download' => 'Завантажити рахунок',
+        'view' => 'Відкрити рахунок',
     ],
 
     'flash' => [
@@ -159,35 +164,6 @@ return [
             'rule' => 'Коли баланс опускається нижче :threshold, ми поповнюємо його на :amount з вашої картки.',
             'rule_limit' => 'До :limit на місяць.',
             'failed' => 'Останнє автопоповнення не пройшло, тому ми його вимкнули. Перевірте картку або поповніть баланс іншою, потім збережіть, щоб увімкнути знову.',
-        ],
-        'ledger' => [
-            'title' => 'Операції',
-            'columns' => [
-                'description' => 'Опис',
-                'amount' => 'Сума',
-                'balance' => 'Баланс',
-            ],
-            'empty_title' => 'Операцій поки немає',
-            'empty_description' => 'Тут з’являться поповнення й витрати на X.',
-            'quantity' => ':description × :count',
-        ],
-        'types' => [
-            'top_up' => 'Поповнення',
-            'auto_top_up' => 'Автопоповнення',
-            'charge' => 'Списання',
-            'refund' => 'Повернення',
-            'refund_of' => 'Повернення: :operation',
-            'adjustment' => 'Коригування',
-            'card_refund' => 'Повернення на картку',
-            'refund_canceled' => 'Повернення скасовано',
-            'chargeback' => 'Чарджбек',
-        ],
-        'operations' => [
-            'x_post_create' => 'Допис в X',
-            'x_post_create_with_link' => 'Допис із посиланням в X',
-            'x_post_read' => 'Insights дописів з X',
-            'x_user_read' => 'Insights профілю з X',
-            'x_media_metadata_create' => 'Альтернативний текст в X',
         ],
     ],
 ];

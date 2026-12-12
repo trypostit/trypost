@@ -7,6 +7,7 @@ namespace App\Actions\Wallet;
 use App\Enums\PostHog\WalletEvent;
 use App\Enums\Wallet\TransactionType;
 use App\Jobs\PostHog\CaptureAccountEvent;
+use App\Jobs\Wallet\IssueWalletTopUpInvoice;
 use App\Mail\WalletAutoToppedUp;
 use App\Mail\WalletToppedUp;
 use App\Models\Account;
@@ -62,6 +63,10 @@ class CreditWalletTopUp
 
     private function notify(Account $account, WalletTransaction $transaction, ?string $paymentMethodId): void
     {
+        rescue(function () use ($account, $transaction): void {
+            IssueWalletTopUpInvoice::dispatch($account, (string) $transaction->stripe_payment_intent_id);
+        });
+
         $this->email($account, $transaction, $paymentMethodId);
 
         $distinctId = $transaction->actor_id ?? $account->owner_id;

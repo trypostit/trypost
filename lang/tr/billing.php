@@ -88,20 +88,25 @@ return [
 
     'tabs' => [
         'plan' => 'Plan',
-        'invoices' => 'Faturalar',
+        'payments' => 'Ödemeler',
         'balance' => 'Bakiye',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Tarih',
+            'type' => 'Tür',
             'amount' => 'Tutar',
             'status' => 'Durum',
         ],
-        'empty_title' => 'Henüz fatura yok',
-        'empty_description' => 'Faturalarınız ilk ödemenizden sonra burada görünür.',
+        'kinds' => [
+            'subscription' => 'Abonelik',
+            'wallet' => 'Bakiye yükleme',
+        ],
+        'empty_title' => 'Henüz ödeme yok',
+        'empty_description' => 'Ödemeleriniz ilk ödemenizden sonra burada görünür.',
         'paid' => 'Ödendi',
-        'download' => 'Faturayı indir',
+        'view' => 'Faturayı görüntüle',
     ],
 
     'flash' => [
@@ -159,35 +164,6 @@ return [
             'rule' => 'Bakiyeniz :threshold altına düştüğünde kartınızdan :amount yükleriz.',
             'rule_limit' => 'Ayda en fazla :limit.',
             'failed' => 'Son otomatik yüklemeniz gerçekleşmedi, bu yüzden kapattık. Kartınızı kontrol edin ya da başka bir kartla bakiye yükleyin, sonra tekrar açmak için kaydedin.',
-        ],
-        'ledger' => [
-            'title' => 'Hareketler',
-            'columns' => [
-                'description' => 'Açıklama',
-                'amount' => 'Tutar',
-                'balance' => 'Bakiye',
-            ],
-            'empty_title' => 'Henüz hareket yok',
-            'empty_description' => 'Yüklediğiniz bakiye ve X\'te harcadıklarınız burada görünür.',
-            'quantity' => ':description × :count',
-        ],
-        'types' => [
-            'top_up' => 'Bakiye yüklendi',
-            'auto_top_up' => 'Otomatik yükleme',
-            'charge' => 'Ücret',
-            'refund' => 'İade',
-            'refund_of' => 'İade: :operation',
-            'adjustment' => 'Düzeltme',
-            'card_refund' => 'Karta iade',
-            'refund_canceled' => 'İade iptal edildi',
-            'chargeback' => 'Ters ibraz',
-        ],
-        'operations' => [
-            'x_post_create' => 'X\'te gönderi',
-            'x_post_create_with_link' => 'X\'te bağlantılı gönderi',
-            'x_post_read' => 'X\'ten gönderi Insights\'ı',
-            'x_user_read' => 'X\'ten profil Insights\'ı',
-            'x_media_metadata_create' => 'X\'te alternatif metin',
         ],
     ],
 ];

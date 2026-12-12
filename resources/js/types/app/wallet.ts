@@ -1,15 +1,3 @@
-export type TransactionType =
-    | 'top_up'
-    | 'auto_top_up'
-    | 'charge'
-    | 'refund'
-    | 'adjustment';
-
-export type WalletAdjustmentReason =
-    | 'card_refund'
-    | 'refund_canceled'
-    | 'chargeback';
-
 export interface WalletAutoTopUp {
     enabled: boolean;
     threshold_dollars: number | null;
@@ -32,23 +20,6 @@ export interface Wallet {
         min: number;
         max: number;
     };
-}
-
-export interface WalletTransaction {
-    id: string;
-    type: TransactionType;
-    adjustment_reason: WalletAdjustmentReason | null;
-    operation: string | null;
-    quantity: number;
-    is_credit: boolean;
-    amount: string;
-    balance_after: string;
-    post_id: string | null;
-    created_at: string;
-}
-
-export interface WalletTransactionPage {
-    data: WalletTransaction[];
 }
 
 export interface WalletStatus {

@@ -6,6 +6,7 @@ use App\Actions\Billing\StartSubscriptionCheckout;
 use App\Enums\Billing\CheckoutOrigin;
 use App\Enums\Plan\Slug;
 use App\Models\Account;
+use App\Models\Invoice;
 use App\Models\Offer;
 use App\Models\Plan;
 use App\Models\User;
@@ -531,49 +532,6 @@ test('billing index lists no cards without any', function () {
         ->assertInertia(fn ($page) => $page->where('paymentMethods', []));
 });
 
-test('billing index lists the paid invoices a page at a time, newest first', function () {
-    config(['trypost.self_hosted' => false, 'app.pagination.default' => 10]);
-    fakeStripeBilling($this->account, paidInvoices: 12);
-
-    $nextPage = null;
-
-    $this->actingAs($this->user->fresh())
-        ->get(route('app.billing.index'))
-        ->assertOk()
-        ->assertInertia(function ($page) use (&$nextPage) {
-            $page->has('invoices.data', 10)
-                ->where('invoices.data.0.id', 'in_fake_012')
-                ->where('invoices.data.0.total', '$19.00')
-                ->where('invoices.data.0.invoice_pdf', 'https://pay.stripe.com/invoice/in_fake_12/pdf')
-                ->where('invoices.data.9.id', 'in_fake_003')
-                ->whereType('invoices.meta.next_cursor', 'string');
-
-            $nextPage = $page->toArray()['props']['invoices']['meta']['next_cursor'];
-        });
-
-    $this->get(route('app.billing.index', ['cursor' => $nextPage]))
-        ->assertOk()
-        ->assertInertia(fn ($page) => $page
-            ->has('invoices.data', 2)
-            ->where('invoices.data.0.id', 'in_fake_002')
-            ->where('invoices.data.1.id', 'in_fake_001')
-            ->where('invoices.meta.next_cursor', null)
-        );
-});
-
-test('billing index lists no invoices for an account without any', function () {
-    config(['trypost.self_hosted' => false]);
-    fakeStripeBilling($this->account);
-
-    $this->actingAs($this->user->fresh())
-        ->get(route('app.billing.index'))
-        ->assertOk()
-        ->assertInertia(fn ($page) => $page
-            ->has('invoices.data', 0)
-            ->where('invoices.meta.next_cursor', null)
-        );
-});
-
 test('an owner on a generic trial subscribes through Checkout on the monthly price', function () {
     config(['trypost.self_hosted' => false]);
     $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
@@ -654,9 +612,10 @@ test('processing returns a billing checkout to billing', function () {
         ->assertInertia(fn ($page) => $page->where('returnsToBilling', false));
 });
 
-test('loading more invoices does not ask Stripe for the cards or the discount', function () {
+test('loading the payments asks Stripe nothing', function () {
     config(['trypost.self_hosted' => false, 'app.pagination.default' => 10]);
-    fakeStripeBilling($this->account, paidInvoices: 12);
+    fakeStripeBilling($this->account);
+    Invoice::factory()->for($this->account)->create();
     $recorder = new class(ApiRequestor::httpClient()) implements ClientInterface
     {
         /** @var list<string> */
@@ -680,11 +639,10 @@ test('loading more invoices does not ask Stripe for the cards or the discount', 
         'X-Inertia' => 'true',
         'X-Inertia-Version' => (string) $page['version'],
         'X-Inertia-Partial-Component' => 'app/settings/account/Billing',
-        'X-Inertia-Partial-Data' => 'invoices',
-    ])->get(route('app.billing.index'))->assertOk();
+        'X-Inertia-Partial-Data' => 'payments',
+    ])->get(route('app.billing.index'))->assertOk()->assertJsonCount(1, 'props.payments.data');
 
-    expect($recorder->urls)->not->toBeEmpty()
-        ->and(collect($recorder->urls)->contains(fn (string $url): bool => str_contains($url, 'payment_methods') || str_contains($url, '/v1/subscriptions/') || str_contains($url, '/v1/customers/cus_fake')))->toBeFalse();
+    expect($recorder->urls)->toBeEmpty();
 });
 
 test('subscribing from a generic trial never adds another trial', function () {

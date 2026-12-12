@@ -7,7 +7,7 @@ import type {
 import type { MediaSourceOption } from '@/types';
 import type { LifecycleStage } from '@/types/admin/shared';
 import type { ChurnSignal, RiskLevel } from '@/types/admin/userInsights';
-import type { Invoice, PaymentMethod, SubscriptionDiscount } from '@/types/billing';
+import type { PaymentMethod, SubscriptionDiscount } from '@/types/billing';
 import type { ChangelogReaction } from '@/types/changelog';
 import type { GatedFeatureValue } from '@/types/channel-permission';
 import type { PostStatusValue } from '@/types/post-status';
@@ -16,6 +16,15 @@ import type { SocialAccountStatusValue } from '@/types/social-account-status';
 import type { WebhookStatusValue } from '@/types/webhook-status';
 
 /** Mirrors `App\Enums\Admin\UserStatusFilter`. */
+
+export interface Invoice {
+    id: string;
+    date: string;
+    total: string;
+    status: string;
+    invoice_pdf: string | null;
+}
+
 export type UserStatusFilter = 'all' | 'active' | 'blocked';
 
 /** Mirrors `App\Enums\Admin\UserPlanFilter`. */

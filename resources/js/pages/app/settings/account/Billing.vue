@@ -1,19 +1,16 @@
 <script setup lang="ts">
-import { Head, InfiniteScroll, useForm, usePage } from '@inertiajs/vue3';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
 import {
     IconCreditCard,
     IconDiscount,
-    IconDownload,
-    IconFileText,
     IconSparkles,
 } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 
+import PaymentsTable from '@/components/app/billing/PaymentsTable.vue';
 import PlanPicker from '@/components/app/billing/PlanPicker.vue';
 import AutoTopUpForm from '@/components/app/billing/wallet/AutoTopUpForm.vue';
 import WalletBalanceCard from '@/components/app/billing/wallet/WalletBalanceCard.vue';
-import WalletLedger from '@/components/app/billing/wallet/WalletLedger.vue';
-import EmptyState from '@/components/app/EmptyState.vue';
 import PageTabs from '@/components/PageTabs.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Badge, type BadgeVariants } from '@/components/ui/badge';
@@ -25,15 +22,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableLoadMore,
-    TableRow,
-} from '@/components/ui/table';
 import { TabsContent } from '@/components/ui/tabs';
 import date from '@/date';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
@@ -44,27 +32,23 @@ import {
     portal,
 } from '@/routes/app/billing';
 import type { AuthPlan, SharedData } from '@/types';
+import type { PaymentPage } from '@/types/app/payment';
 import {
     deniedPlanIdsFor,
     isPricedPlanSlug,
     type PlanOption,
 } from '@/types/app/plan';
-import type { Wallet, WalletTransactionPage } from '@/types/app/wallet';
+import type { Wallet } from '@/types/app/wallet';
 import { DEFAULT_BILLING_INTERVAL, type BillingInterval } from '@/types/billing';
 import type {
-    Invoice,
     PaymentMethod,
     Subscription,
     SubscriptionDiscount,
 } from '@/types/billing';
 
-interface ScrollInvoices {
-    data: Invoice[];
-}
+type BillingTab = 'plan' | 'payments' | 'balance';
 
-type BillingTab = 'plan' | 'invoices' | 'balance';
-
-const BILLING_TABS: BillingTab[] = ['plan', 'invoices', 'balance'];
+const BILLING_TABS: BillingTab[] = ['plan', 'payments', 'balance'];
 
 type SubscriptionStatus = 'trial' | 'past_due' | 'cancelling' | 'active';
 
@@ -82,11 +66,10 @@ const props = defineProps<{
     subscription: Subscription | null;
     plan: PlanOption | null;
     workspaceCount: number;
-    invoices: ScrollInvoices;
     paymentMethods: PaymentMethod[];
     discount: SubscriptionDiscount | null;
     wallet: Wallet;
-    balance?: WalletTransactionPage;
+    payments?: PaymentPage;
     tab: string;
 }>();
 
@@ -422,94 +405,8 @@ const selectPlan = (planId: string): void => {
                 </SettingsSection>
             </TabsContent>
 
-            <TabsContent value="invoices">
-                <div
-                    v-if="invoices.data.length === 0"
-                    class="rounded-xl border border-border bg-card"
-                >
-                    <EmptyState
-                        :icon="IconFileText"
-                        :title="$t('billing.invoices.empty_title')"
-                        :description="$t('billing.invoices.empty_description')"
-                        data-testid="billing-invoices-empty"
-                    />
-                </div>
-
-                <div
-                    v-else
-                    class="overflow-hidden rounded-xl border border-border bg-card"
-                >
-                    <InfiniteScroll
-                        data="invoices"
-                        items-element="#billing-invoices-body"
-                        preserve-url
-                    >
-                        <div class="overflow-x-auto">
-                            <Table data-testid="billing-invoices">
-                                <TableHeader>
-                                    <TableRow class="hover:bg-transparent">
-                                        <TableHead class="border-r-0 h-11 px-4 sm:px-5">
-                                            {{ $t('billing.invoices.columns.date') }}
-                                        </TableHead>
-                                        <TableHead class="border-r-0 h-11 px-4">
-                                            {{ $t('billing.invoices.columns.amount') }}
-                                        </TableHead>
-                                        <TableHead class="border-r-0 h-11 px-4">
-                                            {{ $t('billing.invoices.columns.status') }}
-                                        </TableHead>
-                                        <TableHead class="border-r-0 h-11 w-14 px-4">
-                                            <span class="sr-only">
-                                                {{ $t('billing.invoices.download') }}
-                                            </span>
-                                        </TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody id="billing-invoices-body">
-                                    <TableRow
-                                        v-for="invoice in invoices.data"
-                                        :key="invoice.id"
-                                        class="last:border-b-0"
-                                        :data-testid="`billing-invoice-${invoice.id}`"
-                                    >
-                                        <TableCell
-                                            class="border-r-0 px-4 py-3 font-emphasis text-foreground sm:px-5"
-                                        >
-                                            {{ date.formatDate(invoice.date) }}
-                                        </TableCell>
-                                        <TableCell class="border-r-0 px-4 py-3 tabular-nums">
-                                            {{ invoice.total }}
-                                        </TableCell>
-                                        <TableCell class="border-r-0 px-4 py-3">
-                                            <Badge variant="success">
-                                                {{ $t('billing.invoices.paid') }}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell class="border-r-0 px-2 py-2 text-right">
-                                            <Button
-                                                v-if="invoice.invoice_pdf"
-                                                variant="ghost"
-                                                size="icon"
-                                                as="a"
-                                                :href="invoice.invoice_pdf"
-                                                target="_blank"
-                                                rel="noopener"
-                                                class="text-muted-foreground"
-                                                :aria-label="$t('billing.invoices.download')"
-                                                :data-testid="`billing-invoice-download-${invoice.id}`"
-                                            >
-                                                <IconDownload class="size-4" />
-                                            </Button>
-                                        </TableCell>
-                                    </TableRow>
-                                </TableBody>
-                            </Table>
-                        </div>
-
-                        <template #next="{ loading }">
-                            <TableLoadMore v-if="loading" />
-                        </template>
-                    </InfiniteScroll>
-                </div>
+            <TabsContent value="payments">
+                <PaymentsTable :payments="payments" />
             </TabsContent>
 
             <TabsContent value="balance" class="flex flex-col gap-10">
@@ -527,10 +424,6 @@ const selectPlan = (planId: string): void => {
                         :auto-top-up="wallet.auto_top_up"
                         :has-card="wallet.has_card"
                     />
-                </SettingsSection>
-
-                <SettingsSection :title="$t('billing.wallet.ledger.title')">
-                    <WalletLedger :ledger="balance" />
                 </SettingsSection>
             </TabsContent>
         </PageTabs>

@@ -88,20 +88,25 @@ return [
 
     'tabs' => [
         'plan' => 'الخطة',
-        'invoices' => 'الفواتير',
+        'payments' => 'المدفوعات',
         'balance' => 'الرصيد',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'التاريخ',
+            'type' => 'النوع',
             'amount' => 'المبلغ',
             'status' => 'الحالة',
         ],
-        'empty_title' => 'لا توجد فواتير بعد',
-        'empty_description' => 'ستظهر فواتيرك هنا بعد أول دفعة.',
+        'kinds' => [
+            'subscription' => 'الاشتراك',
+            'wallet' => 'شحن الرصيد',
+        ],
+        'empty_title' => 'لا توجد مدفوعات بعد',
+        'empty_description' => 'ستظهر مدفوعاتك هنا بعد أول دفعة.',
         'paid' => 'مدفوعة',
-        'download' => 'تنزيل الفاتورة',
+        'view' => 'عرض الفاتورة',
     ],
 
     'flash' => [
@@ -159,35 +164,6 @@ return [
             'rule' => 'عندما ينخفض رصيدك عن :threshold، نضيف :amount من بطاقتك.',
             'rule_limit' => 'حتى :limit شهريًا.',
             'failed' => 'لم تكتمل آخر عملية شحن تلقائي، لذا أوقفناها. تحقق من بطاقتك أو أضف رصيدًا ببطاقة أخرى ثم احفظ لإعادة تفعيلها.',
-        ],
-        'ledger' => [
-            'title' => 'النشاط',
-            'columns' => [
-                'description' => 'الوصف',
-                'amount' => 'المبلغ',
-                'balance' => 'الرصيد',
-            ],
-            'empty_title' => 'لا يوجد نشاط بعد',
-            'empty_description' => 'يظهر هنا الرصيد الذي تضيفه وما تنفقه على X.',
-            'quantity' => ':description × :count',
-        ],
-        'types' => [
-            'top_up' => 'رصيد مُضاف',
-            'auto_top_up' => 'شحن تلقائي',
-            'charge' => 'خصم',
-            'refund' => 'استرداد',
-            'refund_of' => 'استرداد: :operation',
-            'adjustment' => 'تسوية',
-            'card_refund' => 'استرداد إلى البطاقة',
-            'refund_canceled' => 'إلغاء الاسترداد',
-            'chargeback' => 'اعتراض على الدفع',
-        ],
-        'operations' => [
-            'x_post_create' => 'منشور على X',
-            'x_post_create_with_link' => 'منشور برابط على X',
-            'x_post_read' => 'Insights المنشورات من X',
-            'x_user_read' => 'Insights الملف الشخصي من X',
-            'x_media_metadata_create' => 'نص بديل على X',
         ],
     ],
 ];

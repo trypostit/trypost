@@ -88,20 +88,25 @@ return [
 
     'tabs' => [
         'plan' => 'Plan',
-        'invoices' => 'Facturas',
+        'payments' => 'Pagos',
         'balance' => 'Saldo',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Fecha',
+            'type' => 'Tipo',
             'amount' => 'Importe',
             'status' => 'Estado',
         ],
-        'empty_title' => 'Aún no hay facturas',
-        'empty_description' => 'Tus facturas aparecerán aquí después de tu primer pago.',
+        'kinds' => [
+            'subscription' => 'Suscripción',
+            'wallet' => 'Recarga de saldo',
+        ],
+        'empty_title' => 'Aún no hay pagos',
+        'empty_description' => 'Tus pagos aparecerán aquí después del primero.',
         'paid' => 'Pagado',
-        'download' => 'Descargar factura',
+        'view' => 'Ver factura',
     ],
 
     'flash' => [
@@ -159,35 +164,6 @@ return [
             'rule' => 'Cuando tu saldo baje de :threshold, añadimos :amount desde tu tarjeta.',
             'rule_limit' => 'Hasta :limit al mes.',
             'failed' => 'Tu última recarga automática no se completó, así que la desactivamos. Revisa tu tarjeta o añade saldo con otra y guarda para volver a activarla.',
-        ],
-        'ledger' => [
-            'title' => 'Actividad',
-            'columns' => [
-                'description' => 'Descripción',
-                'amount' => 'Importe',
-                'balance' => 'Saldo',
-            ],
-            'empty_title' => 'Aún no hay actividad',
-            'empty_description' => 'Aquí aparecen el saldo que añades y lo que gastas en X.',
-            'quantity' => ':description × :count',
-        ],
-        'types' => [
-            'top_up' => 'Saldo añadido',
-            'auto_top_up' => 'Recarga automática',
-            'charge' => 'Cargo',
-            'refund' => 'Reembolso',
-            'refund_of' => 'Reembolso: :operation',
-            'adjustment' => 'Ajuste',
-            'card_refund' => 'Reembolso a la tarjeta',
-            'refund_canceled' => 'Reembolso cancelado',
-            'chargeback' => 'Contracargo',
-        ],
-        'operations' => [
-            'x_post_create' => 'Publicación en X',
-            'x_post_create_with_link' => 'Publicación con enlace en X',
-            'x_post_read' => 'Insights de publicaciones de X',
-            'x_user_read' => 'Insights de perfil de X',
-            'x_media_metadata_create' => 'Texto alternativo en X',
         ],
     ],
 ];

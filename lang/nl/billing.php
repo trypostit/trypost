@@ -88,20 +88,25 @@ return [
 
     'tabs' => [
         'plan' => 'Plan',
-        'invoices' => 'Facturen',
+        'payments' => 'Betalingen',
         'balance' => 'Tegoed',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Datum',
+            'type' => 'Type',
             'amount' => 'Bedrag',
             'status' => 'Status',
         ],
-        'empty_title' => 'Nog geen facturen',
-        'empty_description' => 'Je facturen verschijnen hier na je eerste betaling.',
+        'kinds' => [
+            'subscription' => 'Abonnement',
+            'wallet' => 'Opwaardering',
+        ],
+        'empty_title' => 'Nog geen betalingen',
+        'empty_description' => 'Je betalingen verschijnen hier na de eerste.',
         'paid' => 'Betaald',
-        'download' => 'Factuur downloaden',
+        'view' => 'Factuur bekijken',
     ],
 
     'flash' => [
@@ -159,35 +164,6 @@ return [
             'rule' => 'Als je tegoed onder :threshold komt, waarderen we :amount op vanaf je kaart.',
             'rule_limit' => 'Tot :limit per maand.',
             'failed' => 'Je laatste automatische opwaardering is niet gelukt, dus we hebben automatisch opwaarderen uitgezet. Controleer je kaart of waardeer op met een andere en sla op om het weer aan te zetten.',
-        ],
-        'ledger' => [
-            'title' => 'Activiteit',
-            'columns' => [
-                'description' => 'Omschrijving',
-                'amount' => 'Bedrag',
-                'balance' => 'Tegoed',
-            ],
-            'empty_title' => 'Nog geen activiteit',
-            'empty_description' => 'Hier zie je wat je opwaardeert en wat je op X uitgeeft.',
-            'quantity' => ':description × :count',
-        ],
-        'types' => [
-            'top_up' => 'Opgewaardeerd',
-            'auto_top_up' => 'Automatisch opgewaardeerd',
-            'charge' => 'Afschrijving',
-            'refund' => 'Terugbetaling',
-            'refund_of' => 'Terugbetaling: :operation',
-            'adjustment' => 'Correctie',
-            'card_refund' => 'Terugbetaling naar kaart',
-            'refund_canceled' => 'Terugbetaling geannuleerd',
-            'chargeback' => 'Terugboeking',
-        ],
-        'operations' => [
-            'x_post_create' => 'Post op X',
-            'x_post_create_with_link' => 'Post met link op X',
-            'x_post_read' => 'Post-insights van X',
-            'x_user_read' => 'Profielinsights van X',
-            'x_media_metadata_create' => 'Alt-tekst op X',
         ],
     ],
 ];

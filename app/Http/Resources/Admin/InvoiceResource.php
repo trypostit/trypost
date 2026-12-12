@@ -2,15 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Resources\App;
+namespace App\Http\Resources\Admin;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Laravel\Cashier\Invoice;
 
 /**
- * A paid invoice on the billing page's invoices tab.
- *
  * @mixin Invoice
  */
 class InvoiceResource extends JsonResource

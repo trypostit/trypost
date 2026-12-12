@@ -88,20 +88,25 @@ return [
 
     'tabs' => [
         'plan' => 'Piano',
-        'invoices' => 'Fatture',
+        'payments' => 'Pagamenti',
         'balance' => 'Saldo',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Data',
+            'type' => 'Tipo',
             'amount' => 'Importo',
             'status' => 'Stato',
         ],
-        'empty_title' => 'Ancora nessuna fattura',
-        'empty_description' => 'Le tue fatture appariranno qui dopo il primo pagamento.',
+        'kinds' => [
+            'subscription' => 'Abbonamento',
+            'wallet' => 'Ricarica del credito',
+        ],
+        'empty_title' => 'Ancora nessun pagamento',
+        'empty_description' => 'I tuoi pagamenti appariranno qui dopo il primo.',
         'paid' => 'Pagata',
-        'download' => 'Scarica fattura',
+        'view' => 'Vedi fattura',
     ],
 
     'flash' => [
@@ -159,35 +164,6 @@ return [
             'rule' => 'Quando il saldo scende sotto :threshold, aggiungiamo :amount dalla tua carta.',
             'rule_limit' => 'Fino a :limit al mese.',
             'failed' => 'La tua ultima ricarica automatica non è andata a buon fine, quindi l\'abbiamo disattivata. Controlla la carta o aggiungi credito con un\'altra, poi salva per riattivarla.',
-        ],
-        'ledger' => [
-            'title' => 'Attività',
-            'columns' => [
-                'description' => 'Descrizione',
-                'amount' => 'Importo',
-                'balance' => 'Saldo',
-            ],
-            'empty_title' => 'Ancora nessuna attività',
-            'empty_description' => 'Qui compaiono il credito che aggiungi e quanto spendi su X.',
-            'quantity' => ':description × :count',
-        ],
-        'types' => [
-            'top_up' => 'Credito aggiunto',
-            'auto_top_up' => 'Ricarica automatica',
-            'charge' => 'Addebito',
-            'refund' => 'Rimborso',
-            'refund_of' => 'Rimborso: :operation',
-            'adjustment' => 'Rettifica',
-            'card_refund' => 'Rimborso su carta',
-            'refund_canceled' => 'Rimborso annullato',
-            'chargeback' => 'Chargeback',
-        ],
-        'operations' => [
-            'x_post_create' => 'Post su X',
-            'x_post_create_with_link' => 'Post con link su X',
-            'x_post_read' => 'Insights dei post da X',
-            'x_user_read' => 'Insights del profilo da X',
-            'x_media_metadata_create' => 'Testo alternativo su X',
         ],
     ],
 ];

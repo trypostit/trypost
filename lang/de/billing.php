@@ -88,20 +88,25 @@ return [
 
     'tabs' => [
         'plan' => 'Tarif',
-        'invoices' => 'Rechnungen',
+        'payments' => 'Zahlungen',
         'balance' => 'Guthaben',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Datum',
+            'type' => 'Art',
             'amount' => 'Betrag',
             'status' => 'Status',
         ],
-        'empty_title' => 'Noch keine Rechnungen',
-        'empty_description' => 'Deine Rechnungen erscheinen hier nach deiner ersten Zahlung.',
+        'kinds' => [
+            'subscription' => 'Abonnement',
+            'wallet' => 'Guthabenaufladung',
+        ],
+        'empty_title' => 'Noch keine Zahlungen',
+        'empty_description' => 'Deine Zahlungen erscheinen hier nach der ersten.',
         'paid' => 'Bezahlt',
-        'download' => 'Rechnung herunterladen',
+        'view' => 'Rechnung ansehen',
     ],
 
     'flash' => [
@@ -159,35 +164,6 @@ return [
             'rule' => 'Fällt dein Guthaben unter :threshold, laden wir :amount von deiner Karte auf.',
             'rule_limit' => 'Bis zu :limit pro Monat.',
             'failed' => 'Deine letzte automatische Aufladung ist nicht durchgegangen, deshalb haben wir sie ausgeschaltet. Prüfe deine Karte oder lade mit einer anderen auf und speichere dann, um sie wieder einzuschalten.',
-        ],
-        'ledger' => [
-            'title' => 'Aktivität',
-            'columns' => [
-                'description' => 'Beschreibung',
-                'amount' => 'Betrag',
-                'balance' => 'Guthaben',
-            ],
-            'empty_title' => 'Noch keine Aktivität',
-            'empty_description' => 'Hier siehst du, was du aufgeladen und auf X ausgegeben hast.',
-            'quantity' => ':description × :count',
-        ],
-        'types' => [
-            'top_up' => 'Guthaben aufgeladen',
-            'auto_top_up' => 'Automatische Aufladung',
-            'charge' => 'Abbuchung',
-            'refund' => 'Erstattung',
-            'refund_of' => 'Erstattung: :operation',
-            'adjustment' => 'Korrektur',
-            'card_refund' => 'Erstattung auf Karte',
-            'refund_canceled' => 'Erstattung storniert',
-            'chargeback' => 'Rückbuchung',
-        ],
-        'operations' => [
-            'x_post_create' => 'Beitrag auf X',
-            'x_post_create_with_link' => 'Beitrag mit Link auf X',
-            'x_post_read' => 'Beitrags-Insights von X',
-            'x_user_read' => 'Profil-Insights von X',
-            'x_media_metadata_create' => 'Alt-Text auf X',
         ],
     ],
 ];

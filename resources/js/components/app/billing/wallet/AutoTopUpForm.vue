@@ -140,7 +140,6 @@ const save = (): void => {
         >
             <Button
                 type="submit"
-                variant="outline"
                 :loading="form.processing"
                 data-testid="wallet-auto-top-up-save"
             >

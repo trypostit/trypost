@@ -88,20 +88,25 @@ return [
 
     'tabs' => [
         'plan' => 'Plan',
-        'invoices' => 'Faktury',
+        'payments' => 'Płatności',
         'balance' => 'Saldo',
     ],
 
-    'invoices' => [
+    'payments' => [
         'columns' => [
             'date' => 'Data',
+            'type' => 'Typ',
             'amount' => 'Kwota',
             'status' => 'Status',
         ],
-        'empty_title' => 'Brak faktur',
-        'empty_description' => 'Faktury pojawią się tutaj po pierwszej płatności.',
+        'kinds' => [
+            'subscription' => 'Subskrypcja',
+            'wallet' => 'Doładowanie',
+        ],
+        'empty_title' => 'Brak płatności',
+        'empty_description' => 'Płatności pojawią się tutaj po pierwszej z nich.',
         'paid' => 'Opłacona',
-        'download' => 'Pobierz fakturę',
+        'view' => 'Zobacz fakturę',
     ],
 
     'flash' => [
@@ -159,35 +164,6 @@ return [
             'rule' => 'Gdy saldo spadnie poniżej :threshold, doładujemy :amount z Twojej karty.',
             'rule_limit' => 'Do :limit miesięcznie.',
             'failed' => 'Ostatnie automatyczne doładowanie nie powiodło się, więc je wyłączyliśmy. Sprawdź kartę lub doładuj saldo inną, a potem zapisz, aby włączyć je ponownie.',
-        ],
-        'ledger' => [
-            'title' => 'Aktywność',
-            'columns' => [
-                'description' => 'Opis',
-                'amount' => 'Kwota',
-                'balance' => 'Saldo',
-            ],
-            'empty_title' => 'Brak aktywności',
-            'empty_description' => 'Tu pojawią się doładowania i wydatki na X.',
-            'quantity' => ':description × :count',
-        ],
-        'types' => [
-            'top_up' => 'Doładowanie',
-            'auto_top_up' => 'Automatyczne doładowanie',
-            'charge' => 'Opłata',
-            'refund' => 'Zwrot',
-            'refund_of' => 'Zwrot: :operation',
-            'adjustment' => 'Korekta',
-            'card_refund' => 'Zwrot na kartę',
-            'refund_canceled' => 'Zwrot anulowany',
-            'chargeback' => 'Obciążenie zwrotne',
-        ],
-        'operations' => [
-            'x_post_create' => 'Post na X',
-            'x_post_create_with_link' => 'Post z linkiem na X',
-            'x_post_read' => 'Insights postów z X',
-            'x_user_read' => 'Insights profilu z X',
-            'x_media_metadata_create' => 'Tekst alternatywny na X',
         ],
     ],
 ];

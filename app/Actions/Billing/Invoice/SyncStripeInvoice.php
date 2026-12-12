@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Actions\Billing\Invoice;
 
 use App\Enums\Billing\Interval;
+use App\Enums\Invoice\Kind;
 use App\Enums\Invoice\Status;
 use App\Models\Invoice;
 use App\Models\Offer;
 use App\Models\Plan;
 use App\Support\Billing\StripeValue;
+use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Support\Str;
 use Laravel\Cashier\Cashier;
 use Stripe\Exception\InvalidRequestException;
@@ -50,6 +52,7 @@ class SyncStripeInvoice
             'stripe_subscription_id' => data_get($stripeInvoice, 'parent.subscription_details.subscription'),
             'number' => data_get($stripeInvoice, 'number'),
             'status' => data_get($stripeInvoice, 'status'),
+            'kind' => self::kind($stripeInvoice),
             'billing_reason' => data_get($stripeInvoice, 'billing_reason'),
             'plan_id' => $plan?->id,
             'stripe_price_id' => $priceId,
@@ -85,6 +88,18 @@ class SyncStripeInvoice
         $invoice->save();
 
         return $invoice;
+    }
+
+    /**
+     * @param  array<string, mixed>  $stripeInvoice
+     */
+    private static function kind(array $stripeInvoice): Kind
+    {
+        if (WalletStripeMetadata::isWallet(WalletStripeMetadata::of($stripeInvoice))) {
+            return Kind::Wallet;
+        }
+
+        return Kind::Subscription;
     }
 
     /**
