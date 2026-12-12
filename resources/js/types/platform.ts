@@ -10,6 +10,7 @@ export const Platform = {
     Facebook: 'facebook',
     Instagram: 'instagram',
     InstagramFacebook: 'instagram-facebook',
+    InstagramUnified: 'instagram-unified',
     Threads: 'threads',
     Pinterest: 'pinterest',
     Bluesky: 'bluesky',
@@ -20,6 +21,13 @@ export const Platform = {
 } as const;
 
 export type PlatformValue = (typeof Platform)[keyof typeof Platform];
+
+/** Every way an Instagram account is connected. */
+export const INSTAGRAM_PLATFORMS: string[] = [
+    Platform.Instagram,
+    Platform.InstagramFacebook,
+    Platform.InstagramUnified,
+];
 
 /** The per-channel publishing config sent by PlatformConfigResource. */
 export interface PlatformConfig {

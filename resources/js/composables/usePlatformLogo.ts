@@ -10,6 +10,7 @@ const PLATFORM_LOGOS: Record<string, string> = {
     [Platform.TikTok]: '/images/accounts/tiktok.png',
     [Platform.Instagram]: '/images/accounts/instagram.png',
     [Platform.InstagramFacebook]: '/images/accounts/instagram.png',
+    [Platform.InstagramUnified]: '/images/accounts/instagram.png',
     [Platform.Facebook]: '/images/accounts/facebook.png',
     [Platform.YouTube]: '/images/accounts/youtube.png',
     [Platform.Threads]: '/images/accounts/threads.png',
@@ -28,6 +29,7 @@ const PLATFORM_LABELS: Record<string, string> = {
     [Platform.TikTok]: 'TikTok',
     [Platform.Instagram]: 'Instagram',
     [Platform.InstagramFacebook]: 'Instagram',
+    [Platform.InstagramUnified]: 'Instagram',
     [Platform.Facebook]: 'Facebook',
     [Platform.YouTube]: 'YouTube',
     [Platform.Threads]: 'Threads',
@@ -42,6 +44,11 @@ const PLATFORM_LABELS: Record<string, string> = {
 const PLATFORM_CONTENT_TYPES: Readonly<Record<string, ContentTypeValue[]>> = {
     [Platform.Instagram]: [ContentType.InstagramFeed, ContentType.InstagramReel, ContentType.InstagramStory],
     [Platform.InstagramFacebook]: [
+        ContentType.InstagramFeed,
+        ContentType.InstagramReel,
+        ContentType.InstagramStory,
+    ],
+    [Platform.InstagramUnified]: [
         ContentType.InstagramFeed,
         ContentType.InstagramReel,
         ContentType.InstagramStory,
@@ -64,6 +71,7 @@ const PLATFORM_CONTENT_TYPES: Readonly<Record<string, ContentTypeValue[]>> = {
 const PLATFORM_CONTENT_TYPE_BADGES: Readonly<Record<string, ContentTypeValue[]>> = {
     [Platform.Instagram]: [ContentType.InstagramReel, ContentType.InstagramStory],
     [Platform.InstagramFacebook]: [ContentType.InstagramReel, ContentType.InstagramStory],
+    [Platform.InstagramUnified]: [ContentType.InstagramReel, ContentType.InstagramStory],
     [Platform.Facebook]: [ContentType.FacebookReel, ContentType.FacebookStory],
     [Platform.Threads]: [ContentType.ThreadsGhostPost, ContentType.ThreadsPoll],
     [Platform.X]: [ContentType.XPoll],

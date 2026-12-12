@@ -32,6 +32,7 @@ return [
     'variants' => [
         'linkedin-page' => 'Σελίδα LinkedIn',
         'instagram-facebook' => 'Instagram μέσω Facebook',
+        'instagram-unified' => 'Instagram μέσω σύνδεσης Meta',
     ],
 
     'dialog' => [

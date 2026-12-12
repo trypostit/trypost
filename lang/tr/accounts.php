@@ -57,6 +57,7 @@ return [
         'professional_title' => 'Profesyonel',
         'professional_types' => '(İşletme ve İçerik Üreticisi)',
         'facebook_types' => '(bir Facebook sayfasına bağlı)',
+        'unified_types' => '(Facebook Sayfası gerekmez)',
         'badge' => 'Otomatik paylaşım',
         'features' => [
             'automatic' => [
@@ -73,7 +74,9 @@ return [
             ],
         ],
         'connect' => 'Instagram\'a bağlan',
+        'connect_unified' => 'Meta ile bağlan',
         'convert_hint' => 'Gerekirse Instagram, hesabınızı kolayca profesyonel hesaba dönüştürmenizi isteyecek.',
+        'unified_hint' => 'Instagram veya Facebook ile giriş yaparsın. Facebook Sayfası gerekmez.',
         'help' => [
             'account_type' => 'Instagram hesap türünüzü öğrenme',
             'convert' => 'Instagram hesabınızı profesyonel hesaba dönüştürme',
@@ -190,6 +193,7 @@ return [
             'pages_missing_permission' => 'Sayfalar bulduk ama paylaşım yapabileceğiniz yok. Sayfanın kendisinde bir rolünüz ve tüm izinler gerekli.',
             'no_facebook_pages' => 'Facebook Sayfası bulunamadı. En az bir sayfanın yöneticisi olmanız gerekir.',
             'no_facebook_instagram_pages' => 'Bağlı Instagram hesabı olan Facebook Sayfası bulunamadı.',
+            'no_instagram_unified_accounts' => 'Hiçbir profesyonel Instagram hesabı paylaşılmadı. Yeniden bağlan ve paylaşılacak hesapları seç.',
             'no_youtube_channels' => 'YouTube kanalı bulunamadı. Lütfen önce bir kanal oluşturun.',
             'not_linkedin_admin' => 'Hiçbir LinkedIn sayfasının yöneticisi değilsiniz.',
             'no_google_business_locations' => 'Google İşletme Profili konumu bulunamadı. Önce işletmenizi doğrulayın.',

@@ -20,7 +20,7 @@ import {
 import type { Channel } from '@/types/app/channel';
 import { POLL_CONTENT_TYPES } from '@/types/app/content-type';
 import type { MediaItem } from '@/types/app/media';
-import { Platform } from '@/types/platform';
+import { INSTAGRAM_PLATFORMS, Platform } from '@/types/platform';
 
 const props = withDefaults(
     defineProps<{
@@ -73,8 +73,7 @@ const offersContentTypeChoice = (channel: Channel): boolean =>
 
 const hasSettingsCard = (channel: Channel): boolean =>
     offersContentTypeChoice(channel) ||
-    channel.platform === Platform.Instagram ||
-    channel.platform === Platform.InstagramFacebook ||
+    INSTAGRAM_PLATFORMS.includes(channel.platform) ||
     SETTINGS_PLATFORMS.includes(channel.platform) ||
     ((channel.platform === Platform.LinkedIn ||
         channel.platform === Platform.LinkedInPage) &&

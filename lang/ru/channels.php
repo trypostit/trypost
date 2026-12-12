@@ -32,6 +32,7 @@ return [
     'variants' => [
         'linkedin-page' => 'Страница LinkedIn',
         'instagram-facebook' => 'Instagram через Facebook',
+        'instagram-unified' => 'Instagram через вход Meta',
     ],
 
     'dialog' => [

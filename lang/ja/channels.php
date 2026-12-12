@@ -32,6 +32,7 @@ return [
     'variants' => [
         'linkedin-page' => 'LinkedIn ページ',
         'instagram-facebook' => 'Facebook 経由の Instagram',
+        'instagram-unified' => 'Meta ログイン経由の Instagram',
     ],
 
     'dialog' => [

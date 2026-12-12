@@ -22,7 +22,11 @@ import type {
     ComposerAccount,
     DestinationDraft,
 } from '@/types/app/post-composition';
-import { Platform, type PlatformConfig } from '@/types/platform';
+import {
+    INSTAGRAM_PLATFORMS,
+    Platform,
+    type PlatformConfig,
+} from '@/types/platform';
 
 const props = withDefaults(
     defineProps<{
@@ -91,6 +95,10 @@ const AI_GENERATED_ROWS: Partial<
     [ContentType.XPoll]: { metaKey: 'is_ai_generated', testId: 'x-ai-generated' },
 };
 
+const isInstagram = computed(() =>
+    INSTAGRAM_PLATFORMS.includes(props.account.platform),
+);
+
 const aiRow = computed(
     () => AI_GENERATED_ROWS[props.destination.content_type] ?? null,
 );
@@ -110,10 +118,7 @@ const aiGenerated = computed({
 <template>
     <div class="contents" data-testid="composer-network-settings">
         <InstagramSettings
-            v-if="
-                account.platform === Platform.Instagram ||
-                account.platform === Platform.InstagramFacebook
-            "
+            v-if="isInstagram"
             :account-id="account.id"
             :platform="account.platform"
             :platform-index="platformIndex"

@@ -57,6 +57,7 @@ return [
         'professional_title' => 'Professioneel',
         'professional_types' => '(Bedrijf & Creator)',
         'facebook_types' => '(gekoppeld aan een Facebook-pagina)',
+        'unified_types' => '(geen Facebook-pagina nodig)',
         'badge' => 'Automatisch posten',
         'features' => [
             'automatic' => [
@@ -73,7 +74,9 @@ return [
             ],
         ],
         'connect' => 'Koppelen met Instagram',
+        'connect_unified' => 'Verbinden met Meta',
         'convert_hint' => 'Instagram vraagt je indien nodig om eenvoudig over te stappen naar een professioneel account.',
+        'unified_hint' => 'Je logt in met Instagram of Facebook. Een Facebook-pagina is niet nodig.',
         'help' => [
             'account_type' => 'Het type van je Instagram-account vinden',
             'convert' => 'Je Instagram-account omzetten naar een professioneel account',
@@ -190,6 +193,7 @@ return [
             'pages_missing_permission' => 'We vonden pagina\'s, maar geen waar je op kunt posten. Je hebt een rol op de pagina zelf nodig en alle rechten.',
             'no_facebook_pages' => 'Geen Facebook-pagina\'s gevonden. Je moet beheerder zijn van ten minste één pagina.',
             'no_facebook_instagram_pages' => 'Geen Facebook-pagina\'s met gekoppelde Instagram-accounts gevonden.',
+            'no_instagram_unified_accounts' => 'Er is geen professioneel Instagram-account gedeeld. Verbind opnieuw en kies de accounts om te delen.',
             'no_youtube_channels' => 'Geen YouTube-kanalen gevonden. Maak eerst een kanaal aan.',
             'not_linkedin_admin' => 'Je bent geen beheerder van een LinkedIn-pagina.',
             'no_google_business_locations' => 'Geen Google Bedrijfsprofiel-locaties gevonden. Verifieer eerst je bedrijf.',

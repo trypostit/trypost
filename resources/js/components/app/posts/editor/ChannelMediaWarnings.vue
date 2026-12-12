@@ -7,7 +7,7 @@ import { getMediaValidationWarning } from '@/composables/app/useMedia';
 import { getInstagramImageAspectIssues } from '@/lib/app/instagramImageAspect';
 import { filled } from '@/lib/helpers';
 import type { MediaItem } from '@/types/app/media';
-import { Platform } from '@/types/platform';
+import { INSTAGRAM_PLATFORMS, Platform } from '@/types/platform';
 
 const ASPECT_KEYS = ['aspect_ratio_too_narrow', 'aspect_ratio_too_wide'];
 
@@ -26,10 +26,8 @@ const props = withDefaults(
 
 const emit = defineEmits<{ 'edit:media': [index: number] }>();
 
-const isInstagram = computed(
-    () =>
-        props.platform === Platform.Instagram ||
-        props.platform === Platform.InstagramFacebook,
+const isInstagram = computed(() =>
+    INSTAGRAM_PLATFORMS.includes(props.platform),
 );
 
 const aspectIssues = computed(() =>

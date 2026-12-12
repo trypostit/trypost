@@ -23,6 +23,7 @@ export const THREAD_PLATFORMS = [
     Platform.Threads,
     Platform.Instagram,
     Platform.InstagramFacebook,
+    Platform.InstagramUnified,
     Platform.LinkedIn,
     Platform.LinkedInPage,
 ] as const;
@@ -64,6 +65,7 @@ export const THREAD_REPLY_CONTENT_TYPES = {
     [Platform.Threads]: ContentType.ThreadsPost,
     [Platform.Instagram]: ContentType.InstagramComment,
     [Platform.InstagramFacebook]: ContentType.InstagramComment,
+    [Platform.InstagramUnified]: ContentType.InstagramComment,
     [Platform.LinkedIn]: ContentType.LinkedInComment,
     [Platform.LinkedInPage]: ContentType.LinkedInComment,
 } as const satisfies Readonly<Record<ThreadPlatform, ContentTypeValue>>;
@@ -85,6 +87,7 @@ export const THREAD_MAX_REPLIES: Readonly<Record<ThreadPlatform, number>> = {
     [Platform.Threads]: 24,
     [Platform.Instagram]: 1,
     [Platform.InstagramFacebook]: 1,
+    [Platform.InstagramUnified]: 1,
     [Platform.LinkedIn]: 1,
     [Platform.LinkedInPage]: 1,
 };

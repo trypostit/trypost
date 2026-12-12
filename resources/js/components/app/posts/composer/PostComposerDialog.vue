@@ -222,6 +222,7 @@ import type { ThreadReply } from '@/types/app/thread-reply';
 import type { TikTokPrivacyLevelValue } from '@/types/app/tiktok-privacy';
 import { GatedFeature } from '@/types/channel-permission';
 import {
+    INSTAGRAM_PLATFORMS,
     Platform,
     type PlatformConfigs,
     type PlatformValue,
@@ -1066,7 +1067,7 @@ const setDefaultPostAction = (action: User['default_post_action']): void => {
     void saveDefaultPostAction(user, action);
 };
 const isInstagramPlatform = (platform: string): boolean =>
-    platform === Platform.Instagram || platform === Platform.InstagramFacebook;
+    INSTAGRAM_PLATFORMS.includes(platform);
 const availableLabels = ref([...props.labels]);
 watch(
     () => props.labels,

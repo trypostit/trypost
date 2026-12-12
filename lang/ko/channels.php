@@ -32,6 +32,7 @@ return [
     'variants' => [
         'linkedin-page' => 'LinkedIn 페이지',
         'instagram-facebook' => 'Facebook을 통한 Instagram',
+        'instagram-unified' => 'Meta 로그인으로 연결한 Instagram',
     ],
 
     'dialog' => [

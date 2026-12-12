@@ -33,6 +33,7 @@ return [
     'accounts.connect.switch.button' => 18,
     'accounts.connect.switch.button_short' => 8,
     'accounts.connect.switch.connect' => 37,
+    'accounts.instagram_connect.connect_unified' => 22,
     'analytics.channel.metrics_card.both' => 10,
     'analytics.channel.metrics_card.comparison' => 13,
     'analytics.channel.metrics_card.menu.posts' => 13,

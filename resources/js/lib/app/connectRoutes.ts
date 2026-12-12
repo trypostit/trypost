@@ -10,6 +10,7 @@ import { connect as facebookConnect } from '@/routes/app/social/facebook';
 import { connect as googleBusinessConnect } from '@/routes/app/social/google-business';
 import { connect as instagramConnect } from '@/routes/app/social/instagram';
 import { connect as instagramFacebookConnect } from '@/routes/app/social/instagram-facebook';
+import { connect as instagramUnifiedConnect } from '@/routes/app/social/instagram-unified';
 import { connect as linkedinConnect } from '@/routes/app/social/linkedin';
 import { connect as mastodonConnect } from '@/routes/app/social/mastodon';
 import { connect as pinterestConnect } from '@/routes/app/social/pinterest';
@@ -29,6 +30,7 @@ const CONNECT_ROUTES: Record<
     [Platform.GoogleBusiness]: googleBusinessConnect,
     [Platform.Instagram]: instagramConnect,
     [Platform.InstagramFacebook]: instagramFacebookConnect,
+    [Platform.InstagramUnified]: instagramUnifiedConnect,
     [Platform.LinkedIn]: linkedinConnect,
     [Platform.Mastodon]: mastodonConnect,
     [Platform.Pinterest]: pinterestConnect,

@@ -47,6 +47,7 @@ export interface ConnectedAccount {
 const PLATFORMS_WITH_ACCOUNT_TYPE: string[] = [
     Platform.LinkedInPage,
     Platform.InstagramFacebook,
+    Platform.InstagramUnified,
 ];
 
 /** The lang key of an account's type ("LinkedIn Page"); none on a network connected one way only. */
