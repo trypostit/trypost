@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status as PostStatus;
 use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\PublishToSocialPlatform;
@@ -13,15 +12,11 @@ use Illuminate\Support\Facades\Queue;
 
 function failedXPostWithCategory(SocialAccount $channel, string $userId, ErrorCategory $category): Post
 {
-    $post = Post::factory()->forAccount($channel)->scheduled()->create(['user_id' => $userId, 'content' => '<p>Launch day</p>']);
-    $post->forceFill([
-        'status' => PostStatus::Failed,
-        'publish_status' => PublishStatus::Failed,
-        'error_message' => 'Failed',
+    return Post::factory()->forAccount($channel)->failed()->create([
+        'user_id' => $userId,
+        'content' => '<p>Launch day</p>',
         'error_context' => ['category' => $category->value],
-    ])->save();
-
-    return $post->fresh();
+    ]);
 }
 
 beforeEach(function (): void {

@@ -987,7 +987,7 @@ test('a failed credit is retried and credits the wallet', function () {
     });
 
     expect($job->tries)->toBeGreaterThan(1)
-        ->and(fn () => app()->call([$job, 'handle']))->toThrow(Exception::class)
+        ->and(fn () => app()->call([$job, 'handle']))->toThrow(ApiErrorException::class)
         ->and($this->wallet->fresh()->balance_micros)->toBe(0);
 
     app()->call([$job, 'handle']);

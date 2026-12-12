@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 use App\Dto\RemoteFile;
 use App\Enums\Media\Type as MediaType;
+use App\Enums\Wallet\ChargeOutcome;
 use App\Jobs\Media\AdoptWorkspaceLibraryJob;
 use App\Jobs\Media\ImportRemoteMedia;
 use App\Jobs\RssFeed\FetchRssFeed;
 use App\Jobs\RssFeed\FetchRssFeedItemImage;
 use App\Jobs\Wallet\IssueWalletTopUpInvoice;
 use App\Jobs\Wallet\ProcessWalletStripeEvent;
+use App\Jobs\Wallet\SettleWalletCharge;
 use App\Jobs\Wallet\TopUpWalletAutomatically;
+use App\Models\WalletTransaction;
 
 test('no horizon supervisor works the ai queue', function () {
     $queues = collect(config('horizon.defaults'))
@@ -86,7 +89,7 @@ test('the library adoption is worked only by its own supervisor, which outlives 
 
 test('a supervisor works the wallet queue in production and local', function () {
     $supervisors = collect(config('horizon.defaults'))
-        ->filter(fn (array $supervisor): bool => in_array('wallet', (array) data_get($supervisor, 'queue', []), true))
+        ->filter(fn (array $supervisor): bool => collect(data_get($supervisor, 'queue', []))->contains('wallet'))
         ->keys();
 
     expect($supervisors->all())->toBe(['wallet'])
@@ -110,4 +113,12 @@ test('the stripe event job runs on the wallet queue', function () {
 
     expect($job->queue)->toBe('wallet')
         ->and(config('horizon.defaults.wallet.timeout'))->toBeGreaterThan($job->timeout);
+});
+
+test('the settle job runs on the wallet queue and retries on its own', function () {
+    $job = new SettleWalletCharge(WalletTransaction::factory()->make(), ChargeOutcome::Succeeded);
+
+    expect($job->queue)->toBe('wallet')
+        ->and($job->tries)->toBe(10)
+        ->and($job->backoff())->not->toBeEmpty();
 });

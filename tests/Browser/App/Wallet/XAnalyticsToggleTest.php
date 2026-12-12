@@ -8,18 +8,24 @@ use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\AnalyticsSyncState;
 use App\Models\SocialAccount;
-use App\Models\User;
-use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
+
+function xChannelSnapshot(SocialAccount $channel): AnalyticsAccountDailySnapshot
+{
+    return AnalyticsAccountDailySnapshot::factory()->create([
+        ...AnalyticsSyncState::providerIdentityFor($channel),
+        'social_account_id' => $channel->id,
+        'social_account_key' => $channel->id,
+        'platform' => $channel->platform,
+    ]);
+}
 
 beforeEach(function (): void {
     config()->set('trypost.self_hosted', false);
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
-    $this->owner = User::factory()->create();
-    $this->workspace = Workspace::factory()->create(['account_id' => $this->owner->account_id, 'user_id' => $this->owner->id]);
-    $this->workspace->members()->attach($this->owner->id, membershipPivot('admin'));
-    $this->owner->update(['current_workspace_id' => $this->workspace->id]);
+    $this->owner = workspaceOwner();
+    $this->workspace = $this->owner->currentWorkspace;
     subscribeAccount($this->workspace->account);
     $this->channel = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     connectAiTo($this->owner->fresh());
@@ -66,12 +72,7 @@ test('insights of an X channel that never had a read offers to turn analytics on
 });
 
 test('insights of an X channel with stored numbers keeps them and offers to turn analytics on', function () {
-    AnalyticsAccountDailySnapshot::factory()->create([
-        ...AnalyticsSyncState::providerIdentityFor($this->channel),
-        'social_account_id' => $this->channel->id,
-        'social_account_key' => $this->channel->id,
-        'platform' => $this->channel->platform,
-    ]);
+    xChannelSnapshot($this->channel);
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.insights', $this->channel));
@@ -135,12 +136,7 @@ test('the owner turns X analytics off from the channel settings', function () {
 });
 
 test('the insights notice turns X analytics on and goes away', function () {
-    AnalyticsAccountDailySnapshot::factory()->create([
-        ...AnalyticsSyncState::providerIdentityFor($this->channel),
-        'social_account_id' => $this->channel->id,
-        'social_account_key' => $this->channel->id,
-        'platform' => $this->channel->platform,
-    ]);
+    xChannelSnapshot($this->channel);
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.insights', $this->channel));

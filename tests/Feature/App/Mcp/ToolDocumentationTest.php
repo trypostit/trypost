@@ -82,6 +82,8 @@ test('tools that create or send posts say what an x post costs and where to chec
 test('no tool names a price', function () {
     collect((new ReflectionClass(TryPostServer::class))->getDefaultProperties()['tools'])
         ->each(fn (string $tool) => expect(mcpToolText($tool))->not->toMatch('/\$\s?\d/'));
+
+    expect(mcpServerInstructions())->not->toMatch('/\$\s?\d/');
 });
 
 test('post writing tools say content is plain text', function (string $tool) {

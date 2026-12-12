@@ -599,7 +599,7 @@ function fakeStripeFxQuote(?float $usdBrlRate = 5.4321): object
     };
 
     Http::fake([Cashier::$apiBaseUrl.'/v1/fx_quotes' => function () use ($quote): PromiseInterface {
-        if ($quote->whileQuoting !== null) {
+        if (filled($quote->whileQuoting)) {
             ($quote->whileQuoting)();
         }
 

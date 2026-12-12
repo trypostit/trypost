@@ -75,7 +75,7 @@ test('the amount, idempotency key, direction and reason are required and checked
     'no reason' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit'], 'reason'],
     'blank reason' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => '  '], 'reason'],
     'an amount over the cap' => [['amount' => '12345678', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x'], 'amount'],
-    'a reason over 500 characters' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => str_repeat('a', 501)], 'reason'],
+    'a reason over 500 characters' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => Str::repeat('a', 501)], 'reason'],
 ]);
 
 test('an amount at the cap is refused with its own message', function () {

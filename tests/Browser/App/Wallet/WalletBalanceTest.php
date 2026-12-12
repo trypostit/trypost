@@ -50,7 +50,7 @@ test('add funds opens a dialog with the preset amounts, Cancel first', function 
 
     $order = elementsMap($page, '@wallet-top-up-dialog [data-testid^="wallet-top-up-"]', 'element.dataset.testid');
 
-    expect(array_values(array_filter($order, fn (string $id): bool => in_array($id, ['wallet-top-up-cancel', 'wallet-top-up-submit'], true))))
+    expect(collect($order)->intersect(['wallet-top-up-cancel', 'wallet-top-up-submit'])->values()->all())
         ->toBe(['wallet-top-up-cancel', 'wallet-top-up-submit']);
 
     $page->assertSeeIn('@wallet-top-up-submit', '$25.00')
