@@ -978,6 +978,9 @@ return [
             'processing_failed' => 'Το Instagram δεν μπόρεσε να επεξεργαστεί αυτό το αρχείο. Δοκίμασε άλλο.',
             'comment_unconfirmed' => 'Το Instagram δεν επιβεβαίωσε το σχόλιο. Έλεγξε την ανάρτηση στο Instagram πριν δοκιμάσεις ξανά.',
         ],
+        'pinterest' => [
+            'pin_unconfirmed' => 'Το Pinterest δεν επιβεβαίωσε το pin. Έλεγξε τον πίνακά σου στο Pinterest πριν δοκιμάσεις ξανά.',
+        ],
         'content_too_long' => 'Αυτή η ανάρτηση έχει :provided χαρακτήρες, αλλά το :platform επιτρέπει :max.',
         'unrecognized_error' => 'Το :platform επέστρεψε ένα σφάλμα που δεν μπορέσαμε να αναγνωρίσουμε. Δοκίμασε ξανά.',
         'media_unavailable' => 'Δεν μπορέσαμε να ανακτήσουμε το πολυμέσο για αποστολή στο :platform. Δοκίμασε ξανά.',

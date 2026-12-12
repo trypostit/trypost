@@ -14,7 +14,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
+import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import type { TimezoneOption } from '@/types/app/posting-schedule';
 import { CALENDAR_STATUSES, type CalendarStatus } from '@/types/app/publish';
 

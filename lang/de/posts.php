@@ -978,6 +978,9 @@ return [
             'processing_failed' => 'Instagram konnte diese Datei nicht verarbeiten. Versuche eine andere Datei.',
             'comment_unconfirmed' => 'Instagram hat den Kommentar nicht bestätigt. Prüfe den Beitrag auf Instagram, bevor du es erneut versuchst.',
         ],
+        'pinterest' => [
+            'pin_unconfirmed' => 'Pinterest hat den Pin nicht bestätigt. Prüfe deine Pinnwand auf Pinterest, bevor du es erneut versuchst.',
+        ],
         'content_too_long' => 'Dieser Beitrag hat :provided Zeichen, :platform erlaubt aber nur :max.',
         'unrecognized_error' => ':platform hat einen Fehler gemeldet, den wir nicht zuordnen konnten. Versuche es erneut.',
         'media_unavailable' => 'Wir konnten die Medien für :platform nicht abrufen. Versuche es erneut.',

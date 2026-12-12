@@ -23,7 +23,6 @@ import { filled } from '@/lib/helpers';
 import { formatFullNumber, formatPercent } from '@/lib/utils';
 import { index as networksIndex } from '@/routes/admin/networks';
 import { index as postsIndex } from '@/routes/admin/posts';
-import { index as failedIndex } from '@/routes/admin/posts/failed';
 import { index as quotasIndex } from '@/routes/admin/quotas';
 import type { AdminDashboard } from '@/types/admin/dashboard';
 import type { AdminStat } from '@/types/admin/shared';
@@ -84,7 +83,7 @@ const networkDetail = (network: FailingNetwork): string =>
     `${formatFullNumber(network.failed)} failed on our side in 24h · ${formatPercent(network.failure_rate, 1)} of its posts`;
 
 const failedPostsUrl = (network: FailingNetwork): string =>
-    failedIndex.url({ query: { networks: [network.network] } });
+    postsIndex.url({ query: { tab: 'failed', networks: [network.network] } });
 
 const lostChannelsLabel = (channels: LostChannels): string =>
     `${channels.label}: ${countLabel(channels.count, 'channel', 'channels')} lost their connection in 24h`;

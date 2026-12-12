@@ -978,6 +978,9 @@ return [
             'processing_failed' => 'Instagram gagal memproses media ini. Coba file lain.',
             'comment_unconfirmed' => 'Instagram belum mengonfirmasi komentar. Periksa postingan di Instagram sebelum mencoba lagi.',
         ],
+        'pinterest' => [
+            'pin_unconfirmed' => 'Pinterest belum mengonfirmasi Pin. Periksa papan Anda di Pinterest sebelum mencoba lagi.',
+        ],
         'content_too_long' => 'Postingan ini berisi :provided karakter, tapi :platform hanya mengizinkan :max.',
         'unrecognized_error' => ':platform mengembalikan error yang tidak bisa kami identifikasi. Coba lagi.',
         'media_unavailable' => 'Media untuk dikirim ke :platform gagal diambil. Coba lagi.',
