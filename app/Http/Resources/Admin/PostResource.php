@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Admin;
+
+use App\Models\Post;
+use App\Services\Social\ContentSanitizer;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * @mixin Post
+ */
+class PostResource extends JsonResource
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        $owner = $this->workspace?->account?->owner;
+
+        return [
+            'id' => $this->id,
+            'platform' => $this->platform?->value,
+            'channel_name' => $this->display_name,
+            'workspace_name' => $this->workspace?->name,
+            'owner_id' => $owner?->id,
+            'owner_name' => $owner?->name,
+            'content_type' => $this->content_type?->value,
+            'content_type_label' => $this->content_type?->label(),
+            'created_via' => $this->created_via?->value,
+            'content' => app(ContentSanitizer::class)->plainText((string) $this->content),
+            'media' => collect($this->media)->map(fn (array $item): array => [
+                'url' => data_get($item, 'url'),
+                'type' => data_get($item, 'type'),
+                'mime_type' => data_get($item, 'mime_type'),
+            ])->values()->all(),
+        ];
+    }
+}

@@ -23,10 +23,25 @@ return [
         'period' => '7日間',
         'checkout_button' => '無料で試す',
     ],
+    'ytcreator7d' => [
+        'name' => 'クリエイター特典',
+        'headline' => 'あなただけの特別オファー 💜',
+        'price' => '無料',
+        'period' => '7日間',
+        'checkout_button' => '無料で試す',
+    ],
     'ft7dnc' => [
         'price' => '無料',
         'period' => '7日間',
         'checkout_button' => '無料で試す',
         'terms' => 'クレジットカードは不要です',
+    ],
+    'bipcom' => [
+        'name' => 'BuildinPublic.com',
+        'headline' => 'あなただけの特別オファー 💜',
+        'price' => '無料',
+        'period' => '7日間',
+        'checkout_button' => '無料で試す',
+        'terms' => 'その後3か月は$9.50/月。いつでも解約できます',
     ],
 ];

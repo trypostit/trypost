@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Admin\Quota;
+
+use App\Enums\Admin\QuotaSource;
+use Illuminate\Support\Facades\Cache;
+
+/** Raw arrays only: `cache.serializable_classes` is off. */
+final class QuotaSnapshot
+{
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function put(QuotaSource $source, array $data): void
+    {
+        Cache::forever(self::key($source), [
+            'taken_at' => now('UTC')->toIso8601String(),
+            'data' => $data,
+        ]);
+    }
+
+    /**
+     * @return array{taken_at: string, data: array<string, mixed>}|null
+     */
+    public static function latest(QuotaSource $source): ?array
+    {
+        $snapshot = Cache::get(self::key($source));
+
+        if (blank($snapshot)) {
+            return null;
+        }
+
+        return $snapshot;
+    }
+
+    private static function key(QuotaSource $source): string
+    {
+        return "admin:quota-snapshot:{$source->value}";
+    }
+}

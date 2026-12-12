@@ -31,3 +31,16 @@ test('every branded option has its logo in the competitors folder', function () 
         expect(public_path("images/competitors/{$software->value}.svg"))->toBeFile();
     }
 });
+
+test('every option has an admin label, a brand by its brand name', function (PreviousSoftware $software) {
+    expect($software->label())->not->toBeEmpty();
+
+    if (filled($software->brandName())) {
+        expect($software->label())->toBe($software->brandName());
+    }
+})->with(PreviousSoftware::cases());
+
+test('the options without a brand read Other and None yet in the admin', function () {
+    expect(PreviousSoftware::Other->label())->toBe('Other')
+        ->and(PreviousSoftware::None->label())->toBe('None yet');
+});

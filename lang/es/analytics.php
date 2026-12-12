@@ -57,6 +57,7 @@ return [
         'posts' => 'Publicaciones',
         'total_followers' => 'Total de seguidores',
         'total_posts' => 'Total de publicaciones',
+        'show_more_channels' => '{1} Mostrar :count canal más|[0,*] Mostrar :count canales más',
         'reactions' => 'Reacciones',
         'comments' => 'Comentarios',
         'engagement_rate' => 'Tasa de interacción',
@@ -106,11 +107,20 @@ return [
     'ranges' => [
         '7d' => '7 días',
         '30d' => '30 días',
+        '60d' => '60 días',
+        '90d' => '90 días',
         'mtd' => 'Mes actual',
         'custom' => 'Personalizado',
         'versus' => 'vs. :range',
         'versus_hint' => 'Las variaciones comparan este período con :range.',
         'label' => 'Rango de fechas',
+    ],
+
+    'pagination' => [
+        'label' => 'Paginación',
+        'previous' => 'Página anterior',
+        'next' => 'Página siguiente',
+        'page' => 'Página :page',
     ],
 
     'channel' => [
@@ -125,12 +135,6 @@ return [
         'posts_count' => 'Publicaciones · :count',
         'no_posts' => 'No hay publicaciones en este período.',
         'columns' => 'Columnas',
-        'pagination' => [
-            'label' => 'Paginación',
-            'previous' => 'Página anterior',
-            'next' => 'Página siguiente',
-            'page' => 'Página :page',
-        ],
         'row' => [
             'actions' => 'Más acciones',
             'details' => 'Ver detalles',
@@ -428,6 +432,11 @@ return [
         'caption_workspace' => ':metric en nuestros canales: :value (:range) 📈',
         'caption_summary_workspace' => 'Nuestros números de :range 📈 :metrics',
         'caption_summary_channel' => 'Nuestros números en :channel de :range 📈 :metrics',
+        'caption_posting_activity' => [
+            'record_streak' => '{1} 🔥 :days publicando sin parar, ¡nuestra mejor racha hasta ahora! :posts publicación en los últimos 12 meses.|[0,*] 🔥 :days publicando sin parar, ¡nuestra mejor racha hasta ahora! :posts publicaciones en los últimos 12 meses.',
+            'on_streak' => '{1} 🔥 :days publicando sin parar. Nuestro récord es de :best, con :posts publicación en los últimos 12 meses.|[0,*] 🔥 :days publicando sin parar. Nuestro récord es de :best, con :posts publicaciones en los últimos 12 meses.',
+            'no_streak' => '{1} 📅 :posts publicación en los últimos 12 meses, con una racha récord de :best.|[0,*] 📅 :posts publicaciones en los últimos 12 meses, con una racha récord de :best.',
+        ],
         'export_failed' => 'No se pudo crear la imagen. Inténtalo de nuevo.',
         'colors' => [
             'violet' => 'Violeta',
@@ -447,5 +456,34 @@ return [
             'orange' => 'Naranja',
             'slate' => 'Pizarra',
         ],
+    ],
+    'posting_activity' => [
+        'title' => 'Actividad de publicación',
+        'subtitle' => 'Últimos 12 meses',
+        'current_streak' => 'Racha actual',
+        'best_streak' => 'Racha más larga',
+        'total' => 'Publicaciones',
+        'days' => '{1} :count día|[0,*] :count días',
+        'less' => 'Menos',
+        'more' => 'Más',
+        'posts_on_day' => '{0} Sin publicaciones|{1} :count publicación|[2,*] :count publicaciones',
+        'about' => [
+            'current_streak' => 'Días seguidos en los que publicaste. Publica al menos una vez al día para mantener la racha.',
+            'best_streak' => 'Tu mayor cantidad de días seguidos con una publicación en los últimos 12 meses.',
+            'total' => 'Todo lo que publicaste en los últimos 12 meses, incluidas las publicaciones hechas fuera de TryPost.',
+        ],
+    ],
+    'posting_streak' => [
+        'button' => 'Ver racha',
+        'title' => '{1} Racha de :count semana|[0,*] Racha de :count semanas',
+        'top' => 'Top :percent%',
+        'rank_tooltip' => 'Comparado con otros usuarios de TryPost',
+        'keep_going' => '¡Buen trabajo! Programa una publicación para la próxima semana y mantén la racha.',
+        'post_this_week' => 'Aún no has publicado esta semana. Programa una publicación para mantener tu racha.',
+        'schedule' => 'Programar publicación',
+        'share' => 'Compartir racha',
+        'share_caption' => '{1} ¡Llevo :count semana publicando sin parar con TryPost!|[0,*] ¡Llevo :count semanas seguidas publicando con TryPost!',
+        'image_weeks' => '{1} semana|[0,*] semanas',
+        'image_tagline' => '¡publicando sin parar!',
     ],
 ];

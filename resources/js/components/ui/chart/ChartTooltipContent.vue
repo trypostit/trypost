@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import ChannelAvatar from '@/components/ChannelAvatar.vue';
+import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 
 import { activeLocale } from '@/language';
+import { filled } from '@/lib/helpers';
 
 import type { ChartConfig, ChartTooltipDetail } from '.';
 
@@ -13,13 +14,22 @@ const props = withDefaults(
         config?: ChartConfig;
         labelFormatter?: (value: number | Date) => string;
         /** The labelled numbers listed under an entry, such as where it started and what it gained. */
-        detailFormatter?: (key: string, value: number) => ChartTooltipDetail[];
+        detailFormatter?: (key: string, value: number, x?: number | Date) => ChartTooltipDetail[];
+        valueFormatter?: (key: string, value: number, x?: number | Date) => string;
         /** A labelled total for the whole point, shown under its heading, such as a day's posts. */
         totalFormatter?: (x: number | Date) => ChartTooltipDetail | null;
         x?: number | Date;
     }>(),
     { payload: () => ({}), config: () => ({}) },
 );
+
+const displayValue = (key: string, value: number): string => {
+    if (filled(props.valueFormatter)) {
+        return props.valueFormatter(key, value, props.x);
+    }
+
+    return value.toLocaleString(activeLocale.value);
+};
 
 const entries = computed(() =>
     Object.entries(props.config).flatMap(([key, item]) => {
@@ -29,8 +39,8 @@ const entries = computed(() =>
                   {
                       key,
                       item,
-                      value,
-                      details: props.detailFormatter?.(key, value) ?? [],
+                      display: displayValue(key, value),
+                      details: props.detailFormatter?.(key, value, props.x) ?? [],
                   },
               ]
             : [];
@@ -91,7 +101,7 @@ const DETAIL_TONES: Record<NonNullable<ChartTooltipDetail['tone']>, string> = {
                     <span
                         class="font-medium text-foreground tabular-nums"
                         data-testid="analytics-tooltip-value"
-                        >{{ entry.value.toLocaleString(activeLocale) }}</span
+                        >{{ entry.display }}</span
                     >
                 </div>
                 <dl

@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Actions\Media\ResolveWorkspaceMedia;
 use App\Dto\MediaItem;
 use App\Enums\PostPlatform\ContentType;
+use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
@@ -19,15 +20,16 @@ use Illuminate\Support\Str;
 
 /**
  * Replies that follow a post as a thread (`meta.thread_replies`), on the
- * networks that let an app reply to its own post with the scopes we hold.
- * Each reply is `{text, media}`; its media belongs to that reply and follows
- * the rules of the network's reply content type. A reply stored as a bare
- * string is a text-only reply. On X and Mastodon a reply may carry a poll
- * instead of media (`{text, media, poll}`), following that network's `Poll`
- * rules with the reply text as its question.
+ * networks that let an app reply to its own post (each network's `replies`
+ * setting in `config/trypost.php`). Each reply is `{text, media}`; its media
+ * belongs to that reply and follows the rules of the network's reply content
+ * type. A reply stored as a bare string is a text-only reply. On X, Mastodon
+ * and Threads a reply may carry a poll instead of media (`{text, media, poll}`),
+ * following that network's `Poll` rules with the reply text as its question.
  */
 class ThreadReplies
 {
+    /** The most replies any network takes; each network's own cap is its `replies.max` setting. */
     public const int MAX_REPLIES = 24;
 
     /**
@@ -40,23 +42,59 @@ class ThreadReplies
             Platform::Bluesky => ContentType::BlueskyPost,
             Platform::Mastodon => ContentType::MastodonPost,
             Platform::X => ContentType::XPost,
+            Platform::Threads => ContentType::ThreadsPost,
+            Platform::Instagram, Platform::InstagramFacebook => ContentType::InstagramComment,
             Platform::LinkedIn, Platform::LinkedInPage => ContentType::LinkedInComment,
             default => null,
         };
     }
 
+    /**
+     * Whether the network takes replies: its `replies.max` setting, and, when
+     * replies need a scope, the connect asks for it (`ChannelPermissions::enabled()`).
+     */
     public static function supports(?Platform $platform): bool
     {
-        return self::replyContentType($platform) !== null;
+        if (self::maxReplies($platform) === 0) {
+            return false;
+        }
+
+        return ChannelPermissions::enabled($platform, GatedFeature::ThreadReplies);
     }
 
+    /** How many replies follow a post on the network (its `replies.max` setting). */
     public static function maxReplies(?Platform $platform): int
     {
-        return match ($platform) {
-            Platform::Bluesky, Platform::Mastodon, Platform::X => self::MAX_REPLIES,
-            Platform::LinkedIn, Platform::LinkedInPage => 1,
-            default => 0,
-        };
+        if (blank($platform)) {
+            return 0;
+        }
+
+        return (int) config("trypost.platforms.{$platform->value}.replies.max", 0);
+    }
+
+    public static function supportsPostType(Platform $platform, ContentType $type): bool
+    {
+        return blank(self::unsupportedKey($platform, $type));
+    }
+
+    /** The reason a post cannot take replies on the network, as a translation key. */
+    public static function unsupportedKey(Platform $platform, ContentType $type): ?string
+    {
+        if (! self::supports($platform)) {
+            return self::repliesOffKey($platform);
+        }
+
+        return config("trypost.platforms.{$platform->value}.replies.standalone_types.{$type->value}");
+    }
+
+    /** The translation key for a network that takes no replies, in its own words: comments or a thread. */
+    private static function repliesOffKey(Platform $platform): string
+    {
+        if (self::replyContentType($platform)?->isComment()) {
+            return 'posts.form.thread.comment_unsupported';
+        }
+
+        return 'posts.form.thread.unsupported';
     }
 
     /**
@@ -95,14 +133,14 @@ class ThreadReplies
     }
 
     /**
-     * The poll rules a reply of this network follows, or null when its
-     * replies cannot be polls (a network without polls, or without threads).
+     * The network's reply poll format also applies to stored drafts
+     * while the installation has replies disabled.
      *
      * @return class-string<Poll>|null
      */
     public static function replyPoll(?Platform $platform): ?string
     {
-        if (! self::supports($platform)) {
+        if (self::replyContentType($platform) === null) {
             return null;
         }
 
@@ -203,21 +241,23 @@ class ThreadReplies
      * Each reply is measured like the post itself: sanitized text plus what the
      * network counts besides it (the Mastodon content warning every reply repeats),
      * against the account's limit when the account is known (X long posts).
-     * A reply needs text or media.
+     * A reply needs text or media, and the post a type that takes replies. The
+     * scope a network may ask for replies is `ChannelPermissions`'.
      *
      * @return array{0: string, 1: string}|null
      */
-    public static function violation(Platform|SocialAccount|null $target, mixed $meta): ?array
+    public static function violation(Platform $platform, ContentType $type, mixed $meta, ?SocialAccount $account = null): ?array
     {
-        $platform = $target instanceof SocialAccount ? $target->platform : $target;
         $replies = self::of($meta);
 
-        if ($replies === []) {
+        if (blank($replies)) {
             return null;
         }
 
-        if ($platform === null || ! self::supports($platform)) {
-            return ['thread_replies', __('posts.form.thread.unsupported')];
+        $unsupported = self::unsupportedKey($platform, $type);
+
+        if (filled($unsupported)) {
+            return ['thread_replies', __($unsupported)];
         }
 
         if (count($replies) > self::maxReplies($platform)) {
@@ -225,8 +265,6 @@ class ThreadReplies
         }
 
         $reserved = $platform->reservedLength(is_array($meta) ? $meta : null);
-        $account = $target instanceof SocialAccount ? $target : null;
-
         foreach ($replies as $index => $reply) {
             $violation = self::replyViolation($reply, $platform, $account, $reserved);
 
@@ -269,15 +307,17 @@ class ThreadReplies
             return self::pollReplyViolation($poll, $reply, $account, $reserved);
         }
 
+        $type = self::replyContentType($platform);
+
         if (filled(Str::trim($reply['text']))) {
-            return self::lengthViolation($reply['text'], $platform, $account, self::replyContentType($platform), $reserved);
+            return self::lengthViolation($reply['text'], $platform, $account, $type, $reserved);
         }
 
         if (filled($reply['media'])) {
             return null;
         }
 
-        if (self::replyContentType($platform) === ContentType::LinkedInComment) {
+        if ($type?->isComment()) {
             return [null, __('posts.form.thread.comment_empty')];
         }
 
@@ -312,6 +352,10 @@ class ThreadReplies
     private static function lengthViolation(string $text, Platform $platform, ?SocialAccount $account, ?ContentType $type, int $reserved): ?array
     {
         $display = app(ContentSanitizer::class)->displayText($text, $platform);
+        if ($type?->isComment() && blank(Str::trim($display))) {
+            return [null, __('posts.form.thread.comment_empty')];
+        }
+
         $over = ContentType::overflowFor($account, $platform, $type, $display, $reserved);
 
         if ($over === 0) {
@@ -320,7 +364,7 @@ class ThreadReplies
 
         $limit = ContentType::maxContentLengthFor($account, $platform, $type) - $reserved;
 
-        if ($type === ContentType::LinkedInComment) {
+        if ($type?->isComment()) {
             return [null, __('posts.form.thread.comment_too_long', ['limit' => $limit, 'over' => $over])];
         }
 

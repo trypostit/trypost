@@ -82,7 +82,7 @@ return [
         'default' => 'Domyślna',
         'description' => 'Zaktualizuj kartę lub dane rozliczeniowe w Stripe.',
         'no_payment_method' => 'Brak zapisanej metody płatności.',
-        'expires_on' => 'Wygasa :month/:year',
+        'expires_on' => 'Wygasa :date',
         'manage_stripe' => 'Zarządzaj w Stripe',
     ],
 

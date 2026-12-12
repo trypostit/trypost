@@ -25,7 +25,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(false)]
-#[Description('Generate the posting schedule of a channel from the recommended windows of its network, for a number of posts per week (goal). Replaces the current schedule; mode is accepted for parity but has no effect today (both values generate from the goal over the network windows); queued posts whose slot no longer exists are re-placed. Only workspace admins can generate it.')]
+#[Description('Generate the posting schedule of a channel for a number of posts per week. Starts with the recommended windows for its network and fills nearby hours for larger goals. Both modes use the weekly goal and replace the current schedule. Queued posts whose slot no longer exists are re-placed. Only workspace admins can generate it.')]
 class GeneratePostingScheduleTool extends Tool
 {
     use AuthorizesMcpTool;
@@ -64,7 +64,11 @@ class GeneratePostingScheduleTool extends Tool
         return [
             'account_id' => $schema->string()->required()->description('The UUID of the connected social account.'),
             'mode' => $schema->string()->enum(['goal', 'recommended'])->required()->description('goal or recommended; accepted for parity, both generate from the goal.'),
-            'goal' => $schema->integer()->nullable()->description('Posts per week, 1 to 28; defaults to the channel goal, else 3.'),
+            'goal' => $schema->integer()
+                ->min(1)
+                ->max(PostingSchedule::MAX_GOAL)
+                ->nullable()
+                ->description('Posts per week, 1 to '.PostingSchedule::MAX_GOAL.'. Defaults to the channel goal or 3.'),
         ];
     }
 }

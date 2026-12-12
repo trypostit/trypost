@@ -82,7 +82,7 @@ return [
         'default' => 'Utama',
         'description' => 'Perbarui kartu atau detail tagihanmu di Stripe.',
         'no_payment_method' => 'Belum ada metode pembayaran tersimpan.',
-        'expires_on' => 'Berlaku sampai :month/:year',
+        'expires_on' => 'Berlaku sampai :date',
         'manage_stripe' => 'Kelola di Stripe',
     ],
 

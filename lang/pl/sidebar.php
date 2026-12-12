@@ -18,6 +18,7 @@ return [
         'member' => 'Zaproś członka zespołu',
     ],
     'settings' => 'Ustawienia',
+    'admin' => 'Admin',
     'plans_billing' => 'Plany i płatności',
     'log_out' => 'Wyloguj się',
     'help' => 'Pomoc',

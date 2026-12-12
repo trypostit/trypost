@@ -1,6 +1,6 @@
-import { derivesContentType } from '@/lib/derivedContentType';
+import { derivesContentType } from '@/lib/app/derivedContentType';
 import { filled } from '@/lib/helpers';
-import { ContentType, type ContentTypeValue } from '@/types/content-type';
+import { ContentType, type ContentTypeValue } from '@/types/app/content-type';
 import { Platform } from '@/types/platform';
 
 const PLATFORM_LOGOS: Record<string, string> = {

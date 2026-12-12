@@ -82,7 +82,7 @@ return [
         'default' => 'Προεπιλογή',
         'description' => 'Ενημερώστε την κάρτα ή τα στοιχεία χρέωσης στο Stripe.',
         'no_payment_method' => 'Δεν υπάρχει καταχωρημένη μέθοδος πληρωμής ακόμη.',
-        'expires_on' => 'Λήγει :month/:year',
+        'expires_on' => 'Λήγει :date',
         'manage_stripe' => 'Διαχείριση στο Stripe',
     ],
 

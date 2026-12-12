@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Admin\Offer;
+
+use App\Actions\Admin\Offer\DeleteOffer;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
+
+class DestroyOfferRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    public function rules(): array
+    {
+        return [];
+    }
+
+    /**
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $offer = $this->route('offer');
+
+                if (! $offer->canDelete()) {
+                    $validator->errors()->add('offer', DeleteOffer::CLAIMED_MESSAGE);
+                }
+            },
+        ];
+    }
+}

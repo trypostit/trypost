@@ -23,10 +23,25 @@ return [
         'period' => 'durante 7 días',
         'checkout_button' => 'Empezar prueba gratis',
     ],
+    'ytcreator7d' => [
+        'name' => 'Oferta de creador',
+        'headline' => 'Una oferta especial para ti 💜',
+        'price' => 'Gratis',
+        'period' => 'durante 7 días',
+        'checkout_button' => 'Empezar prueba gratis',
+    ],
     'ft7dnc' => [
         'price' => 'Gratis',
         'period' => 'durante 7 días',
         'checkout_button' => 'Empezar prueba gratis',
         'terms' => 'No necesitas tarjeta de crédito',
+    ],
+    'bipcom' => [
+        'name' => 'BuildinPublic.com',
+        'headline' => 'Una oferta especial para ti 💜',
+        'price' => 'Gratis',
+        'period' => 'durante 7 días',
+        'checkout_button' => 'Empezar prueba gratis',
+        'terms' => 'Luego $9.50/mes durante 3 meses. Cancela cuando quieras',
     ],
 ];

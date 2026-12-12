@@ -57,6 +57,7 @@ return [
         'posts' => 'Beiträge',
         'total_followers' => 'Follower insgesamt',
         'total_posts' => 'Beiträge insgesamt',
+        'show_more_channels' => '{1} :count weiteren Kanal anzeigen|[0,*] :count weitere Kanäle anzeigen',
         'reactions' => 'Reaktionen',
         'comments' => 'Kommentare',
         'engagement_rate' => 'Interaktionsrate',
@@ -106,11 +107,20 @@ return [
     'ranges' => [
         '7d' => '7 Tage',
         '30d' => '30 Tage',
+        '60d' => '60 Tage',
+        '90d' => '90 Tage',
         'mtd' => 'Aktueller Monat',
         'custom' => 'Benutzerdefiniert',
         'versus' => 'vs. :range',
         'versus_hint' => 'Die Veränderungen vergleichen diesen Zeitraum mit :range.',
         'label' => 'Zeitraum',
+    ],
+
+    'pagination' => [
+        'label' => 'Seitennavigation',
+        'previous' => 'Vorherige Seite',
+        'next' => 'Nächste Seite',
+        'page' => 'Seite :page',
     ],
 
     'channel' => [
@@ -125,12 +135,6 @@ return [
         'posts_count' => 'Beiträge · :count',
         'no_posts' => 'Keine Beiträge in diesem Zeitraum veröffentlicht.',
         'columns' => 'Spalten',
-        'pagination' => [
-            'label' => 'Seitennavigation',
-            'previous' => 'Vorherige Seite',
-            'next' => 'Nächste Seite',
-            'page' => 'Seite :page',
-        ],
         'row' => [
             'actions' => 'Weitere Aktionen',
             'details' => 'Details anzeigen',
@@ -428,6 +432,11 @@ return [
         'caption_workspace' => ':metric auf unseren Kanälen: :value (:range) 📈',
         'caption_summary_workspace' => 'Unsere Zahlen für :range 📈 :metrics',
         'caption_summary_channel' => 'Unsere Zahlen auf :channel für :range 📈 :metrics',
+        'caption_posting_activity' => [
+            'record_streak' => '{1} 🔥 :days in Folge gepostet, unsere bisher längste Serie! :posts Beitrag in den letzten 12 Monaten.|[0,*] 🔥 :days in Folge gepostet, unsere bisher längste Serie! :posts Beiträge in den letzten 12 Monaten.',
+            'on_streak' => '{1} 🔥 :days in Folge gepostet. Unser Rekord: :best, mit :posts Beitrag in den letzten 12 Monaten.|[0,*] 🔥 :days in Folge gepostet. Unser Rekord: :best, mit :posts Beiträgen in den letzten 12 Monaten.',
+            'no_streak' => '{1} 📅 :posts Beitrag in den letzten 12 Monaten. Längste Serie: :best in Folge.|[0,*] 📅 :posts Beiträge in den letzten 12 Monaten. Längste Serie: :best in Folge.',
+        ],
         'export_failed' => 'Bild konnte nicht erstellt werden. Versuche es erneut.',
         'colors' => [
             'violet' => 'Violett',
@@ -447,5 +456,34 @@ return [
             'orange' => 'Orange',
             'slate' => 'Schiefer',
         ],
+    ],
+    'posting_activity' => [
+        'title' => 'Posting-Aktivität',
+        'subtitle' => 'Letzte 12 Monate',
+        'current_streak' => 'Aktuelle Serie',
+        'best_streak' => 'Längste Serie',
+        'total' => 'Beiträge',
+        'days' => '{1} :count Tag|[0,*] :count Tage',
+        'less' => 'Weniger',
+        'more' => 'Mehr',
+        'posts_on_day' => '{0} Keine Beiträge|{1} :count Beitrag|[2,*] :count Beiträge',
+        'about' => [
+            'current_streak' => 'Tage in Folge, an denen du gepostet hast. Poste mindestens einmal am Tag, um die Serie zu halten.',
+            'best_streak' => 'Deine meisten Tage in Folge mit einem Beitrag in den letzten 12 Monaten.',
+            'total' => 'Alles, was du in den letzten 12 Monaten gepostet hast, auch außerhalb von TryPost.',
+        ],
+    ],
+    'posting_streak' => [
+        'button' => 'Serie ansehen',
+        'title' => '{1} :count Woche in Folge|[0,*] :count Wochen in Folge',
+        'top' => 'Top :percent %',
+        'rank_tooltip' => 'Im Vergleich zu anderen TryPost-Nutzern',
+        'keep_going' => 'Super! Plane einen Beitrag für nächste Woche, damit die Serie weiterläuft.',
+        'post_this_week' => 'Du hast diese Woche noch nichts gepostet. Plane einen Beitrag, damit deine Serie weiterläuft.',
+        'schedule' => 'Beitrag planen',
+        'share' => 'Serie teilen',
+        'share_caption' => '{1} Ich poste seit :count Woche in Folge mit TryPost!|[0,*] Ich poste seit :count Wochen in Folge mit TryPost!',
+        'image_weeks' => '{1} Woche|[0,*] Wochen',
+        'image_tagline' => 'regelmäßig gepostet!',
     ],
 ];

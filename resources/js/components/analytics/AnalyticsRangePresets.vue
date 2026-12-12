@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { IconCheck, IconChevronDown } from '@tabler/icons-vue';
-import { nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import {
@@ -12,25 +12,30 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import dayjs from '@/dayjs';
+import { transform } from '@/lib/helpers';
 import type {
     AnalyticsFilters,
     AnalyticsRangePreset,
     DateRange,
 } from '@/types/analytics';
 
-const props = defineProps<{
-    filters: AnalyticsFilters;
-    bounds: { min: string | null; max: string | null };
-    url: string;
-    range: DateRange;
-    keep?: Record<string, string | string[]>;
-}>();
+const presetsGroup = useTemplateRef<HTMLElement>('presetsGroup');
 
-const presets: Exclude<AnalyticsRangePreset, 'custom'>[] = [
-    '7d',
-    '30d',
-    'mtd',
-];
+const props = withDefaults(
+    defineProps<{
+        filters: AnalyticsFilters;
+        bounds: { min: string | null; max: string | null };
+        url: string;
+        range: DateRange;
+        keep?: Record<string, string | string[]>;
+        presets?: Exclude<AnalyticsRangePreset, 'custom'>[];
+        custom?: boolean;
+    }>(),
+    {
+        presets: () => ['7d', '30d', 'mtd'],
+        custom: true,
+    },
+);
 const buttonClass = (preset: AnalyticsRangePreset): string =>
     props.filters.range === preset
         ? 'bg-primary-selected text-primary-text'
@@ -41,6 +46,9 @@ const toDates = (start: string, end: string): { start: Date; end: Date } => ({
 });
 const mobileTriggerLabelKey = (): string => `analytics.ranges.${props.filters.range}`;
 const selectedRange = ref(toDates(props.range.start, props.range.end));
+const toBoundDate = (day: string | null): Date | undefined => transform(day, (value) => dayjs(value).toDate(), undefined);
+const minDate = computed((): Date | undefined => toBoundDate(props.bounds.min));
+const maxDate = computed((): Date | undefined => toBoundDate(props.bounds.max));
 const customOpen = ref(false);
 
 watch(
@@ -111,8 +119,9 @@ const changeRange = (range: { start: Date; end: Date }): void => {
                                 class="ms-auto size-4 text-primary-text"
                             />
                         </DropdownMenuItem>
-                        <DropdownMenuSeparator />
+                        <DropdownMenuSeparator v-if="custom" />
                         <DropdownMenuItem
+                            v-if="custom"
                             data-testid="insights-range-mobile-custom"
                             :aria-checked="filters.range === 'custom'"
                             :disabled="!bounds.min"
@@ -127,16 +136,19 @@ const changeRange = (range: { start: Date; end: Date }): void => {
                     </DropdownMenuContent>
                 </DropdownMenu>
                 <DateRangePicker
+                    v-if="custom"
                     v-model:open="customOpen"
                     :model-value="selectedRange"
-                    :min-date="bounds.min ? dayjs(bounds.min).toDate() : undefined"
-                    :max-date="bounds.max ? dayjs(bounds.max).toDate() : undefined"
+                    :min-date="minDate"
+                    :max-date="maxDate"
                     sheet-below-sm
                     without-trigger
                     @update:model-value="changeRange"
                 />
             </div>
             <div
+                ref="presetsGroup"
+                data-testid="insights-range-presets-group"
                 class="hidden max-w-full flex-wrap items-center gap-1 rounded-lg border border-border-strong p-1 sm:inline-flex sm:flex-nowrap"
                 role="group"
                 :aria-label="$t('analytics.ranges.label')"
@@ -154,10 +166,11 @@ const changeRange = (range: { start: Date; end: Date }): void => {
                     {{ $t(`analytics.ranges.${preset}`) }}
                 </button>
                 <DateRangePicker
+                    v-if="custom"
                     :model-value="selectedRange"
-                    :min-date="bounds.min ? dayjs(bounds.min).toDate() : undefined"
-                    :max-date="bounds.max ? dayjs(bounds.max).toDate() : undefined"
-                    align="start"
+                    :min-date="minDate"
+                    :max-date="maxDate"
+                    :anchor="presetsGroup"
                     @update:model-value="changeRange"
                 >
                     <template #trigger>

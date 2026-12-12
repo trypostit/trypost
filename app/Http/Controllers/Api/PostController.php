@@ -50,6 +50,8 @@ class PostController extends Controller
             ->visiblePendingApprovalsFor(BuildPublishPageProps::pendingApprovalsRequester($user, $workspace))
             ->onChannels(data_get($filters, 'channels') ?: null)
             ->matchingLabelFilter(data_get($filters, 'labels'), data_get($filters, 'untagged'))
+            ->withStatus(data_get($filters, 'status'))
+            ->contentContains(data_get($filters, 'search'))
             ->with(['socialAccount', 'user', 'approvalRequestedBy', 'approver', 'labels'])
             ->latestScheduledFirst()
             ->paginate((int) config('app.pagination.default'));
@@ -152,7 +154,7 @@ class PostController extends Controller
     {
         $file = $request->file('media');
 
-        AppendPostMedia::ensureAcceptsMedia($post);
+        AppendPostMedia::ensureAcceptsMedia($post, $request->user());
 
         if ($violation = PostMediaRequestRules::typeViolation($post, MediaType::fromMime((string) $file->getMimeType()))) {
             throw ValidationException::withMessages(['media' => $violation]);
@@ -160,7 +162,7 @@ class PostController extends Controller
 
         $media = $post->workspace->addMedia($file, Media::COLLECTION_UPLOADS);
 
-        AppendPostMedia::execute($post, [MediaItem::fromMedia($media)->toArray()], $request->user());
+        AppendPostMedia::attachRequestUploads($post, [MediaItem::fromMedia($media)->toArray()], $request->user());
 
         $post->refresh()->load(['socialAccount', 'labels']);
 

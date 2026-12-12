@@ -1,5 +1,5 @@
-import type { MediaItem } from '@/types/media';
-import type { VerifiedBadge } from '@/types/social-account';
+import type { MediaItem } from '@/types/app/media';
+import type { VerifiedBadge } from '@/types/app/social-account';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
 
 export interface Comparison {
@@ -161,6 +161,8 @@ export interface WorkspaceAnalyticsReport extends AnalyticsReport {
 export type AnalyticsRangePreset =
     | '7d'
     | '30d'
+    | '60d'
+    | '90d'
     | 'mtd'
     | 'custom';
 
@@ -340,4 +342,20 @@ export interface PublicationAnalyticsDetail {
 export interface UnsupportedPublicationAnalytics {
     unsupported: true;
     reason: string;
+}
+
+/** Posts that went out per day over the last 365 days (`BuildPostingActivity`). */
+export interface PostingActivityDay {
+    date: string;
+    count: number;
+}
+
+export interface PostingActivity {
+    start: string;
+    end: string;
+    days: PostingActivityDay[];
+    total: number;
+    max_count: number;
+    current_streak: number;
+    best_streak: number;
 }

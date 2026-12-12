@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Enums\Media\Type as MediaType;
+use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\TikTok\PrivacyLevel;
+use App\Support\ChannelPermissions;
 
 test('platform has correct labels', function () {
     expect(Platform::LinkedIn->label())->toBe('LinkedIn');
@@ -394,7 +396,7 @@ test('google business has a real token refresh flow with a 1 hour default ttl', 
 });
 
 test('google business requires the business.manage scope to publish', function () {
-    expect(Platform::GoogleBusiness->requiredPublishScopes())->toBe([
+    expect(ChannelPermissions::scopes(Platform::GoogleBusiness, GatedFeature::Publish))->toBe([
         'https://www.googleapis.com/auth/business.manage',
     ]);
 });
@@ -467,4 +469,29 @@ test('youtube publish config exposes only the fixed categories and the default',
         ->and($config['categoryOptions'])->toHaveCount(15)
         ->and($config['categoryOptions'][0])->toBe(['value' => '2', 'labelKey' => 'posts.form.youtube.categories.autos_and_vehicles'])
         ->and($config['defaultCategoryId'])->toBe('22');
+});
+
+test('enabled lists the enabled platforms in their declared order', function () {
+    foreach (Platform::cases() as $platform) {
+        config(["trypost.platforms.{$platform->value}.enabled" => true]);
+    }
+
+    config(['trypost.platforms.x.enabled' => false, 'trypost.platforms.threads.enabled' => false]);
+
+    expect(Platform::enabled())->toBe(collect(Platform::cases())->reject(fn (Platform $platform): bool => collect([Platform::X, Platform::Threads])->contains($platform))->values()->all());
+});
+
+test('enabledNetworks lists each network of the enabled platforms once', function () {
+    foreach (Platform::cases() as $platform) {
+        config(["trypost.platforms.{$platform->value}.enabled" => false]);
+    }
+
+    config(['trypost.platforms.linkedin.enabled' => true, 'trypost.platforms.linkedin-page.enabled' => true, 'trypost.platforms.x.enabled' => true]);
+
+    expect(Platform::enabledNetworks())->toBe(['linkedin', 'x']);
+});
+
+test('forNetworks returns every platform of the networks', function () {
+    expect(Platform::forNetworks(['linkedin', 'instagram']))
+        ->toEqualCanonicalizing([Platform::LinkedIn, Platform::LinkedInPage, Platform::Instagram, Platform::InstagramFacebook]);
 });

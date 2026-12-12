@@ -57,6 +57,7 @@ return [
         'posts' => 'Gönderiler',
         'total_followers' => 'Toplam takipçi',
         'total_posts' => 'Toplam gönderi',
+        'show_more_channels' => '{1} :count kanal daha göster|[0,*] :count kanal daha göster',
         'reactions' => 'Tepkiler',
         'comments' => 'Yorumlar',
         'engagement_rate' => 'Etkileşim oranı',
@@ -106,11 +107,20 @@ return [
     'ranges' => [
         '7d' => '7 gün',
         '30d' => '30 gün',
+        '60d' => '60 gün',
+        '90d' => '90 gün',
         'mtd' => 'Bu ay',
         'custom' => 'Özel',
         'versus' => 'vs :range',
         'versus_hint' => 'Değişimler bu dönemi :range dönemiyle karşılaştırır.',
         'label' => 'Tarih aralığı',
+    ],
+
+    'pagination' => [
+        'label' => 'Sayfalama',
+        'previous' => 'Önceki sayfa',
+        'next' => 'Sonraki sayfa',
+        'page' => 'Sayfa :page',
     ],
 
     'channel' => [
@@ -125,12 +135,6 @@ return [
         'posts_count' => 'Gönderiler · :count',
         'no_posts' => 'Bu dönemde yayınlanmış gönderi yok.',
         'columns' => 'Sütunlar',
-        'pagination' => [
-            'label' => 'Sayfalama',
-            'previous' => 'Önceki sayfa',
-            'next' => 'Sonraki sayfa',
-            'page' => 'Sayfa :page',
-        ],
         'row' => [
             'actions' => 'Diğer işlemler',
             'details' => 'Ayrıntıları gör',
@@ -428,6 +432,11 @@ return [
         'caption_workspace' => 'Kanallarımızda :metric: :value (:range) 📈',
         'caption_summary_workspace' => ':range rakamlarımız 📈 :metrics',
         'caption_summary_channel' => ':channel üzerinde :range rakamlarımız 📈 :metrics',
+        'caption_posting_activity' => [
+            'record_streak' => '🔥 :days üst üste paylaşım yaptık, şimdiye kadarki en uzun serimiz! Son 12 ayda :posts gönderi.',
+            'on_streak' => '🔥 :days üst üste paylaşım yaptık. Rekorumuz :best, son 12 ayda :posts gönderi.',
+            'no_streak' => '📅 Son 12 ayda :posts gönderi, en uzun serimiz :best üst üste.',
+        ],
         'export_failed' => 'Görsel oluşturulamadı. Tekrar dene.',
         'colors' => [
             'violet' => 'Menekşe',
@@ -447,5 +456,34 @@ return [
             'orange' => 'Turuncu',
             'slate' => 'Arduvaz',
         ],
+    ],
+    'posting_activity' => [
+        'title' => 'Paylaşım etkinliği',
+        'subtitle' => 'Son 12 ay',
+        'current_streak' => 'Mevcut seri',
+        'best_streak' => 'En uzun seri',
+        'total' => 'Gönderiler',
+        'days' => ':count gün',
+        'less' => 'Daha az',
+        'more' => 'Daha fazla',
+        'posts_on_day' => '{0} Gönderi yok|[1,*] :count gönderi',
+        'about' => [
+            'current_streak' => 'Üst üste paylaşım yaptığın günler. Seriyi sürdürmek için her gün en az bir kez paylaş.',
+            'best_streak' => 'Son 12 ayda üst üste paylaşım yaptığın en fazla gün sayısı.',
+            'total' => 'Son 12 ayda paylaştığın her şey, TryPost dışında paylaştıkların da dahil.',
+        ],
+    ],
+    'posting_streak' => [
+        'button' => 'Seriyi gör',
+        'title' => ':count haftalık seri',
+        'top' => 'En iyi %:percent',
+        'rank_tooltip' => 'Diğer TryPost kullanıcılarıyla karşılaştırıldığında',
+        'keep_going' => 'Harika! Serinin devam etmesi için gelecek haftaya bir gönderi planla.',
+        'post_this_week' => 'Bu hafta henüz paylaşım yapmadın. Serini sürdürmek için bir gönderi planla.',
+        'schedule' => 'Gönderi planla',
+        'share' => 'Seriyi paylaş',
+        'share_caption' => 'TryPost ile :count haftadır üst üste paylaşım yapıyorum!',
+        'image_weeks' => 'hafta',
+        'image_tagline' => 'düzenli paylaşım!',
     ],
 ];

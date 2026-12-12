@@ -82,7 +82,7 @@ return [
         'default' => 'Standaard',
         'description' => 'Werk je kaart of factuurgegevens bij in Stripe.',
         'no_payment_method' => 'Nog geen betaalmethode geregistreerd.',
-        'expires_on' => 'Verloopt :month/:year',
+        'expires_on' => 'Verloopt :date',
         'manage_stripe' => 'Beheren op Stripe',
     ],
 

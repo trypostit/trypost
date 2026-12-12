@@ -8,9 +8,11 @@ use App\Dto\Analytics\PublicationMetricObservation;
 use App\Enums\Analytics\FacebookMediaKey;
 use App\Enums\Analytics\MetricKey;
 use App\Enums\Analytics\PublicationContentType;
+use App\Enums\SocialAccount\GatedFeature;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\AnalyticsPublication;
 use App\Models\SocialAccount;
+use App\Support\ChannelPermissions;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Str;
@@ -28,17 +30,22 @@ class FacebookPublicationMetricsCollector extends AbstractMetaPublicationMetrics
     }
 
     /**
-     * A post read by its bare video id makes no other read of the post, so a
-     * permission refusal there may hide a deleted video: the confirmation reads it.
-     * Only once its reads were refused, never when the Page did not grant reading
-     * it at all, since nothing was read then.
+     * A post read by its bare video id makes no other read of the post, so a read that
+     * measured nothing, or whose reads were all refused, may hide a deleted video (Graph
+     * can answer a deleted Reel's insights with "nonexisting field" instead of "does not
+     * exist"): its own node confirms it. Never when the Page did not grant reading it.
      */
     protected function mayBeDeleted(AnalyticsCollectionException $exception, AnalyticsPublication $publication): bool
     {
-        return parent::mayBeDeleted($exception, $publication)
-            || ($exception->category === 'permission'
-                && filled($this->refusals)
-                && $this->isReadByVideoId($publication));
+        if (! $this->isReadByVideoId($publication)) {
+            return parent::mayBeDeleted($exception, $publication);
+        }
+
+        if ($exception->category === 'malformed') {
+            return true;
+        }
+
+        return $exception->category === 'permission' && filled($this->refusals);
     }
 
     /**
@@ -65,7 +72,7 @@ class FacebookPublicationMetricsCollector extends AbstractMetaPublicationMetrics
     protected function read(AnalyticsPublication $publication, CarbonImmutable $date): PublicationMetricObservation
     {
         $account = $this->account($publication);
-        AnalyticsCollectionException::unlessGranted($account, 'pages_read_engagement');
+        AnalyticsCollectionException::unlessPermitted($account, GatedFeature::PostInsights);
         $graph = $account->platform->graphApiUrl();
         $isStory = $publication->content_type === PublicationContentType::Story;
         $videoId = data_get($publication->provider_metadata, FacebookMediaKey::Video->value);
@@ -79,7 +86,7 @@ class FacebookPublicationMetricsCollector extends AbstractMetaPublicationMetrics
         };
         $values = [];
 
-        if ($account->missingScope('read_insights') === null) {
+        if (ChannelPermissions::permits($account, GatedFeature::PostInsightsExtended)) {
             $values = $this->insights($this->optionalInsightItems($account, "{$graph}/{$insightsId}/{$edge}", $fields, [
                 'period' => 'lifetime',
             ]));

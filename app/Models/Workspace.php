@@ -141,7 +141,7 @@ class Workspace extends Model
     {
         return Invite::where('account_id', $this->account_id)
             ->whereJsonContains('workspaces', $this->id)
-            ->whereNull('accepted_at');
+            ->pending();
     }
 
     public function hasMember(User $user): bool

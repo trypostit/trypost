@@ -56,3 +56,10 @@ export const transform = <T, R, F = null>(
 /** Laravel's `Number::clamp()`: the value kept between `min` and `max`. */
 export const clamp = (value: number, min: number, max: number): number =>
     Math.min(Math.max(value, min), max);
+
+/** Laravel's `Collection::range()`: every integer from `from` to `to`, both included, counting down when `to` is smaller. */
+export const range = (from: number, to: number): number[] => {
+    const step = from <= to ? 1 : -1;
+
+    return Array.from({ length: Math.abs(to - from) + 1 }, (_, index) => from + index * step);
+};

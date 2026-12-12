@@ -8,10 +8,12 @@ use App\Enums\Analytics\MetricPrecision;
 use App\Enums\Analytics\ObservationProvenance;
 use App\Enums\SocialAccount\Platform;
 use Database\Factories\AnalyticsAccountDailySnapshotFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Query\JoinClause;
 
 class AnalyticsAccountDailySnapshot extends Model
 {
@@ -59,5 +61,24 @@ class AnalyticsAccountDailySnapshot extends Model
     public function socialAccount(): BelongsTo
     {
         return $this->belongsTo(SocialAccount::class);
+    }
+
+    /**
+     * @param  list<string>  $accountKeys
+     */
+    public function scopeLatestFollowers(Builder $query, array $accountKeys): Builder
+    {
+        $latestDates = self::query()
+            ->whereIn('social_account_key', $accountKeys)
+            ->whereNotNull('followers_count')
+            ->select('social_account_key')
+            ->selectRaw('MAX(date) as latest_date')
+            ->groupBy('social_account_key');
+
+        return $query
+            ->joinSub($latestDates, 'latest', fn (JoinClause $join): JoinClause => $join
+                ->on('analytics_account_daily_snapshots.social_account_key', '=', 'latest.social_account_key')
+                ->on('analytics_account_daily_snapshots.date', '=', 'latest.latest_date'))
+            ->select(['analytics_account_daily_snapshots.social_account_key', 'analytics_account_daily_snapshots.followers_count']);
     }
 }

@@ -82,7 +82,7 @@ return [
         'default' => 'Standard',
         'description' => 'Aktualisiere deine Karte oder Rechnungsdaten bei Stripe.',
         'no_payment_method' => 'Noch keine Zahlungsmethode hinterlegt.',
-        'expires_on' => 'Läuft ab :month/:year',
+        'expires_on' => 'Läuft ab :date',
         'manage_stripe' => 'Bei Stripe verwalten',
     ],
 

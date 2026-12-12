@@ -29,7 +29,7 @@ test('fromArray rejects malformed input', function (array $input) {
     'six days' => [array_slice(PostingSchedule::empty()->toArray(), 0, 6)],
     'bad time' => [array_replace(PostingSchedule::empty()->toArray(), [2 => ['day' => 2, 'enabled' => true, 'times' => ['25:00']]])],
     'duplicate day' => [array_replace(PostingSchedule::empty()->toArray(), [3 => ['day' => 2, 'enabled' => true, 'times' => []]])],
-    'too many times' => [array_replace(PostingSchedule::empty()->toArray(), [1 => ['day' => 1, 'enabled' => true, 'times' => ['01:00', '02:00', '03:00', '04:00', '05:00']]])],
+    'twenty-one times' => [array_replace(PostingSchedule::empty()->toArray(), [1 => ['day' => 1, 'enabled' => true, 'times' => array_map(fn (int $hour): string => sprintf('%02d:00', $hour), range(0, 20))]])],
 ]);
 
 test('withTime adds sorted, ignores duplicates and enforces the daily limit', function () {
@@ -40,9 +40,12 @@ test('withTime adds sorted, ignores duplicates and enforces the daily limit', fu
 
     expect($schedule->days()[1]['times'])->toBe(['09:00', '18:00']);
 
-    $full = $schedule->withTime(1, '10:00')->withTime(1, '11:00');
+    foreach (range(0, 17) as $hour) {
+        $schedule = $schedule->withTime(1, sprintf('%02d:30', $hour));
+    }
 
-    expect(fn () => $full->withTime(1, '12:00'))->toThrow(InvalidArgumentException::class);
+    expect($schedule->days()[1]['times'])->toHaveCount(20);
+    expect(fn () => $schedule->withTime(1, '23:59'))->toThrow(InvalidArgumentException::class);
 });
 
 test('withoutTime, withDayEnabled, cleared and slotCount', function () {

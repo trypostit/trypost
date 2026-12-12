@@ -18,6 +18,7 @@ return [
         'member' => 'Invita un membro del team',
     ],
     'settings' => 'Impostazioni',
+    'admin' => 'Admin',
     'plans_billing' => 'Piani e fatturazione',
     'log_out' => 'Esci',
     'help' => 'Aiuto',
