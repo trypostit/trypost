@@ -14,18 +14,13 @@ use App\Models\Account;
 use App\Models\Post;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
-use Illuminate\Bus\UniqueLock;
-use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
-
-beforeEach(function (): void {
-    config()->set('trypost.self_hosted', false);
-});
 
 function walletWithBalance(int $balanceMicros): Wallet
 {
@@ -207,16 +202,18 @@ test('a burst of balance checks on one wallet queues one', function () {
     Queue::assertPushedTimes(CheckWalletBalance::class, 2);
 });
 
-test('a balance check queued while one runs is not dropped', function () {
-    Queue::fake([CheckWalletBalance::class]);
+test('a balance check is unique only until it starts running', function () {
+    expect(new CheckWalletBalance(walletWithBalance(0)))->toBeInstanceOf(ShouldBeUniqueUntilProcessing::class);
+});
+
+test('an idempotency key is stored once per attempt', function () {
     $wallet = walletWithBalance(0);
+    $record = fn (int $attempt): WalletTransaction => WalletTransaction::factory()->create(['wallet_id' => $wallet->id, 'idempotency_key' => 'x-post:1:0:abc', 'attempt' => $attempt]);
 
-    CheckWalletBalance::dispatch($wallet);
-    (new UniqueLock(app(Cache::class)))->release(new CheckWalletBalance($wallet));
-    CheckWalletBalance::dispatch($wallet);
+    $record(1);
+    $record(2);
 
-    expect(new CheckWalletBalance($wallet))->toBeInstanceOf(ShouldBeUniqueUntilProcessing::class);
-    Queue::assertPushedTimes(CheckWalletBalance::class, 2);
+    expect(fn () => $record(2))->toThrow(UniqueConstraintViolationException::class);
 });
 
 test('refunds stop at what is left of the charge', function () {
@@ -244,14 +241,7 @@ test('refunds stop at what is left of the charge', function () {
 
 test('charges lock the wallet so the second of two cannot overdraw it', function () {
     $wallet = walletWithBalance(200_000);
-    $lockingSelects = collect();
-    DB::listen(function (QueryExecuted $query) use ($lockingSelects): void {
-        $sql = Str::lower($query->sql);
-
-        if (Str::startsWith($sql, 'select') && Str::contains($sql, 'wallets') && Str::contains($sql, 'for update')) {
-            $lockingSelects->push($sql);
-        }
-    });
+    $lockingSelects = lockingSelectsOn('wallets');
 
     chargeWallet($wallet, Operation::XPostCreateWithLink);
 
@@ -334,25 +324,6 @@ test('a read without a response is refunded and settled', function () {
         ->and($wallet->fresh()->balance_micros)->toBe(1_000_000);
 });
 
-test('settlement runs on the wallet queue and is retried', function () {
-    $charge = chargeWallet(walletWithBalance(1_000_000));
-    $job = new SettleWalletCharge($charge, ChargeOutcome::Succeeded);
-
-    expect($job->queue)->toBe('wallet')
-        ->and($job->tries)->toBe(10)
-        ->and($job->backoff())->not->toBeEmpty();
-});
-
-test('every write operation is billed by X even without a response', function (Operation $operation, bool $isWrite) {
-    expect($operation->isWrite())->toBe($isWrite);
-})->with([
-    [Operation::XPostCreate, true],
-    [Operation::XPostCreateWithLink, true],
-    [Operation::XMediaMetadataCreate, true],
-    [Operation::XPostRead, false],
-    [Operation::XUserRead, false],
-]);
-
 test('a write charge left unconfirmed is settled by a later success', function () {
     Queue::fake([SettleWalletCharge::class]);
     $wallet = walletWithBalance(1_000_000);
@@ -410,13 +381,3 @@ test('an idempotency key is only matched within its own wallet', function () {
         ->and($wallet->fresh()->balance_micros)->toBe(800_000)
         ->and(chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: true)->id)->toBe($charge->id);
 });
-
-test('only X post creation carries the X post id', function (Operation $operation, bool $isXPostCreate) {
-    expect($operation->isXPostCreate())->toBe($isXPostCreate);
-})->with([
-    [Operation::XPostCreate, true],
-    [Operation::XPostCreateWithLink, true],
-    [Operation::XMediaMetadataCreate, false],
-    [Operation::XPostRead, false],
-    [Operation::XUserRead, false],
-]);

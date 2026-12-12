@@ -25,7 +25,6 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function (): void {
-    config()->set('trypost.self_hosted', false);
     Queue::fake();
 
     $this->owner = workspaceOwner();
@@ -33,20 +32,17 @@ beforeEach(function (): void {
     $this->workspace = $this->owner->currentWorkspace;
     $this->channel = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $this->wallet = Wallet::factory()->withBalance(1_000_000)->create(['account_id' => $this->workspace->account_id]);
-    $this->post = failedXPostWithContext($this->channel, $this->owner);
+    $this->post = blockedXPostBy($this->channel, $this->owner);
 });
 
-function failedXPostWithContext(SocialAccount $channel, User $author, array $context = ['category' => 'insufficient_balance']): Post
+function blockedXPostBy(SocialAccount $channel, User $author, array $attributes = []): Post
 {
-    $post = Post::factory()->forAccount($channel)->scheduled()->create(['user_id' => $author->id, 'content' => '<p>Launch day</p>']);
-    $post->forceFill([
-        'status' => PostStatus::Failed,
-        'publish_status' => PublishStatus::Failed,
-        'error_message' => __('posts.errors.x.insufficient_balance'),
-        'error_context' => $context,
-    ])->save();
+    return Post::factory()->forAccount($channel)->scheduled()->blockedForBalance()->create(['user_id' => $author->id, 'content' => '<p>Launch day</p>', ...$attributes]);
+}
 
-    return $post->fresh();
+function xPostFailedOnTimeout(SocialAccount $channel, User $author): Post
+{
+    return Post::factory()->forAccount($channel)->scheduled()->failed()->create(['user_id' => $author->id, 'error_context' => ['category' => ErrorCategory::Timeout->value]]);
 }
 
 test('a post blocked for balance is queued again once the wallet covers it', function () {
@@ -78,7 +74,7 @@ test('publishing again a post of another workspace is not found', function () {
 
 test('the live segments of a thread survive publishing again', function () {
     $progress = [ThreadProgress::KEY => [['id' => 'tweet-1', 'hash' => 'abc']]];
-    $post = failedXPostWithContext($this->channel, $this->owner, ['category' => ErrorCategory::InsufficientBalance->value, ...$progress]);
+    $post = blockedXPostBy($this->channel, $this->owner, ['error_context' => ['category' => ErrorCategory::InsufficientBalance->value, ...$progress]]);
 
     $this->actingAs($this->owner)->post(route('app.posts.publish-again.store', $post))->assertRedirect();
 
@@ -100,7 +96,7 @@ test('a wallet that still cannot cover the post refuses with the balance message
 });
 
 test('a post that failed for another reason cannot be published again here', function () {
-    $post = failedXPostWithContext($this->channel, $this->owner, ['category' => ErrorCategory::Timeout->value]);
+    $post = xPostFailedOnTimeout($this->channel, $this->owner);
 
     $this->actingAs($this->owner)
         ->post(route('app.posts.publish-again.store', $post))
@@ -155,7 +151,7 @@ test('two clicks queue the publish once', function () {
 
 test('the cards say who can publish again', function () {
     $member = workspaceMember($this->workspace, 'approval');
-    $other = failedXPostWithContext($this->channel, $this->owner, ['category' => ErrorCategory::Timeout->value]);
+    $other = xPostFailedOnTimeout($this->channel, $this->owner);
 
     $this->actingAs($this->owner)->get(route('app.posts.index', ['tab' => 'sent']))
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -185,7 +181,7 @@ test('the cards check the authors for a block without a query per post', functio
     };
     $queriesWithOnePost = $countBlockedAuthorQueries();
 
-    collect(range(1, 3))->each(fn () => failedXPostWithContext($this->channel, workspaceMember($this->workspace, 'member')));
+    collect(range(1, 3))->each(fn () => blockedXPostBy($this->channel, workspaceMember($this->workspace, 'member')));
 
     expect($countBlockedAuthorQueries())->toBe($queriesWithOnePost);
 });
@@ -206,13 +202,11 @@ test('a card blocked for balance carries no workspace, account or owner data', f
 });
 
 test('a post held by a blocked author or with an unconfirmed X create is not offered Publish again', function () {
-    $held = failedXPostWithContext($this->channel, $this->owner);
+    $held = blockedXPostBy($this->channel, $this->owner);
     $held->user->forceFill(['blocked_at' => now()])->save();
-    $unconfirmed = failedXPostWithContext(
-        $this->channel,
-        workspaceMember($this->workspace, 'member'),
-        ['category' => ErrorCategory::InsufficientBalance->value, PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'abc', 'key' => 'x-post:1:0:abc']],
-    );
+    $unconfirmed = blockedXPostBy($this->channel, workspaceMember($this->workspace, 'member'), [
+        'error_context' => ['category' => ErrorCategory::InsufficientBalance->value, PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'abc', 'key' => 'x-post:1:0:abc']],
+    ]);
     $publishAgain = app(PublishAgainAfterTopUp::class);
 
     expect($publishAgain->canPublishAgain($held->fresh()))->toBeFalse()
@@ -228,7 +222,6 @@ test('a retry the post changed under after the balance check refuses with a tran
     $retry = Mockery::mock(RetryFailedPost::class);
     $retry->shouldReceive('isRetryable')->andReturn(true);
     $retry->shouldReceive('check')->andReturn(null);
-    $retry->shouldReceive('blockerBesidesHold')->andReturn(null);
     $retry->shouldReceive('execute')->andReturn(RetryOutcome::ChangedMeanwhile);
 
     try {
@@ -241,11 +234,8 @@ test('a retry the post changed under after the balance check refuses with a tran
 
 test('a refused retry queues no balance check', function () {
     $this->wallet->forceFill(['balance_micros' => 1_000])->save();
-    $retry = Mockery::mock(RetryFailedPost::class);
-    $retry->shouldReceive('isRetryable')->andReturn(true);
-    $retry->shouldReceive('check')->andReturn(null);
-    $retry->shouldReceive('blockerBesidesHold')->andReturn(RetryOutcome::CommentPendingWithoutPost);
+    $this->owner->forceFill(['blocked_at' => now()])->save();
 
-    expect(fn () => (new PublishAgainAfterTopUp($retry, app(ChargeWallet::class)))->execute($this->post))->toThrow(ValidationException::class);
+    expect(fn () => app(PublishAgainAfterTopUp::class)->execute($this->post->fresh()))->toThrow(ValidationException::class);
     Queue::assertNotPushed(CheckWalletBalance::class);
 });

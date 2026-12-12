@@ -5,19 +5,6 @@ declare(strict_types=1);
 use App\Enums\SocialAccount\Platform;
 use App\Services\Social\ContentSanitizer;
 
-/**
- * @return array<string, array<int, Platform>>
- */
-function platformsThatKeepLinks(): array
-{
-    $cases = array_filter(Platform::cases(), fn (Platform $platform): bool => $platform !== Platform::X);
-
-    return array_combine(
-        array_map(fn (Platform $platform): string => $platform->value, $cases),
-        array_map(fn (Platform $platform): array => [$platform], $cases),
-    );
-}
-
 test('it strips html tags for plain text platforms', function () {
     $sanitizer = new ContentSanitizer;
     $result = $sanitizer->sanitize('<p>Hello <strong>world</strong></p>', Platform::Instagram);
@@ -193,4 +180,4 @@ test('every platform keeps its links as written', function (Platform $platform) 
     expect(app(ContentSanitizer::class)->sanitize('Check https://blog.acme.com.br/a?b=c and acme.com', $platform))
         ->toContain('https://blog.acme.com.br/a?b=c')
         ->toContain('acme.com');
-})->with(platformsThatKeepLinks());
+})->with(Platform::cases());

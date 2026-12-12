@@ -34,9 +34,7 @@ class PublishAgainAfterTopUp
      */
     public function idsPublishableAgain(Collection $posts): Collection
     {
-        $candidates = $posts
-            ->filter(fn (Post $post): bool => $this->isFailedForBalance($post))
-            ->filter(fn (Post $post): bool => blank($this->retryFailedPost->blockerBesidesHold($post)));
+        $candidates = $posts->filter(fn (Post $post): bool => $this->isFailedForBalance($post));
 
         if (blank($candidates)) {
             return collect();

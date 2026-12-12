@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Actions\Post\FinalizePostPublication;
 use App\Actions\Post\PublishAgainAfterTopUp;
 use App\Enums\Billing\Currency;
-use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\User\Locale;
 use App\Enums\User\TimeFormat;
@@ -37,7 +36,6 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function (): void {
-    config()->set('trypost.self_hosted', false);
     Cache::flush();
 });
 
@@ -55,16 +53,11 @@ function walletEmailOwner(array $walletAttributes = []): array
 
 function blockedXPost(SocialAccount $channel, User $owner, CarbonImmutable $failedAt): Post
 {
-    $post = Post::factory()->forAccount($channel)->scheduled()->create(['user_id' => $owner->id, 'content' => '<p>Launch day</p>']);
-    $post->forceFill([
-        'status' => PostStatus::Failed,
-        'publish_status' => PublishStatus::Failed,
-        'error_message' => 'No funds',
-        'error_context' => ['category' => ErrorCategory::InsufficientBalance->value],
+    return Post::factory()->forAccount($channel)->scheduled()->blockedForBalance()->create([
+        'user_id' => $owner->id,
+        'content' => '<p>Launch day</p>',
         'publication_updated_at' => $failedAt,
-    ])->save();
-
-    return $post->fresh();
+    ]);
 }
 
 test('each wallet email renders its amounts in every checked locale', function (Locale $locale) {
@@ -170,12 +163,7 @@ test('three X posts blocked in one hour queue one digest and no failed-post emai
     [$owner, , $wallet, $channel] = walletEmailOwner();
 
     foreach (range(1, 3) as $ignored) {
-        $post = Post::factory()->forAccount($channel)->scheduled()->create(['user_id' => $owner->id]);
-        $post->forceFill([
-            'status' => PostStatus::Publishing,
-            'publish_status' => PublishStatus::Failed,
-            'error_context' => ['category' => ErrorCategory::InsufficientBalance->value],
-        ])->save();
+        $post = Post::factory()->forAccount($channel)->scheduled()->blockedForBalance()->create(['user_id' => $owner->id, 'status' => PostStatus::Publishing]);
 
         app(FinalizePostPublication::class)->handle($post);
     }
@@ -192,12 +180,12 @@ test('a thread blocked for balance after its first post went out emails the memb
     Queue::fake();
     $this->travelTo(CarbonImmutable::now('UTC')->startOfHour()->addMinutes(10));
     [$owner, , $wallet, $channel] = walletEmailOwner();
-    $thread = Post::factory()->forAccount($channel)->scheduled()->create(['user_id' => $owner->id, 'meta' => ['thread_replies' => ['Second']]]);
-    $thread->forceFill([
+    $thread = Post::factory()->forAccount($channel)->scheduled()->blockedForBalance()->create([
+        'user_id' => $owner->id,
         'status' => PostStatus::Publishing,
-        'publish_status' => PublishStatus::Failed,
+        'meta' => ['thread_replies' => ['Second']],
         'error_context' => ['category' => ErrorCategory::InsufficientBalance->value, ThreadProgress::KEY => [['hash' => 'root', 'id' => '1900']]],
-    ])->save();
+    ]);
 
     app(FinalizePostPublication::class)->handle($thread);
 
@@ -271,7 +259,7 @@ test('scheduled X posts the balance cannot cover warn the owner once', function 
     (new WarnXPostsAtRisk)->handle();
 
     Mail::assertQueued(WalletPostsAtRisk::class, 1);
-    expect($later->id)->not->toBeNull();
+    Mail::assertQueued(WalletPostsAtRisk::class, fn (WalletPostsAtRisk $mail): bool => ! collect($mail->postIds)->contains($later->id));
 });
 
 test('a covered balance or a working auto top-up sends no warning', function (array $wallet) {
@@ -409,13 +397,11 @@ test('a post failing just before the hour turns is reported once, by the digest 
     Mail::fake();
     $hour = CarbonImmutable::now('UTC')->startOfHour();
     [$owner, , $wallet, $channel] = walletEmailOwner();
-    $late = Post::factory()->forAccount($channel)->scheduled()->create(['user_id' => $owner->id]);
-    $late->forceFill([
+    $late = Post::factory()->forAccount($channel)->scheduled()->blockedForBalance()->create([
+        'user_id' => $owner->id,
         'status' => PostStatus::Publishing,
-        'publish_status' => PublishStatus::Failed,
-        'error_context' => ['category' => ErrorCategory::InsufficientBalance->value],
         'publication_updated_at' => $hour->subSecond(),
-    ])->save();
+    ]);
     $this->travelTo($hour->addMinutes(1));
 
     app(FinalizePostPublication::class)->handle($late);

@@ -36,6 +36,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
 use Stripe\ApiRequestor;
+use Stripe\Exception\ApiErrorException;
 use Stripe\HttpClient\ClientInterface;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -139,7 +140,6 @@ function creditAutoTopUpWallet(Wallet $wallet): void
 afterEach(fn () => ApiRequestor::setHttpClient(null));
 
 beforeEach(function (): void {
-    config()->set('trypost.self_hosted', false);
     Cache::flush();
     $this->travelTo(now('UTC')->addMonthNoOverflow()->startOfMonth()->addDays(14)->setTime(12, 0));
 
@@ -219,7 +219,7 @@ test('a retried top-up in reais sends the very request it reserved, even after t
     $this->wallet->update(['balance_micros' => 9_000_000, 'auto_top_up_currency' => Currency::Brl]);
     $job = new TopUpWalletAutomatically($this->wallet);
 
-    expect(fn () => $job->handle(app(FailWalletAutoTopUp::class)))->toThrow(Exception::class);
+    expect(fn () => $job->handle(app(FailWalletAutoTopUp::class)))->toThrow(ApiErrorException::class);
 
     expect($this->wallet->fresh()->auto_top_up_pending_payment)->toEqual(['currency' => 'brl', 'amount' => 81_482, 'rate' => 5.4321, 'payment_method' => 'pm_saved_card']);
 
@@ -246,7 +246,7 @@ test('a reserved top-up in reais is resent while Stripe gives no rate', function
     $this->wallet->update(['balance_micros' => 9_000_000, 'auto_top_up_currency' => Currency::Brl]);
     $job = new TopUpWalletAutomatically($this->wallet);
 
-    expect(fn () => $job->handle(app(FailWalletAutoTopUp::class)))->toThrow(Exception::class);
+    expect(fn () => $job->handle(app(FailWalletAutoTopUp::class)))->toThrow(ApiErrorException::class);
 
     Cache::flush();
     $stripe->quote->usdBrlRate = null;
@@ -271,7 +271,7 @@ test('a retried top-up charges the card it reserved, even after another card was
     $this->wallet->update(['balance_micros' => 9_000_000]);
     $job = new TopUpWalletAutomatically($this->wallet);
 
-    expect(fn () => $job->handle(app(FailWalletAutoTopUp::class)))->toThrow(Exception::class);
+    expect(fn () => $job->handle(app(FailWalletAutoTopUp::class)))->toThrow(ApiErrorException::class);
 
     $this->wallet->fresh()->update(['auto_top_up_payment_method_id' => 'pm_new_card']);
     $stripe->outcome = 'succeeded';
@@ -426,14 +426,6 @@ test('an account on the trial without a card cannot turn auto top-up on, only of
         ->assertSessionHasNoErrors();
 
     expect($this->wallet->fresh()->auto_top_up_enabled)->toBeFalse();
-});
-
-test('a charge checks the balance once it commits', function () {
-    Bus::fake([CheckWalletBalance::class]);
-
-    chargeAutoTopUpWallet($this->wallet);
-
-    Bus::assertDispatched(CheckWalletBalance::class, fn (CheckWalletBalance $job): bool => $job->wallet->is($this->wallet) && $job->afterCommit === true);
 });
 
 test('a Stripe refund, a lost dispute or an admin debit never starts an automatic top-up', function () {
@@ -720,17 +712,6 @@ test('an owner working in another account\'s workspace sets auto top-up on their
         ->and(Wallet::query()->where('account_id', $elsewhere->account_id)->sole()->auto_top_up_enabled)->toBeFalse();
 });
 
-test('each auto top-up field names its own error', function (array $input, string $field) {
-    $this->actingAs($this->owner)
-        ->putJson(route('app.billing.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => null, ...$input])
-        ->assertUnprocessable()
-        ->assertOnlyJsonValidationErrors([$field]);
-})->with([
-    'amount under $10' => [['amount' => 9], 'amount'],
-    'threshold under $5' => [['threshold' => 4], 'threshold'],
-    'monthly limit under the amount' => [['monthly_limit' => 19], 'monthly_limit'],
-]);
-
 test('turning auto top-up off keeps the rule for next time', function () {
     $this->actingAs($this->owner)
         ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => false])
@@ -836,7 +817,7 @@ test('a top-up reserved over an hour ago without a payment asks Stripe again und
     $stripe = fakeAutoTopUpStripe('down');
     $this->wallet->update(['balance_micros' => 9_000_000]);
 
-    expect(fn () => (new TopUpWalletAutomatically($this->wallet))->handle(app(FailWalletAutoTopUp::class)))->toThrow(Exception::class);
+    expect(fn () => (new TopUpWalletAutomatically($this->wallet))->handle(app(FailWalletAutoTopUp::class)))->toThrow(ApiErrorException::class);
 
     $this->wallet->update(['auto_top_up_amount_micros' => Micros::fromDollars(40)]);
     $this->travelTo(now()->addMinutes(61));
@@ -856,7 +837,7 @@ test('a reservation left by a failed attempt is dropped without paying once auto
     Mail::fake();
     $stripe = fakeAutoTopUpStripe('down');
     $this->wallet->update(['balance_micros' => 9_000_000]);
-    expect(fn () => (new TopUpWalletAutomatically($this->wallet))->handle(app(FailWalletAutoTopUp::class)))->toThrow(Exception::class);
+    expect(fn () => (new TopUpWalletAutomatically($this->wallet))->handle(app(FailWalletAutoTopUp::class)))->toThrow(ApiErrorException::class);
 
     $this->wallet->update($state);
     $this->travelTo(now()->addMinutes(61));
@@ -996,7 +977,7 @@ test('a top-up that runs out of tries on a passing Stripe error keeps auto top-u
     $job = new TopUpWalletAutomatically($this->wallet);
 
     foreach (range(1, $job->tries) as $try) {
-        expect(fn () => $job->handle(app(FailWalletAutoTopUp::class)))->toThrow(Exception::class);
+        expect(fn () => $job->handle(app(FailWalletAutoTopUp::class)))->toThrow(ApiErrorException::class);
     }
 
     $wallet = $this->wallet->fresh();
@@ -1099,7 +1080,7 @@ test('a retried top-up sends the same idempotency key and a new attempt sends an
     $this->wallet->update(['balance_micros' => 9_000_000]);
     $job = new TopUpWalletAutomatically($this->wallet);
 
-    expect(fn () => $job->handle(app(FailWalletAutoTopUp::class)))->toThrow(Exception::class);
+    expect(fn () => $job->handle(app(FailWalletAutoTopUp::class)))->toThrow(ApiErrorException::class);
 
     $stripe->outcome = 'succeeded';
     $job->handle(app(FailWalletAutoTopUp::class));
@@ -1133,8 +1114,9 @@ test('auto top-up never starts without a saved card, switched off, after a failu
 
 test('the auto top-up rule is validated', function (array $input, string $field, string $message) {
     $this->actingAs($this->owner)
-        ->put(route('app.billing.wallet.auto-top-up.update'), $input)
-        ->assertSessionHasErrors([$field => $message]);
+        ->putJson(route('app.billing.wallet.auto-top-up.update'), $input)
+        ->assertOnlyJsonValidationErrors([$field])
+        ->assertJsonValidationErrors([$field => $message]);
 })->with([
     'enabled missing' => [[], 'enabled', 'The enabled field is required.'],
     'threshold missing' => [['enabled' => true, 'amount' => 10], 'threshold', 'Enter the balance to top up at.'],

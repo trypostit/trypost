@@ -10,18 +10,22 @@ test('the typescript link detector agrees with the php one on every corpus entry
     $corpusPath = base_path('tests/fixtures/x-link-corpus.json');
     $corpus = json_decode(file_get_contents($corpusPath), true, flags: JSON_THROW_ON_ERROR);
 
-    $tldsPath = tempnam(sys_get_temp_dir(), 'tlds').'.json';
-    file_put_contents($tldsPath, json_encode(LinkTlds::all(), JSON_THROW_ON_ERROR));
+    $tldsPath = tempnam(sys_get_temp_dir(), 'tlds');
 
-    $process = new Process([
-        'node',
-        base_path('tests/fixtures/x-link-detection-harness.ts'),
-        $tldsPath,
-        resource_path('js'),
-        $corpusPath,
-    ]);
-    $process->run();
-    unlink($tldsPath);
+    try {
+        file_put_contents($tldsPath, json_encode(LinkTlds::all(), JSON_THROW_ON_ERROR));
+
+        $process = new Process([
+            'node',
+            base_path('tests/fixtures/x-link-detection-harness.ts'),
+            $tldsPath,
+            resource_path('js'),
+            $corpusPath,
+        ]);
+        $process->run();
+    } finally {
+        unlink($tldsPath);
+    }
 
     if (! $process->isSuccessful()) {
         $this->markTestSkipped('node is unavailable: '.$process->getErrorOutput());

@@ -45,7 +45,6 @@ function composerSegments(Post $post): array
 }
 
 test('the composer prices an X post as the publisher charges it', function () {
-    config()->set('trypost.self_hosted', false);
     $account = SocialAccount::factory()->x()->create();
     $poll = ['options' => ['Red', 'Blue'], 'duration_minutes' => 60];
 
@@ -70,18 +69,22 @@ test('the composer prices an X post as the publisher charges it', function () {
         ...$attributes,
     ])->fresh(), $cases);
 
-    $corpusPath = tempnam(sys_get_temp_dir(), 'xcost').'.json';
-    file_put_contents($corpusPath, json_encode(array_values(array_map(composerSegments(...), $posts)), JSON_THROW_ON_ERROR));
-    $tldsPath = tempnam(sys_get_temp_dir(), 'tlds').'.json';
-    file_put_contents($tldsPath, json_encode(LinkTlds::all(), JSON_THROW_ON_ERROR));
-    $pricesPath = tempnam(sys_get_temp_dir(), 'xprices').'.json';
-    file_put_contents($pricesPath, json_encode(Operation::xPublishPricesForFrontend(), JSON_THROW_ON_ERROR));
+    $corpusPath = tempnam(sys_get_temp_dir(), 'xcost');
+    $tldsPath = tempnam(sys_get_temp_dir(), 'tlds');
+    $pricesPath = tempnam(sys_get_temp_dir(), 'xprices');
 
-    $process = new Process(['node', base_path('tests/fixtures/x-post-cost-harness.ts'), resource_path('js'), $tldsPath, $pricesPath, $corpusPath]);
-    $process->run();
-    unlink($corpusPath);
-    unlink($tldsPath);
-    unlink($pricesPath);
+    try {
+        file_put_contents($corpusPath, json_encode(array_values(array_map(composerSegments(...), $posts)), JSON_THROW_ON_ERROR));
+        file_put_contents($tldsPath, json_encode(LinkTlds::all(), JSON_THROW_ON_ERROR));
+        file_put_contents($pricesPath, json_encode(Operation::xPublishPricesForFrontend(), JSON_THROW_ON_ERROR));
+
+        $process = new Process(['node', base_path('tests/fixtures/x-post-cost-harness.ts'), resource_path('js'), $tldsPath, $pricesPath, $corpusPath]);
+        $process->run();
+    } finally {
+        unlink($corpusPath);
+        unlink($tldsPath);
+        unlink($pricesPath);
+    }
 
     if (! $process->isSuccessful()) {
         $this->markTestSkipped('node is unavailable: '.$process->getErrorOutput());

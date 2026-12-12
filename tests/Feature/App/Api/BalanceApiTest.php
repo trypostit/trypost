@@ -3,10 +3,11 @@
 declare(strict_types=1);
 
 use App\Models\Wallet;
+use Illuminate\Testing\TestResponse;
 
 beforeEach(fn () => config()->set('trypost.self_hosted', false));
 
-function balanceApiGet(string $token)
+function balanceApiGet(string $token): TestResponse
 {
     return test()->withHeaders(['Authorization' => "Bearer {$token}"])->getJson(route('api.balance.show'), ['HTTP_HOST' => 'api.trypost.test']);
 }
@@ -61,7 +62,7 @@ test('the balance endpoint is not there on self-hosted', function () {
     balanceApiGet($result['plain_token'])->assertNotFound();
 });
 
-test('a member token cannot read the wallet, as the MCP tool refuses it', function () {
+test('a member token cannot read the balance', function () {
     $result = createApiTestToken();
     subscribeAccount($result['workspace']->account);
     $member = workspaceMember($result['workspace']);

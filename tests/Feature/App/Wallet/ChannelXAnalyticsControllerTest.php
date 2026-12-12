@@ -19,7 +19,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function (): void {
-    config()->set('trypost.self_hosted', false);
     Queue::fake([BootstrapAccountAnalytics::class]);
 
     $this->owner = User::factory()->create();

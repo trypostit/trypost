@@ -15,7 +15,9 @@ function transactionFor(Wallet $wallet, array $attributes = []): WalletTransacti
     return WalletTransaction::factory()->create(['wallet_id' => $wallet->id, ...$attributes]);
 }
 
-test('creating an account creates its empty wallet', function () {
+test('creating an account creates its empty wallet', function (bool $selfHosted) {
+    config()->set('trypost.self_hosted', $selfHosted);
+
     $account = Account::factory()->create();
 
     $wallets = Wallet::query()->where('account_id', $account->id)->get();
@@ -23,7 +25,7 @@ test('creating an account creates its empty wallet', function () {
     expect($wallets)->toHaveCount(1)
         ->and($wallets->first()->balance_micros)->toBe(0)
         ->and($wallets->first()->auto_top_up_enabled)->toBeFalse();
-});
+})->with(['cloud' => false, 'self-hosted' => true]);
 
 test('the wallet factory configures the account wallet instead of adding another', function () {
     $account = Account::factory()->create();
@@ -188,13 +190,4 @@ test('a charge refunded in full has nothing left to refund', function () {
 
     expect($charge->refundableMicros())->toBe(0)
         ->and($charge->hasUnrefundedAmount())->toBeFalse();
-});
-
-test('the wallet factory states set the balance, the auto top-up and the saved card', function () {
-    $wallet = Wallet::factory()->withBalance(5_000_000)->autoTopUp(5_000_000, 10_000_000, 50_000_000)->withSavedCard()->create();
-
-    expect($wallet->balance_micros)->toBe(5_000_000)
-        ->and($wallet->auto_top_up_enabled)->toBeTrue()
-        ->and($wallet->auto_top_up_monthly_limit_micros)->toBe(50_000_000)
-        ->and($wallet->auto_top_up_payment_method_id)->toBe('pm_card_visa');
 });

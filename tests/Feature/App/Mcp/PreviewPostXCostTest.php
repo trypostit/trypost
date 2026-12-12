@@ -44,7 +44,6 @@ test('the preview prices a plain x post at one post create', function () {
 });
 
 test('the preview prices an x post with a link at the link price', function () {
-    config()->set('trypost.platforms.x.defuse_links', false);
     $post = Post::factory()->forAccount($this->x, ContentType::XPost)->draft()->create(['user_id' => $this->user->id, 'content' => 'Read https://example.com/post']);
 
     expect(previewXCost($this->user, $post))->toBe(Micros::toDollars(Operation::XPostCreateWithLink->priceMicros()));
@@ -78,11 +77,7 @@ test('the preview has no x cost on self-hosted', function () {
 });
 
 test('the preview prices a post that failed for its balance, which can be sent again', function () {
-    $post = Post::factory()->forAccount($this->x, ContentType::XPost)->failed()->create([
-        'user_id' => $this->user->id,
-        'content' => 'Hello from X',
-        'error_context' => ['category' => ErrorCategory::InsufficientBalance->value],
-    ]);
+    $post = Post::factory()->forAccount($this->x, ContentType::XPost)->blockedForBalance()->create(['user_id' => $this->user->id, 'content' => 'Hello from X']);
 
     expect(previewXCost($this->user, $post))->toBe(Micros::toDollars(Operation::XPostCreate->priceMicros()));
 });
@@ -97,7 +92,6 @@ test('the preview has no x cost for a post that can no longer go out', function 
 ]);
 
 test('the preview gives the x cost in exact us dollars', function () {
-    config()->set('trypost.platforms.x.defuse_links', false);
     $post = Post::factory()->forAccount($this->x, ContentType::XPost)->draft()->create([
         'user_id' => $this->user->id,
         'content' => 'Read https://example.com',

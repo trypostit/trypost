@@ -2369,9 +2369,9 @@ test('reserved reads are released only for the channel and attempt that reserved
     $sync->releaseReservedReads($state->id, 2, $account->id);
     $sync->releaseReservedReads((string) Str::uuid(), 3, $account->id);
 
-    expect($state->fresh()->checkpoint)->toBe(['revision' => 3, 'reserved_reads' => 5]);
+    expect($state->fresh()->checkpoint)->toEqual(['revision' => 3, 'reserved_reads' => 5]);
 
     $sync->releaseReservedReads($state->id, 3, $account->id);
 
-    expect($state->fresh()->checkpoint)->toBe(['revision' => 3]);
+    expect($state->fresh()->checkpoint)->toEqual(['revision' => 3]);
 });

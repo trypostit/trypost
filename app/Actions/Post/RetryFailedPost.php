@@ -61,12 +61,6 @@ class RetryFailedPost
             return RetryOutcome::HeldByBlock;
         }
 
-        return $this->blockerBesidesHold($post);
-    }
-
-    /** What refuses the retry besides a blocked author or owner, which a list reads for all its posts at once. */
-    public function blockerBesidesHold(Post $post): ?RetryOutcome
-    {
         if ($this->check($post) === RetryCheck::InstagramComment && ! ThreadProgress::hasPublishedRoot($post->error_context)) {
             return RetryOutcome::CommentPendingWithoutPost;
         }

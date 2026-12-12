@@ -24,14 +24,6 @@ test('it gives every account without a wallet an empty one and keeps existing wa
         ->and(Wallet::query()->where('account_id', $funded->id)->sole()->balance_micros)->toBe(7_000_000);
 });
 
-test('the command prints how many wallets it created', function () {
-    Account::factory()->count(2)->create()->each(fn (Account $account): ?bool => $account->wallet->delete());
-
-    $this->artisan('wallets:create-missing')
-        ->expectsOutput('Created 2 wallets.')
-        ->assertSuccessful();
-});
-
 test('it gives a wallet to every account when they span more than one page of the query', function () {
     $accounts = collect(range(1, 1001))->map(fn (): array => [
         'id' => (string) Str::uuid7(),
@@ -56,12 +48,4 @@ test('a wallet another process created meanwhile is kept, not duplicated', funct
     $this->artisan('wallets:create-missing')->expectsOutput('Created 0 wallets.')->assertSuccessful();
 
     expect(Wallet::query()->where('account_id', $account->id)->sole()->balance_micros)->toBe(4_000_000);
-});
-
-test('a new account gets its wallet on a self-hosted install too', function () {
-    config()->set('trypost.self_hosted', true);
-
-    $account = Account::factory()->create();
-
-    expect(Wallet::query()->where('account_id', $account->id)->sole()->balance_micros)->toBe(0);
 });

@@ -30,7 +30,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function (): void {
-    config()->set('trypost.self_hosted', false);
     Queue::fake([BootstrapAccountAnalytics::class, CheckWalletBalance::class]);
 
     $this->channel = SocialAccount::factory()->x()->create([

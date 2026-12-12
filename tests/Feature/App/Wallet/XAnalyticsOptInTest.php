@@ -28,7 +28,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function (): void {
-    config()->set('trypost.self_hosted', false);
     Queue::fake([
         BootstrapAccountAnalytics::class,
         BackfillAccountPublications::class,
@@ -43,19 +42,14 @@ beforeEach(function (): void {
     $this->bluesky = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Bluesky]);
 });
 
-function jobWasPushedFor(string $job, string $property, string $id): bool
-{
-    return Queue::pushed($job, fn (object $queued): bool => $queued->{$property} === $id)->isNotEmpty();
-}
-
 test('the daily metrics run queues nothing for an x channel whose analytics is off', function (): void {
     $xPublication = analyticsPublicationFor($this->x);
     $blueskyPublication = analyticsPublicationFor($this->bluesky);
 
     $this->artisan('analytics:dispatch-publication-metrics')->assertSuccessful();
 
-    expect(jobWasPushedFor(CollectPublicationMetrics::class, 'publicationId', $xPublication->id))->toBeFalse()
-        ->and(jobWasPushedFor(CollectPublicationMetrics::class, 'publicationId', $blueskyPublication->id))->toBeTrue();
+    Queue::assertNotPushed(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $xPublication->id);
+    Queue::assertPushed(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $blueskyPublication->id);
 });
 
 test('the daily metrics run queues an x channel whose analytics is on', function (): void {
@@ -64,30 +58,30 @@ test('the daily metrics run queues an x channel whose analytics is on', function
 
     $this->artisan('analytics:dispatch-publication-metrics')->assertSuccessful();
 
-    expect(jobWasPushedFor(CollectPublicationMetrics::class, 'publicationId', $xPublication->id))->toBeTrue();
+    Queue::assertPushed(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $xPublication->id);
 });
 
 test('the discovery run queues nothing for an x channel whose analytics is off', function (): void {
     $this->artisan('analytics:dispatch-publication-discovery')->assertSuccessful();
 
-    expect(jobWasPushedFor(BootstrapAccountAnalytics::class, 'socialAccountId', $this->x->id))->toBeFalse()
-        ->and(jobWasPushedFor(BootstrapAccountAnalytics::class, 'socialAccountId', $this->bluesky->id))->toBeTrue();
+    Queue::assertNotPushed(BootstrapAccountAnalytics::class, fn (BootstrapAccountAnalytics $job): bool => $job->socialAccountId === $this->x->id);
+    Queue::assertPushed(BootstrapAccountAnalytics::class, fn (BootstrapAccountAnalytics $job): bool => $job->socialAccountId === $this->bluesky->id);
 });
 
 test('the daily follower run queues nothing for an x channel whose analytics is off', function (): void {
     $this->artisan('analytics:dispatch-account-daily')->assertSuccessful();
 
-    expect(jobWasPushedFor(CollectAccountDailySnapshot::class, 'socialAccountId', $this->x->id))->toBeFalse()
-        ->and(jobWasPushedFor(CollectAccountDailySnapshot::class, 'socialAccountId', $this->bluesky->id))->toBeTrue();
+    Queue::assertNotPushed(CollectAccountDailySnapshot::class, fn (CollectAccountDailySnapshot $job): bool => $job->socialAccountId === $this->x->id);
+    Queue::assertPushed(CollectAccountDailySnapshot::class, fn (CollectAccountDailySnapshot $job): bool => $job->socialAccountId === $this->bluesky->id);
 });
 
 test('connecting an x channel whose analytics is off queues no analytics', function (): void {
     app(DispatchAccountAnalytics::class)->handle($this->x);
     app(DispatchAccountAnalytics::class)->handle($this->bluesky);
 
-    expect(jobWasPushedFor(CollectAccountDailySnapshot::class, 'socialAccountId', $this->x->id))->toBeFalse()
-        ->and(jobWasPushedFor(BootstrapAccountAnalytics::class, 'socialAccountId', $this->x->id))->toBeFalse()
-        ->and(jobWasPushedFor(BootstrapAccountAnalytics::class, 'socialAccountId', $this->bluesky->id))->toBeTrue();
+    Queue::assertNotPushed(CollectAccountDailySnapshot::class, fn (CollectAccountDailySnapshot $job): bool => $job->socialAccountId === $this->x->id);
+    Queue::assertNotPushed(BootstrapAccountAnalytics::class, fn (BootstrapAccountAnalytics $job): bool => $job->socialAccountId === $this->x->id);
+    Queue::assertPushed(BootstrapAccountAnalytics::class, fn (BootstrapAccountAnalytics $job): bool => $job->socialAccountId === $this->bluesky->id);
 });
 
 test('bootstrapping an x channel whose analytics is off queues no backfill', function (): void {
@@ -147,8 +141,8 @@ test('self-hosted queues x analytics without the opt-in', function (): void {
     $this->artisan('analytics:dispatch-publication-metrics')->assertSuccessful();
     $this->artisan('analytics:dispatch-account-daily')->assertSuccessful();
 
-    expect(jobWasPushedFor(CollectPublicationMetrics::class, 'publicationId', $xPublication->id))->toBeTrue()
-        ->and(jobWasPushedFor(CollectAccountDailySnapshot::class, 'socialAccountId', $this->x->id))->toBeTrue();
+    Queue::assertPushed(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $xPublication->id);
+    Queue::assertPushed(CollectAccountDailySnapshot::class, fn (CollectAccountDailySnapshot $job): bool => $job->socialAccountId === $this->x->id);
 });
 
 test('a sync state of an x channel whose analytics is off is never started', function (): void {

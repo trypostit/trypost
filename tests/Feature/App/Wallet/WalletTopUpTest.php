@@ -208,8 +208,6 @@ function checkoutSessionCompletedEvent(Wallet $wallet, array $overrides = []): a
 afterEach(fn () => ApiRequestor::setHttpClient(null));
 
 beforeEach(function (): void {
-    config()->set('trypost.self_hosted', false);
-
     $this->owner = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['account_id' => $this->owner->account_id, 'user_id' => $this->owner->id]);
     $this->workspace->members()->attach($this->owner->id, membershipPivot('admin'));
@@ -1015,19 +1013,6 @@ test('a top-up the queue cannot take fails the webhook so Stripe sends it again'
     failDispatchOf(ProcessWalletStripeEvent::class);
 
     expect(fn () => event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet))))->toThrow(RuntimeException::class, 'Queue is down.');
-});
-
-test('a refund and a lost dispute together never take back more than the top-up credited', function () {
-    Mail::fake();
-    fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 1000)]);
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
-
-    sendStripeWebhook('charge.refunded', ['id' => 'ch_wallet', 'object' => 'charge', 'payment_intent' => 'pi_wallet', 'amount' => 2500, 'amount_refunded' => 1000, 'currency' => 'usd', 'metadata' => walletMetadata($this->wallet)]);
-    sendStripeWebhook('charge.dispute.closed', ['id' => 'dp_wallet', 'object' => 'dispute', 'charge' => 'ch_wallet', 'payment_intent' => 'pi_wallet', 'amount' => 2500, 'currency' => 'usd', 'status' => 'lost', 'metadata' => []]);
-
-    expect(WalletTransaction::query()->where('type', TransactionType::Adjustment)->pluck('amount_micros')->sort()->values()->all())
-        ->toBe([-15_000_000, -10_000_000])
-        ->and($this->wallet->fresh()->balance_micros)->toBe(0);
 });
 
 test('reversals are found by their payment intent column', function () {

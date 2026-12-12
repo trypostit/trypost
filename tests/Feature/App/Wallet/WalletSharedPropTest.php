@@ -11,8 +11,6 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function (): void {
-    config()->set('trypost.self_hosted', false);
-
     $this->owner = workspaceOwner(['name' => 'Ana Owner']);
     subscribeAccount($this->owner->account);
     $this->workspace = $this->owner->currentWorkspace;

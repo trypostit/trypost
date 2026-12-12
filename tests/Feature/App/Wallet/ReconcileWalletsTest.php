@@ -27,14 +27,12 @@ use App\Support\Social\ThreadProgress;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
 beforeEach(function (): void {
-    config()->set('trypost.self_hosted', false);
     Queue::fake([CheckWalletBalance::class, PublishToSocialPlatform::class]);
 
     $this->now = CarbonImmutable::now('UTC')->startOfHour()->addMinutes(50);
@@ -99,6 +97,14 @@ function keepConfirmedMissingMarker(Post $post, string $key): void
 
     $post->refresh()->update(['status' => PostStatus::Failed]);
     $post->writePublication(['publish_status' => PublishStatus::Failed]);
+}
+
+function creditedWalletFor(SocialAccount $account, int $amountMicros): Wallet
+{
+    $wallet = $account->workspace->account->wallet;
+    creditWallet($wallet, $amountMicros);
+
+    return $wallet->fresh();
 }
 
 function failedXPost(SocialAccount $account, array $errorContext = []): Post
@@ -331,14 +337,6 @@ test('an unsettled alt text is kept and settled, since X got the request', funct
         ->and($charge->refundedMicros())->toBe(0);
 });
 
-function creditedWalletFor(SocialAccount $account, int $amountMicros): Wallet
-{
-    $wallet = Wallet::query()->where('account_id', $account->workspace->account_id)->first() ?? Wallet::factory()->create(['account_id' => $account->workspace->account_id]);
-    creditWallet($wallet, $amountMicros);
-
-    return $wallet->fresh();
-}
-
 test('a live X segment without a charge is charged as an adjustment and may take the wallet below zero', function () {
     $account = SocialAccount::factory()->x()->create();
     $wallet = creditedWalletFor($account, 15_000);
@@ -398,12 +396,7 @@ test('back-charging locks no wallet when every live segment is paid', function (
     $post = Post::factory()->forAccount($this->channel)->published()->create(['published_at' => $this->now->subHours(2)]);
     $paid = xCreateChargeAt($this->now->subHours(2), $post);
     SettleWalletCharge::dispatchSync($paid, ChargeOutcome::Succeeded, 0, $post->platform_post_id);
-    $walletLocks = collect();
-    DB::listen(function (QueryExecuted $query) use ($walletLocks): void {
-        if (Str::contains(Str::lower($query->sql), ['"wallets"', '`wallets`']) && Str::contains(Str::lower($query->sql), 'for update')) {
-            $walletLocks->push($query->sql);
-        }
-    });
+    $walletLocks = lockingSelectsOn('wallets');
 
     expect(reconcileNow()['charged'])->toBe(0)
         ->and($walletLocks)->toBeEmpty();

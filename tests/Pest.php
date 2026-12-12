@@ -26,6 +26,7 @@ use App\Support\Social\PendingConnection;
 use App\Support\Social\Poll;
 use Carbon\CarbonInterface;
 use GuzzleHttp\Promise\PromiseInterface;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpClientRequest;
 use Illuminate\Http\Client\Response as HttpClientResponse;
@@ -77,6 +78,9 @@ pest()->extend(BrowserTestCase::class)
     ->in('Browser');
 
 pest()->in('Feature/Admin', 'Browser/Admin')
+    ->beforeEach(fn () => config()->set('trypost.self_hosted', false));
+
+pest()->in('Feature/App/Wallet')
     ->beforeEach(fn () => config()->set('trypost.self_hosted', false));
 
 pest()->in('Feature/App/Social')
@@ -624,6 +628,24 @@ function fakeStripeFxQuote(?float $usdBrlRate = 5.4321): object
 function stripeFxQuoteRequests(): Collection
 {
     return Http::recorded(fn (HttpClientRequest $request): bool => $request->url() === Cashier::$apiBaseUrl.'/v1/fx_quotes');
+}
+
+/**
+ * @return Collection<int, string>
+ */
+function lockingSelectsOn(string $table): Collection
+{
+    $lockingSelects = collect();
+
+    DB::listen(function (QueryExecuted $query) use ($table, $lockingSelects): void {
+        $sql = Str::lower($query->sql);
+
+        if (Str::startsWith($sql, 'select') && Str::contains($sql, $table) && Str::contains($sql, 'for update')) {
+            $lockingSelects->push($sql);
+        }
+    });
+
+    return $lockingSelects;
 }
 
 function sendStripeWebhook(string $type, array $object): void

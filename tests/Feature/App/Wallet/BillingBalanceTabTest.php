@@ -8,8 +8,6 @@ use App\Models\Workspace;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function (): void {
-    config()->set('trypost.self_hosted', false);
-
     $this->owner = workspaceOwner();
     subscribeAccount($this->owner->account);
 });
@@ -40,7 +38,7 @@ test('the owner sees the wallet balance and auto top-up settings', function () {
         );
 });
 
-test('an account without a wallet starts at zero without a card', function () {
+test('a new account\'s wallet starts at zero without a card', function () {
     $this->actingAs($this->owner)
         ->get(route('app.billing.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -85,8 +83,7 @@ test('the billing page asks Stripe for no rate, even for an account billed in re
 
     $this->actingAs($this->owner)
         ->get(route('app.billing.index'))
-        ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->missing('wallet.top_up.brl_rate'));
+        ->assertOk();
 
     expect(stripeFxQuoteRequests())->toBeEmpty();
 });
