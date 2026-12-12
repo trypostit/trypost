@@ -57,6 +57,7 @@ return [
         'professional_title' => 'Професійний',
         'professional_types' => '(Бізнес і Автор)',
         'facebook_types' => '(пов’язаний зі сторінкою Facebook)',
+        'unified_types' => '(без сторінки Facebook)',
         'badge' => 'Автоматична публікація',
         'features' => [
             'automatic' => [
@@ -73,7 +74,9 @@ return [
             ],
         ],
         'connect' => 'Підключитися до Instagram',
+        'connect_unified' => 'Підключити через Meta',
         'convert_hint' => 'За потреби Instagram запропонує легко перейти на професійний акаунт.',
+        'unified_hint' => 'Ви входите через Instagram або Facebook. Сторінка Facebook не потрібна.',
         'help' => [
             'account_type' => 'Як дізнатися тип акаунта Instagram',
             'convert' => 'Як перевести акаунт Instagram у професійний',
@@ -190,6 +193,7 @@ return [
             'pages_missing_permission' => 'Ми знайшли сторінки, але публікувати нема де. Потрібна роль на самій сторінці та всі дозволи.',
             'no_facebook_pages' => 'Сторінок Facebook не знайдено. Ви маєте бути адміністратором хоча б однієї сторінки.',
             'no_facebook_instagram_pages' => 'Не знайдено сторінок Facebook із підключеними акаунтами Instagram.',
+            'no_instagram_unified_accounts' => 'Не надано жодного професійного акаунта Instagram. Підключіться знову й виберіть акаунти для доступу.',
             'no_youtube_channels' => 'Каналів YouTube не знайдено. Спочатку створіть канал.',
             'not_linkedin_admin' => 'Ви не є адміністратором жодної сторінки LinkedIn.',
             'no_google_business_locations' => 'Філій у Google Business Profile не знайдено. Спочатку підтвердьте свій бізнес.',

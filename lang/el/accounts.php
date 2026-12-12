@@ -57,6 +57,7 @@ return [
         'professional_title' => 'Επαγγελματικός',
         'professional_types' => '(Επιχείρηση & Δημιουργός)',
         'facebook_types' => '(συνδεδεμένος με σελίδα Facebook)',
+        'unified_types' => '(χωρίς σελίδα Facebook)',
         'badge' => 'Αυτόματη δημοσίευση',
         'features' => [
             'automatic' => [
@@ -73,7 +74,9 @@ return [
             ],
         ],
         'connect' => 'Σύνδεση με το Instagram',
+        'connect_unified' => 'Σύνδεση με Meta',
         'convert_hint' => 'Το Instagram θα σας ζητήσει να μετατρέψετε εύκολα τον λογαριασμό σε επαγγελματικό, αν χρειαστεί.',
+        'unified_hint' => 'Συνδέεστε με Instagram ή Facebook. Δεν χρειάζεται σελίδα Facebook.',
         'help' => [
             'account_type' => 'Βρείτε τον τύπο του λογαριασμού σας στο Instagram',
             'convert' => 'Μετατροπή του λογαριασμού σας στο Instagram σε επαγγελματικό',
@@ -190,6 +193,7 @@ return [
             'pages_missing_permission' => 'Βρήκαμε Σελίδες, αλλά σε καμία δεν μπορείτε να δημοσιεύσετε. Χρειάζεστε ρόλο στην ίδια τη Σελίδα και όλες τις άδειες.',
             'no_facebook_pages' => 'Δεν βρέθηκαν σελίδες Facebook. Πρέπει να είστε διαχειριστής τουλάχιστον μίας σελίδας.',
             'no_facebook_instagram_pages' => 'Δεν βρέθηκαν σελίδες Facebook με συνδεδεμένους λογαριασμούς Instagram.',
+            'no_instagram_unified_accounts' => 'Δεν κοινοποιήθηκε κανένας επαγγελματικός λογαριασμός Instagram. Συνδεθείτε ξανά και επιλέξτε τους λογαριασμούς προς κοινοποίηση.',
             'no_youtube_channels' => 'Δεν βρέθηκαν κανάλια YouTube. Παρακαλούμε δημιουργήστε πρώτα ένα κανάλι.',
             'not_linkedin_admin' => 'Δεν είστε διαχειριστής καμίας σελίδας LinkedIn.',
             'no_google_business_locations' => 'Δεν βρέθηκαν τοποθεσίες Google Business Profile. Επαληθεύστε πρώτα την επιχείρησή σας.',

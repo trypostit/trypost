@@ -57,6 +57,7 @@ return [
         'professional_title' => 'احترافي',
         'professional_types' => '(نشاط تجاري وصانع محتوى)',
         'facebook_types' => '(مرتبط بصفحة على Facebook)',
+        'unified_types' => '(دون الحاجة إلى صفحة فيسبوك)',
         'badge' => 'نشر تلقائي',
         'features' => [
             'automatic' => [
@@ -73,7 +74,9 @@ return [
             ],
         ],
         'connect' => 'الربط مع Instagram',
+        'connect_unified' => 'الاتصال عبر Meta',
         'convert_hint' => 'سيطلب منك Instagram التحويل بسهولة إلى حساب احترافي عند الحاجة.',
+        'unified_hint' => 'تسجّل الدخول باستخدام إنستغرام أو فيسبوك. لا حاجة إلى صفحة فيسبوك.',
         'help' => [
             'account_type' => 'معرفة نوع حسابك على Instagram',
             'convert' => 'تحويل حسابك على Instagram إلى حساب احترافي',
@@ -190,6 +193,7 @@ return [
             'pages_missing_permission' => 'وجدنا صفحات، لكن لا يمكنك النشر في أي منها. تحتاج إلى دور على الصفحة نفسها وقبول جميع الأذونات.',
             'no_facebook_pages' => 'لم يتم العثور على صفحات Facebook. يجب أن تكون مشرفًا على صفحة واحدة على الأقل.',
             'no_facebook_instagram_pages' => 'لم يتم العثور على صفحات Facebook مرتبطة بحسابات Instagram.',
+            'no_instagram_unified_accounts' => 'لم تتم مشاركة أي حساب إنستغرام احترافي. اتصل مرة أخرى واختر الحسابات المراد مشاركتها.',
             'no_youtube_channels' => 'لم يتم العثور على قنوات YouTube. يرجى إنشاء قناة أولًا.',
             'not_linkedin_admin' => 'أنت لست مشرفًا على أي صفحة LinkedIn.',
             'no_google_business_locations' => 'لم يتم العثور على مواقع Google Business Profile. يرجى التحقق من نشاطك التجاري أولاً.',

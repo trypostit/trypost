@@ -172,6 +172,7 @@ const previewComponent = computed(() => {
             return FacebookPreview;
         case 'instagram':
         case 'instagram-facebook':
+        case 'instagram-unified':
             return InstagramPreview;
         case 'threads':
             return ThreadsPreview;

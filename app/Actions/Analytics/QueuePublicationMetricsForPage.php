@@ -51,7 +51,7 @@ class QueuePublicationMetricsForPage
 
         $now = CarbonImmutable::now('UTC');
         $isStory = $publication->content_type === PublicationContentType::Story
-            && in_array($publication->platform, [Platform::Instagram, Platform::InstagramFacebook], true);
+            && in_array($publication->platform, [Platform::Instagram, Platform::InstagramFacebook, Platform::InstagramUnified], true);
 
         if ($isStory) {
             if ($publication->provider_published_at->addDay()->greaterThan($now)) {

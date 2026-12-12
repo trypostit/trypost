@@ -18,7 +18,7 @@ class PublicationHistoryCollectorFactory
     public function for(SocialAccount $account): AbstractPublicationHistoryCollector
     {
         return match ($account->platform) {
-            Platform::Instagram, Platform::InstagramFacebook => app(InstagramPublicationCollector::class),
+            Platform::Instagram, Platform::InstagramFacebook, Platform::InstagramUnified => app(InstagramPublicationCollector::class),
             Platform::Facebook => app(FacebookPublicationCollector::class),
             Platform::Threads => app(ThreadsPublicationCollector::class),
             Platform::X => app(XPublicationCollector::class),

@@ -139,6 +139,7 @@ test('each platform can be disabled via config', function (Platform $platform) {
     Platform::Facebook,
     Platform::Instagram,
     Platform::InstagramFacebook,
+    Platform::InstagramUnified,
     Platform::Threads,
     Platform::Pinterest,
     Platform::Bluesky,
@@ -159,6 +160,7 @@ test('each platform maps to its publishing queue', function (Platform $platform,
     [Platform::Facebook, 'social-facebook'],
     [Platform::Instagram, 'social-instagram'],
     [Platform::InstagramFacebook, 'social-instagram-facebook'],
+    [Platform::InstagramUnified, 'social-instagram-unified'],
     [Platform::Threads, 'social-threads'],
     [Platform::Pinterest, 'social-pinterest'],
     [Platform::Bluesky, 'social-bluesky'],
@@ -178,6 +180,7 @@ test('allQueues lists every platform publishing queue in enum order', function (
         'social-facebook',
         'social-instagram',
         'social-instagram-facebook',
+        'social-instagram-unified',
         'social-threads',
         'social-pinterest',
         'social-bluesky',
@@ -227,6 +230,7 @@ test('disabling a platform removes only its queue from enabledQueues', function 
     Platform::Facebook,
     Platform::Instagram,
     Platform::InstagramFacebook,
+    Platform::InstagramUnified,
     Platform::Threads,
     Platform::Pinterest,
     Platform::Bluesky,
@@ -299,7 +303,8 @@ test('isEnabled falls back to env when enabled config is missing', function (Pla
     [Platform::GoogleBusiness, 'GOOGLE_BUSINESS_ENABLED'],
 ]);
 
-test('linkedin pages and instagram facebook are not directly connectable', function () {
+test('linkedin pages and the other instagram connections are not directly connectable', function () {
+    expect(Platform::InstagramUnified->isConnectable())->toBeFalse();
     expect(Platform::LinkedInPage->isConnectable())->toBeFalse();
     expect(Platform::LinkedIn->isConnectable())->toBeTrue();
     expect(Platform::InstagramFacebook->isConnectable())->toBeFalse();
@@ -493,5 +498,9 @@ test('enabledNetworks lists each network of the enabled platforms once', functio
 
 test('forNetworks returns every platform of the networks', function () {
     expect(Platform::forNetworks(['linkedin', 'instagram']))
-        ->toEqualCanonicalizing([Platform::LinkedIn, Platform::LinkedInPage, Platform::Instagram, Platform::InstagramFacebook]);
+        ->toEqualCanonicalizing([Platform::LinkedIn, Platform::LinkedInPage, Platform::Instagram, Platform::InstagramFacebook, Platform::InstagramUnified]);
+});
+
+test('instagram unified login is off until its configuration id is set', function () {
+    expect(Platform::InstagramUnified->isEnabled())->toBeFalse();
 });

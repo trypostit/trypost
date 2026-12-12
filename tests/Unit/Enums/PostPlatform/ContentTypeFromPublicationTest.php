@@ -16,6 +16,8 @@ function specializedPublicationTypes(): array
         'instagram story' => [Platform::Instagram, PublicationContentType::Story, ContentType::InstagramStory],
         'instagram via facebook reel' => [Platform::InstagramFacebook, PublicationContentType::Reel, ContentType::InstagramReel],
         'instagram via facebook story' => [Platform::InstagramFacebook, PublicationContentType::Story, ContentType::InstagramStory],
+        'instagram unified login reel' => [Platform::InstagramUnified, PublicationContentType::Reel, ContentType::InstagramReel],
+        'instagram unified login story' => [Platform::InstagramUnified, PublicationContentType::Story, ContentType::InstagramStory],
         'facebook reel' => [Platform::Facebook, PublicationContentType::Reel, ContentType::FacebookReel],
         'facebook story' => [Platform::Facebook, PublicationContentType::Story, ContentType::FacebookStory],
         'tiktok image' => [Platform::TikTok, PublicationContentType::Image, ContentType::TikTokPhoto],

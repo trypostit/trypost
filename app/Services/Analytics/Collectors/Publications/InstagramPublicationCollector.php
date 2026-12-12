@@ -100,7 +100,7 @@ class InstagramPublicationCollector extends AbstractMetaPublicationCollector
 
     private function fields(SocialAccount $account): string
     {
-        return $account->platform === Platform::InstagramFacebook
+        return $account->platform !== Platform::Instagram
             ? 'id,caption,media_type,media_product_type,media_url,permalink,thumbnail_url,timestamp'
             : 'id,caption,media_type,media_url,permalink,thumbnail_url,timestamp';
     }

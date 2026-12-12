@@ -43,7 +43,7 @@ class InstagramAudioController extends Controller
     {
         $this->authorize('view', $account);
 
-        abort_unless(in_array($account->platform, [SocialPlatform::Instagram, SocialPlatform::InstagramFacebook], true), Response::HTTP_NOT_FOUND);
+        abort_unless(in_array($account->platform, [SocialPlatform::Instagram, SocialPlatform::InstagramFacebook, SocialPlatform::InstagramUnified], true), Response::HTTP_NOT_FOUND);
 
         $this->authorize('createPost', $request->user()->currentWorkspace);
 

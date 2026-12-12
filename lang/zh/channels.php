@@ -32,6 +32,7 @@ return [
     'variants' => [
         'linkedin-page' => 'LinkedIn 主页',
         'instagram-facebook' => '通过 Facebook 使用 Instagram',
+        'instagram-unified' => '通过 Meta 登录的 Instagram',
     ],
 
     'dialog' => [

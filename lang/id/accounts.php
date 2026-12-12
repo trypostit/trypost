@@ -57,6 +57,7 @@ return [
         'professional_title' => 'Profesional',
         'professional_types' => '(Bisnis & Kreator)',
         'facebook_types' => '(terhubung ke Halaman Facebook)',
+        'unified_types' => '(tanpa Halaman Facebook)',
         'badge' => 'Posting otomatis',
         'features' => [
             'automatic' => [
@@ -73,7 +74,9 @@ return [
             ],
         ],
         'connect' => 'Hubungkan ke Instagram',
+        'connect_unified' => 'Hubungkan dengan Meta',
         'convert_hint' => 'Jika perlu, Instagram akan memandumu beralih ke akun profesional dengan mudah.',
+        'unified_hint' => 'Anda masuk dengan Instagram atau Facebook. Halaman Facebook tidak diperlukan.',
         'help' => [
             'account_type' => 'Mengetahui jenis akun Instagram-mu',
             'convert' => 'Mengubah akun Instagram-mu menjadi akun Profesional',
@@ -190,6 +193,7 @@ return [
             'pages_missing_permission' => 'Kami menemukan Halaman, tapi tidak ada yang bisa kamu posting. Kamu perlu punya peran langsung di Halaman tersebut dan menerima semua izin.',
             'no_facebook_pages' => 'Halaman Facebook tidak ditemukan. Kamu harus menjadi admin di minimal satu Halaman.',
             'no_facebook_instagram_pages' => 'Tidak ditemukan Halaman Facebook yang terhubung dengan akun Instagram.',
+            'no_instagram_unified_accounts' => 'Tidak ada akun profesional Instagram yang dibagikan. Hubungkan lagi dan pilih akun yang akan dibagikan.',
             'no_youtube_channels' => 'Channel YouTube tidak ditemukan. Buat channel terlebih dahulu.',
             'not_linkedin_admin' => 'Kamu bukan administrator di Halaman LinkedIn mana pun.',
             'no_google_business_locations' => 'Lokasi Google Business Profile tidak ditemukan. Verifikasi bisnismu dulu.',

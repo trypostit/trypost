@@ -42,7 +42,7 @@ class InstagramAudioController extends Controller
         $this->authorize('view', $account);
         $this->authorize('createPost', $account->workspace);
 
-        if (! in_array($account->platform, [Platform::Instagram, Platform::InstagramFacebook], true)) {
+        if (! in_array($account->platform, [Platform::Instagram, Platform::InstagramFacebook, Platform::InstagramUnified], true)) {
             return response()->json(
                 ['message' => 'Instagram audio is only available for Instagram accounts.'],
                 Response::HTTP_UNPROCESSABLE_ENTITY,

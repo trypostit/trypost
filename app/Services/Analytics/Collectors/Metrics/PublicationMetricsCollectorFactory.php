@@ -12,7 +12,7 @@ class PublicationMetricsCollectorFactory
     public function for(Platform $platform): AbstractPublicationMetricsCollector
     {
         return match ($platform) {
-            Platform::Instagram, Platform::InstagramFacebook => app(InstagramPublicationMetricsCollector::class),
+            Platform::Instagram, Platform::InstagramFacebook, Platform::InstagramUnified => app(InstagramPublicationMetricsCollector::class),
             Platform::Facebook => app(FacebookPublicationMetricsCollector::class),
             Platform::Threads => app(ThreadsPublicationMetricsCollector::class),
             Platform::X => app(XPublicationMetricsCollector::class),

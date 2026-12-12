@@ -5,6 +5,7 @@ export const showsPostTypeFilter = (platform: string): boolean => {
     switch (platform) {
         case Platform.Instagram:
         case Platform.InstagramFacebook:
+        case Platform.InstagramUnified:
         case Platform.Facebook:
         case Platform.TikTok:
         case Platform.Pinterest:

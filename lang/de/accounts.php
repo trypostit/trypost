@@ -57,6 +57,7 @@ return [
         'professional_title' => 'Professionell',
         'professional_types' => '(Unternehmen & Creator)',
         'facebook_types' => '(mit einer Facebook-Seite verknüpft)',
+        'unified_types' => '(keine Facebook-Seite nötig)',
         'badge' => 'Automatisches Posten',
         'features' => [
             'automatic' => [
@@ -73,7 +74,9 @@ return [
             ],
         ],
         'connect' => 'Mit Instagram verbinden',
+        'connect_unified' => 'Mit Meta verbinden',
         'convert_hint' => 'Instagram fordert dich bei Bedarf auf, ganz einfach zu einem professionellen Konto zu wechseln.',
+        'unified_hint' => 'Du meldest dich mit Instagram oder Facebook an. Keine Facebook-Seite nötig.',
         'help' => [
             'account_type' => 'Den Typ deines Instagram-Kontos herausfinden',
             'convert' => 'Dein Instagram-Konto in ein professionelles Konto umwandeln',
@@ -190,6 +193,7 @@ return [
             'pages_missing_permission' => 'Wir haben Seiten gefunden, aber keine zum Posten. Du brauchst eine Rolle auf der Seite selbst und alle Berechtigungen.',
             'no_facebook_pages' => 'Keine Facebook-Seiten gefunden. Du musst Administrator mindestens einer Seite sein.',
             'no_facebook_instagram_pages' => 'Keine Facebook-Seiten mit verknüpften Instagram-Konten gefunden.',
+            'no_instagram_unified_accounts' => 'Es wurden keine professionellen Instagram-Konten freigegeben. Verbinde erneut und wähle die Konten zum Teilen aus.',
             'no_youtube_channels' => 'Keine YouTube-Kanäle gefunden. Bitte erstelle zuerst einen Kanal.',
             'not_linkedin_admin' => 'Du bist kein Administrator einer LinkedIn-Seite.',
             'no_google_business_locations' => 'Keine Google Unternehmensprofil-Standorte gefunden. Bestätige zuerst dein Unternehmen.',

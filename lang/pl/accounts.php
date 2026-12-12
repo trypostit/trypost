@@ -57,6 +57,7 @@ return [
         'professional_title' => 'Profesjonalne',
         'professional_types' => '(Firma i Twórca)',
         'facebook_types' => '(połączone ze stroną na Facebooku)',
+        'unified_types' => '(bez strony na Facebooku)',
         'badge' => 'Automatyczne publikowanie',
         'features' => [
             'automatic' => [
@@ -73,7 +74,9 @@ return [
             ],
         ],
         'connect' => 'Połącz z Instagramem',
+        'connect_unified' => 'Połącz przez Meta',
         'convert_hint' => 'W razie potrzeby Instagram poprosi Cię o łatwe przełączenie na konto profesjonalne.',
+        'unified_hint' => 'Logujesz się przez Instagram lub Facebooka. Strona na Facebooku nie jest potrzebna.',
         'help' => [
             'account_type' => 'Jak sprawdzić typ konta na Instagramie',
             'convert' => 'Jak przełączyć konto na Instagramie na profesjonalne',
@@ -190,6 +193,7 @@ return [
             'pages_missing_permission' => 'Znaleźliśmy strony, ale na żadnej nie możesz publikować. Potrzebujesz roli na samej stronie i wszystkich uprawnień.',
             'no_facebook_pages' => 'Nie znaleziono stron na Facebooku. Musisz być administratorem co najmniej jednej strony.',
             'no_facebook_instagram_pages' => 'Nie znaleziono stron na Facebooku z powiązanymi kontami Instagram.',
+            'no_instagram_unified_accounts' => 'Nie udostępniono żadnego konta profesjonalnego na Instagramie. Połącz ponownie i wybierz konta do udostępnienia.',
             'no_youtube_channels' => 'Nie znaleziono kanałów YouTube. Najpierw utwórz kanał.',
             'not_linkedin_admin' => 'Nie jesteś administratorem żadnej strony LinkedIn.',
             'no_google_business_locations' => 'Nie znaleziono lokalizacji Google Business Profile. Najpierw zweryfikuj swoją firmę.',

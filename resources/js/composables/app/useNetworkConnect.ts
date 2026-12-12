@@ -42,6 +42,7 @@ export const useNetworkConnect = (
             )?.connect_methods ?? [
                 Platform.Instagram,
                 Platform.InstagramFacebook,
+                Platform.InstagramUnified,
             ],
     );
 

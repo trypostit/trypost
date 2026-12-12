@@ -8,6 +8,7 @@
 @break
 @case('instagram')
 @case('instagram-facebook')
+@case('instagram-unified')
 - Hook in the first line, line breaks, up to five relevant hashtags at the end.
 @break
 @case('tiktok')

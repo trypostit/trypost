@@ -75,6 +75,13 @@ test('each network needs exactly these scopes for each feature', function () {
             'post_insights' => ['instagram_basic', 'instagram_manage_insights', 'pages_read_engagement'],
             'post_history' => ['instagram_basic'],
         ],
+        Platform::InstagramUnified->value => [
+            'publish' => ['instagram_content_publish'],
+            'thread_replies' => ['instagram_manage_comments', 'instagram_basic'],
+            'followers' => ['instagram_basic'],
+            'post_insights' => ['instagram_basic', 'instagram_manage_insights'],
+            'post_history' => ['instagram_basic'],
+        ],
         Platform::Threads->value => [
             'publish' => ['threads_content_publish'],
             'thread_replies' => ['threads_manage_replies'],

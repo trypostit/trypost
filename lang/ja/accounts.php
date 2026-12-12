@@ -57,6 +57,7 @@ return [
         'professional_title' => 'プロアカウント',
         'professional_types' => '（ビジネス・クリエイター）',
         'facebook_types' => '（Facebook ページにリンク）',
+        'unified_types' => '（Facebook ページ不要）',
         'badge' => '自動投稿',
         'features' => [
             'automatic' => [
@@ -73,7 +74,9 @@ return [
             ],
         ],
         'connect' => 'Instagram に接続',
+        'connect_unified' => 'Meta で接続',
         'convert_hint' => '必要に応じて、Instagram からプロアカウントへの簡単な切り替えを案内されます。',
+        'unified_hint' => 'Instagram または Facebook でログインします。Facebook ページは不要です。',
         'help' => [
             'account_type' => 'Instagram アカウントの種類を確認する',
             'convert' => 'Instagram アカウントをプロアカウントに切り替える',
@@ -190,6 +193,7 @@ return [
             'pages_missing_permission' => 'ページは見つかりましたが、投稿できるものがありません。ページ自体での役割と、すべての権限が必要です。',
             'no_facebook_pages' => 'Facebook ページが見つかりません。少なくとも 1 つのページの管理者である必要があります。',
             'no_facebook_instagram_pages' => 'Instagram アカウントが連携された Facebook ページが見つかりません。',
+            'no_instagram_unified_accounts' => '共有された Instagram プロアカウントがありません。もう一度接続し、共有するアカウントを選んでください。',
             'no_youtube_channels' => 'YouTube チャンネルが見つかりません。先にチャンネルを作成してください。',
             'not_linkedin_admin' => 'あなたが管理者になっている LinkedIn ページはありません。',
             'no_google_business_locations' => 'Google ビジネス プロフィールのビジネス拠点が見つかりません。まずビジネスを確認してください。',

@@ -29,6 +29,7 @@ const emit = defineEmits<{
 
 const STANDALONE_FEATURES = ['automatic', 'metrics'] as const;
 const FACEBOOK_FEATURES = ['automatic', 'metrics', 'music'] as const;
+const UNIFIED_FEATURES = ['automatic', 'metrics'] as const;
 
 const showsStandalone = computed(() =>
     props.methods.includes(Platform.Instagram),
@@ -36,9 +37,23 @@ const showsStandalone = computed(() =>
 const showsFacebook = computed(() =>
     props.methods.includes(Platform.InstagramFacebook),
 );
-const showsBoth = computed(() => showsStandalone.value && showsFacebook.value);
+const showsUnified = computed(() =>
+    props.methods.includes(Platform.InstagramUnified),
+);
+const optionsClass = computed(() => {
+    if (props.methods.length >= 3) {
+        return 'sm:grid-cols-3';
+    }
+
+    if (props.methods.length === 2) {
+        return 'sm:grid-cols-2';
+    }
+
+    return 'max-w-[432px]';
+});
 const standaloneRequirementsOpen = ref(true);
 const facebookRequirementsOpen = ref(true);
+const unifiedRequirementsOpen = ref(true);
 
 const connectStandalone = (): void => {
     emit('select', Platform.Instagram);
@@ -46,6 +61,10 @@ const connectStandalone = (): void => {
 
 const connectFacebook = (): void => {
     emit('select', Platform.InstagramFacebook);
+};
+
+const connectUnified = (): void => {
+    emit('select', Platform.InstagramUnified);
 };
 </script>
 
@@ -68,7 +87,7 @@ const connectFacebook = (): void => {
 
                 <div
                     class="mx-auto grid w-full gap-x-4 gap-y-4"
-                    :class="showsBoth ? 'sm:grid-cols-2' : 'max-w-[432px]'"
+                    :class="optionsClass"
                     data-testid="instagram-connect-options"
                 >
                     <section
@@ -279,6 +298,118 @@ const connectFacebook = (): void => {
                                 data-testid="instagram-connect-facebook-requirements"
                             >
                                 <InstagramFacebookRequirementsList compact />
+                            </CollapsibleContent>
+                        </Collapsible>
+                    </section>
+
+                    <section
+                        v-if="showsUnified"
+                        class="row-span-4 grid grid-rows-subgrid gap-5 rounded-xl border border-border bg-card p-6"
+                        data-testid="instagram-connect-unified-card"
+                    >
+                        <div class="flex flex-col items-start gap-2">
+                            <span
+                                class="flex items-center gap-1 text-foreground"
+                                aria-hidden="true"
+                            >
+                                <PlatformLogo platform="instagram" :size="24" />
+                                <span class="text-xs">/</span>
+                                <PlatformLogo platform="facebook" :size="24" />
+                            </span>
+                            <h3 class="text-lg leading-tight text-foreground">
+                                <span class="font-medium">{{
+                                    $t(
+                                        'accounts.instagram_connect.professional_title',
+                                    )
+                                }}</span>
+                                {{
+                                    $t('accounts.instagram_connect.unified_types')
+                                }}
+                            </h3>
+                            <span
+                                class="inline-flex items-center gap-1 rounded-md bg-primary-subtle px-1.5 py-0.5 text-xs text-primary-text"
+                            >
+                                <IconRefresh class="size-3.5" aria-hidden="true" />
+                                {{ $t('accounts.instagram_connect.badge') }}
+                            </span>
+                        </div>
+
+                        <ul class="flex flex-col gap-3">
+                            <li
+                                v-for="feature in UNIFIED_FEATURES"
+                                :key="feature"
+                                class="flex gap-3 text-sm leading-[21px] text-foreground"
+                                :data-testid="`instagram-connect-unified-feature-${feature}`"
+                            >
+                                <IconCheck
+                                    class="mt-[2.5px] size-4 shrink-0 text-success"
+                                    aria-hidden="true"
+                                />
+                                <span>
+                                    <span class="font-medium">{{
+                                        $t(
+                                            `accounts.instagram_connect.features.${feature}.title`,
+                                        )
+                                    }}</span>
+                                    -
+                                    {{
+                                        $t(
+                                            `accounts.instagram_connect.features.${feature}.description`,
+                                        )
+                                    }}
+                                </span>
+                            </li>
+                        </ul>
+
+                        <Button
+                            size="lg"
+                            class="w-full"
+                            data-testid="instagram-connect-unified"
+                            @click="connectUnified"
+                        >
+                            {{ $t('accounts.instagram_connect.connect_unified') }}
+                        </Button>
+
+                        <Collapsible
+                            v-model:open="unifiedRequirementsOpen"
+                            class="border-t border-border pt-5"
+                        >
+                            <CollapsibleTrigger
+                                class="flex w-full items-center gap-3 text-start text-sm leading-[21px] font-medium text-foreground"
+                                data-testid="instagram-connect-unified-requirements-toggle"
+                            >
+                                <IconInfoCircle
+                                    class="size-4 shrink-0"
+                                    aria-hidden="true"
+                                />
+                                <span class="flex-1">{{
+                                    $t(
+                                        'accounts.instagram_facebook_requirements.heading',
+                                    )
+                                }}</span>
+                                <IconChevronDown
+                                    class="size-4 shrink-0 text-muted-foreground transition-transform"
+                                    :class="{ 'rotate-180': unifiedRequirementsOpen }"
+                                    aria-hidden="true"
+                                />
+                            </CollapsibleTrigger>
+                            <CollapsibleContent
+                                class="pt-3"
+                                data-testid="instagram-connect-unified-requirements"
+                            >
+                                <p
+                                    class="flex gap-2 text-xs leading-[18px] text-foreground"
+                                >
+                                    <IconCheck
+                                        class="mt-px size-3.5 shrink-0 text-success"
+                                        aria-hidden="true"
+                                    />
+                                    {{
+                                        $t(
+                                            'accounts.instagram_connect.unified_hint',
+                                        )
+                                    }}
+                                </p>
                             </CollapsibleContent>
                         </Collapsible>
                     </section>

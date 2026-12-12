@@ -57,6 +57,7 @@ return [
         'professional_title' => 'Professional',
         'professional_types' => '(Business & Creator)',
         'facebook_types' => '(linked to a Facebook Page)',
+        'unified_types' => '(no Facebook Page needed)',
         'badge' => 'Automatic posting',
         'features' => [
             'automatic' => [
@@ -73,7 +74,9 @@ return [
             ],
         ],
         'connect' => 'Connect to Instagram',
+        'connect_unified' => 'Connect with Meta',
         'convert_hint' => 'Instagram will prompt you to easily convert to a professional account if needed.',
+        'unified_hint' => 'You\'ll log in with Instagram or Facebook. No Facebook Page needed.',
         'help' => [
             'account_type' => 'Finding your Instagram account type',
             'convert' => 'Converting your Instagram account to a Professional account',
@@ -190,6 +193,7 @@ return [
             'pages_missing_permission' => 'We found Pages, but none you can post to. You need a role on the Page itself, and every permission accepted.',
             'no_facebook_pages' => 'No Facebook Pages found. You need to be an admin of at least one page.',
             'no_facebook_instagram_pages' => 'No Facebook Pages with linked Instagram accounts found.',
+            'no_instagram_unified_accounts' => 'No Instagram professional accounts were shared. Connect again and select the accounts to share.',
             'no_youtube_channels' => 'No YouTube channels found. Please create a channel first.',
             'not_linkedin_admin' => 'You are not an administrator of any LinkedIn page.',
             'no_google_business_locations' => 'No Google Business Profile locations found. Verify your business first.',

@@ -563,6 +563,45 @@ test('instagram publisher can publish single image', function () {
     });
 });
 
+test('a unified login account publishes through graph.facebook.com with its system user token', function () {
+    $account = SocialAccount::factory()->instagramUnified()->create([
+        'workspace_id' => $this->workspace->id,
+        'platform_user_id' => 'ig_unified_1',
+        'access_token' => 'system-user-token',
+    ]);
+    $post = Post::factory()->forAccount($account)->create([
+        'user_id' => $this->user->id,
+        'content' => 'Hello from Unified Login!',
+        'content_type' => ContentType::InstagramFeed,
+        'media' => [[
+            'id' => 'test-media-id',
+            'path' => 'media/2026-01/test-image.jpg',
+            'url' => 'https://example.com/media/2026-01/test-image.jpg',
+            'mime_type' => 'image/jpeg',
+            'original_filename' => 'test.jpg',
+        ]],
+    ]);
+    $post->setRelation('socialAccount', $account);
+
+    $graph = config('trypost.platforms.instagram-unified.graph_api');
+
+    Http::fake([
+        "{$graph}/ig_unified_1/media" => Http::response(['id' => 'container-1'], 200),
+        "{$graph}/container-1*" => Http::response(['status_code' => 'FINISHED'], 200),
+        "{$graph}/ig_unified_1/media_publish" => Http::response(['id' => 'media-1'], 200),
+        "{$graph}/media-1*" => Http::response(['permalink' => 'https://www.instagram.com/p/UNI/'], 200),
+    ]);
+
+    $result = $this->publisher->publish($post);
+
+    expect($graph)->toStartWith('https://graph.facebook.com/')
+        ->and($result['id'])->toBe('media-1')
+        ->and($result['url'])->toBe('https://www.instagram.com/p/UNI/');
+
+    Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/ig_unified_1/media')
+        && $request['access_token'] === 'system-user-token');
+});
+
 test('instagram publisher can publish reel', function () {
     $this->post->update(['content_type' => ContentType::InstagramReel]);
 

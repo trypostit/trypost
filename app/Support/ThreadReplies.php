@@ -43,7 +43,7 @@ class ThreadReplies
             Platform::Mastodon => ContentType::MastodonPost,
             Platform::X => ContentType::XPost,
             Platform::Threads => ContentType::ThreadsPost,
-            Platform::Instagram, Platform::InstagramFacebook => ContentType::InstagramComment,
+            Platform::Instagram, Platform::InstagramFacebook, Platform::InstagramUnified => ContentType::InstagramComment,
             Platform::LinkedIn, Platform::LinkedInPage => ContentType::LinkedInComment,
             default => null,
         };

@@ -65,6 +65,7 @@ const FORM_STEP_PLATFORMS = ['bluesky', 'mastodon'];
 
 const LOGIN_SITES: Record<string, string> = {
     'instagram-facebook': 'Facebook',
+    'instagram-unified': 'Instagram or Facebook',
     youtube: 'Google',
     google_business: 'Google',
 };

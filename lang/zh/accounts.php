@@ -57,6 +57,7 @@ return [
         'professional_title' => '专业账号',
         'professional_types' => '（商家和创作者）',
         'facebook_types' => '（已关联 Facebook 公共主页）',
+        'unified_types' => '（无需 Facebook 主页）',
         'badge' => '自动发布',
         'features' => [
             'automatic' => [
@@ -73,7 +74,9 @@ return [
             ],
         ],
         'connect' => '连接到 Instagram',
+        'connect_unified' => '通过 Meta 连接',
         'convert_hint' => '如有需要，Instagram 会提示你轻松转换为专业账号。',
+        'unified_hint' => '使用 Instagram 或 Facebook 登录，无需 Facebook 主页。',
         'help' => [
             'account_type' => '查看你的 Instagram 账号类型',
             'convert' => '将 Instagram 账号转换为专业账号',
@@ -190,6 +193,7 @@ return [
             'pages_missing_permission' => '我们找到了主页，但没有你能发布的。你需要在主页本身拥有角色，并接受全部权限。',
             'no_facebook_pages' => '未找到 Facebook 主页。你至少需要是一个主页的管理员。',
             'no_facebook_instagram_pages' => '未找到关联了 Instagram 账号的 Facebook 主页。',
+            'no_instagram_unified_accounts' => '没有共享任何 Instagram 专业账号。请重新连接并选择要共享的账号。',
             'no_youtube_channels' => '未找到 YouTube 频道，请先创建一个频道。',
             'not_linkedin_admin' => '你不是任何 LinkedIn 页面的管理员。',
             'no_google_business_locations' => '未找到 Google 商家资料中的商家地点。请先验证你的商家。',

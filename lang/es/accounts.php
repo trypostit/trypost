@@ -57,6 +57,7 @@ return [
         'professional_title' => 'Profesional',
         'professional_types' => '(Empresa y Creador)',
         'facebook_types' => '(vinculado a una página de Facebook)',
+        'unified_types' => '(sin página de Facebook)',
         'badge' => 'Publicación automática',
         'features' => [
             'automatic' => [
@@ -73,7 +74,9 @@ return [
             ],
         ],
         'connect' => 'Conectar con Instagram',
+        'connect_unified' => 'Conectar con Meta',
         'convert_hint' => 'Instagram te pedirá que conviertas fácilmente tu cuenta en profesional si es necesario.',
+        'unified_hint' => 'Inicias sesión con Instagram o Facebook. No hace falta una página de Facebook.',
         'help' => [
             'account_type' => 'Cómo saber el tipo de tu cuenta de Instagram',
             'convert' => 'Convertir tu cuenta de Instagram en una cuenta profesional',
@@ -190,6 +193,7 @@ return [
             'pages_missing_permission' => 'Encontramos páginas, pero ninguna en la que puedas publicar. Necesitas un rol en la página y aceptar todos los permisos.',
             'no_facebook_pages' => 'No se encontraron páginas de Facebook. Debes ser administrador de al menos una página.',
             'no_facebook_instagram_pages' => 'No se encontraron páginas de Facebook con cuentas de Instagram vinculadas.',
+            'no_instagram_unified_accounts' => 'No se compartió ninguna cuenta profesional de Instagram. Conecta de nuevo y elige las cuentas que quieres compartir.',
             'no_youtube_channels' => 'No se encontraron canales de YouTube. Crea un canal primero.',
             'not_linkedin_admin' => 'No eres administrador de ninguna página de LinkedIn.',
             'no_google_business_locations' => 'No se encontraron ubicaciones de Google Business Profile. Verifica tu negocio primero.',

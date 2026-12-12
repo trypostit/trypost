@@ -57,6 +57,7 @@ return [
         'professional_title' => '프로페셔널',
         'professional_types' => '(비즈니스 및 크리에이터)',
         'facebook_types' => '(Facebook 페이지에 연결됨)',
+        'unified_types' => '(Facebook 페이지 불필요)',
         'badge' => '자동 게시',
         'features' => [
             'automatic' => [
@@ -73,7 +74,9 @@ return [
             ],
         ],
         'connect' => 'Instagram에 연결',
+        'connect_unified' => 'Meta로 연결',
         'convert_hint' => '필요한 경우 Instagram에서 프로페셔널 계정으로 쉽게 전환하도록 안내합니다.',
+        'unified_hint' => 'Instagram 또는 Facebook으로 로그인합니다. Facebook 페이지는 필요하지 않습니다.',
         'help' => [
             'account_type' => 'Instagram 계정 유형 확인하기',
             'convert' => 'Instagram 계정을 프로페셔널 계정으로 전환하기',
@@ -190,6 +193,7 @@ return [
             'pages_missing_permission' => '페이지는 찾았지만 게시할 수 있는 곳이 없습니다. 페이지 자체의 역할과 모든 권한이 필요합니다.',
             'no_facebook_pages' => 'Facebook 페이지를 찾을 수 없습니다. 최소 한 개 페이지의 관리자여야 합니다.',
             'no_facebook_instagram_pages' => 'Instagram 계정이 연결된 Facebook 페이지를 찾을 수 없습니다.',
+            'no_instagram_unified_accounts' => '공유된 Instagram 프로페셔널 계정이 없습니다. 다시 연결하고 공유할 계정을 선택하세요.',
             'no_youtube_channels' => 'YouTube 채널을 찾을 수 없습니다. 먼저 채널을 만드세요.',
             'not_linkedin_admin' => '관리자로 있는 LinkedIn 페이지가 없습니다.',
             'no_google_business_locations' => 'Google 비즈니스 프로필 위치를 찾을 수 없습니다. 먼저 비즈니스를 인증하세요.',

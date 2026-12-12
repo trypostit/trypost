@@ -40,7 +40,7 @@ class ImportExternalPosts
      * Networks whose publish response can leave a TryPost post on an id the
      * network never reports back: an Instagram container id, a TikTok publish_id.
      */
-    private const array PROVISIONAL_ID_PLATFORMS = [Platform::Instagram, Platform::InstagramFacebook, Platform::TikTok];
+    private const array PROVISIONAL_ID_PLATFORMS = [Platform::Instagram, Platform::InstagramFacebook, Platform::InstagramUnified, Platform::TikTok];
 
     private const int MIN_TRUNCATED_MATCH_LENGTH = 20;
 
@@ -375,7 +375,7 @@ class ImportExternalPosts
 
         $query->where(fn (Builder $sent): Builder => $sent->publicationPublished()->whereBetween('published_at', $interval));
 
-        if (! in_array($platform, [Platform::Instagram, Platform::InstagramFacebook], true)) {
+        if (! in_array($platform, [Platform::Instagram, Platform::InstagramFacebook, Platform::InstagramUnified], true)) {
             return $query;
         }
 
@@ -414,7 +414,7 @@ class ImportExternalPosts
         $sent = Str::squish(app(ContentSanitizer::class)->displayText($content, $platform));
 
         if (blank($sent)) {
-            return blank($text) && in_array($platform, [Platform::Instagram, Platform::InstagramFacebook], true);
+            return blank($text) && in_array($platform, [Platform::Instagram, Platform::InstagramFacebook, Platform::InstagramUnified], true);
         }
 
         if ($sent === $text) {

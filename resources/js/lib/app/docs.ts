@@ -7,6 +7,7 @@ export const DOCS_URL = 'https://docs.trypost.it';
 const MEDIA_LIMITS_ANCHOR: Record<PlatformValue, string> = {
     [Platform.Instagram]: 'instagram',
     [Platform.InstagramFacebook]: 'instagram',
+    [Platform.InstagramUnified]: 'instagram',
     [Platform.Facebook]: 'facebook',
     [Platform.Threads]: 'threads',
     [Platform.X]: 'x-twitter',

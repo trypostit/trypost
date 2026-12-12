@@ -100,6 +100,17 @@ class SocialAccountFactory extends Factory
         ]);
     }
 
+    public function instagramUnified(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'platform' => Platform::InstagramUnified,
+            'refresh_token' => null,
+            'token_expires_at' => null,
+            'scopes' => ['instagram_basic', 'instagram_content_publish', 'instagram_manage_insights', 'instagram_manage_comments'],
+            'meta' => ['client_business_id' => $this->faker->numerify('##############')],
+        ]);
+    }
+
     public function threads(): static
     {
         return $this->state(fn (array $attributes) => [
