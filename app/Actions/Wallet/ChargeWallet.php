@@ -60,7 +60,7 @@ class ChargeWallet
                     $previousCharges = $this->chargesFor($idempotencyKey);
                     $unrefundedCharge = $previousCharges->where('wallet_id', $lockedWallet->id)->last();
 
-                    if ($reusesUnrefundedCharge && $unrefundedCharge?->hasUnrefundedAmount() === true) {
+                    if ($this->canResend($unrefundedCharge, $reusesUnrefundedCharge)) {
                         return $this->resend($unrefundedCharge);
                     }
 
@@ -90,6 +90,15 @@ class ChargeWallet
 
             throw $exception;
         }
+    }
+
+    private function canResend(?WalletTransaction $charge, bool $reusesUnrefundedCharge): bool
+    {
+        if (! $reusesUnrefundedCharge) {
+            return false;
+        }
+
+        return $charge?->hasUnrefundedAmount() === true;
     }
 
     public function assertCovers(Account $account, int $costMicros, Operation $operation): void

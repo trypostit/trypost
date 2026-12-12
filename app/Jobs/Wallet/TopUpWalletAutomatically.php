@@ -12,6 +12,7 @@ use App\Exceptions\Wallet\ExchangeRateUnavailableException;
 use App\Mail\WalletAutoTopUpLimitReached;
 use App\Models\Wallet;
 use App\Services\Wallet\UsdBrlRate;
+use App\Support\Billing\StripeObject;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -196,7 +197,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
      */
     private static function isLostCard(InvalidRequestException $exception): bool
     {
-        return WalletStripeMetadata::isGone($exception) && collect(self::LOST_CARD_PARAMS)->contains($exception->getStripeParam());
+        return StripeObject::isGone($exception) && collect(self::LOST_CARD_PARAMS)->contains($exception->getStripeParam());
     }
 
     private function failDeclined(Wallet $wallet, int $attemptStartedAt, ?string $paymentIntentId, FailWalletAutoTopUp $failAutoTopUp): void

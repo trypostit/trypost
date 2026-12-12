@@ -7,7 +7,6 @@ namespace App\Jobs\Wallet;
 use App\Actions\Wallet\CreditWalletTopUp;
 use App\Actions\Wallet\FailWalletAutoTopUp;
 use App\Actions\Wallet\ReverseWalletTopUp;
-use App\Models\Account;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -73,13 +72,7 @@ class ProcessWalletStripeEvent implements ShouldQueue
      */
     private function failAutoTopUp(array $paymentIntent, FailWalletAutoTopUp $failAutoTopUp): void
     {
-        $account = Account::query()->find(data_get(WalletStripeMetadata::of($paymentIntent), WalletStripeMetadata::ACCOUNT_ID));
-
-        if (blank($account)) {
-            return;
-        }
-
-        $failAutoTopUp->execute($account->wallet, (string) data_get($paymentIntent, 'id'));
+        $failAutoTopUp->forStripeEvent(WalletStripeMetadata::of($paymentIntent), (string) data_get($paymentIntent, 'id'));
     }
 
     /**

@@ -15,6 +15,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Wallet;
+use App\Models\Workspace;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use Illuminate\Database\Events\QueryExecuted;
@@ -69,6 +70,19 @@ test('publishing again a post of another workspace is not found', function () {
         ->assertNotFound();
 
     expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Failed);
+    Queue::assertNotPushed(PublishToSocialPlatform::class);
+});
+
+test('publishing again a post of another workspace of the same account is not found for a member outside it', function () {
+    $otherWorkspace = Workspace::factory()->create(['account_id' => $this->workspace->account_id, 'user_id' => $this->owner->id]);
+    $post = blockedXPostBy(SocialAccount::factory()->x()->create(['workspace_id' => $otherWorkspace->id]), $this->owner);
+    $member = workspaceMember($this->workspace, 'member');
+
+    $this->actingAs($member)
+        ->post(route('app.posts.publish-again.store', $post))
+        ->assertNotFound();
+
+    expect($post->fresh()->publish_status)->toBe(PublishStatus::Failed);
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 

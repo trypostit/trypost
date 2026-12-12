@@ -6,9 +6,11 @@ namespace App\Actions\Wallet;
 
 use App\Jobs\PostHog\TrackWalletAutoTopUpFailed;
 use App\Mail\WalletAutoTopUpFailed;
+use App\Models\Account;
 use App\Models\Wallet;
 use App\Services\PostHogService;
 use App\Support\Wallet\WalletBilling;
+use App\Support\Wallet\WalletStripeMetadata;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -33,6 +35,20 @@ class FailWalletAutoTopUp
     public function execute(Wallet $wallet, string $paymentIntentId): void
     {
         $this->fail($wallet, fn (Wallet $locked): bool => $locked->auto_top_up_pending_payment_intent_id === $paymentIntentId);
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
+    public function forStripeEvent(array $metadata, string $paymentIntentId): void
+    {
+        $account = Account::query()->find(data_get($metadata, WalletStripeMetadata::ACCOUNT_ID));
+
+        if (blank($account)) {
+            return;
+        }
+
+        $this->execute($account->wallet, $paymentIntentId);
     }
 
     /** A decline Stripe answered without naming its payment ends the attempt that sent it. */

@@ -114,7 +114,11 @@ final class XPublishCost
         $confirmedMissingKey = PublishCheckpoint::xConfirmedMissingCreateKey($post->error_context);
         $next = count($posted);
 
-        if (blank($confirmedMissingKey) || ! Arr::has($segments, $next)) {
+        if (blank($confirmedMissingKey)) {
+            return false;
+        }
+
+        if (! Arr::has($segments, $next)) {
             return false;
         }
 

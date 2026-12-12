@@ -34,7 +34,7 @@ trait PublishesThreads
         if ($posted === []) {
             $posted[] = self::threadSegment($rootHash, $postRoot());
 
-            if (filled($replies) || $checkpointsRoot) {
+            if (self::checkpointsRoot($replies, $checkpointsRoot)) {
                 ThreadProgress::remember($post, $posted);
             }
         }
@@ -62,6 +62,18 @@ trait PublishesThreads
         }
 
         return [...$root, 'thread_reply_ids' => Arr::pluck(array_slice($posted, 1), 'id')];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $replies
+     */
+    private static function checkpointsRoot(array $replies, bool $checkpointsRoot): bool
+    {
+        if (filled($replies)) {
+            return true;
+        }
+
+        return $checkpointsRoot;
     }
 
     /**

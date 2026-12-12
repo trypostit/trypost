@@ -506,6 +506,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
                 PublishCheckpoint::TIKTOK_INIT_AT,
                 PublishCheckpoint::TIKTOK_DERIVATIVE_PATHS,
                 PublishCheckpoint::X_MEDIA,
+                PublishCheckpoint::X_ALT_TEXT,
             ]),
             'category' => ErrorCategory::RateLimit->value,
             'platform_error_code' => $e->platformErrorCode,

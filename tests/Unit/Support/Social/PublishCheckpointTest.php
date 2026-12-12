@@ -81,6 +81,24 @@ test('xMedia returns an empty list when the checkpoint is not an array', functio
     'scalar checkpoint' => [[PublishCheckpoint::X_MEDIA => 'media_1']],
 ]);
 
+test('xAltTextMediaIds keeps only non-empty string ids', function (mixed $mediaIds, array $expected) {
+    expect(PublishCheckpoint::xAltTextMediaIds([PublishCheckpoint::X_ALT_TEXT => $mediaIds]))->toBe($expected);
+})->with([
+    'ids' => [['media_1', 'media_2'], ['media_1', 'media_2']],
+    'non-string and empty ids' => [['media_1', 1234567890, '', null, ['media_2']], ['media_1']],
+    'scalar checkpoint' => ['media_1', []],
+    'no checkpoint' => [null, []],
+]);
+
+test('xMediaItemsWithAltText names the media items whose X id already has alt text', function (array $context, array $expected) {
+    expect(PublishCheckpoint::xMediaItemsWithAltText($context))->toBe($expected);
+})->with([
+    'some with alt text' => [[PublishCheckpoint::X_MEDIA => ['photo' => 'media_1', 'drawing' => 'media_2'], PublishCheckpoint::X_ALT_TEXT => ['media_2']], ['drawing']],
+    'alt text for an id no media item holds' => [[PublishCheckpoint::X_MEDIA => ['photo' => 'media_1'], PublishCheckpoint::X_ALT_TEXT => ['media_9']], []],
+    'alt text without uploaded media' => [[PublishCheckpoint::X_ALT_TEXT => ['media_1']], []],
+    'numeric media item id' => [[PublishCheckpoint::X_MEDIA => [7 => 'media_1'], PublishCheckpoint::X_ALT_TEXT => ['media_1']], ['7']],
+]);
+
 test('pinterestWorkflow reads a filled workflow and ignores an empty or malformed one', function (mixed $workflow, ?array $expected) {
     expect(PublishCheckpoint::pinterestWorkflow([PublishCheckpoint::PINTEREST_WORKFLOW => $workflow]))->toBe($expected);
 })->with([

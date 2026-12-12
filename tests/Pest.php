@@ -409,6 +409,14 @@ function microsCorpus(): Collection
     return collect(File::json(base_path('tests/fixtures/micros-corpus.json')));
 }
 
+function parityTempPath(string $prefix): string
+{
+    $directory = sys_get_temp_dir();
+    $name = Str::uuid();
+
+    return "{$directory}/{$prefix}-{$name}.json";
+}
+
 function cancelStripeSubscription(Account $account): void
 {
     $account->subscriptions()->update(['stripe_status' => StripeSubscription::STATUS_CANCELED, 'ends_at' => now()->subDay()]);

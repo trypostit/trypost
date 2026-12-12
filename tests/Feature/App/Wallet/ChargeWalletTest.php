@@ -381,3 +381,19 @@ test('an idempotency key is only matched within its own wallet', function () {
         ->and($wallet->fresh()->balance_micros)->toBe(800_000)
         ->and(chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: true)->id)->toBe($charge->id);
 });
+
+test('the affordable quantity is what the balance covers, never more than wanted', function (int $balanceMicros, int $wanted, int $expected) {
+    $wallet = walletWithBalance($balanceMicros);
+
+    expect(app(ChargeWallet::class)->affordableQuantity($wallet->account, Operation::XPostRead, $wanted))->toBe($expected);
+})->with([
+    'a partial balance covers the whole units only' => [Operation::XPostRead->priceMicros() * 2 + 1, 10, 2],
+    'a balance below one unit covers none' => [Operation::XPostRead->priceMicros() - 1, 10, 0],
+    'a balance above what is wanted' => [1_000_000, 3, 3],
+]);
+
+test('self-hosted affords every unit wanted', function () {
+    config()->set('trypost.self_hosted', true);
+
+    expect(app(ChargeWallet::class)->affordableQuantity(walletWithBalance(0)->account, Operation::XPostRead, 10))->toBe(10);
+});

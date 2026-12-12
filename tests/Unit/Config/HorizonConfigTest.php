@@ -120,5 +120,5 @@ test('the settle job runs on the wallet queue and retries on its own', function 
 
     expect($job->queue)->toBe('wallet')
         ->and($job->tries)->toBe(10)
-        ->and($job->backoff())->not->toBeEmpty();
+        ->and($job->backoff())->toBe([10, 30, 60, 120, 300]);
 });

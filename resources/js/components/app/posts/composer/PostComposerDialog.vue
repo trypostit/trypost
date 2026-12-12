@@ -1241,12 +1241,16 @@ const xPublishBalance = useXPublishBalance(
 );
 const isXGroup = (group: NetworkGroup): boolean =>
     group.platform === Platform.X;
-const xBalanceWarningWallet = (group: NetworkGroup): WalletStatus | null => {
+const xWalletShortOfCost = xPublishBalance.walletShortOfCost;
+const showsXBalanceWarning = (
+    group: NetworkGroup,
+    wallet: WalletStatus | null,
+): wallet is WalletStatus => {
     if (!isXGroup(group)) {
-        return null;
+        return false;
     }
 
-    return xPublishBalance.walletShortOfCost.value;
+    return filled(wallet);
 };
 const showsXCostFor = (group: NetworkGroup): boolean => {
     if (!isXGroup(group)) {
@@ -3038,8 +3042,13 @@ const onDialogOpenChange = (value: boolean): void => {
                                         :test-id="`thread-unavailable-warning-${group.anchor.id}`"
                                     />
                                     <PostComposerXBalanceWarning
-                                        v-if="xBalanceWarningWallet(group)"
-                                        :wallet="xBalanceWarningWallet(group)!"
+                                        v-if="
+                                            showsXBalanceWarning(
+                                                group,
+                                                xWalletShortOfCost,
+                                            )
+                                        "
+                                        :wallet="xWalletShortOfCost"
                                         :cost-micros="xPublishBalance.costMicros.value"
                                     />
                                     <PostComposerPermissionWarning

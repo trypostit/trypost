@@ -8,9 +8,6 @@ use App\Dto\Wallet\TopUpPayment;
 use App\Enums\Wallet\TransactionType;
 use Illuminate\Support\Arr;
 use Stripe\Checkout\Session as StripeCheckoutSession;
-use Stripe\ErrorObject;
-use Stripe\Exception\ApiErrorException;
-use Stripe\Exception\RateLimitException;
 use Stripe\Refund as StripeRefund;
 
 final class WalletStripeMetadata
@@ -72,16 +69,6 @@ final class WalletStripeMetadata
     public static function isWallet(array $metadata): bool
     {
         return filled(data_get($metadata, self::ACCOUNT_ID));
-    }
-
-    /** A rate limit is not a missing object, though Stripe sends it as an invalid request. */
-    public static function isGone(ApiErrorException $exception): bool
-    {
-        if ($exception instanceof RateLimitException) {
-            return false;
-        }
-
-        return $exception->getStripeCode() === ErrorObject::CODE_RESOURCE_MISSING;
     }
 
     /**

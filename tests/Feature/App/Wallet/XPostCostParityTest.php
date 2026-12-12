@@ -11,6 +11,8 @@ use App\Services\Social\ContentSanitizer;
 use App\Support\LinkTlds;
 use App\Support\ThreadReplies;
 use App\Support\Wallet\XPublishCost;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\Process;
 
 /**
@@ -36,11 +38,11 @@ function composerSegments(Post $post): array
 
     return [
         ['text' => $sanitizer->sanitize((string) $post->content, Platform::X), 'media' => $post->media ?? [], 'isPoll' => $post->content_type === ContentType::XPoll],
-        ...array_map(fn (array $reply): array => [
-            'text' => $sanitizer->sanitize($reply['text'], Platform::X),
-            'media' => $reply['media'],
+        ...Arr::map(ThreadReplies::of($post->meta), fn (array $reply): array => [
+            'text' => $sanitizer->sanitize(data_get($reply, 'text'), Platform::X),
+            'media' => data_get($reply, 'media'),
             'isPoll' => filled(data_get($reply, 'poll')),
-        ], ThreadReplies::of($post->meta)),
+        ]),
     ];
 }
 
@@ -64,34 +66,32 @@ test('the composer prices an X post as the publisher charges it', function () {
         ]]],
     ];
 
-    $posts = array_map(fn (array $attributes): Post => Post::factory()->forAccount($account)->create([
+    $posts = Arr::map($cases, fn (array $attributes): Post => Post::factory()->forAccount($account)->create([
         'content_type' => ContentType::XPost,
         ...$attributes,
-    ])->fresh(), $cases);
+    ])->fresh());
 
-    $corpusPath = tempnam(sys_get_temp_dir(), 'xcost');
-    $tldsPath = tempnam(sys_get_temp_dir(), 'tlds');
-    $pricesPath = tempnam(sys_get_temp_dir(), 'xprices');
+    $corpusPath = parityTempPath('xcost');
+    $tldsPath = parityTempPath('tlds');
+    $pricesPath = parityTempPath('xprices');
 
     try {
-        file_put_contents($corpusPath, json_encode(array_values(array_map(composerSegments(...), $posts)), JSON_THROW_ON_ERROR));
-        file_put_contents($tldsPath, json_encode(LinkTlds::all(), JSON_THROW_ON_ERROR));
-        file_put_contents($pricesPath, json_encode(Operation::xPublishPricesForFrontend(), JSON_THROW_ON_ERROR));
+        File::put($corpusPath, collect($posts)->map(fn (Post $post): array => composerSegments($post))->values()->toJson(JSON_THROW_ON_ERROR));
+        File::put($tldsPath, collect(LinkTlds::all())->toJson(JSON_THROW_ON_ERROR));
+        File::put($pricesPath, collect(Operation::xPublishPricesForFrontend())->toJson(JSON_THROW_ON_ERROR));
 
         $process = new Process(['node', base_path('tests/fixtures/x-post-cost-harness.ts'), resource_path('js'), $tldsPath, $pricesPath, $corpusPath]);
         $process->run();
     } finally {
-        unlink($corpusPath);
-        unlink($tldsPath);
-        unlink($pricesPath);
+        File::delete([$corpusPath, $tldsPath, $pricesPath]);
     }
 
     if (! $process->isSuccessful()) {
         $this->markTestSkipped('node is unavailable: '.$process->getErrorOutput());
     }
 
-    $fromPhp = array_map(XPublishCost::unpaidCostMicros(...), $posts);
-    $fromTypeScript = array_combine(array_keys($cases), json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
+    $fromPhp = Arr::map($posts, fn (Post $post): int => XPublishCost::unpaidCostMicros($post));
+    $fromTypeScript = collect($cases)->keys()->combine(json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR))->all();
 
     expect($fromTypeScript)->toBe($fromPhp)
         ->and($fromPhp)->toMatchArray(['plain' => 15_000, 'scheme' => 200_000, 'bare host' => 200_000, 'not a domain' => 15_000, 'alt text' => 20_000]);

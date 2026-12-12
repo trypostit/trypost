@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 use App\Services\Social\ContentSanitizer;
 use App\Support\LinkTlds;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\Process;
 
 test('the typescript link detector agrees with the php one on every corpus entry', function () {
     $corpusPath = base_path('tests/fixtures/x-link-corpus.json');
-    $corpus = json_decode(file_get_contents($corpusPath), true, flags: JSON_THROW_ON_ERROR);
+    $corpus = File::json($corpusPath, JSON_THROW_ON_ERROR);
 
-    $tldsPath = tempnam(sys_get_temp_dir(), 'tlds');
+    $tldsPath = parityTempPath('tlds');
 
     try {
-        file_put_contents($tldsPath, json_encode(LinkTlds::all(), JSON_THROW_ON_ERROR));
+        File::put($tldsPath, collect(LinkTlds::all())->toJson(JSON_THROW_ON_ERROR));
 
         $process = new Process([
             'node',
@@ -24,7 +26,7 @@ test('the typescript link detector agrees with the php one on every corpus entry
         ]);
         $process->run();
     } finally {
-        unlink($tldsPath);
+        File::delete($tldsPath);
     }
 
     if (! $process->isSuccessful()) {
@@ -33,8 +35,8 @@ test('the typescript link detector agrees with the php one on every corpus entry
 
     $sanitizer = new ContentSanitizer;
 
-    $fromPhp = array_map(fn (string $entry): bool => $sanitizer->containsXLink($entry), $corpus);
+    $fromPhp = Arr::map($corpus, fn (string $entry): bool => $sanitizer->containsXLink($entry));
     $fromTypeScript = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-    expect(array_combine($corpus, $fromTypeScript))->toEqual(array_combine($corpus, $fromPhp));
+    expect(collect($corpus)->combine($fromTypeScript)->all())->toEqual(collect($corpus)->combine($fromPhp)->all());
 });

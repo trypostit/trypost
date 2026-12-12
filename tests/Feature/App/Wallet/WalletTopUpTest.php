@@ -229,6 +229,16 @@ test('an account on the trial without a card cannot add funds', function () {
         ->and(stripeFxQuoteRequests())->toBeEmpty();
 });
 
+test('an amount out of range from an account that cannot add funds names only the range', function () {
+    putOnGenericTrial($this->owner->account);
+    fakeWalletStripe();
+
+    $this->actingAs($this->owner)
+        ->postJson(route('app.billing.wallet.top-up.store'), ['amount' => 5])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.amount', ['Choose an amount from $10.00 to $1,000.00.']);
+});
+
 test('an account on a Stripe trial adds funds', function () {
     $this->account->subscriptions()->update(['stripe_status' => 'trialing', 'trial_ends_at' => now()->addDays(7)]);
     $stripe = fakeWalletStripe();
