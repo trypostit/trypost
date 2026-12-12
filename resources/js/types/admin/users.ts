@@ -18,14 +18,6 @@ import type { WebhookStatusValue } from '@/types/webhook-status';
 /** Mirrors `App\Enums\Admin\UserStatusFilter`. */
 export type UserStatusFilter = 'all' | 'active' | 'blocked';
 
-export interface Invoice {
-    id: string;
-    date: string;
-    total: string;
-    status: string;
-    invoice_pdf: string | null;
-}
-
 /** Mirrors `App\Enums\Admin\UserPlanFilter`. */
 export type UserPlanFilter = 'any' | 'with_plan' | 'no_plan';
 
@@ -190,6 +182,14 @@ export interface AdminUserIntegrationsData {
     }[];
 }
 
+export interface AdminInvoice {
+    id: string;
+    date: string;
+    total: string;
+    status: string;
+    invoice_pdf: string | null;
+}
+
 export interface AdminAccountBilling {
     account: {
         stripe_id: string | null;
@@ -217,7 +217,7 @@ export interface AdminAccountBilling {
             amount_off: string;
             invoice_date: string;
         }[];
-        invoices: Invoice[];
+        invoices: AdminInvoice[];
         error: string | null;
     } | null;
     wallet: AdminWallet;
@@ -236,16 +236,18 @@ export interface AdminWallet {
         difference: string;
         failed_checks: string[];
     } | null;
-    transactions: {
-        id: string;
-        type: string;
-        operation: string | null;
-        amount: string;
-        balance_after: string;
-        reason: string | null;
-        actor: string | null;
-        created_at: string;
-    }[];
+    transactions: AdminWalletTransaction[];
+}
+
+export interface AdminWalletTransaction {
+    id: string;
+    type: string;
+    operation: string | null;
+    amount: string;
+    balance_after: string;
+    reason: string | null;
+    actor: string | null;
+    created_at: string;
 }
 
 export type AdminUserBillingData = AdminAccountBilling | { account: null };

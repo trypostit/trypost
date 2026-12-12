@@ -5,7 +5,7 @@ import { ref } from 'vue';
 import WalletTopUpDialog from '@/components/app/billing/wallet/WalletTopUpDialog.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Button } from '@/components/ui/button';
-import { autoTopUpRule } from '@/lib/app/autoTopUp';
+import { formatDollars } from '@/lib/app/micros';
 import { filled } from '@/lib/helpers';
 import type { Wallet } from '@/types/app/wallet';
 
@@ -31,13 +31,39 @@ const subscribe = (): void => {
 };
 
 const autoTopUpStatus = (translate: Translate): string => {
-    const rule = autoTopUpRule(props.wallet.auto_top_up, translate);
+    const {
+        enabled,
+        threshold_dollars: threshold,
+        amount_dollars: amount,
+        monthly_limit_dollars: monthlyLimit,
+    } = props.wallet.auto_top_up;
 
-    if (filled(rule)) {
+    if (!enabled) {
+        return translate('billing.wallet.auto_top_up.off');
+    }
+
+    if (!filled(threshold)) {
+        return translate('billing.wallet.auto_top_up.off');
+    }
+
+    if (!filled(amount)) {
+        return translate('billing.wallet.auto_top_up.off');
+    }
+
+    const rule = translate('billing.wallet.auto_top_up.rule', {
+        threshold: formatDollars(threshold),
+        amount: formatDollars(amount),
+    });
+
+    if (!filled(monthlyLimit)) {
         return rule;
     }
 
-    return translate('billing.wallet.auto_top_up.off');
+    const limit = translate('billing.wallet.auto_top_up.rule_limit', {
+        limit: formatDollars(monthlyLimit),
+    });
+
+    return `${rule} ${limit}`;
 };
 </script>
 

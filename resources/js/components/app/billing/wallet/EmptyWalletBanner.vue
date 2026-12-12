@@ -8,8 +8,6 @@ import { filled } from '@/lib/helpers';
 import type { SharedData } from '@/types';
 import type { WalletStatus } from '@/types/app/wallet';
 
-const BILLING_PAGE = 'app/settings/account/Billing';
-
 const page = usePage<SharedData>();
 
 const emptyWallet = computed((): WalletStatus | null => {
@@ -19,11 +17,7 @@ const emptyWallet = computed((): WalletStatus | null => {
         return null;
     }
 
-    if (!wallet.has_x_channel) {
-        return null;
-    }
-
-    if (page.component === BILLING_PAGE) {
+    if (!wallet.shows_empty_banner) {
         return null;
     }
 

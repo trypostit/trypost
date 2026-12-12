@@ -22,14 +22,20 @@ const createPriceMicros = (
     return prices.post_create_micros;
 };
 
+const chargesAltText = (item: XCostSegment['media'][number]): boolean => {
+    if (!isImage(item)) {
+        return false;
+    }
+
+    return filled(item.meta?.alt_text);
+};
+
 const altTextCount = (segment: XCostSegment): number => {
     if (segment.isPoll) {
         return 0;
     }
 
-    return segment.media.filter(
-        (item) => isImage(item) && filled(item.meta?.alt_text),
-    ).length;
+    return segment.media.filter(chargesAltText).length;
 };
 
 /** What publishing these segments costs, as `XPublishCost::unpaidCostMicros()` prices a post nothing of which went out yet. */

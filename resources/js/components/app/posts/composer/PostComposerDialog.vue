@@ -222,6 +222,7 @@ import type {
 } from '@/types/app/post-composition';
 import type { ThreadReply } from '@/types/app/thread-reply';
 import type { TikTokPrivacyLevelValue } from '@/types/app/tiktok-privacy';
+import type { WalletStatus } from '@/types/app/wallet';
 import { GatedFeature } from '@/types/channel-permission';
 import {
     Platform,
@@ -1238,12 +1239,14 @@ const xPublishBalance = useXPublishBalance(
     selectedAccounts,
     accountRepliesEnabled,
 );
-const isXGroup = (group: NetworkGroup): boolean => {
-    if (group.platform === Platform.X) {
-        return true;
+const isXGroup = (group: NetworkGroup): boolean =>
+    group.platform === Platform.X;
+const xBalanceWarningWallet = (group: NetworkGroup): WalletStatus | null => {
+    if (!isXGroup(group)) {
+        return null;
     }
 
-    return false;
+    return xPublishBalance.walletShortOfCost.value;
 };
 const showsXCostFor = (group: NetworkGroup): boolean => {
     if (!isXGroup(group)) {
@@ -3034,13 +3037,11 @@ const onDialogOpenChange = (value: boolean): void => {
                                         :meta="groupDestination(group).meta"
                                         :test-id="`thread-unavailable-warning-${group.anchor.id}`"
                                     />
-                                    <template v-if="isXGroup(group)">
-                                        <PostComposerXBalanceWarning
-                                            v-if="xPublishBalance.walletShortOfCost.value"
-                                            :wallet="xPublishBalance.walletShortOfCost.value"
-                                            :cost-micros="xPublishBalance.costMicros.value"
-                                        />
-                                    </template>
+                                    <PostComposerXBalanceWarning
+                                        v-if="xBalanceWarningWallet(group)"
+                                        :wallet="xBalanceWarningWallet(group)!"
+                                        :cost-micros="xPublishBalance.costMicros.value"
+                                    />
                                     <PostComposerPermissionWarning
                                         :accounts="group.accounts"
                                         :content-type="

@@ -16,7 +16,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class WalletResource extends JsonResource
 {
     /**
-     * @return array{balance: string, can_top_up: bool, has_card: bool, auto_top_up: array{enabled: bool, threshold_dollars: int|null, amount_dollars: int|null, monthly_limit_dollars: int|null, threshold: string|null, amount: string|null, monthly_limit: string|null, has_failed: bool}, top_up: array{preset_dollars: list<int>, min_dollars: int, max_dollars: int}}
+     * @return array{balance: string, can_top_up: bool, has_card: bool, auto_top_up: array{enabled: bool, threshold_dollars: int|null, amount_dollars: int|null, monthly_limit_dollars: int|null, has_failed: bool}, top_up: array{preset_dollars: list<int>, min_dollars: int, max_dollars: int}}
      */
     public function toArray(Request $request): array
     {
@@ -29,9 +29,6 @@ class WalletResource extends JsonResource
                 'threshold_dollars' => Micros::toWholeDollarsOrNull($this->auto_top_up_threshold_micros),
                 'amount_dollars' => Micros::toWholeDollarsOrNull($this->auto_top_up_amount_micros),
                 'monthly_limit_dollars' => Micros::toWholeDollarsOrNull($this->auto_top_up_monthly_limit_micros),
-                'threshold' => Micros::formatOrNull($this->auto_top_up_threshold_micros),
-                'amount' => Micros::formatOrNull($this->auto_top_up_amount_micros),
-                'monthly_limit' => Micros::formatOrNull($this->auto_top_up_monthly_limit_micros),
                 'has_failed' => filled($this->auto_top_up_failed_at),
             ],
             'top_up' => [

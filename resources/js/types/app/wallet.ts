@@ -3,9 +3,6 @@ export interface WalletAutoTopUp {
     threshold_dollars: number | null;
     amount_dollars: number | null;
     monthly_limit_dollars: number | null;
-    threshold: string | null;
-    amount: string | null;
-    monthly_limit: string | null;
     has_failed: boolean;
 }
 
@@ -26,7 +23,7 @@ export interface WalletStatus {
     can_top_up: boolean;
     needs_subscription: boolean;
     owner_name: string;
-    has_x_channel: boolean;
+    shows_empty_banner: boolean;
 }
 
 export interface XPublishPrices {

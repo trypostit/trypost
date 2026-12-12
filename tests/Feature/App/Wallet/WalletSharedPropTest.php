@@ -30,7 +30,7 @@ test('the owner gets the balance and may fund it', function () {
                 'can_top_up' => true,
                 'needs_subscription' => false,
                 'owner_name' => 'Ana Owner',
-                'has_x_channel' => true,
+                'shows_empty_banner' => true,
             ])
         );
 });
@@ -44,7 +44,7 @@ test('a member sees the balance and who can fund it', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('walletStatus.can_top_up', false)
             ->where('walletStatus.owner_name', 'Ana Owner')
-            ->where('walletStatus.has_x_channel', false)
+            ->where('walletStatus.shows_empty_banner', false)
         );
 });
 
@@ -88,7 +88,15 @@ test('an X channel in another workspace of the account does not count for this o
 
     $this->actingAs($this->owner)
         ->get(route('app.calendar'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('walletStatus.has_x_channel', false));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('walletStatus.shows_empty_banner', false));
+});
+
+test('the billing page never shows the empty-wallet banner', function () {
+    SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('walletStatus.shows_empty_banner', false));
 });
 
 test('a ledger write shows the new balance on the next page', function () {

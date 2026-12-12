@@ -30,7 +30,7 @@ test('the owner sees the wallet balance and auto top-up settings', function () {
             ->where('wallet.auto_top_up.threshold_dollars', 5)
             ->where('wallet.auto_top_up.amount_dollars', 25)
             ->where('wallet.auto_top_up.monthly_limit_dollars', 100)
-            ->where('wallet.auto_top_up.threshold', '$5.00')
+            ->missing('wallet.auto_top_up.threshold')
             ->where('wallet.auto_top_up.has_failed', true)
             ->where('wallet.top_up.preset_dollars', [10, 25, 50, 100])
             ->where('wallet.top_up.min_dollars', 10)

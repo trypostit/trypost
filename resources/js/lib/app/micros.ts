@@ -22,3 +22,6 @@ export const formatMicros = (micros: number): string => {
 
     return `-${text}`;
 };
+
+export const formatDollars = (dollars: number): string =>
+    formatMicros(dollars * MICROS_PER_DOLLAR);

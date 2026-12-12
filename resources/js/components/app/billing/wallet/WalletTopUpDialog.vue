@@ -13,7 +13,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { formatMicros, MICROS_PER_DOLLAR } from '@/lib/app/micros';
+import { formatDollars } from '@/lib/app/micros';
 import { blank, filled } from '@/lib/helpers';
 import { store } from '@/routes/app/billing/wallet/top-up';
 import type { Wallet } from '@/types/app/wallet';
@@ -27,9 +27,6 @@ const open = defineModel<boolean>('open', { default: false });
 const form = useForm({
     amount: String(props.topUp.preset_dollars[0]),
 });
-
-const formatDollars = (dollars: number): string =>
-    formatMicros(dollars * MICROS_PER_DOLLAR);
 
 const minAmount = computed((): string => formatDollars(props.topUp.min_dollars));
 const maxAmount = computed((): string => formatDollars(props.topUp.max_dollars));

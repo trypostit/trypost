@@ -20,7 +20,7 @@ import { cardBrand } from '@/lib/cardBrands';
 import { blank, filled, transform } from '@/lib/helpers';
 import { MISSING_VALUE } from '@/lib/utils';
 import type { AdminDetailRow } from '@/types/admin/shared';
-import type { AdminAccountBilling, AdminWallet } from '@/types/admin/users';
+import type { AdminAccountBilling, AdminWalletTransaction } from '@/types/admin/users';
 
 const props = defineProps<{
     data: AdminAccountBilling;
@@ -157,7 +157,7 @@ const walletRows = computed((): AdminDetailRow[] => [
     { key: 'auto-top-up', label: 'Auto top-up', value: autoTopUpSummary.value },
 ]);
 
-const transactionLabel = (transaction: AdminWallet['transactions'][number]): string => {
+const transactionLabel = (transaction: AdminWalletTransaction): string => {
     if (filled(transaction.operation)) {
         return `${humanize(transaction.type)}: ${transaction.operation}`;
     }
@@ -165,7 +165,7 @@ const transactionLabel = (transaction: AdminWallet['transactions'][number]): str
     return humanize(transaction.type);
 };
 
-const transactionDetail = (transaction: AdminWallet['transactions'][number]): string => {
+const transactionDetail = (transaction: AdminWalletTransaction): string => {
     if (filled(transaction.reason)) {
         return `${transaction.reason} (${orDash(transaction.actor)})`;
     }
