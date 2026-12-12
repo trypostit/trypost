@@ -7,7 +7,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import McpConnectDialog from '@/components/app/mcp/McpConnectDialog.vue';
 import { Button } from '@/components/ui/button';
 import { useTourOnScreen, useTourProgress } from '@/composables/app/tours/useTour';
-import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
+import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import { fireCelebration } from '@/lib/app/confetti';
 import { filled } from '@/lib/helpers';
 import { claudeMcpClient, mcpAppLogos, mcpClients } from '@/lib/mcpClients';

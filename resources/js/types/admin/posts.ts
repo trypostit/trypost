@@ -22,6 +22,11 @@ export type ErrorCategory =
 /** Mirrors `App\Enums\Post\RetryCheck`. */
 export type RetryCheck = 'instagram_comment' | 'pinterest_pin';
 
+export interface ErrorCategoryCount {
+    category: ErrorCategory;
+    count: number;
+}
+
 export interface AdminPublishingDay {
     date: string;
     published: number;
@@ -45,7 +50,7 @@ export interface AdminPublishingStats {
         message: string;
         count: number;
     }[];
-    categories: { category: ErrorCategory; count: number }[];
+    categories: ErrorCategoryCount[];
     created_via: (AdminPublishOutcomes & { created_via: PostCreatedVia })[];
     content_types: (AdminPublishOutcomes & {
         platform: PlatformValue;

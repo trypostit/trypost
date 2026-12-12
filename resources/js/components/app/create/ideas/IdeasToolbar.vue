@@ -7,9 +7,9 @@ import {
 import { computed } from 'vue';
 
 import LabelFilter from '@/components/app/labels/LabelFilter.vue';
-import MultiSelectFilter from '@/components/app/MultiSelectFilter.vue';
+import MultiSelectFilter from '@/components/MultiSelectFilter.vue';
 import { Checkbox } from '@/components/ui/checkbox';
-import { matchesSearch } from '@/lib/app/search';
+import { matchesSearch } from '@/lib/search';
 import type { IdeaStage, IdeaLabel, IdeasView } from '@/types/app/idea';
 
 const props = defineProps<{

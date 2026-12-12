@@ -34,21 +34,58 @@ const summary = computed((): AdminStat[] => publishingStats(props.stats.totals))
 
 const NETWORK_COLUMN: TableColumn = { key: 'label', label: 'Network' };
 
+const TYPE_COLUMN: TableColumn = { key: 'type', label: 'Post type' };
+
 const ERROR_COLUMNS: TableColumn[] = [
     { key: 'network_label', label: 'Network' },
     { key: 'message', label: 'Error' },
     { key: 'count', label: 'Posts', numeric: true },
 ];
 
-const TYPE_COLUMN: TableColumn = { key: 'type', label: 'Post type' };
+const rowKey = (row: { key: string }): string => row.key;
 
 const rateClass = (rate: number): string => failureRateClass(rate, props.alarmingFailureRate);
 
+const failedUrl = (networks: PlatformValue[], category: ErrorCategory): string =>
+    postsIndex.url({ query: { tab: 'failed', networks, categories: [category] } });
+
+const networkRows = computed(() =>
+    props.stats.networks.map((network) => ({
+        ...network,
+        key: network.network,
+        label: getPlatformLabel(network.network),
+    })),
+);
+
+const typeRows = computed(() =>
+    props.stats.content_types.map((type) => ({
+        ...type,
+        key: `${type.platform}-${type.content_type}`,
+        type: `${type.platform_label} · ${type.label}`,
+    })),
+);
+
+const errorRows = computed(() =>
+    props.stats.top_errors.map((error) => ({
+        ...error,
+        key: `${error.platform}-${error.message}`,
+        network_label: getPlatformLabel(error.platform),
+        href: failedUrl([error.network], error.category),
+    })),
+);
+
+const categoryRows = computed((): BarListRow[] =>
+    props.stats.categories.map(({ category, count }) => ({
+        key: category,
+        label: errorCategoryLabel(category),
+        count,
+        href: failedUrl(props.networks, category),
+        barClass: 'bg-destructive/70',
+    })),
+);
+
 const totalSent = computed(() =>
-    props.stats.created_via.reduce(
-        (sum, row) => sum + row.published + row.failed,
-        0,
-    ),
+    props.stats.created_via.reduce((sum, row) => sum + row.published + row.failed, 0),
 );
 
 const createdViaRows = computed((): BarListRow[] =>
@@ -60,61 +97,14 @@ const createdViaRows = computed((): BarListRow[] =>
     })),
 );
 
-const failureRateByCreatedVia = computed(
+const failureRates = computed(
     (): Record<string, number> => Object.fromEntries(props.stats.created_via.map((row) => [row.created_via, row.failure_rate])),
 );
 
-const createdViaFailureRate = (row: BarListRow): number => countOrZero(failureRateByCreatedVia.value, row.key);
-
-const typeRows = computed(() =>
-    props.stats.content_types.map((type) => ({
-        ...type,
-        type: `${type.platform_label} · ${type.label}`,
-    })),
-);
-
-const typeKey = (row: { platform: PlatformValue; content_type: string }): string =>
-    `${row.platform}-${row.content_type}`;
-
-const failedUrl = (networks: PlatformValue[], category: ErrorCategory): string =>
-    postsIndex.url({ query: { tab: 'failed', networks, categories: [category] } });
-
-const categoryUrl = (category: ErrorCategory): string => failedUrl(props.networks, category);
-
-const errorUrl = (row: { network: PlatformValue; category: ErrorCategory }): string =>
-    failedUrl([row.network], row.category);
-
-const categoryRows = computed((): BarListRow[] =>
-    props.stats.categories.map((category) => ({
-        key: category.category,
-        label: errorCategoryLabel(category.category),
-        count: category.count,
-        href: categoryUrl(category.category),
-        barClass: 'bg-destructive/70',
-    })),
-);
-
-const hasTypes = computed(() => filled(props.stats.content_types));
-
-const networkRows = computed(() =>
-    props.stats.networks.map((network) => ({
-        ...network,
-        label: getPlatformLabel(network.network),
-    })),
-);
-
-const errorRows = computed(() =>
-    props.stats.top_errors.map((error) => ({
-        ...error,
-        network_label: getPlatformLabel(error.platform),
-    })),
-);
-
-const networkKey = (row: { network: PlatformValue }): string => row.network;
-const errorKey = (row: { platform: PlatformValue; message: string }): string =>
-    `${row.platform}-${row.message}`;
+const failureRateOf = (row: BarListRow): number => countOrZero(failureRates.value, row.key);
 
 const hasNetworks = computed(() => filled(props.stats.networks));
+const hasTypes = computed(() => filled(props.stats.content_types));
 const hasErrors = computed(() => filled(props.stats.top_errors));
 </script>
 
@@ -147,7 +137,7 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                 v-else
                 :name-column="NETWORK_COLUMN"
                 :rows="networkRows"
-                :row-key="networkKey"
+                :row-key="rowKey"
                 :alarming-failure-rate="alarmingFailureRate"
                 test-id="admin-publishing-networks"
             >
@@ -187,10 +177,10 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                     >
                     <span
                         class="w-12 shrink-0 text-right text-xs tabular-nums"
-                        :class="rateClass(createdViaFailureRate(row))"
+                        :class="rateClass(failureRateOf(row))"
                         title="Failure rate"
                         >{{
-                            formatPercent(createdViaFailureRate(row), 1)
+                            formatPercent(failureRateOf(row), 1)
                         }}</span
                     >
                 </template>
@@ -209,7 +199,7 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                 v-else
                 :name-column="TYPE_COLUMN"
                 :rows="typeRows"
-                :row-key="typeKey"
+                :row-key="rowKey"
                 :alarming-failure-rate="alarmingFailureRate"
                 test-id="admin-publishing-types"
             >
@@ -236,7 +226,7 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                 v-else
                 :columns="ERROR_COLUMNS"
                 :rows="errorRows"
-                :row-key="errorKey"
+                :row-key="rowKey"
                 default-sort="count"
                 test-id="admin-publishing-errors"
             >
@@ -251,7 +241,7 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
                 </template>
                 <template #cell-message="{ row }">
                     <Link
-                        :href="errorUrl(row)"
+                        :href="row.href"
                         class="group flex flex-col gap-1"
                     >
                         <Badge variant="destructive-subtle" class="w-fit">{{

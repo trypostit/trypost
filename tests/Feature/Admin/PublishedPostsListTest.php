@@ -6,6 +6,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia;
 
 test('the published tab lists what TryPost published, the latest first, never failed, unfinished or imported posts', function () {
@@ -50,13 +51,40 @@ test('the published tab filters by network and drops the link of a post the netw
         );
 });
 
-test('the post lists are sent only with their own tab', function () {
-    $this->actingAs(admin())
+test('the post lists are sent only with their own tab, and the insights only without one', function () {
+    $admin = admin();
+
+    $this->actingAs($admin)
         ->get(route('admin.posts.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('insights.totals')
             ->missing('published')
             ->missing('failed'),
+        );
+
+    $this->actingAs($admin)
+        ->get(route('admin.posts.index', ['tab' => 'failed']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('failed.data')
+            ->missing('insights')
+            ->missing('published'),
+        );
+});
+
+test('posts published at the same moment keep one order, the latest created first', function () {
+    $owner = workspaceOwner();
+    $channel = SocialAccount::factory()->create(['workspace_id' => $owner->current_workspace_id, 'platform' => Platform::X]);
+    $at = now()->subHour()->startOfSecond();
+    $ids = collect(range(1, 3))
+        ->map(fn (): string => channelPostAt($channel, $at, 'published', ['user_id' => $owner->id])->id)
+        ->sortDesc()
+        ->values()
+        ->all();
+
+    $this->actingAs(admin())
+        ->get(route('admin.posts.index', ['tab' => 'published']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('published.data', fn (Collection $rows): bool => $rows->pluck('id')->all() === $ids),
         );
 });
 
