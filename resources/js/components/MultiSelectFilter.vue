@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="Option extends MultiSelectOption">
+<script setup lang="ts">
 import { IconChevronDown, IconSearch } from '@tabler/icons-vue';
 import { createReusableTemplate } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
@@ -18,7 +18,7 @@ import type { MultiSelectOption } from '@/types/multi-select';
 
 const props = withDefaults(
     defineProps<{
-        options: Option[];
+        options: MultiSelectOption[];
         label: string;
         searchPlaceholder: string;
         emptyMessage: string;
@@ -52,7 +52,7 @@ const asSheet = computed(() => props.sheetBelowSm && belowSm.value);
 
 const emit = defineEmits<{ clear: []; close: [] }>();
 
-const selectedIds = defineModel<Option['id'][]>({ required: true });
+const selectedIds = defineModel<string[]>({ required: true });
 const open = ref(false);
 const search = ref('');
 
@@ -69,7 +69,7 @@ const visibleOptions = computed(() =>
     ]),
 );
 
-const toggle = (id: Option['id']): void => {
+const toggle = (id: string): void => {
     selectedIds.value = selectedIds.value.includes(id)
         ? selectedIds.value.filter((selected) => selected !== id)
         : [...selectedIds.value, id];
