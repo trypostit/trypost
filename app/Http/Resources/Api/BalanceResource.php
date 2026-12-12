@@ -15,19 +15,24 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class BalanceResource extends JsonResource
 {
     /**
-     * @return array{balance_micros: int, balance: string, auto_top_up: array{enabled: bool, threshold_micros: int|null, amount_micros: int|null, monthly_limit_micros: int|null}}
+     * @return array{balance: float, balance_formatted: string, auto_top_up: array{enabled: bool, threshold: int|null, amount: int|null, monthly_limit: int|null}}
      */
     public function toArray(Request $request): array
     {
         return [
-            'balance_micros' => $this->balance_micros,
-            'balance' => Micros::format($this->balance_micros),
+            'balance' => Micros::toDollars($this->balance_micros),
+            'balance_formatted' => Micros::format($this->balance_micros),
             'auto_top_up' => [
                 'enabled' => $this->auto_top_up_enabled,
-                'threshold_micros' => $this->auto_top_up_threshold_micros,
-                'amount_micros' => $this->auto_top_up_amount_micros,
-                'monthly_limit_micros' => $this->auto_top_up_monthly_limit_micros,
+                'threshold' => $this->wholeDollars($this->auto_top_up_threshold_micros),
+                'amount' => $this->wholeDollars($this->auto_top_up_amount_micros),
+                'monthly_limit' => $this->wholeDollars($this->auto_top_up_monthly_limit_micros),
             ],
         ];
+    }
+
+    private function wholeDollars(?int $micros): ?int
+    {
+        return transform($micros, Micros::toWholeDollars(...));
     }
 }

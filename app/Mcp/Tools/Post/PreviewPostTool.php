@@ -20,7 +20,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(true)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
-#[Description('Preview how a post will be sent to its channel without publishing: the exact text the network gets, next to the original content, with length stats. Use it to check a text before scheduling.')]
+#[Description('Preview how a post will be sent to its channel without publishing: the exact text the network gets, next to the original content, with length stats. Use it to check a text before scheduling. x_cost is what sending the post to X (Twitter) still costs from the account\'s balance on TryPost Cloud, in US dollars: its post and each thread reply (a segment with a link costs more) plus each image description; compare it with get-balance-tool. It is null for a post that is not on X, and on self-hosted installs, where X is not charged.')]
 class PreviewPostTool extends Tool
 {
     use AuthorizesMcpTool;

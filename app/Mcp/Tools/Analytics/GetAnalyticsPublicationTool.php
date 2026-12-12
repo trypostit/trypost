@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mcp\Tools\Analytics;
 
 use App\Actions\Analytics\ReadPublicationAnalytics;
+use App\Http\Resources\Api\SocialAccountResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -21,7 +22,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(true)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
-#[Description('Get all saved metrics and metadata for a workspace analytics publication, including posts imported from a connected social network. Use the publication ID from the analytics report top posts.')]
+#[Description('Get all saved metrics and metadata for a workspace analytics publication, including posts imported from a connected social network. Use the publication ID from the analytics report top posts. '.SocialAccountResource::ANALYTICS_ENABLED_DESCRIPTION)]
 class GetAnalyticsPublicationTool extends Tool
 {
     use AuthorizesMcpTool;

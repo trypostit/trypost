@@ -19,6 +19,8 @@ use Illuminate\Support\Collection;
 
 final class XPublishCost
 {
+    public const string TOOL_DESCRIPTION = 'On TryPost Cloud an X (Twitter) post is paid from the account\'s balance when it goes out. To check it before sending, save it as a draft, read x_cost (US dollars) from preview-post-tool and compare it with get-balance-tool (workspace admins). An X post the balance does not cover fails, and is sent again from the TryPost app once the balance is topped up.';
+
     public static function segmentOperation(string $sanitizedText): Operation
     {
         if (self::sanitizer()->containsXLink($sanitizedText)) {

@@ -19,9 +19,11 @@ test('the balance tool returns what the API returns', function () {
     TryPostServer::actingAs($result['user'])->tool(GetBalanceTool::class, [])
         ->assertOk()
         ->assertStructuredContent($api);
+
+    expect($api)->toMatchArray(['balance' => 12.345, 'balance_formatted' => '$12.345']);
 });
 
-test('the balance tool says there is no balance on self-hosted', function () {
+test('the balance tool cannot be called on self-hosted', function () {
     config(['trypost.self_hosted' => true]);
     $result = createApiTestToken();
 

@@ -17,13 +17,13 @@ test('the balance endpoint shows the balance and auto top-up of the account that
     Wallet::factory()->withBalance(12_345_000)->autoTopUp(5_000_000, 10_000_000, 50_000_000)->create(['account_id' => $result['workspace']->account_id]);
 
     balanceApiGet($result['plain_token'])->assertOk()->assertExactJson([
-        'balance_micros' => 12_345_000,
-        'balance' => '$12.345',
+        'balance' => 12.345,
+        'balance_formatted' => '$12.345',
         'auto_top_up' => [
             'enabled' => true,
-            'threshold_micros' => 5_000_000,
-            'amount_micros' => 10_000_000,
-            'monthly_limit_micros' => 50_000_000,
+            'threshold' => 5,
+            'amount' => 10,
+            'monthly_limit' => 50,
         ],
     ]);
 });
@@ -32,7 +32,7 @@ test('a new account reads as an empty balance with auto top-up off', function ()
     $result = createApiTestToken();
     subscribeAccount($result['workspace']->account);
 
-    balanceApiGet($result['plain_token'])->assertOk()->assertJsonPath('balance_micros', 0)->assertJsonPath('auto_top_up.enabled', false);
+    balanceApiGet($result['plain_token'])->assertOk()->assertJsonPath('balance', 0)->assertJsonPath('auto_top_up.enabled', false);
 });
 
 test('a token bound to a workspace of another account reads no balance', function () {
@@ -46,7 +46,7 @@ test('a token bound to a workspace of another account reads no balance', functio
 
     balanceApiGet(passportToken($own['user'], $other['workspace']))
         ->assertForbidden()
-        ->assertJsonMissingPath('balance_micros');
+        ->assertJsonMissingPath('balance');
 });
 
 test('the balance endpoint needs a token', function () {

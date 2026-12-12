@@ -18,6 +18,7 @@ use App\Support\Social\InstagramAudio;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
@@ -40,7 +41,7 @@ test('listing channels returns the same accounts on the api and mcp, including t
     TryPostServer::actingAs($this->user)->tool(ListSocialAccountsTool::class)->assertOk()->assertStructuredContent(parityMcpPage('social_accounts', $apiResponse));
 
     expect(collect($api)->pluck('id')->sort()->values()->all())->toBe(collect([$first->id, $second->id])->sort()->values()->all())
-        ->and(array_keys($api[0]))->toEqual(['id', 'platform', 'display_name', 'username', 'status', 'has_posting_schedule', 'timezone', 'posting_goal', 'max_content_length', 'long_posts', 'verified_badge', 'missing_permissions'])
+        ->and(array_keys($api[0]))->toEqual(['id', 'platform', 'display_name', 'username', 'status', 'has_posting_schedule', 'timezone', 'posting_goal', 'max_content_length', 'long_posts', 'verified_badge', 'analytics_enabled', 'missing_permissions'])
         ->and(collect($api)->firstWhere('id', $first->id)['timezone'])->toBe('America/Sao_Paulo');
 });
 
@@ -56,6 +57,39 @@ test('the api and mcp list what a channel cannot do until it is reconnected', fu
 
     TryPostServer::actingAs($this->user)->tool(ListSocialAccountsTool::class)->assertOk()->assertStructuredContent(parityMcpPage('social_accounts', $apiResponse));
     expect(collect($apiResponse->json('data'))->firstWhere('id', $account->id)['missing_permissions'])->toBe(['thread_replies', 'post_insights']);
+});
+
+test('the api and mcp say whether a channel reads its analytics, which an x channel does only once its owner turns it on', function () {
+    config()->set('trypost.self_hosted', false);
+    Queue::fake();
+    subscribeAccount($this->workspace->account);
+    $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
+    $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
+
+    $listed = function (): array {
+        auth()->forgetGuards();
+        $apiResponse = $this->withHeaders(parityApi($this->token))->getJson(route('api.social-accounts.index'))->assertOk();
+        auth()->forgetGuards();
+        TryPostServer::actingAs($this->user)->tool(ListSocialAccountsTool::class)->assertOk()->assertStructuredContent(parityMcpPage('social_accounts', $apiResponse));
+
+        return collect($apiResponse->json('data'))->pluck('analytics_enabled', 'id')->all();
+    };
+
+    expect($listed())->toBe([$linkedin->id => true, $x->id => false]);
+
+    $x->forceFill(['x_analytics_enabled_at' => now()])->save();
+
+    expect($listed())->toBe([$linkedin->id => true, $x->id => true]);
+});
+
+test('every channel reads its analytics on self-hosted', function () {
+    config()->set('trypost.self_hosted', true);
+    $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->withHeaders(parityApi($this->token))->getJson(route('api.social-accounts.index'))
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $x->id)
+        ->assertJsonPath('data.0.analytics_enabled', true);
 });
 
 test('the api exposes exactly the channel list, boards, instagram audio, discord channels, insights, posting schedule and queue routes', function () {

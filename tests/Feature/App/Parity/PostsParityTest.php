@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Actions\Post\DeleteChannelPosts;
 use App\Enums\Analytics\MetricsUnavailableReason;
 use App\Enums\Post\Status;
+use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\Wallet\Operation;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Post\CreatePostsTool;
 use App\Mcp\Tools\Post\CreatePostTool;
@@ -19,6 +21,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\WorkspaceLabel;
 use App\Support\Requests\Post\PostRequestRules;
+use App\Support\Wallet\Micros;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Testing\Fluent\AssertableJson;
@@ -200,6 +203,23 @@ test('previewing a post returns the same payload through the api and through mcp
     expect($api)->toHaveKey('platform', Platform::LinkedIn->value)
         ->toHaveKey('content_type', 'linkedin_post')
         ->not->toHaveKey('platforms');
+});
+
+test('previewing an x post returns the same x cost through the api and through mcp', function () {
+    config()->set('trypost.self_hosted', false);
+    subscribeAccount($this->workspace->account);
+    $post = Post::factory()->forAccount($this->second, ContentType::XPost)->draft()->create(['user_id' => $this->user->id, 'content' => 'Read https://example.com']);
+
+    $api = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.posts.preview', $post))
+        ->assertOk()
+        ->json();
+
+    TryPostServer::actingAs($this->user)->tool(PreviewPostTool::class, ['post_id' => $post->id])
+        ->assertOk()
+        ->assertStructuredContent($api);
+
+    expect($api)->toHaveKey('x_cost', Micros::toDollars(Operation::XPostCreateWithLink->priceMicros()));
 });
 
 test('labels set through the api and through mcp end up on the post', function () {

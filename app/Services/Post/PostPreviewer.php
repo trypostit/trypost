@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Services\Post;
 
+use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
+use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
 use App\Services\Social\ContentSanitizer;
 use App\Support\Social\Poll;
 use App\Support\ThreadReplies;
+use App\Support\Wallet\Micros;
+use App\Support\Wallet\WalletBilling;
+use App\Support\Wallet\XPublishCost;
 use App\Support\YouTubeDescription;
 use App\Support\YouTubeMetadata;
 
@@ -30,6 +35,7 @@ class PostPreviewer
      *     post_id: string,
      *     original_content: string,
      *     original_length: int,
+     *     x_cost: ?float,
      *     platform?: string,
      *     content_type?: ?string,
      *     sanitized_content?: string,
@@ -51,8 +57,35 @@ class PostPreviewer
             'post_id' => $post->id,
             'original_content' => $original,
             'original_length' => mb_strlen($original),
+            'x_cost' => $this->xCost($post),
             ...$this->channelPreview($post, $original),
         ];
+    }
+
+    private function xCost(Post $post): ?float
+    {
+        if ($post->platform !== Platform::X) {
+            return null;
+        }
+
+        if (! WalletBilling::isEnabled()) {
+            return null;
+        }
+
+        if (! self::canStillGoOut($post)) {
+            return null;
+        }
+
+        return Micros::toDollars(XPublishCost::unpaidCostMicros($post));
+    }
+
+    private static function canStillGoOut(Post $post): bool
+    {
+        return match ($post->status) {
+            Status::Draft, Status::PendingApproval, Status::Scheduled, Status::Publishing => true,
+            Status::Failed => ErrorCategory::tryFromContext($post->error_context) === ErrorCategory::InsufficientBalance,
+            Status::Published => false,
+        };
     }
 
     /**

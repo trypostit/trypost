@@ -6,6 +6,7 @@ use App\Mcp\Servers\TryPostServer;
 use Illuminate\Testing\TestResponse;
 
 beforeEach(function () {
+    config()->set('trypost.self_hosted', false);
     $result = createApiTestToken();
     subscribeAccount($result['user']->account);
 
@@ -34,6 +35,16 @@ test('tools/list returns every registered tool in one page, without a next curso
 
     expect($response->json('result.tools'))->toHaveCount($this->registeredTools)
         ->and($response->json('result'))->not->toHaveKey('nextCursor');
+});
+
+test('tools/list leaves out the balance tool on self-hosted', function () {
+    $cloudTools = collect(listMcpTools($this)->json('result.tools'))->pluck('name');
+    config()->set('trypost.self_hosted', true);
+    $selfHostedTools = collect(listMcpTools($this)->json('result.tools'))->pluck('name');
+
+    expect($cloudTools)->toContain('get-balance-tool')
+        ->and($selfHostedTools)->not->toContain('get-balance-tool')
+        ->and($selfHostedTools)->toHaveCount($this->registeredTools - 1);
 });
 
 test('a client asking for a bigger page still gets one page of up to 200 tools', function () {
