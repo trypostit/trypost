@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Actions\Billing\StartSubscriptionCheckout;
+use App\Enums\Plan\Slug;
 use App\Models\Plan;
 use App\Models\Wallet;
 use Stripe\ApiRequestor;
@@ -200,6 +202,7 @@ test('the balance card says auto top-up is off, or its rule with the monthly lim
     $off->assertSeeIn('@wallet-auto-top-up-rule', 'Auto top-up is off.')->assertNoJavaScriptErrors();
 
     $this->wallet->update(['auto_top_up_enabled' => true, 'auto_top_up_threshold_micros' => 5_000_000, 'auto_top_up_amount_micros' => 25_000_000, 'auto_top_up_monthly_limit_micros' => 100_000_000]);
+    $this->actingAs($this->owner->fresh());
 
     $on = visit(route('app.billing.index', ['tab' => 'balance']));
     waitFor($on, '@wallet-auto-top-up-rule');
@@ -225,7 +228,13 @@ test('auto top-up saved without a threshold says what is missing', function () {
 
 test('subscribe on the balance tab opens the Stripe Checkout of the plan', function () {
     putOnGenericTrial($this->owner->account);
-    $this->owner->account->update(['plan_id' => Plan::query()->value('id') ?? Plan::factory()->create()->id]);
+    $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
+    $socials->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    $this->owner->account->update(['plan_id' => $socials->id]);
+    $this->mock(StartSubscriptionCheckout::class)
+        ->shouldReceive('redirect')
+        ->once()
+        ->andReturn(redirect()->route('app.billing.index', ['tab' => 'balance', 'checkout' => 'stripe']));
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.billing.index', ['tab' => 'balance']));

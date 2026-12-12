@@ -146,7 +146,7 @@ test('the insights notice turns X analytics on and goes away', function () {
     $page = visit(route('app.channels.insights', $this->channel));
     waitFor($page, '@x-analytics-notice');
 
-    $page->click('@x-analytics-notice @x-analytics-enable');
+    $page->click('@x-analytics-notice-enable');
     waitForGone($page, '@x-analytics-notice');
     waitForDatabase($page, fn (): bool => $this->channel->fresh()->x_analytics_enabled_at !== null);
 
@@ -187,7 +187,7 @@ test('an enable the server refuses from the empty state says so and keeps it', f
     waitFor($page, '@x-analytics-empty');
     $this->channel->forceFill(['platform' => Platform::LinkedIn])->save();
 
-    $page->click('@x-analytics-empty @x-analytics-enable');
+    $page->click('@x-analytics-enable');
     waitForText($page, '[data-sonner-toast]', trans('channels.x_analytics.save_failed'));
 
     expect($this->channel->fresh()->x_analytics_enabled_at)->toBeNull();

@@ -15,7 +15,7 @@ const { isSaving, enableAndReload } = useXAnalytics(() => props.channel.id, fals
         <WarningLink
             v-if="channel.can_toggle_x_analytics"
             :disabled="isSaving"
-            data-testid="x-analytics-enable"
+            data-testid="x-analytics-notice-enable"
             @click="enableAndReload"
         >
             {{ $t('channels.x_analytics.enable') }}

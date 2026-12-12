@@ -7,6 +7,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Wallet;
+use App\Support\PostingSchedule;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function (): void {
@@ -225,7 +226,12 @@ test('two X channels are summed against the balance', function () {
 });
 
 test('a member whose posts need approval sees the warning and can still send the post for approval', function () {
-    $member = workspaceMember($this->owner->currentWorkspace, 'approval');
+    $schedule = PostingSchedule::empty();
+    foreach (range(0, 6) as $day) {
+        $schedule = $schedule->withTime($day, now()->utc()->addHours(6)->format('H:00'));
+    }
+    $this->x->update(['timezone' => 'UTC', 'posting_schedule' => $schedule]);
+    $member = workspaceMember($this->owner->currentWorkspace, 'approval', ['timezone' => 'UTC']);
 
     $page = openXComposer($member, $this->x, 'Read https://acme.com/post');
     waitFor($page, '@x-balance-warning');
