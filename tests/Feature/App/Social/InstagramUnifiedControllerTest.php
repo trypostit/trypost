@@ -66,6 +66,7 @@ test('instagram-unified connect redirects to the Facebook Login for Business dia
             'config_id' => 'config-123',
             'redirect_uri' => route('app.social.instagram-unified.callback'),
             'response_type' => 'code',
+            'override_default_response_type' => 'true',
             'prompt' => 'login',
         ])
         ->and($query)->not->toHaveKey('scope')

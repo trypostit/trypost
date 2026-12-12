@@ -96,10 +96,10 @@ return [
         'redirect' => env('INSTAGRAM_CLIENT_REDIRECT'),
     ],
 
-    // Instagram API with Unified Login (the Meta app's own id and secret)
+    // Instagram API with Unified Login (the Meta app's own id and secret; defaults to the Facebook app)
     'instagram-unified' => [
-        'client_id' => env('FACEBOOK_CLIENT_ID'),
-        'client_secret' => env('FACEBOOK_CLIENT_SECRET'),
+        'client_id' => env('INSTAGRAM_UNIFIED_CLIENT_ID', env('FACEBOOK_CLIENT_ID')),
+        'client_secret' => env('INSTAGRAM_UNIFIED_CLIENT_SECRET', env('FACEBOOK_CLIENT_SECRET')),
         'redirect' => env('INSTAGRAM_UNIFIED_CLIENT_REDIRECT'),
     ],
 

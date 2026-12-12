@@ -18,6 +18,7 @@ class InstagramUnifiedProvider extends AbstractProvider implements ProviderInter
             'config_id' => config('trypost.platforms.instagram-unified.config_id'),
             'redirect_uri' => $this->redirectUrl,
             'response_type' => 'code',
+            'override_default_response_type' => 'true',
             'prompt' => 'login',
             'state' => $state,
         ]);
