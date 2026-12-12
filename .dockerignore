@@ -35,6 +35,9 @@ storage/framework/views
 storage/pail
 storage/*.key
 storage/oauth-*.key
+storage/app/passport
+storage/app/.railway/passport
+storage/**/oauth-*.key*
 
 # Test caches
 .phpunit.cache
