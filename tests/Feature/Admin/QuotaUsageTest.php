@@ -5,10 +5,8 @@ declare(strict_types=1);
 use App\Actions\Admin\Quota\BuildQuotaUsage;
 use App\Dto\Analytics\DateRange;
 use App\Enums\Admin\QuotaSource;
-use App\Enums\Wallet\Operation;
 use App\Support\Admin\Quota\QuotaSnapshot;
 use App\Support\Admin\Quota\YouTubeQuota;
-use App\Support\Wallet\Micros;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 
@@ -51,11 +49,7 @@ test('the x card estimates the cost of every day of the range', function () {
     expect($x['estimate'])->toHaveCount(30)
         ->and(collect($x['estimate'])->last()['date'])->toBe($today)
         ->and(collect($x['estimate'])->firstWhere('date', $yesterday)['reads'])->toBe(200)
-        ->and($x['prices'])->toBe([
-            'read' => Micros::toDollars(Operation::XPostRead->priceMicros()),
-            'plain' => Micros::toDollars(Operation::XPostCreate->priceMicros()),
-            'with_link' => Micros::toDollars(Operation::XPostCreateWithLink->priceMicros()),
-        ]);
+        ->and($x['prices'])->toBe(['read' => 0.005, 'plain' => 0.015, 'with_link' => 0.2]);
 });
 
 test('the x daily usage is cut to the chosen range', function () {

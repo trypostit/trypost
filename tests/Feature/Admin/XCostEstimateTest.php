@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 use App\Actions\Admin\Quota\BuildXCostEstimate;
 use App\Enums\SocialAccount\Platform;
-use App\Enums\Wallet\Operation;
 use App\Models\Post;
 use App\Models\SocialAccount;
-use App\Support\Wallet\Micros;
 use Carbon\CarbonImmutable;
 
 test('counts the posts TryPost created on X per UTC day, with and without a link', function () {
@@ -28,9 +26,9 @@ test('counts the posts TryPost created on X per UTC day, with and without a link
         'plain' => 2,
         'with_link' => 2,
     ])
-        ->and($estimate['cost_reads'])->toBe(round(Micros::toDollars(100 * Operation::XPostRead->priceMicros()), 3))
-        ->and($estimate['cost_plain'])->toBe(round(Micros::toDollars(2 * Operation::XPostCreate->priceMicros()), 3))
-        ->and($estimate['cost_with_link'])->toBe(round(Micros::toDollars(2 * Operation::XPostCreateWithLink->priceMicros()), 3));
+        ->and($estimate['cost_reads'])->toBe(0.5)
+        ->and($estimate['cost_plain'])->toBe(0.03)
+        ->and($estimate['cost_with_link'])->toBe(0.4);
 });
 
 test('every live reply of a thread is a post of its own', function () {

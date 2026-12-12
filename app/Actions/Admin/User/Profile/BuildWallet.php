@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Admin\User\Profile;
 
-use App\Actions\Admin\Wallet\ListTransactions;
 use App\Actions\Wallet\VerifyWalletLedger;
 use App\Models\Account;
 use App\Models\Wallet;
@@ -13,6 +12,8 @@ use App\Support\Wallet\Micros;
 
 class BuildWallet
 {
+    private const int TRANSACTIONS_LIMIT = 20;
+
     /**
      * @return array{balance: string, auto_top_up: array{enabled: bool, threshold: string|null, amount: string|null, monthly_limit: string|null}, ledger_mismatch: array{ledger_sum: string, difference: string, failed_checks: list<string>}|null, transactions: list<array{id: string, type: string, operation: string|null, amount: string, balance_after: string, reason: string|null, actor: string|null, created_at: string}>}
      */
@@ -38,18 +39,17 @@ class BuildWallet
      */
     private static function ledgerMismatch(Wallet $wallet): ?array
     {
-        $failedChecks = app(VerifyWalletLedger::class)->failedChecks($wallet);
+        $verifyWalletLedger = app(VerifyWalletLedger::class);
+        $ledgerSum = $verifyWalletLedger->ledgerSum($wallet);
 
-        if (blank($failedChecks)) {
+        if ($ledgerSum === $wallet->balance_micros) {
             return null;
         }
-
-        $ledgerSum = (int) $wallet->transactions()->sum('amount_micros');
 
         return [
             'ledger_sum' => Micros::format($ledgerSum),
             'difference' => Micros::format($wallet->balance_micros - $ledgerSum),
-            'failed_checks' => $failedChecks,
+            'failed_checks' => $verifyWalletLedger->failedChecks($wallet),
         ];
     }
 
@@ -58,7 +58,12 @@ class BuildWallet
      */
     private static function transactions(Wallet $wallet): array
     {
-        return ListTransactions::latest($wallet)
+        return $wallet->transactions()
+            ->with('actor')
+            ->latest()
+            ->orderByDesc('id')
+            ->limit(self::TRANSACTIONS_LIMIT)
+            ->get()
             ->map(fn (WalletTransaction $transaction): array => [
                 'id' => $transaction->id,
                 'type' => $transaction->type->value,

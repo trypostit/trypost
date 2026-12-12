@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace App\Actions\Admin\Quota;
 
-use App\Enums\Admin\QuotaSource;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
 use App\Models\WalletTransaction;
-use App\Services\Admin\Quota\XQuotaReader;
-use App\Support\Admin\Quota\QuotaSnapshot;
 use App\Support\Wallet\Micros;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -21,9 +18,10 @@ class BuildXChargeComparison
      * charges are what its number is compared with.
      *
      * @param  list<string>  $days  UTC calendar days, `Y-m-d`
-     * @return list<array{date: string, charged_micros: int, charged_reads_micros: int, x_debited_micros: int|null, charged: string, charged_reads: string, x_debited: string|null, difference: string|null}>
+     * @param  Collection<string, int>  $xReadsByDay
+     * @return list<array{date: string, charged_micros: int, charged_reads_micros: int, x_debited_micros: int|null, difference_micros: int|null, charged: string, charged_reads: string, x_debited: string|null, difference: string|null}>
      */
-    public static function execute(array $days): array
+    public static function execute(array $days, Collection $xReadsByDay): array
     {
         if (blank($days)) {
             return [];
@@ -31,23 +29,24 @@ class BuildXChargeComparison
 
         $days = collect($days);
         $charged = self::chargedByDay($days->min(), $days->max());
-        $xReads = self::xReadsByDay();
 
         return $days
-            ->map(function (string $day) use ($charged, $xReads): array {
+            ->map(function (string $day) use ($charged, $xReadsByDay): array {
                 $chargedMicros = (int) data_get($charged, "{$day}.all", 0);
                 $chargedReadsMicros = (int) data_get($charged, "{$day}.reads", 0);
-                $xDebitedMicros = self::xDebitedOn($day, $xReads);
+                $xDebitedMicros = self::xDebitedOn($day, $xReadsByDay);
+                $differenceMicros = transform($xDebitedMicros, fn (int $micros): int => $chargedReadsMicros - $micros);
 
                 return [
                     'date' => $day,
                     'charged_micros' => $chargedMicros,
                     'charged_reads_micros' => $chargedReadsMicros,
                     'x_debited_micros' => $xDebitedMicros,
+                    'difference_micros' => $differenceMicros,
                     'charged' => Micros::format($chargedMicros),
                     'charged_reads' => Micros::format($chargedReadsMicros),
                     'x_debited' => Micros::formatOrNull($xDebitedMicros),
-                    'difference' => transform($xDebitedMicros, fn (int $micros): string => Micros::format($chargedReadsMicros - $micros)),
+                    'difference' => Micros::formatOrNull($differenceMicros),
                 ];
             })
             ->values()
@@ -85,28 +84,14 @@ class BuildXChargeComparison
     }
 
     /**
-     * @return Collection<string, int>|null
+     * @param  Collection<string, int>  $xReadsByDay
      */
-    private static function xReadsByDay(): ?Collection
+    private static function xDebitedOn(string $day, Collection $xReadsByDay): ?int
     {
-        $snapshot = QuotaSnapshot::latest(QuotaSource::X);
-
-        if (! app(XQuotaReader::class)->isConfigured() || blank($snapshot)) {
+        if (! $xReadsByDay->has($day)) {
             return null;
         }
 
-        return collect(data_get($snapshot, 'data.usage.daily_project_usage', []))->pluck('usage', 'date');
-    }
-
-    /**
-     * @param  Collection<string, int>|null  $xReads
-     */
-    private static function xDebitedOn(string $day, ?Collection $xReads): ?int
-    {
-        if (! $xReads instanceof Collection) {
-            return null;
-        }
-
-        return Operation::XPostRead->costMicros((int) $xReads->get($day, 0));
+        return Operation::XPostRead->costMicros((int) $xReadsByDay->get($day));
     }
 }

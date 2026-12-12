@@ -34,6 +34,11 @@ class VerifyWalletLedger
         return blank($failed);
     }
 
+    public function ledgerSum(Wallet $wallet): int
+    {
+        return (int) $wallet->transactions()->sum('amount_micros');
+    }
+
     /**
      * @return list<string>
      */

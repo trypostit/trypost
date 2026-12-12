@@ -9,6 +9,7 @@ use App\Models\Activity;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
@@ -77,6 +78,11 @@ test('the amount, idempotency key, direction and reason are required and checked
     'a reason over 500 characters' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => str_repeat('a', 501)], 'reason'],
 ]);
 
+test('an amount at the cap is refused with its own message', function () {
+    adjustWallet($this, $this->admin, $this->user, ['amount' => '10000000', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x'])
+        ->assertSessionHasErrors(['amount' => 'The amount must be less than $10,000,000.']);
+});
+
 test('adjusting the wallet of a user without an account is not found and writes nothing', function () {
     $user = User::factory()->create(['account_id' => null]);
 
@@ -96,10 +102,16 @@ test('a user who is not an admin cannot adjust a wallet', function () {
 });
 
 test('the billing tab shows the balance, auto top-up and the last 20 ledger rows', function () {
-    $wallet = Wallet::factory()->withBalance(0)->autoTopUp(5_000_000, 10_000_000, 50_000_000)->create(['account_id' => $this->user->account_id]);
-    foreach (range(1, 22) as $step) {
-        adjustWallet($this, $this->admin, $this->user, ['amount' => '1.00', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => "Step {$step}"]);
-    }
+    $wallet = Wallet::factory()->withBalance(21_000_000)->autoTopUp(5_000_000, 10_000_000, 50_000_000)->create(['account_id' => $this->user->account_id]);
+    WalletTransaction::factory()
+        ->count(21)
+        ->sequence(fn (Sequence $sequence): array => [
+            'amount_micros' => 1_000_000,
+            'balance_after_micros' => ($sequence->index + 1) * 1_000_000,
+            'created_at' => now()->subMinutes(21 - $sequence->index),
+        ])
+        ->create(['wallet_id' => $wallet->id, 'type' => TransactionType::Adjustment, 'operation' => null, 'unit_price_micros' => null]);
+    adjustWallet($this, $this->admin, $this->user, ['amount' => '1.00', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'Step 22']);
 
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'billing']))

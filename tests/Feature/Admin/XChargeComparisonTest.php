@@ -14,6 +14,7 @@ use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Support\Admin\Quota\QuotaSnapshot;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
@@ -43,13 +44,13 @@ test('a day compares the X charges net of refunds with what X counted', function
     chargeOn($this->wallet, $this->day->addDay()->addHour(), Operation::XPostRead, 10);
     $this->travelTo($this->day->addDay()->addHours(2));
     app(RefundWalletCharge::class)->execute($readCharge, 40 * Operation::XPostRead->priceMicros(), 'partial');
-    QuotaSnapshot::put(QuotaSource::X, ['usage' => ['daily_project_usage' => [['date' => $this->day->toDateString(), 'usage' => 70]]]]);
 
-    expect(BuildXChargeComparison::execute([$this->day->toDateString()]))->toBe([[
+    expect(BuildXChargeComparison::execute([$this->day->toDateString()], collect([$this->day->toDateString() => 70])))->toBe([[
         'date' => $this->day->toDateString(),
         'charged_micros' => 60 * 5_000 + 200_000,
         'charged_reads_micros' => 60 * 5_000,
         'x_debited_micros' => 70 * 5_000,
+        'difference_micros' => -10 * 5_000,
         'charged' => '$0.50',
         'charged_reads' => '$0.30',
         'x_debited' => '$0.35',
@@ -65,28 +66,53 @@ test('a reconcile adjustment for reads counts with the read charges, while an ad
         app(RecordWalletEntry::class)->execute($wallet, TransactionType::Adjustment, 3_000_000, ['meta' => ['reason' => 'Goodwill']]);
     });
 
-    expect(collect(BuildXChargeComparison::execute([$this->day->toDateString()]))->sole())
+    expect(collect(BuildXChargeComparison::execute([$this->day->toDateString()], collect()))->sole())
         ->toMatchArray(['charged_micros' => 5_000, 'charged_reads_micros' => 5_000]);
 });
 
-test('without X configured only the charges show', function () {
+test('without X configured the page shows only the charges', function () {
     chargeOn($this->wallet, $this->day->addHours(2), Operation::XPostRead, 2);
     config()->set('admin.quotas.x.bearer_token', null);
     QuotaSnapshot::put(QuotaSource::X, ['usage' => ['daily_project_usage' => [['date' => $this->day->toDateString(), 'usage' => 70]]]]);
 
-    expect(collect(BuildXChargeComparison::execute([$this->day->toDateString()]))->sole())
-        ->toMatchArray(['charged_micros' => 10_000, 'x_debited_micros' => null, 'x_debited' => null, 'difference' => null]);
+    $this->actingAs(admin())
+        ->get(route('admin.quotas.index', ['range' => '7d', 'tab' => 'x']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps(fn (AssertableInertia $reload) => $reload
+            ->where('x', fn (Collection $days): bool => $days->firstWhere('date', $this->day->toDateString()) === [
+                'date' => $this->day->toDateString(),
+                'charged_micros' => 10_000,
+                'charged_reads_micros' => 10_000,
+                'x_debited_micros' => null,
+                'difference_micros' => null,
+                'charged' => '$0.01',
+                'charged_reads' => '$0.01',
+                'x_debited' => null,
+                'difference' => null,
+            ])));
 });
 
-test('a day X did not report counts as nothing read', function () {
+test('a day X did not report shows no X count', function () {
     QuotaSnapshot::put(QuotaSource::X, ['usage' => ['daily_project_usage' => []]]);
 
-    expect(collect(BuildXChargeComparison::execute([$this->day->toDateString()]))->sole())
-        ->toMatchArray(['charged_micros' => 0, 'x_debited_micros' => 0]);
+    expect(collect(BuildXChargeComparison::execute([$this->day->toDateString()], collect()))->sole())
+        ->toMatchArray(['charged_micros' => 0, 'x_debited_micros' => null, 'x_debited' => null, 'difference_micros' => null, 'difference' => null]);
 });
 
-test('the quotas page sends the comparison for every day of the range', function () {
+test('the quotas page loads the comparison for every day of the range with the X tab, open by default', function (array $query) {
     $this->actingAs(admin())
-        ->get(route('admin.quotas.index', ['range' => '7d']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->has('xCharges', 7));
+        ->get(route('admin.quotas.index', ['range' => '7d', ...$query]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->missing('x')
+            ->loadDeferredProps(fn (AssertableInertia $reload) => $reload->has('x', 7)));
+})->with([
+    'no tab' => [[]],
+    'the X tab' => [['tab' => 'x']],
+]);
+
+test('the YouTube tab leaves the comparison until the X tab opens', function () {
+    $this->actingAs(admin())
+        ->get(route('admin.quotas.index', ['range' => '7d', 'tab' => 'youtube']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->missing('x')
+            ->reloadOnly('x', fn (AssertableInertia $reload) => $reload->has('x', 7)));
 });

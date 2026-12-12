@@ -58,7 +58,7 @@ class StoreWalletAdjustmentRequest extends FormRequest
         }
 
         if ($micros >= Micros::fromDollars(self::MAX_DOLLARS)) {
-            $fail('Enter dollars and cents, like 5.00.');
+            $fail('The amount must be less than $10,000,000.');
 
             return;
         }

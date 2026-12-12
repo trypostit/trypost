@@ -12,6 +12,7 @@ use App\Services\Admin\Quota\YouTubeQuotaReader;
 use App\Support\Admin\Quota\QuotaSnapshot;
 use App\Support\Admin\Quota\YouTubeQuota;
 use App\Support\Wallet\Micros;
+use Illuminate\Support\Collection;
 
 class BuildQuotaUsage
 {
@@ -53,6 +54,19 @@ class BuildQuotaUsage
                 ],
             ],
         ];
+    }
+
+    /**
+     * @param  array{x: array{configured: bool, usage: array<string, mixed>|null}}  $quotas
+     * @return Collection<string, int>
+     */
+    public static function xReadsByDay(array $quotas): Collection
+    {
+        if (! data_get($quotas, 'x.configured')) {
+            return collect();
+        }
+
+        return collect(data_get($quotas, 'x.usage.daily_project_usage', []))->pluck('usage', 'date');
     }
 
     /**

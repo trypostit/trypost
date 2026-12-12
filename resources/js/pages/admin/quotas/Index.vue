@@ -14,6 +14,7 @@ import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import PageTabs from '@/components/PageTabs.vue';
 import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
+import { Skeleton } from '@/components/ui/skeleton';
 import { TabsContent } from '@/components/ui/tabs';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
@@ -39,7 +40,7 @@ const props = defineProps<
     AdminRangeProps & {
         tab: string;
         quotas: AdminQuotaUsage;
-        xCharges: AdminXChargeDay[];
+        x?: AdminXChargeDay[];
     }
 >();
 
@@ -82,6 +83,7 @@ const hasEstimate = computed(() => filled(props.quotas.x.estimate));
                 test-id-prefix="admin-quota-tab"
                 class="flex flex-col gap-6"
                 keeps-tab-in-url
+                loads-tab-props
             >
                 <template #label="{ tab: value }">
                     <PlatformBrandIcon :platform="value" colored class="size-4" />
@@ -159,7 +161,12 @@ const hasEstimate = computed(() => filled(props.quotas.x.estimate));
 
                     <XCostPerDay v-if="hasEstimate" :estimate="quotas.x.estimate" :prices="quotas.x.prices" />
 
-                    <XChargeComparison :days="xCharges" />
+                    <XChargeComparison v-if="filled(x)" :days="x" />
+                    <Skeleton
+                        v-else
+                        class="h-72 w-full rounded-xl"
+                        data-testid="admin-quota-x-charges-loading"
+                    />
 
                     <template v-if="quotas.x.configured">
                         <XReadsPerDay v-if="filled(quotas.x.usage)" :usage="quotas.x.usage" />

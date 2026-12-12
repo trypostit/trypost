@@ -71,6 +71,7 @@ export interface AdminXChargeDay {
     charged_micros: number;
     charged_reads_micros: number;
     x_debited_micros: number | null;
+    difference_micros: number | null;
     charged: string;
     charged_reads: string;
     x_debited: string | null;

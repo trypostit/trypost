@@ -24,14 +24,6 @@ const NOT_READ = '—';
 
 const rowKey = (day: AdminXChargeDay): string => day.date;
 
-const differenceMicros = (day: AdminXChargeDay): number | null => {
-    if (filled(day.x_debited_micros)) {
-        return day.charged_reads_micros - day.x_debited_micros;
-    }
-
-    return null;
-};
-
 const sortValue = (day: AdminXChargeDay, column: Column): SortValue => {
     if (column === 'date') {
         return day.date;
@@ -49,7 +41,7 @@ const sortValue = (day: AdminXChargeDay, column: Column): SortValue => {
         return day.x_debited_micros;
     }
 
-    return differenceMicros(day);
+    return day.difference_micros;
 };
 
 const orNotRead = (text: string | null): string => {
