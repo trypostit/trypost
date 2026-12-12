@@ -551,7 +551,10 @@ The in-app admin lives at `/admin` (`routes/admin.php`, pages under `resources/j
 ## Multiple social accounts per network
 
 A workspace may connect as many accounts of the same network as it wants (two
-LinkedIns, three Instagrams, ...). What still holds:
+LinkedIns, three Instagrams, ...). There is **no** one-per-network rule and no
+flag for it: `ALLOW_MULTIPLE_SOCIAL_ACCOUNTS` was removed in September 2026, along
+with `SocialAccount::occupiesNetwork()` and the observer's `creating` guard. Do
+not reintroduce either. What still holds:
 
 - Reconnecting the same `platform` + `platform_user_id` updates the existing row
  (`SocialAccount::connectIdentity()`). The connect confirmation page offers an
@@ -1484,7 +1487,7 @@ X bills a post containing a URL at **$0.20** against **$0.015** for a plain post
 - Link detection lives in `App\Services\Social\ContentSanitizer::containsXLink()`, read through `App\Support\Wallet\XPublishCost` to price each segment. A URL with `https://`, `http://` or `www.` is a link on sight; a **bare** host only counts when its last label is a delegated TLD (`App\Support\LinkTlds`, the IANA root zone), the one thing separating `acme.com` from `Node.js`. `README.md` and `backup.zip` count: X links them too and bills them.
 - The composer mirrors the detection in `resources/js/lib/app/xLinks.ts`. The TLD list is not duplicated there: `HandleInertiaRequests::shareOnce()` shares `App\Support\LinkTlds::all()` as the `xLinkTlds` once prop to signed-in users while wallet billing is enabled (`WalletBilling::isEnabled()`, which is off on self-hosted), the only time the composer prices X posts. Keep it a once prop of its own. The prices travel the same way, as the `xPublishPrices` once prop (`Operation::xPublishPricesForFrontend()`, under the same condition): `xPostCost.ts` takes them as an argument and never copies a price into TypeScript. `XLinkDetectionParityTest` runs a shared corpus through both engines over the same list.
 - The expression may not use lookbehind: Safari only understands it from 16.4, esbuild cannot transpile it, and a `SyntaxError` there takes down the whole chunk, so the character before a candidate URL is consumed instead.
-- Character limits are measured against the **sanitized** content, the string the publisher sends (see Content limits), in both `App\Rules\ContentFitsPlatformLimits` (save/schedule) and `HasSocialHttpClient::validateContentLength()`. Keep the two in step.
+- Character limits are measured against the **sanitized** content, the string the publisher sends (see Content limits), in both `App\Rules\ContentFitsPlatformLimits` (save/schedule) and the publish job. Keep the two in step.
 
 ## Wallet (X pass-through)
 

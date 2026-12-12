@@ -14,7 +14,7 @@ use Stripe\Event as StripeEvent;
 
 class StripeWalletListener
 {
-    private const array FIELDS = ['id', 'charge', 'payment_intent', 'payment_method', 'metadata', 'currency', 'payment_status', 'status', 'amount', 'amount_total', 'amount_refunded'];
+    private const array FIELDS = ['id', 'charge', 'payment_intent', 'payment_method', 'metadata', 'currency', 'payment_status', 'status', 'amount', 'amount_total'];
 
     /**
      * @return list<string>
