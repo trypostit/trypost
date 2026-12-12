@@ -47,19 +47,34 @@ class ReconcileXCharges
             ->where('created_at', '<', now()->subMinutes(self::GRACE_MINUTES))
             ->lazyById()
             ->each(function (WalletTransaction $charge) use (&$result): void {
-                [$outcome, $xPostId] = $this->outcomeOf($charge);
+                $counted = rescue(fn (): ?string => $this->settle($charge), report: true);
 
-                if (blank($outcome)) {
-                    return;
+                if (filled($counted)) {
+                    $result[$counted]++;
                 }
-
-                $this->settleWalletCharge->execute($charge, $outcome, xPostId: $xPostId, skipsIfResent: $outcome === ChargeOutcome::Failed);
-                $result[$outcome === ChargeOutcome::Succeeded ? 'settled' : 'refunded']++;
             });
 
         $result['charged'] = $this->chargeUnpaidSegments();
 
         return $result;
+    }
+
+    /**
+     * @return 'settled'|'refunded'|null
+     */
+    private function settle(WalletTransaction $charge): ?string
+    {
+        [$outcome, $xPostId] = $this->outcomeOf($charge);
+
+        if (blank($outcome)) {
+            return null;
+        }
+
+        if (! $this->settleWalletCharge->execute($charge, $outcome, xPostId: $xPostId, skipsIfResent: $outcome === ChargeOutcome::Failed)) {
+            return null;
+        }
+
+        return $outcome === ChargeOutcome::Succeeded ? 'settled' : 'refunded';
     }
 
     /**

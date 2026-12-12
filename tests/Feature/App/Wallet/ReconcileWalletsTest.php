@@ -28,6 +28,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -232,9 +233,10 @@ test('a refund the reconcile decided for a create confirmed missing is dropped o
     SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Unconfirmed);
     keepConfirmedMissingMarker($post, $key);
     $settleWalletCharge = app(SettleWalletChargeAction::class);
-    $this->mock(SettleWalletChargeAction::class)->shouldReceive('execute')->once()->andReturnUsing(function (mixed ...$arguments) use ($settleWalletCharge, $post, $key): void {
+    $this->mock(SettleWalletChargeAction::class)->shouldReceive('execute')->once()->andReturnUsing(function (mixed ...$arguments) use ($settleWalletCharge, $post, $key): bool {
         app(ChargeWallet::class)->execute($post->workspace->account, Operation::XPostCreate, 1, $post, $post->workspace, idempotencyKey: $key, reusesUnrefundedCharge: true, segment: 0);
-        $settleWalletCharge->execute(...$arguments);
+
+        return $settleWalletCharge->execute(...$arguments);
     });
 
     reconcileNow();
@@ -547,6 +549,50 @@ test('a ledger that fails the check does not stop the check of the wallets after
     $this->artisan('wallets:reconcile')->assertSuccessful();
 
     Log::shouldHaveReceived('error')->twice();
+});
+
+test('a charge whose settlement throws is reported while the rest of the run still settles, back-charges and checks the ledgers', function () {
+    Exceptions::fake();
+    $broken = xCreateChargeAt($this->now->subMinutes(75), failedXPost($this->channel));
+    $post = Post::factory()->forAccount($this->channel)->published()->create([
+        'content' => 'Plain text',
+        'platform_post_id' => '1900',
+        'published_at' => $this->now->subMinutes(60),
+        'meta' => ['thread_replies' => [['text' => 'Second', 'media' => []]]],
+        'thread_reply_ids' => ['1901'],
+    ]);
+    $charge = xCreateChargeAt($this->now->subMinutes(70), $post);
+    $settleWalletCharge = app(SettleWalletChargeAction::class);
+    $this->mock(SettleWalletChargeAction::class)->shouldReceive('execute')->andReturnUsing(function (WalletTransaction $settled, mixed ...$arguments) use ($settleWalletCharge, $broken): bool {
+        throw_if($settled->is($broken), new RuntimeException('Deadlock found'));
+
+        return $settleWalletCharge->execute($settled, ...$arguments);
+    });
+    DB::table('wallets')->where('id', $this->wallet->id)->update(['balance_micros' => 1]);
+    Log::spy();
+
+    $this->artisan('wallets:reconcile')
+        ->expectsOutput('Settled 1, refunded 0, charged 1.')
+        ->assertSuccessful();
+
+    expect($broken->fresh()->settled_at)->toBeNull()
+        ->and($charge->fresh()->settled_at)->not->toBeNull();
+    Exceptions::assertReported(fn (RuntimeException $exception): bool => $exception->getMessage() === 'Deadlock found');
+    Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => $context === ['wallet_id' => $this->wallet->id]);
+});
+
+test('a charge settled meanwhile by the queue is not counted again', function () {
+    $post = Post::factory()->forAccount($this->channel)->published()->create(['platform_post_id' => '1900']);
+    $charge = xCreateChargeAt($this->now->subMinutes(70), $post);
+    $settleWalletCharge = app(SettleWalletChargeAction::class);
+    $this->mock(SettleWalletChargeAction::class)->shouldReceive('execute')->andReturnUsing(function (WalletTransaction $settled, mixed ...$arguments) use ($settleWalletCharge): bool {
+        $settleWalletCharge->execute($settled, ChargeOutcome::Succeeded, 0, '1900');
+
+        return $settleWalletCharge->execute($settled, ...$arguments);
+    });
+
+    expect(reconcileNow())->toBe(['settled' => 0, 'refunded' => 0, 'charged' => 0])
+        ->and($charge->fresh()->settled_at)->not->toBeNull();
 });
 
 test('the reconcile runs every hour', function () {

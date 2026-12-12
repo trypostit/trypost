@@ -20,19 +20,23 @@ class SettleWalletCharge
         int $returnedQuantity = 0,
         ?string $xPostId = null,
         bool $skipsIfResent = false,
-    ): void {
-        DB::transaction(function () use ($charge, $outcome, $returnedQuantity, $xPostId, $skipsIfResent): void {
+    ): bool {
+        return DB::transaction(function () use ($charge, $outcome, $returnedQuantity, $xPostId, $skipsIfResent): bool {
             Wallet::query()->lockForUpdate()->findOrFail($charge->wallet_id);
             $charge = $charge->fresh();
 
-            if (filled($charge->settled_at) || ($skipsIfResent && $charge->wasResent())) {
-                return;
+            if (filled($charge->settled_at)) {
+                return false;
+            }
+
+            if ($skipsIfResent && $charge->wasResent()) {
+                return false;
             }
 
             if ($outcome === ChargeOutcome::Unconfirmed && $charge->operation->isWrite()) {
                 $charge->markUnanswered();
 
-                return;
+                return true;
             }
 
             $refundMicros = $this->refundMicros($charge, $outcome, $returnedQuantity);
@@ -42,6 +46,8 @@ class SettleWalletCharge
             }
 
             $charge->update(['settled_at' => now(), 'x_post_id' => $charge->operation->isXPostCreate() ? $xPostId : null]);
+
+            return true;
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
     }
 
