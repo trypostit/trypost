@@ -22,14 +22,11 @@ class UpdateChannelXAnalytics
         }
 
         DB::transaction(function () use ($account, $enabled): void {
+            $account->forceFill(['x_analytics_enabled_at' => $enabled ? now() : null])->save();
+
             if ($enabled) {
-                $account->forceFill(['x_analytics_enabled_at' => now()])->save();
                 $this->skipHistory($account);
-
-                return;
             }
-
-            $account->forceFill(['x_analytics_enabled_at' => null])->save();
         });
 
         rescue(function () use ($account, $enabled, $actor): void {

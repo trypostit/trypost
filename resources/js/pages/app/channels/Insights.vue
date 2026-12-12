@@ -23,7 +23,6 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { accountLabel } from '@/lib/app/analyticsAccounts';
 import { showsPostTypeFilter } from '@/lib/app/channelInsights';
-import { blank } from '@/lib/helpers';
 import { insights } from '@/routes/app/channels';
 import type {
     AnalyticsReport,
@@ -39,7 +38,6 @@ import { channelName } from '@/types/app/channel';
 import type { PublishChannel } from '@/types/app/publish';
 import type { XAnalyticsEstimate } from '@/types/app/x-analytics';
 import { GatedFeature } from '@/types/channel-permission';
-import { Platform } from '@/types/platform';
 
 /** The analytics features whose missing scope this page warns about. */
 const INSIGHTS_FEATURES = [
@@ -76,17 +74,9 @@ useAnalyticsCoveragePoll(() => props.report?.coverage, {
     ],
 });
 
-const isXAnalyticsOff = computed((): boolean => {
-    if (props.channel.platform !== Platform.X) {
-        return false;
-    }
-
-    if (blank(props.xAnalyticsEstimate)) {
-        return false;
-    }
-
-    return !props.channel.analytics_enabled;
-});
+const isXAnalyticsOff = computed(
+    (): boolean => !props.channel.analytics_enabled,
+);
 const xAnalyticsEmptyEstimate = computed((): XAnalyticsEstimate | null => {
     if (!isXAnalyticsOff.value) {
         return null;

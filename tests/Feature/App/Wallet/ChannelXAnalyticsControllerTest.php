@@ -14,6 +14,8 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function (): void {
@@ -237,4 +239,23 @@ test('setting the state it already has changes nothing and tracks nothing', func
     $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => false])->assertNoContent();
 
     Bus::assertDispatchedTimes(TrackXAnalyticsToggled::class, 2);
+});
+
+test('listing channels runs no extra query per X channel', function () {
+    $queriesFor = function (): int {
+        Cache::flush();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($this->owner)->get(route('app.posts.index'))->assertOk();
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    $queriesFor();
+    $withOneChannel = $queriesFor();
+
+    SocialAccount::factory()->x()->count(2)->create(['workspace_id' => $this->workspace->id]);
+
+    expect($queriesFor())->toBe($withOneChannel);
 });

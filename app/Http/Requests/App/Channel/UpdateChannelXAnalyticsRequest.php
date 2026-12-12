@@ -4,26 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\App\Channel;
 
-use App\Http\Controllers\App\Concerns\EnsuresChannelInCurrentWorkspace;
-use App\Models\SocialAccount;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Symfony\Component\HttpFoundation\Response;
+use Illuminate\Support\Facades\Gate;
 
 class UpdateChannelXAnalyticsRequest extends FormRequest
 {
-    use EnsuresChannelInCurrentWorkspace;
-
-    public function authorize(): bool
+    public function authorize(): Response
     {
-        /** @var SocialAccount $account */
-        $account = $this->route('account');
-        $user = $this->user();
-
-        $this->ensureCurrentWorkspace($this, $account);
-        abort_unless($account->billsXReads(), Response::HTTP_NOT_FOUND);
-
-        return $user->can('manageBilling', $user->currentWorkspace->account);
+        return Gate::inspect('toggleXAnalytics', $this->route('account'));
     }
 
     /**
