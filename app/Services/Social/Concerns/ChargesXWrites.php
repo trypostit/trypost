@@ -21,10 +21,13 @@ use Illuminate\Support\Facades\DB;
 
 trait ChargesXWrites
 {
+    private Post $post;
+
     private ?string $reusableCreateKey = null;
 
     private function startChargingWrites(Post $post): void
     {
+        $this->post = $post;
         $this->reusableCreateKey = PublishCheckpoint::xConfirmedMissingCreateKey($post->error_context);
 
         app(ChargeWallet::class)->assertCovers($post->workspace->account, XPublishCost::unpaidCostMicros($post), Operation::XPostCreate);
@@ -36,7 +39,7 @@ trait ChargesXWrites
         $key = ChargeKey::forXCreate($this->post, $segment, $hash, $parentId);
 
         return DB::transaction(function () use ($text, $segment, $hash, $key): ?WalletTransaction {
-            $charge = $this->charge(XPublishCost::segmentOperation($text), $segment, $key);
+            $charge = $this->charge(XPublishCost::segmentOperation($text), $segment, reusesUnrefundedCharge: $key === $this->reusableCreateKey, idempotencyKey: $key);
 
             if (blank($charge)) {
                 return null;
@@ -55,10 +58,10 @@ trait ChargesXWrites
 
     private function chargeAltText(int $segment): ?WalletTransaction
     {
-        return $this->charge(Operation::XMediaMetadataCreate, $segment);
+        return $this->charge(Operation::XMediaMetadataCreate, $segment, reusesUnrefundedCharge: false);
     }
 
-    private function charge(Operation $operation, int $segment, ?string $idempotencyKey = null): ?WalletTransaction
+    private function charge(Operation $operation, int $segment, bool $reusesUnrefundedCharge, ?string $idempotencyKey = null): ?WalletTransaction
     {
         return app(ChargeWallet::class)->execute(
             $this->post->workspace->account,
@@ -67,7 +70,7 @@ trait ChargesXWrites
             $this->post,
             $this->post->workspace,
             idempotencyKey: $idempotencyKey,
-            reusesUnrefundedCharge: filled($idempotencyKey) && $idempotencyKey === $this->reusableCreateKey,
+            reusesUnrefundedCharge: $reusesUnrefundedCharge,
             segment: $segment,
         );
     }

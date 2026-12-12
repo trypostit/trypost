@@ -606,6 +606,33 @@ test('an alt text sent again after the create failed is charged again', function
         ->and($altTextCharges->map(refundedMicrosOf(...))->values()->all())->toBe([0, 0]);
 });
 
+test('a retry does not send or charge the alt text of an image X already has', function () {
+    $this->post->update(['media' => [imageMedia('photo', 'a red bike')]]);
+    fakeXForCharging([curlFailure(CURLE_COULDNT_CONNECT), 201]);
+    runPublishJob($this->post);
+
+    expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Retrying);
+
+    runPublishJob($this->post);
+
+    $metadataRequests = Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/media/metadata'));
+
+    expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
+        ->and($metadataRequests)->toHaveCount(1)
+        ->and(chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate))->toHaveCount(1);
+});
+
+test('the unpaid cost leaves out alt text X already has', function () {
+    $this->post->update(['media' => [imageMedia('photo', 'a red bike'), imageMedia('drawing', 'a blue bike')]]);
+    $this->post->writePublication(['error_context' => [
+        PublishCheckpoint::X_MEDIA => ['photo' => 'media-1', 'drawing' => 'media-2'],
+        PublishCheckpoint::X_ALT_TEXT => ['media-1'],
+    ]]);
+
+    expect(XPublishCost::unpaidCostMicros($this->post->fresh()))
+        ->toBe(Operation::XPostCreate->priceMicros() + Operation::XMediaMetadataCreate->priceMicros());
+});
+
 test('an alt text the balance no longer covers is left out while the post it belongs to still goes out', function () {
     $this->post->update(['media' => [imageMedia('photo', 'a red bike')]]);
     $spendsBalanceWhileUploading = false;

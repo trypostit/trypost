@@ -23,9 +23,10 @@ trait PublishesThreads
      * @param  callable(): array{id: string, url?: ?string, uri?: string, cid?: string}  $postRoot
      * @param  callable(string, Collection<int, MediaItem>, array<string, mixed>, array<string, mixed>, ?array<string, mixed>, string, int): array{id: string, url?: ?string, uri?: string, cid?: string}  $postReply  the reply's poll (X, Mastodon and Threads), its checkpoint hash and its position in the thread follow the root
      * @param  (callable(array<string, mixed>): void)|null  $afterThread
+     * @param  bool  $checkpointsRoot  a post without replies is checkpointed only where a resume must never send its root again
      * @return array{id: string, url: ?string, thread_reply_ids?: list<string>}
      */
-    protected function publishThread(Post $post, string $rootHash, callable $postRoot, callable $postReply, ?callable $afterThread = null): array
+    protected function publishThread(Post $post, string $rootHash, callable $postRoot, callable $postReply, ?callable $afterThread = null, bool $checkpointsRoot = false): array
     {
         $replies = ThreadReplies::toPublish($post);
         $posted = ThreadProgress::resumable($post->error_context, Arr::pluck($replies, 'hash'));
@@ -33,7 +34,7 @@ trait PublishesThreads
         if ($posted === []) {
             $posted[] = self::threadSegment($rootHash, $postRoot());
 
-            if (filled($replies) || $this->checkpointsEveryRoot()) {
+            if (filled($replies) || $checkpointsRoot) {
                 ThreadProgress::remember($post, $posted);
             }
         }
@@ -61,12 +62,6 @@ trait PublishesThreads
         }
 
         return [...$root, 'thread_reply_ids' => Arr::pluck(array_slice($posted, 1), 'id')];
-    }
-
-    /** A post without replies is checkpointed only where a resume must never send its root again. */
-    protected function checkpointsEveryRoot(): bool
-    {
-        return false;
     }
 
     /**

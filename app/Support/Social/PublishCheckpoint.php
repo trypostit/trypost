@@ -29,6 +29,8 @@ final class PublishCheckpoint
 
     public const string X_MEDIA = 'x_media';
 
+    public const string X_ALT_TEXT = 'x_alt_text';
+
     public const string X_CREATE_PENDING = 'x_create_pending';
 
     public const string THREADS_WORKFLOW = 'threads_workflow';
@@ -227,6 +229,37 @@ final class PublishCheckpoint
         return collect($media)
             ->filter(fn (mixed $id): bool => is_scalar($id) && filled((string) $id))
             ->map(fn (mixed $id): string => (string) $id)
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return list<string>
+     */
+    public static function xAltTextMediaIds(?array $context): array
+    {
+        $mediaIds = data_get($context, self::X_ALT_TEXT);
+
+        if (! is_array($mediaIds)) {
+            return [];
+        }
+
+        return collect($mediaIds)
+            ->filter(fn (mixed $id): bool => is_string($id) && filled($id))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return list<string>
+     */
+    public static function xMediaItemsWithAltText(?array $context): array
+    {
+        return collect(self::xMedia($context))
+            ->intersect(self::xAltTextMediaIds($context))
+            ->keys()
+            ->map(fn (int|string $mediaItemId): string => (string) $mediaItemId)
             ->all();
     }
 

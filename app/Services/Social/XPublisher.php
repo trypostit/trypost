@@ -61,8 +61,6 @@ class XPublisher
 
     private ?string $currentMediaItemId = null;
 
-    private Post $post;
-
     public function __construct()
     {
         $this->baseUrl = config('trypost.platforms.x.api');
@@ -76,7 +74,6 @@ class XPublisher
             throw $this->unconfirmedCreate();
         }
 
-        $this->post = $post;
         $this->startChargingWrites($post);
 
         $content = app(ContentSanitizer::class)->forPost($post);
@@ -97,12 +94,8 @@ class XPublisher
             $rootHash,
             fn (): array => $this->publishRoot($post, $content, $rootHash),
             fn (string $text, Collection $media, array $parent, array $root, ?array $poll, string $hash, int $segment): array => $this->publishReply($text, $media, $parent, $poll, $account->username, $segment, $hash),
+            checkpointsRoot: true,
         );
-    }
-
-    protected function checkpointsEveryRoot(): bool
-    {
-        return true;
     }
 
     /**
@@ -230,7 +223,10 @@ class XPublisher
             $this->uploadedMedia[$mediaItem->id] = (string) $mediaId;
             // X expects media_ids as strings in the tweets payload.
             $mediaIds[] = (string) $mediaId;
-            $this->uploadAltText((string) $mediaId, $mediaItem, $segment);
+
+            if (! collect(PublishCheckpoint::xAltTextMediaIds($this->post->error_context))->containsStrict((string) $mediaId)) {
+                $this->uploadAltText((string) $mediaId, $mediaItem, $segment);
+            }
         }
 
         return $mediaIds === [] ? [] : ['media' => ['media_ids' => $mediaIds]];
@@ -365,7 +361,22 @@ class XPublisher
             return;
         }
 
-        $this->settle($charge, $this->outcomeOf($response));
+        $outcome = $this->outcomeOf($response);
+        $this->settle($charge, $outcome);
+
+        if ($outcome === ChargeOutcome::Succeeded) {
+            $this->rememberAltText($mediaId);
+        }
+    }
+
+    private function rememberAltText(string $mediaId): void
+    {
+        $this->post->writePublication([
+            'error_context' => [
+                ...(array) $this->post->error_context,
+                PublishCheckpoint::X_ALT_TEXT => [...PublishCheckpoint::xAltTextMediaIds($this->post->error_context), $mediaId],
+            ],
+        ]);
     }
 
     private function downloadKeepingUploadedMedia(string $url): ?string
