@@ -8,7 +8,6 @@ use App\Dto\SourceMedia;
 use App\Enums\Instagram\MediaProductType;
 use App\Enums\Instagram\MediaType;
 use App\Enums\Repurpose\SourceFormat;
-use App\Enums\SocialAccount\Platform;
 use App\Models\SocialAccount;
 use Carbon\CarbonInterface;
 
@@ -95,8 +94,6 @@ class InstagramSourceFetcher extends MetaSourceFetcher
 
     private function graphApi(SocialAccount $account): string
     {
-        return $account->platform === Platform::InstagramFacebook
-            ? config('trypost.platforms.instagram-facebook.graph_api')
-            : config('trypost.platforms.instagram.graph_api');
+        return $account->platform->graphApiUrl();
     }
 }

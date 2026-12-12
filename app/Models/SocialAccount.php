@@ -249,9 +249,9 @@ class SocialAccount extends Model
 
     /**
      * Whether an identity a provider returned is this account: the same
-     * platform user id, or, across the two Instagram platforms, the same
+     * platform user id, or, across the Instagram platforms, the same
      * Instagram professional account id, since Instagram Login reports an
-     * app-scoped id where Facebook reports the account id.
+     * app-scoped id where Facebook and Unified Login report the account id.
      */
     public function isIdentity(SocialPlatform $platform, string $platformUserId, mixed $instagramUserId = null): bool
     {
@@ -264,7 +264,7 @@ class SocialAccount extends Model
         }
 
         $identityAccountId = match ($platform) {
-            SocialPlatform::InstagramFacebook => $platformUserId,
+            SocialPlatform::InstagramFacebook, SocialPlatform::InstagramUnified => $platformUserId,
             SocialPlatform::Instagram => filled($instagramUserId) ? (string) $instagramUserId : null,
             default => null,
         };
@@ -274,14 +274,14 @@ class SocialAccount extends Model
 
     /**
      * The Instagram professional account id: the platform user id when
-     * connected through Facebook, `meta.ig_user_id` when connected through
+     * connected through Facebook or Unified Login, `meta.ig_user_id` when connected through
      * Instagram Login (stored on connect, and filled in for older accounts by
      * the daily connection check).
      */
     private function instagramAccountId(): ?string
     {
         return match ($this->platform) {
-            SocialPlatform::InstagramFacebook => (string) $this->platform_user_id,
+            SocialPlatform::InstagramFacebook, SocialPlatform::InstagramUnified => (string) $this->platform_user_id,
             SocialPlatform::Instagram => transform(data_get($this->meta, 'ig_user_id'), fn (mixed $id): string => (string) $id),
             default => null,
         };
@@ -406,7 +406,7 @@ class SocialAccount extends Model
                     SocialPlatform::LinkedInPage => $username ? "https://linkedin.com/company/{$username}" : null,
                     SocialPlatform::X => $username ? "https://x.com/{$username}" : null,
                     SocialPlatform::TikTok => $username ? "https://tiktok.com/@{$username}" : null,
-                    SocialPlatform::Instagram, SocialPlatform::InstagramFacebook => $username
+                    SocialPlatform::Instagram, SocialPlatform::InstagramFacebook, SocialPlatform::InstagramUnified => $username
                         ? "https://instagram.com/{$username}"
                         : null,
                     SocialPlatform::YouTube => $username ? "https://youtube.com/@{$username}" : null,

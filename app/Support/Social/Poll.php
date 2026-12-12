@@ -137,7 +137,7 @@ abstract class Poll
             Platform::Mastodon => MastodonPoll::class,
             Platform::Threads => ThreadsPoll::class,
             Platform::LinkedIn, Platform::LinkedInPage, Platform::TikTok, Platform::YouTube,
-            Platform::Facebook, Platform::Instagram, Platform::InstagramFacebook, Platform::Pinterest,
+            Platform::Facebook, Platform::Instagram, Platform::InstagramFacebook, Platform::InstagramUnified, Platform::Pinterest,
             Platform::Bluesky, Platform::Telegram, Platform::Discord, Platform::GoogleBusiness, null => null,
         };
     }

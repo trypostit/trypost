@@ -38,6 +38,7 @@ class SocialConnectionController extends Controller
             Platform::Facebook => FacebookController::class,
             Platform::Instagram => InstagramController::class,
             Platform::InstagramFacebook => InstagramFacebookController::class,
+            Platform::InstagramUnified => InstagramUnifiedController::class,
             Platform::Threads => ThreadsController::class,
             Platform::Pinterest => PinterestController::class,
             Platform::Bluesky => BlueskyController::class,

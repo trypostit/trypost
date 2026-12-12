@@ -44,6 +44,7 @@ use App\Models\WorkspaceSignature;
 use App\Services\PostHogService;
 use App\Socialite\DiscordProvider;
 use App\Socialite\InstagramProvider;
+use App\Socialite\InstagramUnifiedProvider;
 use App\Socialite\LinkedInPageExtendSocialite;
 use App\Socialite\TikTokProvider;
 use App\Support\Auth\PasswordRequirements;
@@ -305,6 +306,12 @@ class AppServiceProvider extends ServiceProvider
             $config = $app['config']['services.instagram'];
 
             return Socialite::buildProvider(InstagramProvider::class, $config);
+        });
+
+        Socialite::extend('instagram-unified', function ($app) {
+            $config = $app['config']['services.instagram-unified'];
+
+            return Socialite::buildProvider(InstagramUnifiedProvider::class, $config);
         });
 
         Socialite::extend('discord', function ($app) {

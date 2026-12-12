@@ -71,6 +71,7 @@ use App\Http\Controllers\Auth\FacebookController;
 use App\Http\Controllers\Auth\GoogleBusinessController;
 use App\Http\Controllers\Auth\InstagramController;
 use App\Http\Controllers\Auth\InstagramFacebookController;
+use App\Http\Controllers\Auth\InstagramUnifiedController;
 use App\Http\Controllers\Auth\LinkedInController;
 use App\Http\Controllers\Auth\MastodonController;
 use App\Http\Controllers\Auth\PinterestController;
@@ -137,6 +138,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('connect/facebook', [FacebookController::class, 'connect'])->name('app.social.facebook.connect');
         Route::get('connect/instagram', [InstagramController::class, 'connect'])->name('app.social.instagram.connect');
         Route::get('connect/instagram-facebook', [InstagramFacebookController::class, 'connect'])->name('app.social.instagram-facebook.connect');
+        Route::get('connect/instagram-unified', [InstagramUnifiedController::class, 'connect'])->name('app.social.instagram-unified.connect');
         Route::get('connect/threads', [ThreadsController::class, 'connect'])->name('app.social.threads.connect');
         Route::get('connect/pinterest', [PinterestController::class, 'connect'])->name('app.social.pinterest.connect');
         Route::get('connect/bluesky', [BlueskyController::class, 'connect'])->name('app.social.bluesky.connect');
@@ -170,6 +172,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('accounts/instagram/callback', [InstagramController::class, 'callback'])->name('app.social.instagram.callback');
 
     Route::get('accounts/instagram-facebook/callback', [InstagramFacebookController::class, 'callback'])->name('app.social.instagram-facebook.callback');
+
+    Route::get('accounts/instagram-unified/callback', [InstagramUnifiedController::class, 'callback'])->name('app.social.instagram-unified.callback');
 
     Route::get('accounts/threads/callback', [ThreadsController::class, 'callback'])->name('app.social.threads.callback');
 

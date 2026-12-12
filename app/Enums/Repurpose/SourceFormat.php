@@ -25,7 +25,7 @@ enum SourceFormat: string
     public static function forPlatform(Platform $platform): array
     {
         return match ($platform) {
-            Platform::Instagram, Platform::InstagramFacebook, Platform::Facebook => [self::Reel, self::Video, self::Story],
+            Platform::Instagram, Platform::InstagramFacebook, Platform::InstagramUnified, Platform::Facebook => [self::Reel, self::Video, self::Story],
             default => [],
         };
     }

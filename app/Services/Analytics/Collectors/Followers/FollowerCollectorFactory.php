@@ -17,7 +17,7 @@ class FollowerCollectorFactory
     public function for(Platform $platform): AbstractFollowerCollector
     {
         return match ($platform) {
-            Platform::Instagram, Platform::InstagramFacebook => app(InstagramFollowerCollector::class),
+            Platform::Instagram, Platform::InstagramFacebook, Platform::InstagramUnified => app(InstagramFollowerCollector::class),
             Platform::Facebook => app(FacebookFollowerCollector::class),
             Platform::Threads => app(ThreadsFollowerCollector::class),
             Platform::X => app(XFollowerCollector::class),

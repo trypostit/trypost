@@ -50,7 +50,7 @@ class GetInstagramAudioTool extends Tool
             return $denied;
         }
 
-        if (! in_array($account->platform, [Platform::Instagram, Platform::InstagramFacebook], true)) {
+        if (! in_array($account->platform, [Platform::Instagram, Platform::InstagramFacebook, Platform::InstagramUnified], true)) {
             return Response::error('This tool only works with Instagram social accounts.');
         }
 

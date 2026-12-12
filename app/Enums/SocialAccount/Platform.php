@@ -24,6 +24,7 @@ enum Platform: string
     case Facebook = 'facebook';
     case Instagram = 'instagram';
     case InstagramFacebook = 'instagram-facebook';
+    case InstagramUnified = 'instagram-unified';
     case Threads = 'threads';
     case Pinterest = 'pinterest';
     case Bluesky = 'bluesky';
@@ -36,7 +37,7 @@ enum Platform: string
     {
         return match ($this) {
             self::LinkedIn, self::LinkedInPage => 'linkedin',
-            self::Instagram, self::InstagramFacebook => 'instagram',
+            self::Instagram, self::InstagramFacebook, self::InstagramUnified => 'instagram',
             default => $this->value,
         };
     }
@@ -59,7 +60,7 @@ enum Platform: string
     public function reportsPublicationFollows(): bool
     {
         return match ($this) {
-            self::Instagram, self::InstagramFacebook => true,
+            self::Instagram, self::InstagramFacebook, self::InstagramUnified => true,
             default => false,
         };
     }
@@ -95,6 +96,7 @@ enum Platform: string
             self::Facebook => 'Facebook Page',
             self::Instagram => 'Instagram',
             self::InstagramFacebook => 'Instagram (Facebook Business)',
+            self::InstagramUnified => 'Instagram (Unified Login)',
             self::Threads => 'Threads',
             self::Pinterest => 'Pinterest',
             self::Bluesky => 'Bluesky',
@@ -127,6 +129,7 @@ enum Platform: string
             self::Facebook => '#1877F2',
             self::Instagram => '#E4405F',
             self::InstagramFacebook => '#E4405F',
+            self::InstagramUnified => '#E4405F',
             self::Threads => '#000000',
             self::Pinterest => '#E60023',
             self::Bluesky => '#0085FF',
@@ -145,7 +148,7 @@ enum Platform: string
             self::TikTok => [MediaType::Image, MediaType::Video],
             self::YouTube => [MediaType::Video],
             self::Facebook => [MediaType::Image, MediaType::Video],
-            self::Instagram, self::InstagramFacebook => [MediaType::Image, MediaType::Video],
+            self::Instagram, self::InstagramFacebook, self::InstagramUnified => [MediaType::Image, MediaType::Video],
             self::Threads => [MediaType::Image, MediaType::Video],
             self::Pinterest => [MediaType::Image, MediaType::Video],
             self::Bluesky => [MediaType::Image, MediaType::Video],
@@ -164,7 +167,7 @@ enum Platform: string
             self::TikTok => 0,
             self::YouTube => 0,
             self::Facebook => 10,
-            self::Instagram, self::InstagramFacebook => 10,
+            self::Instagram, self::InstagramFacebook, self::InstagramUnified => 10,
             self::Threads => 10,
             self::Pinterest => 5,
             self::Bluesky => 4,
@@ -191,7 +194,7 @@ enum Platform: string
             self::Mastodon => 1500,
             self::LinkedIn, self::LinkedInPage => 4086,
             self::Facebook => 1000,
-            self::Instagram, self::InstagramFacebook => 1000,
+            self::Instagram, self::InstagramFacebook, self::InstagramUnified => 1000,
             self::Threads => 1000,
             self::Pinterest => 500,
             self::Discord => 1024,
@@ -249,7 +252,7 @@ enum Platform: string
             self::TikTok => 2200,
             self::YouTube => 5000,
             self::Facebook => 10000,
-            self::Instagram, self::InstagramFacebook => 2200,
+            self::Instagram, self::InstagramFacebook, self::InstagramUnified => 2200,
             self::Threads => 500,
             self::Pinterest => 800,
             self::Bluesky => 300,
@@ -279,7 +282,7 @@ enum Platform: string
     public function maxHashtags(): ?int
     {
         return match ($this) {
-            self::Instagram, self::InstagramFacebook => 5,
+            self::Instagram, self::InstagramFacebook, self::InstagramUnified => 5,
             default => null,
         };
     }
@@ -308,7 +311,7 @@ enum Platform: string
             self::LinkedIn, self::LinkedInPage => 1200,
             // Instagram captions — most viewers expand only when interested,
             // 100-150 words performs best
-            self::Instagram, self::InstagramFacebook => 600,
+            self::Instagram, self::InstagramFacebook, self::InstagramUnified => 600,
             // Facebook — short posts dominate the algorithm
             self::Facebook => 280,
             // Pinterest pin description — image does the work, keep it tight
@@ -345,7 +348,7 @@ enum Platform: string
             self::TikTok => false,
             self::YouTube => false,
             self::Facebook => true,
-            self::Instagram, self::InstagramFacebook => false,
+            self::Instagram, self::InstagramFacebook, self::InstagramUnified => false,
             self::Threads => true,
             self::Pinterest => false,
             self::Bluesky => true,
@@ -471,6 +474,7 @@ enum Platform: string
             self::Facebook => config('trypost.platforms.facebook.graph_api'),
             self::Instagram => config('trypost.platforms.instagram.graph_api'),
             self::InstagramFacebook => config('trypost.platforms.instagram-facebook.graph_api'),
+            self::InstagramUnified => config('trypost.platforms.instagram-unified.graph_api'),
             self::Threads => config('trypost.platforms.threads.graph_api'),
         };
     }
@@ -519,6 +523,7 @@ enum Platform: string
                 self::Facebook => 'FACEBOOK_ENABLED',
                 self::Instagram => 'INSTAGRAM_ENABLED',
                 self::InstagramFacebook => 'INSTAGRAM_FACEBOOK_ENABLED',
+                self::InstagramUnified => 'INSTAGRAM_UNIFIED_ENABLED',
                 self::Threads => 'THREADS_ENABLED',
                 self::Pinterest => 'PINTEREST_ENABLED',
                 self::Bluesky => 'BLUESKY_ENABLED',
@@ -526,23 +531,23 @@ enum Platform: string
                 self::Telegram => 'TELEGRAM_ENABLED',
                 self::Discord => 'DISCORD_ENABLED',
                 self::GoogleBusiness => 'GOOGLE_BUSINESS_ENABLED',
-            }, true),
+            }, $this !== self::InstagramUnified || filled(env('INSTAGRAM_UNIFIED_CONFIG_ID'))),
         );
     }
 
     /**
      * Whether this platform gets its own "Connect" card in the accounts grid.
-     * LinkedIn company pages and Instagram-via-Facebook are reached through the
-     * unified network card (identity picker / method dialog), never a standalone
+     * LinkedIn company pages and the other Instagram connections are reached
+     * through the unified network card (identity picker / method dialog), never a standalone
      * card. That card stands for the whole network, so it shows whenever any
      * variant capability is enabled (self-hosters may run with only one).
      */
     public function isConnectable(): bool
     {
         return match ($this) {
-            self::LinkedInPage, self::InstagramFacebook => false,
+            self::LinkedInPage, self::InstagramFacebook, self::InstagramUnified => false,
             self::LinkedIn => self::LinkedIn->isEnabled() || self::LinkedInPage->isEnabled(),
-            self::Instagram => self::Instagram->isEnabled() || self::InstagramFacebook->isEnabled(),
+            self::Instagram => filled(self::instagramConnectMethods()),
             default => $this->isEnabled(),
         };
     }
@@ -558,6 +563,7 @@ enum Platform: string
         return array_values(array_filter([
             self::Instagram->isEnabled() ? self::Instagram->value : null,
             self::InstagramFacebook->isEnabled() ? self::InstagramFacebook->value : null,
+            self::InstagramUnified->isEnabled() ? self::InstagramUnified->value : null,
         ]));
     }
 

@@ -593,7 +593,7 @@ class PostPlatformMetaRules
     private static function instagramReelViolation(?Platform $platform, mixed $meta): ?array
     {
         return match (true) {
-            $platform === Platform::Instagram && filled(data_get($meta, 'audio.id')) => ['audio', trans('posts.form.instagram.music.requires_facebook')],
+            in_array($platform, [Platform::Instagram, Platform::InstagramUnified], true) && filled(data_get($meta, 'audio.id')) => ['audio', trans('posts.form.instagram.music.requires_facebook')],
             filled(data_get($meta, 'audio')) && blank(data_get($meta, 'audio.id')) => ['audio.id', trans('validation.required', ['attribute' => 'audio id'])],
             filled(data_get($meta, 'trial_graduation')) && filled(data_get($meta, 'collaborators')) => ['trial_graduation', trans('posts.form.instagram.trial_reel.no_collaborators')],
             default => null,

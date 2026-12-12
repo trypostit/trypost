@@ -928,7 +928,7 @@ enum ContentType: string
         $platform = $this->platform();
 
         if ($platform === SocialPlatform::Instagram) {
-            return [SocialPlatform::Instagram, SocialPlatform::InstagramFacebook];
+            return [SocialPlatform::Instagram, SocialPlatform::InstagramFacebook, SocialPlatform::InstagramUnified];
         }
 
         return [$platform];
@@ -968,7 +968,7 @@ enum ContentType: string
     public static function defaultFor(SocialPlatform $platform): self
     {
         return match ($platform) {
-            SocialPlatform::Instagram, SocialPlatform::InstagramFacebook => self::InstagramFeed,
+            SocialPlatform::Instagram, SocialPlatform::InstagramFacebook, SocialPlatform::InstagramUnified => self::InstagramFeed,
             SocialPlatform::LinkedIn => self::LinkedInPost,
             SocialPlatform::LinkedInPage => self::LinkedInPagePost,
             SocialPlatform::Facebook => self::FacebookPost,
@@ -1054,7 +1054,7 @@ enum ContentType: string
     public static function fromPublication(SocialPlatform $platform, PublicationContentType $type): self
     {
         return match ($platform) {
-            SocialPlatform::Instagram, SocialPlatform::InstagramFacebook => match ($type) {
+            SocialPlatform::Instagram, SocialPlatform::InstagramFacebook, SocialPlatform::InstagramUnified => match ($type) {
                 PublicationContentType::Reel => self::InstagramReel,
                 PublicationContentType::Story => self::InstagramStory,
                 default => self::InstagramFeed,

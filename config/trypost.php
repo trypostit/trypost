@@ -653,6 +653,27 @@ return [
                 ],
             ],
         ],
+        'instagram-unified' => [
+            'enabled' => (bool) env('INSTAGRAM_UNIFIED_ENABLED', true) && filled(env('INSTAGRAM_UNIFIED_CONFIG_ID')),
+            'config_id' => env('INSTAGRAM_UNIFIED_CONFIG_ID'),
+            'scopes' => ConfigEnvironment::oauthScopes('INSTAGRAM_UNIFIED_SCOPES', 'instagram_basic,instagram_content_publish,instagram_manage_insights,instagram_manage_comments'),
+            'required_scopes' => ['instagram_basic'],
+            'permissions' => [
+                'publish' => ['scopes' => ['instagram_content_publish']],
+                'thread_replies' => ['scopes' => ['instagram_manage_comments', 'instagram_basic']],
+                'followers' => ['scopes' => ['instagram_basic']],
+                'post_insights' => ['scopes' => ['instagram_basic', 'instagram_manage_insights']],
+                'post_history' => ['scopes' => ['instagram_basic']],
+            ],
+            'graph_api' => ConfigEnvironment::baseUrl('INSTAGRAM_UNIFIED_GRAPH_API', 'https://graph.facebook.com/v27.0'),
+            'oauth_url' => ConfigEnvironment::baseUrl('INSTAGRAM_UNIFIED_OAUTH_URL', 'https://www.facebook.com'),
+            'replies' => [
+                'max' => 1,
+                'standalone_types' => [
+                    ContentType::InstagramStory->value => 'posts.form.thread.instagram_story',
+                ],
+            ],
+        ],
         'threads' => [
             'enabled' => env('THREADS_ENABLED', true),
             'scopes' => ConfigEnvironment::oauthScopes('THREADS_SCOPES', 'threads_basic,threads_content_publish,threads_manage_insights,threads_manage_replies'),

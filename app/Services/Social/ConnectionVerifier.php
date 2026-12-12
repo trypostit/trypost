@@ -86,8 +86,8 @@ class ConnectionVerifier
             return $this->callVerifyEndpoint($account);
         } catch (TokenExpiredException $e) {
             if (! $account->platform->hasTokenRefreshFlow()) {
-                // Facebook/InstagramFacebook (Page tokens) and Mastodon
-                // tokens don't expire, and Telegram/Discord authenticate
+                // Facebook/InstagramFacebook (Page tokens), InstagramUnified
+                // (system user tokens) and Mastodon tokens don't expire, and Telegram/Discord authenticate
                 // with one bot token shared across every connected account
                 // of that platform — none of them have anything to refresh,
                 // so retrying would just repeat this identical rejection
@@ -210,6 +210,7 @@ class ConnectionVerifier
             Platform::X => $this->verifyX($account),
             Platform::Instagram => $this->verifyInstagram($account),
             Platform::InstagramFacebook => $this->verifyInstagramFacebook($account),
+            Platform::InstagramUnified => $this->verifyInstagramUnified($account),
             Platform::Facebook => $this->verifyFacebook($account),
             Platform::Threads => $this->verifyThreads($account),
             Platform::TikTok => $this->verifyTikTok($account),
@@ -679,6 +680,24 @@ class ConnectionVerifier
     private function verifyInstagramFacebook(SocialAccount $account): bool
     {
         $response = Http::get("{$account->platform->graphApiUrl()}/me", [
+            'fields' => 'id,username',
+            'access_token' => $account->access_token,
+        ]);
+
+        if ($response->successful()) {
+            return true;
+        }
+
+        throw GraphError::classifyVerifyFailure($response, 'Instagram');
+    }
+
+    /**
+     * A Unified Login account holds a business integration system user token,
+     * whose `/me` is the system user, so the professional account itself is read.
+     */
+    private function verifyInstagramUnified(SocialAccount $account): bool
+    {
+        $response = Http::get("{$account->platform->graphApiUrl()}/{$account->platform_user_id}", [
             'fields' => 'id,username',
             'access_token' => $account->access_token,
         ]);

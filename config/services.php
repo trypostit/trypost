@@ -96,6 +96,13 @@ return [
         'redirect' => env('INSTAGRAM_CLIENT_REDIRECT'),
     ],
 
+    // Instagram API with Unified Login (the Meta app's own id and secret)
+    'instagram-unified' => [
+        'client_id' => env('FACEBOOK_CLIENT_ID'),
+        'client_secret' => env('FACEBOOK_CLIENT_SECRET'),
+        'redirect' => env('INSTAGRAM_UNIFIED_CLIENT_REDIRECT'),
+    ],
+
     // Threads
     'threads' => [
         'client_id' => env('THREADS_CLIENT_ID'),
