@@ -8,6 +8,7 @@ use App\Enums\Admin\Wallet\AdjustmentDirection;
 use App\Support\Wallet\Micros;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Number;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
@@ -58,7 +59,8 @@ class StoreWalletAdjustmentRequest extends FormRequest
         }
 
         if ($micros >= Micros::fromDollars(self::MAX_DOLLARS)) {
-            $fail('The amount must be less than $10,000,000.');
+            $cap = Number::currency(self::MAX_DOLLARS, precision: 0);
+            $fail("The amount must be less than {$cap}.");
 
             return;
         }
