@@ -15,9 +15,7 @@ test('refuses to turn a fraction of a cent into cents', function () {
 })->throws(InvalidArgumentException::class);
 
 test('formats micros as dollars', function () {
-    $corpus = json_decode(file_get_contents(base_path('tests/fixtures/micros-corpus.json')), true, flags: JSON_THROW_ON_ERROR);
-
-    foreach ($corpus as $row) {
+    foreach (microsCorpus() as $row) {
         expect(Micros::format($row['micros']))->toBe($row['text']);
     }
 });

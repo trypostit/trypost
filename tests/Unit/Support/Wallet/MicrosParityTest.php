@@ -14,7 +14,7 @@ test('the typescript micros formatter agrees with php on every corpus amount', f
     }
 
     $corpusPath = base_path('tests/fixtures/micros-corpus.json');
-    $amounts = collect(json_decode(file_get_contents($corpusPath), true, flags: JSON_THROW_ON_ERROR))->pluck('micros');
+    $amounts = microsCorpus()->pluck('micros');
 
     $process = (new Process([
         $node,

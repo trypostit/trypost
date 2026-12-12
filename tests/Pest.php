@@ -33,6 +33,7 @@ use Illuminate\Http\Client\Response as HttpClientResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -401,6 +402,11 @@ function putOnGenericTrial(Account $account): void
 {
     $account->subscriptions()->delete();
     $account->forceFill(['trial_ends_at' => now()->addDays(7)])->save();
+}
+
+function microsCorpus(): Collection
+{
+    return collect(File::json(base_path('tests/fixtures/micros-corpus.json')));
 }
 
 function cancelStripeSubscription(Account $account): void
