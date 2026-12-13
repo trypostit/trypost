@@ -491,6 +491,42 @@ test('a create resent after a confirmed retry stays paid when the resend gets no
         ->and($charge->refundedMicros())->toBe(0);
 });
 
+test('a create confirmed missing again after a resend X left unanswered is refunded once its post is deleted', function () {
+    $sent = fakeXForCharging([new ConnectionException('Timed out'), new ConnectionException('Timed out')]);
+    runPublishJob($this->post);
+    app(RetryFailedPost::class)->execute($this->post->fresh(), networkChecked: true);
+    $this->channel->update(['status' => SocialAccountStatus::TokenExpired]);
+    app(RetryFailedPost::class)->execute($this->post->fresh(), networkChecked: true);
+    $charge = chargesOf($this->post)->sole();
+    $this->post->delete();
+
+    $this->travel(2)->hours();
+    app(ReconcileXCharges::class)->execute();
+
+    expect($sent)->toHaveCount(2)
+        ->and($charge->fresh()->wasConfirmedMissing())->toBeTrue()
+        ->and($charge->fresh()->wasResent())->toBeFalse()
+        ->and($charge->refundedMicros())->toBe(15_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000);
+});
+
+test('a create confirmed missing twice is paid once when the last retry sends it', function () {
+    $sent = fakeXForCharging([new ConnectionException('Timed out'), new ConnectionException('Timed out'), 201]);
+    runPublishJob($this->post);
+    app(RetryFailedPost::class)->execute($this->post->fresh(), networkChecked: true);
+    app(RetryFailedPost::class)->execute($this->post->fresh(), networkChecked: true);
+    $charge = chargesOf($this->post)->sole();
+
+    $this->travel(2)->hours();
+    app(ReconcileXCharges::class)->execute();
+
+    expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
+        ->and($sent)->toHaveCount(3)
+        ->and($charge->fresh()->wasResent())->toBeTrue()
+        ->and($charge->refundedMicros())->toBe(0)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000);
+});
+
 test('a create confirmed missing is refunded while its retry stops before sending it, and the next retry pays again', function () {
     fakeXForCharging([new ConnectionException('Timed out'), 201]);
     runPublishJob($this->post);

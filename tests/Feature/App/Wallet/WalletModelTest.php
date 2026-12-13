@@ -117,6 +117,30 @@ test('a stamp cannot be changed or removed', function (?string $stampedAt) {
     'removed' => [null],
 ])->throws(LogicException::class);
 
+test('a confirmation or a resend stamp never moves back', function (string $stamp) {
+    $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0, $stamp => now()]);
+
+    $transaction->update([$stamp => now()->subMinute()]);
+})->with(['confirmed_missing_at', 'resent_at'])->throws(LogicException::class);
+
+test('a confirmation after a resend in the same second reads as the later of the two', function () {
+    $this->freezeTime();
+    $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0]);
+
+    $transaction->markConfirmedMissing();
+    $transaction->markResent();
+
+    expect($transaction->fresh()->wasResent())->toBeTrue();
+
+    $transaction->markConfirmedMissing();
+
+    expect($transaction->fresh()->wasResent())->toBeFalse();
+
+    $transaction->markResent();
+
+    expect($transaction->fresh()->wasResent())->toBeTrue();
+});
+
 test('a settled charge cannot be stamped', function () {
     $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0, 'settled_at' => now()]);
 

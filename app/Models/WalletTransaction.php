@@ -25,6 +25,8 @@ class WalletTransaction extends Model
 
     private const array STAMPS = ['unconfirmed_at', 'confirmed_missing_at', 'resent_at'];
 
+    private const array FORWARD_STAMPS = ['confirmed_missing_at', 'resent_at'];
+
     protected $fillable = [
         'wallet_id',
         'workspace_id',
@@ -59,7 +61,7 @@ class WalletTransaction extends Model
 
         static::updating(function (WalletTransaction $transaction): void {
             if (! $transaction->onlySettlesOrStamps()) {
-                throw new LogicException('Wallet transactions are append-only: only settled_at and the stamps can be set, once.');
+                throw new LogicException('Wallet transactions are append-only: only settled_at and the stamps can be set, and a stamp only moves forward.');
             }
         });
     }
@@ -127,14 +129,35 @@ class WalletTransaction extends Model
         $this->stamp('unconfirmed_at');
     }
 
+    /**
+     * A confirmation after a resend X left unanswered moves forward, at least a
+     * second past the resend, so it reads as the later of the two: stamps keep
+     * whole seconds, and a tie reads as resent.
+     */
     public function markConfirmedMissing(): void
     {
-        $this->stamp('confirmed_missing_at');
+        if (! $this->wasConfirmedMissing()) {
+            $this->stamp('confirmed_missing_at');
+
+            return;
+        }
+
+        if ($this->wasResent()) {
+            $this->update(['confirmed_missing_at' => now()->max($this->resent_at->addSecond())]);
+        }
     }
 
     public function markResent(): void
     {
-        $this->stamp('resent_at');
+        if (blank($this->resent_at)) {
+            $this->stamp('resent_at');
+
+            return;
+        }
+
+        if (! $this->wasResent()) {
+            $this->update(['resent_at' => now()->max($this->confirmed_missing_at)]);
+        }
     }
 
     public function wasConfirmedMissing(): bool
@@ -149,7 +172,15 @@ class WalletTransaction extends Model
 
     public function wasResent(): bool
     {
-        return filled($this->resent_at);
+        if (blank($this->resent_at)) {
+            return false;
+        }
+
+        if (! $this->wasConfirmedMissing()) {
+            return true;
+        }
+
+        return $this->resent_at->greaterThanOrEqualTo($this->confirmed_missing_at);
     }
 
     public function scopeUnsettled(Builder $query): Builder
@@ -197,6 +228,21 @@ class WalletTransaction extends Model
             return false;
         }
 
-        return $changes->every(fn (string $column): bool => blank($this->getOriginal($column)) && filled($this->{$column}));
+        return $changes->every(fn (string $column): bool => $this->setsOnceOrMovesForward($column));
+    }
+
+    private function setsOnceOrMovesForward(string $column): bool
+    {
+        if (blank($this->{$column})) {
+            return false;
+        }
+
+        $original = $this->getOriginal($column);
+
+        if (blank($original)) {
+            return true;
+        }
+
+        return in_array($column, self::FORWARD_STAMPS, true) && $this->{$column}->greaterThan($original);
     }
 }
