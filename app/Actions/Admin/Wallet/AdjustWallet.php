@@ -23,15 +23,14 @@ class AdjustWallet
     public function execute(User $admin, Account $account, int $amountMicros, string $reason, string $idempotencyKey): WalletTransaction
     {
         return Wallet::locked($account->wallet->id, function (Wallet $wallet) use ($admin, $amountMicros, $reason, $idempotencyKey): WalletTransaction {
-            $key = "admin-adjustment:{$idempotencyKey}";
-            $existing = $wallet->transactions()->where('idempotency_key', $key)->first();
+            $existing = $wallet->transactions()->where('idempotency_key', $idempotencyKey)->first();
 
             if (filled($existing)) {
                 return $existing;
             }
 
             $transaction = $this->recordWalletEntry->withoutAutoTopUp($wallet, TransactionType::Adjustment, $amountMicros, [
-                'idempotency_key' => $key,
+                'idempotency_key' => $idempotencyKey,
                 'actor_id' => $admin->id,
                 'meta' => ['reason' => $reason],
             ]);
