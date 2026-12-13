@@ -13,7 +13,6 @@ use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\SendNotification;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Jobs\Wallet\SendWalletPostsBlockedDigest;
-use App\Jobs\Wallet\WarnXPostsAtRisk;
 use App\Mail\WalletAutoToppedUp;
 use App\Mail\WalletAutoTopUpFailed;
 use App\Mail\WalletAutoTopUpLimitReached;
@@ -225,7 +224,7 @@ test('an account without an active subscription is never asked by email to add f
     $endSubscription($wallet->account);
 
     CheckWalletBalance::dispatchSync($wallet);
-    (new WarnXPostsAtRisk)->handle();
+    $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
     (new SendWalletPostsBlockedDigest($wallet->account->fresh(), $hour->toIso8601String()))->handle();
 
     Mail::assertNothingQueued();
@@ -249,14 +248,14 @@ test('scheduled X posts the balance cannot cover warn the owner once', function 
     $second = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(6), 'content' => $contentWithLink]);
     $later = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(30), 'content' => $contentWithLink]);
 
-    (new WarnXPostsAtRisk)->handle();
+    $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
 
     Mail::assertQueued(WalletPostsAtRisk::class, 1);
     Mail::assertQueued(WalletPostsAtRisk::class, fn (WalletPostsAtRisk $mail): bool => $mail->hasTo($owner->email)
         && $mail->costMicros === 400_000
         && collect($mail->postIds)->sort()->values()->all() === collect([$first->id, $second->id])->sort()->values()->all());
 
-    (new WarnXPostsAtRisk)->handle();
+    $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
 
     Mail::assertQueued(WalletPostsAtRisk::class, 1);
     Mail::assertQueued(WalletPostsAtRisk::class, fn (WalletPostsAtRisk $mail): bool => ! collect($mail->postIds)->contains($later->id));
@@ -267,7 +266,7 @@ test('a covered balance or a working auto top-up sends no warning', function (ar
     [, , , $channel] = walletEmailOwner($wallet);
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
 
-    (new WarnXPostsAtRisk)->handle();
+    $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
 
     Mail::assertNothingQueued();
 })->with([
@@ -287,7 +286,7 @@ test('an auto top-up that would not fire before the posts or not fund them still
     ]);
     Post::factory()->forAccount($channel)->scheduled()->count($posts)->create(['scheduled_at' => now()->addHours(3), 'content' => '<p>Read https://example.com/launch</p>']);
 
-    (new WarnXPostsAtRisk)->handle();
+    $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
 
     Mail::assertQueued(WalletPostsAtRisk::class, 1);
 })->with([
@@ -302,7 +301,7 @@ test('an auto top-up in reais covers the posts only while Stripe gives a rate', 
     [, , , $channel] = walletEmailOwner(['balance_micros' => 0, 'auto_top_up_enabled' => true, 'auto_top_up_threshold_micros' => 5_000_000, 'auto_top_up_amount_micros' => 10_000_000, 'auto_top_up_payment_method_id' => 'pm_saved_card', 'auto_top_up_currency' => Currency::Brl]);
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
 
-    (new WarnXPostsAtRisk)->handle();
+    $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
 
     Mail::assertQueued(WalletPostsAtRisk::class, $warnings);
 })->with([
@@ -326,7 +325,7 @@ test('an auto top-up in reais already reserved covers the posts without a rate',
     ]);
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
 
-    (new WarnXPostsAtRisk)->handle();
+    $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
 
     Mail::assertNothingQueued();
     expect(stripeFxQuoteRequests())->toBeEmpty();
@@ -340,7 +339,7 @@ test('posts at risk in two workspaces of one account are summed in one email', f
     $first = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
     $second = Post::factory()->forAccount($secondChannel)->scheduled()->create(['scheduled_at' => now()->addHours(4)]);
 
-    (new WarnXPostsAtRisk)->handle();
+    $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
 
     Mail::assertQueued(WalletPostsAtRisk::class, 1);
     Mail::assertQueued(WalletPostsAtRisk::class, fn (WalletPostsAtRisk $mail): bool => $mail->costMicros === 30_000
@@ -352,7 +351,7 @@ test('an auto top-up without a saved card still warns', function () {
     [, , , $channel] = walletEmailOwner(['balance_micros' => 0, 'auto_top_up_enabled' => true, 'auto_top_up_threshold_micros' => 5_000_000, 'auto_top_up_amount_micros' => 10_000_000]);
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
 
-    (new WarnXPostsAtRisk)->handle();
+    $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
 
     Mail::assertQueued(WalletPostsAtRisk::class, 1);
 });
@@ -368,14 +367,14 @@ test('a failed auto top-up still warns', function () {
     ]);
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
 
-    (new WarnXPostsAtRisk)->handle();
+    $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
 
     Mail::assertQueued(WalletPostsAtRisk::class, 1);
 });
 
 test('with the wallet off the unfunded posts check never runs', function () {
     $event = collect(app(Schedule::class)->events())
-        ->first(fn ($event): bool => str_contains((string) $event->description, WarnXPostsAtRisk::class));
+        ->first(fn ($event): bool => str_contains((string) $event->command, 'wallets:warn-x-posts-at-risk'));
 
     expect($event->filtersPass(app()))->toBeTrue();
 
@@ -386,7 +385,7 @@ test('with the wallet off the unfunded posts check never runs', function () {
 
 test('the unfunded posts check runs every hour', function () {
     $events = collect(app(Schedule::class)->events())
-        ->filter(fn ($event): bool => str_contains((string) $event->description, WarnXPostsAtRisk::class) || str_contains($event->command ?? '', WarnXPostsAtRisk::class));
+        ->filter(fn ($event): bool => str_contains((string) $event->command, 'wallets:warn-x-posts-at-risk'));
 
     expect($events)->toHaveCount(1)
         ->and($events->first()->expression)->toBe('0 * * * *');
@@ -438,13 +437,13 @@ test('a new scheduled post is warned about together with the ones already warned
     $contentWithLink = '<p>Read https://example.com/launch</p>';
     $first = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3), 'content' => $contentWithLink]);
 
-    (new WarnXPostsAtRisk)->handle();
+    $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
     Mail::assertNothingQueued();
 
     $second = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(4), 'content' => $contentWithLink]);
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(5), 'content' => $contentWithLink]);
     $wallet->update(['balance_micros' => 500_000]);
-    (new WarnXPostsAtRisk)->handle();
+    $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
 
     Mail::assertQueued(WalletPostsAtRisk::class, fn (WalletPostsAtRisk $mail): bool => $mail->costMicros === 600_000 && count($mail->postIds) === 3);
 
@@ -455,17 +454,17 @@ test('an account is warned about unfunded posts at most once a day', function ()
     Mail::fake();
     [, , , $channel] = walletEmailOwner(['balance_micros' => 0]);
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
-    (new WarnXPostsAtRisk)->handle();
+    $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
 
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(4)]);
     $this->travelTo(now()->addHour());
-    (new WarnXPostsAtRisk)->handle();
+    $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
 
     Mail::assertQueued(WalletPostsAtRisk::class, 1);
 
     $this->travelTo(now()->addDay());
     $next = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
-    (new WarnXPostsAtRisk)->handle();
+    $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
 
     Mail::assertQueued(WalletPostsAtRisk::class, 2);
     Mail::assertQueued(WalletPostsAtRisk::class, fn (WalletPostsAtRisk $mail): bool => $mail->postIds === [$next->id]);
@@ -477,7 +476,7 @@ test('an account whose wallet was never created fails the unfunded posts check i
     $wallet->delete();
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
 
-    expect(fn () => (new WarnXPostsAtRisk)->handle())->toThrow(ErrorException::class);
+    expect(fn () => $this->artisan('wallets:warn-x-posts-at-risk')->run())->toThrow(ErrorException::class);
 
     Mail::assertNothingQueued();
     expect(Wallet::query()->where('account_id', $workspace->account_id)->exists())->toBeFalse();
@@ -492,7 +491,7 @@ test('an account without an owner is not warned about unfunded or blocked posts'
     $this->travelTo($hour->addMinutes(2));
     $workspace->account->forceFill(['owner_id' => null])->save();
 
-    (new WarnXPostsAtRisk)->handle();
+    $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
     (new SendWalletPostsBlockedDigest($wallet->account->fresh(), $hour->toIso8601String()))->handle();
 
     Mail::assertNothingQueued();
@@ -516,7 +515,7 @@ test('an auto top-up that would pass its monthly limit does not cover the posts'
     ]);
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
 
-    (new WarnXPostsAtRisk)->handle();
+    $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
 
     Mail::assertQueued(WalletPostsAtRisk::class, 1);
 });

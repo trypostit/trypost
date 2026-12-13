@@ -14,7 +14,6 @@ use App\Exceptions\Wallet\ExchangeRateUnavailableException;
 use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Jobs\PostHog\TrackWalletAutoTopUpFailed;
 use App\Jobs\PostHog\TrackWalletChargeBlocked;
-use App\Jobs\Wallet\CheckStaleWalletAutoTopUps;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Jobs\Wallet\IssueWalletTopUpInvoice;
 use App\Jobs\Wallet\TopUpWalletAutomatically;
@@ -1133,13 +1132,13 @@ test('every hour each wallet with a top-up in flight over an hour is checked', f
     Wallet::factory()->create(['auto_top_up_pending_payment_intent_id' => 'pi_fresh', 'auto_top_up_pending_at' => now()->subMinutes(30)]);
     Wallet::factory()->create();
 
-    (new CheckStaleWalletAutoTopUps)->handle();
+    $this->artisan('wallets:check-stale-auto-top-ups')->assertSuccessful();
 
     Queue::assertPushed(CheckWalletBalance::class, 1);
     Queue::assertPushed(CheckWalletBalance::class, fn (CheckWalletBalance $job): bool => $job->wallet->is($this->wallet));
 
     $events = collect(app(Schedule::class)->events())
-        ->filter(fn ($event): bool => str_contains((string) $event->description, CheckStaleWalletAutoTopUps::class));
+        ->filter(fn ($event): bool => str_contains((string) $event->command, 'wallets:check-stale-auto-top-ups'));
 
     expect($events)->toHaveCount(1)
         ->and($events->first()->expression)->toBe('0 * * * *');
@@ -1147,7 +1146,7 @@ test('every hour each wallet with a top-up in flight over an hour is checked', f
 
 test('with the wallet off the check for wallets in flight never runs', function () {
     $event = collect(app(Schedule::class)->events())
-        ->first(fn ($event): bool => str_contains((string) $event->description, CheckStaleWalletAutoTopUps::class));
+        ->first(fn ($event): bool => str_contains((string) $event->command, 'wallets:check-stale-auto-top-ups'));
 
     expect($event->filtersPass(app()))->toBeTrue();
 

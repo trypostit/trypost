@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Jobs\Wallet;
+namespace App\Console\Commands\Wallet;
 
 use App\Enums\Billing\Currency;
 use App\Enums\SocialAccount\Platform;
@@ -12,25 +12,21 @@ use App\Models\Post;
 use App\Models\Wallet;
 use App\Services\Wallet\ExchangeRate;
 use App\Support\Wallet\XPublishCost;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
-class WarnXPostsAtRisk implements ShouldQueue
+class WarnXPostsAtRisk extends Command
 {
-    use Queueable;
-
     private const int WINDOW_HOURS = 24;
 
     private const int WARNED_REMEMBERED_HOURS = 48;
 
-    public function __construct()
-    {
-        $this->onQueue('wallet');
-    }
+    protected $signature = 'wallets:warn-x-posts-at-risk';
 
-    public function handle(): void
+    protected $description = 'Email the owners whose balance will not cover the X posts scheduled for the next 24 hours';
+
+    public function handle(): int
     {
         Post::query()
             ->with('workspace.account.owner', 'workspace.account.wallet', 'workspace.account.subscriptions')
@@ -39,13 +35,15 @@ class WarnXPostsAtRisk implements ShouldQueue
             ->whereBetween('scheduled_at', [now(), now()->addHours(self::WINDOW_HOURS)])
             ->get()
             ->groupBy(fn (Post $post): string => (string) $post->workspace->account_id)
-            ->each(fn (Collection $posts) => $this->warn($posts->first()->workspace->account, $posts));
+            ->each(fn (Collection $posts) => $this->warnOwnerIfUncovered($posts->first()->workspace->account, $posts));
+
+        return self::SUCCESS;
     }
 
     /**
      * @param  Collection<int, Post>  $posts
      */
-    private function warn(Account $account, Collection $posts): void
+    private function warnOwnerIfUncovered(Account $account, Collection $posts): void
     {
         $wallet = $account->wallet;
 
