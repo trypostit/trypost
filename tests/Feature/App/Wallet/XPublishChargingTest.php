@@ -1108,4 +1108,20 @@ test('a thread that ran out of funds midway is resumed by the user\'s retry afte
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
-test('an alt text whose request never left for X is refunded, like a create that never reached X')->todo();
+test('an alt text whose request never left for X is refunded, like a create that never reached X', function (int $errno) {
+    fundWalletThroughLedger($this->wallet, 10_000_000);
+    $this->post->update(['media' => [imageMedia('photo', 'a red bike')]]);
+    fakeXForCharging([201], whileSendingAltText: fn () => throw curlFailure($errno));
+
+    runPublishJob($this->post);
+
+    $altTextCharge = chargesOf($this->post)->firstWhere('operation', Operation::XMediaMetadataCreate);
+
+    expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
+        ->and($altTextCharge->refundedMicros())->toBe(5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+})->with([
+    'host not resolved' => [CURLE_COULDNT_RESOLVE_HOST],
+    'connection refused' => [CURLE_COULDNT_CONNECT],
+]);

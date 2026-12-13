@@ -361,8 +361,8 @@ class XPublisher
                     ],
                 ],
             ]);
-        } catch (ConnectionException) {
-            $this->settle($charge, ChargeOutcome::Unconfirmed);
+        } catch (ConnectionException $exception) {
+            $this->settle($charge, self::failedBeforeSending($exception) ? ChargeOutcome::Failed : ChargeOutcome::Unconfirmed);
 
             return;
         }
