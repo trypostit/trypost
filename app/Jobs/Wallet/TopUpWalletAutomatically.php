@@ -163,8 +163,12 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
                 'confirm' => true,
                 'metadata' => WalletStripeMetadata::for($wallet->account_id, $amountMicros, TransactionType::AutoTopUp, null, $payment),
             ], ['idempotency_key' => "wallet-auto-top-up:{$wallet->id}:{$attemptStartedAt}"]);
-        } catch (CardException|InvalidRequestException $exception) {
-            if ($exception instanceof InvalidRequestException && ! self::isLostCard($exception)) {
+        } catch (CardException $exception) {
+            $this->failDeclined($wallet, $attemptStartedAt, data_get($exception->getError(), 'payment_intent.id'), $failAutoTopUp);
+
+            return;
+        } catch (InvalidRequestException $exception) {
+            if (! self::isLostCard($exception)) {
                 throw $exception;
             }
 
