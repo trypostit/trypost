@@ -21,10 +21,6 @@ const PROMPT_COPY = {
     },
 };
 
-const props = defineProps<{
-    costMicros: number;
-}>();
-
 const page = usePage<SharedData>();
 
 const wallet = computed(
@@ -40,7 +36,6 @@ const prompt = computed((): WalletPrompt | null => {
 });
 
 const warningParams = (current: WalletStatus): Record<string, string> => ({
-    cost: formatMicros(props.costMicros),
     balance: formatMicros(current.balance_micros),
     owner: current.owner_name,
 });

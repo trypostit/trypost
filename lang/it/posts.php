@@ -337,11 +337,10 @@ return [
         'x_balance' => [
             'subscribe' => 'Abbonati ora',
             'blocked' => 'Il tuo saldo non copre questo post su X',
-            'cost' => 'Pubblicare costa :cost su X',
             'warning' => [
-                'owner' => 'Questo post costa :cost su X e il tuo saldo è di :balance. Per pubblicarlo ora, aggiungi prima credito.',
-                'member' => 'Questo post costa :cost su X e il saldo è di :balance. Per pubblicarlo ora, :owner deve aggiungere credito.',
-                'owner_unsubscribed' => 'Questo post costa :cost su X e il tuo saldo è di :balance. Per pubblicarlo ora, abbonati e aggiungi credito.',
+                'owner' => 'Il tuo saldo di :balance non copre questo post su X. Per pubblicarlo ora, aggiungi prima credito.',
+                'member' => 'Il saldo di :balance non copre questo post su X. Per pubblicarlo ora, :owner deve aggiungere credito.',
+                'owner_unsubscribed' => 'Il tuo saldo di :balance non copre questo post su X. Per pubblicarlo ora, abbonati e aggiungi credito.',
             ],
             'add_funds' => 'Aggiungi credito',
         ],

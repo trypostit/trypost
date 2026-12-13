@@ -68,7 +68,6 @@ import MediaEditorDialog, {
 } from '@/components/app/posts/composer/MediaEditorDialog.vue';
 import PostComposerPermissionWarning from '@/components/app/posts/composer/PostComposerPermissionWarning.vue';
 import PostComposerXBalanceWarning from '@/components/app/posts/composer/PostComposerXBalanceWarning.vue';
-import PostComposerXPublishCost from '@/components/app/posts/composer/PostComposerXPublishCost.vue';
 import ResumeUnfinishedPostDialog from '@/components/app/posts/composer/ResumeUnfinishedPostDialog.vue';
 import ThreadUnavailableWarning from '@/components/app/posts/composer/ThreadUnavailableWarning.vue';
 import ChannelMediaWarnings from '@/components/app/posts/editor/ChannelMediaWarnings.vue';
@@ -1246,13 +1245,6 @@ const showsXBalanceWarning = (group: NetworkGroup): boolean => {
     }
 
     return xPublishBalance.isBalanceShort.value;
-};
-const showsXCostFor = (group: NetworkGroup): boolean => {
-    if (!isXGroup(group)) {
-        return false;
-    }
-
-    return xPublishBalance.showsCost.value;
 };
 /** Use zero to prevent adding replies while keeping stored replies editable. */
 const groupReplyLimit = (group: NetworkGroup): number => {
@@ -3012,14 +3004,6 @@ const onDialogOpenChange = (value: boolean): void => {
                                         "
                                     />
                                 </template>
-                                <template
-                                    v-else-if="showsXCostFor(group)"
-                                    #header
-                                >
-                                    <PostComposerXPublishCost
-                                        :cost-micros="xPublishBalance.costMicros.value"
-                                    />
-                                </template>
                                 <template #warnings>
                                     <WarningLine
                                         v-if="metaRequirement(group.anchor)"
@@ -3038,7 +3022,6 @@ const onDialogOpenChange = (value: boolean): void => {
                                     />
                                     <PostComposerXBalanceWarning
                                         v-if="showsXBalanceWarning(group)"
-                                        :cost-micros="xPublishBalance.costMicros.value"
                                     />
                                     <PostComposerPermissionWarning
                                         :accounts="group.accounts"

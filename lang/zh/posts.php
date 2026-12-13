@@ -337,11 +337,10 @@ return [
         'x_balance' => [
             'subscribe' => '立即订阅',
             'blocked' => '你的余额不足以支付这条 X 帖子',
-            'cost' => '在 X 上发布需要 :cost',
             'warning' => [
-                'owner' => '这条帖子在 X 上需要 :cost，你的余额为 :balance。要立即发布，请先充值。',
-                'member' => '这条帖子在 X 上需要 :cost，余额为 :balance。要立即发布，需要 :owner 充值。',
-                'owner_unsubscribed' => '这条帖子在 X 上需要 :cost，你的余额为 :balance。要立即发布，请订阅并充值。',
+                'owner' => '你的余额 :balance 不足以支付这条 X 帖子。要立即发布，请先充值。',
+                'member' => '余额 :balance 不足以支付这条 X 帖子。要立即发布，需要 :owner 充值。',
+                'owner_unsubscribed' => '你的余额 :balance 不足以支付这条 X 帖子。要立即发布，请订阅并充值。',
             ],
             'add_funds' => '充值',
         ],

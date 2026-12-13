@@ -337,11 +337,10 @@ return [
         'x_balance' => [
             'subscribe' => '지금 구독하기',
             'blocked' => '잔액으로 X의 이 게시물 비용을 충당할 수 없습니다',
-            'cost' => 'X에 게시하면 :cost이(가) 듭니다',
             'warning' => [
-                'owner' => '이 게시물은 X에서 :cost이(가) 들고 잔액은 :balance입니다. 지금 게시하려면 먼저 잔액을 추가하세요.',
-                'member' => '이 게시물은 X에서 :cost이(가) 들고 잔액은 :balance입니다. 지금 게시하려면 :owner 님이 잔액을 추가해야 합니다.',
-                'owner_unsubscribed' => '이 게시물은 X에서 :cost이(가) 들고 잔액은 :balance입니다. 지금 게시하려면 구독하고 잔액을 추가하세요.',
+                'owner' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 지금 게시하려면 먼저 잔액을 추가하세요.',
+                'member' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 지금 게시하려면 :owner 님이 잔액을 추가해야 합니다.',
+                'owner_unsubscribed' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 지금 게시하려면 구독하고 잔액을 추가하세요.',
             ],
             'add_funds' => '잔액 추가',
         ],

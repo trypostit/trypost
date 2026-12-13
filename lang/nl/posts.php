@@ -337,11 +337,10 @@ return [
         'x_balance' => [
             'subscribe' => 'Nu abonneren',
             'blocked' => 'Je tegoed is niet genoeg voor deze post op X',
-            'cost' => 'Publiceren kost :cost op X',
             'warning' => [
-                'owner' => 'Deze post kost :cost op X en je tegoed is :balance. Waardeer eerst op om hem nu te publiceren.',
-                'member' => 'Deze post kost :cost op X en het tegoed is :balance. Om hem nu te publiceren, moet :owner opwaarderen.',
-                'owner_unsubscribed' => 'Deze post kost :cost op X en je tegoed is :balance. Neem een abonnement en waardeer op om hem nu te publiceren.',
+                'owner' => 'Je tegoed van :balance dekt deze post op X niet. Waardeer eerst op om hem nu te publiceren.',
+                'member' => 'Het tegoed van :balance dekt deze post op X niet. Om hem nu te publiceren, moet :owner opwaarderen.',
+                'owner_unsubscribed' => 'Je tegoed van :balance dekt deze post op X niet. Neem een abonnement en waardeer op om hem nu te publiceren.',
             ],
             'add_funds' => 'Opwaarderen',
         ],

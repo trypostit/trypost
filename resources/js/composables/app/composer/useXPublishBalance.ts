@@ -5,7 +5,7 @@ import type { usePostComposition } from '@/composables/app/composer/usePostCompo
 import { plainText } from '@/lib/app/plainText';
 import { threadRepliesOf } from '@/lib/app/threadReplies';
 import { type XCostSegment, xPostCostMicros } from '@/lib/app/xPostCost';
-import { blank, filled } from '@/lib/helpers';
+import { filled } from '@/lib/helpers';
 import type { SharedData } from '@/types';
 import { ContentType } from '@/types/app/content-type';
 import type { ComposerAccount } from '@/types/app/post-composition';
@@ -98,17 +98,7 @@ export const useXPublishBalance = (
         return costMicros.value > current.balance_micros;
     });
 
-    const showsCost = computed((): boolean => {
-        if (blank(wallet.value)) {
-            return false;
-        }
-
-        return costMicros.value > 0;
-    });
-
     return {
-        costMicros,
         isBalanceShort,
-        showsCost,
     };
 };

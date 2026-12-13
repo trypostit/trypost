@@ -36,10 +36,9 @@ function openXComposer(User $user, SocialAccount $x, string $text): mixed
 
 test('a post the balance does not cover holds back Publish now, and the owner can add funds in a new tab', function () {
     $page = openXComposer($this->owner, $this->x, 'Read https://acme.com/post');
-    waitForText($page, '@x-balance-warning', '$0.20');
+    waitForText($page, '@x-balance-warning', '$0.10');
 
-    $page->assertSeeIn('@x-balance-warning', '$0.10')
-        ->assertSeeIn('@x-publish-cost', '$0.20')
+    $page->assertDontSeeIn('@x-balance-warning', '$0.20')
         ->assertVisible('@x-balance-top-up');
     waitForState($page, '@composer-submit', "element.dataset.scheduleMode === 'now' && element.getAttribute('aria-disabled') === 'true'");
 
@@ -119,12 +118,13 @@ test('a member is told who can add funds', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a post the balance covers shows its cost and no warning', function () {
+test('a post the balance covers shows no warning and no cost', function () {
     $page = openXComposer($this->owner, $this->x, 'Hello from X');
     waitForState($page, "@composer-caption-{$this->x->id}", "element.value === 'Hello from X'");
-    waitForText($page, '@x-publish-cost', 'Publishing costs $0.015 on X');
+    letPageRun($page, 300);
 
     $page->assertMissing('@x-balance-warning')
+        ->assertDontSee('$0.015')
         ->click('@composer-schedule-trigger')
         ->click('@composer-schedule-now');
     waitForState($page, '@composer-submit', "element.dataset.scheduleMode === 'now'");
@@ -133,15 +133,14 @@ test('a post the balance covers shows its cost and no warning', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('with the wallet off the X card shows no cost', function () {
+test('with the wallet off the X card shows no balance warning', function () {
     config()->set('trypost.wallet.enabled', false);
 
     $page = openXComposer($this->owner, $this->x, 'Read https://acme.com/post');
     waitForState($page, "@composer-caption-{$this->x->id}", "element.value === 'Read https://acme.com/post'");
     letPageRun($page, 300);
 
-    $page->assertMissing('@x-publish-cost')
-        ->assertMissing('@x-balance-warning')
+    $page->assertMissing('@x-balance-warning')
         ->assertNoJavaScriptErrors();
 });
 
@@ -181,23 +180,20 @@ test('the banner names the owner for a member and stays away without an X channe
         ->assertNoJavaScriptErrors();
 });
 
-test('a thread reply adds its cost to the X card', function () {
-    Wallet::query()->update(['balance_micros' => 10_000_000]);
-
+test('a thread reply counts against the balance', function () {
     $page = openXComposer($this->owner, $this->x, 'Hello');
-    waitForText($page, '@x-publish-cost', '$0.015');
     waitFor($page, '@thread-start');
-    $page->click('@thread-start');
+    $page->assertMissing('@x-balance-warning')
+        ->click('@thread-start');
     waitFor($page, '@thread-reply-0');
     $page->fill('@thread-reply-0', 'see acme.io');
-    waitForText($page, '@x-publish-cost', '$0.215');
+    waitForText($page, '@x-balance-warning', '$0.10');
 
     $page->assertNoJavaScriptErrors();
 });
 
 test('stored thread replies cost nothing on a channel whose replies are off', function () {
     config()->set('trypost.platforms.x.permissions.thread_replies', ['scopes' => ['tweet.moderate.write']]);
-    Wallet::query()->update(['balance_micros' => 10_000_000]);
     $post = Post::factory()->forAccount($this->x)->create([
         'user_id' => $this->owner->id,
         'content' => '<p>Hello</p>',
@@ -208,10 +204,10 @@ test('stored thread replies cost nothing on a channel whose replies are off', fu
 
     $page = visit(route('app.posts.edit', $post));
     waitForOpen($page, '@post-composer-dialog');
-    waitForText($page, '@x-publish-cost', '$0.015');
+    waitFor($page, "@composer-caption-{$this->x->id}");
     letPageRun($page, 300);
 
-    $page->assertDontSeeIn('@x-publish-cost', '$0.215')
+    $page->assertMissing('@x-balance-warning')
         ->assertNoJavaScriptErrors();
 });
 
@@ -229,7 +225,6 @@ test('two X channels are summed against the balance', function () {
         ->click("@composer-account-option-{$second->id}");
     waitFor($page, "@composer-caption-{$this->x->id}");
     $page->fill("@composer-caption-{$this->x->id}", 'Hello');
-    waitForText($page, '@x-publish-cost', '$0.03');
     waitForText($page, '@x-balance-warning', '$0.02');
 
     $page->assertNoJavaScriptErrors();

@@ -337,11 +337,10 @@ return [
         'x_balance' => [
             'subscribe' => 'Suscribirse ahora',
             'blocked' => 'Tu saldo no cubre esta publicación en X',
-            'cost' => 'Publicar cuesta :cost en X',
             'warning' => [
-                'owner' => 'Esta publicación cuesta :cost en X y tu saldo es :balance. Para publicarla ahora, añade saldo antes.',
-                'member' => 'Esta publicación cuesta :cost en X y el saldo es :balance. Para publicarla ahora, :owner tiene que añadir saldo.',
-                'owner_unsubscribed' => 'Esta publicación cuesta :cost en X y tu saldo es :balance. Para publicarla ahora, suscríbete y añade saldo.',
+                'owner' => 'Tu saldo de :balance no cubre esta publicación en X. Para publicarla ahora, añade saldo antes.',
+                'member' => 'El saldo de :balance no cubre esta publicación en X. Para publicarla ahora, :owner tiene que añadir saldo.',
+                'owner_unsubscribed' => 'Tu saldo de :balance no cubre esta publicación en X. Para publicarla ahora, suscríbete y añade saldo.',
             ],
             'add_funds' => 'Añadir saldo',
         ],

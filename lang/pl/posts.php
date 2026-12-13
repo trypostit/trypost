@@ -337,11 +337,10 @@ return [
         'x_balance' => [
             'subscribe' => 'Subskrybuj teraz',
             'blocked' => 'Saldo nie pokrywa tego posta na X',
-            'cost' => 'Publikacja na X kosztuje :cost',
             'warning' => [
-                'owner' => 'Ten post kosztuje :cost na X, a saldo wynosi :balance. Aby opublikować go teraz, najpierw doładuj saldo.',
-                'member' => 'Ten post kosztuje :cost na X, a saldo wynosi :balance. Aby opublikować go teraz, :owner musi doładować saldo.',
-                'owner_unsubscribed' => 'Ten post kosztuje :cost na X, a saldo wynosi :balance. Aby opublikować go teraz, wykup subskrypcję i doładuj saldo.',
+                'owner' => 'Saldo :balance nie pokrywa tego posta na X. Aby opublikować go teraz, najpierw doładuj saldo.',
+                'member' => 'Saldo :balance nie pokrywa tego posta na X. Aby opublikować go teraz, :owner musi doładować saldo.',
+                'owner_unsubscribed' => 'Saldo :balance nie pokrywa tego posta na X. Aby opublikować go teraz, wykup subskrypcję i doładuj saldo.',
             ],
             'add_funds' => 'Doładuj saldo',
         ],

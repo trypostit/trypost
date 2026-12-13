@@ -337,11 +337,10 @@ return [
         'x_balance' => [
             'subscribe' => 'Şimdi abone ol',
             'blocked' => 'Bakiyeniz X\'teki bu gönderiyi karşılamıyor',
-            'cost' => 'X\'te yayınlamak :cost tutuyor',
             'warning' => [
-                'owner' => 'Bu gönderi X\'te :cost tutuyor ve bakiyeniz :balance. Hemen yayınlamak için önce bakiye yükleyin.',
-                'member' => 'Bu gönderi X\'te :cost tutuyor ve bakiye :balance. Hemen yayınlamak için :owner bakiye yüklemeli.',
-                'owner_unsubscribed' => 'Bu gönderi X\'te :cost tutuyor ve bakiyeniz :balance. Hemen yayınlamak için abone olun ve bakiye yükleyin.',
+                'owner' => 'Bakiyeniz (:balance) X\'teki bu gönderiyi karşılamıyor. Hemen yayınlamak için önce bakiye yükleyin.',
+                'member' => 'Bakiye (:balance) X\'teki bu gönderiyi karşılamıyor. Hemen yayınlamak için :owner bakiye yüklemeli.',
+                'owner_unsubscribed' => 'Bakiyeniz (:balance) X\'teki bu gönderiyi karşılamıyor. Hemen yayınlamak için abone olun ve bakiye yükleyin.',
             ],
             'add_funds' => 'Bakiye yükle',
         ],

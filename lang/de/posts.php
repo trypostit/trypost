@@ -337,11 +337,10 @@ return [
         'x_balance' => [
             'subscribe' => 'Jetzt abonnieren',
             'blocked' => 'Dein Guthaben reicht für diesen Beitrag auf X nicht',
-            'cost' => 'Veröffentlichen kostet auf X :cost',
             'warning' => [
-                'owner' => 'Dieser Beitrag kostet auf X :cost und dein Guthaben beträgt :balance. Um ihn jetzt zu veröffentlichen, lade zuerst Guthaben auf.',
-                'member' => 'Dieser Beitrag kostet auf X :cost und das Guthaben beträgt :balance. Um ihn jetzt zu veröffentlichen, muss :owner Guthaben aufladen.',
-                'owner_unsubscribed' => 'Dieser Beitrag kostet auf X :cost und dein Guthaben beträgt :balance. Um ihn jetzt zu veröffentlichen, schließe ein Abo ab und lade Guthaben auf.',
+                'owner' => 'Dein Guthaben von :balance reicht für diesen Beitrag auf X nicht. Um ihn jetzt zu veröffentlichen, lade zuerst Guthaben auf.',
+                'member' => 'Das Guthaben von :balance reicht für diesen Beitrag auf X nicht. Um ihn jetzt zu veröffentlichen, muss :owner Guthaben aufladen.',
+                'owner_unsubscribed' => 'Dein Guthaben von :balance reicht für diesen Beitrag auf X nicht. Um ihn jetzt zu veröffentlichen, schließe ein Abo ab und lade Guthaben auf.',
             ],
             'add_funds' => 'Guthaben aufladen',
         ],

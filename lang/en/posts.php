@@ -337,11 +337,10 @@ return [
         'x_balance' => [
             'subscribe' => 'Subscribe now',
             'blocked' => 'Your balance doesn\'t cover this post on X',
-            'cost' => 'Publishing costs :cost on X',
             'warning' => [
-                'owner' => 'This post costs :cost on X and your balance is :balance. To publish it now, add funds first.',
-                'member' => 'This post costs :cost on X and the balance is :balance. To publish it now, :owner needs to add funds.',
-                'owner_unsubscribed' => 'This post costs :cost on X and your balance is :balance. To publish it now, subscribe and add funds.',
+                'owner' => 'Your balance of :balance doesn\'t cover this post on X. To publish it now, add funds first.',
+                'member' => 'The balance of :balance doesn\'t cover this post on X. To publish it now, :owner needs to add funds.',
+                'owner_unsubscribed' => 'Your balance of :balance doesn\'t cover this post on X. To publish it now, subscribe and add funds.',
             ],
             'add_funds' => 'Add funds',
         ],

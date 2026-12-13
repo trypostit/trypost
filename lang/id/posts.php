@@ -337,11 +337,10 @@ return [
         'x_balance' => [
             'subscribe' => 'Berlangganan',
             'blocked' => 'Saldo kamu tidak cukup untuk postingan ini di X',
-            'cost' => 'Menerbitkan berbiaya :cost di X',
             'warning' => [
-                'owner' => 'Postingan ini berbiaya :cost di X dan saldo kamu :balance. Untuk menerbitkannya sekarang, tambah saldo dulu.',
-                'member' => 'Postingan ini berbiaya :cost di X dan saldonya :balance. Untuk menerbitkannya sekarang, :owner perlu menambah saldo.',
-                'owner_unsubscribed' => 'Postingan ini berbiaya :cost di X dan saldo kamu :balance. Untuk menerbitkannya sekarang, berlangganan lalu tambah saldo.',
+                'owner' => 'Saldo kamu :balance tidak cukup untuk postingan ini di X. Untuk menerbitkannya sekarang, tambah saldo dulu.',
+                'member' => 'Saldonya :balance tidak cukup untuk postingan ini di X. Untuk menerbitkannya sekarang, :owner perlu menambah saldo.',
+                'owner_unsubscribed' => 'Saldo kamu :balance tidak cukup untuk postingan ini di X. Untuk menerbitkannya sekarang, berlangganan lalu tambah saldo.',
             ],
             'add_funds' => 'Tambah saldo',
         ],
