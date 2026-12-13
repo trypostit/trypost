@@ -297,8 +297,8 @@ test('the x collector refuses to read for a channel whose analytics is off', fun
     Http::assertNothingSent();
 });
 
-test('self-hosted reads x analytics without the opt-in and charges nothing', function (): void {
-    config()->set('trypost.self_hosted', true);
+test('with the wallet off x analytics is read without the opt-in and nothing is charged', function (): void {
+    config()->set('trypost.wallet.enabled', false);
     $this->channel->forceFill(['x_analytics_enabled_at' => null])->save();
     Http::fake([config('trypost.platforms.x.api')."/users/{$this->channel->platform_user_id}*" => Http::response([
         'data' => ['public_metrics' => ['followers_count' => 42]],

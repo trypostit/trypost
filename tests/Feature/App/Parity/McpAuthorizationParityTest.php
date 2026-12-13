@@ -334,7 +334,7 @@ function mcpAuthParityTools(): array
 
 function mcpAuthParityBalanceArguments(): array
 {
-    config()->set('trypost.self_hosted', false);
+    config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
 
     return [];
 }

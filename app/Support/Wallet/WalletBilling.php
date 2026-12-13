@@ -21,6 +21,6 @@ final class WalletBilling
 
     public static function isEnabled(): bool
     {
-        return ! config('trypost.self_hosted');
+        return (bool) config('trypost.wallet.enabled');
     }
 }

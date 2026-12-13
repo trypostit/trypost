@@ -85,8 +85,8 @@ pest()->extend(BrowserTestCase::class)
 pest()->in('Feature/Admin', 'Browser/Admin')
     ->beforeEach(fn () => config()->set('trypost.self_hosted', false));
 
-pest()->in('Feature/App/Wallet')
-    ->beforeEach(fn () => config()->set('trypost.self_hosted', false));
+pest()->in('Feature/App/Wallet', 'Browser/App/Wallet')
+    ->beforeEach(fn () => config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]));
 
 pest()->in('Feature/App/Social')
     ->beforeEach(fn () => Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]));

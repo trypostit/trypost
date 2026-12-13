@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function (): void {
-    config()->set('trypost.self_hosted', false);
+    config()->set('trypost.wallet.enabled', true);
     config()->set('admin.quotas.x', ['enabled' => true, 'bearer_token' => 'x-bearer']);
     Queue::fake([CheckWalletBalance::class]);
 

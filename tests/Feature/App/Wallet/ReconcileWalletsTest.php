@@ -473,12 +473,12 @@ test('reconciling again changes nothing', function () {
         ->and($this->wallet->fresh()->balance_micros)->toBe($balance);
 });
 
-test('a self-hosted install never runs the reconciliation', function () {
+test('with the wallet off the reconciliation never runs', function () {
     $event = collect(app(Schedule::class)->events())->first(fn (Event $event): bool => Str::contains((string) $event->command, 'wallets:reconcile'));
 
     expect($event->filtersPass(app()))->toBeTrue();
 
-    config()->set('trypost.self_hosted', true);
+    config()->set('trypost.wallet.enabled', false);
 
     expect($event->filtersPass(app()))->toBeFalse();
 });

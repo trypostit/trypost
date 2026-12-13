@@ -9,8 +9,6 @@ use App\Models\Wallet;
 use Stripe\ApiRequestor;
 
 beforeEach(function (): void {
-    config()->set('trypost.self_hosted', false);
-
     $this->owner = workspaceOwner();
     fakeStripeBilling($this->owner->account);
     connectAiTo($this->owner);

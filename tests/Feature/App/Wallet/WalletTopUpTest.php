@@ -454,8 +454,8 @@ test('an owner working in another account\'s workspace adds funds to their own a
     expect(data_get($session, 'params.metadata.trypost_wallet_account_id'))->toBe($this->account->id);
 });
 
-test('a self-hosted install has no top-up', function () {
-    config()->set('trypost.self_hosted', true);
+test('with the wallet off there is no top-up', function () {
+    config()->set('trypost.wallet.enabled', false);
 
     $this->actingAs($this->owner)
         ->postJson(route('app.billing.wallet.top-up.store'), ['amount' => 25])

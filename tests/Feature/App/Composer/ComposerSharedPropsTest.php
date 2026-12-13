@@ -181,13 +181,13 @@ test('the composer key follows the workspace and the language', function () {
         ->and(ComposerResource::key($other))->not->toBe(ComposerResource::key($this->workspace));
 });
 
-test('the tld list and the x prices are shared on cloud and not on self-hosted', function (bool $selfHosted) {
-    config()->set('trypost.self_hosted', $selfHosted);
+test('the tld list and the x prices are shared only with the wallet on', function (bool $walletEnabled) {
+    config()->set('trypost.wallet.enabled', $walletEnabled);
     subscribeAccount($this->user->account);
 
     $props = data_get($this->actingAs($this->user)->get(route('app.posts.index'))->assertOk()->viewData('page'), 'props');
 
-    if ($selfHosted) {
+    if (! $walletEnabled) {
         expect($props)->not->toHaveKey('xLinkTlds')
             ->and($props)->not->toHaveKey('xPublishPrices');
     } else {
@@ -198,7 +198,7 @@ test('the tld list and the x prices are shared on cloud and not on self-hosted',
                 'media_metadata_create_micros' => Operation::XMediaMetadataCreate->priceMicros(),
             ]);
     }
-})->with(['cloud' => [false], 'self-hosted' => [true]]);
+})->with(['wallet on' => [true], 'wallet off' => [false]]);
 
 test('two edits of the same label within one second still change the key', function () {
     $this->freezeSecond();

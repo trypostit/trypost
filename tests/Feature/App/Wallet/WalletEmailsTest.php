@@ -373,13 +373,13 @@ test('a failed auto top-up still warns', function () {
     Mail::assertQueued(WalletPostsAtRisk::class, 1);
 });
 
-test('a self-hosted install never runs the unfunded posts check', function () {
+test('with the wallet off the unfunded posts check never runs', function () {
     $event = collect(app(Schedule::class)->events())
         ->first(fn ($event): bool => str_contains((string) $event->description, WarnXPostsAtRisk::class));
 
     expect($event->filtersPass(app()))->toBeTrue();
 
-    config()->set('trypost.self_hosted', true);
+    config()->set('trypost.wallet.enabled', false);
 
     expect($event->filtersPass(app()))->toBeFalse();
 });

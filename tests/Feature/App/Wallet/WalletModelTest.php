@@ -15,8 +15,8 @@ function transactionFor(Wallet $wallet, array $attributes = []): WalletTransacti
     return WalletTransaction::factory()->create(['wallet_id' => $wallet->id, ...$attributes]);
 }
 
-test('creating an account creates its empty wallet', function (bool $selfHosted) {
-    config()->set('trypost.self_hosted', $selfHosted);
+test('creating an account creates its empty wallet', function (bool $walletEnabled) {
+    config()->set('trypost.wallet.enabled', $walletEnabled);
 
     $account = Account::factory()->create();
 
@@ -25,7 +25,7 @@ test('creating an account creates its empty wallet', function (bool $selfHosted)
     expect($wallets)->toHaveCount(1)
         ->and($wallets->first()->balance_micros)->toBe(0)
         ->and($wallets->first()->auto_top_up_enabled)->toBeFalse();
-})->with(['cloud' => false, 'self-hosted' => true]);
+})->with(['wallet on' => true, 'wallet off' => false]);
 
 test('the wallet factory configures the account wallet instead of adding another', function () {
     $account = Account::factory()->create();

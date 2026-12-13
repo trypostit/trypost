@@ -1145,13 +1145,13 @@ test('every hour each wallet with a top-up in flight over an hour is checked', f
         ->and($events->first()->expression)->toBe('0 * * * *');
 });
 
-test('a self-hosted install never runs the check for wallets in flight', function () {
+test('with the wallet off the check for wallets in flight never runs', function () {
     $event = collect(app(Schedule::class)->events())
         ->first(fn ($event): bool => str_contains((string) $event->description, CheckStaleWalletAutoTopUps::class));
 
     expect($event->filtersPass(app()))->toBeTrue();
 
-    config()->set('trypost.self_hosted', true);
+    config()->set('trypost.wallet.enabled', false);
 
     expect($event->filtersPass(app()))->toBeFalse();
 });
@@ -1267,8 +1267,8 @@ test('only the account owner changes auto top-up', function () {
     expect($this->wallet->fresh()->auto_top_up_enabled)->toBeTrue();
 });
 
-test('a self-hosted install has no auto top-up', function () {
-    config()->set('trypost.self_hosted', true);
+test('with the wallet off there is no auto top-up', function () {
+    config()->set('trypost.wallet.enabled', false);
 
     $this->actingAs($this->owner)
         ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => false])

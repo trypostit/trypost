@@ -6,7 +6,7 @@ use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Billing\GetBalanceTool;
 use App\Models\Wallet;
 
-beforeEach(fn () => config()->set('trypost.self_hosted', false));
+beforeEach(fn () => config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]));
 
 test('the balance tool returns what the API returns', function () {
     $result = createApiTestToken();
@@ -23,8 +23,8 @@ test('the balance tool returns what the API returns', function () {
     expect($api)->toMatchArray(['balance' => 12.345, 'balance_formatted' => '$12.345']);
 });
 
-test('the balance tool cannot be called on self-hosted', function () {
-    config(['trypost.self_hosted' => true]);
+test('the balance tool cannot be called with the wallet off', function () {
+    config(['trypost.wallet.enabled' => false]);
     $result = createApiTestToken();
 
     TryPostServer::actingAs($result['user'])->tool(GetBalanceTool::class, [])->assertHasErrors();

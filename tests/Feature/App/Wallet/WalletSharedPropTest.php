@@ -121,15 +121,15 @@ test('a ledger write shows the new balance on the next page', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('walletStatus.balance_micros', 10_120_000));
 });
 
-test('there is no wallet status on self-hosted or without a workspace', function (Closure $setup) {
+test('there is no wallet status with the wallet off or without a workspace', function (Closure $setup) {
     $user = $setup($this->owner);
 
     $this->actingAs($user)
         ->get(route('app.profile.edit'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('walletStatus', null));
 })->with([
-    'self-hosted' => [function (User $owner): User {
-        config()->set('trypost.self_hosted', true);
+    'wallet off' => [function (User $owner): User {
+        config()->set('trypost.wallet.enabled', false);
 
         return $owner;
     }],

@@ -575,8 +575,8 @@ test('a post X answered is never sent or charged again when the job dies before 
         ->and(chargesOf($this->post))->toHaveCount(1);
 });
 
-test('a self-hosted install publishes on X without touching the wallet', function () {
-    config()->set('trypost.self_hosted', true);
+test('with the wallet off X publishes without touching the wallet', function () {
+    config()->set('trypost.wallet.enabled', false);
     $this->wallet->forceFill(['balance_micros' => 0])->save();
     $this->post->update(['media' => [imageMedia('photo', 'a red bike')], 'meta' => ['thread_replies' => ['Second']]]);
     fakeXForCharging([201, 201]);
@@ -587,8 +587,8 @@ test('a self-hosted install publishes on X without touching the wallet', functio
         ->and(WalletTransaction::query()->count())->toBe(0);
 });
 
-test('a self-hosted X create whose connection breaks fails as an unknown error and never waits for a check on X', function () {
-    config()->set('trypost.self_hosted', true);
+test('with the wallet off an X create whose connection breaks fails as an unknown error and never waits for a check on X', function () {
+    config()->set('trypost.wallet.enabled', false);
     fakeXForCharging([new ConnectionException('Timed out')]);
 
     runPublishJob($this->post);

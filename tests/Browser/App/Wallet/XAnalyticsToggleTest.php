@@ -21,7 +21,6 @@ function xChannelSnapshot(SocialAccount $channel): AnalyticsAccountDailySnapshot
 }
 
 beforeEach(function (): void {
-    config()->set('trypost.self_hosted', false);
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $this->owner = workspaceOwner();
@@ -161,8 +160,8 @@ test('insights of an X channel with analytics on shows neither the empty state n
         ->assertNoJavaScriptErrors();
 });
 
-test('a self-hosted install shows no X analytics empty state or setting', function () {
-    config()->set('trypost.self_hosted', true);
+test('with the wallet off there is no X analytics empty state or setting', function () {
+    config()->set('trypost.wallet.enabled', false);
     $this->actingAs($this->owner->fresh());
 
     $insights = visit(route('app.channels.insights', $this->channel));

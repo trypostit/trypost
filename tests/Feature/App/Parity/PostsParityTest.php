@@ -206,7 +206,7 @@ test('previewing a post returns the same payload through the api and through mcp
 });
 
 test('previewing an x post returns the same x cost through the api and through mcp', function () {
-    config()->set('trypost.self_hosted', false);
+    config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     subscribeAccount($this->workspace->account);
     $post = Post::factory()->forAccount($this->second, ContentType::XPost)->draft()->create(['user_id' => $this->user->id, 'content' => 'Read https://example.com']);
 

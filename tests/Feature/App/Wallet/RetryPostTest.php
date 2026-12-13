@@ -147,8 +147,8 @@ test('a member who publishes directly can retry', function () {
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
 });
 
-test('self-hosted retries a post failed for balance without checking the wallet', function () {
-    config()->set('trypost.self_hosted', true);
+test('with the wallet off a post failed for balance is retried without checking the wallet', function () {
+    config()->set('trypost.wallet.enabled', false);
     $this->wallet->forceFill(['balance_micros' => 0])->save();
 
     $this->actingAs($this->owner)->post(route('app.posts.retry.store', $this->post))->assertRedirect();

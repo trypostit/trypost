@@ -60,7 +60,7 @@ test('the api and mcp list what a channel cannot do until it is reconnected', fu
 });
 
 test('the api and mcp say whether a channel reads its analytics, which an x channel does only once its owner turns it on', function () {
-    config()->set('trypost.self_hosted', false);
+    config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     Queue::fake();
     subscribeAccount($this->workspace->account);
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
@@ -82,8 +82,8 @@ test('the api and mcp say whether a channel reads its analytics, which an x chan
     expect($listed())->toBe([$linkedin->id => true, $x->id => true]);
 });
 
-test('every channel reads its analytics on self-hosted', function () {
-    config()->set('trypost.self_hosted', true);
+test('every channel reads its analytics with the wallet off', function () {
+    config()->set('trypost.wallet.enabled', false);
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders(parityApi($this->token))->getJson(route('api.social-accounts.index'))

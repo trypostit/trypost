@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Models\Wallet;
 use Illuminate\Testing\TestResponse;
 
-beforeEach(fn () => config()->set('trypost.self_hosted', false));
+beforeEach(fn () => config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]));
 
 function balanceApiGet(string $token): TestResponse
 {
@@ -54,8 +54,8 @@ test('the balance endpoint needs a token', function () {
     test()->getJson(route('api.balance.show'), ['HTTP_HOST' => 'api.trypost.test'])->assertUnauthorized();
 });
 
-test('the balance endpoint is not there on self-hosted', function () {
-    config(['trypost.self_hosted' => true]);
+test('the balance endpoint is not there with the wallet off', function () {
+    config(['trypost.wallet.enabled' => false]);
     $result = createApiTestToken();
     subscribeAccount($result['workspace']->account);
 

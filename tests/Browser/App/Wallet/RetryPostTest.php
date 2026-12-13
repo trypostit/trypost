@@ -20,7 +20,6 @@ function failedXPostWithCategory(SocialAccount $channel, string $userId, ErrorCa
 }
 
 beforeEach(function (): void {
-    config()->set('trypost.self_hosted', false);
     Queue::fake();
 
     $this->owner = workspaceOwner();

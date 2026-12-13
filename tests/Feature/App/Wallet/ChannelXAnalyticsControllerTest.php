@@ -142,8 +142,8 @@ test('the value must be a boolean', function () {
         ->assertJsonValidationErrors('enabled');
 });
 
-test('the route is not found on a self-hosted install', function () {
-    config()->set('trypost.self_hosted', true);
+test('the route is not found with the wallet off', function () {
+    config()->set('trypost.wallet.enabled', false);
 
     $this->actingAs($this->owner)
         ->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => true])
@@ -168,8 +168,8 @@ test('the channel settings page does not offer the toggle to a workspace admin',
         ->assertInertia(fn ($page) => $page->where('channel.can_toggle_x_analytics', false));
 });
 
-test('the channel settings page offers no X analytics toggle or cost on a self-hosted install', function () {
-    config()->set('trypost.self_hosted', true);
+test('the channel settings page offers no X analytics toggle or cost with the wallet off', function () {
+    config()->set('trypost.wallet.enabled', false);
 
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))

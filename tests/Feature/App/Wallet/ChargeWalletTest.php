@@ -155,8 +155,8 @@ test('a partly refunded charge is still returned for its idempotency key', funct
     expect(chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: true)->id)->toBe($first->id);
 });
 
-test('self-hosted charges nothing', function () {
-    config()->set('trypost.self_hosted', true);
+test('with the wallet off nothing is charged', function () {
+    config()->set('trypost.wallet.enabled', false);
     $account = Account::factory()->create();
 
     $charge = app(ChargeWallet::class)->execute($account, Operation::XPostCreate, 1);
@@ -186,7 +186,7 @@ test('a balance check that refuses names the shortfall and asks the wallet to to
 
     expect(fn () => $chargeWallet->assertCovers(Account::factory()->create(), 1, Operation::XPostCreate))->toThrow(InsufficientBalanceException::class);
 
-    config()->set('trypost.self_hosted', true);
+    config()->set('trypost.wallet.enabled', false);
 
     $chargeWallet->assertCovers($wallet->account, 100_001, Operation::XPostCreate);
 });
@@ -409,8 +409,8 @@ test('the affordable quantity is what the balance covers, never more than wanted
     'a balance above what is wanted' => [1_000_000, 3, 3],
 ]);
 
-test('self-hosted affords every unit wanted', function () {
-    config()->set('trypost.self_hosted', true);
+test('with the wallet off every unit wanted is affordable', function () {
+    config()->set('trypost.wallet.enabled', false);
 
     expect(app(ChargeWallet::class)->affordableQuantity(walletWithBalance(0)->account, Operation::XPostRead, 10))->toBe(10);
 });

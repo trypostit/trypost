@@ -1599,8 +1599,8 @@ test('member can create post', function () {
     $response->assertRedirect();
 });
 
-test('the editor receives the tld list on cloud and not on self-hosted', function (bool $selfHosted, bool $expectsList) {
-    config()->set('trypost.self_hosted', $selfHosted);
+test('the editor receives the tld list only with the wallet on', function (bool $walletEnabled) {
+    config()->set('trypost.wallet.enabled', $walletEnabled);
     subscribeAccount($this->user->account);
 
     $post = Post::factory()->create([
@@ -1613,12 +1613,12 @@ test('the editor receives the tld list on cloud and not on self-hosted', functio
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('app/publish/Index')
-            ->when($expectsList, fn ($page) => $page->where('xLinkTlds', fn (Collection $tlds): bool => $tlds->contains('com') && $tlds->count() === count(LinkTlds::all())))
-            ->when(! $expectsList, fn ($page) => $page->missing('xLinkTlds'))
+            ->when($walletEnabled, fn ($page) => $page->where('xLinkTlds', fn (Collection $tlds): bool => $tlds->contains('com') && $tlds->count() === count(LinkTlds::all())))
+            ->when(! $walletEnabled, fn ($page) => $page->missing('xLinkTlds'))
         );
 })->with([
-    'cloud' => [false, true],
-    'self-hosted' => [true, false],
+    'wallet on' => [true],
+    'wallet off' => [false],
 ]);
 
 test('composer data carries each channel posting schedule', function () {

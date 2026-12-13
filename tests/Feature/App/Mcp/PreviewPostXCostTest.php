@@ -15,7 +15,7 @@ use App\Support\Wallet\Micros;
 use Illuminate\Testing\Fluent\AssertableJson;
 
 beforeEach(function () {
-    config()->set('trypost.self_hosted', false);
+    config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
@@ -69,8 +69,8 @@ test('the preview has no x cost for a post on another network', function () {
     expect(previewXCost($this->user, $post))->toBeNull();
 });
 
-test('the preview has no x cost on self-hosted', function () {
-    config()->set('trypost.self_hosted', true);
+test('the preview has no x cost with the wallet off', function () {
+    config()->set('trypost.wallet.enabled', false);
     $post = Post::factory()->forAccount($this->x, ContentType::XPost)->draft()->create(['user_id' => $this->user->id, 'content' => 'Hello from X']);
 
     expect(previewXCost($this->user, $post))->toBeNull();

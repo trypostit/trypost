@@ -23,6 +23,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | X wallet
+    |--------------------------------------------------------------------------
+    |
+    | Charges each X API request to the account's prepaid balance, topped up
+    | through Stripe. Off by default; TryPost Cloud turns it on.
+    |
+    */
+
+    'wallet' => [
+        'enabled' => (bool) env('WALLET_ENABLED', false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Changelog ("What's New")
     |--------------------------------------------------------------------------
     |

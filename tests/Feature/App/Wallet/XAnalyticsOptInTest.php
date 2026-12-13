@@ -134,8 +134,8 @@ test('a post restored on an x channel whose analytics is off is not read again',
     Queue::assertNotPushed(CollectPublicationMetrics::class);
 });
 
-test('self-hosted queues x analytics without the opt-in', function (): void {
-    config()->set('trypost.self_hosted', true);
+test('with the wallet off x analytics is queued without the opt-in', function (): void {
+    config()->set('trypost.wallet.enabled', false);
     $xPublication = analyticsPublicationFor($this->x);
 
     $this->artisan('analytics:dispatch-publication-metrics')->assertSuccessful();

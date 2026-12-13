@@ -11,8 +11,6 @@ use App\Support\PostingSchedule;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function (): void {
-    config()->set('trypost.self_hosted', false);
-
     $this->owner = workspaceOwner(['name' => 'Ana Owner']);
     subscribeAccount($this->owner->account);
     $this->x = SocialAccount::factory()->x()->create(['workspace_id' => $this->owner->current_workspace_id]);
@@ -135,8 +133,8 @@ test('a post the balance covers shows its cost and no warning', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a self-hosted install shows no cost on the X card', function () {
-    config()->set('trypost.self_hosted', true);
+test('with the wallet off the X card shows no cost', function () {
+    config()->set('trypost.wallet.enabled', false);
 
     $page = openXComposer($this->owner, $this->x, 'Read https://acme.com/post');
     waitForState($page, "@composer-caption-{$this->x->id}", "element.value === 'Read https://acme.com/post'");
