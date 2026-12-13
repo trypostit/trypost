@@ -30,18 +30,18 @@ beforeEach(function (): void {
     $this->wallet = Wallet::factory()->withBalance(1_000_000)->create(['account_id' => $this->owner->account_id]);
 });
 
-test('Publish again shows on a post blocked for balance only, and queues it once the wallet is funded', function () {
+test('Retry shows on a post blocked for balance only, and queues it once the wallet is funded', function () {
     $blocked = failedXPostWithCategory($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
     $other = failedXPostWithCategory($this->channel, $this->owner->id, ErrorCategory::Timeout);
 
     $this->actingAs($this->owner);
     $page = visit(route('app.posts.index', ['tab' => 'sent']));
 
-    waitFor($page, "@post-publish-again-{$blocked->id}");
-    $page->assertMissing("@post-publish-again-{$other->id}");
+    waitFor($page, "@post-retry-{$blocked->id}");
+    $page->assertMissing("@post-retry-{$other->id}");
 
-    $page->click("@post-publish-again-{$blocked->id}");
-    waitForGone($page, "@post-publish-again-{$blocked->id}");
+    $page->click("@post-retry-{$blocked->id}");
+    waitForGone($page, "@post-retry-{$blocked->id}");
 
     expect($blocked->fresh()->status)->toBe(PostStatus::Publishing);
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
@@ -55,16 +55,16 @@ test('a wallet that still cannot cover the post toasts the refusal and keeps the
     $this->actingAs($this->owner);
     $page = visit(route('app.posts.index', ['tab' => 'sent']));
 
-    waitFor($page, "@post-publish-again-{$blocked->id}");
-    $page->click("@post-publish-again-{$blocked->id}");
+    waitFor($page, "@post-retry-{$blocked->id}");
+    $page->click("@post-retry-{$blocked->id}");
     waitForText($page, '[data-sonner-toast]', __('posts.errors.x.insufficient_balance'));
 
-    $page->assertVisible("@post-publish-again-{$blocked->id}")->assertNoJavaScriptErrors();
+    $page->assertVisible("@post-retry-{$blocked->id}")->assertNoJavaScriptErrors();
     expect($blocked->fresh()->status)->toBe(PostStatus::Failed);
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('Publish again shows on the board card and in the post details of a post blocked for balance only', function () {
+test('Retry shows on the board card and in the post details of a post blocked for balance only', function () {
     $fromCard = failedXPostWithCategory($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
     $fromDetails = failedXPostWithCategory($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
     $other = failedXPostWithCategory($this->channel, $this->owner->id, ErrorCategory::Timeout);
@@ -72,17 +72,17 @@ test('Publish again shows on the board card and in the post details of a post bl
     $this->actingAs($this->owner);
     $page = visit(route('app.posts.board'))->resize(1280, 900);
 
-    waitFor($page, "@post-publish-again-board-{$fromCard->id}");
-    $page->assertMissing("@post-publish-again-board-{$other->id}");
-    $page->click("@post-publish-again-board-{$fromCard->id}");
-    waitForGone($page, "@post-publish-again-board-{$fromCard->id}");
+    waitFor($page, "@post-retry-board-{$fromCard->id}");
+    $page->assertMissing("@post-retry-board-{$other->id}");
+    $page->click("@post-retry-board-{$fromCard->id}");
+    waitForGone($page, "@post-retry-board-{$fromCard->id}");
 
     expect($fromCard->fresh()->status)->toBe(PostStatus::Publishing);
 
     $page->click("@board-card-open-{$fromDetails->id}");
-    waitFor($page, "@post-publish-again-details-{$fromDetails->id}");
-    $page->click("@post-publish-again-details-{$fromDetails->id}");
-    waitForGone($page, "@post-publish-again-details-{$fromDetails->id}");
+    waitFor($page, "@post-retry-details-{$fromDetails->id}");
+    $page->click("@post-retry-details-{$fromDetails->id}");
+    waitForGone($page, "@post-retry-details-{$fromDetails->id}");
 
     expect($fromDetails->fresh()->status)->toBe(PostStatus::Publishing);
     Queue::assertPushed(PublishToSocialPlatform::class, 2);

@@ -330,7 +330,7 @@ return [
 
     'actions' => [
         'view' => 'Lihat postingan',
-        'publish_again' => 'Terbitkan lagi',
+        'retry' => 'Coba lagi',
     ],
 
     'form' => [
@@ -992,9 +992,9 @@ return [
         ],
         'x' => [
             'post_unconfirmed' => 'X belum mengonfirmasi postingan ini. Periksa profil X kamu, dan jika tidak ada di sana, hubungi dukungan agar diterbitkan lagi.',
-            'insufficient_balance' => 'Saldo kamu tidak cukup untuk menerbitkan postingan ini di X. Tambah saldo, lalu terbitkan lagi.',
+            'insufficient_balance' => 'Saldo kamu tidak cukup untuk menerbitkan postingan ini di X. Tambah saldo, lalu pilih Coba lagi.',
         ],
-        'publish_again_unavailable' => 'Postingan ini tidak bisa diterbitkan lagi sekarang. Muat ulang halaman dan periksa statusnya.',
+        'retry_unavailable' => 'Postingan ini tidak bisa dicoba lagi sekarang. Muat ulang halaman dan periksa statusnya.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest belum mengonfirmasi Pin. Periksa papan Anda di Pinterest sebelum mencoba lagi.',
         ],

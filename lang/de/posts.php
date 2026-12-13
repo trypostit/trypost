@@ -330,7 +330,7 @@ return [
 
     'actions' => [
         'view' => 'Beitrag ansehen',
-        'publish_again' => 'Erneut veröffentlichen',
+        'retry' => 'Erneut versuchen',
     ],
 
     'form' => [
@@ -992,9 +992,9 @@ return [
         ],
         'x' => [
             'post_unconfirmed' => 'X hat diesen Beitrag nicht bestätigt. Prüfe dein X-Profil und kontaktiere den Support, falls er dort fehlt, damit er erneut veröffentlicht wird.',
-            'insufficient_balance' => 'Dein Guthaben reicht nicht, um diesen Beitrag auf X zu veröffentlichen. Lade Guthaben auf und veröffentliche erneut.',
+            'insufficient_balance' => 'Dein Guthaben reicht nicht, um diesen Beitrag auf X zu veröffentlichen. Lade Guthaben auf und wähle Erneut versuchen.',
         ],
-        'publish_again_unavailable' => 'Dieser Beitrag kann gerade nicht erneut veröffentlicht werden. Lade die Seite neu und prüfe seinen Status.',
+        'retry_unavailable' => 'Dieser Beitrag kann gerade nicht erneut versucht werden. Lade die Seite neu und prüfe seinen Status.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest hat den Pin nicht bestätigt. Prüfe deine Pinnwand auf Pinterest, bevor du es erneut versuchst.',
         ],

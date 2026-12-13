@@ -235,7 +235,7 @@ return [
         'title' => 'X-Beiträge nicht veröffentlicht',
         'heading' => 'X-Beiträge nicht veröffentlicht',
         'intro' => '{1} Dein Guthaben beträgt :balance, die Veröffentlichung dieses X-Beitrags kostet :cost. Er wurde nicht veröffentlicht.|[0,*] Dein Guthaben beträgt :balance, die Veröffentlichung dieser X-Beiträge kostet :cost. Sie wurden nicht veröffentlicht.',
-        'cta' => 'Lade Guthaben auf, öffne dann jeden Beitrag und wähle Erneut veröffentlichen.',
+        'cta' => 'Lade Guthaben auf, öffne dann jeden Beitrag und wähle Erneut versuchen.',
         'button' => 'Guthaben aufladen',
     ],
 

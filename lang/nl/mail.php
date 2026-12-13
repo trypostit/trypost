@@ -235,7 +235,7 @@ return [
         'title' => 'X-posts niet gepubliceerd',
         'heading' => 'X-posts niet gepubliceerd',
         'intro' => '{1} Je tegoed is :balance en deze X-post publiceren kost :cost, dus hij is niet gepubliceerd.|[0,*] Je tegoed is :balance en deze X-posts publiceren kost :cost, dus ze zijn niet gepubliceerd.',
-        'cta' => 'Waardeer op, open dan elke post en kies Opnieuw publiceren.',
+        'cta' => 'Waardeer op, open dan elke post en kies Opnieuw proberen.',
         'button' => 'Opwaarderen',
     ],
 

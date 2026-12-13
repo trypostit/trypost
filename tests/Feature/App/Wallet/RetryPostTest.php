@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Actions\Post\PublishAgainAfterTopUp;
 use App\Actions\Post\RetryFailedPost;
+use App\Actions\Post\RetryPostForUser;
 use App\Actions\Wallet\ChargeWallet;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\RetryOutcome;
@@ -48,7 +48,7 @@ function xPostFailedOnTimeout(SocialAccount $channel, User $author): Post
 
 test('a post blocked for balance is queued again once the wallet covers it', function () {
     $this->actingAs($this->owner)
-        ->post(route('app.posts.publish-again.store', $this->post))
+        ->post(route('app.posts.retry.store', $this->post))
         ->assertRedirect();
 
     $post = $this->post->fresh();
@@ -61,36 +61,36 @@ test('a post blocked for balance is queued again once the wallet covers it', fun
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
 });
 
-test('publishing again a post of another workspace is not found', function () {
+test('retrying a post of another workspace is not found', function () {
     $stranger = workspaceOwner();
     subscribeAccount($stranger->account);
 
     $this->actingAs($stranger)
-        ->post(route('app.posts.publish-again.store', $this->post))
+        ->post(route('app.posts.retry.store', $this->post))
         ->assertNotFound();
 
     expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Failed);
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('publishing again a post of another workspace of the same account is not found for a member outside it', function () {
+test('retrying a post of another workspace of the same account is not found for a member outside it', function () {
     $otherWorkspace = Workspace::factory()->create(['account_id' => $this->workspace->account_id, 'user_id' => $this->owner->id]);
     $post = blockedXPostBy(SocialAccount::factory()->x()->create(['workspace_id' => $otherWorkspace->id]), $this->owner);
     $member = workspaceMember($this->workspace, 'member');
 
     $this->actingAs($member)
-        ->post(route('app.posts.publish-again.store', $post))
+        ->post(route('app.posts.retry.store', $post))
         ->assertNotFound();
 
     expect($post->fresh()->publish_status)->toBe(PublishStatus::Failed);
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('the live segments of a thread survive publishing again', function () {
+test('the live segments of a thread survive a retry', function () {
     $progress = [ThreadProgress::KEY => [['id' => 'tweet-1', 'hash' => 'abc']]];
     $post = blockedXPostBy($this->channel, $this->owner, ['error_context' => ['category' => ErrorCategory::InsufficientBalance->value, ...$progress]]);
 
-    $this->actingAs($this->owner)->post(route('app.posts.publish-again.store', $post))->assertRedirect();
+    $this->actingAs($this->owner)->post(route('app.posts.retry.store', $post))->assertRedirect();
 
     expect(data_get($post->fresh()->error_context, ThreadProgress::KEY))->toBe($progress[ThreadProgress::KEY]);
 });
@@ -99,7 +99,7 @@ test('a wallet that still cannot cover the post refuses with the balance message
     $this->wallet->forceFill(['balance_micros' => 1_000])->save();
 
     $this->actingAs($this->owner)
-        ->postJson(route('app.posts.publish-again.store', $this->post))
+        ->postJson(route('app.posts.retry.store', $this->post))
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['post'])
         ->assertJsonPath('errors.post.0', __('posts.errors.x.insufficient_balance'));
@@ -109,61 +109,74 @@ test('a wallet that still cannot cover the post refuses with the balance message
     Queue::assertPushed(CheckWalletBalance::class);
 });
 
-test('a post that failed for another reason cannot be published again here', function () {
+test('a post that failed for another reason cannot be retried here', function () {
     $post = xPostFailedOnTimeout($this->channel, $this->owner);
 
     $this->actingAs($this->owner)
-        ->post(route('app.posts.publish-again.store', $post))
+        ->post(route('app.posts.retry.store', $post))
         ->assertRedirect()
-        ->assertSessionHasErrors(['post' => __('posts.errors.publish_again_unavailable')]);
+        ->assertSessionHasErrors(['post' => __('posts.errors.retry_unavailable')]);
 
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('publishing again a post that is no longer failed explains why', function () {
+test('retrying a post that is no longer failed explains why', function () {
     $this->post->forceFill(['status' => PostStatus::Publishing, 'publish_status' => PublishStatus::Pending])->save();
 
     $this->actingAs($this->owner)
-        ->post(route('app.posts.publish-again.store', $this->post))
+        ->post(route('app.posts.retry.store', $this->post))
         ->assertRedirect()
-        ->assertSessionHasErrors(['post' => __('posts.errors.publish_again_unavailable')]);
+        ->assertSessionHasErrors(['post' => __('posts.errors.retry_unavailable')]);
 
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('a member who needs approval cannot publish again', function () {
+test('a member who needs approval cannot retry', function () {
     $member = workspaceMember($this->workspace, 'approval');
 
-    $this->actingAs($member)->post(route('app.posts.publish-again.store', $this->post))->assertForbidden();
+    $this->actingAs($member)->post(route('app.posts.retry.store', $this->post))->assertForbidden();
 
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('a member who publishes directly can publish again', function () {
+test('a member who publishes directly can retry', function () {
     $member = workspaceMember($this->workspace, 'member');
 
-    $this->actingAs($member)->post(route('app.posts.publish-again.store', $this->post))->assertRedirect();
+    $this->actingAs($member)->post(route('app.posts.retry.store', $this->post))->assertRedirect();
 
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
 });
 
-test('self-hosted has no publish again route', function () {
+test('self-hosted retries a post failed for balance without checking the wallet', function () {
     config()->set('trypost.self_hosted', true);
+    $this->wallet->forceFill(['balance_micros' => 0])->save();
 
-    $this->actingAs($this->owner)->post(route('app.posts.publish-again.store', $this->post))->assertNotFound();
+    $this->actingAs($this->owner)->post(route('app.posts.retry.store', $this->post))->assertRedirect();
+
+    Queue::assertPushed(PublishToSocialPlatform::class, 1);
+});
+
+test('a post off X failed for balance is retried without checking the wallet', function () {
+    $this->wallet->forceFill(['balance_micros' => 0])->save();
+    $post = blockedXPostBy(SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]), $this->owner);
+
+    $this->actingAs($this->owner)->post(route('app.posts.retry.store', $post))->assertRedirect();
+
+    Queue::assertPushed(PublishToSocialPlatform::class, 1);
+    Queue::assertNotPushed(CheckWalletBalance::class);
 });
 
 test('two clicks queue the publish once', function () {
-    $this->actingAs($this->owner)->post(route('app.posts.publish-again.store', $this->post))->assertRedirect();
+    $this->actingAs($this->owner)->post(route('app.posts.retry.store', $this->post))->assertRedirect();
     $this->actingAs($this->owner)
-        ->postJson(route('app.posts.publish-again.store', $this->post))
+        ->postJson(route('app.posts.retry.store', $this->post))
         ->assertUnprocessable()
-        ->assertJsonPath('errors.post.0', __('posts.errors.publish_again_unavailable'));
+        ->assertJsonPath('errors.post.0', __('posts.errors.retry_unavailable'));
 
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
 });
 
-test('the cards say who can publish again', function () {
+test('the cards say who can retry', function () {
     $member = workspaceMember($this->workspace, 'approval');
     $other = xPostFailedOnTimeout($this->channel, $this->owner);
 
@@ -171,12 +184,12 @@ test('the cards say who can publish again', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->loadDeferredProps(fn ($reload) => $reload
                 ->has('posts.data', 2)
-                ->where('posts.data', fn ($posts) => collect($posts)->pluck('can_publish_again', 'id')->all() === [$this->post->id => true, $other->id => false] || collect($posts)->pluck('can_publish_again', 'id')->all() === [$other->id => false, $this->post->id => true])));
+                ->where('posts.data', fn ($posts) => collect($posts)->pluck('can_retry', 'id')->all() === [$this->post->id => true, $other->id => false] || collect($posts)->pluck('can_retry', 'id')->all() === [$other->id => false, $this->post->id => true])));
 
     $this->actingAs($member)->get(route('app.posts.index', ['tab' => 'sent']))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->loadDeferredProps(fn ($reload) => $reload
-                ->where('posts.data', fn ($posts) => collect($posts)->every(fn (array $post): bool => $post['can_publish_again'] === false))));
+                ->where('posts.data', fn ($posts) => collect($posts)->every(fn (array $post): bool => $post['can_retry'] === false))));
 });
 
 test('the cards check the authors for a block without a query per post', function () {
@@ -215,20 +228,20 @@ test('a card blocked for balance carries no workspace, account or owner data', f
                 })));
 });
 
-test('a post held by a blocked author or with an unconfirmed X create is not offered Publish again', function () {
+test('a post held by a blocked author or with an unconfirmed X create is not offered Retry', function () {
     $held = blockedXPostBy($this->channel, $this->owner);
     $held->user->forceFill(['blocked_at' => now()])->save();
     $unconfirmed = blockedXPostBy($this->channel, workspaceMember($this->workspace, 'member'), [
         'error_context' => ['category' => ErrorCategory::InsufficientBalance->value, PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'abc', 'key' => 'x-post:1:0:abc']],
     ]);
-    $publishAgain = app(PublishAgainAfterTopUp::class);
+    $retryPostForUser = app(RetryPostForUser::class);
 
-    expect($publishAgain->canPublishAgain($held->fresh()))->toBeFalse()
-        ->and($publishAgain->canPublishAgain($unconfirmed->fresh()))->toBeFalse();
+    expect($retryPostForUser->canRetry($held->fresh()))->toBeFalse()
+        ->and($retryPostForUser->canRetry($unconfirmed->fresh()))->toBeFalse();
 
     $this->actingAs(workspaceMember($this->workspace, 'admin'))
-        ->post(route('app.posts.publish-again.store', $unconfirmed))
-        ->assertSessionHasErrors(['post' => __('posts.errors.publish_again_unavailable')]);
+        ->post(route('app.posts.retry.store', $unconfirmed))
+        ->assertSessionHasErrors(['post' => __('posts.errors.retry_unavailable')]);
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
@@ -239,10 +252,10 @@ test('a retry the post changed under after the balance check refuses with a tran
     $retry->shouldReceive('execute')->andReturn(RetryOutcome::ChangedMeanwhile);
 
     try {
-        (new PublishAgainAfterTopUp($retry, app(ChargeWallet::class)))->execute($this->post);
+        (new RetryPostForUser($retry, app(ChargeWallet::class)))->execute($this->post);
         $this->fail('Expected a validation error.');
     } catch (ValidationException $exception) {
-        expect($exception->errors()['post'])->toBe([__('posts.errors.publish_again_unavailable')]);
+        expect($exception->errors()['post'])->toBe([__('posts.errors.retry_unavailable')]);
     }
 });
 
@@ -250,6 +263,6 @@ test('a refused retry queues no balance check', function () {
     $this->wallet->forceFill(['balance_micros' => 1_000])->save();
     $this->owner->forceFill(['blocked_at' => now()])->save();
 
-    expect(fn () => app(PublishAgainAfterTopUp::class)->execute($this->post->fresh()))->toThrow(ValidationException::class);
+    expect(fn () => app(RetryPostForUser::class)->execute($this->post->fresh()))->toThrow(ValidationException::class);
     Queue::assertNotPushed(CheckWalletBalance::class);
 });

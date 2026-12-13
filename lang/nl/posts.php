@@ -330,7 +330,7 @@ return [
 
     'actions' => [
         'view' => 'Post bekijken',
-        'publish_again' => 'Opnieuw publiceren',
+        'retry' => 'Opnieuw proberen',
     ],
 
     'form' => [
@@ -992,9 +992,9 @@ return [
         ],
         'x' => [
             'post_unconfirmed' => 'X heeft deze post niet bevestigd. Controleer je X-profiel en neem contact op met support als hij er niet staat, zodat hij opnieuw wordt gepubliceerd.',
-            'insufficient_balance' => 'Je tegoed is niet genoeg om deze post op X te publiceren. Waardeer op en publiceer opnieuw.',
+            'insufficient_balance' => 'Je tegoed is niet genoeg om deze post op X te publiceren. Waardeer op en kies Opnieuw proberen.',
         ],
-        'publish_again_unavailable' => 'Deze post kan nu niet opnieuw worden gepubliceerd. Laad de pagina opnieuw en controleer de status.',
+        'retry_unavailable' => 'Je kunt deze post nu niet opnieuw proberen. Laad de pagina opnieuw en controleer de status.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest heeft de pin niet bevestigd. Controleer je bord op Pinterest voordat je het opnieuw probeert.',
         ],

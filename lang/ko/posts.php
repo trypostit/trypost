@@ -330,7 +330,7 @@ return [
 
     'actions' => [
         'view' => '게시물 보기',
-        'publish_again' => '다시 게시',
+        'retry' => '다시 시도',
     ],
 
     'form' => [
@@ -992,9 +992,9 @@ return [
         ],
         'x' => [
             'post_unconfirmed' => 'X에서 이 게시물을 확인하지 못했습니다. X 프로필을 확인하고, 게시물이 없으면 지원팀에 문의해 다시 게시하세요.',
-            'insufficient_balance' => '잔액이 부족해 이 게시물을 X에 게시할 수 없습니다. 잔액을 추가한 뒤 다시 게시하세요.',
+            'insufficient_balance' => '잔액이 부족해 이 게시물을 X에 게시할 수 없습니다. 잔액을 추가한 뒤 “다시 시도”를 선택하세요.',
         ],
-        'publish_again_unavailable' => '지금은 이 게시물을 다시 게시할 수 없습니다. 페이지를 새로 고치고 상태를 확인하세요.',
+        'retry_unavailable' => '지금은 이 게시물을 다시 시도할 수 없습니다. 페이지를 새로 고치고 상태를 확인하세요.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest에서 핀을 확인하지 못했습니다. 다시 시도하기 전에 Pinterest에서 보드를 확인하세요.',
         ],

@@ -235,7 +235,7 @@ return [
         'title' => 'Publicaciones de X no publicadas',
         'heading' => 'Publicaciones de X no publicadas',
         'intro' => '{1} Tu saldo es :balance y publicar esta publicación de X cuesta :cost, así que no se publicó.|[0,*] Tu saldo es :balance y publicar estas publicaciones de X cuesta :cost, así que no se publicaron.',
-        'cta' => 'Añade saldo, abre cada publicación y elige Publicar de nuevo.',
+        'cta' => 'Añade saldo, abre cada publicación y elige Reintentar.',
         'button' => 'Añadir saldo',
     ],
 

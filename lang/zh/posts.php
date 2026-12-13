@@ -330,7 +330,7 @@ return [
 
     'actions' => [
         'view' => '查看帖子',
-        'publish_again' => '重新发布',
+        'retry' => '重试',
     ],
 
     'form' => [
@@ -992,9 +992,9 @@ return [
         ],
         'x' => [
             'post_unconfirmed' => 'X 未确认此帖子。请查看你的 X 主页，如果帖子不在，请联系支持团队重新发布。',
-            'insufficient_balance' => '余额不足，无法在 X 上发布此帖子。请充值后重新发布。',
+            'insufficient_balance' => '余额不足，无法在 X 上发布此帖子。请充值后选择“重试”。',
         ],
-        'publish_again_unavailable' => '现在无法重新发布这条帖子。请刷新页面并查看其状态。',
+        'retry_unavailable' => '现在无法重试这条帖子。请刷新页面并查看其状态。',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest 未确认 Pin。请先在 Pinterest 查看你的图板，再重试。',
         ],

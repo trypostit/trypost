@@ -109,7 +109,7 @@ export interface PostCard {
     notes_count: number;
     media?: MediaItem[];
     can_delete: boolean;
-    can_publish_again?: boolean;
+    can_retry?: boolean;
     metrics?: PostCardMetrics | null;
 }
 

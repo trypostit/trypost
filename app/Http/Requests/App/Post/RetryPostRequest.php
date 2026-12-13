@@ -8,11 +8,11 @@ use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
-class PublishPostAgainRequest extends FormRequest
+class RetryPostRequest extends FormRequest
 {
     public function authorize(): Response
     {
-        return Gate::inspect('publishAgain', $this->route('post'));
+        return Gate::inspect('retry', $this->route('post'));
     }
 
     /**

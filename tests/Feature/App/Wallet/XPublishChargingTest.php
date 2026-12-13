@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Actions\Post\PublishAgainAfterTopUp;
 use App\Actions\Post\RetryFailedPost;
+use App\Actions\Post\RetryPostForUser;
 use App\Actions\Wallet\ReconcileXCharges;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\RetryOutcome;
@@ -652,7 +652,7 @@ test('a retry does not send or charge the alt text of an image X already has', f
         ->and(chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate))->toHaveCount(1);
 });
 
-test('publishing again after a top-up neither uploads nor charges again the alt text X already has', function () {
+test('retrying after a top-up neither uploads nor charges again the alt text X already has', function () {
     $this->post->update(['media' => [imageMedia('photo', 'a red bike')]]);
     $drainsBalance = true;
     fakeXForCharging([201], whileSendingAltText: function () use (&$drainsBalance): void {
@@ -666,7 +666,7 @@ test('publishing again after a top-up neither uploads nor charges again the alt 
 
     $drainsBalance = false;
     Wallet::query()->whereKey($this->wallet->id)->update(['balance_micros' => 10_000_000]);
-    app(PublishAgainAfterTopUp::class)->execute($this->post->fresh());
+    app(RetryPostForUser::class)->execute($this->post->fresh());
 
     $metadataRequests = Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/media/metadata'));
 
@@ -676,7 +676,7 @@ test('publishing again after a top-up neither uploads nor charges again the alt 
         ->and(chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate))->toHaveCount(1);
 });
 
-test('publishing again after a top-up uploads and charges again the alt text of media X no longer has', function () {
+test('retrying after a top-up uploads and charges again the alt text of media X no longer has', function () {
     failForBalanceKeepingAltText($this->post, $this->wallet, isMediaExpired: true);
 
     expect($this->post->fresh()->failedForBalance())->toBeTrue()
@@ -684,7 +684,7 @@ test('publishing again after a top-up uploads and charges again the alt text of 
         ->and(PublishCheckpoint::xAltTextMediaIds($this->post->fresh()->error_context))->toBe(['uploaded-1']);
 
     Wallet::query()->whereKey($this->wallet->id)->update(['balance_micros' => 10_000_000]);
-    app(PublishAgainAfterTopUp::class)->execute($this->post->fresh());
+    app(RetryPostForUser::class)->execute($this->post->fresh());
 
     $metadataRequests = Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/media/metadata'))
         ->map(fn (array $pair): mixed => data_get($pair[0]->data(), 'id'));
@@ -695,11 +695,11 @@ test('publishing again after a top-up uploads and charges again the alt text of 
         ->and(chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate))->toHaveCount(2);
 });
 
-test('publishing again with a balance that covers the create but not the alt text of media X no longer has fails for balance before the create', function () {
+test('retrying with a balance that covers the create but not the alt text of media X no longer has fails for balance before the create', function () {
     failForBalanceKeepingAltText($this->post, $this->wallet, isMediaExpired: true);
 
     Wallet::query()->whereKey($this->wallet->id)->update(['balance_micros' => Operation::XPostCreate->priceMicros()]);
-    app(PublishAgainAfterTopUp::class)->execute($this->post->fresh());
+    app(RetryPostForUser::class)->execute($this->post->fresh());
 
     $post = $this->post->fresh();
     $createRequests = Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/2/tweets'));

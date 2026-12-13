@@ -235,7 +235,7 @@ return [
         'title' => 'Posts X non publiés',
         'heading' => 'Posts X non publiés',
         'intro' => '{1} Votre solde est de :balance et publier ce post X coûte :cost : il n’a pas été publié.|[0,*] Votre solde est de :balance et publier ces posts X coûte :cost : ils n’ont pas été publiés.',
-        'cta' => 'Ajoutez des fonds, puis ouvrez chaque post et choisissez Publier à nouveau.',
+        'cta' => 'Ajoutez des fonds, puis ouvrez chaque post et choisissez Réessayer.',
         'button' => 'Ajouter des fonds',
     ],
 

@@ -43,8 +43,8 @@ use App\Http\Controllers\App\PostLabelController;
 use App\Http\Controllers\App\PostNoteController;
 use App\Http\Controllers\App\PostNoteMentionableController;
 use App\Http\Controllers\App\PostNoteReactionController;
-use App\Http\Controllers\App\PostPublishAgainController;
 use App\Http\Controllers\App\PostRecurrenceController;
+use App\Http\Controllers\App\PostRetryController;
 use App\Http\Controllers\App\PostScheduleController;
 use App\Http\Controllers\App\PostTemplateController;
 use App\Http\Controllers\App\PostTemplatePickerController;
@@ -273,7 +273,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::get('posts/{post}/group', [PostGroupController::class, 'show'])->name('app.posts.group.show');
     Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('app.posts.destroy');
     Route::post('posts/{post}/duplicate', [PostController::class, 'duplicate'])->name('app.posts.duplicate');
-    Route::post('posts/{post}/publish-again', [PostPublishAgainController::class, 'store'])->middleware(EnsureWalletEnabled::class)->name('app.posts.publish-again.store');
+    Route::post('posts/{post}/retry', [PostRetryController::class, 'store'])->name('app.posts.retry.store');
     Route::post('posts/link-preview', LinkPreviewController::class)
         ->middleware('throttle:30,1')
         ->name('app.posts.link-preview');

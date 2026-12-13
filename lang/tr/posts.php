@@ -330,7 +330,7 @@ return [
 
     'actions' => [
         'view' => 'Gönderiyi görüntüle',
-        'publish_again' => 'Yeniden yayınla',
+        'retry' => 'Yeniden dene',
     ],
 
     'form' => [
@@ -992,9 +992,9 @@ return [
         ],
         'x' => [
             'post_unconfirmed' => 'X bu gönderiyi onaylamadı. X profilinizi kontrol edin; gönderi orada yoksa yeniden yayınlanması için destekle iletişime geçin.',
-            'insufficient_balance' => 'Bakiyeniz bu gönderiyi X\'te yayınlamaya yetmiyor. Bakiye ekleyin ve yeniden yayınlayın.',
+            'insufficient_balance' => 'Bakiyeniz bu gönderiyi X\'te yayınlamaya yetmiyor. Bakiye ekleyin ve Yeniden dene\'yi seçin.',
         ],
-        'publish_again_unavailable' => 'Bu gönderi şu anda yeniden yayınlanamıyor. Sayfayı yenileyip durumunu kontrol edin.',
+        'retry_unavailable' => 'Bu gönderi şu anda yeniden denenemiyor. Sayfayı yenileyip durumunu kontrol edin.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest pini onaylamadı. Tekrar denemeden önce Pinterest’teki panonu kontrol et.',
         ],

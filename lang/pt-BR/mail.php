@@ -235,7 +235,7 @@ return [
         'title' => 'Posts do X não publicados',
         'heading' => 'Posts do X não publicados',
         'intro' => '{1} Seu saldo é :balance e publicar este post do X custa :cost, então ele não foi publicado.|[0,*] Seu saldo é :balance e publicar estes posts do X custa :cost, então eles não foram publicados.',
-        'cta' => 'Adicione saldo, depois abra cada post e escolha Publicar de novo.',
+        'cta' => 'Adicione saldo, depois abra cada post e escolha Tentar de novo.',
         'button' => 'Adicionar saldo',
     ],
 

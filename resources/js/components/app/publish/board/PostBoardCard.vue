@@ -11,7 +11,7 @@ import PostCardMenu from '@/components/app/publish/PostCardMenu.vue';
 import PostDetailsDialog from '@/components/app/publish/PostDetailsDialog.vue';
 import PostRecurrenceDialog from '@/components/app/publish/PostRecurrenceDialog.vue';
 import PostStatusBadge from '@/components/app/publish/PostStatusBadge.vue';
-import PublishAgainButton from '@/components/app/publish/PublishAgainButton.vue';
+import RetryPostButton from '@/components/app/publish/RetryPostButton.vue';
 import { Badge } from '@/components/ui/badge';
 import { usePostCardMenuActions } from '@/composables/app/publish/usePostCardMenuActions';
 import { postDisplayStatus } from '@/composables/app/usePostStatus';
@@ -280,10 +280,10 @@ const hasMenu = computed((): boolean => {
         </div>
 
         <div
-            v-if="post.can_publish_again"
+            v-if="post.can_retry"
             class="relative z-10 grid grid-cols-1"
         >
-            <PublishAgainButton :post="post" :test-key="`board-${post.id}`" />
+            <RetryPostButton :post="post" :test-key="`board-${post.id}`" />
         </div>
 
         <div v-if="hasMenu" class="absolute top-2 end-2 z-10">

@@ -235,7 +235,7 @@ return [
         'title' => 'X posts not published',
         'heading' => 'X posts not published',
         'intro' => '{1} Your balance is :balance and publishing this X post costs :cost, so it wasn\'t published.|[0,*] Your balance is :balance and publishing these X posts costs :cost, so they weren\'t published.',
-        'cta' => 'Add funds, then open each post and choose Publish again.',
+        'cta' => 'Add funds, then open each post and choose Retry.',
         'button' => 'Add funds',
     ],
 

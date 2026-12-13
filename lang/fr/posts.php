@@ -330,7 +330,7 @@ return [
 
     'actions' => [
         'view' => 'Voir la publication',
-        'publish_again' => 'Publier à nouveau',
+        'retry' => 'Réessayer',
     ],
 
     'form' => [
@@ -992,9 +992,9 @@ return [
         ],
         'x' => [
             'post_unconfirmed' => 'X n’a pas confirmé cette publication. Vérifiez votre profil X et, si elle n’y est pas, contactez le support pour la publier à nouveau.',
-            'insufficient_balance' => 'Votre solde ne suffit pas pour publier ce post sur X. Ajoutez des fonds, puis publiez à nouveau.',
+            'insufficient_balance' => 'Votre solde ne suffit pas pour publier ce post sur X. Ajoutez des fonds, puis choisissez Réessayer.',
         ],
-        'publish_again_unavailable' => 'Ce post ne peut pas être publié à nouveau pour le moment. Rechargez la page et vérifiez son statut.',
+        'retry_unavailable' => 'Impossible de réessayer ce post pour le moment. Rechargez la page et vérifiez son statut.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest n’a pas confirmé l’Épingle. Vérifiez votre tableau sur Pinterest avant de réessayer.',
         ],

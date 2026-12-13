@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Post\FinalizePostPublication;
-use App\Actions\Post\PublishAgainAfterTopUp;
+use App\Actions\Post\RetryPostForUser;
 use App\Enums\Billing\Currency;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\User\Locale;
@@ -191,7 +191,7 @@ test('a thread blocked for balance after its first post went out emails the memb
 
     Queue::assertPushed(SendNotification::class, 1);
     Queue::assertNotPushed(SendWalletPostsBlockedDigest::class);
-    expect(app(PublishAgainAfterTopUp::class)->canPublishAgain($thread->fresh()))->toBeTrue();
+    expect(app(RetryPostForUser::class)->canRetry($thread->fresh()))->toBeTrue();
 
     Mail::fake();
     $blocked = blockedXPost($channel, $owner, now());

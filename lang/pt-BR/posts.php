@@ -330,7 +330,7 @@ return [
 
     'actions' => [
         'view' => 'Ver post',
-        'publish_again' => 'Publicar de novo',
+        'retry' => 'Tentar de novo',
     ],
 
     'form' => [
@@ -992,9 +992,9 @@ return [
         ],
         'x' => [
             'post_unconfirmed' => 'O X não confirmou este post. Confira seu perfil no X e, se ele não estiver lá, fale com o suporte para publicá-lo de novo.',
-            'insufficient_balance' => 'Seu saldo não é suficiente para publicar este post no X. Adicione saldo e publique de novo.',
+            'insufficient_balance' => 'Seu saldo não é suficiente para publicar este post no X. Adicione saldo e escolha Tentar de novo.',
         ],
-        'publish_again_unavailable' => 'Não dá para publicar este post de novo agora. Recarregue a página e confira o status dele.',
+        'retry_unavailable' => 'Não dá para tentar este post de novo agora. Recarregue a página e confira o status dele.',
         'pinterest' => [
             'pin_unconfirmed' => 'O Pinterest não confirmou o Pin. Confira seu quadro no Pinterest antes de tentar de novo.',
         ],

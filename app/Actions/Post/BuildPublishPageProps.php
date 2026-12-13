@@ -392,7 +392,7 @@ class BuildPublishPageProps
 
         $viewer = Auth::user();
         $deletable = [];
-        $publishableAgain = app(PublishAgainAfterTopUp::class)->idsPublishableAgainBy($viewer, $posts);
+        $retryable = app(RetryPostForUser::class)->idsRetryableBy($viewer, $posts);
 
         foreach ($posts as $post) {
             $authorship = implode(':', [
@@ -407,7 +407,7 @@ class BuildPublishPageProps
             $post->unsetRelation('approvalRequestedBy');
             $post->setAttribute('can_delete', $deletable[$authorship] && ! PostStatusRules::blocksDeletion($post));
 
-            $post->setAttribute('can_publish_again', $publishableAgain->contains($post->id));
+            $post->setAttribute('can_retry', $retryable->contains($post->id));
 
             $account = $post->socialAccount;
 

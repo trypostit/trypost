@@ -7,6 +7,7 @@ namespace App\Actions\Post;
 use App\Actions\Wallet\ChargeWallet;
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Wallet\Operation;
+use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Models\Post;
 use App\Models\User;
@@ -15,16 +16,16 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
-class PublishAgainAfterTopUp
+class RetryPostForUser
 {
     public function __construct(
         private readonly RetryFailedPost $retryFailedPost,
         private readonly ChargeWallet $chargeWallet,
     ) {}
 
-    public function canPublishAgain(Post $post): bool
+    public function canRetry(Post $post): bool
     {
-        return filled($this->idsPublishableAgain(collect([$post])));
+        return filled($this->idsRetryable(collect([$post])));
     }
 
     /**
@@ -34,9 +35,9 @@ class PublishAgainAfterTopUp
      * @param  Collection<int, Post>  $posts
      * @return Collection<int, string>
      */
-    public function idsPublishableAgain(Collection $posts): Collection
+    public function idsRetryable(Collection $posts): Collection
     {
-        $candidates = $posts->filter(fn (Post $post): bool => $this->isFailedForBalance($post));
+        $candidates = $posts->filter(fn (Post $post): bool => $this->isRetryable($post));
 
         if (blank($candidates)) {
             return collect();
@@ -53,29 +54,35 @@ class PublishAgainAfterTopUp
      * @param  Collection<int, Post>  $posts
      * @return Collection<int, string>
      */
-    public function idsPublishableAgainBy(?User $viewer, Collection $posts): Collection
+    public function idsRetryableBy(?User $viewer, Collection $posts): Collection
     {
         if (blank($viewer)) {
             return collect();
         }
 
-        $publishable = $posts->whereIn('id', $this->idsPublishableAgain($posts));
+        $retryable = $posts->whereIn('id', $this->idsRetryable($posts));
 
-        return $publishable
+        return $retryable
             ->groupBy('workspace_id')
-            ->filter(fn (Collection $workspacePosts): bool => Gate::forUser($viewer)->allows('publishAgain', $workspacePosts->first()))
+            ->filter(fn (Collection $workspacePosts): bool => Gate::forUser($viewer)->allows('retry', $workspacePosts->first()))
             ->flatten(1)
             ->pluck('id')
             ->values();
     }
 
-    private function isFailedForBalance(Post $post): bool
+    private function isRetryable(Post $post): bool
     {
         if (! $this->retryFailedPost->isRetryable($post)) {
             return false;
         }
 
-        if (! $post->failedForBalance()) {
+        $category = ErrorCategory::tryFromContext($post->error_context);
+
+        if (blank($category)) {
+            return false;
+        }
+
+        if (! $category->isRetryableByUser()) {
             return false;
         }
 
@@ -87,15 +94,11 @@ class PublishAgainAfterTopUp
      */
     public function execute(Post $post): void
     {
-        if (! $this->canPublishAgain($post)) {
+        if (! $this->canRetry($post)) {
             throw $this->unavailable();
         }
 
-        try {
-            $this->chargeWallet->assertCovers($post->workspace->account, XPublishCost::unpaidCostMicros($post), Operation::XPostCreate);
-        } catch (InsufficientBalanceException) {
-            throw ValidationException::withMessages(['post' => __('posts.errors.x.insufficient_balance')]);
-        }
+        $this->ensureWalletCovers($post);
 
         $outcome = $this->retryFailedPost->execute($post);
 
@@ -106,8 +109,26 @@ class PublishAgainAfterTopUp
         throw $this->unavailable();
     }
 
+    /**
+     * @throws ValidationException
+     */
+    private function ensureWalletCovers(Post $post): void
+    {
+        $costMicros = XPublishCost::unpaidCostMicrosOrNull($post);
+
+        if (blank($costMicros)) {
+            return;
+        }
+
+        try {
+            $this->chargeWallet->assertCovers($post->workspace->account, $costMicros, Operation::XPostCreate);
+        } catch (InsufficientBalanceException) {
+            throw ValidationException::withMessages(['post' => __('posts.errors.x.insufficient_balance')]);
+        }
+    }
+
     private function unavailable(): ValidationException
     {
-        return ValidationException::withMessages(['post' => __('posts.errors.publish_again_unavailable')]);
+        return ValidationException::withMessages(['post' => __('posts.errors.retry_unavailable')]);
     }
 }

@@ -330,7 +330,7 @@ return [
 
     'actions' => [
         'view' => 'Zobacz post',
-        'publish_again' => 'Opublikuj ponownie',
+        'retry' => 'Ponów',
     ],
 
     'form' => [
@@ -992,9 +992,9 @@ return [
         ],
         'x' => [
             'post_unconfirmed' => 'X nie potwierdził tego posta. Sprawdź swój profil na X, a jeśli go tam nie ma, skontaktuj się z pomocą, aby opublikować go ponownie.',
-            'insufficient_balance' => 'Saldo nie wystarcza na publikację tego posta na X. Doładuj saldo i opublikuj ponownie.',
+            'insufficient_balance' => 'Saldo nie wystarcza na publikację tego posta na X. Doładuj saldo i wybierz Ponów.',
         ],
-        'publish_again_unavailable' => 'Tego posta nie można teraz opublikować ponownie. Odśwież stronę i sprawdź jego status.',
+        'retry_unavailable' => 'Tego posta nie można teraz ponowić. Odśwież stronę i sprawdź jego status.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest nie potwierdził pinu. Sprawdź tablicę na Pintereście przed ponowną próbą.',
         ],

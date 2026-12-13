@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { IconSend } from '@tabler/icons-vue';
+import { IconRefresh } from '@tabler/icons-vue';
 import { ref } from 'vue';
 
-import { store } from '@/actions/App/Http/Controllers/App/PostPublishAgainController';
+import { store } from '@/actions/App/Http/Controllers/App/PostRetryController';
 import { Button } from '@/components/ui/button';
 import {
     POST_CARD_APPROVAL_RELOAD,
@@ -19,9 +19,9 @@ const props = defineProps<{
 
 const reload = usePostCardReload(POST_CARD_APPROVAL_RELOAD);
 
-const isPublishing = ref(false);
+const isRetrying = ref(false);
 
-const publishAgain = (): void => {
+const retry = (): void => {
     router.post(
         store.url(props.post.id),
         {},
@@ -29,10 +29,10 @@ const publishAgain = (): void => {
             ...reload(),
             preserveScroll: true,
             onStart: () => {
-                isPublishing.value = true;
+                isRetrying.value = true;
             },
             onFinish: () => {
-                isPublishing.value = false;
+                isRetrying.value = false;
             },
             onError: toastFirstError,
         },
@@ -42,13 +42,13 @@ const publishAgain = (): void => {
 
 <template>
     <Button
-        v-if="post.can_publish_again"
+        v-if="post.can_retry"
         variant="outline"
-        :loading="isPublishing"
-        :data-testid="`post-publish-again-${testKey}`"
-        @click="publishAgain"
+        :loading="isRetrying"
+        :data-testid="`post-retry-${testKey}`"
+        @click="retry"
     >
-        <IconSend class="size-4" />
-        {{ $t('posts.actions.publish_again') }}
+        <IconRefresh class="size-4" />
+        {{ $t('posts.actions.retry') }}
     </Button>
 </template>

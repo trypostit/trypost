@@ -330,7 +330,7 @@ return [
 
     'actions' => [
         'view' => '投稿を表示',
-        'publish_again' => 'もう一度公開',
+        'retry' => '再試行',
     ],
 
     'form' => [
@@ -992,9 +992,9 @@ return [
         ],
         'x' => [
             'post_unconfirmed' => 'X でこの投稿を確認できませんでした。X のプロフィールを確認し、投稿がない場合はサポートに連絡して再公開してください。',
-            'insufficient_balance' => '残高が足りないため、この投稿を X に公開できません。残高を追加してから、もう一度公開してください。',
+            'insufficient_balance' => '残高が足りないため、この投稿を X に公開できません。残高を追加してから、「再試行」を選んでください。',
         ],
-        'publish_again_unavailable' => 'この投稿は今は再公開できません。ページを再読み込みして状態を確認してください。',
+        'retry_unavailable' => 'この投稿は今は再試行できません。ページを再読み込みして状態を確認してください。',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest でピンを確認できませんでした。再試行する前に Pinterest でボードを確認してください。',
         ],

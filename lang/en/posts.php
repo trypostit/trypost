@@ -330,7 +330,7 @@ return [
 
     'actions' => [
         'view' => 'View post',
-        'publish_again' => 'Publish again',
+        'retry' => 'Retry',
     ],
 
     'form' => [
@@ -992,9 +992,9 @@ return [
         ],
         'x' => [
             'post_unconfirmed' => 'X didn\'t confirm this post. Check your X profile, and if it isn\'t there, contact support to publish it again.',
-            'insufficient_balance' => 'Your balance doesn\'t cover this post on X. Add funds, then publish again.',
+            'insufficient_balance' => 'Your balance doesn\'t cover this post on X. Add funds, then choose Retry.',
         ],
-        'publish_again_unavailable' => 'This post can\'t be published again right now. Reload the page and check its status.',
+        'retry_unavailable' => 'This post can\'t be retried right now. Reload the page and check its status.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest didn\'t confirm the Pin. Check your board on Pinterest before trying again.',
         ],

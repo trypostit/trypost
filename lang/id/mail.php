@@ -235,7 +235,7 @@ return [
         'title' => 'Postingan X tidak terbit',
         'heading' => 'Postingan X tidak terbit',
         'intro' => '{1} Saldo Anda :balance dan memublikasikan postingan X ini membutuhkan :cost, jadi tidak terbit.|[0,*] Saldo Anda :balance dan memublikasikan postingan X ini membutuhkan :cost, jadi tidak terbit.',
-        'cta' => 'Tambahkan saldo, lalu buka setiap postingan dan pilih Terbitkan lagi.',
+        'cta' => 'Tambahkan saldo, lalu buka setiap postingan dan pilih Coba lagi.',
         'button' => 'Tambah saldo',
     ],
 

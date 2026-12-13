@@ -235,7 +235,7 @@ return [
         'title' => 'X gönderileri yayınlanmadı',
         'heading' => 'X gönderileri yayınlanmadı',
         'intro' => '{1} Bakiyeniz :balance ve bu X gönderisini yayınlamak :cost tutarında; bu yüzden yayınlanmadı.|[0,*] Bakiyeniz :balance ve bu X gönderilerini yayınlamak :cost tutarında; bu yüzden yayınlanmadı.',
-        'cta' => 'Bakiye ekleyin, sonra her gönderiyi açıp Yeniden yayınla\'yı seçin.',
+        'cta' => 'Bakiye ekleyin, sonra her gönderiyi açıp Yeniden dene\'yi seçin.',
         'button' => 'Bakiye ekle',
     ],
 

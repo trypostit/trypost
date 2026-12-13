@@ -87,7 +87,7 @@ class PostPolicy
         return $user->can('approvePosts', $user->currentWorkspace);
     }
 
-    public function publishAgain(User $user, Post $post): Response
+    public function retry(User $user, Post $post): Response
     {
         if ($post->workspace_id !== $user->current_workspace_id) {
             return Response::denyAsNotFound();

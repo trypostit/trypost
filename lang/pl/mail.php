@@ -235,7 +235,7 @@ return [
         'title' => 'Posty na X nieopublikowane',
         'heading' => 'Posty na X nieopublikowane',
         'intro' => '{1} Saldo wynosi :balance, a publikacja tego posta na X kosztuje :cost, więc nie został opublikowany.|[0,*] Saldo wynosi :balance, a publikacja tych postów na X kosztuje :cost, więc nie zostały opublikowane.',
-        'cta' => 'Doładuj saldo, potem otwórz każdy post i wybierz Opublikuj ponownie.',
+        'cta' => 'Doładuj saldo, potem otwórz każdy post i wybierz Ponów.',
         'button' => 'Doładuj saldo',
     ],
 
