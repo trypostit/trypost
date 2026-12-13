@@ -45,7 +45,7 @@ class BuildRssFeedsPageProps
                     ->orderByDesc('published_at')
                     ->orderByDesc('id')
                     ->paginate((int) config('app.pagination.default'))
-            )),
+            ))->matchOn('data.id'),
             'last_refreshed_at' => fn () => self::lastRefreshedAt($scoped()),
             'refreshing' => fn () => $scoped()
                 ->whereNotNull('refresh_requested_at')

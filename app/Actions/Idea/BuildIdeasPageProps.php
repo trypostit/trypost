@@ -48,7 +48,7 @@ class BuildIdeasPageProps
         if ($isGallery) {
             $props['ideas'] = Inertia::scroll(fn () => IdeaCardResource::collection(
                 ListIdeas::query($workspace, $filters)->forCards()->paginate((int) config('app.pagination.default'))
-            ));
+            ))->matchOn('data.id');
 
             return $props;
         }

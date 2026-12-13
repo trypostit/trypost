@@ -66,7 +66,7 @@ class BuildTemplatesPageProps
 
         $props['templates'] = Inertia::scroll(fn () => PostTemplateResource::collection(
             $query->paginate((int) config('app.pagination.default'))
-        ));
+        ))->matchOn('data.id');
 
         return $props;
     }

@@ -134,7 +134,7 @@ class BuildPublishPageProps
             $props['queue'] = $defersList ? Inertia::defer($queue) : $queue;
         }
 
-        $posts = Inertia::scroll(fn () => self::paginatedCards($tab, $cards(), $tab === self::TAB_QUEUE ? null : $focusedPostId, $requester));
+        $posts = Inertia::scroll(fn () => self::paginatedCards($tab, $cards(), $tab === self::TAB_QUEUE ? null : $focusedPostId, $requester))->matchOn('data.id');
         $props['posts'] = $defersList ? $posts->defer() : $posts;
 
         return [

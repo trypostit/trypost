@@ -111,7 +111,7 @@ class ChannelController extends Controller
 
         return Inertia::render('app/channels/Grid', [
             'channel' => BuildPublishPageProps::channelHeader($account, $request->user()->week_starts_on),
-            'posts' => Inertia::scroll(fn () => InstagramGridTileResource::collection(ListInstagramGridPosts::execute($account))),
+            'posts' => Inertia::scroll(fn () => InstagramGridTileResource::collection(ListInstagramGridPosts::execute($account)))->matchOn('data.id'),
         ]);
     }
 
