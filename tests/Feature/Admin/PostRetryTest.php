@@ -189,10 +189,20 @@ test('an x retry whose charge cannot be marked confirmed missing leaves the post
     ]]);
     $this->mock(ChargeWallet::class)->shouldReceive('markChargesConfirmedMissing')->andThrow(new RuntimeException('deadlock'));
 
-    expect(fn () => app(RetryFailedPost::class)->execute($post->fresh(), networkChecked: true))->toThrow(RuntimeException::class);
+    expect(fn () => app(RetryFailedPost::class)->execute($post, networkChecked: true))->toThrow(RuntimeException::class);
 
     expect($post->fresh()->status)->toBe(PostStatus::Failed);
     Queue::assertNotPushed(PublishToSocialPlatform::class);
+});
+
+test('a retry holding the same error context with its keys in another order still goes out', function () {
+    Queue::fake();
+    $post = adminFailedPostOn(Platform::LinkedIn, ['error_context' => ['category' => 'server_error', 'http_status' => 500]]);
+    $post->error_context = ['http_status' => 500, 'category' => 'server_error'];
+
+    expect(app(RetryFailedPost::class)->execute($post))->toBe(RetryOutcome::Queued)
+        ->and($post->fresh()->status)->toBe(PostStatus::Publishing);
+    Queue::assertPushed(PublishToSocialPlatform::class, 1);
 });
 
 test('a pinterest post whose pin may be live needs the admin to confirm', function () {

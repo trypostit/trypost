@@ -132,7 +132,7 @@ class RetryFailedPost
                 return false;
             }
 
-            if ($locked->error_context !== $post->error_context) {
+            if (Arr::sortRecursive($locked->error_context ?? []) !== Arr::sortRecursive($post->error_context ?? [])) {
                 return false;
             }
 
