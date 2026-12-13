@@ -69,13 +69,14 @@ class BlueskyPublisher
 
         return $this->publishThread(
             $post,
-            ThreadProgress::hash((string) $content, $post->mediaItems->map(fn (MediaItem $item): string => $item->id)->all()),
+            ThreadProgress::hash((string) $content, $post->mediaItems),
             fn (): array => $this->publishRoot($post, $account, $service, $content),
-            function (string $text, Collection $media, array $parent, array $root) use ($account, $service, &$lookForLiveReply): array {
+            function (array $reply, array $parent, array $root) use ($account, $service, &$lookForLiveReply): array {
+                $text = data_get($reply, 'text');
                 $live = $lookForLiveReply ? $this->liveReply($account, $text, $parent) : null;
                 $lookForLiveReply = false;
 
-                return $live ?? $this->publishReply($account, $service, $text, $media, $parent, $root);
+                return $live ?? $this->publishReply($account, $service, $text, data_get($reply, 'media'), $parent, $root);
             },
         );
     }

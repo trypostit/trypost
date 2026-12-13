@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Social;
 
-use App\Dto\MediaItem;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
@@ -24,7 +23,6 @@ use App\Support\Social\PublishContentValidator;
 use App\Support\Social\ThreadProgress;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -119,7 +117,7 @@ abstract class AbstractLinkedInPublisher
         }
 
         $this->accessToken = $this->account->access_token;
-        $rootHash = ThreadProgress::hash((string) $content, $post->mediaItems->map(fn (MediaItem $item): string => $item->id)->all());
+        $rootHash = ThreadProgress::hash((string) $content, $post->mediaItems);
 
         try {
             return $this->publishWithComment($post, $content, $rootHash);
@@ -137,8 +135,8 @@ abstract class AbstractLinkedInPublisher
             $post,
             $rootHash,
             fn (): array => $this->dispatchByMedia($content, $post),
-            fn (string $text, Collection $media, array $previous, array $root): array => [
-                'id' => $this->createComment((string) data_get($root, 'id'), $text),
+            fn (array $reply, array $previous, array $root): array => [
+                'id' => $this->createComment((string) data_get($root, 'id'), data_get($reply, 'text')),
             ],
         );
     }

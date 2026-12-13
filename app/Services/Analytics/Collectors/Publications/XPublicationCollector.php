@@ -49,8 +49,7 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         }
 
         $pageSize = $this->affordablePageSize($account, $pageSize);
-        $charge = $this->chargeRead($account, Operation::XPostRead, $pageSize, meta: ['endpoint' => 'GET /2/users/:id/tweets']);
-        $response = $this->sendChargedRead($charge, fn (): Response => $this->get(
+        $response = $this->chargedRead($account, Operation::XPostRead, $pageSize, null, ['endpoint' => 'GET /2/users/:id/tweets'], fn (): Response => $this->get(
             $account,
             config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets",
             [
@@ -63,9 +62,8 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
                 'media.fields' => 'media_key,type,preview_image_url,url,variants',
                 'poll.fields' => XPoll::LOOKUP_FIELDS,
             ],
-        ));
+        ), fn (Response $response): int => $response->collect('data')->count());
         $rows = $response->collect('data');
-        $this->settleRead($charge, $rows->count());
         $polls = $response->collect('includes.polls')->keyBy('id');
         $media = collect((array) $response->json('includes.media', []))->keyBy('media_key');
         $publications = [];

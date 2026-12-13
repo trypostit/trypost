@@ -45,12 +45,7 @@ trait ChargesXWrites
                 return null;
             }
 
-            $this->post->writePublication([
-                'error_context' => [
-                    ...(array) $this->post->error_context,
-                    PublishCheckpoint::X_CREATE_PENDING => ['segment' => $segment, 'hash' => $hash, 'key' => $key],
-                ],
-            ]);
+            $this->post->writeErrorContext([PublishCheckpoint::X_CREATE_PENDING => ['segment' => $segment, 'hash' => $hash, 'key' => $key]]);
 
             return $charge;
         }, attempts: Wallet::DEADLOCK_ATTEMPTS);
@@ -81,22 +76,20 @@ trait ChargesXWrites
             return;
         }
 
-        $this->post->writePublication([
-            'error_context' => Arr::except((array) $this->post->error_context, PublishCheckpoint::X_CREATE_PENDING),
-        ]);
+        $this->post->writeErrorContext([], forget: [PublishCheckpoint::X_CREATE_PENDING]);
     }
 
     /** A create X accepts without naming the post it made cannot be found again, so it waits for a check on X. */
-    private function createOutcomeOf(Response $response): ChargeOutcome
+    private function createResponseOutcome(Response $response): ChargeOutcome
     {
         if ($response->successful() && blank($response->json('data.id'))) {
             return ChargeOutcome::Unconfirmed;
         }
 
-        return $this->outcomeOf($response);
+        return $this->responseOutcome($response);
     }
 
-    private function outcomeOf(Response $response): ChargeOutcome
+    private function responseOutcome(Response $response): ChargeOutcome
     {
         if ($response->successful()) {
             return ChargeOutcome::Succeeded;

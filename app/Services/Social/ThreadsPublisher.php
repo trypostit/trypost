@@ -84,13 +84,13 @@ class ThreadsPublisher
             app(ConnectionVerifier::class)->refreshToken($this->account);
         }
 
-        $rootHash = ThreadProgress::hash((string) $content, $post->mediaItems->map(fn (MediaItem $item): string => $item->id)->all());
+        $rootHash = ThreadProgress::hash((string) $content, $post->mediaItems);
 
         return $this->publishThread(
             $post,
             $rootHash,
             fn (): array => $this->publishSegment($content, $post->mediaItems, $this->containerOptions($post, $content), $rootHash),
-            fn (string $text, Collection $media, array $parent, array $root, ?array $poll, string $segmentHash): array => $this->publishReply($text, $media, $parent, $poll, $segmentHash),
+            fn (array $reply, array $parent): array => $this->publishReply(data_get($reply, 'text'), data_get($reply, 'media'), $parent, data_get($reply, 'poll'), data_get($reply, 'hash')),
         );
     }
 

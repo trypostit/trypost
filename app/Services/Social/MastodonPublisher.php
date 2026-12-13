@@ -43,21 +43,26 @@ class MastodonPublisher
         $instance = $account->mastodon_instance;
 
         $isPoll = $post->content_type === ContentType::MastodonPoll;
-        $rootHash = ThreadProgress::hash((string) $content, $post->mediaItems->map(fn (MediaItem $item): string => $item->id)->all(), $this->rootPoll($post, $isPoll));
+        $rootHash = ThreadProgress::hash((string) $content, $post->mediaItems, $this->rootPoll($post, $isPoll));
 
         return $this->publishThread(
             $post,
             $rootHash,
             fn (): array => $this->publishRoot($post, $account, $instance, $content, $isPoll, "{$post->id}:{$rootHash}"),
-            fn (string $text, Collection $media, array $parent, array $root, ?array $poll): array => $this->createStatus(
-                $account,
-                $instance,
-                [
-                    ...$this->replyPayload($post, $text, (string) $parent['id']),
-                    ...$this->attachments($account, $instance, $text, $media, filled($poll), ['poll' => $poll]),
-                ],
-                "{$post->id}:{$parent['id']}:".ThreadProgress::hash($text, $media->map(fn (MediaItem $item): string => $item->id)->all(), $poll),
-            ),
+            function (array $reply, array $parent) use ($post, $account, $instance): array {
+                $text = data_get($reply, 'text');
+                $poll = data_get($reply, 'poll');
+
+                return $this->createStatus(
+                    $account,
+                    $instance,
+                    [
+                        ...$this->replyPayload($post, $text, (string) $parent['id']),
+                        ...$this->attachments($account, $instance, $text, data_get($reply, 'media'), filled($poll), ['poll' => $poll]),
+                    ],
+                    "{$post->id}:{$parent['id']}:".data_get($reply, 'hash'),
+                );
+            },
         );
     }
 

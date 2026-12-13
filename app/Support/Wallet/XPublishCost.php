@@ -44,7 +44,7 @@ final class XPublishCost
 
     public static function rootHash(Post $post, ?string $sanitizedRoot = null): string
     {
-        return ThreadProgress::hash($sanitizedRoot ?? (string) self::sanitizer()->forPost($post), $post->mediaItems->map(fn (MediaItem $item): string => $item->id)->all());
+        return ThreadProgress::hash($sanitizedRoot ?? (string) self::sanitizer()->forPost($post), $post->mediaItems);
     }
 
     public static function unpaidCostMicrosOrNull(Post $post): ?int

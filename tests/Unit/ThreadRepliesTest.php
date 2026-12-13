@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Dto\MediaItem;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
@@ -105,10 +106,12 @@ test('a published root needs its remote id and a recorded hash', function (array
 test('a segment without a poll keeps the checkpoint hash it had before polls, and a poll changes it', function () {
     $poll = ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60];
 
-    expect(ThreadProgress::hash('two', ['m1']))->toBe(sha1((string) json_encode(['two', ['m1']])))
-        ->and(ThreadProgress::hash('two', ['m1'], null))->toBe(ThreadProgress::hash('two', ['m1']))
-        ->and(ThreadProgress::hash('two', ['m1'], $poll))->toBe(sha1((string) json_encode(['two', ['m1'], $poll])))
-        ->and(ThreadProgress::hash('two', ['m1'], $poll))->not->toBe(ThreadProgress::hash('two', ['m1']));
+    $media = collect([MediaItem::fromArray(['id' => 'm1', 'path' => 'm1.jpg', 'url' => 'u'])]);
+
+    expect(ThreadProgress::hash('two', $media))->toBe(sha1((string) json_encode(['two', ['m1']])))
+        ->and(ThreadProgress::hash('two', $media, null))->toBe(ThreadProgress::hash('two', $media))
+        ->and(ThreadProgress::hash('two', $media, $poll))->toBe(sha1((string) json_encode(['two', ['m1'], $poll])))
+        ->and(ThreadProgress::hash('two', $media, $poll))->not->toBe(ThreadProgress::hash('two', $media));
 });
 
 test('thread_replies has a rule so validated() keeps it', function () {

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support\Social;
 
+use App\Dto\MediaItem;
 use App\Models\Post;
 use App\Support\ThreadReplies;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 /**
@@ -21,12 +21,12 @@ final class ThreadProgress
      * A reply poll is part of the segment, so changing it is a new segment;
      * a segment without one keeps the hash it always had.
      *
-     * @param  list<string>  $mediaIds
+     * @param  Collection<int, MediaItem>|null  $media
      * @param  array<string, mixed>|null  $poll
      */
-    public static function hash(string $text, array $mediaIds = [], ?array $poll = null): string
+    public static function hash(string $text, ?Collection $media = null, ?array $poll = null): string
     {
-        $segment = [$text, $mediaIds];
+        $segment = [$text, $media?->map(fn (MediaItem $item): string => $item->id)->all() ?? []];
 
         if (filled($poll)) {
             $segment[] = $poll;
@@ -90,9 +90,7 @@ final class ThreadProgress
      */
     public static function remember(Post $post, array $posted): void
     {
-        $post->writePublication([
-            'error_context' => [...Arr::except((array) $post->error_context, PublishCheckpoint::X_CREATE_PENDING), self::KEY => $posted],
-        ]);
+        $post->writeErrorContext([self::KEY => $posted], forget: [PublishCheckpoint::X_CREATE_PENDING]);
     }
 
     /**

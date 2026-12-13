@@ -21,7 +21,7 @@ trait PublishesThreads
      * part (ThreadProgress::failureMessage()).
      *
      * @param  callable(): array{id: string, url?: ?string, uri?: string, cid?: string}  $postRoot
-     * @param  callable(string, Collection<int, MediaItem>, array<string, mixed>, array<string, mixed>, ?array<string, mixed>, string, int): array{id: string, url?: ?string, uri?: string, cid?: string}  $postReply  the reply's poll (X, Mastodon and Threads), its checkpoint hash and its position in the thread follow the root
+     * @param  callable(array{text: string, media: Collection<int, MediaItem>, poll: ?array<string, mixed>, hash: string, position: int}, array<string, mixed>, array<string, mixed>): array{id: string, url?: ?string, uri?: string, cid?: string}  $postReply  the reply, its parent and the root
      * @param  (callable(array<string, mixed>): void)|null  $afterThread
      * @param  bool  $checkpointsRoot  a post without replies is checkpointed only where a resume must never send its root again
      * @return array{id: string, url: ?string, thread_reply_ids?: list<string>}
@@ -46,7 +46,7 @@ trait PublishesThreads
                 continue;
             }
 
-            $posted[] = self::threadSegment(data_get($reply, 'hash'), $postReply(data_get($reply, 'text'), data_get($reply, 'media'), $posted[$position - 1], $posted[0], data_get($reply, 'poll'), data_get($reply, 'hash'), $position));
+            $posted[] = self::threadSegment(data_get($reply, 'hash'), $postReply([...$reply, 'position' => $position], $posted[$position - 1], $posted[0]));
 
             ThreadProgress::remember($post, $posted);
         }

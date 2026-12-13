@@ -263,7 +263,7 @@ class ThreadReplies
                     'text' => $text,
                     'media' => $media,
                     'poll' => $poll,
-                    'hash' => ThreadProgress::hash($text, $media->map(fn (MediaItem $item): string => $item->id)->all(), $poll),
+                    'hash' => ThreadProgress::hash($text, $media, $poll),
                 ];
             })
             ->all();

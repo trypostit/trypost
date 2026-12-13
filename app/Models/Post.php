@@ -34,6 +34,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -867,6 +868,15 @@ class Post extends Model
     public function writePublication(array $attributes): void
     {
         static::withoutTimestamps(fn () => $this->forceFill([...$attributes, 'publication_updated_at' => now()])->save());
+    }
+
+    /**
+     * @param  array<string, mixed>  $set
+     * @param  list<string>  $forget
+     */
+    public function writeErrorContext(array $set, array $forget = []): void
+    {
+        $this->writePublication(['error_context' => [...Arr::except((array) $this->error_context, $forget), ...$set]]);
     }
 
     /**

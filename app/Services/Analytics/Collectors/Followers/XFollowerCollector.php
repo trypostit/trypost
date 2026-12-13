@@ -11,6 +11,7 @@ use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Concerns\ChargesXReads;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\Response;
 
 class XFollowerCollector extends AbstractFollowerCollector
 {
@@ -20,13 +21,11 @@ class XFollowerCollector extends AbstractFollowerCollector
     {
         AnalyticsCollectionException::unlessPermitted($account, GatedFeature::Followers);
 
-        $charge = $this->chargeRead($account, Operation::XUserRead, 1, meta: ['endpoint' => 'GET /2/users/:id']);
-        $response = $this->sendChargedRead($charge, fn () => $this->get(
+        $response = $this->chargedRead($account, Operation::XUserRead, 1, null, ['endpoint' => 'GET /2/users/:id'], fn (): Response => $this->get(
             $account,
             config('trypost.platforms.x.api')."/users/{$account->platform_user_id}",
             ['user.fields' => 'public_metrics'],
-        ));
-        $this->settleRead($charge, filled($response->json('data')) ? 1 : 0);
+        ), $this->returnedOneResource(...));
 
         return $this->observation($date, data_get($response->json(), 'data.public_metrics.followers_count'));
     }

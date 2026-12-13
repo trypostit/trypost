@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Dto\MediaItem;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
@@ -735,7 +736,7 @@ test('a mastodon thread attaches each reply media to that reply only', function 
     expect($result['thread_reply_ids'])->toBe(['2', '3']);
     Http::assertSent(fn ($request): bool => str_contains($request->url(), '/statuses') && data_get($request->data(), 'status') === $this->post->content && ! array_key_exists('media_ids', $request->data()));
     Http::assertSent(fn ($request): bool => $request->data() === ['status' => 'Two', 'visibility' => 'public', 'in_reply_to_id' => '1', 'media_ids' => ['media-1']]
-        && $request->header('Idempotency-Key') === ["{$this->post->id}:1:".ThreadProgress::hash('Two', ['reply-image'])]);
+        && $request->header('Idempotency-Key') === ["{$this->post->id}:1:".ThreadProgress::hash('Two', collect([MediaItem::fromArray($image)]))]);
     Http::assertSent(fn ($request): bool => $request->data() === ['status' => 'Three', 'visibility' => 'public', 'in_reply_to_id' => '2']);
 });
 
@@ -801,7 +802,7 @@ test('a mastodon thread reply can be a poll, chained under the post before it', 
         'visibility' => 'public',
         'in_reply_to_id' => '1',
         'poll' => ['options' => ['Yes', 'No'], 'expires_in' => 3600, 'multiple' => false, 'hide_totals' => true],
-    ] && $request->header('Idempotency-Key') === ["{$this->post->id}:1:".ThreadProgress::hash('Which one?', [], $poll)]);
+    ] && $request->header('Idempotency-Key') === ["{$this->post->id}:1:".ThreadProgress::hash('Which one?', poll: $poll)]);
 });
 
 test('a mastodon poll changed before a retry gets a new idempotency key', function () {
@@ -875,9 +876,9 @@ test('a mastodon reply poll changed before a retry is sent again under a new ide
 
     expect($keys->all())->toBe([
         "{$this->post->id}:".ThreadProgress::hash('Hello from Mastodon!'),
-        "{$this->post->id}:1:".ThreadProgress::hash('Which one?', [], $first),
+        "{$this->post->id}:1:".ThreadProgress::hash('Which one?', poll: $first),
         "{$this->post->id}:2:".ThreadProgress::hash('Thanks!'),
-        "{$this->post->id}:1:".ThreadProgress::hash('Which one?', [], $changed),
+        "{$this->post->id}:1:".ThreadProgress::hash('Which one?', poll: $changed),
         "{$this->post->id}:4:".ThreadProgress::hash('Thanks!'),
     ])
         ->and($keys->get(1))->not->toBe($keys->get(3));

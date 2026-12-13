@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Dto\MediaItem;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
@@ -1523,7 +1524,7 @@ test('a resumed threads carousel waits on its children and creates the carousel 
         'content' => 'Look',
         'media' => [threadsImage('a'), threadsImage('b')],
         'error_context' => ['threads_workflow' => [
-            'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Look', ['a', 'b']), []),
+            'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Look', collect([MediaItem::fromArray(threadsImage('a')), MediaItem::fromArray(threadsImage('b'))])), []),
             'stage' => 'carousel_children',
             'child_container_ids' => ['child-1', 'child-2'],
         ]],
@@ -1671,7 +1672,7 @@ test('a resumed threads carousel waits for its new carousel container in the job
         'content' => 'Look',
         'media' => [threadsImage('a'), threadsImage('b')],
         'error_context' => ['threads_workflow' => [
-            'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Look', ['a', 'b']), []),
+            'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Look', collect([MediaItem::fromArray(threadsImage('a')), MediaItem::fromArray(threadsImage('b'))])), []),
             'stage' => 'carousel_children',
             'child_container_ids' => ['child-1', 'child-2'],
         ]],

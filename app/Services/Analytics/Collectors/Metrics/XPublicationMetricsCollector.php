@@ -79,9 +79,15 @@ class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
     private function readPost(SocialAccount $account, AnalyticsPublication $publication, array $fields): array
     {
         $id = $publication->remote_id;
-        $charge = $this->chargeRead($account, Operation::XPostRead, 1, $publication, ['endpoint' => 'GET /2/tweets/:id']);
-        $response = $this->sendChargedRead($charge, fn (): Response => $this->get($account, config('trypost.platforms.x.api')."/tweets/{$id}", $this->lookupParameters($fields)));
-        $this->settleRead($charge, filled($response->json('data')) ? 1 : 0);
+        $response = $this->chargedRead(
+            $account,
+            Operation::XPostRead,
+            1,
+            $publication,
+            ['endpoint' => 'GET /2/tweets/:id'],
+            fn (): Response => $this->get($account, config('trypost.platforms.x.api')."/tweets/{$id}", $this->lookupParameters($fields)),
+            $this->returnedOneResource(...),
+        );
 
         return [$this->postTweet($response, $id, $response->json('data')), $response->json('includes.polls.0'), []];
     }
@@ -98,13 +104,11 @@ class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
     {
         $id = $publication->remote_id;
         $ids = [$id, ...$replyPolls];
-        $charge = $this->chargeRead($account, Operation::XPostRead, count($ids), $publication, ['endpoint' => 'GET /2/tweets']);
-        $response = $this->sendChargedRead($charge, fn (): Response => $this->get($account, config('trypost.platforms.x.api').'/tweets', [
+        $response = $this->chargedRead($account, Operation::XPostRead, count($ids), $publication, ['endpoint' => 'GET /2/tweets'], fn (): Response => $this->get($account, config('trypost.platforms.x.api').'/tweets', [
             ...$this->lookupParameters([...$fields, 'attachments']),
             'ids' => Arr::join($ids, ','),
-        ]));
+        ]), fn (Response $response): int => $response->collect('data')->keyBy('id')->count());
         $tweets = $response->collect('data')->keyBy('id');
-        $this->settleRead($charge, $tweets->count());
         $polls = $response->collect('includes.polls')->keyBy('id');
         $pollOf = fn (mixed $tweet): mixed => $polls->get((string) data_get($tweet, 'attachments.poll_ids.0'));
         $threadPolls = $this->threadPolls($replyPolls, fn (string $replyId): mixed => $pollOf($tweets->get($replyId)), XPoll::class);

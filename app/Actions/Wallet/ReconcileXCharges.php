@@ -46,10 +46,10 @@ class ReconcileXCharges
             ->where('created_at', '<', now()->subMinutes(self::GRACE_MINUTES))
             ->lazyById()
             ->each(function (WalletTransaction $charge) use (&$result): void {
-                $counted = rescue(fn (): ?string => $this->settle($charge), report: true);
+                $outcome = rescue(fn (): ?ChargeOutcome => $this->settle($charge), report: true);
 
-                if (filled($counted)) {
-                    $result[$counted]++;
+                if (filled($outcome)) {
+                    $result[$outcome === ChargeOutcome::Succeeded ? 'settled' : 'refunded']++;
                 }
             });
 
@@ -58,56 +58,78 @@ class ReconcileXCharges
         return $result;
     }
 
-    /**
-     * @return 'settled'|'refunded'|null
-     */
-    private function settle(WalletTransaction $charge): ?string
+    private function settle(WalletTransaction $charge): ?ChargeOutcome
     {
-        [$outcome, $xPostId] = $this->outcomeOf($charge);
+        $ownedLiveId = $this->ownedLiveSegmentId($charge);
+        $outcome = $this->reconciledOutcome($charge, $ownedLiveId);
 
         if (blank($outcome)) {
             return null;
         }
 
-        if (! $this->settleWalletCharge->execute($charge, $outcome, xPostId: $xPostId, skipsIfResent: $outcome === ChargeOutcome::Failed)) {
+        if (! $this->settleWalletCharge->execute($charge, $outcome, xPostId: $ownedLiveId, skipsIfResent: $outcome === ChargeOutcome::Failed)) {
             return null;
         }
 
-        return $outcome === ChargeOutcome::Succeeded ? 'settled' : 'refunded';
+        return $outcome;
     }
 
     /**
-     * A post deleted since proves nothing, so its charge stays.
-     *
-     * @return array{0: ?ChargeOutcome, 1: ?string}
+     * Null while the charge must wait. A post deleted since proves nothing,
+     * so its charge stays.
      */
-    private function outcomeOf(WalletTransaction $charge): array
+    private function reconciledOutcome(WalletTransaction $charge, ?string $ownedLiveId): ?ChargeOutcome
     {
         if (! $charge->operation->isWrite()) {
-            return [ChargeOutcome::Failed, null];
+            return ChargeOutcome::Failed;
         }
 
         if (! $charge->operation->isXPostCreate()) {
-            return [ChargeOutcome::Succeeded, null];
+            return ChargeOutcome::Succeeded;
         }
 
-        $post = $charge->chargeable instanceof Post ? $charge->chargeable : null;
-        $segment = (int) $charge->segment;
-        $liveId = transform($post, fn (Post $post): ?string => $this->liveSegmentId($post, $segment));
-
-        if (filled($liveId) && $this->ownsLiveSegment($charge, $post, $segment, $liveId)) {
-            return [ChargeOutcome::Succeeded, $liveId];
+        if (filled($ownedLiveId)) {
+            return ChargeOutcome::Succeeded;
         }
+
+        $post = $this->postOf($charge);
 
         if (filled($post) && $this->isHeldByPendingMarker($charge, $post) && ! $this->willNeverBeResent($charge, $post)) {
-            return [null, null];
+            return null;
         }
 
-        if ($this->neverReachedX($charge, $post)) {
-            return [ChargeOutcome::Failed, null];
+        if ($this->wasNotBilledByX($charge, $post)) {
+            return ChargeOutcome::Failed;
         }
 
-        return [ChargeOutcome::Succeeded, null];
+        return ChargeOutcome::Succeeded;
+    }
+
+    private function ownedLiveSegmentId(WalletTransaction $charge): ?string
+    {
+        $post = $this->postOf($charge);
+
+        if (blank($post) || ! $charge->operation->isXPostCreate()) {
+            return null;
+        }
+
+        $segment = (int) $charge->segment;
+        $liveId = $this->liveSegmentId($post, $segment);
+
+        if (blank($liveId) || ! $this->ownsLiveSegment($charge, $post, $segment, $liveId)) {
+            return null;
+        }
+
+        return $liveId;
+    }
+
+    private function postOf(WalletTransaction $charge): ?Post
+    {
+        if ($charge->chargeable instanceof Post) {
+            return $charge->chargeable;
+        }
+
+        return null;
     }
 
     /**
@@ -115,7 +137,7 @@ class ReconcileXCharges
      * second time. Without a post there is nothing to tell. With one, a charge
      * that never went unanswered and does not own a live segment was refused.
      */
-    private function neverReachedX(WalletTransaction $charge, ?Post $post): bool
+    private function wasNotBilledByX(WalletTransaction $charge, ?Post $post): bool
     {
         if ($charge->wasConfirmedMissing() && ! $charge->wasResent()) {
             return true;
