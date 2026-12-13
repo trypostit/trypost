@@ -95,8 +95,7 @@ final class XPublishCost
             ...Arr::map($replies, fn (array $reply): array => [...$reply, 'poll' => filled(data_get($reply, 'poll'))]),
         ];
 
-        $mediaWithAltText = PublishCheckpoint::xMediaItemsWithAltText($post->error_context);
-        $micros = (int) collect($segments)->slice(count($posted))->sum(fn (array $segment): int => self::segmentMicros($segment, $mediaWithAltText));
+        $micros = (int) collect($segments)->slice(count($posted))->sum(fn (array $segment): int => self::segmentMicros($segment));
 
         if (self::nextCreateIsPaid($post, $posted, $segments)) {
             return $micros - self::segmentOperation(data_get($segments, [count($posted), 'text']))->priceMicros();
@@ -132,12 +131,13 @@ final class XPublishCost
     }
 
     /**
-     * A poll sends no media, so it sends no alt text either.
+     * A poll sends no media, so it sends no alt text either. An alt text sent
+     * before is counted again: only X tells, as the post goes out, whether it
+     * still has the media or the file is uploaded and its alt text paid again.
      *
      * @param  array{text: string, media: Collection<int, MediaItem>, poll: bool, hash: string}  $segment
-     * @param  list<string>  $mediaWithAltText
      */
-    private static function segmentMicros(array $segment, array $mediaWithAltText): int
+    private static function segmentMicros(array $segment): int
     {
         $createMicros = self::segmentOperation(data_get($segment, 'text'))->priceMicros();
 
@@ -147,7 +147,6 @@ final class XPublishCost
 
         $altTextCount = data_get($segment, 'media')
             ->filter(fn (MediaItem $item): bool => $item->isImage() && filled($item->altTextFor(Platform::X)))
-            ->reject(fn (MediaItem $item): bool => collect($mediaWithAltText)->containsStrict((string) $item->id))
             ->count();
 
         return $createMicros + Operation::XMediaMetadataCreate->costMicros($altTextCount);

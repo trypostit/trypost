@@ -38,6 +38,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Validation\ValidationException;
 
 beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CheckWalletBalance::class]);
@@ -731,26 +732,23 @@ test('retrying after a top-up uploads and charges again the alt text of media X 
         ->and(chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate))->toHaveCount(2);
 });
 
-test('retrying with a balance that covers the create but not the alt text of media X no longer has fails for balance before the create', function () {
+test('retrying with a balance that covers the create but not the alt text of media X no longer has is refused before anything is sent', function () {
     failForBalanceKeepingAltText($this->post, $this->wallet, isMediaExpired: true);
 
     Wallet::query()->whereKey($this->wallet->id)->update(['balance_micros' => Operation::XPostCreate->priceMicros()]);
-    app(RetryPostForUser::class)->execute($this->post->fresh());
+
+    expect(fn () => app(RetryPostForUser::class)->execute($this->post->fresh()))->toThrow(ValidationException::class);
 
     $post = $this->post->fresh();
-    $createRequests = Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/2/tweets'));
 
-    expect($post->status)->toBe(PostStatus::Failed)
-        ->and($post->failedForBalance())->toBeTrue()
-        ->and($createRequests)->toBeEmpty()
-        ->and(xMediaUploads())->toHaveCount(2)
-        ->and(PublishCheckpoint::xMedia($post->error_context))->toBe(['photo' => 'uploaded-2'])
-        ->and(PublishCheckpoint::xAltTextMediaIds($post->error_context))->toBe(['uploaded-1', 'uploaded-2'])
-        ->and(chargesOf($this->post)->map->operation->all())->toBe([Operation::XMediaMetadataCreate, Operation::XMediaMetadataCreate])
-        ->and($this->wallet->fresh()->balance_micros)->toBe(Operation::XPostCreate->priceMicros() - Operation::XMediaMetadataCreate->priceMicros());
+    expect($post->failedForBalance())->toBeTrue()
+        ->and(Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/2/tweets')))->toBeEmpty()
+        ->and(xMediaUploads())->toHaveCount(1)
+        ->and(chargesOf($this->post)->map->operation->all())->toBe([Operation::XMediaMetadataCreate])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(Operation::XPostCreate->priceMicros());
 });
 
-test('the unpaid cost leaves out alt text X already has', function () {
+test('the unpaid cost counts again the alt text of media X may no longer have', function () {
     $this->post->update(['media' => [imageMedia('photo', 'a red bike'), imageMedia('drawing', 'a blue bike')]]);
     $this->post->writePublication(['error_context' => [
         PublishCheckpoint::X_MEDIA => ['photo' => 'media-1', 'drawing' => 'media-2'],
@@ -758,7 +756,7 @@ test('the unpaid cost leaves out alt text X already has', function () {
     ]]);
 
     expect(XPublishCost::unpaidCostMicros($this->post->fresh()))
-        ->toBe(Operation::XPostCreate->priceMicros() + Operation::XMediaMetadataCreate->priceMicros());
+        ->toBe(Operation::XPostCreate->priceMicros() + Operation::XMediaMetadataCreate->costMicros(2));
 });
 
 test('an alt text the balance no longer covers is left out while the post it belongs to still goes out', function () {

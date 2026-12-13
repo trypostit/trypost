@@ -252,19 +252,6 @@ final class PublishCheckpoint
 
     /**
      * @param  array<string, mixed>|null  $context
-     * @return list<string>
-     */
-    public static function xMediaItemsWithAltText(?array $context): array
-    {
-        return collect(self::xMedia($context))
-            ->intersect(self::xAltTextMediaIds($context))
-            ->keys()
-            ->map(fn (int|string $mediaItemId): string => (string) $mediaItemId)
-            ->all();
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $context
      * @return array<string, mixed>|null
      */
     private static function workflow(?array $context, string $key): ?array
