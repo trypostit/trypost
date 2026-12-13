@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use App\Support\Wallet\Micros;
+use App\Support\Wallet\WalletBilling;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -29,7 +30,7 @@ class WalletAutoTopUpLimitReached extends Mailable implements ShouldQueue
             with: [
                 'title' => __('mail.wallet_auto_top_up_limit_reached.title'),
                 'previewText' => __('mail.wallet_auto_top_up_limit_reached.subject'),
-                'url' => route('app.billing.index', ['tab' => 'balance']),
+                'url' => WalletBilling::balanceTabUrl(),
                 'monthTotal' => Micros::format($this->monthTotalMicros),
                 'monthlyLimit' => Micros::format($this->monthlyLimitMicros),
                 'amount' => Micros::format($this->amountMicros),

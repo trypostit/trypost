@@ -7,8 +7,6 @@ namespace App\Actions\Wallet;
 use App\Enums\Wallet\TransactionType;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
-use App\Support\Wallet\WalletBilling;
-use Illuminate\Support\Facades\DB;
 
 class RefundWalletCharge
 {
@@ -16,9 +14,8 @@ class RefundWalletCharge
 
     public function execute(WalletTransaction $charge, int $amountMicros, string $reason): ?WalletTransaction
     {
-        return DB::transaction(function () use ($charge, $amountMicros, $reason): ?WalletTransaction {
-            $wallet = Wallet::query()->lockForUpdate()->findOrFail($charge->wallet_id);
-            $refundMicros = min($amountMicros, $this->refundableMicros($charge));
+        return Wallet::locked($charge->wallet_id, function (Wallet $wallet) use ($charge, $amountMicros, $reason): ?WalletTransaction {
+            $refundMicros = min($amountMicros, $charge->refundableMicrosFromLedger());
 
             if ($refundMicros <= 0) {
                 return null;
@@ -33,15 +30,6 @@ class RefundWalletCharge
                 'refunded_transaction_id' => $charge->id,
                 'meta' => ['reason' => $reason],
             ]);
-        }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
-    }
-
-    /**
-     * Read under the wallet lock, never from a refund sum the charge was
-     * loaded with: a refund recorded since then would be paid out twice.
-     */
-    private function refundableMicros(WalletTransaction $charge): int
-    {
-        return abs($charge->amount_micros) - (int) $charge->refunds()->sum('amount_micros');
+        });
     }
 }

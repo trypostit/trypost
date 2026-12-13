@@ -9,11 +9,8 @@ use App\Models\Account;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Support\Wallet\Micros;
-use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\WalletStripeMetadata;
-use Closure;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\DB;
 
 class ReverseWalletTopUp
 {
@@ -30,13 +27,13 @@ class ReverseWalletTopUp
      */
     public function forCardRefundEvent(array $metadata, string $paymentIntentId, int $refundedCents, int $chargedCents): ?WalletTransaction
     {
-        $account = $this->account($metadata);
+        $account = WalletStripeMetadata::account($metadata);
 
         if (blank($account)) {
             return null;
         }
 
-        return $this->forCardRefund($account, $paymentIntentId, $this->topUpMicros($metadata), $this->shareOfTopUpCents($metadata, $refundedCents, $chargedCents));
+        return $this->forCardRefund($account, $paymentIntentId, WalletStripeMetadata::amountMicros($metadata), $this->shareOfTopUpCents($metadata, $refundedCents, $chargedCents));
     }
 
     /**
@@ -44,7 +41,7 @@ class ReverseWalletTopUp
      */
     public function restoreUndoneCardRefundEvent(array $metadata, string $paymentIntentId, string $refundId, int $refundedCents, int $chargedCents): ?WalletTransaction
     {
-        $account = $this->account($metadata);
+        $account = WalletStripeMetadata::account($metadata);
 
         if (blank($account)) {
             return null;
@@ -58,13 +55,13 @@ class ReverseWalletTopUp
      */
     public function forLostDisputeEvent(array $metadata, string $paymentIntentId, string $disputeId, int $disputedCents, int $chargedCents): ?WalletTransaction
     {
-        $account = $this->account($metadata);
+        $account = WalletStripeMetadata::account($metadata);
 
         if (blank($account)) {
             return null;
         }
 
-        return $this->forLostDispute($account, $paymentIntentId, $disputeId, $this->topUpMicros($metadata), $this->shareOfTopUpCents($metadata, $disputedCents, $chargedCents));
+        return $this->forLostDispute($account, $paymentIntentId, $disputeId, WalletStripeMetadata::amountMicros($metadata), $this->shareOfTopUpCents($metadata, $disputedCents, $chargedCents));
     }
 
     /**
@@ -74,7 +71,7 @@ class ReverseWalletTopUp
      */
     public function forCardRefund(Account $account, string $paymentIntentId, int $topUpMicros, int $refundedTopUpCents): ?WalletTransaction
     {
-        return $this->underLock($account, function (Wallet $wallet) use ($paymentIntentId, $topUpMicros, $refundedTopUpCents): ?WalletTransaction {
+        return Wallet::locked($account->wallet->id, function (Wallet $wallet) use ($paymentIntentId, $topUpMicros, $refundedTopUpCents): ?WalletTransaction {
             $wantedMicros = Micros::fromCents($refundedTopUpCents) - $this->refundedMicros($wallet, $paymentIntentId);
             $key = self::REFUND_KEY."{$paymentIntentId}:{$refundedTopUpCents}";
             $attempt = $this->restoredCount($wallet, $paymentIntentId) + 1;
@@ -91,7 +88,7 @@ class ReverseWalletTopUp
     {
         $key = self::UNDONE_REFUND_KEY.$refundId;
 
-        return $this->underLock($account, function (Wallet $wallet) use ($paymentIntentId, $refundedTopUpCents, $key): ?WalletTransaction {
+        return Wallet::locked($account->wallet->id, function (Wallet $wallet) use ($paymentIntentId, $refundedTopUpCents, $key): ?WalletTransaction {
             $excessMicros = $this->refundedMicros($wallet, $paymentIntentId) - Micros::fromCents($refundedTopUpCents);
 
             if ($excessMicros <= 0 || $wallet->transactions()->where('idempotency_key', $key)->exists()) {
@@ -109,28 +106,15 @@ class ReverseWalletTopUp
     {
         $key = self::DISPUTE_KEY.$disputeId;
 
-        return $this->underLock($account, function (Wallet $wallet) use ($paymentIntentId, $topUpMicros, $disputedTopUpCents, $key): ?WalletTransaction {
+        return Wallet::locked($account->wallet->id, function (Wallet $wallet) use ($paymentIntentId, $topUpMicros, $disputedTopUpCents, $key): ?WalletTransaction {
             if ($wallet->transactions()->where('idempotency_key', $key)->exists()) {
                 return null;
             }
 
-            $wallet->update(['auto_top_up_enabled' => false, 'auto_top_up_failed_at' => now()]);
+            $wallet->update(Wallet::stoppedAutoTopUp());
 
             return $this->debit($wallet, $paymentIntentId, $topUpMicros, Micros::fromCents($disputedTopUpCents), $key);
         });
-    }
-
-    /**
-     * @param  Closure(Wallet): ?WalletTransaction  $callback
-     */
-    private function underLock(Account $account, Closure $callback): ?WalletTransaction
-    {
-        $walletId = $account->wallet->id;
-
-        return DB::transaction(
-            fn (): ?WalletTransaction => $callback(Wallet::query()->lockForUpdate()->findOrFail($walletId)),
-            attempts: WalletBilling::DEADLOCK_ATTEMPTS,
-        );
     }
 
     private function debit(Wallet $wallet, string $paymentIntentId, int $topUpMicros, int $wantedMicros, string $key, int $attempt = 1): ?WalletTransaction
@@ -179,32 +163,12 @@ class ReverseWalletTopUp
      */
     private function shareOfTopUpCents(array $metadata, int $reversedMinorUnits, int $chargedMinorUnits): int
     {
-        $topUpCents = Micros::toCents($this->topUpMicros($metadata));
+        $topUpCents = Micros::toCents(WalletStripeMetadata::amountMicros($metadata));
 
         if ($chargedMinorUnits <= 0) {
             return $topUpCents;
         }
 
         return intdiv($topUpCents * min($reversedMinorUnits, $chargedMinorUnits), $chargedMinorUnits);
-    }
-
-    /**
-     * @param  array<string, mixed>  $metadata
-     */
-    private function topUpMicros(array $metadata): int
-    {
-        return (int) data_get($metadata, WalletStripeMetadata::AMOUNT_MICROS);
-    }
-
-    /**
-     * @param  array<string, mixed>  $metadata
-     */
-    private function account(array $metadata): ?Account
-    {
-        if (! WalletStripeMetadata::isWallet($metadata)) {
-            return null;
-        }
-
-        return Account::query()->find(data_get($metadata, WalletStripeMetadata::ACCOUNT_ID));
     }
 }

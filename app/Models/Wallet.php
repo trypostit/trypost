@@ -7,6 +7,8 @@ namespace App\Models;
 use App\Enums\Billing\Currency;
 use App\Enums\Wallet\TransactionType;
 use App\Support\Timezone;
+use Carbon\CarbonInterface;
+use Closure;
 use Database\Factories\WalletFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -14,6 +16,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class Wallet extends Model
 {
@@ -26,6 +29,8 @@ class Wallet extends Model
         'auto_top_up_pending_amount_micros' => null,
         'auto_top_up_pending_payment' => null,
     ];
+
+    public const int DEADLOCK_ATTEMPTS = 3;
 
     protected $attributes = [
         'balance_micros' => 0,
@@ -64,6 +69,28 @@ class Wallet extends Model
             'auto_top_up_failed_at' => 'immutable_datetime',
             'low_balance_notified_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * @template TResult
+     *
+     * @param  Closure(self): TResult  $work
+     * @return TResult
+     */
+    public static function locked(string $walletId, Closure $work): mixed
+    {
+        return DB::transaction(
+            fn (): mixed => $work(self::query()->lockForUpdate()->findOrFail($walletId)),
+            attempts: self::DEADLOCK_ATTEMPTS,
+        );
+    }
+
+    /**
+     * @return array{auto_top_up_enabled: false, auto_top_up_failed_at: CarbonInterface}
+     */
+    public static function stoppedAutoTopUp(): array
+    {
+        return ['auto_top_up_enabled' => false, 'auto_top_up_failed_at' => now()];
     }
 
     public function account(): BelongsTo

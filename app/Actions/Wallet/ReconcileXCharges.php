@@ -15,7 +15,6 @@ use App\Models\WalletTransaction;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use App\Support\Wallet\ChargeKey;
-use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XPublishCost;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -241,14 +240,13 @@ class ReconcileXCharges
             return 0;
         }
 
-        return DB::transaction(function () use ($post, $wallet): int {
-            $lockedWallet = Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
+        return Wallet::locked($wallet->id, function (Wallet $lockedWallet) use ($post): int {
             $unpaid = $this->unpaidSegments($post);
 
             $unpaid->each(fn (string $text, int $segment) => $this->chargeAsAdjustment($lockedWallet, $post, $segment, XPublishCost::segmentOperation($text)));
 
             return $unpaid->count();
-        }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
+        });
     }
 
     /**

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use App\Models\Post;
+use App\Models\SocialAccount;
 use App\Models\User;
 use App\Support\Mail\RecipientTime;
 use App\Support\Wallet\Micros;
+use App\Support\Wallet\WalletBilling;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -37,7 +39,7 @@ class WalletPostsAtRisk extends Mailable implements ShouldQueue
             with: [
                 'title' => __('mail.wallet_posts_at_risk.title'),
                 'previewText' => $this->subjectLine(),
-                'url' => route('app.billing.index', ['tab' => 'balance']),
+                'url' => WalletBilling::balanceTabUrl(),
                 'balance' => Micros::format($this->balanceMicros),
                 'cost' => Micros::format($this->costMicros),
                 'timezone' => RecipientTime::timezone($this->owner),
@@ -52,7 +54,7 @@ class WalletPostsAtRisk extends Mailable implements ShouldQueue
     }
 
     /**
-     * @return Collection<int, array{account: mixed, postCount: int, times: string}>
+     * @return Collection<int, array{account: SocialAccount, postCount: int, times: string}>
      */
     private function groups(): Collection
     {

@@ -16,7 +16,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Mail;
 
 class WarnXPostsAtRisk implements ShouldQueue
 {
@@ -50,7 +49,7 @@ class WarnXPostsAtRisk implements ShouldQueue
     {
         $wallet = $account->wallet;
 
-        if (blank($account->owner) || ! $account->hasActiveSubscription()) {
+        if (! $account->receivesWalletPrompts()) {
             return;
         }
 
@@ -73,7 +72,7 @@ class WarnXPostsAtRisk implements ShouldQueue
             return;
         }
 
-        Mail::to($account->owner)->send(new WalletPostsAtRisk($account->owner, $posts->pluck('id')->all(), $costMicros, $balanceMicros));
+        $account->mailOwner(new WalletPostsAtRisk($account->owner, $posts->pluck('id')->all(), $costMicros, $balanceMicros));
 
         $posts->each(function (Post $post): void {
             Cache::put(self::warnedKey($post), true, now()->addHours(self::WARNED_REMEMBERED_HOURS));

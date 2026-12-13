@@ -5,22 +5,19 @@ declare(strict_types=1);
 namespace App\Jobs\Wallet;
 
 use App\Actions\Wallet\FailWalletAutoTopUp;
+use App\Dto\Wallet\AutoTopUpReservation;
 use App\Dto\Wallet\TopUpPayment;
-use App\Enums\Billing\Currency;
 use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Wallet\ExchangeRateUnavailableException;
 use App\Mail\WalletAutoTopUpLimitReached;
 use App\Models\Wallet;
 use App\Services\Wallet\UsdBrlRate;
 use App\Support\Billing\StripeApiError;
-use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Laravel\Cashier\Cashier;
 use Stripe\Exception\CardException;
 use Stripe\Exception\InvalidRequestException;
@@ -76,64 +73,57 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
      */
     private function reserveAttempt(): ?Wallet
     {
-        $missingRateFor = null;
-        $reservedWallet = $this->reserve($this->rateForReservation(), $missingRateFor);
+        $reservation = $this->reserve($this->rateForReservation());
 
-        if (blank($missingRateFor)) {
-            return $reservedWallet;
+        if (filled($reservation->missingRateFor)) {
+            $reservation = $this->reserve(UsdBrlRate::for($reservation->missingRateFor));
         }
 
-        return $this->reserve(UsdBrlRate::for($missingRateFor), $missingRateFor);
+        return $reservation->wallet;
     }
 
-    private function reserve(?float $usdBrlRate, ?Currency &$missingRateFor): ?Wallet
+    private function reserve(?float $usdBrlRate): AutoTopUpReservation
     {
-        $limitReached = false;
-        $missingRateFor = null;
+        $reservation = Wallet::locked($this->wallet->id, fn (Wallet $wallet): AutoTopUpReservation => $this->reserveLocked($wallet, $usdBrlRate));
 
-        $reservedWallet = DB::transaction(function () use (&$limitReached, &$missingRateFor, $usdBrlRate): ?Wallet {
-            $wallet = Wallet::query()->lockForUpdate()->findOrFail($this->wallet->id);
-
-            if (filled($wallet->auto_top_up_pending_payment_intent_id)) {
-                return null;
-            }
-
-            if (filled($wallet->auto_top_up_pending_at)) {
-                return $this->resumeAttempt($wallet);
-            }
-
-            if (! $wallet->isAutoTopUpDue()) {
-                return null;
-            }
-
-            if ($wallet->autoTopUpWouldExceedMonthlyLimit()) {
-                $limitReached = true;
-
-                return null;
-            }
-
-            try {
-                $payment = TopUpPayment::quote($wallet->auto_top_up_amount_micros, $wallet->autoTopUpCurrency(), $usdBrlRate, $wallet->auto_top_up_payment_method_id);
-            } catch (ExchangeRateUnavailableException) {
-                $missingRateFor = $wallet->autoTopUpCurrency();
-
-                return null;
-            }
-
-            $wallet->update([
-                'auto_top_up_pending_at' => now()->startOfSecond(),
-                'auto_top_up_pending_amount_micros' => $wallet->auto_top_up_amount_micros,
-                'auto_top_up_pending_payment' => $payment->toArray(),
-            ]);
-
-            return $wallet;
-        }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
-
-        if ($limitReached) {
+        if ($reservation->limitReached) {
             $this->notifyLimitReached();
         }
 
-        return $reservedWallet;
+        return $reservation;
+    }
+
+    private function reserveLocked(Wallet $wallet, ?float $usdBrlRate): AutoTopUpReservation
+    {
+        if (filled($wallet->auto_top_up_pending_payment_intent_id)) {
+            return new AutoTopUpReservation;
+        }
+
+        if (filled($wallet->auto_top_up_pending_at)) {
+            return new AutoTopUpReservation(wallet: $this->resumeAttempt($wallet));
+        }
+
+        if (! $wallet->isAutoTopUpDue()) {
+            return new AutoTopUpReservation;
+        }
+
+        if ($wallet->autoTopUpWouldExceedMonthlyLimit()) {
+            return new AutoTopUpReservation(limitReached: true);
+        }
+
+        try {
+            $payment = TopUpPayment::quote($wallet->auto_top_up_amount_micros, $wallet->autoTopUpCurrency(), $usdBrlRate, $wallet->auto_top_up_payment_method_id);
+        } catch (ExchangeRateUnavailableException) {
+            return new AutoTopUpReservation(missingRateFor: $wallet->autoTopUpCurrency());
+        }
+
+        $wallet->update([
+            'auto_top_up_pending_at' => now()->startOfSecond(),
+            'auto_top_up_pending_amount_micros' => $wallet->auto_top_up_amount_micros,
+            'auto_top_up_pending_payment' => $payment->toArray(),
+        ]);
+
+        return new AutoTopUpReservation(wallet: $wallet);
     }
 
     private function rateForReservation(): ?float
@@ -173,12 +163,8 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
                 'confirm' => true,
                 'metadata' => WalletStripeMetadata::for($wallet->account_id, $amountMicros, TransactionType::AutoTopUp, null, $payment),
             ], ['idempotency_key' => "wallet-auto-top-up:{$wallet->id}:{$attemptStartedAt}"]);
-        } catch (CardException $exception) {
-            $this->failDeclined($wallet, $attemptStartedAt, data_get($exception->getError(), 'payment_intent.id'), $failAutoTopUp);
-
-            return;
-        } catch (InvalidRequestException $exception) {
-            if (! self::isLostCard($exception)) {
+        } catch (CardException|InvalidRequestException $exception) {
+            if ($exception instanceof InvalidRequestException && ! self::isLostCard($exception)) {
                 throw $exception;
             }
 
@@ -215,9 +201,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
     /** Its webhook may already have credited it, before the payment was recorded here. */
     private function recordPayment(Wallet $wallet, int $attemptStartedAt, string $paymentIntentId): void
     {
-        DB::transaction(function () use ($wallet, $attemptStartedAt, $paymentIntentId): void {
-            $locked = Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
-
+        Wallet::locked($wallet->id, function (Wallet $locked) use ($attemptStartedAt, $paymentIntentId): void {
             if ($locked->auto_top_up_pending_at?->getTimestamp() !== $attemptStartedAt || filled($locked->auto_top_up_pending_payment_intent_id)) {
                 return;
             }
@@ -229,7 +213,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             }
 
             $locked->update(['auto_top_up_pending_payment_intent_id' => $paymentIntentId]);
-        }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
+        });
     }
 
     private function notifyLimitReached(): void
@@ -247,7 +231,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        Mail::to($owner)->send(new WalletAutoTopUpLimitReached(
+        $wallet->account->mailOwner(new WalletAutoTopUpLimitReached(
             $wallet->autoTopUpMonthTotalMicros(),
             (int) $wallet->auto_top_up_monthly_limit_micros,
             (int) $wallet->auto_top_up_amount_micros,

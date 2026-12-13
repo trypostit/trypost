@@ -6,14 +6,10 @@ namespace App\Actions\Wallet;
 
 use App\Jobs\PostHog\TrackWalletAutoTopUpFailed;
 use App\Mail\WalletAutoTopUpFailed;
-use App\Models\Account;
 use App\Models\Wallet;
 use App\Services\PostHogService;
-use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\WalletStripeMetadata;
 use Closure;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Stripe\PaymentIntent;
 
 class FailWalletAutoTopUp
@@ -42,7 +38,7 @@ class FailWalletAutoTopUp
      */
     public function forStripeEvent(array $metadata, string $paymentIntentId): void
     {
-        $account = Account::query()->find(data_get($metadata, WalletStripeMetadata::ACCOUNT_ID));
+        $account = WalletStripeMetadata::account($metadata);
 
         if (blank($account)) {
             return;
@@ -63,31 +59,21 @@ class FailWalletAutoTopUp
      */
     private function fail(Wallet $wallet, Closure $isInFlight): void
     {
-        $failed = DB::transaction(function () use ($wallet, $isInFlight): ?Wallet {
-            $locked = Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
-
+        $failed = Wallet::locked($wallet->id, function (Wallet $locked) use ($isInFlight): ?Wallet {
             if (! $isInFlight($locked)) {
                 return null;
             }
 
-            $locked->update([
-                'auto_top_up_enabled' => false,
-                'auto_top_up_failed_at' => now(),
-                ...Wallet::NO_PENDING_AUTO_TOP_UP,
-            ]);
+            $locked->update([...Wallet::stoppedAutoTopUp(), ...Wallet::NO_PENDING_AUTO_TOP_UP]);
 
             return $locked;
-        }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
+        });
 
         if (blank($failed)) {
             return;
         }
 
-        $owner = $failed->account->owner;
-
-        if (filled($owner)) {
-            Mail::to($owner)->send(new WalletAutoTopUpFailed($failed->balance_micros));
-        }
+        $failed->account->mailOwner(new WalletAutoTopUpFailed($failed->balance_micros));
 
         rescue(function () use ($failed): void {
             TrackWalletAutoTopUpFailed::dispatchIf(PostHogService::isEnabled(), (string) $failed->account_id);

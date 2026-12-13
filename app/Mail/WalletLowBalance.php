@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use App\Support\Wallet\Micros;
+use App\Support\Wallet\WalletBilling;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -29,7 +30,7 @@ class WalletLowBalance extends Mailable implements ShouldQueue
             with: [
                 'title' => __('mail.wallet_low_balance.title'),
                 'previewText' => __('mail.wallet_low_balance.subject', ['balance' => Micros::format($this->balanceMicros)]),
-                'url' => route('app.billing.index', ['tab' => 'balance']),
+                'url' => WalletBilling::balanceTabUrl(),
                 'balance' => Micros::format($this->balanceMicros),
             ],
         );

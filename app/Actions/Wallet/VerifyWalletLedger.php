@@ -6,9 +6,7 @@ namespace App\Actions\Wallet;
 
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
-use App\Support\Wallet\WalletBilling;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class VerifyWalletLedger
@@ -21,11 +19,7 @@ class VerifyWalletLedger
 
     public function execute(Wallet $wallet): void
     {
-        $failed = DB::transaction(function () use ($wallet): array {
-            $lockedWallet = Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
-
-            return $this->failedChecks($lockedWallet);
-        }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
+        $failed = Wallet::locked($wallet->id, fn (Wallet $lockedWallet): array => $this->failedChecks($lockedWallet));
 
         if (filled($failed)) {
             Log::error('Wallet ledger does not add up', ['wallet_id' => $wallet->id, 'failed_checks' => $failed]);

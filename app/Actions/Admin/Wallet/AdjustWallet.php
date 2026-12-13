@@ -12,8 +12,6 @@ use App\Models\Account;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
-use App\Support\Wallet\WalletBilling;
-use Illuminate\Support\Facades\DB;
 
 class AdjustWallet
 {
@@ -24,11 +22,7 @@ class AdjustWallet
 
     public function execute(User $admin, Account $account, int $amountMicros, string $reason, string $idempotencyKey): WalletTransaction
     {
-        $walletId = $account->wallet->id;
-
-        return DB::transaction(function () use ($admin, $walletId, $amountMicros, $reason, $idempotencyKey): WalletTransaction {
-            $wallet = Wallet::query()->lockForUpdate()->findOrFail($walletId);
-
+        return Wallet::locked($account->wallet->id, function (Wallet $wallet) use ($admin, $amountMicros, $reason, $idempotencyKey): WalletTransaction {
             $key = "admin-adjustment:{$idempotencyKey}";
             $existing = $wallet->transactions()->where('idempotency_key', $key)->first();
 
@@ -49,6 +43,6 @@ class AdjustWallet
             ]);
 
             return $transaction;
-        }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
+        });
     }
 }

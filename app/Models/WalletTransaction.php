@@ -119,6 +119,15 @@ class WalletTransaction extends Model
         return abs($this->amount_micros) - $this->refundedMicros();
     }
 
+    /**
+     * Read under the wallet lock, never from a refund sum the charge was
+     * loaded with: a refund recorded since then would be paid out twice.
+     */
+    public function refundableMicrosFromLedger(): int
+    {
+        return abs($this->amount_micros) - (int) $this->refunds()->sum('amount_micros');
+    }
+
     public function hasUnrefundedAmount(): bool
     {
         return $this->refundableMicros() > 0;

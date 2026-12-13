@@ -17,12 +17,10 @@ use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Services\PostHogService;
 use App\Support\Wallet\Micros;
-use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Laravel\Cashier\Cashier;
 
 class CreditWalletTopUp
@@ -34,7 +32,7 @@ class CreditWalletTopUp
      */
     public function forStripePayment(array $metadata, string $paymentIntentId, ?string $paymentMethodId): ?WalletTransaction
     {
-        $account = Account::query()->find(data_get($metadata, WalletStripeMetadata::ACCOUNT_ID));
+        $account = WalletStripeMetadata::account($metadata);
 
         if (blank($account)) {
             return null;
@@ -43,7 +41,7 @@ class CreditWalletTopUp
         return $this->execute(
             $account,
             $paymentIntentId,
-            (int) data_get($metadata, WalletStripeMetadata::AMOUNT_MICROS),
+            WalletStripeMetadata::amountMicros($metadata),
             TransactionType::from((string) data_get($metadata, WalletStripeMetadata::TYPE)),
             User::query()->whereKey(data_get($metadata, WalletStripeMetadata::ACTOR_ID))->value('id'),
             $paymentMethodId,
@@ -53,11 +51,7 @@ class CreditWalletTopUp
 
     public function execute(Account $account, string $paymentIntentId, int $amountMicros, TransactionType $type, ?string $actorId, ?string $paymentMethodId, TopUpPayment $payment): ?WalletTransaction
     {
-        $walletId = $account->wallet->id;
-
-        return DB::transaction(function () use ($account, $walletId, $paymentIntentId, $amountMicros, $type, $actorId, $paymentMethodId, $payment): ?WalletTransaction {
-            $wallet = Wallet::query()->lockForUpdate()->findOrFail($walletId);
-
+        return Wallet::locked($account->wallet->id, function (Wallet $wallet) use ($account, $paymentIntentId, $amountMicros, $type, $actorId, $paymentMethodId, $payment): ?WalletTransaction {
             if ($wallet->transactions()->where('stripe_payment_intent_id', $paymentIntentId)->exists()) {
                 return null;
             }
@@ -83,7 +77,7 @@ class CreditWalletTopUp
             DB::afterCommit(fn () => $this->notify($account, $transaction, $paymentMethodId));
 
             return $transaction;
-        }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
+        });
     }
 
     private function notify(Account $account, WalletTransaction $transaction, ?string $paymentMethodId): void
@@ -119,7 +113,7 @@ class CreditWalletTopUp
             return;
         }
 
-        Mail::to($account->owner)->send($mail);
+        $account->mailOwner($mail);
     }
 
     private function mailFor(WalletTransaction $transaction, ?string $paymentMethodId): ?Mailable

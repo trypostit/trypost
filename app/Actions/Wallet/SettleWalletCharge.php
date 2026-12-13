@@ -7,8 +7,6 @@ namespace App\Actions\Wallet;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
-use App\Support\Wallet\WalletBilling;
-use Illuminate\Support\Facades\DB;
 
 class SettleWalletCharge
 {
@@ -21,8 +19,7 @@ class SettleWalletCharge
         ?string $xPostId = null,
         bool $skipsIfResent = false,
     ): bool {
-        return DB::transaction(function () use ($charge, $outcome, $returnedQuantity, $xPostId, $skipsIfResent): bool {
-            Wallet::query()->lockForUpdate()->findOrFail($charge->wallet_id);
+        return Wallet::locked($charge->wallet_id, function () use ($charge, $outcome, $returnedQuantity, $xPostId, $skipsIfResent): bool {
             $charge = $charge->fresh();
 
             if (filled($charge->settled_at)) {
@@ -48,7 +45,7 @@ class SettleWalletCharge
             $charge->update(['settled_at' => now(), 'x_post_id' => $charge->operation->isXPostCreate() ? $xPostId : null]);
 
             return true;
-        }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
+        });
     }
 
     private function refundMicros(WalletTransaction $charge, ChargeOutcome $outcome, int $returnedQuantity): int

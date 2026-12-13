@@ -7,6 +7,7 @@ namespace App\Mail;
 use App\Models\Post;
 use App\Support\Mail\PostExcerpt;
 use App\Support\Wallet\Micros;
+use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XPublishCost;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -41,7 +42,7 @@ class WalletPostsBlocked extends Mailable implements ShouldQueue
             with: [
                 'title' => __('mail.wallet_posts_blocked.title'),
                 'previewText' => $this->subjectLine(),
-                'url' => route('app.billing.index', ['tab' => 'balance']),
+                'url' => WalletBilling::balanceTabUrl(),
                 'count' => count($this->postIds),
                 'balance' => Micros::format($this->balanceMicros),
                 'cost' => Micros::format((int) $posts->sum(fn (Post $post): int => XPublishCost::unpaidCostMicros($post))),

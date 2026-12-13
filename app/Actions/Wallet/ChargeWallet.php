@@ -19,7 +19,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 class ChargeWallet
 {
@@ -52,8 +51,7 @@ class ChargeWallet
         $wallet = $account->wallet;
 
         try {
-            return DB::transaction(function () use ($wallet, $operation, $quantity, $costMicros, $chargeable, $workspace, $meta, $idempotencyKey, $reusesUnrefundedCharge, $segment): WalletTransaction {
-                $lockedWallet = Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
+            return Wallet::locked($wallet->id, function (Wallet $lockedWallet) use ($operation, $quantity, $costMicros, $chargeable, $workspace, $meta, $idempotencyKey, $reusesUnrefundedCharge, $segment): WalletTransaction {
                 $attempt = 1;
 
                 if (filled($idempotencyKey)) {
@@ -83,10 +81,9 @@ class ChargeWallet
                     'segment' => $segment,
                     'meta' => filled($meta) ? $meta : null,
                 ]);
-            }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
+            });
         } catch (InsufficientBalanceException $exception) {
-            CheckWalletBalance::dispatch($wallet);
-            $this->trackChargeBlocked($wallet, $operation);
+            $this->onChargeBlocked($wallet, $operation);
 
             throw $exception;
         }
@@ -113,8 +110,7 @@ class ChargeWallet
             return;
         }
 
-        CheckWalletBalance::dispatch($wallet);
-        $this->trackChargeBlocked($wallet, $operation);
+        $this->onChargeBlocked($wallet, $operation);
 
         throw new InsufficientBalanceException($costMicros, $wallet->balance_micros);
     }
@@ -137,17 +133,15 @@ class ChargeWallet
     {
         $wallet = $account->wallet;
 
-        DB::transaction(function () use ($wallet, $idempotencyKey): void {
-            Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
-
-            $this->chargesFor($idempotencyKey, $wallet)
-                ->whereNull('settled_at')
-                ->each(fn (WalletTransaction $charge) => $charge->markConfirmedMissing());
-        }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
+        Wallet::locked($wallet->id, fn (): Collection => $this->chargesFor($idempotencyKey, $wallet)
+            ->whereNull('settled_at')
+            ->each(fn (WalletTransaction $charge) => $charge->markConfirmedMissing()));
     }
 
-    private function trackChargeBlocked(Wallet $wallet, Operation $operation): void
+    private function onChargeBlocked(Wallet $wallet, Operation $operation): void
     {
+        CheckWalletBalance::dispatch($wallet);
+
         rescue(function () use ($wallet, $operation): void {
             TrackWalletChargeBlocked::dispatchIf(
                 PostHogService::isEnabled() && Cache::add("wallet:charge-blocked:{$wallet->id}", true, now()->addHour()),

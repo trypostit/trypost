@@ -11,6 +11,7 @@ use App\Models\Account;
 use App\Models\User;
 use App\Services\Wallet\UsdBrlRate;
 use App\Support\Wallet\Micros;
+use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Support\Number;
 use Laravel\Cashier\Cashier;
@@ -29,7 +30,7 @@ class StartWalletTopUp
         $currency = $this->resolveCurrency->execute($account, $customer);
         $payment = TopUpPayment::quote($amountMicros, $currency, UsdBrlRate::for($currency));
         $metadata = WalletStripeMetadata::for($account->id, $amountMicros, TransactionType::TopUp, $actor->id, $payment);
-        $returnUrl = route('app.billing.index', ['tab' => 'balance']);
+        $returnUrl = WalletBilling::balanceTabUrl();
 
         $session = Cashier::stripe()->checkout->sessions->create([
             'customer' => $customer->id,
