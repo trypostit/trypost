@@ -173,3 +173,14 @@ test('the billing tab shows a top-up charged in reais in US dollars only', funct
                 ->missing('billing.wallet.transactions.1.charged'),
         ));
 });
+
+test('a credit and a larger debit keep a ledger that adds up below zero', function () {
+    adjustWallet($this, $this->admin, $this->user, ['amount' => '5.00', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'Goodwill'])->assertRedirect();
+    adjustWallet($this, $this->admin, $this->user, ['amount' => '7.50', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'debit', 'reason' => 'Chargeback'])->assertRedirect();
+
+    $wallet = $this->user->account->wallet()->firstOrFail();
+
+    expect($wallet->balance_micros)->toBe(-2_500_000)
+        ->and($wallet->transactions()->where('type', TransactionType::Adjustment)->pluck('amount_micros')->sort()->values()->all())->toBe([-7_500_000, 5_000_000])
+        ->and(walletLedgerFailedChecks($wallet))->toBe([]);
+});

@@ -2,11 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Actions\Wallet\RecordWalletEntry;
+use App\Actions\Wallet\VerifyWalletLedger;
 use App\Enums\Plan\Slug;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\Wallet\TransactionType;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Mcp\Servers\TryPostServer;
@@ -19,6 +22,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Models\Wallet;
 use App\Models\Workspace;
 use App\Services\Http\HostResolver;
 use App\Support\ChannelPermissions;
@@ -396,6 +400,29 @@ function subscribeAccount(Account $account, array $attributes = []): Subscriptio
         'stripe_price' => 'price_123',
         ...$attributes,
     ]);
+}
+
+function creditWallet(Wallet $wallet, int $amountMicros): void
+{
+    DB::transaction(fn () => app(RecordWalletEntry::class)->execute(
+        Wallet::query()->lockForUpdate()->findOrFail($wallet->id),
+        TransactionType::TopUp,
+        $amountMicros,
+    ));
+}
+
+function fundWalletThroughLedger(Wallet $wallet, int $amountMicros): void
+{
+    $wallet->forceFill(['balance_micros' => 0])->save();
+    creditWallet($wallet, $amountMicros);
+}
+
+/**
+ * @return list<string>
+ */
+function walletLedgerFailedChecks(Wallet $wallet): array
+{
+    return app(VerifyWalletLedger::class)->failedChecks($wallet->fresh());
 }
 
 function putOnGenericTrial(Account $account): void

@@ -24,10 +24,12 @@ use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Sleep;
 
 beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CheckWalletBalance::class]);
@@ -306,4 +308,37 @@ test('self-hosted reads x analytics without the opt-in and charges nothing', fun
 
     Http::assertSentCount(1);
     expect(WalletTransaction::query()->count())->toBe(0);
+});
+
+test('a follower read that fails on the way to X or back is refunded in full', function (Closure $answer): void {
+    Sleep::fake();
+    fundWalletThroughLedger($this->wallet, 10_000_000);
+    Http::fake([config('trypost.platforms.x.api')."/users/{$this->channel->platform_user_id}*" => $answer]);
+
+    rescue(fn () => CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString()), report: false);
+
+    expect(xReadCharge()->fresh()->settled_at)->not->toBeNull()
+        ->and(xRefundedMicros())->toBe(10_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
+        ->and(AnalyticsAccountDailySnapshot::query()->count())->toBe(0)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+})->with([
+    'no answer' => [fn () => fn () => throw new ConnectionException('Timed out')],
+    'rate limited' => [fn () => Http::response(['title' => 'Too Many Requests'], 429)],
+    'a body that cannot be read' => [fn () => Http::response('<html>Bad gateway</html>', 200, ['Content-Type' => 'text/html'])],
+]);
+
+test('a balance of exactly one read pays it down to zero, and the next read is skipped without a charge', function (): void {
+    fundWalletThroughLedger($this->wallet, Operation::XUserRead->priceMicros());
+    Http::fake([config('trypost.platforms.x.api')."/users/{$this->channel->platform_user_id}*" => Http::response([
+        'data' => ['public_metrics' => ['followers_count' => 42]],
+    ])]);
+
+    CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
+    CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->addDay()->toDateString());
+
+    expect(xReadCharge()->refundedMicros())->toBe(0)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(0)
+        ->and(Http::recorded())->toHaveCount(1)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });

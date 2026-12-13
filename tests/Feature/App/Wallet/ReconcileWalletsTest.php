@@ -46,15 +46,6 @@ beforeEach(function (): void {
     $this->travelTo($this->now);
 });
 
-function creditWallet(Wallet $wallet, int $amountMicros): void
-{
-    DB::transaction(fn () => app(RecordWalletEntry::class)->execute(
-        Wallet::query()->lockForUpdate()->findOrFail($wallet->id),
-        TransactionType::TopUp,
-        $amountMicros,
-    ));
-}
-
 function xCreateChargeAt(CarbonImmutable $at, Post $post, int $segment = 0, ?string $key = null, Operation $operation = Operation::XPostCreate): WalletTransaction
 {
     test()->travelTo($at);
@@ -620,4 +611,23 @@ test('the reconcile runs every hour', function () {
 
     expect($event)->not->toBeNull()
         ->and($event->expression)->toBe('0 * * * *');
+});
+
+test('reconciling every kind of unsettled charge and an unpaid segment, twice, leaves a ledger that adds up', function () {
+    $this->travelTo($this->now->subMinutes(70));
+    $read = app(ChargeWallet::class)->execute($this->channel->workspace->account, Operation::XPostRead, 10, $this->channel, $this->channel->workspace);
+    $this->travelTo($this->now);
+    $failed = failedXPost($this->channel);
+    $altText = xCreateChargeAt($this->now->subMinutes(70), $failed, operation: Operation::XMediaMetadataCreate);
+    $create = xCreateChargeAt($this->now->subMinutes(70), $failed);
+    $unpaid = Post::factory()->forAccount($this->channel)->published()->create(['content' => 'Plain text', 'published_at' => $this->now->subMinutes(30)]);
+
+    expect(reconcileNow())->toBe(['settled' => 1, 'refunded' => 2, 'charged' => 1])
+        ->and(reconcileNow())->toBe(['settled' => 0, 'refunded' => 0, 'charged' => 0])
+        ->and($read->fresh()->refundedMicros())->toBe(50_000)
+        ->and($altText->fresh()->refundedMicros())->toBe(0)
+        ->and($create->fresh()->refundedMicros())->toBe(15_000)
+        ->and(WalletTransaction::query()->where('type', TransactionType::Adjustment)->whereMorphedTo('chargeable', $unpaid)->sole()->amount_micros)->toBe(-15_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000 - 15_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });

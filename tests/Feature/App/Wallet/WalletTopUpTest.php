@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Actions\Wallet\ChargeWallet;
 use App\Actions\Wallet\CreditWalletTopUp;
 use App\Dto\Wallet\TopUpPayment;
 use App\Enums\Billing\Currency;
 use App\Enums\PostHog\WalletEvent;
+use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
 use App\Jobs\PostHog\CaptureAccountEvent;
+use App\Jobs\Wallet\CheckWalletBalance;
 use App\Jobs\Wallet\IssueWalletTopUpInvoice;
 use App\Jobs\Wallet\ProcessWalletStripeEvent;
 use App\Listeners\StripeWalletListener;
@@ -1105,4 +1108,25 @@ test('the email and the PostHog event go out once the credit commits', function 
 
     Mail::assertQueued(WalletToppedUp::class);
     Bus::assertDispatched(CaptureAccountEvent::class);
+});
+
+test('a top-up reported twice, spent, refunded in part, given back by a failed refund, refunded in full and lost in a dispute keeps a ledger that adds up', function () {
+    Mail::fake();
+    Queue::fake([CheckWalletBalance::class]);
+    $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 1000)]);
+    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    sendStripeWebhook('payment_intent.succeeded', walletPaymentIntent($this->wallet));
+    app(ChargeWallet::class)->execute($this->account, Operation::XPostRead, 3);
+
+    sendStripeWebhook('charge.refunded', stripeChargePayload($this->wallet, 1000));
+    $stripe->charges['ch_wallet'] = stripeChargePayload($this->wallet, 0);
+    sendRefundUpdatedWebhook('re_first', 'failed');
+    $stripe->charges['ch_wallet'] = stripeChargePayload($this->wallet, 2500);
+    sendStripeWebhook('charge.refunded', stripeChargePayload($this->wallet, 2500));
+    sendStripeWebhook('charge.dispute.closed', ['id' => 'dp_wallet', 'object' => 'dispute', 'charge' => 'ch_wallet', 'payment_intent' => 'pi_wallet', 'amount' => 2500, 'currency' => 'usd', 'status' => 'lost', 'metadata' => []]);
+
+    expect(WalletTransaction::query()->where('type', TransactionType::TopUp)->sole()->amount_micros)->toBe(25_000_000)
+        ->and(WalletTransaction::query()->where('type', TransactionType::Adjustment)->pluck('amount_micros')->sort()->values()->all())->toBe([-25_000_000, -10_000_000, 10_000_000])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(-15_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
