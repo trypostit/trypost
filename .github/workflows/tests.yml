@@ -79,6 +79,14 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      - name: Test Docker Passport key setup
+        if: matrix.connection == 'pgsql' && matrix.shard == 1
+        run: |
+          for scenario in explicit partial fresh missing-public mismatched-public legacy missing-private invalid-private; do
+            echo "Passport: $scenario"
+            sh tests/fixtures/passport-keys.sh "$PWD/docker/passport-keys.sh" "$scenario" "$(mktemp -d)"
+          done
+
       - name: Setup test environment
         uses: ./.github/actions/setup-laravel
         with:

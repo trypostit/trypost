@@ -87,17 +87,15 @@ if [ ! -L public/storage ]; then
     php artisan storage:link --force || true
 fi
 
-# 9) Passport keys. Prefer PASSPORT_PRIVATE_KEY / PASSPORT_PUBLIC_KEY from
-# the environment (required for durable / multi-node deploys — storage/oauth-*
-# is not on a persisted volume in compose.prod.yaml). Fall back to generating
-# files under storage/ only for local/dev when those env vars are unset.
-if [ -n "${PASSPORT_PRIVATE_KEY:-}" ] && [ -n "${PASSPORT_PUBLIC_KEY:-}" ]; then
-    echo "[entrypoint] using Passport keys from environment"
-elif [ "${TRYPOST_TARGET:-}" = "production" ] || [ "${APP_ENV:-}" = "production" ]; then
-    echo "[entrypoint] ERROR: PASSPORT_PRIVATE_KEY and PASSPORT_PUBLIC_KEY must be set in production." >&2
-    echo "[entrypoint] Generate once with: php artisan passport:keys --force" >&2
-    echo "[entrypoint] then read storage/oauth-private.key and storage/oauth-public.key. passport:keys has no --show flag." >&2
-    exit 1
+# 9) Passport keys. PASSPORT_PRIVATE_KEY / PASSPORT_PUBLIC_KEY from the
+# environment always win (set them for multi-node deploys, so every node signs
+# with the same pair). In production without them, generate a pair once into
+# storage/app/passport — the "storage" volume in compose.prod.yaml — and load
+# it from there on every boot, so API keys and MCP tokens survive container
+# recreates and upgrades. Dev keeps passport:keys' files under storage/.
+if [ "$TARGET" = "production" ] || [ "${APP_ENV:-}" = "production" ] ||
+    [ -n "${PASSPORT_PRIVATE_KEY:-}" ] || [ -n "${PASSPORT_PUBLIC_KEY:-}" ]; then
+    . ./docker/passport-keys.sh
 elif [ ! -f storage/oauth-private.key ] || [ ! -f storage/oauth-public.key ]; then
     echo "[entrypoint] generating Passport keys (dev fallback)"
     php artisan passport:keys --force
@@ -108,11 +106,19 @@ fi
 echo "[entrypoint] ensuring Passport personal access client"
 php artisan db:seed --class='Database\Seeders\PassportSeeder' --force
 
-# 11) Wayfinder TS regen — Vite needs the files before it boots.
+# 11) First account. With TRYPOST_ADMIN_EMAIL / TRYPOST_ADMIN_PASSWORD set,
+# create that account while the install has no users, so a fresh deploy can
+# sign in without a manual db:seed. UserSeeder skips once any user exists.
+if [ -n "${TRYPOST_ADMIN_EMAIL:-}" ] || [ -n "${TRYPOST_ADMIN_PASSWORD:-}" ]; then
+    echo "[entrypoint] ensuring the first account (TRYPOST_ADMIN_EMAIL)"
+    TRYPOST_BOOTSTRAP_FIRST_USER=1 php artisan db:seed --class='Database\Seeders\UserSeeder' --force
+fi
+
+# 12) Wayfinder TS regen — Vite needs the files before it boots.
 echo "[entrypoint] regenerating wayfinder helpers"
 php artisan wayfinder:generate --with-form || true
 
-# 12) Cache strategy: prod = pre-cache; dev = clear.
+# 13) Cache strategy: prod = pre-cache; dev = clear.
 if [ "${TARGET}" = "production" ]; then
     php artisan config:cache
     php artisan route:cache
@@ -125,7 +131,7 @@ else
     php artisan event:clear
 fi
 
-# 13) Permissions. Production php-fpm pool runs as www-data (Alpine default),
+# 14) Permissions. Production php-fpm pool runs as www-data (Alpine default),
 # so storage and bootstrap/cache must be writable by that user — Laravel
 # needs to write session files, view cache, log files, etc.
 if [ "${TARGET}" = "production" ]; then
