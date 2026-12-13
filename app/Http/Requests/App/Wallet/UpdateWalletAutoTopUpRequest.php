@@ -41,15 +41,15 @@ class UpdateWalletAutoTopUpRequest extends FormRequest
     public function messages(): array
     {
         $amountRange = __('billing.wallet.validation.amount', [
-            'min' => Micros::format(Micros::fromDollars(WalletBilling::TOP_UP_MIN_DOLLARS)),
-            'max' => Micros::format(Micros::fromDollars(WalletBilling::TOP_UP_MAX_DOLLARS)),
+            'min' => Micros::formatDollars(WalletBilling::TOP_UP_MIN_DOLLARS),
+            'max' => Micros::formatDollars(WalletBilling::TOP_UP_MAX_DOLLARS),
         ]);
         $thresholdRange = __('billing.wallet.validation.threshold', [
-            'min' => Micros::format(Micros::fromDollars(self::THRESHOLD_MIN_DOLLARS)),
-            'max' => Micros::format(Micros::fromDollars(WalletBilling::TOP_UP_MAX_DOLLARS)),
+            'min' => Micros::formatDollars(self::THRESHOLD_MIN_DOLLARS),
+            'max' => Micros::formatDollars(WalletBilling::TOP_UP_MAX_DOLLARS),
         ]);
         $monthlyLimitMax = __('billing.wallet.validation.monthly_limit', [
-            'max' => Micros::format(Micros::fromDollars(self::MONTHLY_LIMIT_MAX_DOLLARS)),
+            'max' => Micros::formatDollars(self::MONTHLY_LIMIT_MAX_DOLLARS),
         ]);
 
         return [
@@ -80,7 +80,7 @@ class UpdateWalletAutoTopUpRequest extends FormRequest
 
                 if ($this->integer('amount') < $this->integer('threshold')) {
                     $validator->errors()->add('amount', __('billing.wallet.validation.amount_below_threshold', [
-                        'threshold' => Micros::format(Micros::fromDollars($this->integer('threshold'))),
+                        'threshold' => Micros::formatDollars($this->integer('threshold')),
                     ]));
 
                     return;

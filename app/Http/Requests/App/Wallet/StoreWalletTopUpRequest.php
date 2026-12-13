@@ -34,8 +34,8 @@ class StoreWalletTopUpRequest extends FormRequest
     public function messages(): array
     {
         $amountRange = __('billing.wallet.validation.amount', [
-            'min' => Micros::format(Micros::fromDollars(WalletBilling::TOP_UP_MIN_DOLLARS)),
-            'max' => Micros::format(Micros::fromDollars(WalletBilling::TOP_UP_MAX_DOLLARS)),
+            'min' => Micros::formatDollars(WalletBilling::TOP_UP_MIN_DOLLARS),
+            'max' => Micros::formatDollars(WalletBilling::TOP_UP_MAX_DOLLARS),
         ]);
 
         return [

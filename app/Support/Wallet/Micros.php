@@ -77,6 +77,11 @@ final class Micros
         return "-{$text}";
     }
 
+    public static function formatDollars(int $dollars): string
+    {
+        return self::format(self::fromDollars($dollars));
+    }
+
     private static function formatAbsolute(int $absolute): string
     {
         $mills = intdiv($absolute + self::PER_MILL / 2, self::PER_MILL);

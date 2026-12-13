@@ -37,74 +37,57 @@ class ProcessWalletStripeEvent implements ShouldQueue
         return [10, 60, 300, 900, 3600];
     }
 
-    public function handle(CreditWalletTopUp $creditTopUp, ReverseWalletTopUp $reverseTopUp, FailWalletAutoTopUp $failAutoTopUp): void
+    public function handle(): void
     {
         match ($this->type) {
-            StripeEvent::TYPE_CHECKOUT_SESSION_COMPLETED => $this->creditCheckout($this->object, $creditTopUp),
-            StripeEvent::TYPE_PAYMENT_INTENT_SUCCEEDED => $this->creditPaymentIntent($this->object, $creditTopUp),
-            StripeEvent::TYPE_PAYMENT_INTENT_PAYMENT_FAILED => $this->failAutoTopUp($this->object, $failAutoTopUp),
-            StripeEvent::TYPE_CHARGE_REFUNDED => $this->debitRefund($this->object, $reverseTopUp),
-            StripeEvent::TYPE_CHARGE_REFUND_UPDATED => $this->restoreUndoneRefund($this->object, $reverseTopUp),
-            StripeEvent::TYPE_CHARGE_DISPUTE_CLOSED => $this->debitLostDispute($this->object, $reverseTopUp),
+            StripeEvent::TYPE_CHECKOUT_SESSION_COMPLETED => $this->creditCheckout(),
+            StripeEvent::TYPE_PAYMENT_INTENT_SUCCEEDED => $this->creditPaymentIntent(),
+            StripeEvent::TYPE_PAYMENT_INTENT_PAYMENT_FAILED => $this->failAutoTopUp(),
+            StripeEvent::TYPE_CHARGE_REFUNDED => $this->debitRefund(),
+            StripeEvent::TYPE_CHARGE_REFUND_UPDATED => $this->restoreUndoneRefund(),
+            StripeEvent::TYPE_CHARGE_DISPUTE_CLOSED => $this->debitLostDispute(),
         };
     }
 
-    /**
-     * @param  array<string, mixed>  $session
-     */
-    private function creditCheckout(array $session, CreditWalletTopUp $creditTopUp): void
+    private function creditCheckout(): void
     {
-        $paymentIntent = Cashier::stripe()->paymentIntents->retrieve((string) data_get($session, 'payment_intent'));
+        $paymentIntent = Cashier::stripe()->paymentIntents->retrieve((string) data_get($this->object, 'payment_intent'));
 
-        $creditTopUp->forStripePayment(WalletStripeMetadata::of($session), $paymentIntent->id, $paymentIntent->payment_method);
+        app(CreditWalletTopUp::class)->forStripePayment(WalletStripeMetadata::of($this->object), $paymentIntent->id, $paymentIntent->payment_method);
     }
 
-    /**
-     * @param  array<string, mixed>  $paymentIntent
-     */
-    private function creditPaymentIntent(array $paymentIntent, CreditWalletTopUp $creditTopUp): void
+    private function creditPaymentIntent(): void
     {
-        $creditTopUp->forStripePayment(WalletStripeMetadata::of($paymentIntent), (string) data_get($paymentIntent, 'id'), data_get($paymentIntent, 'payment_method'));
+        app(CreditWalletTopUp::class)->forStripePayment(WalletStripeMetadata::of($this->object), (string) data_get($this->object, 'id'), data_get($this->object, 'payment_method'));
     }
 
-    /**
-     * @param  array<string, mixed>  $paymentIntent
-     */
-    private function failAutoTopUp(array $paymentIntent, FailWalletAutoTopUp $failAutoTopUp): void
+    private function failAutoTopUp(): void
     {
-        $failAutoTopUp->forStripeEvent(WalletStripeMetadata::of($paymentIntent), (string) data_get($paymentIntent, 'id'));
+        app(FailWalletAutoTopUp::class)->forStripeEvent(WalletStripeMetadata::of($this->object), (string) data_get($this->object, 'id'));
     }
 
     /**
      * The event's refunded total may be older than a refund that failed since,
      * so the debit follows the charge as Stripe holds it now.
-     *
-     * @param  array<string, mixed>  $charge
      */
-    private function debitRefund(array $charge, ReverseWalletTopUp $reverseTopUp): void
+    private function debitRefund(): void
     {
-        $current = Cashier::stripe()->charges->retrieve((string) data_get($charge, 'id'));
+        $current = Cashier::stripe()->charges->retrieve((string) data_get($this->object, 'id'));
 
-        $reverseTopUp->forCardRefundEvent($current->metadata->toArray(), (string) $current->payment_intent, $current->amount_refunded, $current->amount);
+        app(ReverseWalletTopUp::class)->forCardRefundEvent($current->metadata->toArray(), (string) $current->payment_intent, $current->amount_refunded, $current->amount);
     }
 
-    /**
-     * @param  array<string, mixed>  $refund
-     */
-    private function restoreUndoneRefund(array $refund, ReverseWalletTopUp $reverseTopUp): void
+    private function restoreUndoneRefund(): void
     {
-        $charge = Cashier::stripe()->charges->retrieve((string) data_get($refund, 'charge'));
+        $charge = Cashier::stripe()->charges->retrieve((string) data_get($this->object, 'charge'));
 
-        $reverseTopUp->restoreUndoneCardRefundEvent($charge->metadata->toArray(), (string) $charge->payment_intent, (string) data_get($refund, 'id'), $charge->amount_refunded, $charge->amount);
+        app(ReverseWalletTopUp::class)->restoreUndoneCardRefundEvent($charge->metadata->toArray(), (string) $charge->payment_intent, (string) data_get($this->object, 'id'), $charge->amount_refunded, $charge->amount);
     }
 
-    /**
-     * @param  array<string, mixed>  $dispute
-     */
-    private function debitLostDispute(array $dispute, ReverseWalletTopUp $reverseTopUp): void
+    private function debitLostDispute(): void
     {
-        $paymentIntent = Cashier::stripe()->paymentIntents->retrieve((string) data_get($dispute, 'payment_intent'));
+        $paymentIntent = Cashier::stripe()->paymentIntents->retrieve((string) data_get($this->object, 'payment_intent'));
 
-        $reverseTopUp->forLostDisputeEvent($paymentIntent->metadata->toArray(), $paymentIntent->id, (string) data_get($dispute, 'id'), (int) data_get($dispute, 'amount'), $paymentIntent->amount);
+        app(ReverseWalletTopUp::class)->forLostDisputeEvent($paymentIntent->metadata->toArray(), $paymentIntent->id, (string) data_get($this->object, 'id'), (int) data_get($this->object, 'amount'), $paymentIntent->amount);
     }
 }

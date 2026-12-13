@@ -76,13 +76,7 @@ class RetryPostForUser
             return false;
         }
 
-        $category = ErrorCategory::tryFromContext($post->error_context);
-
-        if (blank($category)) {
-            return false;
-        }
-
-        if (! $category->isRetryableByUser()) {
+        if (ErrorCategory::tryFromContext($post->error_context)?->isRetryableByUser() !== true) {
             return false;
         }
 
