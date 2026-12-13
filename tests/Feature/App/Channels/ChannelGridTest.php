@@ -127,6 +127,14 @@ test('the grid only shows the requested channel', function () {
         );
 });
 
+test('the grid merges the next page of posts by id', function () {
+    gridPost($this->instagram, now()->subDay()->toDateTimeString());
+
+    $page = $this->actingAs($this->user)->get(route('app.channels.grid', $this->instagram))->viewData('page');
+
+    expect(data_get($page, 'matchPropsOn'))->toContain('posts.data.id');
+});
+
 test('instagram through facebook has a grid too', function () {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,

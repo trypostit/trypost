@@ -394,6 +394,22 @@ test('two paid charges on one segment do not hide an unpaid one', function () {
         ->toBe(1);
 });
 
+test('a live X segment whose only create charge was refunded is charged as an adjustment', function () {
+    $post = Post::factory()->forAccount($this->channel)->published()->create([
+        'content' => 'Plain text',
+        'published_at' => $this->now->subHour(),
+    ]);
+    $refunded = xCreateChargeAt($this->now->subHours(2), $post);
+    SettleWalletCharge::dispatchSync($refunded, ChargeOutcome::Failed);
+
+    expect(reconcileNow()['charged'])->toBe(1);
+
+    $adjustment = WalletTransaction::query()->where('type', TransactionType::Adjustment)->whereMorphedTo('chargeable', $post)->sole();
+
+    expect($adjustment->segment)->toBe(0)
+        ->and($adjustment->idempotency_key)->toBe("x-post-reconciled:{$post->id}:0");
+});
+
 test('back-charging locks no wallet when every live segment is paid', function () {
     $post = Post::factory()->forAccount($this->channel)->published()->create(['published_at' => $this->now->subHours(2)]);
     $paid = xCreateChargeAt($this->now->subHours(2), $post);

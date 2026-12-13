@@ -50,6 +50,18 @@ test('a post the balance does not cover holds back Publish now, and the owner ca
         ->assertNoJavaScriptErrors();
 });
 
+test('an owner without a subscription is sent to the plan tab from the X balance warning', function () {
+    putOnGenericTrial($this->owner->account);
+
+    $page = openXComposer($this->owner, $this->x, 'Read https://acme.com/post');
+    waitFor($page, '@x-balance-subscribe');
+    waitForState($page, '@composer-submit', "element.dataset.scheduleMode === 'now' && element.getAttribute('aria-disabled') === 'true'");
+
+    $page->assertMissing('@x-balance-top-up')
+        ->assertAttribute('@x-balance-subscribe', 'href', route('app.billing.index', ['tab' => 'plan'], absolute: false))
+        ->assertNoJavaScriptErrors();
+});
+
 test('a post the balance does not cover can still be scheduled', function () {
     $page = openXComposer($this->owner, $this->x, 'Read https://acme.com/post');
     waitFor($page, '@x-balance-warning');

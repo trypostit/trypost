@@ -583,6 +583,21 @@ test('a self-hosted install publishes on X without touching the wallet', functio
         ->and(WalletTransaction::query()->count())->toBe(0);
 });
 
+test('a self-hosted X create whose connection breaks fails as an unknown error and never waits for a check on X', function () {
+    config()->set('trypost.self_hosted', true);
+    fakeXForCharging([new ConnectionException('Timed out')]);
+
+    runPublishJob($this->post);
+
+    $post = $this->post->fresh();
+
+    expect($post->publish_status)->toBe(PublishStatus::Failed)
+        ->and(data_get($post->error_context, 'category'))->toBe(ErrorCategory::Unknown->value)
+        ->and($post->error_context)->not->toHaveKey(PublishCheckpoint::X_CREATE_PENDING)
+        ->and($post->error_message)->not->toBe(__('posts.errors.x.post_unconfirmed'))
+        ->and(WalletTransaction::query()->count())->toBe(0);
+});
+
 test('a worker interrupted while an X create was in flight leaves the post waiting for a check on X', function (string $recovery) {
     Queue::fake([BootstrapAccountAnalytics::class, CheckWalletBalance::class, PublishToSocialPlatform::class]);
     $this->post->forceFill([

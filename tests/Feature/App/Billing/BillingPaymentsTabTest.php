@@ -28,7 +28,7 @@ test('the payments tab lists the plan and balance payments of the account a page
     Invoice::factory()->for($this->owner->account)->create(['amount_paid' => 0, 'paid_at' => now()]);
     Invoice::factory()->create(['paid_at' => now()]);
 
-    $this->actingAs($this->owner)
+    $firstPage = $this->actingAs($this->owner)
         ->get(route('app.billing.index', ['tab' => 'payments']))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('payments.data', 2)
@@ -39,7 +39,10 @@ test('the payments tab lists the plan and balance payments of the account a page
             ->where('payments.data.1.id', $renewal->id)
             ->where('payments.data.1.kind', 'subscription')
             ->where('payments.data.1.total', '$19.00')
-        );
+        )
+        ->viewData('page');
+
+    expect(data_get($firstPage, 'matchPropsOn'))->toContain('payments.data.id');
 
     $this->get(route('app.billing.index', ['tab' => 'payments', 'page' => 2]))
         ->assertInertia(fn (AssertableInertia $page) => $page

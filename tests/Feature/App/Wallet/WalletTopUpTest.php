@@ -316,6 +316,20 @@ test('an account billed in reais pays its dollars of credit in reais at Stripe\'
         ->and($quote->header('Authorization'))->toBe(['Bearer sk_test_fake']);
 });
 
+test('a rate whose reais are a whole number of centavos charges exactly that', function () {
+    Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
+    $stripe = fakeWalletStripe(usdBrlRate: 5.19);
+
+    $this->actingAs($this->owner)
+        ->post(route('app.billing.wallet.top-up.store'), ['amount' => 25])
+        ->assertRedirect('https://checkout.stripe.test/cs_wallet');
+
+    $session = collect($stripe->requests)->firstWhere('path', 'v1/checkout/sessions');
+
+    expect(data_get($session, 'params.line_items.0.price_data.unit_amount'))->toBe(12_975)
+        ->and(data_get($session, 'params.metadata.trypost_wallet_payment_amount'))->toBe(12_975);
+});
+
 test('the currency of a top-up is the latest paid invoice\'s, else the Stripe customer\'s, else dollars', function (array $invoices, ?string $stripeId, ?string $customerCurrency, string $expected, int $customerReads) {
     collect($invoices)->each(fn (array $invoice) => Invoice::factory()->create(['account_id' => $this->account->id, ...$invoice]));
     $this->owner->account->forceFill(['stripe_id' => $stripeId])->save();
@@ -502,6 +516,18 @@ test('an automatic top-up gets a paid Stripe invoice for its payment', function 
         ->and($requests->get(2)['params'])->toMatchArray(['amount' => 15_000, 'currency' => 'usd'])
         ->and($requests->get(4)['params'])->toBe(['payment_intent' => 'pi_auto'])
         ->and($stripe->invoiceStatus)->toBe('paid');
+});
+
+test('a top-up invoice is described in the owner\'s language', function () {
+    Mail::fake();
+    $this->owner->update(['locale' => 'pt-BR']);
+    $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
+
+    IssueWalletTopUpInvoice::dispatchSync($this->account->fresh(), 'pi_wallet');
+
+    $item = collect($stripe->invoiceRequests())->firstWhere('path', 'v1/invoiceitems');
+
+    expect(data_get($item, 'params.description'))->toBe('Saldo TryPost: US$ 25,00');
 });
 
 test('a top-up of an account without an owner is credited without an email', function () {
@@ -938,15 +964,18 @@ test('a lost dispute on a payment that is not a top-up debits nothing', function
     expect(WalletTransaction::query()->count())->toBe(0);
 });
 
-test('a payment or a refund of an account deleted since changes no wallet', function () {
+test('a payment, a refund or a declined automatic top-up of an account deleted since changes no wallet', function () {
     Mail::fake();
     $metadata = [...walletMetadata($this->wallet), 'trypost_wallet_account_id' => (string) Str::uuid()];
+    $autoTopUpMetadata = [...walletMetadata($this->wallet, 150_000_000, 'auto_top_up'), 'trypost_wallet_account_id' => (string) Str::uuid()];
     fakeWalletStripe(charges: ['ch_wallet' => stripeChargePayload($this->wallet, 2500, $metadata)]);
 
     sendStripeWebhook('payment_intent.succeeded', walletPaymentIntent($this->wallet, overrides: ['metadata' => $metadata]));
     sendStripeWebhook('charge.refunded', stripeChargePayload($this->wallet, 2500, $metadata));
+    sendStripeWebhook('payment_intent.payment_failed', walletPaymentIntent($this->wallet, 'pi_auto', ['status' => 'requires_payment_method', 'metadata' => $autoTopUpMetadata]));
 
     expect(WalletTransaction::query()->count())->toBe(0);
+    Mail::assertNothingQueued();
 });
 
 test('a refund of a charge Stripe reports with no amount takes back the whole top-up', function () {
