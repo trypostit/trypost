@@ -150,7 +150,7 @@ return [
             'threshold' => 'Vul een tegoed in van :min tot :max.',
             'monthly_limit' => 'Vul een maandlimiet in van maximaal :max.',
             'monthly_limit_below_amount' => 'De maandlimiet moet minstens zo hoog zijn als het bedrag waarmee je opwaardeert.',
-            'amount_below_threshold' => 'Waardeer elke keer minstens :threshold op, zodat één opwaardering je saldo terugbrengt naar :threshold.',
+            'amount_below_threshold' => 'Waardeer elke keer minstens :threshold op, het tegoed waarbij wordt opgewaardeerd.',
         ],
         'auto_top_up' => [
             'needs_card' => 'Je hebt nog geen kaart opgeslagen. Om automatisch opwaarderen aan te zetten, waardeer je één keer op met je kaart.',

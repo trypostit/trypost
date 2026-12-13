@@ -150,7 +150,7 @@ return [
             'threshold' => 'Wpisz saldo od :min do :max.',
             'monthly_limit' => 'Wpisz limit miesięczny do :max.',
             'monthly_limit_below_amount' => 'Limit miesięczny musi być co najmniej równy kwocie doładowania.',
-            'amount_below_threshold' => 'Doładowuj za każdym razem co najmniej :threshold, aby jedno doładowanie przywróciło saldo do :threshold.',
+            'amount_below_threshold' => 'Doładowuj za każdym razem co najmniej :threshold, czyli saldo, przy którym następuje doładowanie.',
         ],
         'auto_top_up' => [
             'needs_card' => 'Nie zapisano jeszcze karty. Aby włączyć automatyczne doładowanie, doładuj saldo raz swoją kartą.',

@@ -150,7 +150,7 @@ return [
             'threshold' => ':min ile :max arasında bir bakiye girin.',
             'monthly_limit' => 'En fazla :max olan bir aylık limit girin.',
             'monthly_limit_below_amount' => 'Aylık limit, yüklenecek tutardan az olamaz.',
-            'amount_below_threshold' => 'Her seferinde en az :threshold yükleyin, böylece tek bir yükleme bakiyenizi yeniden :threshold seviyesine çıkarır.',
+            'amount_below_threshold' => 'Her seferinde en az :threshold yükleyin, yani yüklemenin yapılacağı bakiye kadar.',
         ],
         'auto_top_up' => [
             'needs_card' => 'Henüz bir kart kaydetmediniz. Otomatik yüklemeyi açmak için kartınızla bir kez bakiye yükleyin.',

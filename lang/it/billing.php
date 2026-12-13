@@ -150,7 +150,7 @@ return [
             'threshold' => 'Inserisci un saldo da :min a :max.',
             'monthly_limit' => 'Inserisci un limite mensile fino a :max.',
             'monthly_limit_below_amount' => 'Il limite mensile deve essere almeno pari all\'importo che aggiungi.',
-            'amount_below_threshold' => 'Aggiungi almeno :threshold ogni volta, così una ricarica riporta il saldo a :threshold.',
+            'amount_below_threshold' => 'Aggiungi almeno :threshold ogni volta, il saldo a cui ricaricare.',
         ],
         'auto_top_up' => [
             'needs_card' => 'Non hai ancora salvato una carta. Per attivare la ricarica automatica, aggiungi credito una volta con la tua carta.',

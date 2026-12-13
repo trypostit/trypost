@@ -150,7 +150,7 @@ return [
             'threshold' => 'Indiquez un solde de :min à :max.',
             'monthly_limit' => 'Indiquez une limite mensuelle de :max maximum.',
             'monthly_limit_below_amount' => 'La limite mensuelle doit être au moins égale au montant ajouté.',
-            'amount_below_threshold' => 'Ajoutez au moins :threshold à chaque fois, pour qu\'une recharge ramène votre solde à :threshold.',
+            'amount_below_threshold' => 'Ajoutez au moins :threshold à chaque fois, le solde auquel recharger.',
         ],
         'auto_top_up' => [
             'needs_card' => 'Vous n\'avez pas encore enregistré de carte. Pour activer la recharge automatique, ajoutez des fonds une fois avec votre carte.',

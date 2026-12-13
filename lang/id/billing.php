@@ -150,7 +150,7 @@ return [
             'threshold' => 'Masukkan saldo dari :min sampai :max.',
             'monthly_limit' => 'Masukkan batas bulanan hingga :max.',
             'monthly_limit_below_amount' => 'Batas bulanan minimal harus sama dengan jumlah yang kamu tambahkan.',
-            'amount_below_threshold' => 'Tambahkan minimal :threshold setiap kali, agar satu kali isi ulang mengembalikan saldomu ke :threshold.',
+            'amount_below_threshold' => 'Tambahkan minimal :threshold setiap kali, sama dengan saldo untuk isi ulang.',
         ],
         'auto_top_up' => [
             'needs_card' => 'Kamu belum menyimpan kartu. Untuk menyalakan isi ulang otomatis, tambahkan saldo sekali dengan kartumu.',

@@ -150,7 +150,7 @@ return [
             'threshold' => 'Enter a balance from :min to :max.',
             'monthly_limit' => 'Enter a monthly limit of up to :max.',
             'monthly_limit_below_amount' => 'Set a monthly limit at least as high as the amount you add.',
-            'amount_below_threshold' => 'Add at least :threshold each time, so one top-up brings your balance back to :threshold.',
+            'amount_below_threshold' => 'Add at least :threshold each time, the balance you top up at.',
         ],
         'auto_top_up' => [
             'needs_card' => 'You haven\'t saved a card yet. To turn on auto top-up, add funds once with your card.',

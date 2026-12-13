@@ -150,7 +150,7 @@ return [
             'threshold' => 'أدخل رصيدًا من :min إلى :max.',
             'monthly_limit' => 'أدخل حدًا شهريًا لا يزيد على :max.',
             'monthly_limit_below_amount' => 'اجعل الحد الشهري مساويًا على الأقل للمبلغ الذي تضيفه.',
-            'amount_below_threshold' => 'أضف :threshold على الأقل في كل مرة، حتى تعيد عملية شحن واحدة رصيدك إلى :threshold.',
+            'amount_below_threshold' => 'أضف :threshold على الأقل في كل مرة، وهو الرصيد الذي يبدأ عنده الشحن.',
         ],
         'auto_top_up' => [
             'needs_card' => 'لم تحفظ بطاقة بعد. لتفعيل الشحن التلقائي، أضف رصيدًا مرة واحدة باستخدام بطاقتك.',
