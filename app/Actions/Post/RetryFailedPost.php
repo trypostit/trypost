@@ -88,8 +88,6 @@ class RetryFailedPost
         $previousContext = $post->error_context;
         $retryContext = $this->contextForRetry($previousContext);
 
-        $this->markChargeConfirmedMissing($post, $retryContext);
-
         if (! $this->prepareRetry($post, $retryContext)) {
             return RetryOutcome::ChangedMeanwhile;
         }
@@ -106,10 +104,6 @@ class RetryFailedPost
     }
 
     /**
-     * Stamped before the retry commits, so a failed stamp leaves the post failed
-     * instead of Publishing with no job queued. A stamp on a retry that then
-     * loses the race is harmless: reconcile refunds only once the marker is gone.
-     *
      * @param  array<string, mixed>|null  $retryContext
      */
     private function markChargeConfirmedMissing(Post $post, ?array $retryContext): void
@@ -122,6 +116,11 @@ class RetryFailedPost
     }
 
     /**
+     * The charge is stamped confirmed missing under the post's lock, once the
+     * post is known unchanged: a retry that lost the race would move the stamp
+     * past the winner's resend and let reconcile refund a create X may bill.
+     * A failed stamp rolls the retry back, so the post stays failed.
+     *
      * @param  array<string, mixed>|null  $retryContext
      */
     private function prepareRetry(Post $post, ?array $retryContext): bool
@@ -136,6 +135,8 @@ class RetryFailedPost
             if ($locked->error_context !== $post->error_context) {
                 return false;
             }
+
+            $this->markChargeConfirmedMissing($locked, $retryContext);
 
             $locked->writePublication([
                 'publish_status' => PublishStatus::Pending,
