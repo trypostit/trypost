@@ -29,3 +29,9 @@ test('the balance tool cannot be called on self-hosted', function () {
 
     TryPostServer::actingAs($result['user'])->tool(GetBalanceTool::class, [])->assertHasErrors();
 });
+
+test('the balance tool names the Retry button that sends a post the balance did not cover', function () {
+    expect(app(GetBalanceTool::class)->description())
+        ->toContain('Retry button')
+        ->not->toContain('Publish again');
+});
