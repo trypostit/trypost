@@ -573,6 +573,17 @@ test('a monthly limit equal to the amount is accepted', function () {
     expect($this->wallet->fresh()->auto_top_up_monthly_limit_micros)->toBe(20_000_000);
 });
 
+test('an amount equal to the threshold is accepted', function () {
+    fakeAutoTopUpStripe();
+
+    $this->actingAs($this->owner)
+        ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 20, 'amount' => 20, 'monthly_limit' => null])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($this->wallet->fresh()->auto_top_up_threshold_micros)->toBe(20_000_000);
+});
+
 test('the monthly limit warning goes out again the next month', function () {
     Mail::fake();
     fakeAutoTopUpStripe();
@@ -1126,6 +1137,7 @@ test('the auto top-up rule is validated', function (array $input, string $field,
     'amount missing' => [['enabled' => true, 'threshold' => 5], 'amount', 'Choose an amount from $10.00 to $1,000.00.'],
     'amount under ten' => [['enabled' => true, 'threshold' => 5, 'amount' => 9], 'amount', 'Choose an amount from $10.00 to $1,000.00.'],
     'amount over a thousand' => [['enabled' => true, 'threshold' => 5, 'amount' => 1001], 'amount', 'Choose an amount from $10.00 to $1,000.00.'],
+    'amount under the threshold' => [['enabled' => true, 'threshold' => 100, 'amount' => 20], 'amount', 'Add at least $100.00 each time, so one top-up brings your balance back to $100.00.'],
     'limit under the amount' => [['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => 19], 'monthly_limit', 'Set a monthly limit at least as high as the amount you add.'],
     'limit over the cap' => [['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => 100_001], 'monthly_limit', 'Enter a monthly limit of up to $100,000.00.'],
     'limit not whole' => [['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => 25.5], 'monthly_limit', 'Enter a monthly limit of up to $100,000.00.'],

@@ -150,6 +150,7 @@ return [
             'threshold' => ':minから:maxまでの残高を入力してください。',
             'monthly_limit' => '月間上限は:max以下で入力してください。',
             'monthly_limit_below_amount' => '月間上限は追加する金額以上にしてください。',
+            'amount_below_threshold' => '毎回 :threshold 以上を追加してください。1回のチャージで残高が :threshold に戻ります。',
         ],
         'auto_top_up' => [
             'needs_card' => 'カードがまだ保存されていません。自動チャージをオンにするには、一度カードで残高を追加してください。',

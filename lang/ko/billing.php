@@ -150,6 +150,7 @@ return [
             'threshold' => ':min부터 :max까지 잔액을 입력하세요.',
             'monthly_limit' => '월 한도는 :max 이하로 입력하세요.',
             'monthly_limit_below_amount' => '월 한도는 추가할 금액 이상으로 설정하세요.',
+            'amount_below_threshold' => '매번 :threshold 이상 추가하세요. 그래야 한 번의 충전으로 잔액이 :threshold(으)로 돌아옵니다.',
         ],
         'auto_top_up' => [
             'needs_card' => '아직 저장된 카드가 없습니다. 자동 충전을 켜려면 카드로 한 번 잔액을 추가하세요.',

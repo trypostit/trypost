@@ -150,6 +150,7 @@ return [
             'threshold' => 'Gib ein Guthaben von :min bis :max ein.',
             'monthly_limit' => 'Gib ein Monatslimit von höchstens :max ein.',
             'monthly_limit_below_amount' => 'Das Monatslimit muss mindestens so hoch sein wie der Aufladebetrag.',
+            'amount_below_threshold' => 'Lade jedes Mal mindestens :threshold auf, damit eine Aufladung dein Guthaben wieder auf :threshold bringt.',
         ],
         'auto_top_up' => [
             'needs_card' => 'Du hast noch keine Karte gespeichert. Um die automatische Aufladung einzuschalten, lade einmal Guthaben mit deiner Karte auf.',
