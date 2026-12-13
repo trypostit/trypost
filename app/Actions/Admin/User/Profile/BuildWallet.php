@@ -39,8 +39,7 @@ class BuildWallet
      */
     private static function ledgerMismatch(Wallet $wallet): ?array
     {
-        $verifyWalletLedger = app(VerifyWalletLedger::class);
-        $ledgerSum = $verifyWalletLedger->ledgerSum($wallet);
+        $ledgerSum = $wallet->ledgerSumMicros();
 
         if ($ledgerSum === $wallet->balance_micros) {
             return null;
@@ -49,7 +48,7 @@ class BuildWallet
         return [
             'ledger_sum' => Micros::format($ledgerSum),
             'difference' => Micros::format($wallet->balance_micros - $ledgerSum),
-            'failed_checks' => $verifyWalletLedger->failedChecks($wallet),
+            'failed_checks' => app(VerifyWalletLedger::class)->failedChecks($wallet),
         ];
     }
 

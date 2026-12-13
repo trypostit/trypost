@@ -76,6 +76,11 @@ class Wallet extends Model
         return $this->hasMany(WalletTransaction::class);
     }
 
+    public function ledgerSumMicros(): int
+    {
+        return (int) $this->transactions()->sum('amount_micros');
+    }
+
     public function autoTopUpMonthTotalMicros(): int
     {
         $monthStart = now($this->account->owner?->timezone ?? Timezone::DEFAULT)->startOfMonth()->utc();

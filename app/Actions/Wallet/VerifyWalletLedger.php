@@ -19,7 +19,7 @@ class VerifyWalletLedger
 
     private const string REFUNDS = 'refunds_stay_within_their_charges';
 
-    public function execute(Wallet $wallet): bool
+    public function execute(Wallet $wallet): void
     {
         $failed = DB::transaction(function () use ($wallet): array {
             $lockedWallet = Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
@@ -28,15 +28,8 @@ class VerifyWalletLedger
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
 
         if (filled($failed)) {
-            Log::error('Wallet ledger does not add up', ['wallet_id' => $wallet->id]);
+            Log::error('Wallet ledger does not add up', ['wallet_id' => $wallet->id, 'failed_checks' => $failed]);
         }
-
-        return blank($failed);
-    }
-
-    public function ledgerSum(Wallet $wallet): int
-    {
-        return (int) $wallet->transactions()->sum('amount_micros');
     }
 
     /**
@@ -64,7 +57,7 @@ class VerifyWalletLedger
     {
         $balance = 0;
 
-        foreach ($rows->groupBy(fn (WalletTransaction $row): int => (int) $row->created_at?->getTimestamp())->sortKeys() as $second) {
+        foreach ($rows->groupBy(fn (WalletTransaction $row): int => $row->created_at->getTimestamp())->sortKeys() as $second) {
             $pending = $second->values();
 
             while ($pending->isNotEmpty()) {

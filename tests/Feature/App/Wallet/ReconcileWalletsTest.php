@@ -480,7 +480,7 @@ test('a ledger that adds up passes the check', function () {
     xCreateChargeAt($this->now->subMinutes(5), failedXPost($this->channel));
     Log::spy();
 
-    expect(app(VerifyWalletLedger::class)->execute($this->wallet->fresh()))->toBeTrue();
+    app(VerifyWalletLedger::class)->execute($this->wallet->fresh());
 
     Log::shouldNotHaveReceived('error');
 });
@@ -490,9 +490,9 @@ test('a balance changed outside the ledger fails the check and logs one error', 
     DB::table('wallets')->where('id', $this->wallet->id)->update(['balance_micros' => 1]);
     Log::spy();
 
-    expect(app(VerifyWalletLedger::class)->execute($this->wallet->fresh()))->toBeFalse();
+    app(VerifyWalletLedger::class)->execute($this->wallet->fresh());
 
-    Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => $context === ['wallet_id' => $this->wallet->id]);
+    Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => $context === ['wallet_id' => $this->wallet->id, 'failed_checks' => ['balance_is_the_sum_of_the_ledger']]);
 });
 
 test('a row whose balance does not follow the one before fails the check', function () {
@@ -500,7 +500,9 @@ test('a row whose balance does not follow the one before fails the check', funct
     DB::table('wallet_transactions')->where('wallet_id', $this->wallet->id)->where('type', TransactionType::TopUp->value)->update(['balance_after_micros' => 5]);
     Log::spy();
 
-    expect(app(VerifyWalletLedger::class)->execute($this->wallet->fresh()))->toBeFalse();
+    app(VerifyWalletLedger::class)->execute($this->wallet->fresh());
+
+    Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => $context === ['wallet_id' => $this->wallet->id, 'failed_checks' => ['balance_after_follows_each_row']]);
 });
 
 test('rows written in the same second are followed in the order they were written', function () {
@@ -523,7 +525,9 @@ test('refunds above their charge fail the check', function () {
     DB::transaction(fn () => app(RecordWalletEntry::class)->execute(Wallet::query()->lockForUpdate()->findOrFail($this->wallet->id), TransactionType::Refund, 30_000, ['refunded_transaction_id' => $charge->id]));
     Log::spy();
 
-    expect(app(VerifyWalletLedger::class)->execute($this->wallet->fresh()))->toBeFalse();
+    app(VerifyWalletLedger::class)->execute($this->wallet->fresh());
+
+    Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => $context === ['wallet_id' => $this->wallet->id, 'failed_checks' => ['refunds_stay_within_their_charges']]);
 });
 
 test('the hourly reconcile settles what the queue missed and checks the wallets it touched', function () {
@@ -535,8 +539,8 @@ test('the hourly reconcile settles what the queue missed and checks the wallets 
     $this->artisan('wallets:reconcile')->assertSuccessful();
 
     expect($charge->fresh()->settled_at)->not->toBeNull();
-    Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => $context === ['wallet_id' => $this->wallet->id]);
-    Log::shouldNotHaveReceived('error', [Mockery::any(), ['wallet_id' => $untouched->id]]);
+    Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => $context === ['wallet_id' => $this->wallet->id, 'failed_checks' => ['balance_is_the_sum_of_the_ledger', 'balance_after_follows_each_row']]);
+    Log::shouldNotHaveReceived('error', [Mockery::any(), Mockery::on(fn (array $context): bool => data_get($context, 'wallet_id') === $untouched->id)]);
 });
 
 test('a ledger that fails the check does not stop the check of the wallets after it', function () {
@@ -578,7 +582,7 @@ test('a charge whose settlement throws is reported while the rest of the run sti
     expect($broken->fresh()->settled_at)->toBeNull()
         ->and($charge->fresh()->settled_at)->not->toBeNull();
     Exceptions::assertReported(fn (RuntimeException $exception): bool => $exception->getMessage() === 'Deadlock found');
-    Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => $context === ['wallet_id' => $this->wallet->id]);
+    Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => $context === ['wallet_id' => $this->wallet->id, 'failed_checks' => ['balance_is_the_sum_of_the_ledger', 'balance_after_follows_each_row']]);
 });
 
 test('a charge settled meanwhile by the queue is not counted again', function () {
