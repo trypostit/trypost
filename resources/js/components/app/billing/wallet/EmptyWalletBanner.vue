@@ -3,10 +3,21 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { IconAlertTriangle } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
-import { billingBalanceTabUrl, billingPlanTabUrl } from '@/lib/app/billingLinks';
+import { type WalletPrompt, walletPrompt } from '@/lib/app/walletPrompt';
 import { filled } from '@/lib/helpers';
 import type { SharedData } from '@/types';
 import type { WalletStatus } from '@/types/app/wallet';
+
+const PROMPT_COPY = {
+    'top-up': {
+        message: 'billing.wallet.banner.owner',
+        link: 'billing.wallet.banner.add_funds',
+    },
+    subscribe: {
+        message: 'billing.wallet.banner.owner_unsubscribed',
+        link: 'billing.wallet.banner.subscribe',
+    },
+};
 
 const page = usePage<SharedData>();
 
@@ -21,22 +32,16 @@ const emptyWallet = computed((): WalletStatus | null => {
         return null;
     }
 
-    const prices = page.props.xPublishPrices;
-
-    if (!filled(prices)) {
-        return null;
-    }
-
-    if (wallet.balance_micros >= prices.post_create_micros) {
-        return null;
-    }
-
     return wallet;
 });
 
-const balanceUrl = billingBalanceTabUrl();
+const prompt = computed((): WalletPrompt | null => {
+    if (!filled(emptyWallet.value)) {
+        return null;
+    }
 
-const planUrl = billingPlanTabUrl();
+    return walletPrompt(emptyWallet.value, PROMPT_COPY);
+});
 </script>
 
 <template>
@@ -47,24 +52,14 @@ const planUrl = billingPlanTabUrl();
         data-testid="empty-wallet-banner"
     >
         <IconAlertTriangle class="size-4 shrink-0 text-warning" />
-        <template v-if="emptyWallet.can_top_up">
-            <span>{{ $t('billing.wallet.banner.owner') }}</span>
+        <template v-if="prompt">
+            <span>{{ $t(prompt.message) }}</span>
             <Link
-                :href="balanceUrl"
+                :href="prompt.href"
                 class="font-medium underline underline-offset-2 hover:text-foreground/80"
-                data-testid="empty-wallet-banner-top-up"
+                :data-testid="`empty-wallet-banner-${prompt.kind}`"
             >
-                {{ $t('billing.wallet.banner.add_funds') }}
-            </Link>
-        </template>
-        <template v-else-if="emptyWallet.needs_subscription">
-            <span>{{ $t('billing.wallet.banner.owner_unsubscribed') }}</span>
-            <Link
-                :href="planUrl"
-                class="font-medium underline underline-offset-2 hover:text-foreground/80"
-                data-testid="empty-wallet-banner-subscribe"
-            >
-                {{ $t('billing.wallet.banner.subscribe') }}
+                {{ $t(prompt.link) }}
             </Link>
         </template>
         <span v-else>{{

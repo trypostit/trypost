@@ -222,7 +222,6 @@ import type {
 } from '@/types/app/post-composition';
 import type { ThreadReply } from '@/types/app/thread-reply';
 import type { TikTokPrivacyLevelValue } from '@/types/app/tiktok-privacy';
-import type { WalletStatus } from '@/types/app/wallet';
 import { GatedFeature } from '@/types/channel-permission';
 import {
     Platform,
@@ -1241,16 +1240,12 @@ const xPublishBalance = useXPublishBalance(
 );
 const isXGroup = (group: NetworkGroup): boolean =>
     group.platform === Platform.X;
-const xWalletShortOfCost = xPublishBalance.walletShortOfCost;
-const showsXBalanceWarning = (
-    group: NetworkGroup,
-    wallet: WalletStatus | null,
-): wallet is WalletStatus => {
+const showsXBalanceWarning = (group: NetworkGroup): boolean => {
     if (!isXGroup(group)) {
         return false;
     }
 
-    return filled(wallet);
+    return xPublishBalance.isBalanceShort.value;
 };
 const showsXCostFor = (group: NetworkGroup): boolean => {
     if (!isXGroup(group)) {
@@ -3042,13 +3037,7 @@ const onDialogOpenChange = (value: boolean): void => {
                                         :test-id="`thread-unavailable-warning-${group.anchor.id}`"
                                     />
                                     <PostComposerXBalanceWarning
-                                        v-if="
-                                            showsXBalanceWarning(
-                                                group,
-                                                xWalletShortOfCost,
-                                            )
-                                        "
-                                        :wallet="xWalletShortOfCost"
+                                        v-if="showsXBalanceWarning(group)"
                                         :cost-micros="xPublishBalance.costMicros.value"
                                     />
                                     <PostComposerPermissionWarning

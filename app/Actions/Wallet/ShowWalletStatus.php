@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Wallet;
 
 use App\Enums\SocialAccount\Platform;
+use App\Enums\Wallet\Operation;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Wallet\WalletBilling;
@@ -39,6 +40,10 @@ class ShowWalletStatus
     private static function showsEmptyBanner(Workspace $workspace, Request $request): bool
     {
         if ($request->routeIs('app.billing.*')) {
+            return false;
+        }
+
+        if ($workspace->account->wallet->balance_micros >= Operation::XPostCreate->priceMicros()) {
             return false;
         }
 

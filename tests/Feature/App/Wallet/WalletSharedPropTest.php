@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Wallet\RecordWalletEntry;
+use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
 use App\Models\SocialAccount;
 use App\Models\User;
@@ -17,14 +18,14 @@ beforeEach(function (): void {
 });
 
 test('the owner gets the balance and may fund it', function () {
-    Wallet::factory()->withBalance(120_000)->create(['account_id' => $this->owner->account_id]);
+    Wallet::factory()->withBalance(10_000)->create(['account_id' => $this->owner->account_id]);
     SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->owner)
         ->get(route('app.calendar'))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('walletStatus', [
-                'balance_micros' => 120_000,
+                'balance_micros' => 10_000,
                 'can_top_up' => true,
                 'needs_subscription' => false,
                 'owner_name' => 'Ana Owner',
@@ -83,6 +84,15 @@ test('an X channel in another workspace of the account does not count for this o
     $other = $this->workspace->replicate()->fill(['name' => 'Other']);
     $other->save();
     SocialAccount::factory()->x()->create(['workspace_id' => $other->id]);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.calendar'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('walletStatus.shows_empty_banner', false));
+});
+
+test('a balance that covers a plain X post shows no empty-wallet banner', function () {
+    Wallet::factory()->withBalance(Operation::XPostCreate->priceMicros())->create(['account_id' => $this->owner->account_id]);
+    SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->owner)
         ->get(route('app.calendar'))

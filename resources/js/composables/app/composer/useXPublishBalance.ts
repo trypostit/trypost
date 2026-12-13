@@ -106,18 +106,9 @@ export const useXPublishBalance = (
         return costMicros.value > 0;
     });
 
-    const walletShortOfCost = computed((): WalletStatus | null => {
-        if (!isBalanceShort.value) {
-            return null;
-        }
-
-        return wallet.value;
-    });
-
     return {
         costMicros,
         isBalanceShort,
         showsCost,
-        walletShortOfCost,
     };
 };

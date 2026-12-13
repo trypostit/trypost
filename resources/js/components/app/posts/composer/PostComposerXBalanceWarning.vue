@@ -1,60 +1,74 @@
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
 import { IconExternalLink } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import WarningLine from '@/components/app/WarningLine.vue';
-import { billingBalanceTabUrl, billingPlanTabUrl } from '@/lib/app/billingLinks';
 import { formatMicros } from '@/lib/app/micros';
+import { type WalletPrompt, walletPrompt } from '@/lib/app/walletPrompt';
+import { filled } from '@/lib/helpers';
+import type { SharedData } from '@/types';
 import type { WalletStatus } from '@/types/app/wallet';
 
+const PROMPT_COPY = {
+    'top-up': {
+        message: 'posts.form.x_balance.warning.owner',
+        link: 'posts.form.x_balance.add_funds',
+    },
+    subscribe: {
+        message: 'posts.form.x_balance.warning.owner_unsubscribed',
+        link: 'posts.form.x_balance.subscribe',
+    },
+};
+
 const props = defineProps<{
-    wallet: WalletStatus;
     costMicros: number;
 }>();
 
-const warningParams = computed((): Record<string, string> => ({
+const page = usePage<SharedData>();
+
+const wallet = computed(
+    (): WalletStatus | null => page.props.walletStatus ?? null,
+);
+
+const prompt = computed((): WalletPrompt | null => {
+    if (!filled(wallet.value)) {
+        return null;
+    }
+
+    return walletPrompt(wallet.value, PROMPT_COPY);
+});
+
+const warningParams = (current: WalletStatus): Record<string, string> => ({
     cost: formatMicros(props.costMicros),
-    balance: formatMicros(props.wallet.balance_micros),
-    owner: props.wallet.owner_name,
-}));
-
-const balanceUrl = billingBalanceTabUrl();
-
-const planUrl = billingPlanTabUrl();
+    balance: formatMicros(current.balance_micros),
+    owner: current.owner_name,
+});
 </script>
 
 <template>
-    <WarningLine data-testid="x-balance-warning">
-        <template v-if="wallet.can_top_up">
-            {{ $t('posts.form.x_balance.warning.owner', warningParams) }}
+    <WarningLine v-if="wallet" data-testid="x-balance-warning">
+        <template v-if="prompt">
+            {{ $t(prompt.message, warningParams(wallet)) }}
             {{ ' ' }}
             <a
-                :href="balanceUrl"
+                :href="prompt.href"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="inline-flex items-center gap-1 font-medium underline underline-offset-2 hover:text-foreground/80"
-                data-testid="x-balance-top-up"
+                :data-testid="`x-balance-${prompt.kind}`"
             >
-                {{ $t('posts.form.x_balance.add_funds') }}
-                <IconExternalLink class="size-3.5 shrink-0" aria-hidden="true" />
-            </a>
-        </template>
-        <template v-else-if="wallet.needs_subscription">
-            {{ $t('posts.form.x_balance.warning.owner_unsubscribed', warningParams) }}
-            {{ ' ' }}
-            <a
-                :href="planUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center gap-1 font-medium underline underline-offset-2 hover:text-foreground/80"
-                data-testid="x-balance-subscribe"
-            >
-                {{ $t('posts.form.x_balance.subscribe') }}
-                <IconExternalLink class="size-3.5 shrink-0" aria-hidden="true" />
+                {{ $t(prompt.link) }}
+                <IconExternalLink
+                    class="size-3.5 shrink-0"
+                    aria-hidden="true"
+                />
             </a>
         </template>
         <template v-else>
-            {{ $t('posts.form.x_balance.warning.member', warningParams) }}
+            {{
+                $t('posts.form.x_balance.warning.member', warningParams(wallet))
+            }}
         </template>
     </WarningLine>
 </template>
