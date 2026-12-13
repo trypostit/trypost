@@ -9,8 +9,10 @@ use App\Enums\Post\RetryOutcome;
 use App\Enums\Wallet\Operation;
 use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Models\Post;
+use App\Models\User;
 use App\Support\Wallet\XPublishCost;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class PublishAgainAfterTopUp
@@ -43,6 +45,28 @@ class PublishAgainAfterTopUp
         $held = Post::query()->whereKey($candidates->pluck('id'))->heldByBlock()->pluck('id');
 
         return $candidates->pluck('id')->diff($held)->values();
+    }
+
+    /**
+     * The policy reads only the post's workspace, so it is asked once per workspace.
+     *
+     * @param  Collection<int, Post>  $posts
+     * @return Collection<int, string>
+     */
+    public function idsPublishableAgainBy(?User $viewer, Collection $posts): Collection
+    {
+        if (blank($viewer)) {
+            return collect();
+        }
+
+        $publishable = $posts->whereIn('id', $this->idsPublishableAgain($posts));
+
+        return $publishable
+            ->groupBy('workspace_id')
+            ->filter(fn (Collection $workspacePosts): bool => Gate::forUser($viewer)->allows('publishAgain', $workspacePosts->first()))
+            ->flatten(1)
+            ->pluck('id')
+            ->values();
     }
 
     private function isFailedForBalance(Post $post): bool

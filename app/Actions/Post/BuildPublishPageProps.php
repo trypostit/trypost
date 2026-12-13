@@ -392,8 +392,7 @@ class BuildPublishPageProps
 
         $viewer = Auth::user();
         $deletable = [];
-        $publishesAgain = [];
-        $publishableAgain = app(PublishAgainAfterTopUp::class)->idsPublishableAgain($posts);
+        $publishableAgain = app(PublishAgainAfterTopUp::class)->idsPublishableAgainBy($viewer, $posts);
 
         foreach ($posts as $post) {
             $authorship = implode(':', [
@@ -408,7 +407,7 @@ class BuildPublishPageProps
             $post->unsetRelation('approvalRequestedBy');
             $post->setAttribute('can_delete', $deletable[$authorship] && ! PostStatusRules::blocksDeletion($post));
 
-            $post->setAttribute('can_publish_again', self::canPublishAgain($viewer, $post, $publishableAgain, $publishesAgain));
+            $post->setAttribute('can_publish_again', $publishableAgain->contains($post->id));
 
             $account = $post->socialAccount;
 
@@ -417,23 +416,6 @@ class BuildPublishPageProps
                 $account->setAttribute('has_posting_schedule', $hasSchedule[$account->id]);
             }
         }
-    }
-
-    /**
-     * @param  Collection<int, string>  $publishableAgain
-     * @param  array<string, bool>  $publishesAgain
-     */
-    private static function canPublishAgain(?User $viewer, Post $post, Collection $publishableAgain, array &$publishesAgain): bool
-    {
-        if (blank($viewer)) {
-            return false;
-        }
-
-        if (! $publishableAgain->contains($post->id)) {
-            return false;
-        }
-
-        return $publishesAgain[$post->workspace_id] ??= Gate::forUser($viewer)->allows('publishAgain', $post);
     }
 
     /**
