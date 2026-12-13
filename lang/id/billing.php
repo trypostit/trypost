@@ -142,7 +142,7 @@ return [
             'description' => 'Pilih jumlah dari :min sampai :max.',
             'custom' => 'Jumlah lain',
             'submit' => 'Tambah :amount',
-            'rate_unavailable' => 'Harga dalam real tidak bisa dimuat. Coba lagi.',
+            'rate_unavailable' => 'Harga dalam mata uang Anda tidak bisa dimuat. Coba lagi.',
         ],
         'validation' => [
             'amount' => 'Pilih jumlah dari :min sampai :max.',

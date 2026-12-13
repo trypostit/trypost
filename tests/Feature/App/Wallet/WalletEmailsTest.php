@@ -296,9 +296,9 @@ test('an auto top-up that would not fire before the posts or not fund them still
     'top-up in flight smaller than the posts' => [['balance_micros' => 0, 'auto_top_up_pending_at' => now(), 'auto_top_up_pending_amount_micros' => 10_000_000], 51],
 ]);
 
-test('an auto top-up in reais covers the posts only while Stripe gives a rate', function (?float $usdBrlRate, int $warnings) {
+test('an auto top-up in reais covers the posts only while Stripe gives a rate', function (?float $exchangeRate, int $warnings) {
     Mail::fake();
-    fakeStripeFxQuote($usdBrlRate);
+    fakeStripeFxQuote($exchangeRate);
     [, , , $channel] = walletEmailOwner(['balance_micros' => 0, 'auto_top_up_enabled' => true, 'auto_top_up_threshold_micros' => 5_000_000, 'auto_top_up_amount_micros' => 10_000_000, 'auto_top_up_payment_method_id' => 'pm_saved_card', 'auto_top_up_currency' => Currency::Brl]);
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
 

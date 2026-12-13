@@ -142,7 +142,7 @@ return [
             'description' => 'Choose an amount from :min to :max.',
             'custom' => 'Other amount',
             'submit' => 'Add :amount',
-            'rate_unavailable' => 'Couldn\'t load the price in reais. Try again.',
+            'rate_unavailable' => 'Couldn\'t load the price in your currency. Try again.',
         ],
         'validation' => [
             'amount' => 'Choose an amount from :min to :max.',

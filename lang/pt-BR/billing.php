@@ -142,7 +142,7 @@ return [
             'description' => 'Escolha um valor de :min a :max.',
             'custom' => 'Outro valor',
             'submit' => 'Adicionar :amount',
-            'rate_unavailable' => 'Não conseguimos carregar o preço em reais. Tente de novo.',
+            'rate_unavailable' => 'Não conseguimos carregar o preço na sua moeda. Tente de novo.',
         ],
         'validation' => [
             'amount' => 'Escolha um valor de :min a :max.',

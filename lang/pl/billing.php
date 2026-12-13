@@ -142,7 +142,7 @@ return [
             'description' => 'Wybierz kwotę od :min do :max.',
             'custom' => 'Inna kwota',
             'submit' => 'Doładuj :amount',
-            'rate_unavailable' => 'Nie udało się wczytać ceny w realach. Spróbuj ponownie.',
+            'rate_unavailable' => 'Nie udało się wczytać ceny w Twojej walucie. Spróbuj ponownie.',
         ],
         'validation' => [
             'amount' => 'Wybierz kwotę od :min do :max.',

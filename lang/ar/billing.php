@@ -142,7 +142,7 @@ return [
             'description' => 'اختر مبلغًا من :min إلى :max.',
             'custom' => 'مبلغ آخر',
             'submit' => 'إضافة :amount',
-            'rate_unavailable' => 'تعذّر تحميل السعر بالريال. حاول مرة أخرى.',
+            'rate_unavailable' => 'تعذّر تحميل السعر بعملتك. حاول مرة أخرى.',
         ],
         'validation' => [
             'amount' => 'اختر مبلغًا من :min إلى :max.',

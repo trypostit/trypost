@@ -25,7 +25,7 @@ final class WalletStripeMetadata
 
     public const string PAYMENT_AMOUNT_MINOR_UNITS = 'trypost_wallet_payment_amount';
 
-    public const string USD_BRL_RATE = 'trypost_wallet_rate';
+    public const string EXCHANGE_RATE = 'trypost_wallet_rate';
 
     /**
      * @return array<string, string|int>
@@ -39,7 +39,7 @@ final class WalletStripeMetadata
             self::ACTOR_ID => $actorId,
             self::PAYMENT_CURRENCY => $payment->currency->value,
             self::PAYMENT_AMOUNT_MINOR_UNITS => $payment->amountMinorUnits,
-            self::USD_BRL_RATE => transform($payment->usdBrlRate, fn (float $rate): string => (string) $rate),
+            self::EXCHANGE_RATE => transform($payment->exchangeRate, fn (float $rate): string => (string) $rate),
         ]);
     }
 

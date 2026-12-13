@@ -142,7 +142,7 @@ return [
             'description' => 'Wähle einen Betrag von :min bis :max.',
             'custom' => 'Anderer Betrag',
             'submit' => ':amount aufladen',
-            'rate_unavailable' => 'Der Preis in Real konnte nicht geladen werden. Versuche es erneut.',
+            'rate_unavailable' => 'Der Preis in deiner Währung konnte nicht geladen werden. Versuche es erneut.',
         ],
         'validation' => [
             'amount' => 'Wähle einen Betrag von :min bis :max.',

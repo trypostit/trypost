@@ -142,7 +142,7 @@ return [
             'description' => '选择 :min 到 :max 之间的金额。',
             'custom' => '其他金额',
             'submit' => '充值 :amount',
-            'rate_unavailable' => '无法加载雷亚尔价格。请重试。',
+            'rate_unavailable' => '无法加载以您的货币计价的价格。请重试。',
         ],
         'validation' => [
             'amount' => '选择 :min 到 :max 之间的金额。',

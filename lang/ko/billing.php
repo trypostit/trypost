@@ -142,7 +142,7 @@ return [
             'description' => ':min부터 :max까지 금액을 선택하세요.',
             'custom' => '다른 금액',
             'submit' => ':amount 추가',
-            'rate_unavailable' => '헤알 가격을 불러오지 못했습니다. 다시 시도하세요.',
+            'rate_unavailable' => '사용 중인 통화로 가격을 불러오지 못했습니다. 다시 시도하세요.',
         ],
         'validation' => [
             'amount' => ':min부터 :max까지 금액을 선택하세요.',

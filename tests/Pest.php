@@ -628,15 +628,15 @@ function fakeStripeReads(array $prices = [], array $subscriptions = [], bool $do
  * returned object's rate, or with an error while it holds none. Http::fake
  * keeps the first stub for a URL, so a test changes the object, never fakes again.
  */
-function fakeStripeFxQuote(?float $usdBrlRate = 5.4321): object
+function fakeStripeFxQuote(?float $exchangeRate = 5.4321): object
 {
     config(['cashier.secret' => 'sk_test_fake']);
 
-    $quote = new class($usdBrlRate)
+    $quote = new class($exchangeRate)
     {
         public ?Closure $whileQuoting = null;
 
-        public function __construct(public ?float $usdBrlRate) {}
+        public function __construct(public ?float $rate) {}
     };
 
     Http::fake([Cashier::$apiBaseUrl.'/v1/fx_quotes' => function () use ($quote): PromiseInterface {
@@ -644,7 +644,7 @@ function fakeStripeFxQuote(?float $usdBrlRate = 5.4321): object
             ($quote->whileQuoting)();
         }
 
-        if (blank($quote->usdBrlRate)) {
+        if (blank($quote->rate)) {
             return Http::response(['error' => ['type' => 'api_error', 'message' => 'Stripe is down']], 500);
         }
 
@@ -654,8 +654,8 @@ function fakeStripeFxQuote(?float $usdBrlRate = 5.4321): object
             'lock_duration' => 'none',
             'to_currency' => 'brl',
             'rates' => ['usd' => [
-                'exchange_rate' => round($quote->usdBrlRate * 0.98, 5),
-                'rate_details' => ['base_rate' => $quote->usdBrlRate, 'duration_premium' => 0, 'fx_fee_rate' => 0.02, 'reference_rate' => $quote->usdBrlRate, 'reference_rate_provider' => 'ecb'],
+                'exchange_rate' => round($quote->rate * 0.98, 5),
+                'rate_details' => ['base_rate' => $quote->rate, 'duration_premium' => 0, 'fx_fee_rate' => 0.02, 'reference_rate' => $quote->rate, 'reference_rate_provider' => 'ecb'],
             ]],
         ]);
     }]);

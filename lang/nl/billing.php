@@ -142,7 +142,7 @@ return [
             'description' => 'Kies een bedrag van :min tot :max.',
             'custom' => 'Ander bedrag',
             'submit' => ':amount opwaarderen',
-            'rate_unavailable' => 'Kon de prijs in reais niet laden. Probeer het opnieuw.',
+            'rate_unavailable' => 'Kon de prijs in je valuta niet laden. Probeer het opnieuw.',
         ],
         'validation' => [
             'amount' => 'Kies een bedrag van :min tot :max.',

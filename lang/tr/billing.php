@@ -142,7 +142,7 @@ return [
             'description' => ':min ile :max arasında bir tutar seçin.',
             'custom' => 'Başka tutar',
             'submit' => ':amount yükle',
-            'rate_unavailable' => 'Real cinsinden fiyat yüklenemedi. Tekrar deneyin.',
+            'rate_unavailable' => 'Fiyat para biriminizde yüklenemedi. Tekrar deneyin.',
         ],
         'validation' => [
             'amount' => ':min ile :max arasında bir tutar seçin.',

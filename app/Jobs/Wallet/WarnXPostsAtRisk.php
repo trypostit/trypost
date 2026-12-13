@@ -10,7 +10,7 @@ use App\Mail\WalletPostsAtRisk;
 use App\Models\Account;
 use App\Models\Post;
 use App\Models\Wallet;
-use App\Services\Wallet\UsdBrlRate;
+use App\Services\Wallet\ExchangeRate;
 use App\Support\Wallet\XPublishCost;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -85,11 +85,13 @@ class WarnXPostsAtRisk implements ShouldQueue
             return true;
         }
 
-        if ($wallet->autoTopUpCurrency() !== Currency::Brl) {
+        $currency = $wallet->autoTopUpCurrency();
+
+        if ($currency === Currency::Usd) {
             return true;
         }
 
-        return filled(UsdBrlRate::currentOrNull());
+        return filled(ExchangeRate::fromDollarsOrNull($currency));
     }
 
     private static function accountWarnedKey(Account $account): string

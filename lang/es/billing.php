@@ -142,7 +142,7 @@ return [
             'description' => 'Elige un importe de :min a :max.',
             'custom' => 'Otro importe',
             'submit' => 'Añadir :amount',
-            'rate_unavailable' => 'No se pudo cargar el precio en reales. Inténtalo de nuevo.',
+            'rate_unavailable' => 'No se pudo cargar el precio en tu moneda. Inténtalo de nuevo.',
         ],
         'validation' => [
             'amount' => 'Elige un importe de :min a :max.',

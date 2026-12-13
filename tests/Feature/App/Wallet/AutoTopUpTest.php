@@ -225,7 +225,7 @@ test('a retried top-up in reais sends the very request it reserved, even after t
     expect($this->wallet->fresh()->auto_top_up_pending_payment)->toEqual(['currency' => 'brl', 'amount' => 81_482, 'rate' => 5.4321, 'payment_method' => 'pm_saved_card']);
 
     Cache::flush();
-    $stripe->quote->usdBrlRate = 6.0;
+    $stripe->quote->rate = 6.0;
     $stripe->outcome = 'succeeded';
     $job->handle(app(FailWalletAutoTopUp::class));
 
@@ -250,7 +250,7 @@ test('a reserved top-up in reais is resent while Stripe gives no rate', function
     expect(fn () => $job->handle(app(FailWalletAutoTopUp::class)))->toThrow(ApiErrorException::class);
 
     Cache::flush();
-    $stripe->quote->usdBrlRate = null;
+    $stripe->quote->rate = null;
     $stripe->outcome = 'succeeded';
     (new TopUpWalletAutomatically($this->wallet->fresh()))->handle(app(FailWalletAutoTopUp::class));
 
@@ -289,7 +289,7 @@ test('a retried top-up charges the card it reserved, even after another card was
 test('a top-up in reais without a rate is retried and leaves auto top-up on', function () {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
-    $stripe->quote->usdBrlRate = null;
+    $stripe->quote->rate = null;
     $this->wallet->update(['balance_micros' => 9_000_000, 'auto_top_up_currency' => Currency::Brl]);
     $job = new TopUpWalletAutomatically($this->wallet);
 
@@ -303,7 +303,7 @@ test('a top-up in reais without a rate is retried and leaves auto top-up on', fu
         ->and($wallet->auto_top_up_pending_at)->toBeNull();
     Mail::assertNothingQueued();
 
-    $stripe->quote->usdBrlRate = 5.4321;
+    $stripe->quote->rate = 5.4321;
     $this->travel(2)->minutes();
     $job->handle(app(FailWalletAutoTopUp::class));
 
@@ -329,7 +329,7 @@ test('the rate of a top-up in reais is asked of Stripe before the wallet is lock
 test('a reservation in reais that ends before the wallet is locked is replaced by one at the rate asked once it ended', function () {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
-    $stripe->quote->usdBrlRate = 6.0;
+    $stripe->quote->rate = 6.0;
     $levels = [];
     $outsideTransaction = DB::transactionLevel();
     $stripe->quote->whileQuoting = function () use (&$levels): void {

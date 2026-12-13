@@ -142,7 +142,7 @@ return [
             'description' => 'Choisissez un montant de :min à :max.',
             'custom' => 'Autre montant',
             'submit' => 'Ajouter :amount',
-            'rate_unavailable' => 'Impossible de charger le prix en réaux. Réessayez.',
+            'rate_unavailable' => 'Impossible de charger le prix dans votre devise. Réessayez.',
         ],
         'validation' => [
             'amount' => 'Choisissez un montant de :min à :max.',

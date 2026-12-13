@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Exceptions\Wallet;
 
+use App\Enums\Billing\Currency;
 use RuntimeException;
 
 class ExchangeRateUnavailableException extends RuntimeException
 {
-    public function __construct()
+    public function __construct(Currency $currency)
     {
-        parent::__construct('Stripe gave no rate from dollars to reais.');
+        $code = str($currency->value)->upper();
+
+        parent::__construct("Stripe gave no rate from USD to {$code}.");
     }
 }

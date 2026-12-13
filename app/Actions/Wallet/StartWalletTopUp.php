@@ -9,7 +9,7 @@ use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Wallet\ExchangeRateUnavailableException;
 use App\Models\Account;
 use App\Models\User;
-use App\Services\Wallet\UsdBrlRate;
+use App\Services\Wallet\ExchangeRate;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\WalletStripeMetadata;
@@ -28,7 +28,7 @@ class StartWalletTopUp
         $customer = $account->createOrGetStripeCustomer();
         $amountMicros = Micros::fromDollars($dollars);
         $currency = $this->resolveCurrency->execute($account, $customer);
-        $payment = TopUpPayment::quote($amountMicros, $currency, UsdBrlRate::for($currency));
+        $payment = TopUpPayment::quote($amountMicros, $currency, ExchangeRate::fromDollars($currency));
         $metadata = WalletStripeMetadata::for($account->id, $amountMicros, TransactionType::TopUp, $actor->id, $payment);
         $returnUrl = WalletBilling::balanceTabUrl();
 

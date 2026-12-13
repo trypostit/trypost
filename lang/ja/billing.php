@@ -142,7 +142,7 @@ return [
             'description' => ':minから:maxまでの金額を選んでください。',
             'custom' => 'その他の金額',
             'submit' => ':amountを追加',
-            'rate_unavailable' => 'レアルでの価格を読み込めませんでした。もう一度お試しください。',
+            'rate_unavailable' => 'お使いの通貨での価格を読み込めませんでした。もう一度お試しください。',
         ],
         'validation' => [
             'amount' => ':minから:maxまでの金額を選んでください。',

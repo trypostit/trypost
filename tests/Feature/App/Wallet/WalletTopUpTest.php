@@ -20,7 +20,7 @@ use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Models\Workspace;
-use App\Services\Wallet\UsdBrlRate;
+use App\Services\Wallet\ExchangeRate;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -36,11 +36,11 @@ use Stripe\Exception\ApiErrorException;
 use Stripe\HttpClient\ClientInterface;
 use Symfony\Component\HttpFoundation\Response;
 
-function fakeWalletStripe(array $paymentIntents = [], int $failingRequests = 0, array $charges = [], ?string $customerCurrency = null, ?float $usdBrlRate = 5.4321): object
+function fakeWalletStripe(array $paymentIntents = [], int $failingRequests = 0, array $charges = [], ?string $customerCurrency = null, ?float $exchangeRate = 5.4321): object
 {
     config(['cashier.secret' => 'sk_test_fake']);
 
-    fakeStripeFxQuote($usdBrlRate);
+    fakeStripeFxQuote($exchangeRate);
 
     $client = new class($paymentIntents, $failingRequests, $charges, $customerCurrency) implements ClientInterface
     {
@@ -315,13 +315,13 @@ test('an account billed in reais pays its dollars of credit in reais at Stripe\'
         ->and(data_get($session, 'params.payment_intent_data.metadata'))->toEqual($metadata)
         ->and($quote->method())->toBe('POST')
         ->and($quote->data())->toEqual(['to_currency' => 'brl', 'from_currencies' => ['usd'], 'lock_duration' => 'none'])
-        ->and($quote->header('Stripe-Version'))->toBe([UsdBrlRate::STRIPE_VERSION])
+        ->and($quote->header('Stripe-Version'))->toBe([ExchangeRate::STRIPE_VERSION])
         ->and($quote->header('Authorization'))->toBe(['Bearer sk_test_fake']);
 });
 
 test('a rate whose reais are a whole number of centavos charges exactly that', function () {
     Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
-    $stripe = fakeWalletStripe(usdBrlRate: 5.19);
+    $stripe = fakeWalletStripe(exchangeRate: 5.19);
 
     $this->actingAs($this->owner)
         ->post(route('app.billing.wallet.top-up.store'), ['amount' => 25])
@@ -356,30 +356,30 @@ test('the currency of a top-up is the latest paid invoice\'s, else the Stripe cu
 
 test('a top-up in reais without a rate from Stripe is refused and opens no Checkout', function () {
     Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
-    $stripe = fakeWalletStripe(usdBrlRate: null);
+    $stripe = fakeWalletStripe(exchangeRate: null);
 
     $this->actingAs($this->owner)
         ->postJson(route('app.billing.wallet.top-up.store'), ['amount' => 25])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['amount' => 'Couldn\'t load the price in reais. Try again.']);
+        ->assertJsonValidationErrors(['amount' => 'Couldn\'t load the price in your currency. Try again.']);
 
     expect(collect($stripe->requests)->where('path', 'v1/checkout/sessions'))->toBeEmpty();
 });
 
-test('a rate outside what a dollar costs in reais is no rate', function (float $usdBrlRate) {
+test('a rate outside what a dollar costs in reais is no rate', function (float $exchangeRate) {
     Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
-    $stripe = fakeWalletStripe(usdBrlRate: $usdBrlRate);
+    $stripe = fakeWalletStripe(exchangeRate: $exchangeRate);
 
     $this->actingAs($this->owner)
         ->postJson(route('app.billing.wallet.top-up.store'), ['amount' => 25])
-        ->assertJsonValidationErrors(['amount' => 'Couldn\'t load the price in reais. Try again.']);
+        ->assertJsonValidationErrors(['amount' => 'Couldn\'t load the price in your currency. Try again.']);
 
     expect(collect($stripe->requests)->where('path', 'v1/checkout/sessions'))->toBeEmpty();
 })->with(['the inverse rate' => 0.18, 'far too high' => 25.0]);
 
 test('a rate Stripe failed to give is not asked again for a minute', function () {
     Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
-    $stripe = fakeWalletStripe(usdBrlRate: null);
+    $stripe = fakeWalletStripe(exchangeRate: null);
 
     $this->actingAs($this->owner)->postJson(route('app.billing.wallet.top-up.store'), ['amount' => 25])->assertUnprocessable();
     $this->actingAs($this->owner)->postJson(route('app.billing.wallet.top-up.store'), ['amount' => 25])->assertUnprocessable();

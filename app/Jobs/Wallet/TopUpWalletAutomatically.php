@@ -11,7 +11,7 @@ use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Wallet\ExchangeRateUnavailableException;
 use App\Mail\WalletAutoTopUpLimitReached;
 use App\Models\Wallet;
-use App\Services\Wallet\UsdBrlRate;
+use App\Services\Wallet\ExchangeRate;
 use App\Support\Billing\StripeApiError;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -76,15 +76,15 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
         $reservation = $this->reserve($this->rateForReservation());
 
         if (filled($reservation->missingRateFor)) {
-            $reservation = $this->reserve(UsdBrlRate::for($reservation->missingRateFor));
+            $reservation = $this->reserve(ExchangeRate::fromDollars($reservation->missingRateFor));
         }
 
         return $reservation->wallet;
     }
 
-    private function reserve(?float $usdBrlRate): AutoTopUpReservation
+    private function reserve(?float $exchangeRate): AutoTopUpReservation
     {
-        $reservation = Wallet::locked($this->wallet->id, fn (Wallet $wallet): AutoTopUpReservation => $this->reserveLocked($wallet, $usdBrlRate));
+        $reservation = Wallet::locked($this->wallet->id, fn (Wallet $wallet): AutoTopUpReservation => $this->reserveLocked($wallet, $exchangeRate));
 
         if ($reservation->limitReached) {
             $this->notifyLimitReached();
@@ -93,7 +93,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
         return $reservation;
     }
 
-    private function reserveLocked(Wallet $wallet, ?float $usdBrlRate): AutoTopUpReservation
+    private function reserveLocked(Wallet $wallet, ?float $exchangeRate): AutoTopUpReservation
     {
         if (filled($wallet->auto_top_up_pending_payment_intent_id)) {
             return new AutoTopUpReservation;
@@ -112,7 +112,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
         }
 
         try {
-            $payment = TopUpPayment::quote($wallet->auto_top_up_amount_micros, $wallet->autoTopUpCurrency(), $usdBrlRate, $wallet->auto_top_up_payment_method_id);
+            $payment = TopUpPayment::quote($wallet->auto_top_up_amount_micros, $wallet->autoTopUpCurrency(), $exchangeRate, $wallet->auto_top_up_payment_method_id);
         } catch (ExchangeRateUnavailableException) {
             return new AutoTopUpReservation(missingRateFor: $wallet->autoTopUpCurrency());
         }
@@ -132,7 +132,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
             return null;
         }
 
-        return UsdBrlRate::for($this->wallet->autoTopUpCurrency());
+        return ExchangeRate::fromDollars($this->wallet->autoTopUpCurrency());
     }
 
     private function resumeAttempt(Wallet $wallet): ?Wallet
