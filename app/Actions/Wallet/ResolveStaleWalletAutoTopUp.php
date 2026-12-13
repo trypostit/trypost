@@ -6,7 +6,7 @@ namespace App\Actions\Wallet;
 
 use App\Jobs\Wallet\TopUpWalletAutomatically;
 use App\Models\Wallet;
-use App\Support\Billing\StripeObject;
+use App\Support\Billing\StripeApiError;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Support\Facades\Log;
 use Laravel\Cashier\Cashier;
@@ -95,7 +95,7 @@ class ResolveStaleWalletAutoTopUp
 
     private function clearPendingIfMissing(Wallet $wallet, string $paymentIntentId, InvalidRequestException $exception): void
     {
-        if (! StripeObject::isGone($exception)) {
+        if (! StripeApiError::isGone($exception)) {
             return;
         }
 
