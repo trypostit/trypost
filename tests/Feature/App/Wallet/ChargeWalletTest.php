@@ -239,6 +239,23 @@ test('refunds stop at what is left of the charge', function () {
         ->and($wallet->fresh()->balance_micros)->toBe(1_000_000);
 });
 
+test('a refund reads what is left of the charge again instead of the refund sum it was loaded with', function () {
+    $wallet = walletWithBalance(1_000_000);
+    $charge = chargeWallet($wallet, Operation::XPostCreate);
+    $stale = WalletTransaction::query()->withSum('refunds as refunded_micros', 'amount_micros')->findOrFail($charge->id);
+    $refundWalletCharge = app(RefundWalletCharge::class);
+
+    $refundWalletCharge->execute($charge, 10_000, 'partial');
+    $rest = $refundWalletCharge->execute($stale, 15_000, 'stale');
+    $nothing = $refundWalletCharge->execute($stale, 15_000, 'stale');
+
+    expect($stale->refundedMicros())->toBe(0)
+        ->and($rest->amount_micros)->toBe(5_000)
+        ->and($nothing)->toBeNull()
+        ->and($charge->refundedMicros())->toBe(15_000)
+        ->and($wallet->fresh()->balance_micros)->toBe(1_000_000);
+});
+
 test('charges lock the wallet so the second of two cannot overdraw it', function () {
     $wallet = walletWithBalance(200_000);
     $lockingSelects = lockingSelectsOn('wallets');

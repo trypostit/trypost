@@ -70,13 +70,17 @@ beforeEach(function (): void {
 /**
  * @param  list<int|Throwable>  $tweets
  */
-function fakeXForCharging(array $tweets, int $metadataStatus = 200, bool $isMetadataUnanswered = false, ?Closure $whileUploading = null, ?Closure $whileSendingAltText = null): ArrayObject
+function fakeXForCharging(array $tweets, int $metadataStatus = 200, bool $isMetadataUnanswered = false, ?Closure $whileUploading = null, ?Closure $whileSendingAltText = null, bool $isMediaExpired = false): ArrayObject
 {
     $uploads = 0;
     $created = 0;
     $sent = new ArrayObject;
 
-    Http::fake(function (Request $request) use (&$tweets, &$uploads, &$created, $metadataStatus, $isMetadataUnanswered, $whileUploading, $whileSendingAltText, $sent) {
+    Http::fake(function (Request $request) use (&$tweets, &$uploads, &$created, $metadataStatus, $isMetadataUnanswered, $whileUploading, $whileSendingAltText, $isMediaExpired, $sent) {
+        if ($isMediaExpired && isXMediaStatusCheck($request)) {
+            return Http::response(['errors' => [['message' => 'Not found']]], 404);
+        }
+
         if (str_contains($request->url(), '/media/metadata') && $isMetadataUnanswered) {
             throw new ConnectionException('Timed out');
         }
@@ -120,6 +124,33 @@ function fakeXForCharging(array $tweets, int $metadataStatus = 200, bool $isMeta
     });
 
     return $sent;
+}
+
+function isXMediaStatusCheck(Request $request): bool
+{
+    return $request->method() === 'GET' && str_contains($request->url(), '/media/upload');
+}
+
+/**
+ * @return Collection<int, Request>
+ */
+function xMediaUploads(): Collection
+{
+    return Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/media/upload') && ! isXMediaStatusCheck($request))
+        ->map(fn (array $pair): Request => $pair[0]);
+}
+
+function failForBalanceKeepingAltText(Post $post, Wallet $wallet, bool $isMediaExpired = false): void
+{
+    $post->update(['media' => [imageMedia('photo', 'a red bike')]]);
+    $drainsBalance = true;
+    fakeXForCharging([201], whileSendingAltText: function () use (&$drainsBalance, $wallet): void {
+        if ($drainsBalance) {
+            Wallet::query()->whereKey($wallet->id)->update(['balance_micros' => 0]);
+        }
+    }, isMediaExpired: $isMediaExpired);
+    runPublishJob($post);
+    $drainsBalance = false;
 }
 
 function curlFailure(int $errno): ConnectionException
@@ -641,7 +672,46 @@ test('publishing again after a top-up neither uploads nor charges again the alt 
 
     expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
         ->and($metadataRequests)->toHaveCount(1)
+        ->and(xMediaUploads())->toHaveCount(1)
         ->and(chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate))->toHaveCount(1);
+});
+
+test('publishing again after a top-up uploads and charges again the alt text of media X no longer has', function () {
+    failForBalanceKeepingAltText($this->post, $this->wallet, isMediaExpired: true);
+
+    expect($this->post->fresh()->failedForBalance())->toBeTrue()
+        ->and(PublishCheckpoint::xMedia($this->post->fresh()->error_context))->toBe(['photo' => 'uploaded-1'])
+        ->and(PublishCheckpoint::xAltTextMediaIds($this->post->fresh()->error_context))->toBe(['uploaded-1']);
+
+    Wallet::query()->whereKey($this->wallet->id)->update(['balance_micros' => 10_000_000]);
+    app(PublishAgainAfterTopUp::class)->execute($this->post->fresh());
+
+    $metadataRequests = Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/media/metadata'))
+        ->map(fn (array $pair): mixed => data_get($pair[0]->data(), 'id'));
+
+    expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
+        ->and(xMediaUploads())->toHaveCount(2)
+        ->and($metadataRequests->values()->all())->toBe(['uploaded-1', 'uploaded-2'])
+        ->and(chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate))->toHaveCount(2);
+});
+
+test('publishing again with a balance that covers the create but not the alt text of media X no longer has fails for balance before the create', function () {
+    failForBalanceKeepingAltText($this->post, $this->wallet, isMediaExpired: true);
+
+    Wallet::query()->whereKey($this->wallet->id)->update(['balance_micros' => Operation::XPostCreate->priceMicros()]);
+    app(PublishAgainAfterTopUp::class)->execute($this->post->fresh());
+
+    $post = $this->post->fresh();
+    $createRequests = Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/2/tweets'));
+
+    expect($post->status)->toBe(PostStatus::Failed)
+        ->and($post->failedForBalance())->toBeTrue()
+        ->and($createRequests)->toBeEmpty()
+        ->and(xMediaUploads())->toHaveCount(2)
+        ->and(PublishCheckpoint::xMedia($post->error_context))->toBe(['photo' => 'uploaded-2'])
+        ->and(PublishCheckpoint::xAltTextMediaIds($post->error_context))->toBe(['uploaded-1', 'uploaded-2'])
+        ->and(chargesOf($this->post)->map->operation->all())->toBe([Operation::XMediaMetadataCreate, Operation::XMediaMetadataCreate])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(Operation::XPostCreate->priceMicros() - Operation::XMediaMetadataCreate->priceMicros());
 });
 
 test('the unpaid cost leaves out alt text X already has', function () {

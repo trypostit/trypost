@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
+use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Jobs\PublishToSocialPlatform;
@@ -145,3 +146,22 @@ test('posts:retry shows what it will retry, and fails when the Instagram comment
 
     Bus::assertNotDispatched(PublishToSocialPlatform::class);
 });
+
+test('posts:retry resumes a post refused for balance that holds only its uploaded X media', function (ErrorCategory $category, string $mode) {
+    $channel = SocialAccount::factory()->x()->create(['workspace_id' => $this->post->workspace_id]);
+    $post = Post::factory()->forAccount($channel)->failed()->create([
+        'user_id' => $this->post->user_id,
+        'error_message' => 'Refused',
+        'error_context' => [
+            'category' => $category->value,
+            PublishCheckpoint::X_MEDIA => ['photo' => 'media-1'],
+        ],
+    ]);
+
+    $this->artisan('posts:retry', ['post' => $post->id])
+        ->expectsTable(['Post ID', 'Platform', 'Account', 'Last error', 'Mode'], [[$post->id, $post->platform->value, $post->display_username ?? '—', 'Refused', $mode]])
+        ->expectsConfirmation('Queue a publish attempt for this post?', 'no');
+})->with([
+    'insufficient balance' => [ErrorCategory::InsufficientBalance, 'Resume'],
+    'server error' => [ErrorCategory::ServerError, 'New'],
+]);

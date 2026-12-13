@@ -18,7 +18,7 @@ class RefundWalletCharge
     {
         return DB::transaction(function () use ($charge, $amountMicros, $reason): ?WalletTransaction {
             $wallet = Wallet::query()->lockForUpdate()->findOrFail($charge->wallet_id);
-            $refundMicros = min($amountMicros, $charge->refundableMicros());
+            $refundMicros = min($amountMicros, $this->refundableMicros($charge));
 
             if ($refundMicros <= 0) {
                 return null;
@@ -34,5 +34,14 @@ class RefundWalletCharge
                 'meta' => ['reason' => $reason],
             ]);
         }, attempts: WalletBilling::DEADLOCK_ATTEMPTS);
+    }
+
+    /**
+     * Read under the wallet lock, never from a refund sum the charge was
+     * loaded with: a refund recorded since then would be paid out twice.
+     */
+    private function refundableMicros(WalletTransaction $charge): int
+    {
+        return abs($charge->amount_micros) - (int) $charge->refunds()->sum('amount_micros');
     }
 }
