@@ -12,7 +12,7 @@ export interface XCostSegment {
 
 const createPriceMicros = (
     text: string,
-    tlds: ReadonlySet<string>,
+    tlds: readonly string[],
     prices: XPublishPrices,
 ): number => {
     if (containsXLink(text, tlds)) {
@@ -41,7 +41,7 @@ const altTextCount = (segment: XCostSegment): number => {
 /** What publishing these segments costs, as `PriceUnpaidXPost::execute()` prices a post nothing of which went out yet. */
 export const xPostCostMicros = (
     segments: XCostSegment[],
-    tlds: ReadonlySet<string>,
+    tlds: readonly string[],
     prices: XPublishPrices,
 ): number =>
     segments.reduce(

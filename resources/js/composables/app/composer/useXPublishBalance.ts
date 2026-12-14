@@ -12,6 +12,8 @@ import type { ComposerAccount } from '@/types/app/post-composition';
 import type { WalletStatus, XPublishPrices } from '@/types/app/wallet';
 import { Platform } from '@/types/platform';
 
+const NO_TLDS: readonly string[] = [];
+
 type ComposerDestinations = Pick<
     ReturnType<typeof usePostComposition>,
     'resolvedDestination'
@@ -29,7 +31,7 @@ export const useXPublishBalance = (
     );
 
     const linkTlds = computed(
-        (): ReadonlySet<string> => new Set(page.props.xLinkTlds ?? []),
+        (): readonly string[] => page.props.xLinkTlds ?? NO_TLDS,
     );
 
     const prices = computed(

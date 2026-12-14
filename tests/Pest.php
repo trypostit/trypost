@@ -474,9 +474,10 @@ function microsCorpus(): Collection
 }
 
 /**
- * @param  array<string, mixed>  $input
+ * @param  list<list<mixed>>  $calls
+ * @return list<mixed>
  */
-function runTypeScriptHarness(string $harness, array $input): mixed
+function callTypeScript(string $module, string $function, array $calls): array
 {
     $node = (new ExecutableFinder)->find('node');
 
@@ -484,8 +485,8 @@ function runTypeScriptHarness(string $harness, array $input): mixed
         test()->markTestSkipped('node is unavailable');
     }
 
-    $process = new Process([$node, base_path("tests/fixtures/{$harness}-harness.ts"), resource_path('js')]);
-    $process->setInput(collect($input)->toJson(JSON_THROW_ON_ERROR))->mustRun();
+    $process = new Process([$node, base_path('tests/fixtures/typescript-harness.ts'), resource_path('js')]);
+    $process->setInput(collect(['module' => $module, 'function' => $function, 'calls' => $calls])->toJson(JSON_THROW_ON_ERROR))->mustRun();
 
     return json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 }

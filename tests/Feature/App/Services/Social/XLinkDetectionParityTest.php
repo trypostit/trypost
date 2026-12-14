@@ -13,7 +13,7 @@ test('the typescript link detector agrees with the php one on every corpus entry
     $sanitizer = new ContentSanitizer;
 
     $fromPhp = Arr::map($corpus, fn (string $entry): bool => $sanitizer->containsXLink($entry));
-    $fromTypeScript = runTypeScriptHarness('x-link-detection', ['tlds' => LinkTlds::all(), 'corpus' => $corpus]);
+    $fromTypeScript = callTypeScript('lib/app/xLinks', 'containsXLink', Arr::map($corpus, fn (string $entry): array => [$entry, LinkTlds::all()]));
 
     expect(collect($corpus)->combine($fromTypeScript)->all())->toEqual(collect($corpus)->combine($fromPhp)->all());
 });

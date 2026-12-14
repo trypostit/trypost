@@ -69,11 +69,11 @@ test('the composer prices an X post as the publisher charges it', function () {
         ...$attributes,
     ])->fresh());
 
-    $fromTypeScript = runTypeScriptHarness('x-post-cost', [
-        'tlds' => LinkTlds::all(),
-        'prices' => XPublishPricesResource::make(null)->resolve(),
-        'posts' => collect($posts)->map(fn (Post $post): array => composerSegments($post))->values()->all(),
-    ]);
+    $prices = XPublishPricesResource::make(null)->resolve();
+    $fromTypeScript = callTypeScript('lib/app/xPostCost', 'xPostCostMicros', collect($posts)
+        ->map(fn (Post $post): array => [composerSegments($post), LinkTlds::all(), $prices])
+        ->values()
+        ->all());
 
     $fromPhp = Arr::map($posts, fn (Post $post): int => app(PriceUnpaidXPost::class)->execute($post));
 
