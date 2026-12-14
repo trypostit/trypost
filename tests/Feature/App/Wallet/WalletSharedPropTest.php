@@ -23,6 +23,7 @@ test('the owner gets the balance and may fund it', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('walletStatus', [
                 'balance_micros' => 10_000,
+                'balance' => '$0.01',
                 'can_top_up' => true,
                 'needs_subscription' => false,
                 'owner_name' => 'Ana Owner',

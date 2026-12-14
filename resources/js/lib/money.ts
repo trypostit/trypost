@@ -8,11 +8,9 @@ const MIN_FRACTION_DIGITS = 2;
 
 const MICROS_MAX_FRACTION_DIGITS = 3;
 
-export const centsToDollars = (cents: number): number => cents / CENTS_PER_DOLLAR;
+const centsToDollars = (cents: number): number => cents / CENTS_PER_DOLLAR;
 
-export const dollarsToCents = (dollars: number): number => dollars * CENTS_PER_DOLLAR;
-
-export const microsToDollars = (micros: number): number => micros / MICROS_PER_DOLLAR;
+const microsToDollars = (micros: number): number => micros / MICROS_PER_DOLLAR;
 
 export const microsToCents = (micros: number): number => micros / MICROS_PER_CENT;
 

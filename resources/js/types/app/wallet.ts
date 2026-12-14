@@ -20,6 +20,7 @@ export interface Wallet {
 
 export interface WalletStatus {
     balance_micros: number;
+    balance: string;
     can_top_up: boolean;
     needs_subscription: boolean;
     owner_name: string;

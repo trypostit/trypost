@@ -1,12 +1,9 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
 import { IconExternalLink } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import WarningLine from '@/components/app/WarningLine.vue';
-import { currencyFromMicros } from '@/lib/money';
 import { index as billingIndex } from '@/routes/app/billing';
-import type { SharedData } from '@/types';
 import type { WalletStatus } from '@/types/app/wallet';
 
 interface BalancePrompt {
@@ -16,14 +13,12 @@ interface BalancePrompt {
     link: string;
 }
 
-const page = usePage<SharedData>();
-
-const wallet = computed(
-    (): WalletStatus | null => page.props.walletStatus ?? null,
-);
+const props = defineProps<{
+    wallet: WalletStatus | null;
+}>();
 
 const prompt = computed((): BalancePrompt | null => {
-    if (wallet.value?.can_top_up) {
+    if (props.wallet?.can_top_up) {
         return {
             kind: 'top-up',
             href: billingIndex.url({ query: { tab: 'balance' } }),
@@ -32,7 +27,7 @@ const prompt = computed((): BalancePrompt | null => {
         };
     }
 
-    if (wallet.value?.needs_subscription) {
+    if (props.wallet?.needs_subscription) {
         return {
             kind: 'subscribe',
             href: billingIndex.url({ query: { tab: 'plan' } }),
@@ -45,7 +40,7 @@ const prompt = computed((): BalancePrompt | null => {
 });
 
 const warningParams = (current: WalletStatus): Record<string, string> => ({
-    balance: currencyFromMicros(current.balance_micros),
+    balance: current.balance,
     owner: current.owner_name,
 });
 </script>
@@ -54,7 +49,6 @@ const warningParams = (current: WalletStatus): Record<string, string> => ({
     <WarningLine v-if="wallet" data-testid="x-balance-warning">
         <template v-if="prompt">
             {{ $t(prompt.message, warningParams(wallet)) }}
-            {{ ' ' }}
             <a
                 :href="prompt.href"
                 target="_blank"

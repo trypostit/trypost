@@ -17,10 +17,6 @@ type ComposerCards = Pick<
     'resolvedDestination'
 >;
 
-/**
- * What publishing the composer's X posts costs, priced as the publisher
- * charges it (`XPublishCost`), against the balance every page shares.
- */
 export const useXPublishBalance = (
     composition: ComposerCards,
     accounts: Ref<ComposerAccount[]>,
@@ -99,6 +95,7 @@ export const useXPublishBalance = (
     });
 
     return {
+        wallet,
         isBalanceShort,
     };
 };

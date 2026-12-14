@@ -1237,10 +1237,9 @@ const xPublishBalance = useXPublishBalance(
     selectedAccounts,
     accountRepliesEnabled,
 );
-const isXGroup = (group: NetworkGroup): boolean =>
-    group.platform === Platform.X;
+const xWallet = xPublishBalance.wallet;
 const showsXBalanceWarning = (group: NetworkGroup): boolean => {
-    if (!isXGroup(group)) {
+    if (group.platform !== Platform.X) {
         return false;
     }
 
@@ -1718,7 +1717,7 @@ const groupIssueLabel = (group: NetworkGroup): string => {
         count: String(count),
     });
 };
-const publishesNow = computed((): boolean => {
+const publishesWithoutApprovalNow = computed((): boolean => {
     if (requiresApproval.value) {
         return false;
     }
@@ -1730,7 +1729,7 @@ const blocksSubmit = (issue: DestinationIssue): boolean => {
         return true;
     }
 
-    return publishesNow.value;
+    return publishesWithoutApprovalNow.value;
 };
 const blockingIssue = computed(() => {
     for (const account of selectedAccounts.value) {
@@ -3022,6 +3021,7 @@ const onDialogOpenChange = (value: boolean): void => {
                                     />
                                     <PostComposerXBalanceWarning
                                         v-if="showsXBalanceWarning(group)"
+                                        :wallet="xWallet"
                                     />
                                     <PostComposerPermissionWarning
                                         :accounts="group.accounts"
