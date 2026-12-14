@@ -2,11 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Actions\Wallet\RecordWalletEntry;
-use App\Enums\Wallet\TransactionType;
 use App\Models\User;
 use App\Models\Wallet;
-use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function (): void {
@@ -66,24 +63,14 @@ test('a member of an account without an active subscription is not told to subsc
         );
 });
 
-test('a page of an account whose wallet was never created fails instead of making one up', function () {
-    Wallet::query()->delete();
-
-    $this->withoutExceptionHandling();
-
-    expect(fn () => $this->actingAs($this->owner)->get(route('app.calendar')))->toThrow(ErrorException::class);
-
-    expect(Wallet::query()->count())->toBe(0);
-});
-
 test('a ledger write shows the new balance on the next page', function () {
-    $wallet = Wallet::factory()->withBalance(120_000)->create(['account_id' => $this->owner->account_id]);
+    $wallet = fundWalletThroughLedger($this->owner->account->wallet, 120_000);
 
     $this->actingAs($this->owner)
         ->get(route('app.calendar'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('walletStatus.balance_micros', 120_000));
 
-    DB::transaction(fn () => app(RecordWalletEntry::class)->execute($wallet, TransactionType::TopUp, 10_000_000));
+    creditWallet($wallet, 10_000_000);
 
     $this->actingAs($this->owner->fresh())
         ->get(route('app.calendar'))

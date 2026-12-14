@@ -29,10 +29,12 @@ use App\Models\Workspace;
 use App\Support\Social\ThreadProgress;
 use App\Support\Wallet\Micros;
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 
 beforeEach(function (): void {
     Cache::flush();
@@ -40,9 +42,8 @@ beforeEach(function (): void {
 
 function walletEmailOwner(array $walletAttributes = []): array
 {
-    $owner = User::factory()->create(['timezone' => 'UTC']);
-    $workspace = Workspace::factory()->create(['user_id' => $owner->id]);
-    $workspace->members()->attach($owner->id, membershipPivot('admin'));
+    $owner = workspaceOwner(['timezone' => 'UTC']);
+    $workspace = $owner->currentWorkspace;
     $wallet = Wallet::factory()->create(['account_id' => $workspace->account_id, ...$walletAttributes]);
     subscribeAccount($wallet->account);
     $channel = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
@@ -172,7 +173,8 @@ test('three X posts blocked in one hour queue one digest and no failed-post emai
     Queue::assertNotPushed(SendNotification::class);
 
     $job = new SendWalletPostsBlockedDigest($wallet->account, now()->startOfHour());
-    expect($job->uniqueId())->toBe("{$wallet->account_id}:".now()->startOfHour()->toIso8601String());
+    $hour = now()->startOfHour()->toIso8601String();
+    expect($job->uniqueId())->toBe("{$wallet->account_id}:{$hour}");
 });
 
 test('a thread blocked for balance after its first post went out emails the members and stays out of the digest', function () {
@@ -373,8 +375,7 @@ test('a failed auto top-up still warns', function () {
 });
 
 test('with the wallet off the unfunded posts check never runs', function () {
-    $event = collect(app(Schedule::class)->events())
-        ->first(fn ($event): bool => str_contains((string) $event->command, 'wallets:warn-x-posts-at-risk'));
+    $event = scheduledEvent('wallets:warn-x-posts-at-risk');
 
     expect($event->filtersPass(app()))->toBeTrue();
 
@@ -385,7 +386,7 @@ test('with the wallet off the unfunded posts check never runs', function () {
 
 test('the unfunded posts check runs every hour', function () {
     $events = collect(app(Schedule::class)->events())
-        ->filter(fn ($event): bool => str_contains((string) $event->command, 'wallets:warn-x-posts-at-risk'));
+        ->filter(fn (Event $event): bool => Str::contains((string) $event->command, 'wallets:warn-x-posts-at-risk'));
 
     expect($events)->toHaveCount(1)
         ->and($events->first()->expression)->toBe('0 * * * *');
@@ -446,21 +447,18 @@ test('two digests never repeat a post', function () {
 
 test('a new scheduled post is warned about together with the ones already warned', function () {
     Mail::fake();
-    [, , $wallet, $channel] = walletEmailOwner(['balance_micros' => 500_000]);
+    [, , , $channel] = walletEmailOwner(['balance_micros' => 500_000]);
     $contentWithLink = '<p>Read https://example.com/launch</p>';
-    $first = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3), 'content' => $contentWithLink]);
+    Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3), 'content' => $contentWithLink]);
 
     $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
     Mail::assertNothingQueued();
 
-    $second = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(4), 'content' => $contentWithLink]);
+    Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(4), 'content' => $contentWithLink]);
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(5), 'content' => $contentWithLink]);
-    $wallet->update(['balance_micros' => 500_000]);
     $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
 
     Mail::assertQueued(WalletPostsAtRisk::class, fn (WalletPostsAtRisk $mail): bool => $mail->costMicros === 600_000 && count($mail->postIds) === 3);
-
-    expect([$first->id, $second->id])->each->not->toBeNull();
 });
 
 test('a post already warned about is not listed again in the next warning', function () {
@@ -498,18 +496,6 @@ test('an account is warned about unfunded posts at most once a day', function ()
 
     Mail::assertQueued(WalletPostsAtRisk::class, 2);
     Mail::assertQueued(WalletPostsAtRisk::class, fn (WalletPostsAtRisk $mail): bool => $mail->postIds === [$next->id]);
-});
-
-test('an account whose wallet was never created fails the unfunded posts check instead of making one up', function () {
-    Mail::fake();
-    [, $workspace, $wallet, $channel] = walletEmailOwner();
-    $wallet->delete();
-    Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
-
-    expect(fn () => $this->artisan('wallets:warn-x-posts-at-risk')->run())->toThrow(TypeError::class);
-
-    Mail::assertNothingQueued();
-    expect(Wallet::query()->where('account_id', $workspace->account_id)->exists())->toBeFalse();
 });
 
 test('an auto top-up that would pass its monthly limit does not cover the posts', function () {

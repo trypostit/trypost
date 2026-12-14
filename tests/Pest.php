@@ -32,13 +32,15 @@ use App\Support\Social\PendingConnection;
 use App\Support\Social\Poll;
 use App\Support\Wallet\WalletLock;
 use Carbon\CarbonInterface;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpClientRequest;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -47,6 +49,7 @@ use Laravel\Cashier\Events\WebhookReceived;
 use Laravel\Mcp\Server\Testing\TestResponse as McpTestResponse;
 use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
+use Stripe\HttpClient\CurlClient;
 use Stripe\Invoice as StripeInvoice;
 use Stripe\Subscription as StripeSubscription;
 use Tests\BrowserTestCase;
@@ -406,11 +409,7 @@ function subscribeAccount(Account $account, array $attributes = []): Subscriptio
 
 function creditWallet(Wallet $wallet, int $amountMicros): void
 {
-    DB::transaction(fn () => app(RecordWalletEntry::class)->execute(
-        Wallet::query()->lockForUpdate()->findOrFail($wallet->id),
-        TransactionType::TopUp,
-        $amountMicros,
-    ));
+    WalletLock::run($wallet->id, fn (Wallet $locked): WalletTransaction => app(RecordWalletEntry::class)->execute($locked, TransactionType::TopUp, $amountMicros));
 }
 
 function refundWalletCharge(WalletTransaction $charge, int $amountMicros, ChargeOutcome $outcome): WalletTransaction
@@ -426,10 +425,19 @@ function refundWalletCharge(WalletTransaction $charge, int $amountMicros, Charge
     ]));
 }
 
-function fundWalletThroughLedger(Wallet $wallet, int $amountMicros): void
+function fundWalletThroughLedger(Wallet $wallet, int $amountMicros): Wallet
 {
     $wallet->forceFill(['balance_micros' => 0])->save();
     creditWallet($wallet, $amountMicros);
+
+    return $wallet->refresh();
+}
+
+function setWalletBalanceThroughLedger(Wallet $wallet, int $balanceMicros): Wallet
+{
+    WalletLock::run($wallet->id, fn (Wallet $locked): WalletTransaction => app(RecordWalletEntry::class)->withoutAutoTopUp($locked, TransactionType::Adjustment, $balanceMicros - $locked->balance_micros));
+
+    return $wallet->refresh();
 }
 
 /**
@@ -446,9 +454,16 @@ function putOnGenericTrial(Account $account): void
     $account->forceFill(['trial_ends_at' => now()->addDays(7)])->save();
 }
 
+function microsCorpusPath(): string
+{
+    $testsPath = __DIR__;
+
+    return "{$testsPath}/fixtures/micros-corpus.json";
+}
+
 function microsCorpus(): Collection
 {
-    return collect(File::json(base_path('tests/fixtures/micros-corpus.json')));
+    return collect((new Filesystem)->json(microsCorpusPath()));
 }
 
 function parityTempPath(string $prefix): string
@@ -638,19 +653,25 @@ function fakeStripeReads(array $prices = [], array $subscriptions = [], bool $do
     return $client;
 }
 
-/**
- * Answers Stripe's `POST /v1/fx_quotes` for dollars into reais with the
- * returned client's rate, or with an error while it holds none. It wraps the
- * Stripe client set before it, so a test sets its own client first.
- */
 function fakeStripeFxQuote(?float $exchangeRate = 5.4321): FakeStripeFxQuoteClient
 {
     config(['cashier.secret' => 'sk_test_fake']);
 
-    $quote = new FakeStripeFxQuoteClient($exchangeRate);
+    $quote = new FakeStripeFxQuoteClient($exchangeRate, fakeStripeClientSetBefore());
     ApiRequestor::setHttpClient($quote);
 
     return $quote;
+}
+
+function fakeStripeClientSetBefore(): ?ClientInterface
+{
+    $client = ApiRequestor::httpClient();
+
+    if ($client instanceof CurlClient) {
+        return null;
+    }
+
+    return $client;
 }
 
 /**
@@ -685,9 +706,16 @@ function lockingSelectsOn(string $table): Collection
     return $lockingSelects;
 }
 
+function scheduledEvent(string $command): ?Event
+{
+    return collect(app(Schedule::class)->events())->first(fn (Event $event): bool => Str::contains((string) $event->command, $command));
+}
+
 function sendStripeWebhook(string $type, array $object): void
 {
-    event(new WebhookReceived(['id' => 'evt_'.fake()->uuid(), 'type' => $type, 'data' => ['object' => $object]]));
+    $eventId = fake()->uuid();
+
+    event(new WebhookReceived(['id' => "evt_{$eventId}", 'type' => $type, 'data' => ['object' => $object]]));
 }
 
 function analyticsPublicationFor(SocialAccount $channel, array $attributes = []): AnalyticsPublication

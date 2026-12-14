@@ -7,9 +7,10 @@ namespace Tests;
 use Closure;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
-use Stripe\ApiRequestor;
+use LogicException;
 use Stripe\Exception\ApiConnectionException;
 use Stripe\HttpClient\ClientInterface;
+use Symfony\Component\HttpFoundation\Response;
 
 final class FakeStripeFxQuoteClient implements ClientInterface
 {
@@ -23,17 +24,12 @@ final class FakeStripeFxQuoteClient implements ClientInterface
     /** @var array<string, mixed>|null */
     public ?array $answer = null;
 
-    private readonly ClientInterface $inner;
-
-    public function __construct(public ?float $rate)
-    {
-        $this->inner = ApiRequestor::httpClient();
-    }
+    public function __construct(public ?float $rate, private readonly ?ClientInterface $inner) {}
 
     public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
     {
         if (Uri::of($absUrl)->path() !== 'v1/fx_quotes') {
-            return $this->inner->request($method, $absUrl, $headers, $params, $hasFile, $apiMode, $maxNetworkRetries);
+            return $this->forward($method, $absUrl, $headers, $params, $hasFile, $apiMode, $maxNetworkRetries);
         }
 
         $this->requests[] = ['method' => $method, 'params' => $params, 'headers' => $this->headers($headers)];
@@ -51,7 +47,7 @@ final class FakeStripeFxQuoteClient implements ClientInterface
         }
 
         if (blank($this->rate)) {
-            return $this->response(['error' => ['type' => 'api_error', 'message' => 'Stripe is down']], 500);
+            return $this->response(['error' => ['type' => 'api_error', 'message' => 'Stripe is down']], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
 
         return $this->response([
@@ -64,6 +60,20 @@ final class FakeStripeFxQuoteClient implements ClientInterface
                 'rate_details' => ['base_rate' => $this->rate, 'duration_premium' => 0, 'fx_fee_rate' => 0.02, 'reference_rate' => $this->rate, 'reference_rate_provider' => 'ecb'],
             ]],
         ]);
+    }
+
+    /**
+     * @param  list<string>  $headers
+     * @param  array<string, mixed>  $params
+     * @return array{string, int, array<string, string>}
+     */
+    private function forward(string $method, string $absUrl, array $headers, array $params, bool $hasFile, string $apiMode, ?int $maxNetworkRetries): array
+    {
+        if (blank($this->inner)) {
+            throw new LogicException("Unexpected Stripe request: {$method} {$absUrl}");
+        }
+
+        return $this->inner->request($method, $absUrl, $headers, $params, $hasFile, $apiMode, $maxNetworkRetries);
     }
 
     /**
@@ -81,7 +91,7 @@ final class FakeStripeFxQuoteClient implements ClientInterface
      * @param  array<string, mixed>  $body
      * @return array{string, int, array<string, string>}
      */
-    private function response(array $body, int $status = 200): array
+    private function response(array $body, int $status = Response::HTTP_OK): array
     {
         return [json_encode($body, JSON_THROW_ON_ERROR), $status, []];
     }

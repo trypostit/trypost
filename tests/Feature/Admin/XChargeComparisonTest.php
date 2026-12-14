@@ -13,9 +13,9 @@ use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Support\Admin\Quota\QuotaSnapshot;
+use App\Support\Wallet\WalletLock;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
@@ -28,7 +28,7 @@ beforeEach(function (): void {
     $this->wallet = Wallet::factory()->create();
 
     $this->travelTo($this->day->addHour());
-    DB::transaction(fn () => app(RecordWalletEntry::class)->execute(Wallet::query()->lockForUpdate()->findOrFail($this->wallet->id), TransactionType::TopUp, 10_000_000));
+    creditWallet($this->wallet, 10_000_000);
 });
 
 function chargeOn(Wallet $wallet, CarbonImmutable $at, Operation $operation, int $quantity = 1): WalletTransaction
@@ -61,8 +61,7 @@ test('a day compares the X charges net of refunds with what X counted', function
 
 test('a reconcile adjustment for reads counts with the read charges, while an admin credit does not count', function () {
     $this->travelTo($this->day->addHours(2));
-    DB::transaction(function (): void {
-        $wallet = Wallet::query()->lockForUpdate()->findOrFail($this->wallet->id);
+    WalletLock::run($this->wallet->id, function (Wallet $wallet): void {
         app(RecordWalletEntry::class)->execute($wallet, TransactionType::Adjustment, -5_000, ['operation' => Operation::XPostRead, 'unit_price_micros' => 5_000]);
         app(RecordWalletEntry::class)->execute($wallet, TransactionType::Adjustment, 3_000_000, ['meta' => ['reason' => 'Goodwill']]);
     });

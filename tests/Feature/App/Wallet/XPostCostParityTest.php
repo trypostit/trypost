@@ -13,6 +13,7 @@ use App\Support\LinkTlds;
 use App\Support\ThreadReplies;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
+use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 /**
@@ -71,6 +72,12 @@ test('the composer prices an X post as the publisher charges it', function () {
         ...$attributes,
     ])->fresh());
 
+    $node = (new ExecutableFinder)->find('node');
+
+    if (blank($node)) {
+        $this->markTestSkipped('node is unavailable');
+    }
+
     $corpusPath = parityTempPath('xcost');
     $tldsPath = parityTempPath('tlds');
     $pricesPath = parityTempPath('xprices');
@@ -80,14 +87,9 @@ test('the composer prices an X post as the publisher charges it', function () {
         File::put($tldsPath, collect(LinkTlds::all())->toJson(JSON_THROW_ON_ERROR));
         File::put($pricesPath, collect(XPublishPricesResource::make(null)->resolve())->toJson(JSON_THROW_ON_ERROR));
 
-        $process = new Process(['node', base_path('tests/fixtures/x-post-cost-harness.ts'), resource_path('js'), $tldsPath, $pricesPath, $corpusPath]);
-        $process->run();
+        $process = (new Process([$node, base_path('tests/fixtures/x-post-cost-harness.ts'), resource_path('js'), $tldsPath, $pricesPath, $corpusPath]))->mustRun();
     } finally {
         File::delete([$corpusPath, $tldsPath, $pricesPath]);
-    }
-
-    if (! $process->isSuccessful()) {
-        $this->markTestSkipped('node is unavailable: '.$process->getErrorOutput());
     }
 
     $fromPhp = Arr::map($posts, fn (Post $post): int => app(PriceUnpaidXPost::class)->execute($post));

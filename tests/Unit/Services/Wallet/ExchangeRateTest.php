@@ -7,10 +7,7 @@ use App\Exceptions\Wallet\ExchangeRateUnavailableException;
 use App\Services\Wallet\ExchangeRate;
 use Illuminate\Support\Facades\Cache;
 
-beforeEach(function (): void {
-    Cache::flush();
-    config(['cashier.secret' => 'sk_test_fake']);
-});
+beforeEach(fn () => Cache::flush());
 
 test('dollars need no rate and never ask Stripe', function () {
     fakeStripeFxQuote();
@@ -28,11 +25,18 @@ test('the quote asks Stripe for the currency it is for', function () {
 });
 
 test('a quote that never reaches Stripe is no rate, and is not asked again for a minute', function () {
-    fakeStripeFxQuote()->unreachable = true;
+    $quote = fakeStripeFxQuote();
+    $quote->unreachable = true;
 
     expect(fn () => ExchangeRate::fromDollars(Currency::Brl))->toThrow(ExchangeRateUnavailableException::class)
         ->and(ExchangeRate::fromDollarsOrNull(Currency::Brl))->toBeNull()
         ->and(stripeFxQuoteRequests())->toHaveCount(1);
+
+    $quote->unreachable = false;
+    $this->travel(2)->minutes();
+
+    expect(ExchangeRate::fromDollars(Currency::Brl))->toBe(5.4321)
+        ->and(stripeFxQuoteRequests())->toHaveCount(2);
 });
 
 test('a quote without a base rate is no rate', function () {

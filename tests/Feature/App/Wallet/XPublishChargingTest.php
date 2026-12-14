@@ -40,6 +40,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 beforeEach(function (): void {
@@ -58,7 +59,7 @@ beforeEach(function (): void {
         'content_type' => ContentType::XPost,
         'scheduled_before_media_checks' => true,
     ]);
-    $this->wallet = Wallet::factory()->withBalance(10_000_000)->create(['account_id' => $this->workspace->account_id]);
+    $this->wallet = fundWalletThroughLedger($this->workspace->account->wallet, 10_000_000);
 
     $optimizer = Mockery::mock(MediaOptimizer::class);
     $optimizer->shouldReceive('optimizeImage')->andReturnUsing(function (string $tempFile): string {
@@ -69,6 +70,8 @@ beforeEach(function (): void {
     });
     app()->instance(MediaOptimizer::class, $optimizer);
 });
+
+afterEach(fn () => expect(walletLedgerFailedChecks($this->wallet))->toBe([]));
 
 /**
  * @param  list<int|Throwable>  $tweets
@@ -84,31 +87,31 @@ function fakeXForCharging(array $tweets, int $metadataStatus = 200, bool $isMeta
             return Http::response(['errors' => [['message' => 'Not found']]], 404);
         }
 
-        if (str_contains($request->url(), '/media/metadata') && $isMetadataUnanswered) {
+        if (Str::contains($request->url(), '/media/metadata') && $isMetadataUnanswered) {
             throw new ConnectionException('Timed out');
         }
 
-        if (str_contains($request->url(), '/media/metadata')) {
-            if ($whileSendingAltText !== null) {
+        if (Str::contains($request->url(), '/media/metadata')) {
+            if (filled($whileSendingAltText)) {
                 $whileSendingAltText();
             }
 
             return Http::response([], $metadataStatus);
         }
 
-        if (str_contains($request->url(), '/media/upload')) {
+        if (Str::contains($request->url(), '/media/upload')) {
             $uploads++;
 
-            $uploadAnswer = $whileUploading === null ? null : $whileUploading();
+            $uploadAnswer = transform($whileUploading, fn (Closure $callback): mixed => $callback());
 
-            if ($uploadAnswer !== null) {
+            if (filled($uploadAnswer)) {
                 return $uploadAnswer;
             }
 
             return Http::response(['data' => ['id' => "uploaded-{$uploads}"]]);
         }
 
-        if (str_contains($request->url(), '/2/tweets')) {
+        if (Str::contains($request->url(), '/2/tweets')) {
             $sent->append($request->data());
             $next = array_shift($tweets) ?? 201;
 
@@ -133,7 +136,7 @@ function fakeXForCharging(array $tweets, int $metadataStatus = 200, bool $isMeta
 
 function isXMediaStatusCheck(Request $request): bool
 {
-    return $request->method() === 'GET' && str_contains($request->url(), '/media/upload');
+    return $request->method() === 'GET' && Str::contains($request->url(), '/media/upload');
 }
 
 /**
@@ -141,7 +144,16 @@ function isXMediaStatusCheck(Request $request): bool
  */
 function xMediaUploads(): Collection
 {
-    return Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/media/upload') && ! isXMediaStatusCheck($request))
+    return Http::recorded(fn (Request $request): bool => Str::contains($request->url(), '/media/upload') && ! isXMediaStatusCheck($request))
+        ->map(fn (array $pair): Request => $pair[0]);
+}
+
+/**
+ * @return Collection<int, Request>
+ */
+function sentXWrites(string $path): Collection
+{
+    return Http::recorded(fn (Request $request): bool => $request->method() === 'POST' && Str::contains($request->url(), $path))
         ->map(fn (array $pair): Request => $pair[0]);
 }
 
@@ -151,7 +163,7 @@ function failForBalanceKeepingAltText(Post $post, Wallet $wallet, bool $isMediaE
     $drainsBalance = true;
     fakeXForCharging([201], whileSendingAltText: function () use (&$drainsBalance, $wallet): void {
         if ($drainsBalance) {
-            Wallet::query()->whereKey($wallet->id)->update(['balance_micros' => 0]);
+            setWalletBalanceThroughLedger($wallet, 0);
         }
     }, isMediaExpired: $isMediaExpired);
     runPublishJob($post);
@@ -281,7 +293,7 @@ test('an alt text X never confirms stays charged while the post still goes out',
 ]);
 
 test('a thread the balance cannot cover fails before anything is sent', function () {
-    $this->wallet->forceFill(['balance_micros' => 100_000])->save();
+    setWalletBalanceThroughLedger($this->wallet, 100_000);
     $this->post->update(['content' => 'Read https://acme.com', 'meta' => ['thread_replies' => ['Second', 'Third']]]);
     $sent = fakeXForCharging([201, 201, 201]);
 
@@ -293,14 +305,14 @@ test('a thread the balance cannot cover fails before anything is sent', function
         ->and($post->status)->toBe(PostStatus::Failed)
         ->and(ErrorCategory::tryFromContext($post->error_context))->toBe(ErrorCategory::InsufficientBalance)
         ->and($post->error_message)->toBe(__('posts.errors.x.insufficient_balance'))
-        ->and(WalletTransaction::query()->count())->toBe(0)
+        ->and(chargesOf($this->post))->toBeEmpty()
         ->and($sent)->toHaveCount(0);
 });
 
 test('the balance check leaves out the segments already live', function () {
     $this->post->update(['meta' => ['thread_replies' => ['Second']]]);
     $this->post->forceFill(['error_context' => [ThreadProgress::KEY => [['hash' => 'root', 'id' => '100']]]])->save();
-    $this->wallet->forceFill(['balance_micros' => 15_000])->save();
+    setWalletBalanceThroughLedger($this->wallet, 15_000);
     fakeXForCharging([201]);
 
     $result = (new XPublisher)->publish($this->post->fresh());
@@ -428,7 +440,7 @@ test('a retry without confirming the post is missing on X is not queued', functi
 test('a confirmed retry of an unconfirmed create reuses its charge from an empty wallet', function () {
     $sent = fakeXForCharging([new ConnectionException('Timed out'), 201]);
     runPublishJob($this->post);
-    $this->wallet->forceFill(['balance_micros' => 0])->save();
+    setWalletBalanceThroughLedger($this->wallet, 0);
 
     expect(app(RetryFailedPost::class)->execute($this->post->fresh(), networkChecked: true))->toBe(RetryOutcome::Queued);
 
@@ -447,7 +459,7 @@ test('a confirmed retry of an unconfirmed reply reuses its charge from an empty 
     $this->post->update(['meta' => ['thread_replies' => ['First']]]);
     fakeXForCharging([201, new ConnectionException('Timed out'), 201]);
     runPublishJob($this->post);
-    $this->wallet->forceFill(['balance_micros' => 0])->save();
+    setWalletBalanceThroughLedger($this->wallet, 0);
 
     app(RetryFailedPost::class)->execute($this->post->fresh(), networkChecked: true);
 
@@ -465,13 +477,13 @@ test('a create confirmed missing is charged again once its text was edited', fun
     $kept = chargesOf($this->post)->sole();
     $this->channel->update(['status' => SocialAccountStatus::Connected, 'token_expires_at' => now()->addHours(2)]);
     $this->post->update(['content' => 'Read https://acme.com']);
-    $this->wallet->forceFill(['balance_micros' => 100_000])->save();
+    setWalletBalanceThroughLedger($this->wallet, 100_000);
 
     app(RetryFailedPost::class)->execute($this->post->fresh());
 
     expect(ErrorCategory::tryFromContext($this->post->fresh()->error_context))->toBe(ErrorCategory::InsufficientBalance);
 
-    $this->wallet->forceFill(['balance_micros' => 10_000_000])->save();
+    setWalletBalanceThroughLedger($this->wallet, 10_000_000);
 
     app(RetryFailedPost::class)->execute($this->post->fresh());
 
@@ -577,14 +589,14 @@ test('a post X answered is never sent or charged again when the job dies before 
 
 test('with the wallet off X publishes without touching the wallet', function () {
     config()->set('trypost.wallet.enabled', false);
-    $this->wallet->forceFill(['balance_micros' => 0])->save();
+    setWalletBalanceThroughLedger($this->wallet, 0);
     $this->post->update(['media' => [imageMedia('photo', 'a red bike')], 'meta' => ['thread_replies' => ['Second']]]);
     fakeXForCharging([201, 201]);
 
     runPublishJob($this->post);
 
     expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
-        ->and(WalletTransaction::query()->count())->toBe(0);
+        ->and(WalletTransaction::query()->where('type', TransactionType::Charge)->exists())->toBeFalse();
 });
 
 test('with the wallet off an X create whose connection breaks fails as an unknown error and never waits for a check on X', function () {
@@ -599,7 +611,7 @@ test('with the wallet off an X create whose connection breaks fails as an unknow
         ->and(data_get($post->error_context, 'category'))->toBe(ErrorCategory::Unknown->value)
         ->and($post->error_context)->not->toHaveKey(PublishCheckpoint::X_CREATE_PENDING)
         ->and($post->error_message)->not->toBe(__('posts.errors.x.post_unconfirmed'))
-        ->and(WalletTransaction::query()->count())->toBe(0);
+        ->and(WalletTransaction::query()->where('type', TransactionType::Charge)->exists())->toBeFalse();
 });
 
 test('a worker interrupted while an X create was in flight leaves the post waiting for a check on X', function (string $recovery) {
@@ -625,11 +637,11 @@ test('a worker interrupted while an X create was in flight leaves the post waiti
 
 test('a thread that runs out of funds midway keeps its live posts for the retry', function () {
     $this->post->update(['meta' => ['thread_replies' => ['Second', 'Third']]]);
-    $this->wallet->forceFill(['balance_micros' => 45_000])->save();
+    setWalletBalanceThroughLedger($this->wallet, 45_000);
     $sent = new ArrayObject;
     Http::fake([config('trypost.platforms.x.api').'/tweets' => function () use ($sent) {
         $sent->append(true);
-        Wallet::query()->whereKey($this->wallet->id)->update(['balance_micros' => 0]);
+        setWalletBalanceThroughLedger($this->wallet, 0);
 
         return Http::response(['data' => ['id' => (string) (100 + $sent->count())]], 201);
     }]);
@@ -701,7 +713,7 @@ test('a retry does not send or charge the alt text of an image X already has', f
 
     runPublishJob($this->post);
 
-    $metadataRequests = Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/media/metadata'));
+    $metadataRequests = Http::recorded(fn (Request $request): bool => Str::contains($request->url(), '/media/metadata'));
 
     expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
         ->and($metadataRequests)->toHaveCount(1)
@@ -713,7 +725,7 @@ test('retrying after a top-up neither uploads nor charges again the alt text X a
     $drainsBalance = true;
     fakeXForCharging([201], whileSendingAltText: function () use (&$drainsBalance): void {
         if ($drainsBalance) {
-            Wallet::query()->whereKey($this->wallet->id)->update(['balance_micros' => 0]);
+            setWalletBalanceThroughLedger($this->wallet, 0);
         }
     });
     runPublishJob($this->post);
@@ -721,10 +733,10 @@ test('retrying after a top-up neither uploads nor charges again the alt text X a
     expect(ErrorCategory::tryFromContext($this->post->fresh()->error_context))->toBe(ErrorCategory::InsufficientBalance);
 
     $drainsBalance = false;
-    Wallet::query()->whereKey($this->wallet->id)->update(['balance_micros' => 10_000_000]);
+    setWalletBalanceThroughLedger($this->wallet, 10_000_000);
     app(RetryPostForUser::class)->execute($this->post->fresh());
 
-    $metadataRequests = Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/media/metadata'));
+    $metadataRequests = Http::recorded(fn (Request $request): bool => Str::contains($request->url(), '/media/metadata'));
 
     expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
         ->and($metadataRequests)->toHaveCount(1)
@@ -739,10 +751,10 @@ test('retrying after a top-up uploads and charges again the alt text of media X 
         ->and(PublishCheckpoint::xMedia($this->post->fresh()->error_context))->toBe(['photo' => 'uploaded-1'])
         ->and(PublishCheckpoint::xAltTextMediaIds($this->post->fresh()->error_context))->toBe(['uploaded-1']);
 
-    Wallet::query()->whereKey($this->wallet->id)->update(['balance_micros' => 10_000_000]);
+    setWalletBalanceThroughLedger($this->wallet, 10_000_000);
     app(RetryPostForUser::class)->execute($this->post->fresh());
 
-    $metadataRequests = Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/media/metadata'))
+    $metadataRequests = Http::recorded(fn (Request $request): bool => Str::contains($request->url(), '/media/metadata'))
         ->map(fn (array $pair): mixed => data_get($pair[0]->data(), 'id'));
 
     expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
@@ -754,14 +766,14 @@ test('retrying after a top-up uploads and charges again the alt text of media X 
 test('retrying with a balance that covers the create but not the alt text of media X no longer has is refused before anything is sent', function () {
     failForBalanceKeepingAltText($this->post, $this->wallet, isMediaExpired: true);
 
-    Wallet::query()->whereKey($this->wallet->id)->update(['balance_micros' => Operation::XPostCreate->priceMicros()]);
+    setWalletBalanceThroughLedger($this->wallet, Operation::XPostCreate->priceMicros());
 
     expect(fn () => app(RetryPostForUser::class)->execute($this->post->fresh()))->toThrow(ValidationException::class);
 
     $post = $this->post->fresh();
 
     expect(ErrorCategory::tryFromContext($post->error_context))->toBe(ErrorCategory::InsufficientBalance)
-        ->and(Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/2/tweets')))->toBeEmpty()
+        ->and(Http::recorded(fn (Request $request): bool => Str::contains($request->url(), '/2/tweets')))->toBeEmpty()
         ->and(xMediaUploads())->toHaveCount(1)
         ->and(chargesOf($this->post)->map->operation->all())->toBe([Operation::XMediaMetadataCreate])
         ->and($this->wallet->fresh()->balance_micros)->toBe(Operation::XPostCreate->priceMicros());
@@ -783,16 +795,16 @@ test('an alt text the balance no longer covers is left out while the post it bel
     $spendsBalanceWhileUploading = false;
     fakeXForCharging([new ConnectionException('Timed out'), 201], whileUploading: function () use (&$spendsBalanceWhileUploading): void {
         if ($spendsBalanceWhileUploading) {
-            Wallet::query()->whereKey($this->wallet->id)->update(['balance_micros' => 0]);
+            setWalletBalanceThroughLedger($this->wallet, 0);
         }
     });
     runPublishJob($this->post);
-    $this->wallet->forceFill(['balance_micros' => 5_000])->save();
+    setWalletBalanceThroughLedger($this->wallet, 5_000);
     $spendsBalanceWhileUploading = true;
 
     app(RetryFailedPost::class)->execute($this->post->fresh(), networkChecked: true);
 
-    $metadataRequests = Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/media/metadata'));
+    $metadataRequests = Http::recorded(fn (Request $request): bool => Str::contains($request->url(), '/media/metadata'));
 
     expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
         ->and(chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate))->toHaveCount(1)
@@ -810,7 +822,7 @@ test('the alt text of a reply already live is not charged or sent again when the
 
     (new XPublisher)->publish($this->post->fresh());
 
-    $metadataRequests = Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/media/metadata'));
+    $metadataRequests = Http::recorded(fn (Request $request): bool => Str::contains($request->url(), '/media/metadata'));
     $altTextCharges = chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate);
 
     expect($altTextCharges)->toHaveCount(1)
@@ -819,7 +831,7 @@ test('the alt text of a reply already live is not charged or sent again when the
 });
 
 test('a blocked X post asks the wallet to top up', function () {
-    $this->wallet->forceFill(['balance_micros' => 0])->save();
+    setWalletBalanceThroughLedger($this->wallet, 0);
     fakeXForCharging([201]);
 
     runPublishJob($this->post);
@@ -862,10 +874,10 @@ test('an ordinary retry after a confirmed retry keeps reusing the kept charge', 
     $this->post->update(['meta' => ['thread_replies' => ['First']]]);
     fakeXForCharging([new ConnectionException('Timed out'), 201, 201]);
     runPublishJob($this->post);
-    $this->wallet->forceFill(['balance_micros' => 0])->save();
+    setWalletBalanceThroughLedger($this->wallet, 0);
 
     app(RetryFailedPost::class)->execute($this->post->fresh(), networkChecked: true);
-    $this->wallet->forceFill(['balance_micros' => 10_000_000])->save();
+    setWalletBalanceThroughLedger($this->wallet, 10_000_000);
 
     expect(app(RetryFailedPost::class)->execute($this->post->fresh()))->toBe(RetryOutcome::Queued)
         ->and($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
@@ -894,17 +906,7 @@ test('a create X accepts without returning its id keeps its charge and waits for
     Http::assertSentCount(1);
 });
 
-/**
- * @return Collection<int, Request>
- */
-function sentXWrites(string $path): Collection
-{
-    return Http::recorded(fn (Request $request): bool => $request->method() === 'POST' && str_contains($request->url(), $path))
-        ->map(fn (array $pair): Request => $pair[0]);
-}
-
 test('a create X refuses is refunded in place and the next attempt pays once more', function (int $status) {
-    fundWalletThroughLedger($this->wallet, 10_000_000);
     fakeXForCharging([$status, 201]);
 
     runPublishJob($this->post);
@@ -921,8 +923,7 @@ test('a create X refuses is refunded in place and the next attempt pays once mor
 
     expect(chargesOf($this->post)->map(fn (WalletTransaction $charge): array => [$charge->attempt, $charge->refundedMicros()])->all())->toBe([[1, 15_000], [2, 0]])
         ->and(sentXWrites('/2/tweets'))->toHaveCount(2)
-        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000)
-        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000);
 })->with([
     'duplicate content' => 400,
     'forbidden' => 403,
@@ -931,7 +932,6 @@ test('a create X refuses is refunded in place and the next attempt pays once mor
 
 test('a create X rate-limits is sent again under its one charge, which is refunded only when X never takes it', function (array $answers, int $refundedMicros) {
     Sleep::fake();
-    fundWalletThroughLedger($this->wallet, 10_000_000);
     $sent = fakeXForCharging($answers);
 
     runPublishJob($this->post);
@@ -941,15 +941,13 @@ test('a create X rate-limits is sent again under its one charge, which is refund
     expect($sent)->toHaveCount(count($answers))
         ->and($charge->refundedMicros())->toBe($refundedMicros)
         ->and($charge->settled_at)->not->toBeNull()
-        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000 + $refundedMicros)
-        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000 + $refundedMicros);
 })->with([
     'taken after a rate limit' => [[429, 201], 0],
     'rate limited every time' => [[429, 429, 429], 15_000],
 ]);
 
 test('a create answer whose body cannot be read is settled by its status', function (int $status, int $refundedMicros, bool $isUnconfirmed) {
-    fundWalletThroughLedger($this->wallet, 10_000_000);
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::response('<html>Bad gateway</html>', $status, ['Content-Type' => 'text/html'])]);
 
     runPublishJob($this->post);
@@ -958,8 +956,7 @@ test('a create answer whose body cannot be read is settled by its status', funct
 
     expect($charge->refundedMicros())->toBe($refundedMicros)
         ->and(PublishCheckpoint::xPostIsUnconfirmed($this->post->fresh()->error_context))->toBe($isUnconfirmed)
-        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000 + $refundedMicros)
-        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000 + $refundedMicros);
 })->with([
     'accepted' => [201, 0, true],
     'refused' => [400, 15_000, false],
@@ -967,7 +964,6 @@ test('a create answer whose body cannot be read is settled by its status', funct
 ]);
 
 test('a reply X leaves unanswered keeps its charge, and the confirmed retry sends only that reply without paying again', function (Closure $answer) {
-    fundWalletThroughLedger($this->wallet, 10_000_000);
     $this->post->update(['meta' => ['thread_replies' => ['First']]]);
     $sent = fakeXForCharging([201, $answer(), 201]);
 
@@ -987,8 +983,7 @@ test('a reply X leaves unanswered keeps its charge, and the confirmed retry send
         ->and(chargesOf($this->post))->toHaveCount(2)
         ->and($reply->fresh()->settled_at)->not->toBeNull()
         ->and($reply->fresh()->refundedMicros())->toBe(0)
-        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 30_000)
-        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 30_000);
 })->with([
     'server error' => [fn (): int => 503],
     'timeout' => [fn (): int => 408],
@@ -996,7 +991,6 @@ test('a reply X leaves unanswered keeps its charge, and the confirmed retry send
 ]);
 
 test('a reply that never reached X is refunded and the job retry sends only that reply', function () {
-    fundWalletThroughLedger($this->wallet, 10_000_000);
     $this->post->update(['meta' => ['thread_replies' => ['First']]]);
     $sent = fakeXForCharging([201, curlFailure(CURLE_COULDNT_RESOLVE_HOST), 201]);
 
@@ -1009,12 +1003,10 @@ test('a reply that never reached X is refunded and the job retry sends only that
     expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
         ->and($sent)->toHaveCount(3)
         ->and(chargesOf($this->post)->map(fn (WalletTransaction $charge): array => [$charge->segment, $charge->refundedMicros()])->all())->toBe([[0, 0], [1, 15_000], [1, 0]])
-        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 30_000)
-        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 30_000);
 });
 
 test('a media upload X refuses is never charged, and every alt text sent is paid once', function () {
-    fundWalletThroughLedger($this->wallet, 10_000_000);
     $this->post->update(['media' => [imageMedia('photo', 'a red bike'), imageMedia('drawing', 'a blue bike')]]);
     $uploadAttempts = 0;
     fakeXForCharging([201], whileUploading: function () use (&$uploadAttempts) {
@@ -1040,12 +1032,10 @@ test('a media upload X refuses is never charged, and every alt text sent is paid
     expect($altTextCharges)->toHaveCount(sentXWrites('/media/metadata')->count())
         ->and($altTextCharges->map->refundedMicros()->unique()->values()->all())->toBe([0])
         ->and(chargesOf($this->post)->filter(fn (WalletTransaction $charge): bool => $charge->operation->isXPostCreate()))->toHaveCount(1)
-        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000 - $altTextCharges->count() * 5_000)
-        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000 - $altTextCharges->count() * 5_000);
 });
 
 test('a poll X refuses is refunded and the poll it publishes is paid once', function () {
-    fundWalletThroughLedger($this->wallet, 10_000_000);
     $this->post->update(['content' => 'Which one?', 'content_type' => ContentType::XPoll, 'meta' => ['poll' => ['options' => ['Red', 'Blue'], 'duration_minutes' => 60]]]);
     fakeXForCharging([403, 201]);
 
@@ -1057,13 +1047,12 @@ test('a poll X refuses is refunded and the poll it publishes is paid once', func
             [Operation::XPostCreate, 15_000],
             [Operation::XPostCreate, 0],
         ])
-        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000)
-        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000);
 });
 
 test('a balance of exactly the post\'s cost publishes it down to zero, and a micro-dollar less sends nothing', function (int $balanceMicros, bool $isPublished) {
     $this->post->update(['media' => [imageMedia('photo', 'a red bike')], 'meta' => ['thread_replies' => ['Second']]]);
-    fundWalletThroughLedger($this->wallet, $balanceMicros);
+    setWalletBalanceThroughLedger($this->wallet, $balanceMicros);
     $sent = fakeXForCharging([201, 201]);
 
     runPublishJob($this->post);
@@ -1071,8 +1060,7 @@ test('a balance of exactly the post\'s cost publishes it down to zero, and a mic
     expect($this->post->fresh()->publish_status === PublishStatus::Published)->toBe($isPublished)
         ->and($sent)->toHaveCount($isPublished ? 2 : 0)
         ->and(chargesOf($this->post))->toHaveCount($isPublished ? 3 : 0)
-        ->and($this->wallet->fresh()->balance_micros)->toBe($isPublished ? 0 : $balanceMicros)
-        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+        ->and($this->wallet->fresh()->balance_micros)->toBe($isPublished ? 0 : $balanceMicros);
 })->with([
     'exactly the cost' => [35_000, true],
     'one micro-dollar short' => [34_999, false],
@@ -1080,7 +1068,7 @@ test('a balance of exactly the post\'s cost publishes it down to zero, and a mic
 
 test('a thread that ran out of funds midway is resumed by the user\'s retry after a top-up, each post paid once', function () {
     $this->post->update(['meta' => ['thread_replies' => ['Second', 'Third']]]);
-    fundWalletThroughLedger($this->wallet, 45_000);
+    setWalletBalanceThroughLedger($this->wallet, 45_000);
     $sent = new ArrayObject;
     Http::fake([config('trypost.platforms.x.api').'/tweets' => function () use ($sent) {
         $sent->append(true);
@@ -1104,12 +1092,10 @@ test('a thread that ran out of funds midway is resumed by the user\'s retry afte
     expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
         ->and($sent)->toHaveCount(3)
         ->and(chargesOf($this->post)->map(fn (WalletTransaction $charge): array => [$charge->segment, $charge->refundedMicros()])->all())->toBe([[0, 0], [1, 0], [2, 0]])
-        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 30_000)
-        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 30_000);
 });
 
 test('an alt text whose request never left for X is refunded, like a create that never reached X', function (int $errno) {
-    fundWalletThroughLedger($this->wallet, 10_000_000);
     $this->post->update(['media' => [imageMedia('photo', 'a red bike')]]);
     fakeXForCharging([201], whileSendingAltText: fn () => throw curlFailure($errno));
 
@@ -1119,8 +1105,7 @@ test('an alt text whose request never left for X is refunded, like a create that
 
     expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
         ->and($altTextCharge->refundedMicros())->toBe(5_000)
-        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000)
-        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000);
 })->with([
     'host not resolved' => [CURLE_COULDNT_RESOLVE_HOST],
     'connection refused' => [CURLE_COULDNT_CONNECT],

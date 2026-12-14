@@ -14,11 +14,9 @@ test('refuses to turn a fraction of a cent into cents', function () {
     Micros::toCents(5000);
 })->throws(InvalidArgumentException::class);
 
-test('formats micros as dollars', function () {
-    foreach (microsCorpus() as $row) {
-        expect(Micros::format($row['micros']))->toBe($row['text']);
-    }
-});
+test('formats micros as dollars', function (int $micros, string $text) {
+    expect(Micros::format($micros))->toBe($text);
+})->with(fn (): array => microsCorpus()->mapWithKeys(fn (array $row): array => [(string) $row['micros'] => [$row['micros'], $row['text']]])->all());
 
 test('turns micros into the whole dollars they hold', function (int $micros, int $dollars) {
     expect(Micros::toWholeDollars($micros))->toBe($dollars);

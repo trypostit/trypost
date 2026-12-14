@@ -13,14 +13,13 @@ test('the typescript micros formatter agrees with php on every corpus amount', f
         $this->markTestSkipped('node is unavailable');
     }
 
-    $corpusPath = base_path('tests/fixtures/micros-corpus.json');
     $amounts = microsCorpus()->pluck('micros');
 
     $process = (new Process([
         $node,
         base_path('tests/fixtures/micros-harness.ts'),
         resource_path('js/lib/money.ts'),
-        $corpusPath,
+        microsCorpusPath(),
     ]))->mustRun();
 
     $fromTypeScript = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);

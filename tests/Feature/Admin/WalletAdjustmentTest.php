@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
+use Tests\TestCase;
 
 beforeEach(function () {
     config()->set('trypost.wallet.enabled', true);
@@ -21,7 +22,7 @@ beforeEach(function () {
     $this->user = workspaceOwner();
 });
 
-function adjustWallet(mixed $test, User $actor, User $target, array $body): TestResponse
+function adjustWallet(TestCase $test, User $actor, User $target, array $body): TestResponse
 {
     return $test->actingAs($actor)->post(route('admin.users.wallet.adjustments.store', $target), $body);
 }
@@ -38,7 +39,8 @@ test('an admin credits the wallet with a reason, as an adjustment of the admin',
         ->and($transaction->amount_micros)->toBe(5_000_000)
         ->and($transaction->balance_after_micros)->toBe(5_000_000)
         ->and($transaction->actor_id)->toBe($this->admin->id)
-        ->and($transaction->meta['reason'])->toBe('Goodwill after the outage');
+        ->and($transaction->meta['reason'])->toBe('Goodwill after the outage')
+        ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 
     $activity = Activity::query()->where('log_name', RecordAction::LOG)->where('event', ActionType::AdjustWallet->value)->firstOrFail();
 
@@ -49,7 +51,7 @@ test('an admin credits the wallet with a reason, as an adjustment of the admin',
 });
 
 test('a debit takes cents from the wallet and may leave it negative', function () {
-    Wallet::factory()->withBalance(1_000_000)->create(['account_id' => $this->user->account_id]);
+    fundWalletThroughLedger($this->user->account->wallet, 1_000_000);
 
     adjustWallet($this, $this->admin, $this->user, ['amount' => '2.50', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'debit', 'reason' => 'Chargeback'])
         ->assertRedirect();
@@ -57,7 +59,8 @@ test('a debit takes cents from the wallet and may leave it negative', function (
     $wallet = $this->user->account->wallet()->firstOrFail();
 
     expect($wallet->balance_micros)->toBe(-1_500_000)
-        ->and($wallet->transactions()->latest()->first()->amount_micros)->toBe(-2_500_000);
+        ->and($wallet->transactions()->where('type', TransactionType::Adjustment)->sole()->amount_micros)->toBe(-2_500_000)
+        ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
 test('the amount, idempotency key, direction and reason are required and checked', function (array $body, string $field) {
@@ -76,21 +79,16 @@ test('the amount, idempotency key, direction and reason are required and checked
     'unknown direction' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'sideways', 'reason' => 'x'], 'direction'],
     'no reason' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit'], 'reason'],
     'blank reason' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => '  '], 'reason'],
+    'an amount at the cap' => [['amount' => '10000000', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x'], 'amount'],
     'an amount over the cap' => [['amount' => '12345678', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x'], 'amount'],
     'a reason over 500 characters' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => Str::repeat('a', 501)], 'reason'],
 ]);
 
-test('an amount at the cap is refused', function () {
-    adjustWallet($this, $this->admin, $this->user, ['amount' => '10000000', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x'])
-        ->assertSessionHasErrors('amount');
-
-    expect(WalletTransaction::query()->exists())->toBeFalse();
-});
-
 test('dollars and cents typed as text are credited to the cent', function (string $amount, int $micros) {
     adjustWallet($this, $this->admin, $this->user, ['amount' => $amount, 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x']);
 
-    expect(WalletTransaction::query()->sole()->amount_micros)->toBe($micros);
+    expect(WalletTransaction::query()->sole()->amount_micros)->toBe($micros)
+        ->and(walletLedgerFailedChecks($this->user->account->wallet))->toBe([]);
 })->with([
     'whole dollars' => ['5', 5_000_000],
     'one decimal' => ['0.5', 500_000],
@@ -168,7 +166,8 @@ test('the same key twice adjusts the wallet once and logs once', function () {
 
     expect($this->user->account->wallet()->firstOrFail()->balance_micros)->toBe(5_000_000)
         ->and(WalletTransaction::query()->count())->toBe(1)
-        ->and(Activity::query()->where('event', ActionType::AdjustWallet->value)->count())->toBe(1);
+        ->and(Activity::query()->where('event', ActionType::AdjustWallet->value)->count())->toBe(1)
+        ->and(walletLedgerFailedChecks($this->user->account->wallet))->toBe([]);
 });
 
 test('the billing tab shows a top-up charged in reais in US dollars only', function () {

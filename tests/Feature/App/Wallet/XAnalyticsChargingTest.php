@@ -20,7 +20,6 @@ use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\AnalyticsSyncState;
 use App\Models\Post;
 use App\Models\SocialAccount;
-use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
 use Carbon\CarbonImmutable;
@@ -40,12 +39,17 @@ beforeEach(function (): void {
         'x_analytics_enabled_at' => now()->subDay(),
     ]);
     subscribeAccount($this->channel->workspace->account);
-    $this->wallet = Wallet::factory()->withBalance(10_000_000)->create(['account_id' => $this->channel->workspace->account_id]);
+    $this->wallet = fundWalletThroughLedger($this->channel->workspace->account->wallet, 10_000_000);
 });
 
 function xReadCharge(): WalletTransaction
 {
     return WalletTransaction::query()->where('type', TransactionType::Charge)->sole();
+}
+
+function xChargeExists(): bool
+{
+    return WalletTransaction::query()->where('type', TransactionType::Charge)->exists();
 }
 
 function xRefundedMicros(): int
@@ -109,7 +113,8 @@ test('a metrics read of a post with two reply polls charges three posts and refu
         ->and($charge->meta)->toBeNull()
         ->and($charge->fresh()->settled_at)->not->toBeNull()
         ->and(xRefundedMicros())->toBe(5_000)
-        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000);
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
 test('a metrics read of a single post charges one post read and refunds it when X returns no post', function (Closure $answer, int $refundedMicros): void {
@@ -125,7 +130,8 @@ test('a metrics read of a single post charges one post read and refunds it when 
         ->and($charge->amount_micros)->toBe(-5_000)
         ->and($charge->meta)->toBeNull()
         ->and($charge->fresh()->settled_at)->not->toBeNull()
-        ->and(xRefundedMicros())->toBe($refundedMicros);
+        ->and(xRefundedMicros())->toBe($refundedMicros)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 })->with([
     'returned' => [fn () => Http::response(['data' => ['id' => '2117330256323379666', 'public_metrics' => ['impression_count' => 200, 'like_count' => 4]]]), 0],
     'deleted' => [fn () => Http::response(['errors' => [['type' => 'https://api.twitter.com/2/problems/resource-not-found', 'resource_id' => '2117330256323379666']]]), 5_000],
@@ -145,11 +151,12 @@ test('a follower read charges one user read', function (): void {
         ->and($charge->chargeable->is($this->channel))->toBeTrue()
         ->and(xRefundedMicros())->toBe(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
-        ->and(AnalyticsAccountDailySnapshot::query()->where('followers_count', 42)->exists())->toBeTrue();
+        ->and(AnalyticsAccountDailySnapshot::query()->where('followers_count', 42)->exists())->toBeTrue()
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
 test('a follower read with an empty wallet sends nothing and records no failure', function (): void {
-    $this->wallet->forceFill(['balance_micros' => 0])->saveQuietly();
+    setWalletBalanceThroughLedger($this->wallet, 0);
     Http::fake();
     Log::spy();
 
@@ -157,7 +164,7 @@ test('a follower read with an empty wallet sends nothing and records no failure'
 
     Http::assertNothingSent();
     Log::shouldNotHaveReceived('info', ['analytics.collection', Mockery::any()]);
-    expect(WalletTransaction::query()->count())->toBe(0)
+    expect(xChargeExists())->toBeFalse()
         ->and(AnalyticsAccountDailySnapshot::query()->count())->toBe(0);
 });
 
@@ -168,7 +175,8 @@ test('a follower read x answers with an error is refunded', function (): void {
 
     expect(xReadCharge()->amount_micros)->toBe(-10_000)
         ->and(xRefundedMicros())->toBe(10_000)
-        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000);
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
 test('a follower read x answers without a user is refunded and stores no snapshot', function (): void {
@@ -179,7 +187,8 @@ test('a follower read x answers without a user is refunded and stores no snapsho
     expect(xReadCharge()->amount_micros)->toBe(-10_000)
         ->and(xRefundedMicros())->toBe(10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
-        ->and(AnalyticsAccountDailySnapshot::query()->count())->toBe(0);
+        ->and(AnalyticsAccountDailySnapshot::query()->count())->toBe(0)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
 test('a follower job already queued for a channel whose analytics is off reads and charges nothing', function (): void {
@@ -189,11 +198,11 @@ test('a follower job already queued for a channel whose analytics is off reads a
     CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
 
     Http::assertNothingSent();
-    expect(WalletTransaction::query()->count())->toBe(0)
+    expect(xChargeExists())->toBeFalse()
         ->and(AnalyticsAccountDailySnapshot::query()->count())->toBe(0);
 });
 
-test('a publication whose channel is gone still collects analytics', function (): void {
+test('a publication whose channel is gone keeps its analytics enabled', function (): void {
     $publication = analyticsPublicationFor($this->channel, ['remote_id' => '2117330256323379666']);
     $publication->forceFill(['social_account_id' => null])->save();
 
@@ -212,22 +221,24 @@ test('a discovery page charges the page size and refunds the posts x did not ret
         ->and($charge->amount_micros)->toBe(-500_000)
         ->and($charge->chargeable->is($this->channel))->toBeTrue()
         ->and(xRefundedMicros())->toBe(300_000)
-        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 200_000);
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 200_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
 test('a discovery page shrinks to what the balance covers', function (): void {
-    $this->wallet->forceFill(['balance_micros' => 60_000])->saveQuietly();
+    setWalletBalanceThroughLedger($this->wallet, 60_000);
     Http::fake([config('trypost.platforms.x.api')."/users/{$this->channel->platform_user_id}/tweets*" => Http::response(xTimelineResponse(10))]);
 
     $page = app(XPublicationCollector::class)->page($this->channel, null, now('UTC')->subDays(7)->toImmutable());
 
     expect($page->publications)->toHaveCount(10)
-        ->and(xReadCharge()->quantity)->toBe(10);
+        ->and(xReadCharge()->quantity)->toBe(10)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSent(fn (Request $request): bool => (int) $request['max_results'] === 10);
 });
 
 test('a discovery the balance cannot cover even at five posts is skipped quietly', function (): void {
-    $this->wallet->forceFill(['balance_micros' => 20_000])->saveQuietly();
+    setWalletBalanceThroughLedger($this->wallet, 20_000);
     $state = xDiscoveryState($this->channel);
     Http::fake();
 
@@ -235,14 +246,14 @@ test('a discovery the balance cannot cover even at five posts is skipped quietly
 
     Http::assertNothingSent();
     $state->refresh();
-    expect(WalletTransaction::query()->count())->toBe(0)
+    expect(xChargeExists())->toBeFalse()
         ->and($state->status)->toBe(SyncStatus::Running)
         ->and($state->last_error_category)->toBeNull()
         ->and(data_get($state->checkpoint, 'reserved_reads'))->toBeNull();
 });
 
 test('a backfill the balance cannot cover keeps its reserved reads free', function (): void {
-    $this->wallet->forceFill(['balance_micros' => 0])->saveQuietly();
+    setWalletBalanceThroughLedger($this->wallet, 0);
     $state = AnalyticsSyncState::factory()->forAccount($this->channel)->create([
         'collector' => SyncCollector::PublicationBackfill,
         'status' => SyncStatus::Pending,
@@ -259,7 +270,7 @@ test('a backfill the balance cannot cover keeps its reserved reads free', functi
 });
 
 test('a metrics read with an empty wallet leaves the publication as it was', function (): void {
-    $this->wallet->forceFill(['balance_micros' => 0])->saveQuietly();
+    setWalletBalanceThroughLedger($this->wallet, 0);
     $post = Post::factory()->forAccount($this->channel, ContentType::XPost)->published()->create();
     $publication = analyticsPublicationFor($this->channel, ['remote_id' => '2117330256323379666', 'post_id' => $post->id]);
     Http::fake();
@@ -271,7 +282,7 @@ test('a metrics read with an empty wallet leaves the publication as it was', fun
     expect($publication->availability)->toBe(PublicationAvailability::Available)
         ->and($publication->metric_failures)->toBe(0)
         ->and($post->fresh()->publish_status)->not->toBe(PublishStatus::Deleted)
-        ->and(WalletTransaction::query()->count())->toBe(0);
+        ->and(xChargeExists())->toBeFalse();
 });
 
 test('a metrics job already queued for a channel whose analytics is off reads and charges nothing', function (): void {
@@ -284,7 +295,7 @@ test('a metrics job already queued for a channel whose analytics is off reads an
 
     Http::assertNothingSent();
     Queue::assertNotPushed(CollectPublicationMetrics::class);
-    expect(WalletTransaction::query()->count())->toBe(0)
+    expect(xChargeExists())->toBeFalse()
         ->and($publication->fresh()->metric_failures)->toBe(0);
 });
 
@@ -307,12 +318,11 @@ test('with the wallet off x analytics is read without the opt-in and nothing is 
     CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
 
     Http::assertSentCount(1);
-    expect(WalletTransaction::query()->count())->toBe(0);
+    expect(xChargeExists())->toBeFalse();
 });
 
 test('a follower read that fails on the way to X or back is refunded in full', function (Closure $answer): void {
     Sleep::fake();
-    fundWalletThroughLedger($this->wallet, 10_000_000);
     Http::fake([config('trypost.platforms.x.api')."/users/{$this->channel->platform_user_id}*" => $answer]);
 
     rescue(fn () => CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString()), report: false);
@@ -329,7 +339,7 @@ test('a follower read that fails on the way to X or back is refunded in full', f
 ]);
 
 test('a balance of exactly one read pays it down to zero, and the next read is skipped without a charge', function (): void {
-    fundWalletThroughLedger($this->wallet, Operation::XUserRead->priceMicros());
+    setWalletBalanceThroughLedger($this->wallet, Operation::XUserRead->priceMicros());
     Http::fake([config('trypost.platforms.x.api')."/users/{$this->channel->platform_user_id}*" => Http::response([
         'data' => ['public_metrics' => ['followers_count' => 42]],
     ])]);

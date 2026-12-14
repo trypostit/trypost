@@ -15,7 +15,6 @@ use App\Jobs\Wallet\ProcessWalletStripeEvent;
 use App\Listeners\StripeWalletListener;
 use App\Mail\WalletToppedUp;
 use App\Models\Invoice;
-use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Models\Workspace;
@@ -28,128 +27,15 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
-use Illuminate\Support\Uri;
-use Laravel\Cashier\Events\WebhookReceived;
 use Stripe\ApiRequestor;
 use Stripe\Exception\ApiErrorException;
-use Stripe\HttpClient\ClientInterface;
-use Symfony\Component\HttpFoundation\Response;
+use Tests\FakeWalletStripeClient;
 
-function fakeWalletStripe(array $paymentIntents = [], int $failingRequests = 0, array $charges = [], ?string $customerCurrency = null, ?float $exchangeRate = 5.4321): object
+function fakeWalletStripe(array $paymentIntents = [], int $failingRequests = 0, array $charges = [], ?string $customerCurrency = null, ?float $exchangeRate = 5.4321): FakeWalletStripeClient
 {
     config(['cashier.secret' => 'sk_test_fake']);
 
-    $client = new class($paymentIntents, $failingRequests, $charges, $customerCurrency) implements ClientInterface
-    {
-        /** @var list<array{method: string, path: string, params: array<string, mixed>, headers: list<string>}> */
-        public array $requests = [];
-
-        public string $invoiceStatus = 'draft';
-
-        public int $invoicesCreated = 0;
-
-        public int $failingAttachments = 0;
-
-        /** @var array<string, string> */
-        public array $invoiceReplays = [];
-
-        public function __construct(public array $paymentIntents, public int $failingRequests, public array $charges, public ?string $customerCurrency) {}
-
-        public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
-        {
-            $segments = Uri::of($absUrl)->pathSegments();
-            $this->requests[] = ['method' => $method, 'path' => $segments->implode('/'), 'params' => $params, 'headers' => $headers];
-
-            if ($this->failingRequests > 0) {
-                $this->failingRequests--;
-
-                return [json_encode(['error' => ['type' => 'api_error', 'message' => 'Stripe is down']]), Response::HTTP_BAD_REQUEST, []];
-            }
-
-            if ($segments->get(1) === 'invoices') {
-                return $this->invoice($method, $segments->get(3), $headers);
-            }
-
-            $body = match ($segments->get(1)) {
-                'customers' => ['id' => 'cus_wallet', 'object' => 'customer', 'currency' => $this->customerCurrency],
-                'checkout' => ['id' => 'cs_wallet', 'object' => 'checkout.session', 'url' => 'https://checkout.stripe.test/cs_wallet'],
-                'payment_intents' => data_get($this->paymentIntents, $segments->get(2)),
-                'charges' => data_get($this->charges, $segments->get(2)),
-                'invoiceitems' => ['id' => 'ii_wallet', 'object' => 'invoiceitem'],
-            };
-
-            return [json_encode($body), Response::HTTP_OK, []];
-        }
-
-        public function issuedInvoice(string $paymentIntentId, string $status): void
-        {
-            $this->invoiceReplays["wallet-top-up-invoice:{$paymentIntentId}"] = $this->invoiceBody('draft');
-            $this->invoicesCreated = 1;
-            $this->invoiceStatus = $status;
-        }
-
-        /**
-         * @param  list<string>  $headers
-         * @return array{0: string, 1: int, 2: array<string, string>}
-         */
-        private function invoice(string $method, ?string $action, array $headers): array
-        {
-            if ($method === 'post' && blank($action)) {
-                return [$this->createInvoice($this->idempotencyKey($headers)), Response::HTTP_OK, []];
-            }
-
-            if ($action === 'finalize' && $this->invoiceStatus !== 'draft') {
-                return [json_encode(['error' => ['type' => 'invalid_request_error', 'message' => 'This invoice is already finalized.']]), Response::HTTP_BAD_REQUEST, []];
-            }
-
-            if ($action === 'attach_payment' && $this->failingAttachments > 0) {
-                $this->failingAttachments--;
-
-                return [json_encode(['error' => ['type' => 'api_error', 'message' => 'Stripe is down']]), Response::HTTP_INTERNAL_SERVER_ERROR, []];
-            }
-
-            $this->invoiceStatus = match ($action) {
-                null => $this->invoiceStatus,
-                'finalize' => 'open',
-                'attach_payment' => 'paid',
-            };
-
-            return [$this->invoiceBody($this->invoiceStatus), Response::HTTP_OK, []];
-        }
-
-        private function createInvoice(string $idempotencyKey): string
-        {
-            if (filled(data_get($this->invoiceReplays, $idempotencyKey))) {
-                return $this->invoiceReplays[$idempotencyKey];
-            }
-
-            $this->invoicesCreated++;
-
-            return $this->invoiceReplays[$idempotencyKey] = $this->invoiceBody($this->invoiceStatus);
-        }
-
-        private function invoiceBody(string $status): string
-        {
-            return json_encode(['id' => 'in_wallet', 'object' => 'invoice', 'status' => $status]);
-        }
-
-        /**
-         * @param  list<string>  $headers
-         */
-        private function idempotencyKey(array $headers): string
-        {
-            return Str::after((string) collect($headers)->first(fn (string $header): bool => Str::startsWith($header, 'Idempotency-Key: ')), 'Idempotency-Key: ');
-        }
-
-        /**
-         * @return list<array{method: string, path: string, params: array<string, mixed>, headers: list<string>}>
-         */
-        public function invoiceRequests(): array
-        {
-            return collect($this->requests)->filter(fn (array $request): bool => Str::startsWith($request['path'], 'v1/invoice'))->values()->all();
-        }
-    };
-
+    $client = new FakeWalletStripeClient($paymentIntents, $failingRequests, $charges, $customerCurrency);
     ApiRequestor::setHttpClient($client);
     fakeStripeFxQuote($exchangeRate);
 
@@ -176,7 +62,7 @@ function brlWalletMetadata(Wallet $wallet): array
 
 function walletPaymentIntent(Wallet $wallet, string $id = 'pi_wallet', array $overrides = []): array
 {
-    return array_replace([
+    return [
         'id' => $id,
         'object' => 'payment_intent',
         'status' => 'succeeded',
@@ -185,38 +71,34 @@ function walletPaymentIntent(Wallet $wallet, string $id = 'pi_wallet', array $ov
         'customer' => 'cus_wallet',
         'payment_method' => 'pm_wallet_card',
         'metadata' => walletMetadata($wallet),
-    ], $overrides);
-}
-
-function checkoutSessionCompletedEvent(Wallet $wallet, array $overrides = []): array
-{
-    return [
-        'id' => 'evt_'.fake()->uuid(),
-        'type' => 'checkout.session.completed',
-        'data' => ['object' => array_replace([
-            'id' => 'cs_wallet',
-            'object' => 'checkout.session',
-            'mode' => 'payment',
-            'payment_status' => 'paid',
-            'currency' => 'usd',
-            'amount_total' => 2500,
-            'payment_intent' => 'pi_wallet',
-            'metadata' => walletMetadata($wallet),
-        ], $overrides)],
+        ...$overrides,
     ];
 }
 
-afterEach(fn () => ApiRequestor::setHttpClient(null));
+function completeCheckoutSession(Wallet $wallet, array $overrides = []): void
+{
+    sendStripeWebhook('checkout.session.completed', [
+        'id' => 'cs_wallet',
+        'object' => 'checkout.session',
+        'mode' => 'payment',
+        'payment_status' => 'paid',
+        'currency' => 'usd',
+        'amount_total' => 2500,
+        'payment_intent' => 'pi_wallet',
+        'metadata' => walletMetadata($wallet),
+        ...$overrides,
+    ]);
+}
 
 beforeEach(function (): void {
-    $this->owner = User::factory()->create();
-    $this->workspace = Workspace::factory()->create(['account_id' => $this->owner->account_id, 'user_id' => $this->owner->id]);
-    $this->workspace->members()->attach($this->owner->id, membershipPivot('admin'));
-    $this->owner->update(['current_workspace_id' => $this->workspace->id]);
+    $this->owner = workspaceOwner();
+    $this->workspace = $this->owner->currentWorkspace;
     $this->account = $this->workspace->account;
     subscribeAccount($this->account);
     $this->wallet = $this->account->wallet;
 });
+
+afterEach(fn () => expect(walletLedgerFailedChecks($this->wallet))->toBe([]));
 
 test('an account on the trial without a card cannot add funds', function () {
     putOnGenericTrial($this->owner->account);
@@ -424,9 +306,7 @@ test('a top-up outside whole dollars from 10 to 1000 is refused', function (mixe
 })->with([9, 1001, 12.5, null]);
 
 test('only the account owner adds funds', function () {
-    $member = User::factory()->create(['account_id' => $this->account->id]);
-    $this->workspace->members()->attach($member->id, membershipPivot('admin'));
-    $member->update(['current_workspace_id' => $this->workspace->id]);
+    $member = workspaceMember($this->workspace, 'admin');
     $stripe = fakeWalletStripe();
 
     $this->actingAs($member)
@@ -464,7 +344,7 @@ test('a paid Checkout credits the wallet, saves the card and emails the owner', 
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    completeCheckoutSession($this->wallet);
 
     $wallet = $this->wallet->fresh();
     $transaction = WalletTransaction::query()->sole();
@@ -485,7 +365,7 @@ test('a paid top-up gets a paid Stripe invoice for its payment, issued once per 
     Mail::fake();
     $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    completeCheckoutSession($this->wallet);
 
     $requests = collect($stripe->invoiceRequests());
 
@@ -608,8 +488,8 @@ test('the top-up email shows the balance the top-up left, even after a charge sp
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
-    $this->wallet->fresh()->update(['balance_micros' => 24_800_000]);
+    completeCheckoutSession($this->wallet);
+    setWalletBalanceThroughLedger($this->wallet, 24_800_000);
 
     $mail = unserialize(serialize(Mail::queued(WalletToppedUp::class)->sole()));
 
@@ -622,7 +502,7 @@ test('a top-up re-arms the low balance email', function () {
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
     $this->wallet->update(['low_balance_notified_at' => now()]);
 
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    completeCheckoutSession($this->wallet);
 
     expect($this->wallet->fresh()->low_balance_notified_at)->toBeNull();
 });
@@ -632,8 +512,8 @@ test('one payment is credited once however many events report it', function () {
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    completeCheckoutSession($this->wallet);
+    completeCheckoutSession($this->wallet);
     sendStripeWebhook('payment_intent.succeeded', walletPaymentIntent($this->wallet));
 
     expect($this->wallet->fresh()->balance_micros)->toBe(25_000_000)
@@ -649,7 +529,7 @@ test('the payment intent arriving first credits the wallet and the session after
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
     sendStripeWebhook('payment_intent.succeeded', walletPaymentIntent($this->wallet));
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    completeCheckoutSession($this->wallet);
 
     expect($this->wallet->fresh()->balance_micros)->toBe(25_000_000)
         ->and($this->wallet->fresh()->auto_top_up_payment_method_id)->toBe('pm_wallet_card')
@@ -663,7 +543,7 @@ test('a session not paid as quoted, unpaid or not a wallet top-up credits nothin
     Queue::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet, $overrides)));
+    completeCheckoutSession($this->wallet, $overrides);
     Queue::assertNothingPushed();
 })->with([
     'another currency' => [['currency' => 'brl']],
@@ -676,7 +556,7 @@ test('a session quoted in reais but paid in dollars credits nothing', function (
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet, ['metadata' => brlWalletMetadata($this->wallet)])));
+    completeCheckoutSession($this->wallet, ['metadata' => brlWalletMetadata($this->wallet)]);
 
     expect($this->wallet->fresh()->balance_micros)->toBe(0);
 });
@@ -685,7 +565,7 @@ test('a Checkout paid in reais as quoted credits the dollars of the top-up and r
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet, overrides: ['currency' => 'brl', 'amount' => 13_581, 'metadata' => brlWalletMetadata($this->wallet)])]);
 
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet, ['currency' => 'brl', 'amount_total' => 13_581, 'metadata' => brlWalletMetadata($this->wallet)])));
+    completeCheckoutSession($this->wallet, ['currency' => 'brl', 'amount_total' => 13_581, 'metadata' => brlWalletMetadata($this->wallet)]);
 
     $wallet = $this->wallet->fresh();
     $transaction = WalletTransaction::query()->where('type', TransactionType::TopUp)->sole();
@@ -702,7 +582,7 @@ test('a Checkout paid in dollars remembers the card pays in dollars', function (
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
     $this->wallet->update(['auto_top_up_currency' => Currency::Brl]);
 
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    completeCheckoutSession($this->wallet);
 
     expect($this->wallet->fresh()->auto_top_up_currency)->toBe(Currency::Usd);
 });
@@ -727,7 +607,7 @@ test('a refund or a lost dispute of a top-up paid in reais debits the same share
         ['pi_wallet' => walletPaymentIntent($this->wallet, overrides: ['currency' => 'brl', 'amount' => 13_750, 'metadata' => $metadata])],
         charges: ['ch_wallet' => [...stripeChargePayload($this->wallet, 6_875, $metadata), 'amount' => 13_750, 'currency' => 'brl']],
     );
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet, ['currency' => 'brl', 'amount_total' => 13_750, 'metadata' => walletMetadata($this->wallet, paymentCurrency: 'brl', paymentAmountMinorUnits: 13_750, rate: '5.5')])));
+    completeCheckoutSession($this->wallet, ['currency' => 'brl', 'amount_total' => 13_750, 'metadata' => walletMetadata($this->wallet, paymentCurrency: 'brl', paymentAmountMinorUnits: 13_750, rate: '5.5')]);
 
     sendStripeWebhook($type, [...$object, 'metadata' => walletMetadata($this->wallet, paymentCurrency: 'brl', paymentAmountMinorUnits: 13_750, rate: '5.5')]);
 
@@ -759,13 +639,13 @@ test('a refund of a top-up is debited once and may leave the balance negative', 
     Mail::fake();
     $stripeCharge = stripeChargePayload($this->wallet, 2500);
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => $stripeCharge]);
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
-    $this->wallet->forceFill(['balance_micros' => 5_000_000])->save();
+    completeCheckoutSession($this->wallet);
+    setWalletBalanceThroughLedger($this->wallet, 5_000_000);
 
     sendStripeWebhook('charge.refunded', $stripeCharge);
     sendStripeWebhook('charge.refunded', $stripeCharge);
 
-    $adjustment = WalletTransaction::query()->where('type', TransactionType::Adjustment)->sole();
+    $adjustment = WalletTransaction::query()->where('type', TransactionType::Adjustment)->where('reversed_payment_intent_id', 'pi_wallet')->sole();
 
     expect($adjustment->amount_micros)->toBe(-25_000_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(-20_000_000);
@@ -810,7 +690,7 @@ function sendRefundUpdatedWebhook(string $id, string $status): void
 test('a refund that fails gives back what it took once, and a later refund is debited again', function (string $status) {
     Mail::fake();
     $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 2500)]);
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    completeCheckoutSession($this->wallet);
     sendStripeWebhook('charge.refunded', stripeChargePayload($this->wallet, 2500));
 
     $stripe->charges['ch_wallet'] = stripeChargePayload($this->wallet, 0);
@@ -830,7 +710,7 @@ test('a refund that fails gives back what it took once, and a later refund is de
 test('a refund event that arrives again after its refund failed takes nothing back', function () {
     Mail::fake();
     $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 2500)]);
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    completeCheckoutSession($this->wallet);
     sendStripeWebhook('charge.refunded', stripeChargePayload($this->wallet, 2500));
 
     $stripe->charges['ch_wallet'] = stripeChargePayload($this->wallet, 0);
@@ -847,7 +727,7 @@ test('a refund that arrives before its top-up is credited takes the money back o
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 2500)]);
 
     sendStripeWebhook('charge.refunded', stripeChargePayload($this->wallet, 2500));
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    completeCheckoutSession($this->wallet);
     sendStripeWebhook('charge.refunded', stripeChargePayload($this->wallet, 2500));
 
     expect(WalletTransaction::query()->where('type', TransactionType::Adjustment)->sole()->amount_micros)->toBe(-25_000_000)
@@ -861,7 +741,7 @@ test('a refund and a lost dispute that arrive before the top-up is credited neve
 
     sendStripeWebhook('charge.refunded', stripeChargePayload($this->wallet, 1000));
     sendStripeWebhook('charge.dispute.closed', ['id' => 'dp_wallet', 'object' => 'dispute', 'charge' => 'ch_wallet', 'payment_intent' => 'pi_wallet', 'amount' => 2500, 'currency' => 'usd', 'status' => 'lost', 'metadata' => []]);
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    completeCheckoutSession($this->wallet);
 
     expect(WalletTransaction::query()->where('type', TransactionType::Adjustment)->pluck('amount_micros')->sort()->values()->all())
         ->toBe([-15_000_000, -10_000_000])
@@ -871,7 +751,7 @@ test('a refund and a lost dispute that arrive before the top-up is credited neve
 test('a failed refund after a second partial refund gives back only its own share', function () {
     Mail::fake();
     $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 1000)]);
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    completeCheckoutSession($this->wallet);
     sendStripeWebhook('charge.refunded', stripeChargePayload($this->wallet, 1000));
     $stripe->charges['ch_wallet'] = stripeChargePayload($this->wallet, 2500);
     sendStripeWebhook('charge.refunded', stripeChargePayload($this->wallet, 2500));
@@ -885,7 +765,7 @@ test('a failed refund after a second partial refund gives back only its own shar
 test('a failed refund never gives back more than its refunds took', function () {
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 0)]);
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    completeCheckoutSession($this->wallet);
 
     sendRefundUpdatedWebhook('re_never_debited', 'failed');
 
@@ -896,7 +776,7 @@ test('a failed refund never gives back more than its refunds took', function () 
 test('a failed refund that arrives before its refund event leaves the balance alone', function () {
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 0)]);
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    completeCheckoutSession($this->wallet);
 
     sendRefundUpdatedWebhook('re_failed', 'failed');
     sendStripeWebhook('charge.refunded', stripeChargePayload($this->wallet, 2500));
@@ -971,7 +851,7 @@ test('a payment, a refund or a declined automatic top-up of an account deleted s
 test('a refund of a charge Stripe reports with no amount takes back the whole top-up', function () {
     Mail::fake();
     $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    completeCheckoutSession($this->wallet);
     $stripe->charges['ch_wallet'] = [...stripeChargePayload($this->wallet, 0), 'amount' => 0];
 
     sendStripeWebhook('charge.refunded', stripeChargePayload($this->wallet, 2500));
@@ -1006,7 +886,7 @@ test('a failed credit is retried and credits the wallet', function () {
     Queue::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], failingRequests: 1);
 
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    completeCheckoutSession($this->wallet);
 
     $job = null;
     Queue::assertPushed(ProcessWalletStripeEvent::class, function (ProcessWalletStripeEvent $pushed) use (&$job): bool {
@@ -1030,7 +910,7 @@ test('a top-up is tracked in PostHog without revenue', function () {
     Bus::fake([CaptureAccountEvent::class]);
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    completeCheckoutSession($this->wallet);
 
     Bus::assertDispatched(CaptureAccountEvent::class, fn (CaptureAccountEvent $job): bool => $job->distinctId === $this->owner->id
         && $job->accountId === $this->account->id
@@ -1041,13 +921,13 @@ test('a top-up is tracked in PostHog without revenue', function () {
 test('a top-up the queue cannot take fails the webhook so Stripe sends it again', function () {
     failDispatchOf(ProcessWalletStripeEvent::class);
 
-    expect(fn () => event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet))))->toThrow(RuntimeException::class, 'Queue is down.');
+    expect(fn () => completeCheckoutSession($this->wallet))->toThrow(RuntimeException::class, 'Queue is down.');
 });
 
 test('reversals are found by their payment intent column', function () {
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 1000)]);
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    completeCheckoutSession($this->wallet);
 
     sendStripeWebhook('charge.refunded', stripeChargePayload($this->wallet, 1000));
     sendStripeWebhook('charge.refunded', stripeChargePayload($this->wallet, 1000));
@@ -1066,14 +946,12 @@ test('the Stripe webhook endpoint listens to every wallet event', function () {
     $events = config('cashier.webhook.events');
 
     expect($events)->toContain(...StripeWalletListener::events())
-        ->and($events)->toBe(array_values(array_unique($events)));
+        ->and(collect($events)->duplicates())->toBeEmpty();
 });
 
 test('the job carries only the fields it reads from the event', function () {
     Queue::fake();
-    $event = checkoutSessionCompletedEvent($this->wallet, ['customer_details' => ['email' => 'owner@example.com', 'address' => ['line1' => 'Main St']]]);
-
-    event(new WebhookReceived($event));
+    completeCheckoutSession($this->wallet, ['customer_details' => ['email' => 'owner@example.com', 'address' => ['line1' => 'Main St']]]);
 
     Queue::assertPushed(ProcessWalletStripeEvent::class, fn (ProcessWalletStripeEvent $job): bool => $job->type === 'checkout.session.completed'
         && data_get($job->object, 'payment_intent') === 'pi_wallet'
@@ -1101,7 +979,7 @@ test('a top-up reported twice, spent, refunded in part, given back by a failed r
     Mail::fake();
     Queue::fake([CheckWalletBalance::class]);
     $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 1000)]);
-    event(new WebhookReceived(checkoutSessionCompletedEvent($this->wallet)));
+    completeCheckoutSession($this->wallet);
     sendStripeWebhook('payment_intent.succeeded', walletPaymentIntent($this->wallet));
     app(ChargeWallet::class)->execute($this->account, Operation::XPostRead, 3);
 
