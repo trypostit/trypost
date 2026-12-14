@@ -19,7 +19,7 @@ test('the typescript micros formatter agrees with php on every corpus amount', f
     $process = (new Process([
         $node,
         base_path('tests/fixtures/micros-harness.ts'),
-        resource_path('js/lib/app/micros.ts'),
+        resource_path('js/lib/money.ts'),
         $corpusPath,
     ]))->mustRun();
 

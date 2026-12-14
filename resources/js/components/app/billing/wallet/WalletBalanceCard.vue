@@ -5,8 +5,8 @@ import { ref } from 'vue';
 import WalletTopUpDialog from '@/components/app/billing/wallet/WalletTopUpDialog.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Button } from '@/components/ui/button';
-import { formatDollars } from '@/lib/app/micros';
 import { filled } from '@/lib/helpers';
+import { currency } from '@/lib/money';
 import type { Wallet } from '@/types/app/wallet';
 
 const props = defineProps<{
@@ -51,8 +51,8 @@ const autoTopUpStatus = (translate: Translate): string => {
     }
 
     const rule = translate('billing.wallet.auto_top_up.rule', {
-        threshold: formatDollars(threshold),
-        amount: formatDollars(amount),
+        threshold: currency(threshold),
+        amount: currency(amount),
     });
 
     if (!filled(monthlyLimit)) {
@@ -60,7 +60,7 @@ const autoTopUpStatus = (translate: Translate): string => {
     }
 
     const limit = translate('billing.wallet.auto_top_up.rule_limit', {
-        limit: formatDollars(monthlyLimit),
+        limit: currency(monthlyLimit),
     });
 
     return `${rule} ${limit}`;

@@ -4,7 +4,7 @@ import { IconExternalLink } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import WarningLine from '@/components/app/WarningLine.vue';
-import { formatMicros } from '@/lib/app/micros';
+import { currencyFromMicros } from '@/lib/money';
 import { index as billingIndex } from '@/routes/app/billing';
 import type { SharedData } from '@/types';
 import type { WalletStatus } from '@/types/app/wallet';
@@ -45,7 +45,7 @@ const prompt = computed((): BalancePrompt | null => {
 });
 
 const warningParams = (current: WalletStatus): Record<string, string> => ({
-    balance: formatMicros(current.balance_micros),
+    balance: currencyFromMicros(current.balance_micros),
     owner: current.owner_name,
 });
 </script>

@@ -13,8 +13,8 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { formatDollars } from '@/lib/app/micros';
 import { blank, filled } from '@/lib/helpers';
+import { currency } from '@/lib/money';
 import { store } from '@/routes/app/billing/wallet/top-up';
 import type { Wallet } from '@/types/app/wallet';
 
@@ -28,8 +28,8 @@ const form = useForm({
     amount: String(props.topUp.preset_dollars[0]),
 });
 
-const minAmount = computed((): string => formatDollars(props.topUp.min_dollars));
-const maxAmount = computed((): string => formatDollars(props.topUp.max_dollars));
+const minAmount = computed((): string => currency(props.topUp.min_dollars));
+const maxAmount = computed((): string => currency(props.topUp.max_dollars));
 
 const isPresetPicked = (preset: number): boolean => form.amount === String(preset);
 
@@ -45,7 +45,7 @@ const submitLabel = (translate: (key: string, replacements?: Record<string, stri
     }
 
     return translate('billing.wallet.add_funds.submit', {
-        amount: formatDollars(Number(form.amount)),
+        amount: currency(Number(form.amount)),
     });
 };
 
@@ -98,7 +98,7 @@ const submit = (): void => {
                             :data-testid="`wallet-preset-${preset}`"
                             @click="pickPreset(preset)"
                         >
-                            {{ formatDollars(preset) }}
+                            {{ currency(preset) }}
                         </Button>
                     </div>
 

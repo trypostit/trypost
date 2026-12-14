@@ -21,7 +21,8 @@ import { DAILY_CHART_PADDING, useDayAxis } from '@/composables/admin/useDayAxis'
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
 import { countOrZero } from '@/lib/admin/format';
 import { filled, isNumber, transform } from '@/lib/helpers';
-import { formatFullNumber, formatMoney } from '@/lib/utils';
+import { currencyFromCents } from '@/lib/money';
+import { formatFullNumber } from '@/lib/utils';
 import type { AdminChartSeries } from '@/types/admin/shared';
 
 type ChartPoint = {
@@ -42,7 +43,7 @@ const { ticks, formatDay } = useDayAxis(() => props.days);
 
 const formatValueTick = numericTick((tick, index, ticks): string => {
     if (props.formatsAsMoney) {
-        return formatMoney(tick);
+        return currencyFromCents(tick);
     }
 
     return formatCountTick(tick, index, ticks);
@@ -58,7 +59,7 @@ const includesTotal = computed((): boolean => {
 
 const formatTotal = (total: number): string => {
     if (props.formatsAsMoney) {
-        return formatMoney(total);
+        return currencyFromCents(total);
     }
 
     return formatFullNumber(total);

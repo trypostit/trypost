@@ -4,9 +4,9 @@ import { computed } from 'vue';
 import DailyStackedBarChart from '@/components/admin/shared/DailyStackedBarChart.vue';
 import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
-import { dollarsToCents, formatDollars } from '@/lib/admin/money';
 import { blank, filled } from '@/lib/helpers';
-import { formatFullNumber, formatMoney } from '@/lib/utils';
+import { currency, currencyFromCents, dollarsToCents } from '@/lib/money';
+import { formatFullNumber } from '@/lib/utils';
 import type { AdminXCostDay, AdminXPrices } from '@/types/admin/quotas';
 import type { AdminChartSeries, AdminStat } from '@/types/admin/shared';
 
@@ -17,16 +17,16 @@ const props = defineProps<{
 
 const estimateDays = computed((): string[] => props.estimate.map((day) => day.date));
 
-const unitPrice = (dollars: number): string => formatDollars(dollars, 3);
+const unitPrice = (dollars: number): string => currency(dollars, 3);
 
 const costLine = (pickCount: (day: AdminXCostDay) => number) => (index: number, cents: number): string => {
     const day = props.estimate[index];
 
     if (filled(day)) {
-        return `${formatFullNumber(pickCount(day))} posts · ${formatMoney(cents)}`;
+        return `${formatFullNumber(pickCount(day))} posts · ${currencyFromCents(cents)}`;
     }
 
-    return formatMoney(cents);
+    return currencyFromCents(cents);
 };
 
 const costSeries = computed((): AdminChartSeries[] => [
@@ -70,10 +70,10 @@ const estimateStats = computed((): AdminStat[] => {
     const total = sumOf(dayCost);
 
     return [
-        { key: 'x-estimate-total', label: `Estimated, last ${props.estimate.length} days`, value: formatDollars(total) },
-        { key: 'x-estimate-daily', label: 'Estimated per day', value: formatDollars(averagePerDay(total)) },
-        { key: 'x-estimate-reads', label: 'From reads', value: formatDollars(sumOf((day) => day.cost_reads)) },
-        { key: 'x-estimate-links', label: 'From posts with a link', value: formatDollars(sumOf((day) => day.cost_with_link)) },
+        { key: 'x-estimate-total', label: `Estimated, last ${props.estimate.length} days`, value: currency(total) },
+        { key: 'x-estimate-daily', label: 'Estimated per day', value: currency(averagePerDay(total)) },
+        { key: 'x-estimate-reads', label: 'From reads', value: currency(sumOf((day) => day.cost_reads)) },
+        { key: 'x-estimate-links', label: 'From posts with a link', value: currency(sumOf((day) => day.cost_with_link)) },
     ];
 });
 </script>

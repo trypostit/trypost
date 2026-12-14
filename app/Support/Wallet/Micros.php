@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support\Wallet;
 
-use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use NumberFormatter;
 
 final class Micros
 {
@@ -14,7 +14,11 @@ final class Micros
 
     private const int PER_CENT = 10_000;
 
-    private const int PER_MILL = 1_000;
+    private const int MIN_FRACTION_DIGITS = 2;
+
+    private const int MAX_FRACTION_DIGITS = 3;
+
+    private const string CURRENCY = 'USD';
 
     public static function fromCents(int $cents): int
     {
@@ -68,14 +72,13 @@ final class Micros
 
     public static function format(int $micros): string
     {
-        $mills = self::roundToMills($micros);
-        $text = self::formatMills($mills);
+        $dollars = round(self::toDollars($micros), self::MAX_FRACTION_DIGITS);
 
-        if ($micros >= 0 || $mills === 0) {
-            return $text;
+        if ($dollars === 0.0) {
+            return self::formatter()->formatCurrency(0, self::CURRENCY);
         }
 
-        return "-{$text}";
+        return self::formatter()->formatCurrency($dollars, self::CURRENCY);
     }
 
     public static function formatDollars(int $dollars): string
@@ -83,23 +86,13 @@ final class Micros
         return self::format(self::fromDollars($dollars));
     }
 
-    private static function roundToMills(int $micros): int
+    private static function formatter(): NumberFormatter
     {
-        return intdiv(abs($micros) + self::PER_MILL / 2, self::PER_MILL);
-    }
+        $formatter = new NumberFormatter('en_US', NumberFormatter::CURRENCY);
+        $formatter->setAttribute(NumberFormatter::MIN_FRACTION_DIGITS, self::MIN_FRACTION_DIGITS);
+        $formatter->setAttribute(NumberFormatter::MAX_FRACTION_DIGITS, self::MAX_FRACTION_DIGITS);
+        $formatter->setAttribute(NumberFormatter::ROUNDING_MODE, NumberFormatter::ROUND_HALFUP);
 
-    private static function formatMills(int $mills): string
-    {
-        $dollars = Number::format(intdiv($mills, 1000));
-
-        if ($mills % 10 !== 0) {
-            $fraction = Str::padLeft((string) ($mills % 1000), 3, '0');
-
-            return "\${$dollars}.{$fraction}";
-        }
-
-        $cents = Str::padLeft((string) intdiv($mills % 1000, 10), 2, '0');
-
-        return "\${$dollars}.{$cents}";
+        return $formatter;
     }
 }

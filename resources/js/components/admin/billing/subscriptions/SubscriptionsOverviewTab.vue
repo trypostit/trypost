@@ -10,10 +10,10 @@ import StatTabs from '@/components/admin/shared/StatTabs.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import { metricChange } from '@/lib/admin/change';
 import { countLabel, percentOf } from '@/lib/admin/format';
-import { formatMoneyRounded } from '@/lib/admin/money';
 import { subscriptionPlanLabel } from '@/lib/admin/subscriptions';
 import { accountColor } from '@/lib/analyticsColors';
 import { filled } from '@/lib/helpers';
+import { currencyFromCents } from '@/lib/money';
 import { formatFullNumber, formatPercent, formatSignedNumber, MISSING_VALUE } from '@/lib/utils';
 import type { AdminNetMrr, AdminSubscriptionOverview } from '@/types/admin/billing';
 import type { BarListRow, StatTab, AdminStat, AdminChartSeries } from '@/types/admin/shared';
@@ -49,14 +49,14 @@ const netMrrStat = computed((): AdminStat => {
         return { ...stat, value: MISSING_VALUE, hint: "Couldn't read Stripe" };
     }
 
-    return { ...stat, value: formatMoneyRounded(netMrr.cents), hint: 'Coupons taken off' };
+    return { ...stat, value: currencyFromCents(netMrr.cents, 0), hint: 'Coupons taken off' };
 });
 
 const now = computed((): AdminStat[] => [
     {
         key: 'subs-mrr',
         label: 'MRR (list price)',
-        value: formatMoneyRounded(props.overview.mrr.cents),
+        value: currencyFromCents(props.overview.mrr.cents, 0),
         hint: mrrHint.value,
         change: metricChange(props.overview.changes.mrr),
     },
@@ -64,13 +64,13 @@ const now = computed((): AdminStat[] => [
     {
         key: 'subs-past-due',
         label: 'Past due',
-        value: `${formatMoneyRounded(props.overview.at_risk.past_due_cents)}/mo`,
+        value: `${currencyFromCents(props.overview.at_risk.past_due_cents, 0)}/mo`,
         hint: countLabel(props.overview.at_risk.past_due, 'subscription unpaid', 'subscriptions unpaid'),
     },
     {
         key: 'subs-cancelling',
         label: 'Cancelling',
-        value: `${formatMoneyRounded(props.overview.at_risk.cancelling_cents)}/mo`,
+        value: `${currencyFromCents(props.overview.at_risk.cancelling_cents, 0)}/mo`,
         hint: countLabel(props.overview.at_risk.cancelling, 'subscription cancelling', 'subscriptions cancelling'),
     },
 ]);

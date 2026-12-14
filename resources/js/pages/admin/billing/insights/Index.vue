@@ -27,9 +27,9 @@ import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { metricChange } from '@/lib/admin/change';
 import { countOrZero, percentOf } from '@/lib/admin/format';
-import { formatMoneyRounded } from '@/lib/admin/money';
 import { accountColor } from '@/lib/analyticsColors';
 import { isNumber } from '@/lib/helpers';
+import { currencyFromCents } from '@/lib/money';
 import { formatFullNumber, formatPercent, MISSING_VALUE } from '@/lib/utils';
 import { goalArt, personaArt, softwareArt, type WelcomeOptionArt } from '@/lib/welcomeOptions';
 import { index as insightsIndex } from '@/routes/admin/billing/insights';
@@ -109,7 +109,7 @@ const summary = computed((): AdminStat[] => [
     {
         key: 'insights-mrr',
         label: 'New MRR',
-        value: formatMoneyRounded(props.insights.totals.new_mrr_cents),
+        value: currencyFromCents(props.insights.totals.new_mrr_cents, 0),
         hint: 'Their first subscriptions, at list price',
         change: metricChange(props.insights.changes.new_mrr_cents),
     },
