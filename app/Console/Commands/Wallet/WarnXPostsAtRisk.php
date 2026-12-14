@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Wallet;
 
-use App\Actions\Wallet\PriceUnpaidXPost;
-use App\Enums\Billing\Currency;
+use App\Actions\Wallet\MeasureUncoveredXPosts;
 use App\Enums\SocialAccount\Platform;
 use App\Mail\WalletPostsAtRisk;
 use App\Models\Account;
 use App\Models\Post;
-use App\Models\Wallet;
-use App\Services\Wallet\ExchangeRate;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -27,7 +24,7 @@ class WarnXPostsAtRisk extends Command
 
     protected $description = 'Email the owners whose balance will not cover the X posts scheduled for the next 24 hours';
 
-    public function handle(): int
+    public function handle(MeasureUncoveredXPosts $measureUncoveredXPosts): int
     {
         Post::query()
             ->with('workspace.account.owner', 'workspace.account.wallet', 'workspace.account.subscriptions')
@@ -36,7 +33,7 @@ class WarnXPostsAtRisk extends Command
             ->whereBetween('scheduled_at', [now(), now()->addHours(self::WINDOW_HOURS)])
             ->get()
             ->groupBy(fn (Post $post): string => (string) $post->workspace->account_id)
-            ->each(fn (Collection $posts) => $this->warnOwnerIfUncovered($posts->first()->workspace->account, $posts));
+            ->each(fn (Collection $posts) => $this->warnOwnerIfUncovered($posts->first()->workspace->account, $posts, $measureUncoveredXPosts));
 
         return self::SUCCESS;
     }
@@ -44,10 +41,8 @@ class WarnXPostsAtRisk extends Command
     /**
      * @param  Collection<int, Post>  $posts
      */
-    private function warnOwnerIfUncovered(Account $account, Collection $posts): void
+    private function warnOwnerIfUncovered(Account $account, Collection $posts, MeasureUncoveredXPosts $measureUncoveredXPosts): void
     {
-        $wallet = $account->wallet;
-
         if (! $account->hasActiveSubscription()) {
             return;
         }
@@ -56,14 +51,9 @@ class WarnXPostsAtRisk extends Command
             return;
         }
 
-        $balanceMicros = $wallet->balance_micros;
-        $costMicros = (int) $posts->sum(fn (Post $post): int => app(PriceUnpaidXPost::class)->execute($post));
+        $costMicros = $measureUncoveredXPosts->execute($account->wallet, $posts);
 
-        if ($costMicros <= $balanceMicros) {
-            return;
-        }
-
-        if ($wallet->autoTopUpWouldCover($costMicros) && self::canAutoTopUpPay($wallet)) {
+        if (blank($costMicros)) {
             return;
         }
 
@@ -71,26 +61,11 @@ class WarnXPostsAtRisk extends Command
             return;
         }
 
-        Mail::to($account->owner)->send(new WalletPostsAtRisk($account->owner, $posts->pluck('id')->all(), $costMicros, $balanceMicros));
+        Mail::to($account->owner)->send(new WalletPostsAtRisk($account->owner, $posts->pluck('id')->all(), $costMicros, $account->wallet->balance_micros));
 
         $posts->each(function (Post $post): void {
             Cache::put(self::warnedKey($post), true, now()->addHours(self::WARNED_REMEMBERED_HOURS));
         });
-    }
-
-    private static function canAutoTopUpPay(Wallet $wallet): bool
-    {
-        if (filled($wallet->auto_top_up_pending_payment)) {
-            return true;
-        }
-
-        $currency = $wallet->autoTopUpCurrency();
-
-        if ($currency === Currency::Usd) {
-            return true;
-        }
-
-        return filled(ExchangeRate::fromDollarsOrNull($currency));
     }
 
     private static function accountWarnedKey(Account $account): string

@@ -489,7 +489,7 @@ test('an account whose wallet was never created fails the unfunded posts check i
     $wallet->delete();
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
 
-    expect(fn () => $this->artisan('wallets:warn-x-posts-at-risk')->run())->toThrow(ErrorException::class);
+    expect(fn () => $this->artisan('wallets:warn-x-posts-at-risk')->run())->toThrow(TypeError::class);
 
     Mail::assertNothingQueued();
     expect(Wallet::query()->where('account_id', $workspace->account_id)->exists())->toBeFalse();
