@@ -121,8 +121,8 @@ function fakeAutoTopUpStripe(string $outcome = 'succeeded', ?Closure $whileCreat
         }
     };
 
-    $client->quote = fakeStripeFxQuote();
     ApiRequestor::setHttpClient($client);
+    $client->quote = fakeStripeFxQuote();
 
     return $client;
 }

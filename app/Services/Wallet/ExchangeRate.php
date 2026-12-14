@@ -6,17 +6,15 @@ namespace App\Services\Wallet;
 
 use App\Enums\Billing\Currency;
 use App\Exceptions\Wallet\ExchangeRateUnavailableException;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Laravel\Cashier\Cashier;
+use Stripe\Exception\ApiErrorException;
 
 /**
  * Stripe's live rate from dollars to another currency, from its FX Quotes API.
- * It is a preview that stripe-php has no service for, asked with the preview
- * version (bump `STRIPE_VERSION` when Stripe retires it) and a short timeout of
- * its own, since a Stripe call made through Cashier waits up to 80 seconds. A
- * quote with no lock costs nothing. Its `exchange_rate` takes Stripe's
+ * It is a preview the stable stripe-php has no service for, so it goes through
+ * the SDK's raw request with the preview version (bump `STRIPE_VERSION` when
+ * Stripe retires it). A quote with no lock costs nothing. Its `exchange_rate` takes Stripe's
  * conversion fee off, which a charge in the account's own currency never pays,
  * so the `base_rate` is read.
  */
@@ -27,8 +25,6 @@ final class ExchangeRate
     private const int CACHE_MINUTES = 15;
 
     private const int UNAVAILABLE_SECONDS = 60;
-
-    private const int TIMEOUT_SECONDS = 5;
 
     private const string UNAVAILABLE = 'unavailable';
 
@@ -84,24 +80,16 @@ final class ExchangeRate
     private static function fetch(Currency $currency): ?float
     {
         try {
-            $response = Http::withToken((string) config('cashier.secret'))
-                ->withHeaders(['Stripe-Version' => self::STRIPE_VERSION])
-                ->timeout(self::TIMEOUT_SECONDS)
-                ->asForm()
-                ->post(Cashier::$apiBaseUrl.'/v1/fx_quotes', [
-                    'to_currency' => $currency->value,
-                    'from_currencies' => [Currency::Usd->value],
-                    'lock_duration' => 'none',
-                ]);
-        } catch (ConnectionException) {
+            $response = Cashier::stripe()->rawRequest('post', '/v1/fx_quotes', [
+                'to_currency' => $currency->value,
+                'from_currencies' => [Currency::Usd->value],
+                'lock_duration' => 'none',
+            ], ['stripe_version' => self::STRIPE_VERSION]);
+        } catch (ApiErrorException) {
             return null;
         }
 
-        if ($response->failed()) {
-            return null;
-        }
-
-        $rate = (float) $response->json('rates.usd.rate_details.base_rate');
+        $rate = (float) data_get($response->json, 'rates.usd.rate_details.base_rate');
 
         if (! $currency->isPlausibleRateFromDollars($rate)) {
             return null;

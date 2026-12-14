@@ -29,11 +29,9 @@ use App\Support\ChannelPermissions;
 use App\Support\Social\PendingConnection;
 use App\Support\Social\Poll;
 use Carbon\CarbonInterface;
-use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpClientRequest;
-use Illuminate\Http\Client\Response as HttpClientResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +40,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
-use Laravel\Cashier\Cashier;
 use Laravel\Cashier\Events\WebhookReceived;
 use Laravel\Mcp\Server\Testing\TestResponse as McpTestResponse;
 use Stripe\ApiRequestor;
@@ -50,6 +47,7 @@ use Stripe\HttpClient\ClientInterface;
 use Stripe\Invoice as StripeInvoice;
 use Stripe\Subscription as StripeSubscription;
 use Tests\BrowserTestCase;
+use Tests\FakeStripeFxQuoteClient;
 use Tests\FakeStripeReadClient;
 use Tests\TestCase;
 
@@ -68,6 +66,7 @@ pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->beforeEach(function (): void {
         Http::preventStrayRequests();
+        ApiRequestor::setHttpClient(null);
         fakePwnedPasswords();
         fakeChatGptEgressRanges();
         Queue::fake([BootstrapAccountAnalytics::class]);
@@ -625,50 +624,31 @@ function fakeStripeReads(array $prices = [], array $subscriptions = [], bool $do
 
 /**
  * Answers Stripe's `POST /v1/fx_quotes` for dollars into reais with the
- * returned object's rate, or with an error while it holds none. Http::fake
- * keeps the first stub for a URL, so a test changes the object, never fakes again.
+ * returned client's rate, or with an error while it holds none. It wraps the
+ * Stripe client set before it, so a test sets its own client first.
  */
-function fakeStripeFxQuote(?float $exchangeRate = 5.4321): object
+function fakeStripeFxQuote(?float $exchangeRate = 5.4321): FakeStripeFxQuoteClient
 {
     config(['cashier.secret' => 'sk_test_fake']);
 
-    $quote = new class($exchangeRate)
-    {
-        public ?Closure $whileQuoting = null;
-
-        public function __construct(public ?float $rate) {}
-    };
-
-    Http::fake([Cashier::$apiBaseUrl.'/v1/fx_quotes' => function () use ($quote): PromiseInterface {
-        if (filled($quote->whileQuoting)) {
-            ($quote->whileQuoting)();
-        }
-
-        if (blank($quote->rate)) {
-            return Http::response(['error' => ['type' => 'api_error', 'message' => 'Stripe is down']], 500);
-        }
-
-        return Http::response([
-            'id' => 'fxq_wallet',
-            'object' => 'fx_quote',
-            'lock_duration' => 'none',
-            'to_currency' => 'brl',
-            'rates' => ['usd' => [
-                'exchange_rate' => round($quote->rate * 0.98, 5),
-                'rate_details' => ['base_rate' => $quote->rate, 'duration_premium' => 0, 'fx_fee_rate' => 0.02, 'reference_rate' => $quote->rate, 'reference_rate_provider' => 'ecb'],
-            ]],
-        ]);
-    }]);
+    $quote = new FakeStripeFxQuoteClient($exchangeRate);
+    ApiRequestor::setHttpClient($quote);
 
     return $quote;
 }
 
 /**
- * @return Collection<int, array{0: HttpClientRequest, 1: ?HttpClientResponse}>
+ * @return Collection<int, array{method: string, params: array<string, mixed>, headers: array<string, string>}>
  */
 function stripeFxQuoteRequests(): Collection
 {
-    return Http::recorded(fn (HttpClientRequest $request): bool => $request->url() === Cashier::$apiBaseUrl.'/v1/fx_quotes');
+    $client = ApiRequestor::httpClient();
+
+    if (! $client instanceof FakeStripeFxQuoteClient) {
+        return collect();
+    }
+
+    return collect($client->requests);
 }
 
 /**

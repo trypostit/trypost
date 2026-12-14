@@ -40,8 +40,6 @@ function fakeWalletStripe(array $paymentIntents = [], int $failingRequests = 0, 
 {
     config(['cashier.secret' => 'sk_test_fake']);
 
-    fakeStripeFxQuote($exchangeRate);
-
     $client = new class($paymentIntents, $failingRequests, $charges, $customerCurrency) implements ClientInterface
     {
         /** @var list<array{method: string, path: string, params: array<string, mixed>, headers: list<string>}> */
@@ -154,6 +152,7 @@ function fakeWalletStripe(array $paymentIntents = [], int $failingRequests = 0, 
     };
 
     ApiRequestor::setHttpClient($client);
+    fakeStripeFxQuote($exchangeRate);
 
     return $client;
 }
@@ -296,7 +295,7 @@ test('an account billed in reais pays its dollars of credit in reais at Stripe\'
         ->assertRedirect('https://checkout.stripe.test/cs_wallet');
 
     $session = collect($stripe->requests)->firstWhere('path', 'v1/checkout/sessions');
-    [$quote] = stripeFxQuoteRequests()->sole();
+    $quote = stripeFxQuoteRequests()->sole();
     $metadata = [
         'trypost_wallet_account_id' => $this->account->id,
         'trypost_wallet_amount_micros' => 25_000_000,
@@ -313,10 +312,10 @@ test('an account billed in reais pays its dollars of credit in reais at Stripe\'
         ->and(data_get($session, 'params.line_items.0.price_data.product_data.name'))->toBe('TryPost balance: US$ 25.00')
         ->and(data_get($session, 'params.metadata'))->toEqual($metadata)
         ->and(data_get($session, 'params.payment_intent_data.metadata'))->toEqual($metadata)
-        ->and($quote->method())->toBe('POST')
-        ->and($quote->data())->toEqual(['to_currency' => 'brl', 'from_currencies' => ['usd'], 'lock_duration' => 'none'])
-        ->and($quote->header('Stripe-Version'))->toBe([ExchangeRate::STRIPE_VERSION])
-        ->and($quote->header('Authorization'))->toBe(['Bearer sk_test_fake']);
+        ->and(data_get($quote, 'method'))->toBe('post')
+        ->and(data_get($quote, 'params'))->toEqual(['to_currency' => 'brl', 'from_currencies' => ['usd'], 'lock_duration' => 'none'])
+        ->and(data_get($quote, 'headers.Stripe-Version'))->toBe(ExchangeRate::STRIPE_VERSION)
+        ->and(data_get($quote, 'headers.Authorization'))->toBe('Bearer sk_test_fake');
 });
 
 test('a rate whose reais are a whole number of centavos charges exactly that', function () {
