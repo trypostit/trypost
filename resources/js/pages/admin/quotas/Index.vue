@@ -14,6 +14,7 @@ import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import PageTabs from '@/components/PageTabs.vue';
 import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
+import { Skeleton } from '@/components/ui/skeleton';
 import { TabsContent } from '@/components/ui/tabs';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
@@ -39,7 +40,7 @@ const props = defineProps<
     AdminRangeProps & {
         tab: string;
         quotas: AdminQuotaUsage;
-        x: AdminXChargeDay[];
+        x?: AdminXChargeDay[];
     }
 >();
 
@@ -66,6 +67,16 @@ const youtubeSubtitle = computed((): string => {
 const xSubtitle = computed((): string => updatedLabel(props.quotas.x.taken_at));
 
 const hasEstimate = computed(() => filled(props.quotas.x.estimate));
+
+const isLoadingCharges = computed(() => props.x === undefined);
+
+const chargeDays = computed((): AdminXChargeDay[] => {
+    if (props.x === undefined) {
+        return [];
+    }
+
+    return props.x;
+});
 </script>
 
 <template>
@@ -160,7 +171,13 @@ const hasEstimate = computed(() => filled(props.quotas.x.estimate));
 
                     <XCostPerDay v-if="hasEstimate" :estimate="quotas.x.estimate" :prices="quotas.x.prices" />
 
-                    <XChargeComparison :days="x" />
+                    <Skeleton
+                        v-if="isLoadingCharges"
+                        class="h-48 w-full rounded-xl"
+                        aria-busy="true"
+                        data-testid="admin-quota-x-charges-loading"
+                    />
+                    <XChargeComparison v-else :days="chargeDays" />
 
                     <template v-if="quotas.x.configured">
                         <XReadsPerDay v-if="filled(quotas.x.usage)" :usage="quotas.x.usage" />

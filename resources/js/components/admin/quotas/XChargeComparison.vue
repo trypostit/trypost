@@ -2,7 +2,7 @@
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import SortableTable from '@/components/SortableTable.vue';
 import date from '@/date';
-import { filled } from '@/lib/helpers';
+import { orDash } from '@/lib/admin/format';
 import type { AdminXChargeDay } from '@/types/admin/quotas';
 import type { SortValue, TableColumn } from '@/types/table';
 
@@ -19,8 +19,6 @@ const COLUMNS: TableColumn<Column>[] = [
     { key: 'x_debited', label: 'Post reads X counted', numeric: true },
     { key: 'difference', label: 'Difference', numeric: true },
 ];
-
-const NOT_READ = '—';
 
 const rowKey = (day: AdminXChargeDay): string => day.date;
 
@@ -42,14 +40,6 @@ const sortValue = (day: AdminXChargeDay, column: Column): SortValue => {
     }
 
     return day.difference_micros;
-};
-
-const orNotRead = (text: string | null): string => {
-    if (filled(text)) {
-        return text;
-    }
-
-    return NOT_READ;
 };
 </script>
 
@@ -77,10 +67,10 @@ const orNotRead = (text: string | null): string => {
                 <span class="text-sm tabular-nums">{{ row.charged_reads }}</span>
             </template>
             <template #cell-x_debited="{ row }">
-                <span class="text-sm tabular-nums">{{ orNotRead(row.x_debited) }}</span>
+                <span class="text-sm tabular-nums">{{ orDash(row.x_debited) }}</span>
             </template>
             <template #cell-difference="{ row }">
-                <span class="text-sm tabular-nums">{{ orNotRead(row.difference) }}</span>
+                <span class="text-sm tabular-nums">{{ orDash(row.difference) }}</span>
             </template>
         </SortableTable>
     </AnalyticsSection>

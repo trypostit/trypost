@@ -7,7 +7,6 @@ namespace App\Actions\Admin\Quota;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
 use App\Models\Post;
-use App\Support\Wallet\Micros;
 use App\Support\Wallet\XPublishCost;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -17,7 +16,7 @@ class BuildXCostEstimate
     /**
      * @param  list<string>  $days  UTC calendar days, `Y-m-d`
      * @param  array<string, int>  $readsByDay
-     * @return list<array{date: string, reads: int, plain: int, with_link: int, cost_reads: float, cost_plain: float, cost_with_link: float}>
+     * @return list<array{date: string, reads: int, plain: int, with_link: int, cost_reads_micros: int, cost_plain_micros: int, cost_with_link_micros: int}>
      */
     public static function execute(array $days, array $readsByDay): array
     {
@@ -38,9 +37,9 @@ class BuildXCostEstimate
                     'reads' => $reads,
                     'plain' => $plain,
                     'with_link' => $withLink,
-                    'cost_reads' => round(Micros::toDollars(Operation::XPostRead->costMicros($reads)), 3),
-                    'cost_plain' => round(Micros::toDollars(Operation::XPostCreate->costMicros($plain)), 3),
-                    'cost_with_link' => round(Micros::toDollars(Operation::XPostCreateWithLink->costMicros($withLink)), 3),
+                    'cost_reads_micros' => Operation::XPostRead->costMicros($reads),
+                    'cost_plain_micros' => Operation::XPostCreate->costMicros($plain),
+                    'cost_with_link_micros' => Operation::XPostCreateWithLink->costMicros($withLink),
                 ];
             })
             ->values()

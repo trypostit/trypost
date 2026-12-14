@@ -49,7 +49,7 @@ test('the x card estimates the cost of every day of the range', function () {
     expect($x['estimate'])->toHaveCount(30)
         ->and(collect($x['estimate'])->last()['date'])->toBe($today)
         ->and(collect($x['estimate'])->firstWhere('date', $yesterday)['reads'])->toBe(200)
-        ->and($x['prices'])->toBe(['read' => 0.005, 'plain' => 0.015, 'with_link' => 0.2]);
+        ->and($x['prices'])->toBe(['read_micros' => 5_000, 'plain_micros' => 15_000, 'with_link_micros' => 200_000]);
 });
 
 test('the x daily usage is cut to the chosen range', function () {

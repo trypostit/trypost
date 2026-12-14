@@ -11,7 +11,6 @@ use App\Services\Admin\Quota\XQuotaReader;
 use App\Services\Admin\Quota\YouTubeQuotaReader;
 use App\Support\Admin\Quota\QuotaSnapshot;
 use App\Support\Admin\Quota\YouTubeQuota;
-use App\Support\Wallet\Micros;
 use Illuminate\Support\Collection;
 
 class BuildQuotaUsage
@@ -25,7 +24,7 @@ class BuildQuotaUsage
      *         credits: array<string, mixed>|null,
      *         usage: array<string, mixed>|null,
      *         estimate: list<array<string, mixed>>,
-     *         prices: array{read: float, plain: float, with_link: float}
+     *         prices: array{read_micros: int, plain_micros: int, with_link_micros: int}
      *     }
      * }
      */
@@ -48,25 +47,24 @@ class BuildQuotaUsage
                 'usage' => self::xUsageBetween(data_get($x, 'data.usage'), $range),
                 'estimate' => self::xEstimate(data_get($x, 'data.usage.daily_project_usage', []), $range),
                 'prices' => [
-                    'read' => Micros::toDollars(Operation::XPostRead->priceMicros()),
-                    'plain' => Micros::toDollars(Operation::XPostCreate->priceMicros()),
-                    'with_link' => Micros::toDollars(Operation::XPostCreateWithLink->priceMicros()),
+                    'read_micros' => Operation::XPostRead->priceMicros(),
+                    'plain_micros' => Operation::XPostCreate->priceMicros(),
+                    'with_link_micros' => Operation::XPostCreateWithLink->priceMicros(),
                 ],
             ],
         ];
     }
 
     /**
-     * @param  array{x: array{configured: bool, usage: array<string, mixed>|null}}  $quotas
      * @return Collection<string, int>
      */
-    public static function xReadsByDay(array $quotas): Collection
+    public static function xReadsByDay(): Collection
     {
-        if (! data_get($quotas, 'x.configured')) {
+        if (! app(XQuotaReader::class)->isConfigured()) {
             return collect();
         }
 
-        return collect(data_get($quotas, 'x.usage.daily_project_usage', []))->pluck('usage', 'date');
+        return collect(data_get(QuotaSnapshot::latest(QuotaSource::X), 'data.usage.daily_project_usage', []))->pluck('usage', 'date');
     }
 
     /**

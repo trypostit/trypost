@@ -77,7 +77,7 @@ test('without X configured the page shows only the charges', function () {
 
     $this->actingAs(admin())
         ->get(route('admin.quotas.index', ['range' => '7d', 'tab' => 'x']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps(fn (AssertableInertia $reload) => $reload
             ->where('x', fn (Collection $days): bool => $days->firstWhere('date', $this->day->toDateString()) === [
                 'date' => $this->day->toDateString(),
                 'charged_micros' => 10_000,
@@ -88,7 +88,7 @@ test('without X configured the page shows only the charges', function () {
                 'charged_reads' => '$0.01',
                 'x_debited' => null,
                 'difference' => null,
-            ]));
+            ])));
 });
 
 test('a day X did not report shows no X count', function () {
@@ -98,8 +98,18 @@ test('a day X did not report shows no X count', function () {
         ->toMatchArray(['charged_micros' => 0, 'x_debited_micros' => null, 'x_debited' => null, 'difference_micros' => null, 'difference' => null]);
 });
 
-test('the quotas page sends the comparison for every day of the range', function () {
+test('the quotas page loads the comparison for every day of the range after it shows', function () {
     $this->actingAs(admin())
         ->get(route('admin.quotas.index', ['range' => '7d']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->has('x', 7));
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->missing('x')
+            ->loadDeferredProps(fn (AssertableInertia $reload) => $reload->has('x', 7)));
+});
+
+test('the YouTube tab leaves the X comparison out', function () {
+    $this->actingAs(admin())
+        ->get(route('admin.quotas.index', ['range' => '7d', 'tab' => 'youtube']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->missing('x')
+            ->missing('deferredProps'));
 });
