@@ -431,8 +431,8 @@ test('an account on the trial without a card cannot turn auto top-up on, only of
 test('a Stripe refund, a lost dispute or an admin debit never starts an automatic top-up', function () {
     Bus::fake([CheckWalletBalance::class]);
 
-    app(ReverseWalletTopUp::class)->forCardRefund($this->account, 'pi_refunded', 5_000_000, 500);
-    app(ReverseWalletTopUp::class)->forLostDispute($this->account, 'pi_disputed', 'dp_lost', 5_000_000, 500);
+    app(ReverseWalletTopUp::class)->forCardRefund(reversedTopUpMetadata($this->wallet), 'pi_refunded', 500, 500);
+    app(ReverseWalletTopUp::class)->forLostDispute(reversedTopUpMetadata($this->wallet), 'pi_disputed', 'dp_lost', 500, 500);
     app(AdjustWallet::class)->execute(User::factory()->create(), $this->account, -Micros::fromDollars(5), 'Refund', (string) Str::uuid());
 
     expect($this->wallet->transactions()->where('type', TransactionType::Adjustment)->count())->toBe(3);
@@ -442,7 +442,7 @@ test('a Stripe refund, a lost dispute or an admin debit never starts an automati
 test('a lost dispute turns auto top-up off without an email', function () {
     Mail::fake();
 
-    app(ReverseWalletTopUp::class)->forLostDispute($this->account, 'pi_disputed', 'dp_lost', 5_000_000, 500);
+    app(ReverseWalletTopUp::class)->forLostDispute(reversedTopUpMetadata($this->wallet), 'pi_disputed', 'dp_lost', 500, 500);
 
     $wallet = $this->wallet->fresh();
 
@@ -455,12 +455,12 @@ test('a lost dispute turns auto top-up off without an email', function () {
 
 test('a lost dispute sent again after the owner turned auto top-up back on leaves it on', function () {
     fakeAutoTopUpStripe();
-    app(ReverseWalletTopUp::class)->forLostDispute($this->account, 'pi_disputed', 'dp_lost', 5_000_000, 500);
+    app(ReverseWalletTopUp::class)->forLostDispute(reversedTopUpMetadata($this->wallet), 'pi_disputed', 'dp_lost', 500, 500);
 
     $this->actingAs($this->owner)
         ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => null])
         ->assertSessionHasNoErrors();
-    app(ReverseWalletTopUp::class)->forLostDispute($this->account->fresh(), 'pi_disputed', 'dp_lost', 5_000_000, 500);
+    app(ReverseWalletTopUp::class)->forLostDispute(reversedTopUpMetadata($this->wallet), 'pi_disputed', 'dp_lost', 500, 500);
 
     $wallet = $this->wallet->fresh();
 
@@ -469,8 +469,22 @@ test('a lost dispute sent again after the owner turned auto top-up back on leave
         ->and($wallet->transactions()->where('idempotency_key', 'card-dispute:dp_lost')->count())->toBe(1);
 });
 
+test('a lost dispute with nothing left to debit is still recorded, so a resent one leaves auto top-up on', function () {
+    fakeAutoTopUpStripe();
+    app(ReverseWalletTopUp::class)->forCardRefund(reversedTopUpMetadata($this->wallet), 'pi_disputed', 500, 500);
+    app(ReverseWalletTopUp::class)->forLostDispute(reversedTopUpMetadata($this->wallet), 'pi_disputed', 'dp_lost', 500, 500);
+
+    $this->actingAs($this->owner)
+        ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => null])
+        ->assertSessionHasNoErrors();
+    app(ReverseWalletTopUp::class)->forLostDispute(reversedTopUpMetadata($this->wallet), 'pi_disputed', 'dp_lost', 500, 500);
+
+    expect($this->wallet->fresh()->auto_top_up_enabled)->toBeTrue()
+        ->and($this->wallet->transactions()->where('idempotency_key', 'card-dispute:dp_lost')->value('amount_micros'))->toBe(0);
+});
+
 test('a refund leaves auto top-up on', function () {
-    app(ReverseWalletTopUp::class)->forCardRefund($this->account, 'pi_refunded', 5_000_000, 500);
+    app(ReverseWalletTopUp::class)->forCardRefund(reversedTopUpMetadata($this->wallet), 'pi_refunded', 500, 500);
 
     expect($this->wallet->fresh()->auto_top_up_enabled)->toBeTrue();
 });
@@ -1227,3 +1241,14 @@ test('with the wallet off there is no auto top-up', function () {
         ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => false])
         ->assertNotFound();
 });
+
+function reversedTopUpMetadata(Wallet $wallet): array
+{
+    return [
+        'trypost_wallet_account_id' => $wallet->account_id,
+        'trypost_wallet_amount_micros' => '5000000',
+        'trypost_wallet_type' => 'auto_top_up',
+        'trypost_wallet_payment_currency' => 'usd',
+        'trypost_wallet_payment_amount' => '500',
+    ];
+}

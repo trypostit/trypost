@@ -5,94 +5,57 @@ declare(strict_types=1);
 namespace App\Actions\Wallet;
 
 use App\Enums\Wallet\TransactionType;
-use App\Models\Account;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use App\Support\Wallet\ChargeKey;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletLock;
 use App\Support\Wallet\WalletStripeMetadata;
+use Closure;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ReverseWalletTopUp
 {
-    private const string REFUND_KEY = 'card-refund:';
-
-    private const string UNDONE_REFUND_KEY = 'card-refund-undone:';
-
-    private const string DISPUTE_KEY = 'card-dispute:';
-
     public function __construct(private RecordWalletEntry $recordWalletEntry) {}
-
-    /**
-     * @param  array<string, mixed>  $metadata
-     */
-    public function forCardRefundEvent(array $metadata, string $paymentIntentId, int $refundedCents, int $chargedCents): ?WalletTransaction
-    {
-        $account = WalletStripeMetadata::account($metadata);
-
-        if (blank($account)) {
-            return null;
-        }
-
-        return $this->forCardRefund($account, $paymentIntentId, WalletStripeMetadata::amountMicros($metadata), $this->shareOfTopUpCents($metadata, $refundedCents, $chargedCents));
-    }
-
-    /**
-     * @param  array<string, mixed>  $metadata
-     */
-    public function restoreUndoneCardRefundEvent(array $metadata, string $paymentIntentId, string $refundId, int $refundedCents, int $chargedCents): ?WalletTransaction
-    {
-        $account = WalletStripeMetadata::account($metadata);
-
-        if (blank($account)) {
-            return null;
-        }
-
-        return $this->restoreUndoneCardRefund($account, $paymentIntentId, $refundId, $this->shareOfTopUpCents($metadata, $refundedCents, $chargedCents));
-    }
-
-    /**
-     * @param  array<string, mixed>  $metadata
-     */
-    public function forLostDisputeEvent(array $metadata, string $paymentIntentId, string $disputeId, int $disputedCents, int $chargedCents): ?WalletTransaction
-    {
-        $account = WalletStripeMetadata::account($metadata);
-
-        if (blank($account)) {
-            return null;
-        }
-
-        return $this->forLostDispute($account, $paymentIntentId, $disputeId, WalletStripeMetadata::amountMicros($metadata), $this->shareOfTopUpCents($metadata, $disputedCents, $chargedCents));
-    }
 
     /**
      * Stripe reports a charge's refunds as the running total, so the debit is
      * what that total adds to what this payment already took back: events
      * that repeat or arrive out of order debit nothing.
+     *
+     * @param  array<string, mixed>  $metadata
      */
-    public function forCardRefund(Account $account, string $paymentIntentId, int $topUpMicros, int $refundedTopUpCents): ?WalletTransaction
+    public function forCardRefund(array $metadata, string $paymentIntentId, int $refundedMinorUnits, int $chargedMinorUnits): ?WalletTransaction
     {
-        return WalletLock::run($account->wallet->id, function (Wallet $wallet) use ($paymentIntentId, $topUpMicros, $refundedTopUpCents): ?WalletTransaction {
+        $refundedTopUpCents = $this->shareOfTopUpCents($metadata, $refundedMinorUnits, $chargedMinorUnits);
+
+        return $this->onWallet($metadata, function (Wallet $wallet) use ($metadata, $paymentIntentId, $refundedTopUpCents): ?WalletTransaction {
             $wantedMicros = Micros::fromCents($refundedTopUpCents) - $this->refundedMicros($wallet, $paymentIntentId);
-            $key = self::REFUND_KEY."{$paymentIntentId}:{$refundedTopUpCents}";
             $attempt = $this->restoredCount($wallet, $paymentIntentId) + 1;
 
-            return $this->debit($wallet, $paymentIntentId, $topUpMicros, $wantedMicros, $key, $attempt);
+            return $this->debit($wallet, $paymentIntentId, WalletStripeMetadata::amountMicros($metadata), $wantedMicros, ChargeKey::forCardRefund($paymentIntentId, $refundedTopUpCents), $attempt);
         });
     }
 
     /**
      * A refund that failed or was canceled lowers the charge's running total
      * again, so the wallet gets back what its refunds took above that total.
+     *
+     * @param  array<string, mixed>  $metadata
      */
-    public function restoreUndoneCardRefund(Account $account, string $paymentIntentId, string $refundId, int $refundedTopUpCents): ?WalletTransaction
+    public function restoreUndoneCardRefund(array $metadata, string $paymentIntentId, string $refundId, int $refundedMinorUnits, int $chargedMinorUnits): ?WalletTransaction
     {
-        $key = self::UNDONE_REFUND_KEY.$refundId;
+        $refundedTopUpCents = $this->shareOfTopUpCents($metadata, $refundedMinorUnits, $chargedMinorUnits);
+        $key = ChargeKey::forUndoneCardRefund($refundId);
 
-        return WalletLock::run($account->wallet->id, function (Wallet $wallet) use ($paymentIntentId, $refundedTopUpCents, $key): ?WalletTransaction {
+        return $this->onWallet($metadata, function (Wallet $wallet) use ($paymentIntentId, $refundedTopUpCents, $key): ?WalletTransaction {
             $excessMicros = $this->refundedMicros($wallet, $paymentIntentId) - Micros::fromCents($refundedTopUpCents);
 
-            if ($excessMicros <= 0 || $wallet->transactions()->where('idempotency_key', $key)->exists()) {
+            if ($excessMicros <= 0) {
+                return null;
+            }
+
+            if ($wallet->transactions()->where('idempotency_key', $key)->exists()) {
                 return null;
             }
 
@@ -103,19 +66,50 @@ class ReverseWalletTopUp
         });
     }
 
-    public function forLostDispute(Account $account, string $paymentIntentId, string $disputeId, int $topUpMicros, int $disputedTopUpCents): ?WalletTransaction
+    /**
+     * The dispute is recorded even when nothing is left to debit, so a resent
+     * event never turns auto top-up off again after the owner turned it on.
+     *
+     * @param  array<string, mixed>  $metadata
+     */
+    public function forLostDispute(array $metadata, string $paymentIntentId, string $disputeId, int $disputedMinorUnits, int $chargedMinorUnits): ?WalletTransaction
     {
-        $key = self::DISPUTE_KEY.$disputeId;
+        $disputedTopUpCents = $this->shareOfTopUpCents($metadata, $disputedMinorUnits, $chargedMinorUnits);
+        $key = ChargeKey::forLostDispute($disputeId);
 
-        return WalletLock::run($account->wallet->id, function (Wallet $wallet) use ($paymentIntentId, $topUpMicros, $disputedTopUpCents, $key): ?WalletTransaction {
+        return $this->onWallet($metadata, function (Wallet $wallet) use ($metadata, $paymentIntentId, $disputedTopUpCents, $key): ?WalletTransaction {
             if ($wallet->transactions()->where('idempotency_key', $key)->exists()) {
                 return null;
             }
 
             $wallet->stopAutoTopUp();
 
-            return $this->debit($wallet, $paymentIntentId, $topUpMicros, Micros::fromCents($disputedTopUpCents), $key);
+            $debit = $this->debit($wallet, $paymentIntentId, WalletStripeMetadata::amountMicros($metadata), Micros::fromCents($disputedTopUpCents), $key);
+
+            if (filled($debit)) {
+                return $debit;
+            }
+
+            return $this->recordWalletEntry->withoutAutoTopUp($wallet, TransactionType::Adjustment, 0, [
+                'idempotency_key' => $key,
+                'reversed_payment_intent_id' => $paymentIntentId,
+            ]);
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     * @param  Closure(Wallet): ?WalletTransaction  $reverse
+     */
+    private function onWallet(array $metadata, Closure $reverse): ?WalletTransaction
+    {
+        $account = WalletStripeMetadata::account($metadata);
+
+        if (blank($account)) {
+            return null;
+        }
+
+        return WalletLock::run($account->wallet->id, $reverse);
     }
 
     private function debit(Wallet $wallet, string $paymentIntentId, int $topUpMicros, int $wantedMicros, string $key, int $attempt = 1): ?WalletTransaction
@@ -143,12 +137,12 @@ class ReverseWalletTopUp
 
     private function restoredCount(Wallet $wallet, string $paymentIntentId): int
     {
-        return $this->reversals($wallet, $paymentIntentId)->whereLike('idempotency_key', self::UNDONE_REFUND_KEY.'%')->count();
+        return $this->reversals($wallet, $paymentIntentId)->where('amount_micros', '>', 0)->count();
     }
 
     private function refundedMicros(Wallet $wallet, string $paymentIntentId): int
     {
-        return -1 * (int) $this->reversals($wallet, $paymentIntentId)->whereNotLike('idempotency_key', self::DISPUTE_KEY.'%')->sum('amount_micros');
+        return -1 * (int) $this->reversals($wallet, $paymentIntentId)->whereNotLike('idempotency_key', ChargeKey::LOST_DISPUTE_PREFIX.'%')->sum('amount_micros');
     }
 
     private function reversedMicros(Wallet $wallet, string $paymentIntentId): int

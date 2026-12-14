@@ -1114,7 +1114,7 @@ test('a top-up reported twice, spent, refunded in part, given back by a failed r
     sendStripeWebhook('charge.dispute.closed', ['id' => 'dp_wallet', 'object' => 'dispute', 'charge' => 'ch_wallet', 'payment_intent' => 'pi_wallet', 'amount' => 2500, 'currency' => 'usd', 'status' => 'lost', 'metadata' => []]);
 
     expect(WalletTransaction::query()->where('type', TransactionType::TopUp)->sole()->amount_micros)->toBe(25_000_000)
-        ->and(WalletTransaction::query()->where('type', TransactionType::Adjustment)->pluck('amount_micros')->sort()->values()->all())->toBe([-25_000_000, -10_000_000, 10_000_000])
+        ->and(WalletTransaction::query()->where('type', TransactionType::Adjustment)->pluck('amount_micros')->sort()->values()->all())->toBe([-25_000_000, -10_000_000, 0, 10_000_000])
         ->and($this->wallet->fresh()->balance_micros)->toBe(-15_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });

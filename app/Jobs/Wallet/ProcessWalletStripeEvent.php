@@ -74,20 +74,20 @@ class ProcessWalletStripeEvent implements ShouldQueue
     {
         $current = Cashier::stripe()->charges->retrieve((string) data_get($this->object, 'id'));
 
-        $reverseTopUp->forCardRefundEvent($current->metadata->toArray(), (string) $current->payment_intent, $current->amount_refunded, $current->amount);
+        $reverseTopUp->forCardRefund($current->metadata->toArray(), (string) $current->payment_intent, $current->amount_refunded, $current->amount);
     }
 
     private function restoreUndoneRefund(ReverseWalletTopUp $reverseTopUp): void
     {
         $charge = Cashier::stripe()->charges->retrieve((string) data_get($this->object, 'charge'));
 
-        $reverseTopUp->restoreUndoneCardRefundEvent($charge->metadata->toArray(), (string) $charge->payment_intent, (string) data_get($this->object, 'id'), $charge->amount_refunded, $charge->amount);
+        $reverseTopUp->restoreUndoneCardRefund($charge->metadata->toArray(), (string) $charge->payment_intent, (string) data_get($this->object, 'id'), $charge->amount_refunded, $charge->amount);
     }
 
     private function debitLostDispute(ReverseWalletTopUp $reverseTopUp): void
     {
         $paymentIntent = Cashier::stripe()->paymentIntents->retrieve((string) data_get($this->object, 'payment_intent'));
 
-        $reverseTopUp->forLostDisputeEvent($paymentIntent->metadata->toArray(), $paymentIntent->id, (string) data_get($this->object, 'id'), (int) data_get($this->object, 'amount'), $paymentIntent->amount);
+        $reverseTopUp->forLostDispute($paymentIntent->metadata->toArray(), $paymentIntent->id, (string) data_get($this->object, 'id'), (int) data_get($this->object, 'amount'), $paymentIntent->amount);
     }
 }
