@@ -20,18 +20,6 @@ test('formats micros as dollars', function () {
     }
 });
 
-test('reads dollars and cents typed as text', function (string $text, int $micros) {
-    expect(Micros::fromDollarText($text))->toBe($micros);
-})->with([
-    'whole dollars' => ['5', 5_000_000],
-    'cents' => ['5.25', 5_250_000],
-    'one decimal' => ['0.5', 500_000],
-]);
-
-test('refuses text that is not dollars and cents', function (string $text) {
-    Micros::fromDollarText($text);
-})->with(['1.005', '-1', 'abc', ''])->throws(InvalidArgumentException::class);
-
 test('turns micros into the whole dollars they hold', function (int $micros, int $dollars) {
     expect(Micros::toWholeDollars($micros))->toBe($dollars);
 })->with([

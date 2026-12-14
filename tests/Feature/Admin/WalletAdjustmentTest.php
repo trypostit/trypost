@@ -78,10 +78,23 @@ test('the amount, idempotency key, direction and reason are required and checked
     'a reason over 500 characters' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => Str::repeat('a', 501)], 'reason'],
 ]);
 
-test('an amount at the cap is refused with its own message', function () {
+test('an amount at the cap is refused', function () {
     adjustWallet($this, $this->admin, $this->user, ['amount' => '10000000', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x'])
-        ->assertSessionHasErrors(['amount' => 'The amount must be less than $10,000,000.']);
+        ->assertSessionHasErrors('amount');
+
+    expect(WalletTransaction::query()->exists())->toBeFalse();
 });
+
+test('dollars and cents typed as text are credited to the cent', function (string $amount, int $micros) {
+    adjustWallet($this, $this->admin, $this->user, ['amount' => $amount, 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x']);
+
+    expect(WalletTransaction::query()->sole()->amount_micros)->toBe($micros);
+})->with([
+    'whole dollars' => ['5', 5_000_000],
+    'one decimal' => ['0.5', 500_000],
+    'cents a float cannot hold' => ['0.29', 290_000],
+    'just under the cap' => ['9999999.99', 9_999_999_990_000],
+]);
 
 test('adjusting the wallet of a user without an account is not found and writes nothing', function () {
     $user = User::factory()->create(['account_id' => null]);

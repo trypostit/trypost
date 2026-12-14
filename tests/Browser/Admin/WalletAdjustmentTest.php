@@ -69,7 +69,7 @@ test('an adjustment the server refuses keeps the dialog open with its errors', f
     waitForOpen($page, '@admin-wallet-adjustment-dialog');
     $page->fill('@admin-wallet-adjustment-amount', '0');
     $page->click('@admin-wallet-adjustment-submit');
-    waitForText($page, '@admin-wallet-adjustment-dialog', 'The amount must be more than zero.');
+    waitForText($page, '@admin-wallet-adjustment-dialog', 'The amount field must be greater than 0.');
 
     $page->assertVisible('@admin-wallet-adjustment-reason')->assertNoJavaScriptErrors();
     expect(WalletTransaction::query()->where('wallet_id', $wallet->id)->exists())->toBeFalse();

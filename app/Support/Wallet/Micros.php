@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Wallet;
 
-use Illuminate\Support\Str;
 use InvalidArgumentException;
 use NumberFormatter;
 
@@ -37,17 +36,6 @@ final class Micros
     public static function fromDollars(int $dollars): int
     {
         return $dollars * self::PER_DOLLAR;
-    }
-
-    public static function fromDollarText(string $dollars): int
-    {
-        if (! Str::isMatch('/^\d+(?:\.\d{1,2})?$/', $dollars)) {
-            throw new InvalidArgumentException("{$dollars} is not an amount in dollars and cents.");
-        }
-
-        $cents = Str::padRight(Str::match('/\.(\d{1,2})$/', $dollars), 2, '0');
-
-        return self::fromCents(((int) Str::before($dollars, '.')) * 100 + (int) $cents);
     }
 
     public static function toWholeDollars(int $micros): int
