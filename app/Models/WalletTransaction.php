@@ -6,7 +6,9 @@ namespace App\Models;
 
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
+use App\Observers\WalletTransactionObserver;
 use Database\Factories\WalletTransactionFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,18 +16,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use LogicException;
 
+#[ObservedBy([WalletTransactionObserver::class])]
 class WalletTransaction extends Model
 {
     /** @use HasFactory<WalletTransactionFactory> */
     use HasFactory, HasUuids;
 
     public const UPDATED_AT = null;
-
-    private const array STAMPS = ['unconfirmed_at', 'confirmed_missing_at', 'resent_at'];
-
-    private const array FORWARD_STAMPS = ['confirmed_missing_at', 'resent_at'];
 
     protected $fillable = [
         'wallet_id',
@@ -52,19 +50,6 @@ class WalletTransaction extends Model
         'confirmed_missing_at',
         'resent_at',
     ];
-
-    protected static function booted(): void
-    {
-        static::deleting(function (): never {
-            throw new LogicException('Wallet transactions are append-only and cannot be deleted.');
-        });
-
-        static::updating(function (WalletTransaction $transaction): void {
-            if (! $transaction->onlySettlesOrStamps()) {
-                throw new LogicException('Wallet transactions are append-only: only settled_at and the stamps can be set, and a stamp only moves forward.');
-            }
-        });
-    }
 
     protected function casts(): array
     {
@@ -211,47 +196,5 @@ class WalletTransaction extends Model
         }
 
         $this->update([$column => now()]);
-    }
-
-    private function onlySettlesOrStamps(): bool
-    {
-        if (filled($this->getOriginal('settled_at'))) {
-            return false;
-        }
-
-        if ($this->isDirty('settled_at')) {
-            return $this->onlySets(['settled_at', 'x_post_id']);
-        }
-
-        return $this->onlySets(self::STAMPS);
-    }
-
-    /**
-     * @param  list<string>  $columns
-     */
-    private function onlySets(array $columns): bool
-    {
-        $changes = collect($this->getDirty())->keys();
-
-        if ($changes->diff($columns)->isNotEmpty()) {
-            return false;
-        }
-
-        return $changes->every(fn (string $column): bool => $this->setsOnceOrMovesForward($column));
-    }
-
-    private function setsOnceOrMovesForward(string $column): bool
-    {
-        if (blank($this->{$column})) {
-            return false;
-        }
-
-        $original = $this->getOriginal($column);
-
-        if (blank($original)) {
-            return true;
-        }
-
-        return in_array($column, self::FORWARD_STAMPS, true) && $this->{$column}->greaterThan($original);
     }
 }
