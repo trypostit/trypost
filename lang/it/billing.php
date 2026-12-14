@@ -125,13 +125,6 @@ return [
     'wallet' => [
         'subscription_required' => 'Non hai ancora un piano. Per aggiungere credito, abbonati prima.',
         'subscribe' => 'Abbonati ora',
-        'banner' => [
-            'owner_unsubscribed' => 'Non hai saldo, quindi i tuoi post su X non possono uscire. Per aggiungere credito, abbonati prima.',
-            'subscribe' => 'Abbonati ora',
-            'owner' => 'Non hai saldo, quindi i tuoi post su X non possono uscire.',
-            'member' => 'Non c\'è saldo, quindi i post su X non possono uscire. :owner può aggiungere credito.',
-            'add_funds' => 'Aggiungi credito',
-        ],
         'checkout_item' => 'Saldo TryPost: :amount USD',
         'balance' => [
             'title' => 'Saldo attuale',

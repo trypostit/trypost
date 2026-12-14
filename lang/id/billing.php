@@ -125,13 +125,6 @@ return [
     'wallet' => [
         'subscription_required' => 'Kamu belum punya paket. Untuk menambah saldo, berlangganan dulu.',
         'subscribe' => 'Berlangganan',
-        'banner' => [
-            'owner_unsubscribed' => 'Kamu tidak punya saldo, jadi postingan kamu di X tidak bisa terbit. Untuk menambah saldo, berlangganan dulu.',
-            'subscribe' => 'Berlangganan',
-            'owner' => 'Kamu tidak punya saldo, jadi postingan kamu di X tidak bisa terbit.',
-            'member' => 'Tidak ada saldo, jadi postingan di X tidak bisa terbit. :owner bisa menambah saldo.',
-            'add_funds' => 'Tambah saldo',
-        ],
         'checkout_item' => 'Saldo TryPost: US$ :amount',
         'balance' => [
             'title' => 'Saldo saat ini',

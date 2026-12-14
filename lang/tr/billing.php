@@ -125,13 +125,6 @@ return [
     'wallet' => [
         'subscription_required' => 'Henüz bir planınız yok. Bakiye yüklemek için önce abone olun.',
         'subscribe' => 'Şimdi abone ol',
-        'banner' => [
-            'owner_unsubscribed' => 'Bakiyeniz yok, bu yüzden X gönderileriniz yayınlanamıyor. Bakiye eklemek için önce abone olun.',
-            'subscribe' => 'Şimdi abone ol',
-            'owner' => 'Bakiyeniz yok, bu yüzden X gönderileriniz yayınlanamıyor.',
-            'member' => 'Bakiye yok, bu yüzden X gönderileri yayınlanamıyor. Bakiyeyi :owner yükleyebilir.',
-            'add_funds' => 'Bakiye yükle',
-        ],
         'checkout_item' => 'TryPost bakiyesi: :amount ABD$',
         'balance' => [
             'title' => 'Güncel bakiye',

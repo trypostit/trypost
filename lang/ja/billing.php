@@ -125,13 +125,6 @@ return [
     'wallet' => [
         'subscription_required' => 'プランにまだ申し込んでいません。残高を追加するには、先に申し込んでください。',
         'subscribe' => '今すぐ申し込む',
-        'banner' => [
-            'owner_unsubscribed' => '残高がないため、X への投稿を公開できません。残高を追加するには、まずサブスクリプションに登録してください。',
-            'subscribe' => '今すぐ申し込む',
-            'owner' => '残高がないため、X への投稿を公開できません。',
-            'member' => '残高がないため、X への投稿を公開できません。:owner が残高を追加できます。',
-            'add_funds' => '残高を追加',
-        ],
         'checkout_item' => 'TryPost残高：:amount米ドル',
         'balance' => [
             'title' => '現在の残高',

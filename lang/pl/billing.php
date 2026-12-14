@@ -125,13 +125,6 @@ return [
     'wallet' => [
         'subscription_required' => 'Nie masz jeszcze planu. Aby doładować saldo, najpierw wykup subskrypcję.',
         'subscribe' => 'Subskrybuj teraz',
-        'banner' => [
-            'owner_unsubscribed' => 'Brak salda, więc posty na X nie mogą zostać opublikowane. Aby doładować saldo, najpierw wykup subskrypcję.',
-            'subscribe' => 'Subskrybuj teraz',
-            'owner' => 'Brak salda, więc posty na X nie mogą zostać opublikowane.',
-            'member' => 'Brak salda, więc posty na X nie mogą zostać opublikowane. :owner może doładować saldo.',
-            'add_funds' => 'Doładuj saldo',
-        ],
         'checkout_item' => 'Saldo TryPost: :amount USD',
         'balance' => [
             'title' => 'Bieżące saldo',

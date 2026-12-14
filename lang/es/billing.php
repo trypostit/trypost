@@ -125,13 +125,6 @@ return [
     'wallet' => [
         'subscription_required' => 'Todavía no tienes un plan. Para añadir saldo, suscríbete primero.',
         'subscribe' => 'Suscribirse ahora',
-        'banner' => [
-            'owner_unsubscribed' => 'No tienes saldo, así que tus publicaciones en X no pueden salir. Para añadir saldo, suscríbete primero.',
-            'subscribe' => 'Suscribirse ahora',
-            'owner' => 'No tienes saldo, así que tus publicaciones en X no pueden salir.',
-            'member' => 'No hay saldo, así que las publicaciones en X no pueden salir. :owner puede añadir saldo.',
-            'add_funds' => 'Añadir saldo',
-        ],
         'checkout_item' => 'Saldo de TryPost: US$ :amount',
         'balance' => [
             'title' => 'Saldo actual',

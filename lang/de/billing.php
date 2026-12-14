@@ -125,13 +125,6 @@ return [
     'wallet' => [
         'subscription_required' => 'Du hast noch kein Abo. Um Guthaben aufzuladen, schließe zuerst ein Abo ab.',
         'subscribe' => 'Jetzt abonnieren',
-        'banner' => [
-            'owner_unsubscribed' => 'Du hast kein Guthaben, deshalb können deine Beiträge auf X nicht erscheinen. Um Guthaben aufzuladen, schließe zuerst ein Abo ab.',
-            'subscribe' => 'Jetzt abonnieren',
-            'owner' => 'Du hast kein Guthaben, deshalb können deine Beiträge auf X nicht erscheinen.',
-            'member' => 'Es ist kein Guthaben vorhanden, deshalb können Beiträge auf X nicht erscheinen. :owner kann Guthaben aufladen.',
-            'add_funds' => 'Guthaben aufladen',
-        ],
         'checkout_item' => 'TryPost-Guthaben: :amount US$',
         'balance' => [
             'title' => 'Aktuelles Guthaben',

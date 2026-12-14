@@ -3,9 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Wallet\RecordWalletEntry;
-use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
-use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Wallet;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +17,6 @@ beforeEach(function (): void {
 
 test('the owner gets the balance and may fund it', function () {
     Wallet::factory()->withBalance(10_000)->create(['account_id' => $this->owner->account_id]);
-    SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->owner)
         ->get(route('app.calendar'))
@@ -29,7 +26,6 @@ test('the owner gets the balance and may fund it', function () {
                 'can_top_up' => true,
                 'needs_subscription' => false,
                 'owner_name' => 'Ana Owner',
-                'shows_empty_banner' => true,
             ])
         );
 });
@@ -43,7 +39,6 @@ test('a member sees the balance and who can fund it', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('walletStatus.can_top_up', false)
             ->where('walletStatus.owner_name', 'Ana Owner')
-            ->where('walletStatus.shows_empty_banner', false)
         );
 });
 
@@ -78,33 +73,6 @@ test('a page of an account whose wallet was never created fails instead of makin
     expect(fn () => $this->actingAs($this->owner)->get(route('app.calendar')))->toThrow(ErrorException::class);
 
     expect(Wallet::query()->count())->toBe(0);
-});
-
-test('an X channel in another workspace of the account does not count for this one', function () {
-    $other = $this->workspace->replicate()->fill(['name' => 'Other']);
-    $other->save();
-    SocialAccount::factory()->x()->create(['workspace_id' => $other->id]);
-
-    $this->actingAs($this->owner)
-        ->get(route('app.calendar'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('walletStatus.shows_empty_banner', false));
-});
-
-test('a balance that covers a plain X post shows no empty-wallet banner', function () {
-    Wallet::factory()->withBalance(Operation::XPostCreate->priceMicros())->create(['account_id' => $this->owner->account_id]);
-    SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
-
-    $this->actingAs($this->owner)
-        ->get(route('app.calendar'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('walletStatus.shows_empty_banner', false));
-});
-
-test('the billing page never shows the empty-wallet banner', function () {
-    SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
-
-    $this->actingAs($this->owner)
-        ->get(route('app.billing.index'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('walletStatus.shows_empty_banner', false));
 });
 
 test('a ledger write shows the new balance on the next page', function () {

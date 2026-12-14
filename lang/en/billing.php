@@ -125,13 +125,6 @@ return [
     'wallet' => [
         'subscription_required' => 'You don\'t have a plan yet. To add funds, subscribe first.',
         'subscribe' => 'Subscribe now',
-        'banner' => [
-            'owner_unsubscribed' => 'You don\'t have any balance, so your posts on X can\'t go out. To add funds, subscribe first.',
-            'subscribe' => 'Subscribe now',
-            'owner' => 'You don\'t have any balance, so your posts on X can\'t go out.',
-            'member' => 'There\'s no balance, so posts on X can\'t go out. :owner can add funds.',
-            'add_funds' => 'Add funds',
-        ],
         'checkout_item' => 'TryPost balance: US$ :amount',
         'balance' => [
             'title' => 'Current balance',

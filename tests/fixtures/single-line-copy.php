@@ -94,7 +94,6 @@ return [
     'billing.tabs.balance' => 8,
     'billing.wallet.add_funds.button' => 18,
     'billing.wallet.subscribe' => 17,
-    'billing.wallet.banner.subscribe' => 17,
     'posts.form.x_balance.subscribe' => 17,
     'billing.wallet.add_funds.submit' => 15,
     'billing.wallet.auto_top_up.save' => 11,

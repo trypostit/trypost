@@ -5,21 +5,16 @@ import { computed } from 'vue';
 
 import WarningLine from '@/components/app/WarningLine.vue';
 import { formatMicros } from '@/lib/app/micros';
-import { type WalletPrompt, walletPrompt } from '@/lib/app/walletPrompt';
-import { filled } from '@/lib/helpers';
+import { index as billingIndex } from '@/routes/app/billing';
 import type { SharedData } from '@/types';
 import type { WalletStatus } from '@/types/app/wallet';
 
-const PROMPT_COPY = {
-    'top-up': {
-        message: 'posts.form.x_balance.warning.owner',
-        link: 'posts.form.x_balance.add_funds',
-    },
-    subscribe: {
-        message: 'posts.form.x_balance.warning.owner_unsubscribed',
-        link: 'posts.form.x_balance.subscribe',
-    },
-};
+interface BalancePrompt {
+    kind: 'top-up' | 'subscribe';
+    href: string;
+    message: string;
+    link: string;
+}
 
 const page = usePage<SharedData>();
 
@@ -27,12 +22,26 @@ const wallet = computed(
     (): WalletStatus | null => page.props.walletStatus ?? null,
 );
 
-const prompt = computed((): WalletPrompt | null => {
-    if (!filled(wallet.value)) {
-        return null;
+const prompt = computed((): BalancePrompt | null => {
+    if (wallet.value?.can_top_up) {
+        return {
+            kind: 'top-up',
+            href: billingIndex.url({ query: { tab: 'balance' } }),
+            message: 'posts.form.x_balance.warning.owner',
+            link: 'posts.form.x_balance.add_funds',
+        };
     }
 
-    return walletPrompt(wallet.value, PROMPT_COPY);
+    if (wallet.value?.needs_subscription) {
+        return {
+            kind: 'subscribe',
+            href: billingIndex.url({ query: { tab: 'plan' } }),
+            message: 'posts.form.x_balance.warning.owner_unsubscribed',
+            link: 'posts.form.x_balance.subscribe',
+        };
+    }
+
+    return null;
 });
 
 const warningParams = (current: WalletStatus): Record<string, string> => ({

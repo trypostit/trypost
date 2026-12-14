@@ -23,7 +23,6 @@ export interface WalletStatus {
     can_top_up: boolean;
     needs_subscription: boolean;
     owner_name: string;
-    shows_empty_banner: boolean;
 }
 
 export interface XPublishPrices {

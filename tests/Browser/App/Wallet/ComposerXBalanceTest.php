@@ -144,42 +144,6 @@ test('with the wallet off the X card shows no balance warning', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the empty balance banner shows on a workspace with an X channel, with add funds for the owner', function () {
-    Wallet::query()->update(['balance_micros' => 10_000]);
-    connectAiTo($this->owner);
-    $this->actingAs($this->owner->fresh());
-
-    $page = visit(route('app.calendar'));
-    waitFor($page, '@empty-wallet-banner');
-
-    $page->assertVisible('@empty-wallet-banner-top-up')
-        ->click('@empty-wallet-banner-top-up');
-    waitForCondition($page, "new URLSearchParams(location.search).get('tab') === 'balance'");
-
-    $page->assertMissing('@empty-wallet-banner')
-        ->assertNoJavaScriptErrors();
-});
-
-test('the banner names the owner for a member and stays away without an X channel', function () {
-    Wallet::query()->update(['balance_micros' => 0]);
-    $member = workspaceMember($this->owner->currentWorkspace, 'member');
-    connectAiTo($member);
-    $this->actingAs($member);
-
-    $page = visit(route('app.calendar'));
-    waitFor($page, '@empty-wallet-banner');
-    $page->assertSeeIn('@empty-wallet-banner', 'Ana Owner')
-        ->assertMissing('@empty-wallet-banner-top-up');
-
-    $this->x->delete();
-
-    $page = visit(route('app.calendar'));
-    waitFor($page, '@app-content-shell');
-
-    $page->assertMissing('@empty-wallet-banner')
-        ->assertNoJavaScriptErrors();
-});
-
 test('a thread reply counts against the balance', function () {
     $page = openXComposer($this->owner, $this->x, 'Hello');
     waitFor($page, '@thread-start');
@@ -246,42 +210,4 @@ test('a member whose posts need approval sees the warning and can still send the
     waitForDatabase($page, fn (): bool => Post::query()->where('status', PostStatus::PendingApproval)->exists());
 
     $page->assertNoJavaScriptErrors();
-});
-
-test('the empty balance banner shows below the price of one X post and hides from that price up', function (int $balanceMicros, bool $isShown) {
-    Wallet::query()->update(['balance_micros' => $balanceMicros]);
-    connectAiTo($this->owner);
-    $this->actingAs($this->owner->fresh());
-
-    $page = visit(route('app.calendar'));
-    waitFor($page, '@app-content-shell');
-    letPageRun($page, 300);
-
-    if ($isShown) {
-        $page->assertVisible('@empty-wallet-banner');
-    } else {
-        $page->assertMissing('@empty-wallet-banner');
-    }
-
-    $page->assertNoJavaScriptErrors();
-})->with([
-    'one micro short' => [14_999, true],
-    'exactly one post' => [15_000, false],
-]);
-
-test('the empty balance banner sends an owner on the trial to the plan tab', function () {
-    putOnGenericTrial($this->owner->account);
-    Wallet::query()->update(['balance_micros' => 0]);
-    connectAiTo($this->owner);
-    $this->actingAs($this->owner->fresh());
-
-    $page = visit(route('app.calendar'));
-    waitFor($page, '@empty-wallet-banner-subscribe');
-
-    $page->assertMissing('@empty-wallet-banner-top-up')
-        ->click('@empty-wallet-banner-subscribe');
-    waitForCondition($page, "new URLSearchParams(location.search).get('tab') === 'plan'");
-
-    $page->assertPathIs(route('app.billing.index', absolute: false))
-        ->assertNoJavaScriptErrors();
 });

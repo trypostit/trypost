@@ -125,13 +125,6 @@ return [
     'wallet' => [
         'subscription_required' => 'Vous n\'avez pas encore de forfait. Pour ajouter des fonds, abonnez-vous d\'abord.',
         'subscribe' => 'S\'abonner',
-        'banner' => [
-            'owner_unsubscribed' => 'Vous n\'avez pas de solde : vos posts sur X ne peuvent pas partir. Pour ajouter des fonds, abonnez-vous d\'abord.',
-            'subscribe' => 'S\'abonner',
-            'owner' => 'Vous n\'avez pas de solde : vos posts sur X ne peuvent pas partir.',
-            'member' => 'Il n\'y a pas de solde : les posts sur X ne peuvent pas partir. :owner peut ajouter des fonds.',
-            'add_funds' => 'Ajouter des fonds',
-        ],
         'checkout_item' => 'Solde TryPost : :amount $ US',
         'balance' => [
             'title' => 'Solde actuel',

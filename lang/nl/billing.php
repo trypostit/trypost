@@ -125,13 +125,6 @@ return [
     'wallet' => [
         'subscription_required' => 'Je hebt nog geen abonnement. Om tegoed toe te voegen, neem je eerst een abonnement.',
         'subscribe' => 'Nu abonneren',
-        'banner' => [
-            'owner_unsubscribed' => 'Je hebt geen tegoed, dus je posts op X kunnen niet worden geplaatst. Neem eerst een abonnement om op te waarderen.',
-            'subscribe' => 'Nu abonneren',
-            'owner' => 'Je hebt geen tegoed, dus je posts op X kunnen niet worden geplaatst.',
-            'member' => 'Er is geen tegoed, dus posts op X kunnen niet worden geplaatst. :owner kan opwaarderen.',
-            'add_funds' => 'Opwaarderen',
-        ],
         'checkout_item' => 'TryPost-tegoed: US$ :amount',
         'balance' => [
             'title' => 'Huidig tegoed',

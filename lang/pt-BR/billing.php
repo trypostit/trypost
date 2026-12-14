@@ -125,13 +125,6 @@ return [
     'wallet' => [
         'subscription_required' => 'Você ainda não tem um plano. Para adicionar saldo, assine primeiro.',
         'subscribe' => 'Assinar agora',
-        'banner' => [
-            'owner_unsubscribed' => 'Você não tem saldo, então seus posts no X não podem sair. Para adicionar saldo, assine primeiro.',
-            'subscribe' => 'Assinar agora',
-            'owner' => 'Você não tem saldo, então seus posts no X não podem sair.',
-            'member' => 'Não há saldo, então os posts no X não podem sair. :owner pode adicionar saldo.',
-            'add_funds' => 'Adicionar saldo',
-        ],
         'checkout_item' => 'Saldo TryPost: US$ :amount',
         'balance' => [
             'title' => 'Saldo atual',

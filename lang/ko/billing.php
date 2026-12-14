@@ -125,13 +125,6 @@ return [
     'wallet' => [
         'subscription_required' => '아직 플랜이 없습니다. 잔액을 추가하려면 먼저 구독하세요.',
         'subscribe' => '지금 구독하기',
-        'banner' => [
-            'owner_unsubscribed' => '잔액이 없어 X 게시물을 게시할 수 없습니다. 잔액을 추가하려면 먼저 구독하세요.',
-            'subscribe' => '지금 구독하기',
-            'owner' => '잔액이 없어 X 게시물을 게시할 수 없습니다.',
-            'member' => '잔액이 없어 X 게시물을 게시할 수 없습니다. :owner 님이 잔액을 추가할 수 있습니다.',
-            'add_funds' => '잔액 추가',
-        ],
         'checkout_item' => 'TryPost 잔액: US$ :amount',
         'balance' => [
             'title' => '현재 잔액',

@@ -125,13 +125,6 @@ return [
     'wallet' => [
         'subscription_required' => '你还没有套餐。要充值，请先订阅。',
         'subscribe' => '立即订阅',
-        'banner' => [
-            'owner_unsubscribed' => '你没有余额，X 上的帖子无法发出。要充值，请先订阅。',
-            'subscribe' => '立即订阅',
-            'owner' => '你没有余额，X 上的帖子无法发出。',
-            'member' => '没有余额，X 上的帖子无法发出。:owner 可以充值。',
-            'add_funds' => '充值',
-        ],
         'checkout_item' => 'TryPost 余额：:amount 美元',
         'balance' => [
             'title' => '当前余额',
