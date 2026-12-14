@@ -15,6 +15,7 @@ use App\Mail\PostPublishFailed;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\PostHogService;
+use App\Support\Wallet\BalanceBlock;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -89,7 +90,7 @@ class FinalizePostPublication
      */
     private function notify(Post $post, bool $successful): void
     {
-        if (! $successful && $post->wasBlockedForBalanceBeforeSending()) {
+        if (! $successful && BalanceBlock::stoppedBeforeSending($post)) {
             $this->queueBlockedDigest($post);
 
             return;

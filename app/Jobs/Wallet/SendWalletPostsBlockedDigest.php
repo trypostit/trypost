@@ -9,6 +9,7 @@ use App\Exceptions\Social\ErrorCategory;
 use App\Mail\WalletPostsBlocked;
 use App\Models\Account;
 use App\Models\Post;
+use App\Support\Wallet\BalanceBlock;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -49,7 +50,7 @@ class SendWalletPostsBlockedDigest implements ShouldBeUnique, ShouldQueue
             ->where('publication_updated_at', '>=', $hour)
             ->where('publication_updated_at', '<', $hour->addHour())
             ->get(['id', 'error_context'])
-            ->filter(fn (Post $post): bool => $post->wasBlockedForBalanceBeforeSending())
+            ->filter(BalanceBlock::stoppedBeforeSending(...))
             ->pluck('id')
             ->all();
 

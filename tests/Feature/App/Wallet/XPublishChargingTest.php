@@ -718,7 +718,7 @@ test('retrying after a top-up neither uploads nor charges again the alt text X a
     });
     runPublishJob($this->post);
 
-    expect($this->post->fresh()->failedForBalance())->toBeTrue();
+    expect(ErrorCategory::tryFromContext($this->post->fresh()->error_context))->toBe(ErrorCategory::InsufficientBalance);
 
     $drainsBalance = false;
     Wallet::query()->whereKey($this->wallet->id)->update(['balance_micros' => 10_000_000]);
@@ -735,7 +735,7 @@ test('retrying after a top-up neither uploads nor charges again the alt text X a
 test('retrying after a top-up uploads and charges again the alt text of media X no longer has', function () {
     failForBalanceKeepingAltText($this->post, $this->wallet, isMediaExpired: true);
 
-    expect($this->post->fresh()->failedForBalance())->toBeTrue()
+    expect(ErrorCategory::tryFromContext($this->post->fresh()->error_context))->toBe(ErrorCategory::InsufficientBalance)
         ->and(PublishCheckpoint::xMedia($this->post->fresh()->error_context))->toBe(['photo' => 'uploaded-1'])
         ->and(PublishCheckpoint::xAltTextMediaIds($this->post->fresh()->error_context))->toBe(['uploaded-1']);
 
@@ -760,7 +760,7 @@ test('retrying with a balance that covers the create but not the alt text of med
 
     $post = $this->post->fresh();
 
-    expect($post->failedForBalance())->toBeTrue()
+    expect(ErrorCategory::tryFromContext($post->error_context))->toBe(ErrorCategory::InsufficientBalance)
         ->and(Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/2/tweets')))->toBeEmpty()
         ->and(xMediaUploads())->toHaveCount(1)
         ->and(chargesOf($this->post)->map->operation->all())->toBe([Operation::XMediaMetadataCreate])
@@ -1094,7 +1094,7 @@ test('a thread that ran out of funds midway is resumed by the user\'s retry afte
 
     runPublishJob($this->post);
 
-    expect($this->post->fresh()->failedForBalance())->toBeTrue()
+    expect(ErrorCategory::tryFromContext($this->post->fresh()->error_context))->toBe(ErrorCategory::InsufficientBalance)
         ->and($sent)->toHaveCount(1)
         ->and($this->wallet->fresh()->balance_micros)->toBe(0);
 

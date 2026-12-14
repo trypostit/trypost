@@ -20,7 +20,6 @@ use App\Enums\TikTok\PrivacyLevel;
 use App\Exceptions\Social\ErrorCategory;
 use App\Observers\PostObserver;
 use App\Support\Media\MediaCopyBatch;
-use App\Support\Social\ThreadProgress;
 use Carbon\CarbonInterface;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -732,20 +731,6 @@ class Post extends Model
             'error_message' => $errorMessage,
             'error_context' => $errorContext,
         ]);
-    }
-
-    public function failedForBalance(): bool
-    {
-        return ErrorCategory::tryFromContext($this->error_context) === ErrorCategory::InsufficientBalance;
-    }
-
-    public function wasBlockedForBalanceBeforeSending(): bool
-    {
-        if (! $this->failedForBalance()) {
-            return false;
-        }
-
-        return ! ThreadProgress::hasPublishedRoot($this->error_context);
     }
 
     public function sentReplyCount(): int

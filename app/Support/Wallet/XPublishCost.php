@@ -10,6 +10,7 @@ use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
+use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
 use App\Services\Social\ContentSanitizer;
 use App\Support\Social\PublishCheckpoint;
@@ -68,7 +69,7 @@ final class XPublishCost
     {
         return match ($post->status) {
             Status::Draft, Status::PendingApproval, Status::Scheduled, Status::Publishing => true,
-            Status::Failed => $post->failedForBalance(),
+            Status::Failed => ErrorCategory::tryFromContext($post->error_context) === ErrorCategory::InsufficientBalance,
             Status::Published => false,
         };
     }
