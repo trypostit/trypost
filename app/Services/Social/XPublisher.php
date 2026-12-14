@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Social;
 
 use App\Dto\MediaItem;
+use App\Dto\Post\ThreadReplyToPublish;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
@@ -93,7 +94,7 @@ class XPublisher
             $post,
             $rootHash,
             fn (): array => $this->publishRoot($post, $content, $rootHash),
-            fn (array $reply, array $parent): array => $this->publishReply(data_get($reply, 'text'), data_get($reply, 'media'), $parent, data_get($reply, 'poll'), $account->username, data_get($reply, 'position'), data_get($reply, 'hash')),
+            fn (ThreadReplyToPublish $reply, array $parent, array $root, int $position): array => $this->publishReply($reply->text, $reply->media, $parent, $reply->poll, $account->username, $position, $reply->hash),
             checkpointsRoot: true,
         );
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Wallet;
 
+use App\Dto\Post\ThreadReplyToPublish;
 use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
@@ -25,31 +26,17 @@ class PriceUnpaidXPost
         private readonly ContentSanitizer $sanitizer,
     ) {}
 
-    /**
-     * The next segment to go out is paid already when it is the create
-     * confirmed missing on X and its kept charge is the one the publisher
-     * will reuse.
-     */
     public function execute(Post $post): int
     {
         $replies = ThreadReplies::toPublish($post);
         $posted = ThreadProgress::resumable($post->error_context, Arr::pluck($replies, 'hash'));
-        $rootText = (string) $this->sanitizer->forPost($post);
+        $segments = [$this->root($post), ...$replies];
+        $next = count($posted);
 
-        $segments = [
-            [
-                'text' => $rootText,
-                'media' => $post->mediaItems,
-                'poll' => $post->content_type === ContentType::XPoll,
-                'hash' => ThreadProgress::hash($rootText, $post->mediaItems),
-            ],
-            ...Arr::map($replies, fn (array $reply): array => [...$reply, 'poll' => filled(data_get($reply, 'poll'))]),
-        ];
-
-        $micros = (int) collect($segments)->slice(count($posted))->sum(fn (array $segment): int => XPublishCost::segmentMicros($segment));
+        $micros = (int) collect($segments)->slice($next)->sum(XPublishCost::segmentMicros(...));
 
         if ($this->nextCreateIsPaid($post, $posted, $segments)) {
-            return $micros - XPublishCost::segmentOperation(data_get($segments, [count($posted), 'text']))->priceMicros();
+            return $micros - XPublishCost::segmentOperation($segments[$next]->text)->priceMicros();
         }
 
         return $micros;
@@ -72,18 +59,34 @@ class PriceUnpaidXPost
         return $this->execute($post);
     }
 
+    private function root(Post $post): ThreadReplyToPublish
+    {
+        $text = (string) $this->sanitizer->forPost($post);
+        $poll = null;
+
+        if ($post->content_type === ContentType::XPoll) {
+            $poll = (array) data_get($post->meta, 'poll', []);
+        }
+
+        return new ThreadReplyToPublish($text, $post->mediaItems, $poll, ThreadProgress::hash($text, $post->mediaItems));
+    }
+
     private function canStillGoOut(Post $post): bool
     {
         return match ($post->status) {
             Status::Draft, Status::PendingApproval, Status::Scheduled, Status::Publishing => true,
-            Status::Failed => ErrorCategory::tryFromContext($post->error_context) === ErrorCategory::InsufficientBalance,
+            Status::Failed => ErrorCategory::tryFromContext($post->error_context)?->isRetryableByUser() === true,
             Status::Published => false,
         };
     }
 
     /**
+     * The next segment to go out is paid already when it is the create
+     * confirmed missing on X and its kept charge is the one the publisher
+     * will reuse.
+     *
      * @param  list<array<string, mixed>>  $posted
-     * @param  list<array{text: string, hash: string}>  $segments
+     * @param  list<ThreadReplyToPublish>  $segments
      */
     private function nextCreateIsPaid(Post $post, array $posted, array $segments): bool
     {
@@ -100,7 +103,7 @@ class PriceUnpaidXPost
 
         $parentId = data_get(Arr::last($posted), 'id');
 
-        if ($confirmedMissingKey !== ChargeKey::forXCreate($post, $next, data_get($segments, [$next, 'hash']), $parentId)) {
+        if ($confirmedMissingKey !== ChargeKey::forXCreate($post, $next, $segments[$next]->hash, $parentId)) {
             return false;
         }
 

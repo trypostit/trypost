@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Social;
 
 use App\Dto\MediaItem;
+use App\Dto\Post\ThreadReplyToPublish;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
@@ -49,20 +50,15 @@ class MastodonPublisher
             $post,
             $rootHash,
             fn (): array => $this->publishRoot($post, $account, $instance, $content, $isPoll, "{$post->id}:{$rootHash}"),
-            function (array $reply, array $parent) use ($post, $account, $instance): array {
-                $text = data_get($reply, 'text');
-                $poll = data_get($reply, 'poll');
-
-                return $this->createStatus(
-                    $account,
-                    $instance,
-                    [
-                        ...$this->replyPayload($post, $text, (string) $parent['id']),
-                        ...$this->attachments($account, $instance, $text, data_get($reply, 'media'), filled($poll), ['poll' => $poll]),
-                    ],
-                    "{$post->id}:{$parent['id']}:".data_get($reply, 'hash'),
-                );
-            },
+            fn (ThreadReplyToPublish $reply, array $parent): array => $this->createStatus(
+                $account,
+                $instance,
+                [
+                    ...$this->replyPayload($post, $reply->text, (string) $parent['id']),
+                    ...$this->attachments($account, $instance, $reply->text, $reply->media, filled($reply->poll), ['poll' => $reply->poll]),
+                ],
+                "{$post->id}:{$parent['id']}:{$reply->hash}",
+            ),
         );
     }
 

@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Social\Concerns;
 
-use App\Dto\MediaItem;
+use App\Dto\Post\ThreadReplyToPublish;
 use App\Models\Post;
 use App\Support\Social\ThreadProgress;
 use App\Support\ThreadReplies;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Collection;
 
 trait PublishesThreads
 {
@@ -21,7 +20,7 @@ trait PublishesThreads
      * part (ThreadProgress::failureMessage()).
      *
      * @param  callable(): array{id: string, url?: ?string, uri?: string, cid?: string}  $postRoot
-     * @param  callable(array{text: string, media: Collection<int, MediaItem>, poll: ?array<string, mixed>, hash: string, position: int}, array<string, mixed>, array<string, mixed>): array{id: string, url?: ?string, uri?: string, cid?: string}  $postReply  the reply, its parent and the root
+     * @param  callable(ThreadReplyToPublish, array<string, mixed>, array<string, mixed>, int): array{id: string, url?: ?string, uri?: string, cid?: string}  $postReply  the reply, its parent, the root and its position in the thread
      * @param  (callable(array<string, mixed>): void)|null  $afterThread
      * @param  bool  $checkpointsRoot  a post without replies is checkpointed only where a resume must never send its root again
      * @return array{id: string, url: ?string, thread_reply_ids?: list<string>}
@@ -46,7 +45,7 @@ trait PublishesThreads
                 continue;
             }
 
-            $posted[] = self::threadSegment(data_get($reply, 'hash'), $postReply([...$reply, 'position' => $position], $posted[$position - 1], $posted[0]));
+            $posted[] = self::threadSegment($reply->hash, $postReply($reply, $posted[$position - 1], $posted[0], $position));
 
             ThreadProgress::remember($post, $posted);
         }
@@ -65,7 +64,7 @@ trait PublishesThreads
     }
 
     /**
-     * @param  list<array<string, mixed>>  $replies
+     * @param  list<ThreadReplyToPublish>  $replies
      */
     private static function checkpointsRoot(array $replies, bool $checkpointsRoot): bool
     {

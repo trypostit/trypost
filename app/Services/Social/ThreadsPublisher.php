@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Social;
 
 use App\Dto\MediaItem;
+use App\Dto\Post\ThreadReplyToPublish;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Threads\ContainerStatus;
@@ -90,7 +91,7 @@ class ThreadsPublisher
             $post,
             $rootHash,
             fn (): array => $this->publishSegment($content, $post->mediaItems, $this->containerOptions($post, $content), $rootHash),
-            fn (array $reply, array $parent): array => $this->publishReply(data_get($reply, 'text'), data_get($reply, 'media'), $parent, data_get($reply, 'poll'), data_get($reply, 'hash')),
+            fn (ThreadReplyToPublish $reply, array $parent): array => $this->publishReply($reply->text, $reply->media, $parent, $reply->poll, $reply->hash),
         );
     }
 

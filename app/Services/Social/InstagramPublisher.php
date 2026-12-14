@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Social;
 
 use App\Dto\MediaItem;
+use App\Dto\Post\ThreadReplyToPublish;
 use App\Enums\Instagram\ContainerStatus;
 use App\Enums\Instagram\TrialGraduation;
 use App\Enums\Media\CoverSource;
@@ -81,7 +82,7 @@ class InstagramPublisher
                 $post,
                 $rootHash,
                 fn (): array => $this->publishMedia($instagramId, $accessToken, $content),
-                fn (array $reply, array $parent, array $root): array => $this->publishFirstComment($root, data_get($reply, 'text'), $accessToken),
+                fn (ThreadReplyToPublish $reply, array $parent, array $root): array => $this->publishFirstComment($root, $reply->text, $accessToken),
             );
         } catch (InstagramCommentSkippedException $skipped) {
             return [

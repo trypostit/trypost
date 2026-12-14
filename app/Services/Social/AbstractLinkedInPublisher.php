@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Social;
 
+use App\Dto\Post\ThreadReplyToPublish;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
@@ -135,8 +136,8 @@ abstract class AbstractLinkedInPublisher
             $post,
             $rootHash,
             fn (): array => $this->dispatchByMedia($content, $post),
-            fn (array $reply, array $previous, array $root): array => [
-                'id' => $this->createComment((string) data_get($root, 'id'), data_get($reply, 'text')),
+            fn (ThreadReplyToPublish $reply, array $previous, array $root): array => [
+                'id' => $this->createComment((string) data_get($root, 'id'), $reply->text),
             ],
         );
     }
