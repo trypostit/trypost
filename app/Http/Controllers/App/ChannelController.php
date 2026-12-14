@@ -322,6 +322,6 @@ class ChannelController extends Controller
             return null;
         }
 
-        return XAnalyticsEstimateResource::make($account)->resolve();
+        return XAnalyticsEstimateResource::make(null)->resolve();
     }
 }

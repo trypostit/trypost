@@ -14,6 +14,7 @@ use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Wallet\ExchangeRateUnavailableException;
 use App\Exceptions\Wallet\InsufficientBalanceException;
+use App\Jobs\PostHog\CaptureAccountEvent;
 use App\Jobs\PostHog\TrackWalletAutoTopUpFailed;
 use App\Jobs\PostHog\TrackWalletChargeBlocked;
 use App\Jobs\Wallet\CheckWalletBalance;
@@ -29,8 +30,6 @@ use App\Models\WalletTransaction;
 use App\Models\Workspace;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletLock;
-use Illuminate\Console\Scheduling\Event;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -153,7 +152,19 @@ test('a card that paid in reais is charged in reais for the dollars of the top-u
             'trypost_wallet_rate' => '5.4321',
         ])
         ->and(data_get($request, 'params'))->not->toHaveKey('payment_method_options')
-        ->and($this->wallet->fresh()->balance_micros)->toBe(159_800_000);
+        ->and($this->wallet->fresh()->balance_micros)->toBe(159_800_000)
+        ->and($stripe->invoices)->toHaveCount(1)
+        ->and(data_get($stripe->invoices, 'in_auto_1.status'))->toBe('paid')
+        ->and(data_get($stripe->invoices, 'in_auto_1.currency'))->toBe('brl')
+        ->and(data_get($stripe->invoices, 'in_auto_1.metadata.trypost_wallet_type'))->toBe('auto_top_up')
+        ->and(collect($stripe->requests)->firstWhere('path', 'v1/invoices/in_auto_1/attach_payment'))->toMatchArray(['params' => ['payment_intent' => 'pi_auto_1']])
+        ->and(collect($stripe->requests)->firstWhere('path', 'v1/invoiceitems'))->toMatchArray(['params' => [
+            'customer' => 'cus_wallet',
+            'invoice' => 'in_auto_1',
+            'currency' => 'brl',
+            'amount' => 81_482,
+            'description' => data_get(collect($stripe->requests)->firstWhere('path', 'v1/invoiceitems'), 'params.description'),
+        ]]);
 });
 
 test('a retried top-up in reais sends the very request it reserved, even after the rate moved', function () {
@@ -777,7 +788,7 @@ test('turning auto top-up off keeps the rule for next time', function () {
 test('a refused charge starts a top-up and is tracked once an hour', function () {
     Mail::fake();
     enablePostHog();
-    Bus::fake([TrackWalletChargeBlocked::class]);
+    Bus::fake([TrackWalletChargeBlocked::class, CaptureAccountEvent::class]);
     $stripe = fakeAutoTopUpStripe();
     setWalletBalanceThroughLedger($this->wallet, 0);
 
@@ -922,6 +933,8 @@ test('a top-up over an hour old that Stripe says succeeded is credited once and 
     $this->wallet->update(['auto_top_up_pending_payment_intent_id' => 'pi_late', 'auto_top_up_pending_at' => now()->subMinutes(61), 'auto_top_up_pending_amount_micros' => 150_000_000]);
     $stripe->retrievedIntentMetadata = ['trypost_wallet_account_id' => $this->account->id, 'trypost_wallet_amount_micros' => '150000000', 'trypost_wallet_type' => 'auto_top_up', 'trypost_wallet_payment_currency' => 'usd', 'trypost_wallet_payment_amount' => '15000'];
 
+    $rowsBefore = $this->wallet->transactions()->count();
+
     CheckWalletBalance::dispatchSync($this->wallet);
     sendStripeWebhook('payment_intent.succeeded', ['id' => 'pi_late', 'object' => 'payment_intent', 'status' => 'succeeded', 'payment_method' => 'pm_saved_card', 'metadata' => $stripe->retrievedIntentMetadata]);
 
@@ -929,6 +942,7 @@ test('a top-up over an hour old that Stripe says succeeded is credited once and 
 
     expect($wallet->balance_micros)->toBe(159_000_000)
         ->and($wallet->transactions()->where('type', TransactionType::AutoTopUp)->count())->toBe(1)
+        ->and($wallet->transactions()->count())->toBe($rowsBefore + 1)
         ->and($wallet->auto_top_up_pending_at)->toBeNull()
         ->and($stripe->paymentIntentRequests())->toBeEmpty();
     Mail::assertQueued(WalletAutoToppedUp::class, 1);
@@ -941,13 +955,14 @@ test('a top-up over an hour old that Stripe charged other than quoted credits no
     setWalletBalanceThroughLedger($this->wallet, 9_000_000);
     $this->wallet->update(['auto_top_up_pending_payment_intent_id' => 'pi_late', 'auto_top_up_pending_at' => now()->subMinutes(61), 'auto_top_up_pending_amount_micros' => 150_000_000]);
     $stripe->retrievedIntentMetadata = ['trypost_wallet_account_id' => $this->account->id, 'trypost_wallet_amount_micros' => '150000000', 'trypost_wallet_type' => 'auto_top_up', 'trypost_wallet_payment_currency' => 'usd', 'trypost_wallet_payment_amount' => '14000'];
+    $transactionIds = $this->wallet->transactions()->orderBy('id')->pluck('id');
 
     CheckWalletBalance::dispatchSync($this->wallet);
 
     $wallet = $this->wallet->fresh();
 
     expect($wallet->balance_micros)->toBe(9_000_000)
-        ->and($wallet->transactions()->where('type', TransactionType::AutoTopUp)->exists())->toBeFalse()
+        ->and($wallet->transactions()->orderBy('id')->pluck('id'))->toEqual($transactionIds)
         ->and($wallet->auto_top_up_pending_payment_intent_id)->toBe('pi_late')
         ->and($stripe->paymentIntentRequests())->toBeEmpty();
     Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => data_get($context, 'payment_intent_id') === 'pi_late');
@@ -1073,8 +1088,7 @@ test('every hour each wallet with a top-up in flight over an hour is checked', f
     Queue::assertPushed(CheckWalletBalance::class, 1);
     Queue::assertPushed(CheckWalletBalance::class, fn (CheckWalletBalance $job): bool => $job->wallet->is($this->wallet));
 
-    $events = collect(app(Schedule::class)->events())
-        ->filter(fn (Event $event): bool => Str::contains((string) $event->command, 'wallets:check-stale-auto-top-ups'));
+    $events = scheduledEvents('wallets:check-stale-auto-top-ups');
 
     expect($events)->toHaveCount(1)
         ->and($events->first()->expression)->toBe('0 * * * *');

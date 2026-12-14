@@ -19,11 +19,6 @@ final class WalletBilling
         return route('app.billing.index', ['tab' => 'balance']);
     }
 
-    public static function paymentsTabUrl(): string
-    {
-        return route('app.billing.index', ['tab' => 'payments']);
-    }
-
     public static function isEnabled(): bool
     {
         return (bool) config('trypost.wallet.enabled');

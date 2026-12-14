@@ -23,6 +23,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Laravel\Cashier\Cashier;
 
 class CreditWalletTopUp
 {
@@ -104,7 +105,7 @@ class CreditWalletTopUp
 
     private function email(Account $account, WalletTransaction $transaction, ?string $paymentMethodId): void
     {
-        $mail = $this->mailFor($account, $transaction, $paymentMethodId);
+        $mail = $this->mailFor($transaction, $paymentMethodId);
 
         if (blank($mail)) {
             return;
@@ -113,7 +114,7 @@ class CreditWalletTopUp
         Mail::to($account->owner)->send($mail);
     }
 
-    private function mailFor(Account $account, WalletTransaction $transaction, ?string $paymentMethodId): ?Mailable
+    private function mailFor(WalletTransaction $transaction, ?string $paymentMethodId): ?Mailable
     {
         $wallet = $transaction->wallet;
 
@@ -121,7 +122,7 @@ class CreditWalletTopUp
             TransactionType::TopUp => new WalletToppedUp($transaction->amount_micros, $transaction->balance_after_micros),
             TransactionType::AutoTopUp => new WalletAutoToppedUp(
                 $transaction->amount_micros,
-                $this->cardLast4($account, $paymentMethodId),
+                $this->cardLast4($paymentMethodId),
                 $wallet->autoTopUpMonthTotalMicros(),
                 $transaction->balance_after_micros,
                 $wallet->auto_top_up_monthly_limit_micros,
@@ -132,12 +133,12 @@ class CreditWalletTopUp
         };
     }
 
-    private function cardLast4(Account $account, ?string $paymentMethodId): string
+    private function cardLast4(?string $paymentMethodId): string
     {
         if (blank($paymentMethodId)) {
             return '';
         }
 
-        return (string) rescue(fn () => $account->findPaymentMethod($paymentMethodId)?->card?->last4, '', report: false);
+        return (string) rescue(fn () => Cashier::stripe()->paymentMethods->retrieve($paymentMethodId)->card?->last4, '', report: false);
     }
 }

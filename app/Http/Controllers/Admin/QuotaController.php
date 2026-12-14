@@ -11,7 +11,6 @@ use App\Actions\Analytics\ResolveAnalyticsRangePreset;
 use App\Dto\Analytics\DateRange;
 use App\Enums\Admin\QuotaSource;
 use App\Enums\Analytics\DateRangePreset;
-use App\Http\Controllers\Concerns\LoadsTabProps;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Quota\IndexQuotaRequest;
 use App\Support\Wallet\WalletBilling;
@@ -22,8 +21,6 @@ use Inertia\Response;
 
 class QuotaController extends Controller
 {
-    use LoadsTabProps;
-
     public function index(IndexQuotaRequest $request, ResolveAnalyticsRangePreset $presets, ResolveAnalyticsDateRange $dateRange): Response
     {
         $timezone = IndexQuotaRequest::TIMEZONE;
@@ -44,6 +41,8 @@ class QuotaController extends Controller
     }
 
     /**
+     * X is the first tab, so its comparison loads unless another tab of the page is asked for.
+     *
      * @return array<string, DeferProp|OptionalProp>
      */
     private function chargeComparisonProps(IndexQuotaRequest $request, DateRange $range): array
@@ -52,8 +51,12 @@ class QuotaController extends Controller
             return [];
         }
 
-        return $this->tabProps($request, [
-            QuotaSource::X->value => fn (): array => BuildXChargeComparison::execute($range->calendarDays()),
-        ], QuotaSource::X->value);
+        $comparison = fn (): array => BuildXChargeComparison::execute($range->calendarDays());
+
+        if (QuotaSource::tryFrom($request->string('tab')->toString()) === QuotaSource::YouTube) {
+            return [QuotaSource::X->value => Inertia::optional($comparison)];
+        }
+
+        return [QuotaSource::X->value => Inertia::defer($comparison)];
     }
 }

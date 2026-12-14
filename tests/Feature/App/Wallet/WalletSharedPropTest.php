@@ -63,6 +63,16 @@ test('a member of an account without an active subscription is not told to subsc
         );
 });
 
+test('a page of an account whose wallet was never created fails instead of making one up', function () {
+    Wallet::query()->delete();
+
+    $this->withoutExceptionHandling();
+
+    expect(fn () => $this->actingAs($this->owner)->get(route('app.calendar')))->toThrow(ErrorException::class);
+
+    expect(Wallet::query()->count())->toBe(0);
+});
+
 test('a ledger write shows the new balance on the next page', function () {
     $wallet = fundWalletThroughLedger($this->owner->account->wallet, 120_000);
 

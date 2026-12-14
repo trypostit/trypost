@@ -25,6 +25,7 @@ use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
@@ -47,9 +48,12 @@ function xReadCharge(): WalletTransaction
     return WalletTransaction::query()->where('type', TransactionType::Charge)->sole();
 }
 
-function xChargeExists(): bool
+/**
+ * @return Collection<int, string>
+ */
+function xWalletTransactionIds(): Collection
 {
-    return WalletTransaction::query()->where('type', TransactionType::Charge)->exists();
+    return WalletTransaction::query()->orderBy('id')->pluck('id');
 }
 
 function xRefundedMicros(): int
@@ -160,11 +164,12 @@ test('a follower read with an empty wallet sends nothing and records no failure'
     Http::fake();
     Log::spy();
 
+    $transactionIds = xWalletTransactionIds();
     CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
 
     Http::assertNothingSent();
     Log::shouldNotHaveReceived('info', ['analytics.collection', Mockery::any()]);
-    expect(xChargeExists())->toBeFalse()
+    expect(xWalletTransactionIds())->toEqual($transactionIds)
         ->and(AnalyticsAccountDailySnapshot::query()->count())->toBe(0);
 });
 
@@ -195,10 +200,11 @@ test('a follower job already queued for a channel whose analytics is off reads a
     $this->channel->forceFill(['x_analytics_enabled_at' => null])->save();
     Http::fake();
 
+    $transactionIds = xWalletTransactionIds();
     CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
 
     Http::assertNothingSent();
-    expect(xChargeExists())->toBeFalse()
+    expect(xWalletTransactionIds())->toEqual($transactionIds)
         ->and(AnalyticsAccountDailySnapshot::query()->count())->toBe(0);
 });
 
@@ -242,11 +248,12 @@ test('a discovery the balance cannot cover even at five posts is skipped quietly
     $state = xDiscoveryState($this->channel);
     Http::fake();
 
+    $transactionIds = xWalletTransactionIds();
     DiscoverAccountPublications::dispatchSync($this->channel->id, $state->id);
 
     Http::assertNothingSent();
     $state->refresh();
-    expect(xChargeExists())->toBeFalse()
+    expect(xWalletTransactionIds())->toEqual($transactionIds)
         ->and($state->status)->toBe(SyncStatus::Running)
         ->and($state->last_error_category)->toBeNull()
         ->and(data_get($state->checkpoint, 'reserved_reads'))->toBeNull();
@@ -275,6 +282,7 @@ test('a metrics read with an empty wallet leaves the publication as it was', fun
     $publication = analyticsPublicationFor($this->channel, ['remote_id' => '2117330256323379666', 'post_id' => $post->id]);
     Http::fake();
 
+    $transactionIds = xWalletTransactionIds();
     CollectPublicationMetrics::dispatchSync($publication->id, now('UTC')->toDateString(), baseline: true);
 
     Http::assertNothingSent();
@@ -282,7 +290,7 @@ test('a metrics read with an empty wallet leaves the publication as it was', fun
     expect($publication->availability)->toBe(PublicationAvailability::Available)
         ->and($publication->metric_failures)->toBe(0)
         ->and($post->fresh()->publish_status)->not->toBe(PublishStatus::Deleted)
-        ->and(xChargeExists())->toBeFalse();
+        ->and(xWalletTransactionIds())->toEqual($transactionIds);
 });
 
 test('a metrics job already queued for a channel whose analytics is off reads and charges nothing', function (): void {
@@ -291,11 +299,12 @@ test('a metrics job already queued for a channel whose analytics is off reads an
     Http::fake();
     Queue::fake([CollectPublicationMetrics::class, CheckWalletBalance::class]);
 
+    $transactionIds = xWalletTransactionIds();
     app()->call([new CollectPublicationMetrics($publication->id, now('UTC')->toDateString()), 'handle']);
 
     Http::assertNothingSent();
     Queue::assertNotPushed(CollectPublicationMetrics::class);
-    expect(xChargeExists())->toBeFalse()
+    expect(xWalletTransactionIds())->toEqual($transactionIds)
         ->and($publication->fresh()->metric_failures)->toBe(0);
 });
 
@@ -315,10 +324,11 @@ test('with the wallet off x analytics is read without the opt-in and nothing is 
         'data' => ['public_metrics' => ['followers_count' => 42]],
     ])]);
 
+    $transactionIds = xWalletTransactionIds();
     CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
 
     Http::assertSentCount(1);
-    expect(xChargeExists())->toBeFalse();
+    expect(xWalletTransactionIds())->toEqual($transactionIds);
 });
 
 test('a follower read that fails on the way to X or back is refunded in full', function (Closure $answer): void {

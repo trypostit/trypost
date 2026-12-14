@@ -43,7 +43,7 @@ class WalletPostsBlocked extends Mailable implements ShouldQueue
                 'title' => __('mail.wallet_posts_blocked.title'),
                 'previewText' => $this->subjectLine(),
                 'url' => WalletBilling::balanceTabUrl(),
-                'count' => $posts->count(),
+                'count' => count($this->postIds),
                 'balance' => Micros::format($this->balanceMicros),
                 'cost' => Micros::format($this->costMicros),
                 'groups' => $this->groups($posts),
@@ -53,7 +53,7 @@ class WalletPostsBlocked extends Mailable implements ShouldQueue
 
     private function subjectLine(): string
     {
-        $count = $this->posts()->count();
+        $count = count($this->postIds);
 
         return trans_choice('mail.wallet_posts_blocked.subject', $count, ['count' => $count]);
     }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Actions\Wallet\ChargeWallet;
 use App\Actions\Wallet\CreditWalletTopUp;
+use App\Actions\Wallet\FailWalletAutoTopUp;
+use App\Actions\Wallet\ReverseWalletTopUp;
 use App\Enums\Billing\Currency;
 use App\Enums\PostHog\WalletEvent;
 use App\Enums\Wallet\Operation;
@@ -19,6 +21,7 @@ use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Models\Workspace;
 use App\Services\Wallet\ExchangeRate;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -847,6 +850,18 @@ test('a payment, a refund or a declined automatic top-up of an account deleted s
     expect(WalletTransaction::query()->count())->toBe(0);
     Mail::assertNothingQueued();
 });
+
+test('a payment, a refund or a declined automatic top-up of an account without a wallet fails instead of being dropped', function (Closure $process) {
+    $walletOfAnotherAccount = workspaceOwner()->currentWorkspace->account->wallet;
+    $metadata = walletMetadata($walletOfAnotherAccount);
+    $walletOfAnotherAccount->delete();
+
+    expect(fn () => $process($metadata))->toThrow(ModelNotFoundException::class);
+})->with([
+    'payment' => [fn (array $metadata) => app(CreditWalletTopUp::class)->forStripePayment($metadata, 'pi_wallet', null)],
+    'refund' => [fn (array $metadata) => app(ReverseWalletTopUp::class)->forCardRefund($metadata, 'pi_wallet', 2500, 2500)],
+    'declined automatic top-up' => [fn (array $metadata) => app(FailWalletAutoTopUp::class)->forStripeEvent($metadata, 'pi_auto')],
+]);
 
 test('a refund of a charge Stripe reports with no amount takes back the whole top-up', function () {
     Mail::fake();

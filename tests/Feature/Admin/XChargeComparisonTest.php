@@ -98,14 +98,18 @@ test('a day X did not report shows no X count', function () {
         ->toMatchArray(['charged_micros' => 0, 'x_debited_micros' => null, 'x_debited' => null, 'difference_micros' => null, 'difference' => null]);
 });
 
-test('the quotas page loads the comparison for every day of the range after it shows', function () {
+test('the quotas page loads the comparison for every day of the range after it shows', function (array $tab) {
     $this->actingAs(admin())
-        ->get(route('admin.quotas.index', ['range' => '7d']))
+        ->get(route('admin.quotas.index', ['range' => '7d', ...$tab]))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('comparesCharges', true)
             ->missing('x')
             ->loadDeferredProps(fn (AssertableInertia $reload) => $reload->has('x', 7)));
-});
+})->with([
+    'no tab asked for' => [[]],
+    'the X tab' => [['tab' => 'x']],
+    'a tab the page does not have' => [['tab' => 'stale']],
+]);
 
 test('the YouTube tab leaves the X comparison out', function () {
     $this->actingAs(admin())

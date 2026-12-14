@@ -56,6 +56,11 @@ class FailWalletAutoTopUp
             && $locked->auto_top_up_pending_at?->getTimestamp() === $attemptStartedTimestamp);
     }
 
+    public function turnOff(Wallet $wallet): void
+    {
+        $wallet->update(['auto_top_up_enabled' => false, 'auto_top_up_failed_at' => now()]);
+    }
+
     /**
      * @param  Closure(Wallet): bool  $isInFlight
      */
@@ -66,7 +71,8 @@ class FailWalletAutoTopUp
                 return null;
             }
 
-            $locked->update([...Wallet::NO_PENDING_AUTO_TOP_UP, 'auto_top_up_enabled' => false, 'auto_top_up_failed_at' => now()]);
+            $locked->fill(Wallet::NO_PENDING_AUTO_TOP_UP);
+            $this->turnOff($locked);
 
             return $locked;
         });

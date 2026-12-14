@@ -68,6 +68,16 @@ const youtubeSubtitle = computed((): string => {
 const xSubtitle = computed((): string => updatedLabel(props.quotas.x.taken_at));
 
 const hasEstimate = computed(() => filled(props.quotas.x.estimate));
+
+const isLoadingCharges = computed(() => props.x === undefined);
+
+const chargeDays = computed((): AdminXChargeDay[] => {
+    if (props.x === undefined) {
+        return [];
+    }
+
+    return props.x;
+});
 </script>
 
 <template>
@@ -163,13 +173,13 @@ const hasEstimate = computed(() => filled(props.quotas.x.estimate));
                     <XCostPerDay v-if="hasEstimate" :estimate="quotas.x.estimate" :prices="quotas.x.prices" />
 
                     <template v-if="comparesCharges">
-                        <XChargeComparison v-if="filled(x)" :days="x" />
                         <Skeleton
-                            v-else
+                            v-if="isLoadingCharges"
                             class="h-48 w-full rounded-xl"
                             aria-busy="true"
                             data-testid="admin-quota-x-charges-loading"
                         />
+                        <XChargeComparison v-else :days="chargeDays" />
                     </template>
 
                     <template v-if="quotas.x.configured">

@@ -5,15 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Resources\App;
 
 use App\Enums\Wallet\Operation;
-use App\Models\SocialAccount;
 use App\Support\Analytics\SyncCadence;
 use App\Support\Wallet\Micros;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * @mixin SocialAccount
- */
 class XAnalyticsEstimateResource extends JsonResource
 {
     private const int FIRST_METRICS_READ = 1;

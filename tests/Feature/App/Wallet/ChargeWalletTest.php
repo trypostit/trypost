@@ -68,7 +68,7 @@ test('a charge the balance cannot cover throws without writing and checks the ba
             ->and($exception->balanceMicros)->toBe(150_000);
     });
 
-    expect($wallet->transactions()->where('type', TransactionType::Charge)->exists())->toBeFalse()
+    expect($wallet->transactions()->pluck('type')->all())->toBe([TransactionType::TopUp])
         ->and($wallet->fresh()->balance_micros)->toBe(150_000)
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
     Bus::assertDispatched(CheckWalletBalance::class, fn (CheckWalletBalance $job) => $job->wallet->is($wallet));
@@ -99,7 +99,7 @@ test('a key that may be reused charges once while the charge is unrefunded', fun
     $second = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: true);
 
     expect($second->id)->toBe($first->id)
-        ->and($wallet->transactions()->where('type', TransactionType::Charge)->count())->toBe(1)
+        ->and($wallet->transactions()->count())->toBe(2)
         ->and($wallet->fresh()->balance_micros)->toBe(800_000)
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
@@ -130,6 +130,7 @@ test('the same idempotency key charges again once the charge was fully refunded'
         ->and($repeated->id)->toBe($second->id)
         ->and($third->id)->not->toBe($second->id)
         ->and($wallet->transactions()->where('type', TransactionType::Charge)->count())->toBe(3)
+        ->and($wallet->transactions()->count())->toBe(6)
         ->and($wallet->fresh()->balance_micros)->toBe(800_000)
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
@@ -171,7 +172,8 @@ test('a charge of nothing writes nothing', function () {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
 
     expect(chargeWallet($wallet, quantity: 0))->toBeNull()
-        ->and($wallet->transactions()->where('type', TransactionType::Charge)->exists())->toBeFalse();
+        ->and($wallet->transactions()->pluck('type')->all())->toBe([TransactionType::TopUp])
+        ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
 test('a balance check that refuses names the shortfall and asks the wallet to top up', function () {
@@ -280,7 +282,7 @@ test('charges lock the wallet so the second of two cannot overdraw it', function
     expect(fn () => app(ChargeWallet::class)->execute($wallet->account, Operation::XUserRead, 15))
         ->toThrow(InsufficientBalanceException::class);
 
-    expect($wallet->transactions()->where('type', TransactionType::Charge)->count())->toBe(1)
+    expect($wallet->transactions()->count())->toBe(2)
         ->and($lockingSelects)->toHaveCount(2)
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });

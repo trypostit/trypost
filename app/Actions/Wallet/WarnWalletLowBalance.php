@@ -6,13 +6,14 @@ namespace App\Actions\Wallet;
 
 use App\Mail\WalletLowBalance;
 use App\Models\Wallet;
+use App\Support\Wallet\WalletBilling;
 use Illuminate\Support\Facades\Mail;
 
 class WarnWalletLowBalance
 {
     public function execute(Wallet $wallet): void
     {
-        if ($wallet->balance_micros >= $wallet->lowBalanceMicros()) {
+        if ($wallet->balance_micros >= $this->lowBalanceMicros($wallet)) {
             return;
         }
 
@@ -30,5 +31,10 @@ class WarnWalletLowBalance
         }
 
         Mail::to($wallet->account->owner)->send(new WalletLowBalance($wallet->balance_micros));
+    }
+
+    private function lowBalanceMicros(Wallet $wallet): int
+    {
+        return max(WalletBilling::LOW_BALANCE_MICROS, (int) $wallet->auto_top_up_threshold_micros);
     }
 }

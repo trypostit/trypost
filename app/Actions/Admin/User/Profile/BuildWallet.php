@@ -74,13 +74,12 @@ class BuildWallet
             return null;
         }
 
+        $sumFailed = collect($failedChecks)->containsStrict(VerifyWalletLedger::SUM);
         $ledgerSum = (int) $rows->sum('amount_micros');
-        $differenceMicros = $wallet->balance_micros - $ledgerSum;
-        $sumMatches = $differenceMicros === 0;
 
         return [
-            'ledger_sum' => $sumMatches ? null : Micros::format($ledgerSum),
-            'difference' => $sumMatches ? null : Micros::format($differenceMicros),
+            'ledger_sum' => $sumFailed ? Micros::format($ledgerSum) : null,
+            'difference' => $sumFailed ? Micros::format($wallet->balance_micros - $ledgerSum) : null,
             'failed_checks' => Arr::join(Arr::map($failedChecks, fn (string $check): string => data_get(self::LEDGER_CHECK_LABELS, $check)), ', '),
         ];
     }

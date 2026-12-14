@@ -6,7 +6,6 @@ namespace App\Http\Controllers\App;
 
 use App\Actions\Billing\Invoice\FindHostedInvoiceUrl;
 use App\Models\Invoice;
-use App\Support\Wallet\WalletBilling;
 use Illuminate\Http\RedirectResponse;
 use Stripe\Exception\ApiErrorException;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,7 +20,7 @@ class BillingInvoiceController extends Controller
             $hostedInvoiceUrl = $findHostedInvoiceUrl->execute($invoice);
         } catch (ApiErrorException) {
             return redirect()
-                ->to(WalletBilling::paymentsTabUrl())
+                ->route('app.billing.index', ['tab' => 'payments'])
                 ->with('flash.error', __('billing.payments.invoice_unavailable'));
         }
 

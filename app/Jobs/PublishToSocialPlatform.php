@@ -186,8 +186,8 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
 
                 $this->failWithPublishException($e);
                 break;
-            } catch (InsufficientBalanceException $e) {
-                $this->markPlatformAsFailed($e->userMessage ?? $e->getMessage(), $this->failureContext([
+            } catch (InsufficientBalanceException) {
+                $this->markPlatformAsFailed(__('posts.errors.x.insufficient_balance'), $this->failureContext([
                     'category' => ErrorCategory::InsufficientBalance->value,
                 ]));
                 break;

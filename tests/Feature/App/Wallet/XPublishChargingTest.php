@@ -36,6 +36,7 @@ use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Request as GuzzleRequest;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -592,16 +593,18 @@ test('with the wallet off X publishes without touching the wallet', function () 
     setWalletBalanceThroughLedger($this->wallet, 0);
     $this->post->update(['media' => [imageMedia('photo', 'a red bike')], 'meta' => ['thread_replies' => ['Second']]]);
     fakeXForCharging([201, 201]);
+    $transactionIds = WalletTransaction::query()->pluck('id');
 
     runPublishJob($this->post);
 
     expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
-        ->and(WalletTransaction::query()->where('type', TransactionType::Charge)->exists())->toBeFalse();
+        ->and(WalletTransaction::query()->pluck('id'))->toEqual($transactionIds);
 });
 
 test('with the wallet off an X create whose connection breaks fails as an unknown error and never waits for a check on X', function () {
     config()->set('trypost.wallet.enabled', false);
     fakeXForCharging([new ConnectionException('Timed out')]);
+    $transactionIds = WalletTransaction::query()->pluck('id');
 
     runPublishJob($this->post);
 
@@ -611,7 +614,7 @@ test('with the wallet off an X create whose connection breaks fails as an unknow
         ->and(data_get($post->error_context, 'category'))->toBe(ErrorCategory::Unknown->value)
         ->and($post->error_context)->not->toHaveKey(PublishCheckpoint::X_CREATE_PENDING)
         ->and($post->error_message)->not->toBe(__('posts.errors.x.post_unconfirmed'))
-        ->and(WalletTransaction::query()->where('type', TransactionType::Charge)->exists())->toBeFalse();
+        ->and(WalletTransaction::query()->pluck('id'))->toEqual($transactionIds);
 });
 
 test('a worker interrupted while an X create was in flight leaves the post waiting for a check on X', function (string $recovery) {
@@ -654,8 +657,25 @@ test('a thread that runs out of funds midway keeps its live posts for the retry'
         ->and(ErrorCategory::tryFromContext($post->error_context))->toBe(ErrorCategory::InsufficientBalance)
         ->and($post->error_message)->toBe(__('posts.errors.thread_incomplete', ['published' => 1, 'total' => 3, 'error' => __('posts.errors.x.insufficient_balance')]))
         ->and(data_get($post->error_context, [ThreadProgress::KEY, 0, 'id']))->toBe('101')
+        ->and($post->error_context)->not->toHaveKey(PublishCheckpoint::X_CREATE_PENDING)
         ->and($sent)->toHaveCount(1)
         ->and(chargesOf($this->post))->toHaveCount(1);
+});
+
+test('a create whose pending marker cannot be written is never charged or sent', function () {
+    $sent = fakeXForCharging([201]);
+    Post::updating(function (Post $post): void {
+        if (Arr::has((array) $post->error_context, PublishCheckpoint::X_CREATE_PENDING)) {
+            throw new RuntimeException('The marker could not be written.');
+        }
+    });
+
+    runPublishJob($this->post);
+
+    expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Failed)
+        ->and(chargesOf($this->post))->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
+        ->and($sent)->toHaveCount(0);
 });
 
 test('a create X answers with a server error or a timeout keeps its charge and waits for a check on X', function (int $status) {

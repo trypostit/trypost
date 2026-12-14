@@ -4,7 +4,6 @@ import { IconExternalLink } from '@tabler/icons-vue';
 /** The action inside a `WarningLine`, drawn as an underlined link at the end of its sentence; with `href` it opens that page in a new tab. */
 withDefaults(defineProps<{ disabled?: boolean; href?: string }>(), {
     disabled: false,
-    href: undefined,
 });
 
 const emit = defineEmits<{ click: [] }>();

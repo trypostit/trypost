@@ -13,6 +13,8 @@ final class Micros
 
     private const int PER_CENT = 10_000;
 
+    private const int CENTS_PER_DOLLAR = 100;
+
     private const int MIN_FRACTION_DIGITS = 2;
 
     private const int MAX_FRACTION_DIGITS = 3;
@@ -36,7 +38,7 @@ final class Micros
     /** A validated decimal amount (`decimal:0,2`), read without a float. */
     public static function fromDecimalDollars(string $amount): int
     {
-        return (int) bcmul($amount, (string) self::PER_DOLLAR);
+        return self::fromCents((int) round((float) $amount * self::CENTS_PER_DOLLAR));
     }
 
     public static function fromDollars(int $dollars): int

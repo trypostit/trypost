@@ -75,37 +75,23 @@ class XPublisher
         }
 
         $this->post = $post;
-
-        try {
-            return $this->publishPaid();
-        } catch (InsufficientBalanceException $exception) {
-            throw $exception->forUser(__('posts.errors.x.insufficient_balance'));
-        }
-    }
-
-    /**
-     * @return array{id: string, url: ?string, thread_reply_ids?: list<string>}
-     */
-    private function publishPaid(): array
-    {
-        $post = $this->post;
         $this->startChargingWrites();
 
-        $content = app(ContentSanitizer::class)->forPost($post);
+        $content = app(ContentSanitizer::class)->forPost($this->post);
 
-        $account = $post->socialAccount;
+        $account = $this->post->socialAccount;
 
         if ($account->needsProactiveTokenRefresh()) {
             app(ConnectionVerifier::class)->refreshToken($account);
         }
 
         $this->accessToken = $account->access_token;
-        $this->uploadedMedia = PublishCheckpoint::xMedia($post->error_context);
+        $this->uploadedMedia = PublishCheckpoint::xMedia($this->post->error_context);
 
-        $rootHash = ThreadProgress::hash((string) $content, $post->mediaItems);
+        $rootHash = ThreadProgress::hash((string) $content, $this->post->mediaItems);
 
         return $this->publishThread(
-            $post,
+            $this->post,
             $rootHash,
             fn (): array => $this->publishRoot($content, $rootHash),
             fn (ThreadSegmentToPublish $reply, array $parent): array => $this->publishReply($reply, $parent, $account->username),

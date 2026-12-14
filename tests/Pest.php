@@ -427,7 +427,6 @@ function refundWalletCharge(WalletTransaction $charge, int $amountMicros, Charge
 
 function fundWalletThroughLedger(Wallet $wallet, int $amountMicros): Wallet
 {
-    $wallet->forceFill(['balance_micros' => 0])->save();
     creditWallet($wallet, $amountMicros);
 
     return $wallet->refresh();
@@ -435,7 +434,13 @@ function fundWalletThroughLedger(Wallet $wallet, int $amountMicros): Wallet
 
 function setWalletBalanceThroughLedger(Wallet $wallet, int $balanceMicros): Wallet
 {
-    WalletLock::run($wallet->id, fn (Wallet $locked): WalletTransaction => app(RecordWalletEntry::class)->withoutAutoTopUp($locked, TransactionType::Adjustment, $balanceMicros - $locked->balance_micros));
+    WalletLock::run($wallet->id, function (Wallet $locked) use ($balanceMicros): void {
+        if ($locked->balance_micros === $balanceMicros) {
+            return;
+        }
+
+        app(RecordWalletEntry::class)->withoutAutoTopUp($locked, TransactionType::Adjustment, $balanceMicros - $locked->balance_micros);
+    });
 
     return $wallet->refresh();
 }
@@ -708,7 +713,17 @@ function lockingSelectsOn(string $table): Collection
 
 function scheduledEvent(string $command): ?Event
 {
-    return collect(app(Schedule::class)->events())->first(fn (Event $event): bool => Str::contains((string) $event->command, $command));
+    return scheduledEvents($command)->first();
+}
+
+/**
+ * @return Collection<int, Event>
+ */
+function scheduledEvents(string $command): Collection
+{
+    return collect(app(Schedule::class)->events())
+        ->filter(fn (Event $event): bool => Str::contains((string) $event->command, $command))
+        ->values();
 }
 
 function sendStripeWebhook(string $type, array $object): void

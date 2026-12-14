@@ -16,7 +16,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ReverseWalletTopUp
 {
-    public function __construct(private RecordWalletEntry $recordWalletEntry) {}
+    public function __construct(
+        private RecordWalletEntry $recordWalletEntry,
+        private FailWalletAutoTopUp $failWalletAutoTopUp,
+    ) {}
 
     /**
      * Stripe reports a charge's refunds as the running total, so the debit is
@@ -82,7 +85,7 @@ class ReverseWalletTopUp
                 return null;
             }
 
-            $wallet->update(['auto_top_up_enabled' => false, 'auto_top_up_failed_at' => now()]);
+            $this->failWalletAutoTopUp->turnOff($wallet);
 
             $debit = $this->debit($wallet, $paymentIntentId, WalletStripeMetadata::amountMicros($metadata), Micros::fromCents($disputedTopUpCents), $key);
 

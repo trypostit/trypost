@@ -6,6 +6,7 @@ namespace App\Support\Wallet;
 
 use App\Dto\Wallet\TopUpPayment;
 use App\Enums\Wallet\TransactionType;
+use App\Models\Account;
 use App\Models\Wallet;
 use Illuminate\Support\Arr;
 use Stripe\Checkout\Session as StripeCheckoutSession;
@@ -81,7 +82,13 @@ final class WalletStripeMetadata
             return null;
         }
 
-        return Wallet::query()->firstWhere('account_id', data_get($metadata, self::ACCOUNT_ID));
+        $account = Account::query()->find(data_get($metadata, self::ACCOUNT_ID));
+
+        if (blank($account)) {
+            return null;
+        }
+
+        return $account->wallet()->firstOrFail();
     }
 
     /**

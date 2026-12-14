@@ -6,7 +6,6 @@ namespace App\Models;
 
 use App\Enums\Billing\Currency;
 use App\Enums\Wallet\TransactionType;
-use App\Support\Wallet\WalletBilling;
 use Database\Factories\WalletFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -151,11 +150,6 @@ class Wallet extends Model
         }
 
         return $this->account->hasActiveSubscription();
-    }
-
-    public function lowBalanceMicros(): int
-    {
-        return max(WalletBilling::LOW_BALANCE_MICROS, (int) $this->auto_top_up_threshold_micros);
     }
 
     public function canAutoTopUp(): bool

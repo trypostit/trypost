@@ -52,6 +52,10 @@ export const useXAnalytics = (channel: () => XAnalyticsChannel) => {
         }
     };
 
+    const applyStored = (): void => {
+        http.enabled = channel().analytics_enabled;
+    };
+
     const finishReloading = (): void => {
         isReloading.value = false;
     };
@@ -62,7 +66,7 @@ export const useXAnalytics = (channel: () => XAnalyticsChannel) => {
         }
 
         isReloading.value = true;
-        router.reload({ onFinish: finishReloading });
+        router.reload({ onSuccess: applyStored, onFinish: finishReloading });
     };
 
     return { enabled, isSaving, setEnabled, enableAndReload };
