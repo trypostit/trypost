@@ -13,7 +13,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { blank, filled } from '@/lib/helpers';
+import { filled } from '@/lib/helpers';
 import { currency } from '@/lib/money';
 import { store } from '@/routes/app/billing/wallet/top-up';
 import type { Wallet } from '@/types/app/wallet';
@@ -40,7 +40,7 @@ const pickPreset = (preset: number): void => {
 const hasAmount = computed((): boolean => filled(form.amount));
 
 const submitLabel = (translate: (key: string, replacements?: Record<string, string>) => string): string => {
-    if (blank(form.amount)) {
+    if (!hasAmount.value) {
         return translate('billing.wallet.add_funds.button');
     }
 

@@ -34,10 +34,6 @@ const canToggleAutoTopUp = computed((): boolean => {
     return form.enabled;
 });
 
-const setEnabled = (enabled: boolean): void => {
-    form.enabled = enabled;
-};
-
 const save = (): void => {
     form.put(update.url(), { preserveScroll: true });
 };
@@ -64,11 +60,10 @@ const save = (): void => {
                 </div>
                 <Switch
                     id="wallet-auto-top-up-enabled"
-                    :model-value="form.enabled"
+                    v-model="form.enabled"
                     :disabled="!canToggleAutoTopUp"
                     class="shrink-0"
                     data-testid="wallet-auto-top-up-enabled"
-                    @update:model-value="setEnabled"
                 />
             </div>
             <InputError :message="form.errors.enabled" />

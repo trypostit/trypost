@@ -1,6 +1,6 @@
 import { router, useHttp } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { toast } from 'vue-sonner';
 
 import { update } from '@/routes/app/channels/x-analytics';
@@ -9,8 +9,8 @@ export const useXAnalytics = (
     channelId: () => string,
     initiallyEnabled: boolean,
 ) => {
-    const enabled = ref(initiallyEnabled);
     const http = useHttp<{ enabled: boolean }>({ enabled: initiallyEnabled });
+    const enabled = computed(() => http.enabled);
     const isSaving = computed(() => http.processing);
 
     const setEnabled = async (next: boolean): Promise<boolean> => {
@@ -18,8 +18,7 @@ export const useXAnalytics = (
             return false;
         }
 
-        const previous = enabled.value;
-        enabled.value = next;
+        const previous = http.enabled;
         http.enabled = next;
 
         try {
@@ -27,7 +26,7 @@ export const useXAnalytics = (
 
             return true;
         } catch {
-            enabled.value = previous;
+            http.enabled = previous;
             toast.error(trans('channels.x_analytics.save_failed'));
 
             return false;
