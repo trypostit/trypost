@@ -21,12 +21,21 @@ class XFollowerCollector extends AbstractFollowerCollector
     {
         AnalyticsCollectionException::unlessPermitted($account, GatedFeature::Followers);
 
-        $response = $this->chargedRead($account, Operation::XUserRead, 1, null, ['endpoint' => 'GET /2/users/:id'], fn (): Response => $this->get(
+        $response = $this->chargedRead(
             $account,
-            config('trypost.platforms.x.api')."/users/{$account->platform_user_id}",
-            ['user.fields' => 'public_metrics'],
-        ), $this->returnedOneResource(...));
+            Operation::XUserRead,
+            endpoint: 'GET /2/users/:id',
+            read: fn (): Response => $this->fetchUser($account),
+            returnedQuantity: $this->returnedOneResource(...),
+        );
 
         return $this->observation($date, data_get($response->json(), 'data.public_metrics.followers_count'));
+    }
+
+    private function fetchUser(SocialAccount $account): Response
+    {
+        return $this->get($account, config('trypost.platforms.x.api')."/users/{$account->platform_user_id}", [
+            'user.fields' => 'public_metrics',
+        ]);
     }
 }

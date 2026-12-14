@@ -49,20 +49,14 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         }
 
         $pageSize = $this->affordablePageSize($account, $pageSize);
-        $response = $this->chargedRead($account, Operation::XPostRead, $pageSize, null, ['endpoint' => 'GET /2/users/:id/tweets'], fn (): Response => $this->get(
+        $response = $this->chargedRead(
             $account,
-            config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets",
-            [
-                'max_results' => $pageSize,
-                'start_time' => $cutoff->toIso8601ZuluString(),
-                'pagination_token' => $cursor,
-                'exclude' => 'retweets,replies',
-                'tweet.fields' => 'created_at,attachments,note_tweet,referenced_tweets',
-                'expansions' => 'attachments.media_keys,attachments.poll_ids',
-                'media.fields' => 'media_key,type,preview_image_url,url,variants',
-                'poll.fields' => XPoll::LOOKUP_FIELDS,
-            ],
-        ), fn (Response $response): int => $response->collect('data')->count());
+            Operation::XPostRead,
+            endpoint: 'GET /2/users/:id/tweets',
+            read: fn (): Response => $this->fetchTimeline($account, $cursor, $cutoff, $pageSize),
+            returnedQuantity: fn (Response $response): int => $response->collect('data')->count(),
+            quantity: $pageSize,
+        );
         $rows = $response->collect('data');
         $polls = $response->collect('includes.polls')->keyBy('id');
         $media = collect((array) $response->json('includes.media', []))->keyBy('media_key');
@@ -133,6 +127,20 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
      * The largest page, in steps of the smallest one X serves, the wallet
      * covers; a wallet that covers none keeps the smallest, which the charge refuses.
      */
+    private function fetchTimeline(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, int $pageSize): Response
+    {
+        return $this->get($account, config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets", [
+            'max_results' => $pageSize,
+            'start_time' => $cutoff->toIso8601ZuluString(),
+            'pagination_token' => $cursor,
+            'exclude' => 'retweets,replies',
+            'tweet.fields' => 'created_at,attachments,note_tweet,referenced_tweets',
+            'expansions' => 'attachments.media_keys,attachments.poll_ids',
+            'media.fields' => 'media_key,type,preview_image_url,url,variants',
+            'poll.fields' => XPoll::LOOKUP_FIELDS,
+        ]);
+    }
+
     private function affordablePageSize(SocialAccount $account, int $pageSize): int
     {
         $affordablePosts = app(ChargeWallet::class)->affordableQuantity($account->workspace->account, Operation::XPostRead, $pageSize);

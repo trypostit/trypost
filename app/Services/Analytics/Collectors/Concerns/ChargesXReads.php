@@ -24,15 +24,21 @@ trait ChargesXReads
      * that fails in any way, before or after reaching X, is refunded in full
      * and rethrown.
      *
-     * @param  array<string, mixed>  $meta
      * @param  Closure(): Response  $read
      * @param  Closure(Response): int  $returnedQuantity
      *
      * @throws AnalyticsCollectionException
      */
-    protected function chargedRead(SocialAccount $account, Operation $operation, int $quantity, ?Model $chargeable, array $meta, Closure $read, Closure $returnedQuantity): Response
-    {
-        $charge = $this->chargeRead($account, $operation, $quantity, $chargeable, $meta);
+    protected function chargedRead(
+        SocialAccount $account,
+        Operation $operation,
+        string $endpoint,
+        Closure $read,
+        Closure $returnedQuantity,
+        int $quantity = 1,
+        ?Model $chargeable = null,
+    ): Response {
+        $charge = $this->chargeRead($account, $operation, $quantity, $chargeable, ['endpoint' => $endpoint]);
 
         try {
             $response = $read();

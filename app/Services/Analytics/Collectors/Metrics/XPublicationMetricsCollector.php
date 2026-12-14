@@ -82,11 +82,10 @@ class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
         $response = $this->chargedRead(
             $account,
             Operation::XPostRead,
-            1,
-            $publication,
-            ['endpoint' => 'GET /2/tweets/:id'],
-            fn (): Response => $this->get($account, config('trypost.platforms.x.api')."/tweets/{$id}", $this->lookupParameters($fields)),
-            $this->returnedOneResource(...),
+            endpoint: 'GET /2/tweets/:id',
+            read: fn (): Response => $this->fetchPost($account, $id, $fields),
+            returnedQuantity: $this->returnedOneResource(...),
+            chargeable: $publication,
         );
 
         return [$this->postTweet($response, $id, $response->json('data')), $response->json('includes.polls.0'), []];
@@ -104,10 +103,15 @@ class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
     {
         $id = $publication->remote_id;
         $ids = [$id, ...$replyPolls];
-        $response = $this->chargedRead($account, Operation::XPostRead, count($ids), $publication, ['endpoint' => 'GET /2/tweets'], fn (): Response => $this->get($account, config('trypost.platforms.x.api').'/tweets', [
-            ...$this->lookupParameters([...$fields, 'attachments']),
-            'ids' => Arr::join($ids, ','),
-        ]), fn (Response $response): int => $response->collect('data')->keyBy('id')->count());
+        $response = $this->chargedRead(
+            $account,
+            Operation::XPostRead,
+            endpoint: 'GET /2/tweets',
+            read: fn (): Response => $this->fetchPosts($account, $ids, $fields),
+            returnedQuantity: fn (Response $response): int => $response->collect('data')->keyBy('id')->count(),
+            quantity: count($ids),
+            chargeable: $publication,
+        );
         $tweets = $response->collect('data')->keyBy('id');
         $polls = $response->collect('includes.polls')->keyBy('id');
         $pollOf = fn (mixed $tweet): mixed => $polls->get((string) data_get($tweet, 'attachments.poll_ids.0'));
@@ -147,6 +151,26 @@ class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
      * @param  list<string>  $fields
      * @return array<string, string>
      */
+    /**
+     * @param  list<string>  $fields
+     */
+    private function fetchPost(SocialAccount $account, string $id, array $fields): Response
+    {
+        return $this->get($account, config('trypost.platforms.x.api')."/tweets/{$id}", $this->lookupParameters($fields));
+    }
+
+    /**
+     * @param  list<string>  $ids
+     * @param  list<string>  $fields
+     */
+    private function fetchPosts(SocialAccount $account, array $ids, array $fields): Response
+    {
+        return $this->get($account, config('trypost.platforms.x.api').'/tweets', [
+            ...$this->lookupParameters([...$fields, 'attachments']),
+            'ids' => Arr::join($ids, ','),
+        ]);
+    }
+
     private function lookupParameters(array $fields): array
     {
         return [
