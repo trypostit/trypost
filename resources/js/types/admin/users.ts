@@ -220,29 +220,23 @@ export interface AdminAccountBilling {
         invoices: AdminInvoice[];
         error: string | null;
     } | null;
-    wallet: AdminWallet;
+    wallet: AdminWallet | null;
 }
 
 export interface AdminWallet {
     balance: string;
-    auto_top_up: {
-        enabled: boolean;
-        threshold: string | null;
-        amount: string | null;
-        monthly_limit: string | null;
-    };
+    auto_top_up: string;
     ledger_mismatch: {
         ledger_sum: string;
         difference: string;
-        failed_checks: string[];
+        failed_checks: string;
     } | null;
     transactions: AdminWalletTransaction[];
 }
 
 export interface AdminWalletTransaction {
     id: string;
-    type: string;
-    operation: string | null;
+    label: string;
     amount: string;
     balance_after: string;
     reason: string | null;

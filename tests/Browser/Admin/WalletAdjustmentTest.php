@@ -6,6 +6,8 @@ use App\Enums\Wallet\TransactionType;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 
+beforeEach(fn () => config()->set('trypost.wallet.enabled', true));
+
 test('two adjustments in a row each reach the ledger', function () {
     $owner = workspaceOwner();
     $wallet = Wallet::factory()->create(['account_id' => $owner->account_id]);

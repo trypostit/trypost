@@ -12,11 +12,11 @@ use Illuminate\Support\Facades\Log;
 
 class VerifyWalletLedger
 {
-    private const string SUM = 'balance_is_the_sum_of_the_ledger';
+    public const string SUM = 'balance_is_the_sum_of_the_ledger';
 
-    private const string CHAIN = 'balance_after_follows_each_row';
+    public const string CHAIN = 'balance_after_follows_each_row';
 
-    private const string REFUNDS = 'refunds_stay_within_their_charges';
+    public const string REFUNDS = 'refunds_stay_within_their_charges';
 
     public function execute(Wallet $wallet): void
     {
@@ -52,7 +52,7 @@ class VerifyWalletLedger
     {
         $balance = 0;
 
-        foreach ($rows->groupBy(fn (WalletTransaction $row): int => $row->created_at->getTimestamp())->sortKeys() as $second) {
+        foreach ($rows->groupBy(fn (WalletTransaction $row): int => $row->created_at->getTimestamp()) as $second) {
             $pending = $second->values();
 
             while ($pending->isNotEmpty()) {

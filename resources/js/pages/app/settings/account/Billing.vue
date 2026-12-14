@@ -26,6 +26,7 @@ import { TabsContent } from '@/components/ui/tabs';
 import date from '@/date';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { cardBrand } from '@/lib/cardBrands';
+import { blank, filled } from '@/lib/helpers';
 import {
     changePlan as changePlanRoute,
     checkout as checkoutRoute,
@@ -50,6 +51,8 @@ type BillingTab = 'plan' | 'payments' | 'balance';
 
 const BILLING_TABS: BillingTab[] = ['plan', 'payments', 'balance'];
 
+const BILLING_TABS_WITHOUT_WALLET: BillingTab[] = ['plan', 'payments'];
+
 type SubscriptionStatus = 'trial' | 'past_due' | 'cancelling' | 'active';
 
 const STATUS_BADGES: Record<SubscriptionStatus, BadgeVariants['variant']> = {
@@ -68,10 +71,18 @@ const props = defineProps<{
     workspaceCount: number;
     paymentMethods: PaymentMethod[];
     discount: SubscriptionDiscount | null;
-    wallet: Wallet;
+    wallet: Wallet | null;
     payments?: PaymentPage;
     tab: string;
 }>();
+
+const billingTabs = computed((): BillingTab[] => {
+    if (blank(props.wallet)) {
+        return BILLING_TABS_WITHOUT_WALLET;
+    }
+
+    return BILLING_TABS;
+});
 
 const discountKey = computed((): string => {
     if (props.discount?.duration === 'once') {
@@ -175,7 +186,7 @@ const selectPlan = (planId: string): void => {
     <SettingsLayout :title="$t('billing.title')">
         <PageTabs
             :model-value="tab"
-            :tabs="BILLING_TABS"
+            :tabs="billingTabs"
             test-id-prefix="billing-tab"
             class="flex flex-col gap-8"
             keeps-tab-in-url
@@ -409,7 +420,11 @@ const selectPlan = (planId: string): void => {
                 <PaymentsTable :payments="payments" />
             </TabsContent>
 
-            <TabsContent value="balance" class="flex flex-col gap-10">
+            <TabsContent
+                v-if="filled(wallet)"
+                value="balance"
+                class="flex flex-col gap-10"
+            >
                 <WalletBalanceCard
                     :wallet="wallet"
                     :is-subscribing="checkoutForm.processing"

@@ -96,3 +96,12 @@ test('an account on the trial without a card cannot fund its wallet from the bal
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('wallet.can_top_up', false));
 });
+
+test('the billing page sends no wallet while the wallet is off', function () {
+    config()->set('trypost.wallet.enabled', false);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.index'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('wallet', null));
+});

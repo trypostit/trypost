@@ -17,6 +17,7 @@ use App\Http\Resources\App\PlanResource;
 use App\Http\Resources\App\WalletResource;
 use App\Models\Account;
 use App\Models\Plan;
+use App\Support\Wallet\WalletBilling;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -70,7 +71,7 @@ class BillingController extends Controller
             'workspaceCount' => $account->workspaces()->count(),
             'paymentMethods' => fn (): array => ListAccountCards::execute($account, $subscription),
             'discount' => fn (): ?array => ShowSubscriptionDiscount::execute($account, $subscription),
-            'wallet' => fn (): array => WalletResource::make($account->wallet)->resolve(),
+            'wallet' => fn (): ?array => $this->wallet($account),
             ...$this->tabScrollProps($request, [
                 'payments' => fn (): AnonymousResourceCollection => PaymentResource::collection(ListAccountPayments::execute($account)),
             ]),
@@ -124,5 +125,17 @@ class BillingController extends Controller
         return $account->redirectToBillingPortal(
             route('app.billing.index')
         );
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function wallet(Account $account): ?array
+    {
+        if (! WalletBilling::isEnabled()) {
+            return null;
+        }
+
+        return WalletResource::make($account->wallet)->resolve();
     }
 }

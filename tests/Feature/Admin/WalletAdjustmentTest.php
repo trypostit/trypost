@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Admin\RecordAction;
 use App\Enums\Admin\ActionType;
+use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
 use App\Models\Activity;
 use App\Models\User;
@@ -15,6 +16,7 @@ use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
+    config()->set('trypost.wallet.enabled', true);
     $this->admin = admin();
     $this->user = workspaceOwner();
 });
@@ -132,10 +134,7 @@ test('the billing tab shows the balance, auto top-up and the last 20 ledger rows
             'billing',
             fn (AssertableInertia $reload) => $reload
                 ->where('billing.wallet.balance', '$22.00')
-                ->where('billing.wallet.auto_top_up.enabled', true)
-                ->where('billing.wallet.auto_top_up.threshold', '$5.00')
-                ->where('billing.wallet.auto_top_up.amount', '$10.00')
-                ->where('billing.wallet.auto_top_up.monthly_limit', '$50.00')
+                ->where('billing.wallet.auto_top_up', 'Adds $10.00 below $5.00, up to $50.00 a month')
                 ->where('billing.wallet.ledger_mismatch', null)
                 ->has('billing.wallet.transactions', 20)
                 ->where('billing.wallet.transactions.0.reason', 'Step 22')
@@ -157,7 +156,7 @@ test('the billing tab shows the difference when the balance is not the sum of th
             fn (AssertableInertia $reload) => $reload
                 ->where('billing.wallet.ledger_mismatch.ledger_sum', '$5.00')
                 ->where('billing.wallet.ledger_mismatch.difference', '$2.00')
-                ->where('billing.wallet.ledger_mismatch.failed_checks', ['balance_is_the_sum_of_the_ledger']),
+                ->where('billing.wallet.ledger_mismatch.failed_checks', 'the balance is the sum of the ledger'),
         ));
 });
 
@@ -196,4 +195,46 @@ test('a credit and a larger debit keep a ledger that adds up below zero', functi
     expect($wallet->balance_micros)->toBe(-2_500_000)
         ->and($wallet->transactions()->where('type', TransactionType::Adjustment)->pluck('amount_micros')->sort()->values()->all())->toBe([-7_500_000, 5_000_000])
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
+});
+
+test('the billing tab names every ledger check that fails, even when the sum adds up', function () {
+    $wallet = Wallet::factory()->withBalance(0)->create(['account_id' => $this->user->account_id]);
+    adjustWallet($this, $this->admin, $this->user, ['amount' => '5.00', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x']);
+    $wallet->transactions()->firstOrFail()->forceFill(['balance_after_micros' => 9_000_000])->saveQuietly();
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'billing']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'billing',
+            fn (AssertableInertia $reload) => $reload
+                ->where('billing.wallet.ledger_mismatch.difference', '$0.00')
+                ->where('billing.wallet.ledger_mismatch.failed_checks', 'each row starts from the balance before it'),
+        ));
+});
+
+test('the billing tab labels each balance row in words', function () {
+    $wallet = Wallet::factory()->create(['account_id' => $this->user->account_id]);
+    WalletTransaction::factory()->create(['wallet_id' => $wallet->id, 'type' => TransactionType::Charge, 'operation' => Operation::XPostRead]);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'billing']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'billing',
+            fn (AssertableInertia $reload) => $reload->where('billing.wallet.transactions.0.label', 'Charge: X post metrics read'),
+        ));
+});
+
+test('the wallet is neither shown nor adjusted while it is off', function () {
+    config()->set('trypost.wallet.enabled', false);
+    Wallet::factory()->create(['account_id' => $this->user->account_id]);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'billing']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'billing',
+            fn (AssertableInertia $reload) => $reload->where('billing.wallet', null),
+        ));
+
+    adjustWallet($this, $this->admin, $this->user, ['amount' => '5.00', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x'])
+        ->assertNotFound();
 });
