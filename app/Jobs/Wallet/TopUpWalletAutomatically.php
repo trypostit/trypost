@@ -18,6 +18,7 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
 use Laravel\Cashier\Cashier;
 use Stripe\Exception\CardException;
 use Stripe\Exception\InvalidRequestException;
@@ -224,18 +225,13 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
     {
         $wallet = $this->wallet;
         $owner = $wallet->account->owner;
-
-        if (blank($owner)) {
-            return;
-        }
-
         $month = now($owner->timezone)->format('Y-m');
 
         if (! Cache::add("wallet:auto-top-up-limit:{$wallet->id}:{$month}", true, now()->addDays(self::LIMIT_NOTICE_DAYS))) {
             return;
         }
 
-        $wallet->account->mailOwner(new WalletAutoTopUpLimitReached(
+        Mail::to($owner)->send(new WalletAutoTopUpLimitReached(
             $wallet->autoTopUpMonthTotalMicros(),
             (int) $wallet->auto_top_up_monthly_limit_micros,
             (int) $wallet->auto_top_up_amount_micros,

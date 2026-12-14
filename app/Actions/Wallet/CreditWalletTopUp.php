@@ -21,6 +21,7 @@ use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Laravel\Cashier\Cashier;
 
 class CreditWalletTopUp
@@ -103,17 +104,13 @@ class CreditWalletTopUp
 
     private function email(Account $account, WalletTransaction $transaction, ?string $paymentMethodId): void
     {
-        if (blank($account->owner)) {
-            return;
-        }
-
         $mail = $this->mailFor($transaction, $paymentMethodId);
 
         if (blank($mail)) {
             return;
         }
 
-        $account->mailOwner($mail);
+        Mail::to($account->owner)->send($mail);
     }
 
     private function mailFor(WalletTransaction $transaction, ?string $paymentMethodId): ?Mailable

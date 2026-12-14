@@ -15,6 +15,7 @@ use App\Support\Wallet\XPublishCost;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
 
 class WarnXPostsAtRisk extends Command
 {
@@ -47,7 +48,7 @@ class WarnXPostsAtRisk extends Command
     {
         $wallet = $account->wallet;
 
-        if (! $account->receivesWalletPrompts()) {
+        if (! $account->hasActiveSubscription()) {
             return;
         }
 
@@ -70,7 +71,7 @@ class WarnXPostsAtRisk extends Command
             return;
         }
 
-        $account->mailOwner(new WalletPostsAtRisk($account->owner, $posts->pluck('id')->all(), $costMicros, $balanceMicros));
+        Mail::to($account->owner)->send(new WalletPostsAtRisk($account->owner, $posts->pluck('id')->all(), $costMicros, $balanceMicros));
 
         $posts->each(function (Post $post): void {
             Cache::put(self::warnedKey($post), true, now()->addHours(self::WARNED_REMEMBERED_HOURS));

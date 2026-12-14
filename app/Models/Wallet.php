@@ -6,7 +6,6 @@ namespace App\Models;
 
 use App\Enums\Billing\Currency;
 use App\Enums\Wallet\TransactionType;
-use App\Support\Timezone;
 use Carbon\CarbonInterface;
 use Closure;
 use Database\Factories\WalletFactory;
@@ -110,7 +109,7 @@ class Wallet extends Model
 
     public function autoTopUpMonthTotalMicros(): int
     {
-        $monthStart = now($this->account->owner?->timezone ?? Timezone::DEFAULT)->startOfMonth()->utc();
+        $monthStart = now($this->account->owner->timezone)->startOfMonth()->utc();
 
         $creditedMicros = (int) $this->transactions()
             ->where('type', TransactionType::AutoTopUp)

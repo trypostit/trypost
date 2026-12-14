@@ -533,17 +533,6 @@ test('a top-up invoice is described in the owner\'s language', function () {
     expect(data_get($item, 'params.description'))->toBe('Saldo TryPost: US$ 25,00');
 });
 
-test('a top-up of an account without an owner is credited without an email', function () {
-    Mail::fake();
-    Queue::fake([IssueWalletTopUpInvoice::class]);
-    $this->account->forceFill(['owner_id' => null])->save();
-
-    app(CreditWalletTopUp::class)->execute($this->account->fresh(), 'pi_wallet', 25_000_000, TransactionType::TopUp, null, null, TopUpPayment::fromMetadata(walletMetadata($this->wallet)));
-
-    expect($this->wallet->fresh()->balance_micros)->toBe(25_000_000);
-    Mail::assertNothingQueued();
-});
-
 test('a top-up whose invoice cannot be queued keeps its credit', function () {
     Mail::fake();
     Exceptions::fake();

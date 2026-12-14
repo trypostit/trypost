@@ -10,6 +10,7 @@ use App\Models\Wallet;
 use App\Services\PostHogService;
 use App\Support\Wallet\WalletStripeMetadata;
 use Closure;
+use Illuminate\Support\Facades\Mail;
 use Stripe\PaymentIntent;
 
 class FailWalletAutoTopUp
@@ -73,7 +74,7 @@ class FailWalletAutoTopUp
             return;
         }
 
-        $failed->account->mailOwner(new WalletAutoTopUpFailed($failed->balance_micros));
+        Mail::to($failed->account->owner)->send(new WalletAutoTopUpFailed($failed->balance_micros));
 
         rescue(function () use ($failed): void {
             TrackWalletAutoTopUpFailed::dispatchIf(PostHogService::isEnabled(), (string) $failed->account_id);

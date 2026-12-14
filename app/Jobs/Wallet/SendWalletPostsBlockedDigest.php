@@ -13,6 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Mail;
 
 class SendWalletPostsBlockedDigest implements ShouldBeUnique, ShouldQueue
 {
@@ -34,7 +35,7 @@ class SendWalletPostsBlockedDigest implements ShouldBeUnique, ShouldQueue
 
     public function handle(): void
     {
-        if (! $this->account->receivesWalletPrompts()) {
+        if (! $this->account->hasActiveSubscription()) {
             return;
         }
 
@@ -56,6 +57,6 @@ class SendWalletPostsBlockedDigest implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $this->account->mailOwner(new WalletPostsBlocked($this->account->wallet->balance_micros, $postIds));
+        Mail::to($this->account->owner)->send(new WalletPostsBlocked($this->account->wallet->balance_micros, $postIds));
     }
 }

@@ -21,8 +21,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Mail\Mailable;
-use Illuminate\Support\Facades\Mail;
 use Laravel\Cashier\Cashier;
 
 #[ObservedBy([AccountObserver::class])]
@@ -210,24 +208,6 @@ class Account extends Model
         }
 
         return $this->subscribed(self::SUBSCRIPTION_NAME);
-    }
-
-    public function receivesWalletPrompts(): bool
-    {
-        if (blank($this->owner)) {
-            return false;
-        }
-
-        return $this->hasActiveSubscription();
-    }
-
-    public function mailOwner(Mailable $mail): void
-    {
-        if (blank($this->owner)) {
-            return;
-        }
-
-        Mail::to($this->owner)->send($mail);
     }
 
     public function subscriptionStatus(): string

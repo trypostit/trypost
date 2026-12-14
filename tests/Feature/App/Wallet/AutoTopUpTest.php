@@ -759,35 +759,6 @@ test('an answer from Stripe for an attempt that was replaced meanwhile leaves th
     Mail::assertNotQueued(WalletAutoTopUpFailed::class);
 })->with(['succeeded', 'declined', 'declined_without_intent']);
 
-test('a declined automatic top-up on an account without an owner turns auto top-up off and emails no one', function () {
-    Mail::fake();
-    $stripe = fakeAutoTopUpStripe('declined');
-    $this->account->forceFill(['owner_id' => null])->save();
-
-    chargeAutoTopUpWallet($this->wallet->fresh());
-    sendStripeWebhook('payment_intent.payment_failed', [...data_get($stripe->paymentIntentRequests(), '0.params'), 'id' => 'pi_auto_1', 'status' => 'requires_payment_method']);
-
-    $wallet = $this->wallet->fresh();
-
-    expect($wallet->auto_top_up_enabled)->toBeFalse()
-        ->and($wallet->auto_top_up_failed_at)->not->toBeNull();
-    Mail::assertNothingQueued();
-    Mail::assertNothingSent();
-});
-
-test('an automatic top-up over its monthly limit on an account without an owner charges nothing and emails no one', function () {
-    Mail::fake();
-    $stripe = fakeAutoTopUpStripe();
-    $this->wallet->update(['auto_top_up_monthly_limit_micros' => Micros::fromDollars(100)]);
-    $this->account->forceFill(['owner_id' => null])->save();
-
-    chargeAutoTopUpWallet($this->wallet->fresh());
-
-    expect($stripe->paymentIntentRequests())->toBeEmpty();
-    Mail::assertNothingQueued();
-    Mail::assertNothingSent();
-});
-
 test('turning auto top-up on below the threshold starts a top-up and clears an earlier failure', function () {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
@@ -911,17 +882,6 @@ test('a wallet credited by an admin adjustment is warned about its low balance',
     CheckWalletBalance::dispatchSync($this->wallet);
 
     Mail::assertQueued(WalletLowBalance::class, 1);
-});
-
-test('a wallet without an owner is not warned about its low balance', function () {
-    Mail::fake();
-    creditAutoTopUpWallet($this->wallet);
-    $this->wallet->update(['auto_top_up_enabled' => false, 'balance_micros' => 0]);
-    $this->account->forceFill(['owner_id' => null])->save();
-
-    CheckWalletBalance::dispatchSync($this->wallet);
-
-    Mail::assertNothingQueued();
 });
 
 test('a top-up reserved over an hour ago without a payment asks Stripe again under the same key and amount', function () {
@@ -1153,12 +1113,6 @@ test('with the wallet off the check for wallets in flight never runs', function 
     config()->set('trypost.wallet.enabled', false);
 
     expect($event->filtersPass(app()))->toBeFalse();
-});
-
-test('the month total of a wallet whose owner is gone falls back to the default time zone instead of failing', function () {
-    $this->account->forceFill(['owner_id' => null])->save();
-
-    expect(Wallet::query()->find($this->wallet->id)->autoTopUpMonthTotalMicros())->toBe(0);
 });
 
 test('an automatic top-up is queued once per wallet for five minutes', function () {

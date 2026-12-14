@@ -11,6 +11,7 @@ use App\Support\Wallet\WalletBilling;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Mail;
 
 class CheckWalletBalance implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
@@ -67,7 +68,7 @@ class CheckWalletBalance implements ShouldBeUniqueUntilProcessing, ShouldQueue
             return;
         }
 
-        $wallet->account->mailOwner(new WalletLowBalance($wallet->balance_micros));
+        Mail::to($wallet->account->owner)->send(new WalletLowBalance($wallet->balance_micros));
     }
 
     private function lowBalanceMicros(Wallet $wallet): int

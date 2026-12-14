@@ -85,7 +85,7 @@ class IssueWalletTopUpInvoice implements ShouldQueue
 
     private function description(PaymentIntent $paymentIntent): string
     {
-        $locale = $this->account->owner?->preferredLocale() ?? app()->getLocale();
+        $locale = $this->account->owner->preferredLocale();
         $micros = (int) data_get($paymentIntent->metadata->toArray(), WalletStripeMetadata::AMOUNT_MICROS);
 
         return __('billing.wallet.checkout_item', [

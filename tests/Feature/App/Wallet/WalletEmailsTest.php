@@ -482,21 +482,6 @@ test('an account whose wallet was never created fails the unfunded posts check i
     expect(Wallet::query()->where('account_id', $workspace->account_id)->exists())->toBeFalse();
 });
 
-test('an account without an owner is not warned about unfunded or blocked posts', function () {
-    Mail::fake();
-    $hour = CarbonImmutable::now('UTC')->startOfHour();
-    [$owner, $workspace, $wallet, $channel] = walletEmailOwner(['balance_micros' => 0]);
-    Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
-    blockedXPost($channel, $owner, $hour->addMinute());
-    $this->travelTo($hour->addMinutes(2));
-    $workspace->account->forceFill(['owner_id' => null])->save();
-
-    $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
-    (new SendWalletPostsBlockedDigest($wallet->account->fresh(), $hour->toIso8601String()))->handle();
-
-    Mail::assertNothingQueued();
-});
-
 test('an auto top-up that would pass its monthly limit does not cover the posts', function () {
     Mail::fake();
     [, , $wallet, $channel] = walletEmailOwner([
