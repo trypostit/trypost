@@ -9,8 +9,8 @@ use App\Actions\Analytics\ResolveAnalyticsRangePreset;
 use App\Dto\Analytics\PublicationFilter;
 use App\Enums\Analytics\DateRangePreset;
 use App\Http\Resources\Api\ChannelPublicationPerformanceResource;
-use App\Http\Resources\Api\SocialAccountResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
+use App\Mcp\Concerns\DescribesXAnalytics;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Support\Analytics\ChannelMetrics;
@@ -29,10 +29,10 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(true)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
-#[Description('List the best posts of one channel in a date range, ranked by a metric (sort; defaults to the first metric the channel reports), for the current range or the previous range of the same length (period), optionally narrowed by labels, untagged posts and post types. Range preset 7d, 30d, mtd or custom with start and end; defaults to the last 30 days in your time zone. Same order as the channel Insights page; the ranking stops at the top 50 posts. Paginated: pass page to read the next page. '.SocialAccountResource::ANALYTICS_ENABLED_DESCRIPTION)]
+#[Description('List the best posts of one channel in a date range, ranked by a metric (sort; defaults to the first metric the channel reports), for the current range or the previous range of the same length (period), optionally narrowed by labels, untagged posts and post types. Range preset 7d, 30d, mtd or custom with start and end; defaults to the last 30 days in your time zone. Same order as the channel Insights page; the ranking stops at the top 50 posts. Paginated: pass page to read the next page. '.self::X_ANALYTICS_DESCRIPTION)]
 class ListChannelPublicationsTool extends Tool
 {
-    use AuthorizesMcpTool;
+    use AuthorizesMcpTool, DescribesXAnalytics;
 
     public function __construct(private readonly BuildChannelInsights $insights) {}
 

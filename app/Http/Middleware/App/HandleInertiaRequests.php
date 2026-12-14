@@ -16,13 +16,13 @@ use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Enums\User\Locale;
 use App\Enums\User\ReferralSource;
-use App\Enums\Wallet\Operation;
 use App\Http\Resources\App\HandleInertiaRequests\AuthAccountResource;
 use App\Http\Resources\App\HandleInertiaRequests\AuthPlanResource;
 use App\Http\Resources\App\HandleInertiaRequests\AuthUserResource;
 use App\Http\Resources\App\HandleInertiaRequests\AuthWorkspaceResource;
 use App\Http\Resources\App\HandleInertiaRequests\ComposerResource;
 use App\Http\Resources\App\HandleInertiaRequests\SidebarChannelResource;
+use App\Http\Resources\App\HandleInertiaRequests\XPublishPricesResource;
 use App\Http\Resources\App\PlanResource;
 use App\Models\Account;
 use App\Models\Plan;
@@ -180,7 +180,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             'xLinkTlds' => fn (): array => LinkTlds::all(),
-            'xPublishPrices' => fn (): array => Operation::xPublishPricesForFrontend(),
+            'xPublishPrices' => fn (): array => XPublishPricesResource::make(null)->resolve(),
         ];
     }
 

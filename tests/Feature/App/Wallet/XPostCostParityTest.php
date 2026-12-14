@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Actions\Wallet\PriceUnpaidXPost;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
-use App\Enums\Wallet\Operation;
+use App\Http\Resources\App\HandleInertiaRequests\XPublishPricesResource;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Social\ContentSanitizer;
@@ -78,7 +78,7 @@ test('the composer prices an X post as the publisher charges it', function () {
     try {
         File::put($corpusPath, collect($posts)->map(fn (Post $post): array => composerSegments($post))->values()->toJson(JSON_THROW_ON_ERROR));
         File::put($tldsPath, collect(LinkTlds::all())->toJson(JSON_THROW_ON_ERROR));
-        File::put($pricesPath, collect(Operation::xPublishPricesForFrontend())->toJson(JSON_THROW_ON_ERROR));
+        File::put($pricesPath, collect(XPublishPricesResource::make(null)->resolve())->toJson(JSON_THROW_ON_ERROR));
 
         $process = new Process(['node', base_path('tests/fixtures/x-post-cost-harness.ts'), resource_path('js'), $tldsPath, $pricesPath, $corpusPath]);
         $process->run();
