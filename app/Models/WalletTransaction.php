@@ -114,11 +114,6 @@ class WalletTransaction extends Model
         return (int) $this->refunds()->sum('amount_micros');
     }
 
-    public function refundableMicros(): int
-    {
-        return abs($this->amount_micros) - $this->refundedMicros();
-    }
-
     /**
      * Read under the wallet lock, never from a refund sum the charge was
      * loaded with: a refund recorded since then would be paid out twice.
@@ -202,6 +197,11 @@ class WalletTransaction extends Model
         return $query
             ->whereIn('type', [TransactionType::Charge, TransactionType::Adjustment])
             ->whereIn('operation', Operation::xPostCreates());
+    }
+
+    private function refundableMicros(): int
+    {
+        return abs($this->amount_micros) - $this->refundedMicros();
     }
 
     private function stamp(string $column): void

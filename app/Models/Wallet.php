@@ -135,7 +135,11 @@ class Wallet extends Model
 
     public function isAutoTopUpArmed(): bool
     {
-        if (! $this->auto_top_up_enabled || filled($this->auto_top_up_failed_at)) {
+        if (! $this->auto_top_up_enabled) {
+            return false;
+        }
+
+        if (filled($this->auto_top_up_failed_at)) {
             return false;
         }
 
@@ -144,7 +148,11 @@ class Wallet extends Model
 
     public function isAutoTopUpDue(): bool
     {
-        if (! $this->isAutoTopUpArmed() || filled($this->auto_top_up_pending_at)) {
+        if (! $this->isAutoTopUpArmed()) {
+            return false;
+        }
+
+        if (filled($this->auto_top_up_pending_at)) {
             return false;
         }
 

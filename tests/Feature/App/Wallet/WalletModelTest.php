@@ -202,7 +202,7 @@ test('a charge loaded with its refund sum reads it without another query', funct
     $loaded = WalletTransaction::query()->withSum('refunds as refunded_micros', 'amount_micros')->findOrFail($charge->id);
     DB::enableQueryLog();
 
-    expect($loaded->refundableMicros())->toBe(10_000)
+    expect($loaded->refundedMicros())->toBe(5_000)
         ->and($loaded->hasUnrefundedAmount())->toBeTrue()
         ->and(DB::getQueryLog())->toBeEmpty();
 });
@@ -212,6 +212,5 @@ test('a charge refunded in full has nothing left to refund', function () {
     $charge = transactionFor($wallet, ['amount_micros' => -15_000]);
     transactionFor($wallet, ['type' => TransactionType::Refund, 'refunded_transaction_id' => $charge->id, 'amount_micros' => 15_000]);
 
-    expect($charge->refundableMicros())->toBe(0)
-        ->and($charge->hasUnrefundedAmount())->toBeFalse();
+    expect($charge->hasUnrefundedAmount())->toBeFalse();
 });
