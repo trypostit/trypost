@@ -32,9 +32,8 @@ class DispatchPublicationDiscovery extends Command
         $except = (array) $this->option('except-platform');
 
         SocialAccount::query()
-            ->connected()
+            ->collectingAnalytics()
             ->includedInAnalytics()
-            ->analyticsEnabled()
             ->when($only !== [], fn (Builder $query): Builder => $query->whereIn('platform', $only))
             ->when($except !== [], fn (Builder $query): Builder => $query->whereNotIn('platform', $except))
             ->with(['analyticsSyncStates', 'workspace.account.subscriptions'])

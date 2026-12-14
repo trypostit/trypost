@@ -102,6 +102,11 @@ class AnalyticsPublication extends Model
         return $this->hasMany(AnalyticsPublicationDailySnapshot::class, 'publication_id');
     }
 
+    public function scopeForProviderIdentity(Builder $query, SocialAccount $account): Builder
+    {
+        return $query->where(AnalyticsSyncState::providerIdentityFor($account));
+    }
+
     public function scopeAvailable(Builder $query): Builder
     {
         return $query->where('availability', PublicationAvailability::Available);

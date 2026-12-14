@@ -9,7 +9,7 @@ use App\Models\Wallet;
 
 final readonly class AutoTopUpReservation
 {
-    private function __construct(public ?Wallet $wallet = null, public ?Currency $missingRateFor = null, public bool $limitReached = false) {}
+    private function __construct(public ?Wallet $wallet = null, public ?Currency $missingRateFor = null, public bool $limitReached = false, public int $monthTotalMicros = 0) {}
 
     public static function reserved(Wallet $wallet): self
     {
@@ -26,8 +26,8 @@ final readonly class AutoTopUpReservation
         return new self(missingRateFor: $currency);
     }
 
-    public static function monthlyLimitReached(): self
+    public static function monthlyLimitReached(int $monthTotalMicros): self
     {
-        return new self(limitReached: true);
+        return new self(limitReached: true, monthTotalMicros: $monthTotalMicros);
     }
 }

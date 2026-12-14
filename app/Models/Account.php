@@ -61,7 +61,7 @@ class Account extends Model
 
     public function wallet(): HasOne
     {
-        return $this->hasOne(Wallet::class);
+        return $this->hasOne(Wallet::class)->chaperone('account');
     }
 
     public function subscriptions(): HasMany

@@ -17,9 +17,7 @@ class ListAccountPayments
     {
         return Invoice::query()
             ->whereBelongsTo($account)
-            ->paid()
-            ->latest('paid_at')
-            ->latest('id')
+            ->latestPaidFirst()
             ->paginate((int) config('app.pagination.default'));
     }
 }

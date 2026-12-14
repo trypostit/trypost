@@ -21,8 +21,7 @@ class DispatchAccountDailyAnalytics extends Command
         $date = CarbonImmutable::now('UTC')->toDateString();
 
         SocialAccount::query()
-            ->connected()
-            ->analyticsEnabled()
+            ->collectingAnalytics()
             ->with('workspace.account.subscriptions')
             ->lazyById(200)
             ->each(function (SocialAccount $channel) use ($collectors, $date): void {

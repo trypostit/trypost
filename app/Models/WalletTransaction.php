@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
 use App\Observers\WalletTransactionObserver;
+use Carbon\CarbonInterface;
 use Database\Factories\WalletTransactionFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -182,11 +183,52 @@ class WalletTransaction extends Model
         return $query->whereNull('settled_at');
     }
 
-    public function scopeXPostCreateCharges(Builder $query): Builder
+    public function scopeCharges(Builder $query): Builder
+    {
+        return $query->where('wallet_transactions.type', TransactionType::Charge);
+    }
+
+    public function scopeUsageCharges(Builder $query): Builder
     {
         return $query
-            ->whereIn('type', [TransactionType::Charge, TransactionType::Adjustment])
-            ->whereIn('operation', Operation::xPostCreates());
+            ->whereIn('wallet_transactions.type', [TransactionType::Charge, TransactionType::Adjustment])
+            ->whereNotNull('wallet_transactions.operation');
+    }
+
+    public function scopeXPostCreates(Builder $query): Builder
+    {
+        return $query->whereIn('wallet_transactions.operation', Operation::xPostCreates());
+    }
+
+    public function scopeXPostCreateCharges(Builder $query): Builder
+    {
+        return $query->usageCharges()->xPostCreates();
+    }
+
+    public function scopeUnrefunded(Builder $query): Builder
+    {
+        return $query->whereDoesntHave('refunds');
+    }
+
+    /** Loads the sum `refundedMicros()` reads, so it runs no query of its own. */
+    public function scopeWithRefundedMicros(Builder $query): Builder
+    {
+        return $query->withSum('refunds as refunded_micros', 'amount_micros');
+    }
+
+    public function scopeWithIdempotencyKey(Builder $query, string $idempotencyKey): Builder
+    {
+        return $query->where('wallet_transactions.idempotency_key', $idempotencyKey);
+    }
+
+    public function scopeCreditedBy(Builder $query, string $paymentIntentId): Builder
+    {
+        return $query->where('wallet_transactions.stripe_payment_intent_id', $paymentIntentId);
+    }
+
+    public function scopeCreatedSince(Builder $query, CarbonInterface $since): Builder
+    {
+        return $query->where('wallet_transactions.created_at', '>=', $since);
     }
 
     private function refundableMicros(): int

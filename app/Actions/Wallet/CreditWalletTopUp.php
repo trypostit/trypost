@@ -11,7 +11,6 @@ use App\Jobs\PostHog\CaptureAccountEvent;
 use App\Jobs\Wallet\IssueWalletTopUpInvoice;
 use App\Mail\WalletAutoToppedUp;
 use App\Mail\WalletToppedUp;
-use App\Models\Account;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
@@ -54,7 +53,7 @@ class CreditWalletTopUp
     private function credit(Wallet $wallet, string $paymentIntentId, int $amountMicros, TransactionType $type, ?string $actorId, ?string $paymentMethodId, TopUpPayment $payment): ?WalletTransaction
     {
         return WalletLock::run($wallet->id, function (Wallet $wallet) use ($paymentIntentId, $amountMicros, $type, $actorId, $paymentMethodId, $payment): ?WalletTransaction {
-            if ($wallet->transactions()->where('stripe_payment_intent_id', $paymentIntentId)->exists()) {
+            if ($wallet->transactions()->creditedBy($paymentIntentId)->exists()) {
                 return null;
             }
 
@@ -76,19 +75,21 @@ class CreditWalletTopUp
 
             $wallet->save();
 
-            DB::afterCommit(fn () => $this->notify($wallet->account, $transaction, $paymentMethodId));
+            DB::afterCommit(fn () => $this->notify($wallet, $transaction, $paymentMethodId));
 
             return $transaction;
         });
     }
 
-    private function notify(Account $account, WalletTransaction $transaction, ?string $paymentMethodId): void
+    private function notify(Wallet $wallet, WalletTransaction $transaction, ?string $paymentMethodId): void
     {
+        $account = $wallet->account;
+
         rescue(function () use ($account, $transaction): void {
             IssueWalletTopUpInvoice::dispatch($account, (string) $transaction->stripe_payment_intent_id);
         });
 
-        $this->email($account, $transaction, $paymentMethodId);
+        $this->email($wallet, $transaction, $paymentMethodId);
 
         $distinctId = $transaction->actor_id ?? $account->owner_id;
 
@@ -103,21 +104,19 @@ class CreditWalletTopUp
         });
     }
 
-    private function email(Account $account, WalletTransaction $transaction, ?string $paymentMethodId): void
+    private function email(Wallet $wallet, WalletTransaction $transaction, ?string $paymentMethodId): void
     {
-        $mail = $this->mailFor($transaction, $paymentMethodId);
+        $mail = $this->mailFor($wallet, $transaction, $paymentMethodId);
 
         if (blank($mail)) {
             return;
         }
 
-        Mail::to($account->owner)->send($mail);
+        Mail::to($wallet->account->owner)->send($mail);
     }
 
-    private function mailFor(WalletTransaction $transaction, ?string $paymentMethodId): ?Mailable
+    private function mailFor(Wallet $wallet, WalletTransaction $transaction, ?string $paymentMethodId): ?Mailable
     {
-        $wallet = $transaction->wallet;
-
         return match ($transaction->type) {
             TransactionType::TopUp => new WalletToppedUp($transaction->amount_micros, $transaction->balance_after_micros),
             TransactionType::AutoTopUp => new WalletAutoToppedUp(

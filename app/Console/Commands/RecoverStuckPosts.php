@@ -6,7 +6,6 @@ namespace App\Console\Commands;
 
 use App\Actions\Post\FinalizePostPublication;
 use App\Enums\Post\PublishStatus;
-use App\Enums\Post\Status as PostStatus;
 use App\Events\PostStatusUpdated;
 use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\ReconcileGoogleBusinessPost;
@@ -32,7 +31,7 @@ class RecoverStuckPosts extends Command
     public function handle(): void
     {
         Post::query()
-            ->where('status', PostStatus::Publishing)
+            ->publishing()
             ->where('updated_at', '<=', now()->subHour())
             ->each(function (Post $post): void {
                 $stale = $post->publish_status->isInFlight()

@@ -66,7 +66,7 @@ class WalletPostsBlocked extends Mailable implements ShouldQueue
         return once(fn (): Collection => Post::query()
             ->with('socialAccount')
             ->whereIn('id', $this->postIds)
-            ->whereHas('socialAccount')
+            ->withLiveChannel()
             ->get());
     }
 

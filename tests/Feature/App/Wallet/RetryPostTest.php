@@ -250,7 +250,7 @@ test('a retry the post changed under after the balance check refuses with a tran
     $retry = Mockery::mock(RetryFailedPost::class);
     $retry->shouldReceive('isRetryable')->andReturn(true);
     $retry->shouldReceive('check')->andReturn(null);
-    $retry->shouldReceive('execute')->andReturn(RetryOutcome::ChangedMeanwhile);
+    $retry->shouldReceive('executeUnblocked')->andReturn(RetryOutcome::ChangedMeanwhile);
 
     try {
         (new RetryPostForUser($retry, app(ChargeWallet::class), app(PriceUnpaidXPost::class)))->execute($this->post);

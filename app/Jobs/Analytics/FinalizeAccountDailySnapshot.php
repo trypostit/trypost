@@ -72,9 +72,7 @@ class FinalizeAccountDailySnapshot implements ShouldQueue
         }
 
         $previous = AnalyticsAccountDailySnapshot::query()
-            ->where('workspace_id', $channel->workspace_id)
-            ->where('network', $channel->platform->network())
-            ->where('platform_user_id', $channel->platform_user_id)
+            ->forProviderIdentity($channel)
             ->where('date', '<', $this->observationDate)
             ->whereNotNull('followers_count')
             ->latest('date')

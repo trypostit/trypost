@@ -191,6 +191,30 @@ test('of two attempts written in the same second, the later one owns the live se
         ->and(WalletTransaction::query()->findOrFail($earlier)->refundedMicros())->toBe(15_000);
 });
 
+test('refunds the run writes to earlier attempts never move the live segment off the latest one, whatever order they are settled in', function () {
+    $post = failedXPost($this->channel, [ThreadProgress::KEY => [['hash' => 'third', 'id' => '1900']]]);
+    [$latest, $middle, $earliest] = collect(range(1, 3))->map(fn (): string => (string) Str::uuid7())->sort()->values()->all();
+    $attempt = fn (string $id, int $minutesAgo): WalletTransaction => WalletTransaction::factory()->create([
+        'id' => $id,
+        'wallet_id' => $this->wallet->id,
+        'workspace_id' => $post->workspace_id,
+        'chargeable_type' => $post->getMorphClass(),
+        'chargeable_id' => $post->id,
+        'segment' => 0,
+        'idempotency_key' => "x-post:{$post->id}:0:{$id}",
+        'created_at' => $this->now->subMinutes($minutesAgo),
+    ]);
+    $attempt($earliest, 85);
+    $attempt($middle, 80);
+    $attempt($latest, 75);
+
+    expect(reconcileNow())->toBe(['settled' => 1, 'refunded' => 2, 'charged' => 0])
+        ->and(WalletTransaction::query()->findOrFail($latest)->x_post_id)->toBe('1900')
+        ->and(WalletTransaction::query()->findOrFail($latest)->refundedMicros())->toBe(0)
+        ->and(WalletTransaction::query()->findOrFail($middle)->refundedMicros())->toBe(15_000)
+        ->and(WalletTransaction::query()->findOrFail($earliest)->refundedMicros())->toBe(15_000);
+});
+
 test('a create confirmed missing on a failed post is refunded although the marker still holds it', function () {
     $post = failedXPost($this->channel);
     $charge = xCreateChargeAt($this->now->subMinutes(70), $post, key: "x-post:{$post->id}:0:sent");
@@ -554,17 +578,28 @@ test('the hourly reconcile settles what the queue missed and checks the wallets 
     Log::shouldNotHaveReceived('error', [Mockery::any(), Mockery::on(fn (array $context): bool => data_get($context, 'wallet_id') === $untouched->id)]);
 });
 
-test('the reconcile checks every wallet touched since its last run, however long ago that was', function () {
-    $this->artisan('wallets:reconcile')->assertSuccessful();
-    $this->travelTo($this->now->addMinutes(5));
+test('the reconcile checks a wallet touched 90 minutes ago', function () {
+    $this->travelTo($this->now->subMinutes(90));
     creditWallet($this->wallet, 1_000_000);
     DB::table('wallets')->where('id', $this->wallet->id)->update(['balance_micros' => 1]);
-    $this->travelTo($this->now->addHours(3));
+    $this->travelTo($this->now);
     Log::spy();
 
     $this->artisan('wallets:reconcile')->assertSuccessful();
 
     Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => data_get($context, 'wallet_id') === $this->wallet->id);
+});
+
+test('the reconcile leaves out a wallet last touched three hours ago', function () {
+    $this->travelTo($this->now->subHours(3));
+    creditWallet($this->wallet, 1_000_000);
+    DB::table('wallets')->where('id', $this->wallet->id)->update(['balance_micros' => 1]);
+    $this->travelTo($this->now);
+    Log::spy();
+
+    $this->artisan('wallets:reconcile')->assertSuccessful();
+
+    Log::shouldNotHaveReceived('error');
 });
 
 test('a ledger that fails the check does not stop the check of the wallets after it', function () {

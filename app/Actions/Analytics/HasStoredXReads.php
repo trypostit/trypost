@@ -6,7 +6,6 @@ namespace App\Actions\Analytics;
 
 use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\AnalyticsPublicationDailySnapshot;
-use App\Models\AnalyticsSyncState;
 use App\Models\SocialAccount;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -14,14 +13,12 @@ class HasStoredXReads
 {
     public function execute(SocialAccount $account): bool
     {
-        $identity = AnalyticsSyncState::providerIdentityFor($account);
-
-        if (AnalyticsAccountDailySnapshot::query()->where($identity)->exists()) {
+        if (AnalyticsAccountDailySnapshot::query()->forProviderIdentity($account)->exists()) {
             return true;
         }
 
         return AnalyticsPublicationDailySnapshot::query()
-            ->whereHas('publication', fn (Builder $publications): Builder => $publications->where($identity))
+            ->whereHas('publication', fn (Builder $publications): Builder => $publications->forProviderIdentity($account))
             ->exists();
     }
 }

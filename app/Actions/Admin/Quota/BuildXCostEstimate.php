@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Admin\Quota;
 
-use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
 use App\Models\Post;
 use App\Support\Wallet\XPublishCost;
@@ -52,13 +51,8 @@ class BuildXCostEstimate
     private static function createdByDay(string $first, string $last): Collection
     {
         return Post::query()
-            ->createdInTryPost()
-            ->onPlatforms([Platform::X])
-            ->wentOut()
-            ->whereBetween('posts.published_at', [
-                CarbonImmutable::parse($first, 'UTC')->startOfDay(),
-                CarbonImmutable::parse($last, 'UTC')->endOfDay(),
-            ])
+            ->sentToXByTryPost()
+            ->wentOutBetween(CarbonImmutable::parse($first, 'UTC')->startOfDay(), CarbonImmutable::parse($last, 'UTC')->endOfDay())
             ->select(['id', 'content', 'meta', 'thread_reply_ids', 'published_at', 'platform'])
             ->cursor()
             ->map(function (Post $post): array {

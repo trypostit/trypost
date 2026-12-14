@@ -99,15 +99,21 @@ class ChargeWallet
 
     public function hasUnrefundedCharge(Account $account, string $idempotencyKey): bool
     {
-        return $this->chargesFor($idempotencyKey, $account->wallet)->last()?->hasUnrefundedAmount() === true;
+        return $this->chargesFor($idempotencyKey)
+            ->whereBelongsTo($account->wallet)
+            ->withRefundedMicros()
+            ->get()
+            ->last()?->hasUnrefundedAmount() === true;
     }
 
     public function markChargesConfirmedMissing(Account $account, string $idempotencyKey): void
     {
         $wallet = $account->wallet;
 
-        WalletLock::run($wallet->id, fn (): Collection => $this->chargesFor($idempotencyKey, $wallet)
-            ->whereNull('settled_at')
+        WalletLock::run($wallet->id, fn (): Collection => $this->chargesFor($idempotencyKey)
+            ->whereBelongsTo($wallet)
+            ->unsettled()
+            ->get()
             ->each(fn (WalletTransaction $charge) => $charge->markConfirmedMissing()));
     }
 
@@ -129,7 +135,7 @@ class ChargeWallet
         $attempt = 1;
 
         if (filled($idempotencyKey)) {
-            $previousCharges = $this->chargesFor($idempotencyKey);
+            $previousCharges = $this->chargesFor($idempotencyKey)->withRefundedMicros()->get();
             $lastCharge = $previousCharges->where('wallet_id', $lockedWallet->id)->last();
 
             if ($this->canResend($lastCharge, $reusesUnrefundedCharge)) {
@@ -189,16 +195,11 @@ class ChargeWallet
         return $charge;
     }
 
-    /**
-     * @return Collection<int, WalletTransaction>
-     */
-    private function chargesFor(string $idempotencyKey, ?Wallet $wallet = null): Collection
+    private function chargesFor(string $idempotencyKey): Builder
     {
         return WalletTransaction::query()
-            ->where('type', TransactionType::Charge)
-            ->where('idempotency_key', $idempotencyKey)
-            ->when(filled($wallet), fn (Builder $query): Builder => $query->whereBelongsTo($wallet))
-            ->orderBy('attempt')
-            ->get();
+            ->charges()
+            ->withIdempotencyKey($idempotencyKey)
+            ->orderBy('attempt');
     }
 }

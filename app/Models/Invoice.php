@@ -122,6 +122,11 @@ class Invoice extends Model
         return $query->where('amount_paid', '>', 0)->whereNotNull('paid_at');
     }
 
+    public function scopeLatestPaidFirst(Builder $query): Builder
+    {
+        return $query->paid()->latest('paid_at')->latest('id');
+    }
+
     public function scopePaidBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
         return $query->paid()->whereBetween('paid_at', [$from, $until]);

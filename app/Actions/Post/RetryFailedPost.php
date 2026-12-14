@@ -81,6 +81,12 @@ class RetryFailedPost
             return $blocker;
         }
 
+        return $this->executeUnblocked($post, $networkChecked);
+    }
+
+    /** For a caller that already asked what `blocker()` asks, so the block is read once. */
+    public function executeUnblocked(Post $post, bool $networkChecked = false): RetryOutcome
+    {
         if (filled($this->check($post)) && ! $networkChecked) {
             return RetryOutcome::AwaitsNetworkCheck;
         }

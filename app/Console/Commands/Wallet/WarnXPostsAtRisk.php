@@ -23,8 +23,7 @@ class WarnXPostsAtRisk extends Command
         Post::query()
             ->with('workspace.account.owner', 'workspace.account.wallet', 'workspace.account.subscriptions')
             ->onPlatforms([Platform::X])
-            ->scheduled()
-            ->whereBetween('scheduled_at', [now(), now()->addHours(self::WINDOW_HOURS)])
+            ->scheduledBetween(now(), now()->addHours(self::WINDOW_HOURS))
             ->get()
             ->groupBy(fn (Post $post): string => (string) $post->workspace->account_id)
             ->each(fn (Collection $posts) => $warnOwner->execute($posts->first()->workspace->account, $posts));

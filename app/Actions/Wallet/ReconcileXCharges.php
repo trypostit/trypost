@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\Wallet;
 
 use App\Enums\Post\Status as PostStatus;
-use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
@@ -19,6 +18,8 @@ use App\Support\Wallet\WalletLock;
 use App\Support\Wallet\XPublishCost;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -41,8 +42,10 @@ class ReconcileXCharges
         $result = ['settled' => 0, 'refunded' => 0, 'charged' => 0];
 
         WalletTransaction::query()
-            ->with('chargeable')
-            ->where('type', TransactionType::Charge)
+            ->with(['chargeable' => fn (MorphTo $chargeable): MorphTo => $chargeable->morphWith([
+                Post::class => ['walletTransactions' => fn (MorphMany $charges): MorphMany => $this->createCharges($charges)],
+            ])])
+            ->charges()
             ->unsettled()
             ->where('created_at', '<', now()->subMinutes(self::GRACE_MINUTES))
             ->lazyById()
@@ -176,10 +179,12 @@ class ReconcileXCharges
      * Each attempt of a segment is a charge of its own; the live segment
      * belongs to the charge that recorded its X id, else to its latest
      * charge still holding money. Earlier attempts were never sent again.
+     * The attempts are the ones loaded with the charges: a refund this run
+     * records never goes to the owner, so they still name it.
      */
     private function ownsLiveSegment(WalletTransaction $charge, Post $post, int $segment, string $liveId): bool
     {
-        $attempts = $this->createChargesOf($post, $segment);
+        $attempts = $post->walletTransactions->where('segment', $segment);
 
         $owner = $attempts->firstWhere('x_post_id', $liveId)
             ?? $attempts
@@ -200,18 +205,13 @@ class ReconcileXCharges
         return $charge->idempotency_key === $pendingKey;
     }
 
-    /**
-     * @return Collection<int, WalletTransaction>
-     */
-    private function createChargesOf(Post $post, ?int $segment = null): Collection
+    private function createCharges(MorphMany $charges): MorphMany
     {
-        return $post->walletTransactions()
+        return $charges
             ->xPostCreateCharges()
-            ->withSum('refunds as refunded_micros', 'amount_micros')
-            ->when(filled($segment), fn (Builder $charges): Builder => $charges->where('segment', $segment))
+            ->withRefundedMicros()
             ->orderBy('created_at')
-            ->orderBy('id')
-            ->get();
+            ->orderBy('id');
     }
 
     /**
@@ -221,8 +221,8 @@ class ReconcileXCharges
     private function chargeUnpaidSegments(): int
     {
         $firstCharge = WalletTransaction::query()
-            ->where('type', TransactionType::Charge)
-            ->whereIn('operation', Operation::xPostCreates())
+            ->charges()
+            ->xPostCreates()
             ->min('created_at');
 
         if (blank($firstCharge)) {
@@ -232,14 +232,12 @@ class ReconcileXCharges
         $since = CarbonImmutable::parse($firstCharge)->max(now()->subDays(self::UNPAID_LOOKBACK_DAYS));
 
         return (int) Post::query()
-            ->createdInTryPost()
-            ->onPlatforms([Platform::X])
-            ->wentOut()
+            ->sentToXByTryPost()
             ->where('posts.published_at', '>=', $since)
             ->where(fn (Builder $posts): Builder => $posts
                 ->whereJsonLength('posts.thread_reply_ids', '>', 0)
-                ->orWhereDoesntHave('walletTransactions', fn (Builder $charges): Builder => $this->paidXCreates($charges)))
-            ->withCount(['walletTransactions as paid_x_segments_count' => fn (Builder $charges): Builder => $this->paidXCreates($charges)
+                ->orWhereDoesntHave('walletTransactions', fn (Builder $charges): Builder => $charges->xPostCreateCharges()->unrefunded()))
+            ->withCount(['walletTransactions as paid_x_segments_count' => fn (Builder $charges): Builder => $charges->xPostCreateCharges()->unrefunded()
                 ->select(DB::raw('count(distinct wallet_transactions.segment)'))])
             ->with('workspace.account.wallet')
             ->lazyById()
@@ -247,20 +245,9 @@ class ReconcileXCharges
             ->sum(fn (Post $post): int => $this->chargeUnpaidSegmentsOf($post));
     }
 
-    private function paidXCreates(Builder $charges): Builder
-    {
-        return $charges->xPostCreateCharges()->whereDoesntHave('refunds');
-    }
-
     private function chargeUnpaidSegmentsOf(Post $post): int
     {
-        $wallet = $post->workspace->account->wallet;
-
-        if (blank($this->unpaidSegments($post))) {
-            return 0;
-        }
-
-        return WalletLock::run($wallet->id, function (Wallet $lockedWallet) use ($post): int {
+        return WalletLock::run($post->workspace->account->wallet->id, function (Wallet $lockedWallet) use ($post): int {
             $unpaid = $this->unpaidSegments($post);
 
             $unpaid->each(fn (string $text, int $segment) => $this->chargeAsAdjustment($lockedWallet, $post, $segment, XPublishCost::segmentOperation($text)));
@@ -274,9 +261,7 @@ class ReconcileXCharges
      */
     private function unpaidSegments(Post $post): Collection
     {
-        $paid = $this->createChargesOf($post)
-            ->filter(fn (WalletTransaction $charge): bool => $charge->hasUnrefundedAmount())
-            ->pluck('segment');
+        $paid = $post->walletTransactions()->xPostCreateCharges()->unrefunded()->pluck('segment');
 
         return collect(XPublishCost::sentTexts($post))->reject(fn (string $text, int $segment): bool => $paid->contains($segment));
     }

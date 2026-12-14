@@ -234,6 +234,21 @@ class Post extends Model
     /**
      * Scheduled posts on the given channel, upcoming after `$after`.
      */
+    public function scopeScheduledBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
+    {
+        return $query->scheduled()->whereBetween('posts.scheduled_at', [$from, $until]);
+    }
+
+    public function scopePublishing(Builder $query): Builder
+    {
+        return $query->where('status', PostStatus::Publishing);
+    }
+
+    public function scopeWithLiveChannel(Builder $query): Builder
+    {
+        return $query->whereHas('socialAccount');
+    }
+
     public function scopeScheduledOn(Builder $query, string $channelId, CarbonInterface $after): Builder
     {
         return $query->scheduled()
@@ -412,6 +427,13 @@ class Post extends Model
         return $query->createdInTryPost()
             ->where('posts.platform', Platform::TikTok)
             ->publicationPublished();
+    }
+
+    public function scopeSentToXByTryPost(Builder $query): Builder
+    {
+        return $query->createdInTryPost()
+            ->onPlatforms([Platform::X])
+            ->wentOut();
     }
 
     /**

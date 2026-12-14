@@ -95,7 +95,7 @@ class RetryPostForUser
 
         $this->ensureWalletCovers($post);
 
-        $outcome = $this->retryFailedPost->execute($post);
+        $outcome = $this->retryFailedPost->executeUnblocked($post);
 
         if ($outcome === RetryOutcome::Queued) {
             return;

@@ -73,7 +73,7 @@ class ChargeWalletAutoTopUp
                 return;
             }
 
-            if ($locked->transactions()->where('stripe_payment_intent_id', $paymentIntentId)->exists()) {
+            if ($locked->transactions()->creditedBy($paymentIntentId)->exists()) {
                 $locked->update(Wallet::NO_PENDING_AUTO_TOP_UP);
 
                 return;

@@ -13,7 +13,7 @@ class ResolveWalletTopUpCurrency
 {
     public function execute(Account $account, StripeCustomer $customer): Currency
     {
-        $invoice = Invoice::query()->whereBelongsTo($account)->paid()->latest('paid_at')->first();
+        $invoice = Invoice::query()->whereBelongsTo($account)->latestPaidFirst()->first();
 
         if (filled($invoice)) {
             return $invoice->currency;

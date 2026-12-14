@@ -12,7 +12,8 @@ use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletLock;
 use App\Support\Wallet\WalletStripeMetadata;
 use Closure;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class ReverseWalletTopUp
 {
@@ -33,10 +34,11 @@ class ReverseWalletTopUp
         $refundedTopUpCents = $this->shareOfTopUpCents($metadata, $refundedMinorUnits, $chargedMinorUnits);
 
         return $this->onWallet($metadata, function (Wallet $wallet) use ($metadata, $paymentIntentId, $refundedTopUpCents): ?WalletTransaction {
-            $wantedMicros = Micros::fromCents($refundedTopUpCents) - $this->refundedMicros($wallet, $paymentIntentId);
-            $attempt = $this->restoredCount($wallet, $paymentIntentId) + 1;
+            $reversals = $this->reversals($wallet, $paymentIntentId);
+            $wantedMicros = Micros::fromCents($refundedTopUpCents) - $this->refundedMicros($reversals);
+            $attempt = $this->restoredCount($reversals) + 1;
 
-            return $this->debit($wallet, $paymentIntentId, WalletStripeMetadata::amountMicros($metadata), $wantedMicros, ChargeKey::forCardRefund($paymentIntentId, $refundedTopUpCents), $attempt);
+            return $this->debit($wallet, $paymentIntentId, $reversals, WalletStripeMetadata::amountMicros($metadata), $wantedMicros, ChargeKey::forCardRefund($paymentIntentId, $refundedTopUpCents), $attempt);
         });
     }
 
@@ -52,13 +54,14 @@ class ReverseWalletTopUp
         $key = ChargeKey::forUndoneCardRefund($refundId);
 
         return $this->onWallet($metadata, function (Wallet $wallet) use ($paymentIntentId, $refundedTopUpCents, $key): ?WalletTransaction {
-            $excessMicros = $this->refundedMicros($wallet, $paymentIntentId) - Micros::fromCents($refundedTopUpCents);
+            $reversals = $this->reversals($wallet, $paymentIntentId);
+            $excessMicros = $this->refundedMicros($reversals) - Micros::fromCents($refundedTopUpCents);
 
             if ($excessMicros <= 0) {
                 return null;
             }
 
-            if ($wallet->transactions()->where('idempotency_key', $key)->exists()) {
+            if ($reversals->contains('idempotency_key', $key)) {
                 return null;
             }
 
@@ -81,13 +84,15 @@ class ReverseWalletTopUp
         $key = ChargeKey::forLostDispute($disputeId);
 
         return $this->onWallet($metadata, function (Wallet $wallet) use ($metadata, $paymentIntentId, $disputedTopUpCents, $key): ?WalletTransaction {
-            if ($wallet->transactions()->where('idempotency_key', $key)->exists()) {
+            $reversals = $this->reversals($wallet, $paymentIntentId);
+
+            if ($reversals->contains('idempotency_key', $key)) {
                 return null;
             }
 
             $this->failWalletAutoTopUp->turnOff($wallet);
 
-            $debit = $this->debit($wallet, $paymentIntentId, WalletStripeMetadata::amountMicros($metadata), Micros::fromCents($disputedTopUpCents), $key);
+            $debit = $this->debit($wallet, $paymentIntentId, $reversals, WalletStripeMetadata::amountMicros($metadata), Micros::fromCents($disputedTopUpCents), $key);
 
             if (filled($debit)) {
                 return $debit;
@@ -115,9 +120,12 @@ class ReverseWalletTopUp
         return WalletLock::run($wallet->id, $reverse);
     }
 
-    private function debit(Wallet $wallet, string $paymentIntentId, int $topUpMicros, int $wantedMicros, string $key, int $attempt = 1): ?WalletTransaction
+    /**
+     * @param  Collection<int, WalletTransaction>  $reversals
+     */
+    private function debit(Wallet $wallet, string $paymentIntentId, Collection $reversals, int $topUpMicros, int $wantedMicros, string $key, int $attempt = 1): ?WalletTransaction
     {
-        $debitMicros = min($wantedMicros, $topUpMicros - $this->reversedMicros($wallet, $paymentIntentId));
+        $debitMicros = min($wantedMicros, $topUpMicros - $this->reversedMicros($reversals));
 
         if ($debitMicros <= 0) {
             return null;
@@ -131,26 +139,37 @@ class ReverseWalletTopUp
     }
 
     /**
-     * @return HasMany<WalletTransaction, Wallet>
+     * @return Collection<int, WalletTransaction>
      */
-    private function reversals(Wallet $wallet, string $paymentIntentId): HasMany
+    private function reversals(Wallet $wallet, string $paymentIntentId): Collection
     {
-        return $wallet->transactions()->where('reversed_payment_intent_id', $paymentIntentId);
+        return $wallet->transactions()->where('reversed_payment_intent_id', $paymentIntentId)->get(['amount_micros', 'idempotency_key']);
     }
 
-    private function restoredCount(Wallet $wallet, string $paymentIntentId): int
+    /**
+     * @param  Collection<int, WalletTransaction>  $reversals
+     */
+    private function restoredCount(Collection $reversals): int
     {
-        return $this->reversals($wallet, $paymentIntentId)->where('amount_micros', '>', 0)->count();
+        return $reversals->where('amount_micros', '>', 0)->count();
     }
 
-    private function refundedMicros(Wallet $wallet, string $paymentIntentId): int
+    /**
+     * @param  Collection<int, WalletTransaction>  $reversals
+     */
+    private function refundedMicros(Collection $reversals): int
     {
-        return -1 * (int) $this->reversals($wallet, $paymentIntentId)->whereNotLike('idempotency_key', ChargeKey::LOST_DISPUTE_PREFIX.'%')->sum('amount_micros');
+        return -1 * (int) $reversals
+            ->filter(fn (WalletTransaction $reversal): bool => filled($reversal->idempotency_key) && ! Str::startsWith($reversal->idempotency_key, ChargeKey::LOST_DISPUTE_PREFIX))
+            ->sum('amount_micros');
     }
 
-    private function reversedMicros(Wallet $wallet, string $paymentIntentId): int
+    /**
+     * @param  Collection<int, WalletTransaction>  $reversals
+     */
+    private function reversedMicros(Collection $reversals): int
     {
-        return -1 * (int) $this->reversals($wallet, $paymentIntentId)->sum('amount_micros');
+        return -1 * (int) $reversals->sum('amount_micros');
     }
 
     /**

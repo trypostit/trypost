@@ -41,11 +41,12 @@ class SendWalletPostsBlockedDigest implements ShouldBeUnique, ShouldQueue
         }
 
         $posts = Post::query()
-            ->with(['socialAccount', 'workspace.account'])
+            ->with(['socialAccount', 'workspace'])
             ->whereIn('workspace_id', $this->account->workspaces()->select('id'))
-            ->whereHas('socialAccount')
+            ->withLiveChannel()
             ->blockedForBalanceBetween($this->hourStartsAt, $this->hourStartsAt->addHour())
             ->get()
+            ->each(fn (Post $post) => $post->workspace->setRelation('account', $this->account))
             ->filter(BalanceBlock::stoppedBeforeSending(...));
 
         if (blank($posts)) {

@@ -38,7 +38,7 @@ class ReserveWalletAutoTopUp
         $reservation = WalletLock::run($wallet->id, fn (Wallet $locked): AutoTopUpReservation => $this->reserveLocked($locked, $exchangeRate));
 
         if ($reservation->limitReached) {
-            $this->notifyLimitReached($wallet);
+            $this->notifyLimitReached($wallet, $reservation->monthTotalMicros);
         }
 
         return $reservation;
@@ -58,8 +58,10 @@ class ReserveWalletAutoTopUp
             return AutoTopUpReservation::nothing();
         }
 
-        if ($wallet->autoTopUpWouldExceedMonthlyLimit()) {
-            return AutoTopUpReservation::monthlyLimitReached();
+        $monthTotalOverLimit = $this->monthTotalOverLimit($wallet);
+
+        if (filled($monthTotalOverLimit)) {
+            return AutoTopUpReservation::monthlyLimitReached($monthTotalOverLimit);
         }
 
         try {
@@ -97,7 +99,22 @@ class ReserveWalletAutoTopUp
         return AutoTopUpReservation::nothing();
     }
 
-    private function notifyLimitReached(Wallet $wallet): void
+    private function monthTotalOverLimit(Wallet $wallet): ?int
+    {
+        if (blank($wallet->auto_top_up_monthly_limit_micros)) {
+            return null;
+        }
+
+        $monthTotalMicros = $wallet->autoTopUpMonthTotalMicros();
+
+        if (! $wallet->autoTopUpExceedsMonthlyLimitAt($monthTotalMicros)) {
+            return null;
+        }
+
+        return $monthTotalMicros;
+    }
+
+    private function notifyLimitReached(Wallet $wallet, int $monthTotalMicros): void
     {
         $owner = $wallet->account->owner;
         $month = now($owner->timezone)->format('Y-m');
@@ -107,7 +124,7 @@ class ReserveWalletAutoTopUp
         }
 
         Mail::to($owner)->send(new WalletAutoTopUpLimitReached(
-            $wallet->autoTopUpMonthTotalMicros(),
+            $monthTotalMicros,
             (int) $wallet->auto_top_up_monthly_limit_micros,
             (int) $wallet->auto_top_up_amount_micros,
             $wallet->balance_micros,

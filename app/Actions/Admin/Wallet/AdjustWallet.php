@@ -24,7 +24,7 @@ class AdjustWallet
     public function execute(User $admin, Account $account, int $amountMicros, string $reason, string $idempotencyKey): WalletTransaction
     {
         return WalletLock::run($account->wallet->id, function (Wallet $wallet) use ($admin, $amountMicros, $reason, $idempotencyKey): WalletTransaction {
-            $existing = $wallet->transactions()->where('idempotency_key', $idempotencyKey)->first();
+            $existing = $wallet->transactions()->withIdempotencyKey($idempotencyKey)->first();
 
             if (filled($existing)) {
                 return $existing;

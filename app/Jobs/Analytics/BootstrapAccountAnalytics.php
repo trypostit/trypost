@@ -63,9 +63,8 @@ class BootstrapAccountAnalytics implements ShouldQueue
     public function handleFor(string $socialAccountId): void
     {
         $account = SocialAccount::query()
-            ->connected()
+            ->collectingAnalytics()
             ->includedInAnalytics()
-            ->analyticsEnabled()
             ->find($socialAccountId);
 
         if (! $account || ! app(PublicationHistoryCollectorFactory::class)->supports($account->platform)) {
@@ -83,7 +82,7 @@ class BootstrapAccountAnalytics implements ShouldQueue
 
         if ($backfill->wasRecentlyCreated) {
             $historicalPublications = AnalyticsPublication::query()
-                ->where(AnalyticsSyncState::providerIdentityFor($account))
+                ->forProviderIdentity($account)
                 ->where('origin', PublicationOrigin::External)
                 ->whereNull('social_account_id');
             $historicalNewest = $historicalPublications->max('provider_published_at');
@@ -110,7 +109,7 @@ class BootstrapAccountAnalytics implements ShouldQueue
 
         if ($backfillRebound || $recoveredWithoutCheckpoint) {
             AnalyticsPublication::query()
-                ->where(AnalyticsSyncState::providerIdentityFor($account))
+                ->forProviderIdentity($account)
                 ->where('platform', $account->platform)
                 ->whereNull('social_account_id')
                 ->update(['social_account_id' => $account->id]);

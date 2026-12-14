@@ -83,7 +83,7 @@ class Wallet extends Model
 
         $creditedMicros = (int) $this->transactions()
             ->where('type', TransactionType::AutoTopUp)
-            ->where('created_at', '>=', $monthStart)
+            ->createdSince($monthStart)
             ->sum('amount_micros');
 
         return $creditedMicros + $this->pendingAutoTopUpMicros();
@@ -189,7 +189,12 @@ class Wallet extends Model
             return false;
         }
 
-        return $this->autoTopUpMonthTotalMicros() + (int) $this->auto_top_up_amount_micros > $this->auto_top_up_monthly_limit_micros;
+        return $this->autoTopUpExceedsMonthlyLimitAt($this->autoTopUpMonthTotalMicros());
+    }
+
+    public function autoTopUpExceedsMonthlyLimitAt(int $monthTotalMicros): bool
+    {
+        return $monthTotalMicros + (int) $this->auto_top_up_amount_micros > $this->auto_top_up_monthly_limit_micros;
     }
 
     private function pendingAutoTopUpMicros(): int

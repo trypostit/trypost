@@ -37,12 +37,15 @@ class UpdateChannelXAnalytics
     private function skipHistory(SocialAccount $account): void
     {
         $now = now('UTC');
+        $collectors = [SyncCollector::PublicationBackfill, SyncCollector::PublicationDiscovery];
+        $states = AnalyticsSyncState::query()
+            ->forIdentity($account)
+            ->whereIn('collector', $collectors)
+            ->get()
+            ->keyBy(fn (AnalyticsSyncState $state): string => $state->collector->value);
 
-        foreach ([SyncCollector::PublicationBackfill, SyncCollector::PublicationDiscovery] as $collector) {
-            $state = AnalyticsSyncState::query()
-                ->forIdentity($account)
-                ->forCollector($collector)
-                ->first();
+        foreach ($collectors as $collector) {
+            $state = $states->get($collector->value);
 
             if (blank($state)) {
                 AnalyticsSyncState::query()->create([

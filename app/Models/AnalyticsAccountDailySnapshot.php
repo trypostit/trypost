@@ -63,6 +63,11 @@ class AnalyticsAccountDailySnapshot extends Model
         return $this->belongsTo(SocialAccount::class);
     }
 
+    public function scopeForProviderIdentity(Builder $query, SocialAccount $account): Builder
+    {
+        return $query->where(AnalyticsSyncState::providerIdentityFor($account));
+    }
+
     /**
      * @param  list<string>  $accountKeys
      */

@@ -626,6 +626,11 @@ class SocialAccount extends Model
         return $query->whereIn('platform', SocialPlatform::analyticsValues());
     }
 
+    public function scopeCollectingAnalytics(Builder $query): Builder
+    {
+        return $query->connected()->analyticsEnabled();
+    }
+
     public function billsXReads(): bool
     {
         if ($this->platform !== SocialPlatform::X) {

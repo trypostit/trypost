@@ -8,6 +8,7 @@ use App\Dto\Wallet\TopUpPayment;
 use App\Enums\Wallet\TransactionType;
 use App\Models\Account;
 use App\Models\Wallet;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Arr;
 use Stripe\Checkout\Session as StripeCheckoutSession;
 use Stripe\Refund as StripeRefund;
@@ -82,13 +83,18 @@ final class WalletStripeMetadata
             return null;
         }
 
-        $account = Account::query()->find(data_get($metadata, self::ACCOUNT_ID));
+        $accountId = data_get($metadata, self::ACCOUNT_ID);
+        $wallet = Wallet::query()->where('account_id', $accountId)->first();
 
-        if (blank($account)) {
+        if (filled($wallet)) {
+            return $wallet;
+        }
+
+        if (Account::query()->whereKey($accountId)->doesntExist()) {
             return null;
         }
 
-        return $account->wallet()->firstOrFail();
+        throw (new ModelNotFoundException)->setModel(Wallet::class);
     }
 
     /**

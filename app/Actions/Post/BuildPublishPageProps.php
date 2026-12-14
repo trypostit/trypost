@@ -332,7 +332,7 @@ class BuildPublishPageProps
             ->get();
 
         $publishing = $cards()
-            ->where('status', PostStatus::Publishing)
+            ->publishing()
             ->orderBy('posts.scheduled_at')
             ->orderBy('posts.id')
             ->limit((int) config('app.pagination.default'))
