@@ -94,19 +94,31 @@ class UpdateWalletAutoTopUpRequest extends FormRequest
                     return;
                 }
 
-                if (blank($this->user()->account->wallet->auto_top_up_payment_method_id)) {
+                if (! $this->user()->account->wallet->hasSavedCard()) {
                     $validator->errors()->add('enabled', __('billing.wallet.auto_top_up.needs_card'));
                 }
             },
         ];
     }
 
-    public function microsFromDollars(string $field): ?int
+    public function thresholdMicros(): int
     {
-        if (! $this->filled($field)) {
+        return Micros::fromDollars((int) $this->validated('threshold'));
+    }
+
+    public function amountMicros(): int
+    {
+        return Micros::fromDollars((int) $this->validated('amount'));
+    }
+
+    public function monthlyLimitMicros(): ?int
+    {
+        $monthlyLimit = $this->validated('monthly_limit');
+
+        if (blank($monthlyLimit)) {
             return null;
         }
 
-        return Micros::fromDollars($this->integer($field));
+        return Micros::fromDollars((int) $monthlyLimit);
     }
 }

@@ -19,11 +19,6 @@ class ResolveWalletTopUpCurrency
             return $invoice->currency;
         }
 
-        return self::currencyOf($customer);
-    }
-
-    private static function currencyOf(StripeCustomer $customer): Currency
-    {
         return Currency::tryFrom((string) $customer->currency) ?? Currency::Usd;
     }
 }

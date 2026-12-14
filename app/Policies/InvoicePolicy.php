@@ -16,6 +16,10 @@ class InvoicePolicy
             return Response::denyAsNotFound();
         }
 
+        if (! $user->can('manageBilling', $invoice->account)) {
+            return Response::deny();
+        }
+
         return Response::allow();
     }
 }

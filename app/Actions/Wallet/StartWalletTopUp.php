@@ -7,7 +7,6 @@ namespace App\Actions\Wallet;
 use App\Dto\Wallet\TopUpPayment;
 use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Wallet\ExchangeRateUnavailableException;
-use App\Models\Account;
 use App\Models\User;
 use App\Services\Wallet\ExchangeRate;
 use App\Support\Wallet\Micros;
@@ -23,8 +22,9 @@ class StartWalletTopUp
     /**
      * @throws ExchangeRateUnavailableException
      */
-    public function execute(Account $account, int $dollars, User $actor): string
+    public function execute(User $actor, int $dollars): string
     {
+        $account = $actor->account;
         $customer = $account->createOrGetStripeCustomer();
         $amountMicros = Micros::fromDollars($dollars);
         $currency = $this->resolveCurrency->execute($account, $customer);

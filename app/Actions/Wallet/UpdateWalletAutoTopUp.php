@@ -9,14 +9,8 @@ use App\Models\Wallet;
 
 class UpdateWalletAutoTopUp
 {
-    public function execute(Wallet $wallet, bool $enabled, ?int $thresholdMicros, ?int $amountMicros, ?int $monthlyLimitMicros): void
+    public function enable(Wallet $wallet, int $thresholdMicros, int $amountMicros, ?int $monthlyLimitMicros): void
     {
-        if (! $enabled) {
-            $wallet->update(['auto_top_up_enabled' => false]);
-
-            return;
-        }
-
         $wallet->update([
             'auto_top_up_enabled' => true,
             'auto_top_up_threshold_micros' => $thresholdMicros,
@@ -26,5 +20,10 @@ class UpdateWalletAutoTopUp
         ]);
 
         CheckWalletBalance::dispatch($wallet);
+    }
+
+    public function disable(Wallet $wallet): void
+    {
+        $wallet->update(['auto_top_up_enabled' => false]);
     }
 }

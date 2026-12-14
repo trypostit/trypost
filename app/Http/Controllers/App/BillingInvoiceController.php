@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\App;
 
 use App\Actions\Billing\Invoice\FindHostedInvoiceUrl;
-use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use Illuminate\Http\RedirectResponse;
 use Stripe\Exception\ApiErrorException;
@@ -16,7 +15,6 @@ class BillingInvoiceController extends Controller
     public function show(Invoice $invoice, FindHostedInvoiceUrl $findHostedInvoiceUrl): RedirectResponse
     {
         $this->authorize('view', $invoice);
-        $this->authorize('manageBilling', $invoice->account);
 
         try {
             $hostedInvoiceUrl = $findHostedInvoiceUrl->execute($invoice);

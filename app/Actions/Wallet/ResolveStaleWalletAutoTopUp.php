@@ -16,8 +16,6 @@ use Stripe\PaymentIntent;
 
 class ResolveStaleWalletAutoTopUp
 {
-    public const int STALE_AFTER_MINUTES = 60;
-
     /** Stripe forgets an idempotency key after 24 hours; past that, asking again could charge twice, so the attempt fails. */
     private const int RESEND_WITHIN_HOURS = 23;
 
@@ -25,7 +23,7 @@ class ResolveStaleWalletAutoTopUp
 
     public function execute(Wallet $wallet): void
     {
-        if (blank($wallet->auto_top_up_pending_at) || $wallet->auto_top_up_pending_at->isAfter(now()->subMinutes(self::STALE_AFTER_MINUTES))) {
+        if (! $wallet->hasStaleAutoTopUp()) {
             return;
         }
 
@@ -35,7 +33,7 @@ class ResolveStaleWalletAutoTopUp
             return;
         }
 
-        $this->resolvePendingPaymentIntent($wallet, $wallet->auto_top_up_pending_payment_intent_id);
+        $this->resolvePendingPaymentIntent($wallet);
     }
 
     private function retryOrFailUnsentAttempt(Wallet $wallet): void
@@ -55,8 +53,10 @@ class ResolveStaleWalletAutoTopUp
         $this->failAutoTopUp->forAttempt($wallet, $wallet->auto_top_up_pending_at->getTimestamp());
     }
 
-    private function resolvePendingPaymentIntent(Wallet $wallet, string $paymentIntentId): void
+    private function resolvePendingPaymentIntent(Wallet $wallet): void
     {
+        $paymentIntentId = $wallet->auto_top_up_pending_payment_intent_id;
+
         try {
             $paymentIntent = Cashier::stripe()->paymentIntents->retrieve($paymentIntentId);
         } catch (InvalidRequestException $exception) {

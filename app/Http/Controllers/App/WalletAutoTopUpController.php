@@ -12,13 +12,15 @@ class WalletAutoTopUpController extends Controller
 {
     public function update(UpdateWalletAutoTopUpRequest $request, UpdateWalletAutoTopUp $updateWalletAutoTopUp): RedirectResponse
     {
-        $updateWalletAutoTopUp->execute(
-            $request->user()->account->wallet,
-            $request->boolean('enabled'),
-            $request->microsFromDollars('threshold'),
-            $request->microsFromDollars('amount'),
-            $request->microsFromDollars('monthly_limit'),
-        );
+        $wallet = $request->user()->account->wallet;
+
+        if (! $request->boolean('enabled')) {
+            $updateWalletAutoTopUp->disable($wallet);
+
+            return back();
+        }
+
+        $updateWalletAutoTopUp->enable($wallet, $request->thresholdMicros(), $request->amountMicros(), $request->monthlyLimitMicros());
 
         return back();
     }

@@ -15,10 +15,8 @@ class WalletTopUpController extends Controller
 {
     public function store(StoreWalletTopUpRequest $request, StartWalletTopUp $startTopUp): Response
     {
-        $user = $request->user();
-
         try {
-            $checkoutUrl = $startTopUp->execute($user->account, $request->integer('amount'), $user);
+            $checkoutUrl = $startTopUp->execute($request->user(), $request->integer('amount'));
         } catch (ExchangeRateUnavailableException) {
             throw ValidationException::withMessages(['amount' => __('billing.wallet.add_funds.rate_unavailable')]);
         }

@@ -33,7 +33,7 @@ class SocialAccountResource extends JsonResource
             'error_message' => $this->error_message,
             'missing_permissions' => (object) ChannelPermissions::missing($this->resource),
             'analytics_enabled' => $this->isAnalyticsEnabled(),
-            'can_toggle_x_analytics' => (bool) $request->user()?->can('toggleXAnalytics', $this->resource),
+            'can_toggle_x_analytics' => $request->user()->can('toggleXAnalytics', $this->resource),
             'last_used_at' => $this->last_used_at,
             'created_at' => $this->created_at,
         ];

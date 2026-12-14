@@ -23,7 +23,7 @@ class WalletResource extends JsonResource
         return [
             'balance' => Micros::format($this->balance_micros),
             'can_top_up' => $request->user()->can('topUpWallet', $this->account),
-            'has_card' => filled($this->auto_top_up_payment_method_id),
+            'has_card' => $this->hasSavedCard(),
             'auto_top_up' => [
                 'enabled' => $this->auto_top_up_enabled,
                 'threshold_dollars' => Micros::toWholeDollarsOrNull($this->auto_top_up_threshold_micros),

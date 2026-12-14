@@ -14,9 +14,13 @@ class ShowWalletStatus
      */
     public static function forPage(?User $user): ?array
     {
+        if (! WalletBilling::isEnabled()) {
+            return null;
+        }
+
         $workspace = $user?->currentWorkspace;
 
-        if (blank($workspace) || ! WalletBilling::isEnabled()) {
+        if (blank($workspace)) {
             return null;
         }
 

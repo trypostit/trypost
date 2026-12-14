@@ -19,6 +19,8 @@ class Wallet extends Model
     /** @use HasFactory<WalletFactory> */
     use HasFactory, HasUuids;
 
+    public const int AUTO_TOP_UP_STALE_AFTER_MINUTES = 60;
+
     public const array NO_PENDING_AUTO_TOP_UP = [
         'auto_top_up_pending_payment_intent_id' => null,
         'auto_top_up_pending_at' => null,
@@ -116,6 +118,25 @@ class Wallet extends Model
             return false;
         }
 
+        return $this->hasSavedCard();
+    }
+
+    public function scopeWithStaleAutoTopUp(Builder $query): Builder
+    {
+        return $query->where('auto_top_up_pending_at', '<', now()->subMinutes(self::AUTO_TOP_UP_STALE_AFTER_MINUTES));
+    }
+
+    public function hasStaleAutoTopUp(): bool
+    {
+        if (blank($this->auto_top_up_pending_at)) {
+            return false;
+        }
+
+        return $this->auto_top_up_pending_at->isBefore(now()->subMinutes(self::AUTO_TOP_UP_STALE_AFTER_MINUTES));
+    }
+
+    public function hasSavedCard(): bool
+    {
         return filled($this->auto_top_up_payment_method_id);
     }
 
