@@ -11,7 +11,6 @@ use App\Services\Admin\Quota\XQuotaReader;
 use App\Services\Admin\Quota\YouTubeQuotaReader;
 use App\Support\Admin\Quota\QuotaSnapshot;
 use App\Support\Admin\Quota\YouTubeQuota;
-use Illuminate\Support\Collection;
 
 class BuildQuotaUsage
 {
@@ -53,18 +52,6 @@ class BuildQuotaUsage
                 ],
             ],
         ];
-    }
-
-    /**
-     * @return Collection<string, int>
-     */
-    public static function xReadsByDay(): Collection
-    {
-        if (! app(XQuotaReader::class)->isConfigured()) {
-            return collect();
-        }
-
-        return collect(data_get(QuotaSnapshot::latest(QuotaSource::X), 'data.usage.daily_project_usage', []))->pluck('usage', 'date');
     }
 
     /**

@@ -11,10 +11,7 @@ const props = defineProps<{
     estimate: XAnalyticsEstimate;
 }>();
 
-const { enabled, isSaving, setEnabled } = useXAnalytics(
-    () => props.channel.id,
-    props.channel.analytics_enabled,
-);
+const { enabled, isSaving, setEnabled } = useXAnalytics(() => props.channel);
 
 const toggleXAnalytics = (value: boolean): void => {
     void setEnabled(value);

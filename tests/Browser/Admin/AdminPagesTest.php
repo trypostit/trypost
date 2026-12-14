@@ -57,7 +57,7 @@ test('every admin page opens without a JavaScript error', function (string $rout
 ]);
 
 test('the quotas page shows the X read charges of the day next to what X counted', function () {
-    config()->set('trypost.self_hosted', false);
+    config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     $wallet = Wallet::factory()->create(['account_id' => $this->owner->account_id]);
     WalletTransaction::factory()->create([
         'wallet_id' => $wallet->id,

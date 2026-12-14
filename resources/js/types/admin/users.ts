@@ -227,8 +227,8 @@ export interface AdminWallet {
     balance: string;
     auto_top_up: string;
     ledger_mismatch: {
-        ledger_sum: string;
-        difference: string;
+        ledger_sum: string | null;
+        difference: string | null;
         failed_checks: string;
     } | null;
     transactions: AdminWalletTransaction[];

@@ -152,7 +152,7 @@ const countryKey = (row: CountryRow): string => row.key;
                     <DailyStackedBarChart
                         :days="revenue.days"
                         :series="series"
-                        formats-as-money
+                        money-unit="cents"
                         test-id="admin-revenue-chart"
                     />
                 </div>

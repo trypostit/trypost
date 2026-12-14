@@ -279,10 +279,7 @@ const hasMenu = computed((): boolean => {
             <PostApprovalActions :post="post" :test-key="`board-${post.id}`" />
         </div>
 
-        <div
-            v-if="post.can_retry"
-            class="relative z-10 grid grid-cols-1"
-        >
+        <div class="relative z-10 grid grid-cols-1 empty:hidden">
             <RetryPostButton :post="post" :test-key="`board-${post.id}`" />
         </div>
 

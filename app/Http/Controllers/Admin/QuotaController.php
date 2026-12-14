@@ -8,11 +8,13 @@ use App\Actions\Admin\Quota\BuildQuotaUsage;
 use App\Actions\Admin\Quota\BuildXChargeComparison;
 use App\Actions\Analytics\ResolveAnalyticsDateRange;
 use App\Actions\Analytics\ResolveAnalyticsRangePreset;
+use App\Dto\Analytics\DateRange;
 use App\Enums\Admin\QuotaSource;
 use App\Enums\Analytics\DateRangePreset;
+use App\Http\Controllers\Concerns\LoadsTabProps;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Quota\IndexQuotaRequest;
-use Closure;
+use App\Support\Wallet\WalletBilling;
 use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\OptionalProp;
@@ -20,6 +22,8 @@ use Inertia\Response;
 
 class QuotaController extends Controller
 {
+    use LoadsTabProps;
+
     public function index(IndexQuotaRequest $request, ResolveAnalyticsRangePreset $presets, ResolveAnalyticsDateRange $dateRange): Response
     {
         $timezone = IndexQuotaRequest::TIMEZONE;
@@ -30,7 +34,8 @@ class QuotaController extends Controller
         return Inertia::render('admin/quotas/Index', [
             'tab' => $request->string('tab')->toString(),
             'quotas' => fn (): array => BuildQuotaUsage::execute($range),
-            'x' => $this->xTabProp($request, fn (): array => BuildXChargeComparison::execute($range->calendarDays(), BuildQuotaUsage::xReadsByDay())),
+            'comparesCharges' => WalletBilling::isEnabled(),
+            ...$this->chargeComparisonProps($request, $range),
             'ranges' => DateRangePreset::admin(),
             'range' => $range->toArray(),
             'bounds' => $bounds,
@@ -39,16 +44,16 @@ class QuotaController extends Controller
     }
 
     /**
-     * X is the first tab, so it also opens when no tab is asked for.
-     *
-     * @param  Closure(): array<int, mixed>  $build
+     * @return array<string, DeferProp|OptionalProp>
      */
-    private function xTabProp(IndexQuotaRequest $request, Closure $build): DeferProp|OptionalProp
+    private function chargeComparisonProps(IndexQuotaRequest $request, DateRange $range): array
     {
-        if ($request->string('tab')->toString() === QuotaSource::YouTube->value) {
-            return Inertia::optional($build);
+        if (! WalletBilling::isEnabled()) {
+            return [];
         }
 
-        return Inertia::defer($build);
+        return $this->tabProps($request, [
+            QuotaSource::X->value => fn (): array => BuildXChargeComparison::execute($range->calendarDays()),
+        ], QuotaSource::X->value);
     }
 }

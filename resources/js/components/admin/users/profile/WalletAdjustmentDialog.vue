@@ -26,8 +26,7 @@ watch(open, (isOpen) => {
         return;
     }
 
-    form.reset();
-    form.clearErrors();
+    form.resetAndClearErrors();
     form.idempotency_key = uuid();
 });
 
@@ -93,6 +92,8 @@ const submit = (): void => {
                         <InputError :message="form.errors.reason" />
                     </div>
                 </div>
+
+                <InputError :message="form.errors.idempotency_key" class="px-8 pb-4" />
 
                 <DialogFooter class="mx-2 mb-2">
                     <Button variant="ghost" type="button" data-testid="admin-wallet-adjustment-cancel" @click="closeDialog">

@@ -1232,18 +1232,17 @@ const accountRepliesEnabled = (account: ComposerAccount): boolean =>
         props.platformConfigs[account.id],
         GatedFeature.ThreadReplies,
     );
-const xPublishBalance = useXPublishBalance(
+const { shortWallet: xShortWallet } = useXPublishBalance(
     composition,
     selectedAccounts,
     accountRepliesEnabled,
 );
-const xWallet = xPublishBalance.wallet;
-const showsXBalanceWarning = (group: NetworkGroup): boolean => {
-    if (group.platform !== Platform.X) {
+const xBalanceShortOn = (platform: PlatformValue): boolean => {
+    if (platform !== Platform.X) {
         return false;
     }
 
-    return xPublishBalance.isBalanceShort.value;
+    return filled(xShortWallet.value);
 };
 /** Use zero to prevent adding replies while keeping stored replies editable. */
 const groupReplyLimit = (group: NetworkGroup): number => {
@@ -1647,10 +1646,7 @@ const destinationIssues = (account: ComposerAccount): DestinationIssue[] => {
             });
         }
     }
-    if (
-        account.platform === Platform.X &&
-        xPublishBalance.isBalanceShort.value
-    ) {
+    if (xBalanceShortOn(account.platform)) {
         issues.push({
             key: 'posts.form.x_balance.blocked',
             params: {},
@@ -1717,19 +1713,13 @@ const groupIssueLabel = (group: NetworkGroup): string => {
         count: String(count),
     });
 };
-const publishesWithoutApprovalNow = computed((): boolean => {
-    if (requiresApproval.value) {
-        return false;
-    }
-
-    return scheduleMode.value === 'now';
-});
+const publishesNow = computed((): boolean => scheduleMode.value === 'now');
 const blocksSubmit = (issue: DestinationIssue): boolean => {
     if (!issue.blocksPublishNowOnly) {
         return true;
     }
 
-    return publishesWithoutApprovalNow.value;
+    return publishesNow.value;
 };
 const blockingIssue = computed(() => {
     for (const account of selectedAccounts.value) {
@@ -2128,7 +2118,7 @@ const submitDraft = (): void => {
 
 const saveAndLinkFacebook = useSaveAndLinkFacebook({
     status: () => props.initialPost?.status,
-    publishesNow: () => scheduleMode.value === 'now',
+    publishesNow: () => publishesNow.value,
     submit,
 });
 
@@ -2139,11 +2129,13 @@ const isPendingApproval = computed(
 );
 
 const submitSelectedSchedule = (): void => {
-    submit(
-        scheduleMode.value === 'now'
-            ? PostStatus.Publishing
-            : PostStatus.Scheduled,
-    );
+    if (publishesNow.value) {
+        submit(PostStatus.Publishing);
+
+        return;
+    }
+
+    submit(PostStatus.Scheduled);
 };
 
 const isScheduleModeDisabled = (mode: ComposerScheduleMode): boolean =>
@@ -3019,10 +3011,12 @@ const onDialogOpenChange = (value: boolean): void => {
                                         :meta="groupDestination(group).meta"
                                         :test-id="`thread-unavailable-warning-${group.anchor.id}`"
                                     />
-                                    <PostComposerXBalanceWarning
-                                        v-if="showsXBalanceWarning(group)"
-                                        :wallet="xWallet"
-                                    />
+                                    <template v-if="filled(xShortWallet)">
+                                        <PostComposerXBalanceWarning
+                                            v-if="xBalanceShortOn(group.platform)"
+                                            :wallet="xShortWallet"
+                                        />
+                                    </template>
                                     <PostComposerPermissionWarning
                                         :accounts="group.accounts"
                                         :content-type="

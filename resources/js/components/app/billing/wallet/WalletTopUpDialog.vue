@@ -13,19 +13,21 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { filled } from '@/lib/helpers';
+import { filled, transform } from '@/lib/helpers';
 import { currency } from '@/lib/money';
 import { store } from '@/routes/app/billing/wallet/top-up';
-import type { Wallet } from '@/types/app/wallet';
+import type { WalletTopUp } from '@/types/app/wallet';
+
+type Translate = (key: string, replacements?: Record<string, string>) => string;
 
 const props = defineProps<{
-    topUp: Wallet['top_up'];
+    topUp: WalletTopUp;
 }>();
 
 const open = defineModel<boolean>('open', { default: false });
 
 const form = useForm({
-    amount: String(props.topUp.preset_dollars[0]),
+    amount: transform(props.topUp.preset_dollars[0], String, ''),
 });
 
 const minAmount = computed((): string => currency(props.topUp.min_dollars));
@@ -39,7 +41,7 @@ const pickPreset = (preset: number): void => {
 
 const hasAmount = computed((): boolean => filled(form.amount));
 
-const submitLabel = (translate: (key: string, replacements?: Record<string, string>) => string): string => {
+const submitLabel = (translate: Translate): string => {
     if (!hasAmount.value) {
         return translate('billing.wallet.add_funds.button');
     }

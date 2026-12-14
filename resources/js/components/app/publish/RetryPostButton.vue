@@ -6,7 +6,7 @@ import { ref } from 'vue';
 import { store } from '@/actions/App/Http/Controllers/App/PostRetryController';
 import { Button } from '@/components/ui/button';
 import {
-    POST_CARD_APPROVAL_RELOAD,
+    POST_CARD_STATUS_RELOAD,
     toastFirstError,
     usePostCardReload,
 } from '@/composables/app/usePostCardActions';
@@ -17,7 +17,7 @@ const props = defineProps<{
     testKey: string;
 }>();
 
-const reload = usePostCardReload(POST_CARD_APPROVAL_RELOAD);
+const reload = usePostCardReload(POST_CARD_STATUS_RELOAD);
 
 const isRetrying = ref(false);
 

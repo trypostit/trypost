@@ -11,7 +11,7 @@ const props = defineProps<{
     estimate: XAnalyticsEstimate;
 }>();
 
-const { isSaving, enableAndReload } = useXAnalytics(() => props.channel.id, false);
+const { isSaving, enableAndReload } = useXAnalytics(() => props.channel);
 </script>
 
 <template>

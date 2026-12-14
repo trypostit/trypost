@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Concerns;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Stringable;
 use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\OptionalProp;
@@ -14,14 +15,14 @@ use Inertia\ScrollProp;
 trait LoadsTabProps
 {
     /**
-     * Each tab's data is a prop named after the tab: the open one (`?tab=`) loads right after the page, the others only when opened.
+     * Each tab's data is a prop named after the tab: the open one (`?tab=`, else `$defaultTab`) loads right after the page, the others only when opened.
      *
      * @param  array<string, Closure(): mixed>  $tabs
      * @return array<string, DeferProp|OptionalProp>
      */
-    protected function tabProps(Request $request, array $tabs): array
+    protected function tabProps(Request $request, array $tabs, ?string $defaultTab = null): array
     {
-        $open = $request->string('tab')->toString();
+        $open = $request->string('tab')->whenEmpty(fn (): Stringable => str($defaultTab))->toString();
 
         return collect($tabs)->map(function (Closure $build, string $tab) use ($open): DeferProp|OptionalProp {
             if ($tab === $open) {

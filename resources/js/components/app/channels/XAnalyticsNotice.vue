@@ -6,7 +6,7 @@ import type { XAnalyticsChannel } from '@/types/app/x-analytics';
 
 const props = defineProps<{ channel: XAnalyticsChannel }>();
 
-const { isSaving, enableAndReload } = useXAnalytics(() => props.channel.id, false);
+const { isSaving, enableAndReload } = useXAnalytics(() => props.channel);
 </script>
 
 <template>

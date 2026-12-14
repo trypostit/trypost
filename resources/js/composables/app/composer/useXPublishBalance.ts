@@ -12,13 +12,13 @@ import type { ComposerAccount } from '@/types/app/post-composition';
 import type { WalletStatus, XPublishPrices } from '@/types/app/wallet';
 import { Platform } from '@/types/platform';
 
-type ComposerCards = Pick<
+type ComposerDestinations = Pick<
     ReturnType<typeof usePostComposition>,
     'resolvedDestination'
 >;
 
 export const useXPublishBalance = (
-    composition: ComposerCards,
+    composition: ComposerDestinations,
     accounts: Ref<ComposerAccount[]>,
     repliesEnabled: (account: ComposerAccount) => boolean,
 ) => {
@@ -80,22 +80,25 @@ export const useXPublishBalance = (
             );
     });
 
-    const isBalanceShort = computed((): boolean => {
+    const shortWallet = computed((): WalletStatus | null => {
         const current = wallet.value;
 
         if (!filled(current)) {
-            return false;
+            return null;
         }
 
         if (costMicros.value === 0) {
-            return false;
+            return null;
         }
 
-        return costMicros.value > current.balance_micros;
+        if (costMicros.value <= current.balance_micros) {
+            return null;
+        }
+
+        return current;
     });
 
     return {
-        wallet,
-        isBalanceShort,
+        shortWallet,
     };
 };

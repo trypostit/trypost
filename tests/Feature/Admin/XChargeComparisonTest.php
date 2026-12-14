@@ -44,8 +44,9 @@ test('a day compares the X charges net of refunds with what X counted', function
     chargeOn($this->wallet, $this->day->addDay()->addHour(), Operation::XPostRead, 10);
     $this->travelTo($this->day->addDay()->addHours(2));
     refundWalletCharge($readCharge, 40 * Operation::XPostRead->priceMicros(), ChargeOutcome::Partial);
+    QuotaSnapshot::put(QuotaSource::X, ['usage' => ['daily_project_usage' => [['date' => $this->day->toDateString(), 'usage' => 70]]]]);
 
-    expect(BuildXChargeComparison::execute([$this->day->toDateString()], collect([$this->day->toDateString() => 70])))->toBe([[
+    expect(BuildXChargeComparison::execute([$this->day->toDateString()]))->toBe([[
         'date' => $this->day->toDateString(),
         'charged_micros' => 60 * 5_000 + 200_000,
         'charged_reads_micros' => 60 * 5_000,
@@ -66,7 +67,7 @@ test('a reconcile adjustment for reads counts with the read charges, while an ad
         app(RecordWalletEntry::class)->execute($wallet, TransactionType::Adjustment, 3_000_000, ['meta' => ['reason' => 'Goodwill']]);
     });
 
-    expect(collect(BuildXChargeComparison::execute([$this->day->toDateString()], collect()))->sole())
+    expect(collect(BuildXChargeComparison::execute([$this->day->toDateString()]))->sole())
         ->toMatchArray(['charged_micros' => 5_000, 'charged_reads_micros' => 5_000]);
 });
 
@@ -94,7 +95,7 @@ test('without X configured the page shows only the charges', function () {
 test('a day X did not report shows no X count', function () {
     QuotaSnapshot::put(QuotaSource::X, ['usage' => ['daily_project_usage' => []]]);
 
-    expect(collect(BuildXChargeComparison::execute([$this->day->toDateString()], collect()))->sole())
+    expect(collect(BuildXChargeComparison::execute([$this->day->toDateString()]))->sole())
         ->toMatchArray(['charged_micros' => 0, 'x_debited_micros' => null, 'x_debited' => null, 'difference_micros' => null, 'difference' => null]);
 });
 
@@ -102,6 +103,7 @@ test('the quotas page loads the comparison for every day of the range after it s
     $this->actingAs(admin())
         ->get(route('admin.quotas.index', ['range' => '7d']))
         ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('comparesCharges', true)
             ->missing('x')
             ->loadDeferredProps(fn (AssertableInertia $reload) => $reload->has('x', 7)));
 });
@@ -112,4 +114,15 @@ test('the YouTube tab leaves the X comparison out', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->missing('x')
             ->missing('deferredProps'));
+});
+
+test('with the wallet off the quotas page neither compares charges nor waits for them', function () {
+    config()->set('trypost.wallet.enabled', false);
+
+    $this->actingAs(admin())
+        ->get(route('admin.quotas.index', ['range' => '7d', 'tab' => 'x']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('comparesCharges', false)
+            ->missing('x')
+            ->reload(fn (AssertableInertia $reload) => $reload->missing('x'), only: 'x'));
 });

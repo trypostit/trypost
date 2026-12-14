@@ -431,15 +431,11 @@ const selectPlan = (planId: string): void => {
                     @subscribe="subscribe"
                 />
 
-                <SettingsSection
+                <AutoTopUpForm
                     v-if="wallet.can_top_up"
-                    :title="$t('billing.wallet.auto_top_up.title')"
-                >
-                    <AutoTopUpForm
-                        :auto-top-up="wallet.auto_top_up"
-                        :has-card="wallet.has_card"
-                    />
-                </SettingsSection>
+                    :auto-top-up="wallet.auto_top_up"
+                    :has-card="wallet.has_card"
+                />
             </TabsContent>
         </PageTabs>
     </SettingsLayout>

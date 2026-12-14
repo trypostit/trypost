@@ -40,6 +40,7 @@ const props = defineProps<
     AdminRangeProps & {
         tab: string;
         quotas: AdminQuotaUsage;
+        comparesCharges: boolean;
         x?: AdminXChargeDay[];
     }
 >();
@@ -67,16 +68,6 @@ const youtubeSubtitle = computed((): string => {
 const xSubtitle = computed((): string => updatedLabel(props.quotas.x.taken_at));
 
 const hasEstimate = computed(() => filled(props.quotas.x.estimate));
-
-const isLoadingCharges = computed(() => props.x === undefined);
-
-const chargeDays = computed((): AdminXChargeDay[] => {
-    if (props.x === undefined) {
-        return [];
-    }
-
-    return props.x;
-});
 </script>
 
 <template>
@@ -171,13 +162,15 @@ const chargeDays = computed((): AdminXChargeDay[] => {
 
                     <XCostPerDay v-if="hasEstimate" :estimate="quotas.x.estimate" :prices="quotas.x.prices" />
 
-                    <Skeleton
-                        v-if="isLoadingCharges"
-                        class="h-48 w-full rounded-xl"
-                        aria-busy="true"
-                        data-testid="admin-quota-x-charges-loading"
-                    />
-                    <XChargeComparison v-else :days="chargeDays" />
+                    <template v-if="comparesCharges">
+                        <XChargeComparison v-if="filled(x)" :days="x" />
+                        <Skeleton
+                            v-else
+                            class="h-48 w-full rounded-xl"
+                            aria-busy="true"
+                            data-testid="admin-quota-x-charges-loading"
+                        />
+                    </template>
 
                     <template v-if="quotas.x.configured">
                         <XReadsPerDay v-if="filled(quotas.x.usage)" :usage="quotas.x.usage" />

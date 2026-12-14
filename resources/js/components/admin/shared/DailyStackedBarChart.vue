@@ -21,9 +21,9 @@ import { DAILY_CHART_PADDING, useDayAxis } from '@/composables/admin/useDayAxis'
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
 import { countOrZero } from '@/lib/admin/format';
 import { filled, isNumber, transform } from '@/lib/helpers';
-import { currencyFromCents } from '@/lib/money';
+import { currencyFromCents, currencyFromMicros } from '@/lib/money';
 import { formatFullNumber } from '@/lib/utils';
-import type { AdminChartSeries } from '@/types/admin/shared';
+import type { AdminChartSeries, MoneyUnit } from '@/types/admin/shared';
 
 type ChartPoint = {
     index: number;
@@ -34,23 +34,33 @@ const props = defineProps<{
     days: string[];
     series: AdminChartSeries[];
     testId?: string;
-    /** The values are cents of a US dollar: the axis and the tooltip total show them as money. */
-    formatsAsMoney?: boolean;
+    /** The values are amounts of a US dollar in this unit: the axis and the tooltip total show them as money. */
+    moneyUnit?: MoneyUnit;
     showTotal?: boolean;
 }>();
 
 const { ticks, formatDay } = useDayAxis(() => props.days);
 
+const formatsAsMoney = computed((): boolean => filled(props.moneyUnit));
+
+const formatMoney = (amount: number): string => {
+    if (props.moneyUnit === 'micros') {
+        return currencyFromMicros(amount);
+    }
+
+    return currencyFromCents(amount);
+};
+
 const formatValueTick = numericTick((tick, index, ticks): string => {
-    if (props.formatsAsMoney) {
-        return currencyFromCents(tick);
+    if (formatsAsMoney.value) {
+        return formatMoney(tick);
     }
 
     return formatCountTick(tick, index, ticks);
 });
 
 const includesTotal = computed((): boolean => {
-    if (props.formatsAsMoney) {
+    if (formatsAsMoney.value) {
         return true;
     }
 
@@ -58,8 +68,8 @@ const includesTotal = computed((): boolean => {
 });
 
 const formatTotal = (total: number): string => {
-    if (props.formatsAsMoney) {
-        return currencyFromCents(total);
+    if (formatsAsMoney.value) {
+        return formatMoney(total);
     }
 
     return formatFullNumber(total);

@@ -6,16 +6,18 @@ export interface WalletAutoTopUp {
     has_failed: boolean;
 }
 
+export interface WalletTopUp {
+    preset_dollars: number[];
+    min_dollars: number;
+    max_dollars: number;
+}
+
 export interface Wallet {
     balance: string;
     can_top_up: boolean;
     has_card: boolean;
     auto_top_up: WalletAutoTopUp;
-    top_up: {
-        preset_dollars: number[];
-        min_dollars: number;
-        max_dollars: number;
-    };
+    top_up: WalletTopUp;
 }
 
 export interface WalletStatus {

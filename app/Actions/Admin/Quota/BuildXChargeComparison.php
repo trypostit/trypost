@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions\Admin\Quota;
 
+use App\Enums\Admin\QuotaSource;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
 use App\Models\WalletTransaction;
+use App\Services\Admin\Quota\XQuotaReader;
+use App\Support\Admin\Quota\QuotaSnapshot;
 use App\Support\Wallet\Micros;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -18,10 +21,9 @@ class BuildXChargeComparison
      * charges are what its number is compared with.
      *
      * @param  list<string>  $days  UTC calendar days, `Y-m-d`
-     * @param  Collection<string, int>  $xReadsByDay
      * @return list<array{date: string, charged_micros: int, charged_reads_micros: int, x_debited_micros: int|null, difference_micros: int|null, charged: string, charged_reads: string, x_debited: string|null, difference: string|null}>
      */
-    public static function execute(array $days, Collection $xReadsByDay): array
+    public static function execute(array $days): array
     {
         if (blank($days)) {
             return [];
@@ -29,6 +31,7 @@ class BuildXChargeComparison
 
         $days = collect($days);
         $charged = self::chargedByDay($days->min(), $days->max());
+        $xReadsByDay = self::xReadsByDay();
 
         return $days
             ->map(function (string $day) use ($charged, $xReadsByDay): array {
@@ -45,8 +48,8 @@ class BuildXChargeComparison
                     'difference_micros' => $differenceMicros,
                     'charged' => Micros::format($chargedMicros),
                     'charged_reads' => Micros::format($chargedReadsMicros),
-                    'x_debited' => Micros::formatOrNull($xDebitedMicros),
-                    'difference' => Micros::formatOrNull($differenceMicros),
+                    'x_debited' => transform($xDebitedMicros, Micros::format(...)),
+                    'difference' => transform($differenceMicros, Micros::format(...)),
                 ];
             })
             ->values()
@@ -81,6 +84,18 @@ class BuildXChargeComparison
                 'reads' => (int) $charges->where('operation', Operation::XPostRead)->sum('net_micros'),
             ])
             ->collect();
+    }
+
+    /**
+     * @return Collection<string, int>
+     */
+    private static function xReadsByDay(): Collection
+    {
+        if (! app(XQuotaReader::class)->isConfigured()) {
+            return collect();
+        }
+
+        return collect(data_get(QuotaSnapshot::latest(QuotaSource::X), 'data.usage.daily_project_usage', []))->pluck('usage', 'date');
     }
 
     /**

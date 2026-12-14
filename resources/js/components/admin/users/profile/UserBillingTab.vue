@@ -28,16 +28,9 @@ const props = defineProps<{
     userName: string;
 }>();
 
-const isAdjustmentDialogOpen = ref(false);
-
-const openAdjustmentDialog = (): void => {
-    isAdjustmentDialogOpen.value = true;
-};
-
 type Subscription = NonNullable<AdminAccountBilling['subscription']>;
 type Stripe = NonNullable<AdminAccountBilling['stripe']>;
 type Discount = NonNullable<Stripe['discount']>;
-
 
 const INCOMPLETE_MESSAGE = 'Incomplete: the first payment never went through.';
 
@@ -138,6 +131,12 @@ const invoiceVariant = (status: string): BadgeVariant => {
     return 'secondary';
 };
 
+const isAdjustmentDialogOpen = ref(false);
+
+const openAdjustmentDialog = (): void => {
+    isAdjustmentDialogOpen.value = true;
+};
+
 const walletRows = (wallet: AdminWallet): AdminDetailRow[] => [
     { key: 'balance', label: 'Balance', value: wallet.balance },
     { key: 'auto-top-up', label: 'Auto top-up', value: wallet.auto_top_up },
@@ -175,8 +174,11 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
         </UserAlert>
 
         <UserAlert v-if="filled(data.wallet?.ledger_mismatch)" data-testid="admin-user-wallet-mismatch">
-            The ledger does not add up: it sums to {{ data.wallet.ledger_mismatch.ledger_sum }}, a difference of
-            {{ data.wallet.ledger_mismatch.difference }} from the balance. Failed checks: {{ data.wallet.ledger_mismatch.failed_checks }}.
+            <template v-if="filled(data.wallet.ledger_mismatch.difference)">
+                The ledger does not add up: it sums to {{ data.wallet.ledger_mismatch.ledger_sum }}, a difference of
+                {{ data.wallet.ledger_mismatch.difference }} from the balance.
+            </template>
+            Failed checks: {{ data.wallet.ledger_mismatch.failed_checks }}.
         </UserAlert>
 
         <SettingsSection v-if="filled(data.wallet)" title="Balance">

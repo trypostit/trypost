@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { IconExternalLink } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import WarningLine from '@/components/app/WarningLine.vue';
+import WarningLink from '@/components/app/WarningLink.vue';
 import { index as billingIndex } from '@/routes/app/billing';
 import type { WalletStatus } from '@/types/app/wallet';
 
@@ -14,11 +14,11 @@ interface BalancePrompt {
 }
 
 const props = defineProps<{
-    wallet: WalletStatus | null;
+    wallet: WalletStatus;
 }>();
 
 const prompt = computed((): BalancePrompt | null => {
-    if (props.wallet?.can_top_up) {
+    if (props.wallet.can_top_up) {
         return {
             kind: 'top-up',
             href: billingIndex.url({ query: { tab: 'balance' } }),
@@ -27,7 +27,7 @@ const prompt = computed((): BalancePrompt | null => {
         };
     }
 
-    if (props.wallet?.needs_subscription) {
+    if (props.wallet.needs_subscription) {
         return {
             kind: 'subscribe',
             href: billingIndex.url({ query: { tab: 'plan' } }),
@@ -39,34 +39,25 @@ const prompt = computed((): BalancePrompt | null => {
     return null;
 });
 
-const warningParams = (current: WalletStatus): Record<string, string> => ({
-    balance: current.balance,
-    owner: current.owner_name,
-});
+const warningParams = computed((): Record<string, string> => ({
+    balance: props.wallet.balance,
+    owner: props.wallet.owner_name,
+}));
 </script>
 
 <template>
-    <WarningLine v-if="wallet" data-testid="x-balance-warning">
+    <WarningLine data-testid="x-balance-warning">
         <template v-if="prompt">
-            {{ $t(prompt.message, warningParams(wallet)) }}
-            <a
+            {{ $t(prompt.message, warningParams) }}
+            <WarningLink
                 :href="prompt.href"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center gap-1 font-medium underline underline-offset-2 hover:text-foreground/80"
                 :data-testid="`x-balance-${prompt.kind}`"
             >
                 {{ $t(prompt.link) }}
-                <IconExternalLink
-                    class="size-3.5 shrink-0"
-                    aria-hidden="true"
-                />
-            </a>
+            </WarningLink>
         </template>
         <template v-else>
-            {{
-                $t('posts.form.x_balance.warning.member', warningParams(wallet))
-            }}
+            {{ $t('posts.form.x_balance.warning.member', warningParams) }}
         </template>
     </WarningLine>
 </template>
