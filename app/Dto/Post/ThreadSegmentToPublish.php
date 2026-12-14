@@ -7,7 +7,7 @@ namespace App\Dto\Post;
 use App\Dto\MediaItem;
 use Illuminate\Support\Collection;
 
-final readonly class ThreadReplyToPublish
+final readonly class ThreadSegmentToPublish
 {
     /**
      * @param  Collection<int, MediaItem>  $media
@@ -18,5 +18,6 @@ final readonly class ThreadReplyToPublish
         public Collection $media,
         public ?array $poll,
         public string $hash,
+        public int $segment,
     ) {}
 }

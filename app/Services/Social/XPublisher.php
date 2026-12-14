@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Social;
 
 use App\Dto\MediaItem;
-use App\Dto\Post\ThreadReplyToPublish;
+use App\Dto\Post\ThreadSegmentToPublish;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
@@ -25,7 +25,6 @@ use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\PublishContentValidator;
 use App\Support\Social\ThreadProgress;
 use App\Support\Social\XPoll;
-use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -44,7 +43,7 @@ class XPublisher
 
     private string $accessToken;
 
-    private const array NEVER_SENT_CURL_ERRORS = [CURLE_COULDNT_RESOLVE_HOST, CURLE_COULDNT_CONNECT];
+    private Post $post;
 
     private const int MEDIA_PROCESSING_RETRY_DELAY_SECONDS = 60;
 
@@ -75,7 +74,22 @@ class XPublisher
             throw $this->unconfirmedCreate();
         }
 
-        $this->startChargingWrites($post);
+        $this->post = $post;
+
+        try {
+            return $this->publishPaid();
+        } catch (InsufficientBalanceException $exception) {
+            throw $exception->forUser(__('posts.errors.x.insufficient_balance'));
+        }
+    }
+
+    /**
+     * @return array{id: string, url: ?string, thread_reply_ids?: list<string>}
+     */
+    private function publishPaid(): array
+    {
+        $post = $this->post;
+        $this->startChargingWrites();
 
         $content = app(ContentSanitizer::class)->forPost($post);
 
@@ -93,8 +107,8 @@ class XPublisher
         return $this->publishThread(
             $post,
             $rootHash,
-            fn (): array => $this->publishRoot($post, $content, $rootHash),
-            fn (ThreadReplyToPublish $reply, array $parent, array $root, int $position): array => $this->publishReply($reply->text, $reply->media, $parent, $reply->poll, $account->username, $position, $reply->hash),
+            fn (): array => $this->publishRoot($content, $rootHash),
+            fn (ThreadSegmentToPublish $reply, array $parent): array => $this->publishReply($reply, $parent, $account->username),
             checkpointsRoot: true,
         );
     }
@@ -102,12 +116,12 @@ class XPublisher
     /**
      * @return array{id: string, url: ?string}
      */
-    private function publishRoot(Post $post, ?string $content, string $hash): array
+    private function publishRoot(?string $content, string $hash): array
     {
-        $isPoll = $post->content_type === ContentType::XPoll;
-        $data = $this->withText($content, $this->attachments($content, $post->mediaItems, $isPoll, $post->meta, 0));
+        $isPoll = $this->post->content_type === ContentType::XPoll;
+        $data = $this->withText($content, $this->attachments($content, $this->post->mediaItems, $isPoll, $this->post->meta, 0));
 
-        if (data_get($post->meta, 'is_ai_generated') === true) {
+        if (data_get($this->post->meta, 'is_ai_generated') === true) {
             $data['made_with_ai'] = true;
         }
 
@@ -118,25 +132,24 @@ class XPublisher
             );
         }
 
-        return $this->createTweet($data, $post->socialAccount->username, 0, $hash);
+        return $this->createTweet($data, $this->post->socialAccount->username, 0, $hash);
     }
 
     /**
      * A reply of the thread, under the post before it.
      *
-     * @param  Collection<int, MediaItem>  $media
      * @param  array<string, mixed>  $parent
-     * @param  array<string, mixed>|null  $poll
      * @return array{id: string, url: ?string}
      */
-    private function publishReply(string $text, Collection $media, array $parent, ?array $poll, string $username, int $segment, string $hash): array
+    private function publishReply(ThreadSegmentToPublish $reply, array $parent, string $username): array
     {
-        $data = $this->withText($text, [
-            ...$this->attachments($text, $media, filled($poll), ['poll' => $poll], $segment),
-            'reply' => ['in_reply_to_tweet_id' => (string) data_get($parent, 'id')],
+        $parentId = (string) data_get($parent, 'id');
+        $data = $this->withText($reply->text, [
+            ...$this->attachments($reply->text, $reply->media, filled($reply->poll), ['poll' => $reply->poll], $reply->segment),
+            'reply' => ['in_reply_to_tweet_id' => $parentId],
         ]);
 
-        return $this->createTweet($data, $username, $segment, $hash, (string) data_get($parent, 'id'));
+        return $this->createTweet($data, $username, $reply->segment, $reply->hash, $parentId);
     }
 
     /**
@@ -257,7 +270,7 @@ class XPublisher
         } catch (ConnectionException $exception) {
             throw_if(blank($charge), $exception);
 
-            if (self::failedBeforeSending($exception)) {
+            if ($this->connectionOutcome($exception) === ChargeOutcome::Failed) {
                 $this->clearPendingCreate();
                 $this->settle($charge, ChargeOutcome::Failed);
 
@@ -297,18 +310,6 @@ class XPublisher
             'id' => $tweetId ?? 'unknown',
             'url' => $tweetId ? "https://x.com/{$username}/status/{$tweetId}" : null,
         ];
-    }
-
-    /** cURL stops on these before a byte of the request leaves, so X cannot have posted it. */
-    private static function failedBeforeSending(ConnectionException $exception): bool
-    {
-        $previous = $exception->getPrevious();
-
-        if (! $previous instanceof ConnectException) {
-            return false;
-        }
-
-        return collect(self::NEVER_SENT_CURL_ERRORS)->containsStrict(data_get($previous->getHandlerContext(), 'errno'));
     }
 
     private function unconfirmedCreate(?Response $response = null): XPublishException
@@ -363,7 +364,7 @@ class XPublisher
                 ],
             ]);
         } catch (ConnectionException $exception) {
-            $this->settle($charge, self::failedBeforeSending($exception) ? ChargeOutcome::Failed : ChargeOutcome::Unconfirmed);
+            $this->settle($charge, $this->connectionOutcome($exception));
 
             return;
         }

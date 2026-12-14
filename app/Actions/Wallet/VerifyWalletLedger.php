@@ -32,8 +32,23 @@ class VerifyWalletLedger
      */
     public function failedChecks(Wallet $wallet): array
     {
-        $rows = $wallet->transactions()->oldest()->orderBy('id')->get(['id', 'amount_micros', 'balance_after_micros', 'refunded_transaction_id', 'created_at']);
+        return $this->failedChecksOf($wallet, $this->ledgerRows($wallet));
+    }
 
+    /**
+     * @return Collection<int, WalletTransaction>
+     */
+    public function ledgerRows(Wallet $wallet): Collection
+    {
+        return $wallet->transactions()->oldest()->orderBy('id')->get(['id', 'amount_micros', 'balance_after_micros', 'refunded_transaction_id', 'created_at']);
+    }
+
+    /**
+     * @param  Collection<int, WalletTransaction>  $rows
+     * @return list<string>
+     */
+    public function failedChecksOf(Wallet $wallet, Collection $rows): array
+    {
         return collect([
             self::SUM => $rows->sum('amount_micros') === $wallet->balance_micros,
             self::CHAIN => $this->balanceAfterFollowsEachRow($rows),

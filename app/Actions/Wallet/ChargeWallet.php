@@ -16,6 +16,7 @@ use App\Models\Workspace;
 use App\Services\PostHogService;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\WalletLock;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -27,6 +28,7 @@ class ChargeWallet
 
     /**
      * @param  array<string, mixed>  $meta
+     * @param  (Closure(WalletTransaction): mixed)|null  $whileLocked  work that must commit with the charge, under the same lock
      */
     public function execute(
         Account $account,
@@ -38,6 +40,7 @@ class ChargeWallet
         ?string $idempotencyKey = null,
         bool $reusesUnrefundedCharge = false,
         ?int $segment = null,
+        ?Closure $whileLocked = null,
     ): ?WalletTransaction {
         if (! WalletBilling::isEnabled()) {
             return null;
@@ -52,51 +55,20 @@ class ChargeWallet
         $wallet = $account->wallet;
 
         try {
-            return WalletLock::run($wallet->id, function (Wallet $lockedWallet) use ($operation, $quantity, $costMicros, $chargeable, $workspace, $meta, $idempotencyKey, $reusesUnrefundedCharge, $segment): WalletTransaction {
-                $attempt = 1;
+            return WalletLock::run($wallet->id, function (Wallet $lockedWallet) use ($operation, $quantity, $costMicros, $chargeable, $workspace, $meta, $idempotencyKey, $reusesUnrefundedCharge, $segment, $whileLocked): WalletTransaction {
+                $charge = $this->chargeLocked($lockedWallet, $operation, $quantity, $costMicros, $chargeable, $workspace, $meta, $idempotencyKey, $reusesUnrefundedCharge, $segment);
 
-                if (filled($idempotencyKey)) {
-                    $previousCharges = $this->chargesFor($idempotencyKey);
-                    $unrefundedCharge = $previousCharges->where('wallet_id', $lockedWallet->id)->last();
-
-                    if ($this->canResend($unrefundedCharge, $reusesUnrefundedCharge)) {
-                        return $this->resend($unrefundedCharge);
-                    }
-
-                    $attempt = (int) $previousCharges->max('attempt') + 1;
+                if (filled($whileLocked)) {
+                    $whileLocked($charge);
                 }
 
-                if ($lockedWallet->balance_micros < $costMicros) {
-                    throw new InsufficientBalanceException($costMicros, $lockedWallet->balance_micros);
-                }
-
-                return $this->recordWalletEntry->execute($lockedWallet, TransactionType::Charge, -$costMicros, [
-                    'workspace_id' => $workspace?->id,
-                    'operation' => $operation,
-                    'quantity' => $quantity,
-                    'unit_price_micros' => $operation->priceMicros(),
-                    'chargeable_type' => $chargeable?->getMorphClass(),
-                    'chargeable_id' => $chargeable?->getKey(),
-                    'idempotency_key' => $idempotencyKey,
-                    'attempt' => $attempt,
-                    'segment' => $segment,
-                    'meta' => filled($meta) ? $meta : null,
-                ]);
+                return $charge;
             });
         } catch (InsufficientBalanceException $exception) {
             $this->onChargeBlocked($wallet, $operation);
 
             throw $exception;
         }
-    }
-
-    private function canResend(?WalletTransaction $charge, bool $reusesUnrefundedCharge): bool
-    {
-        if (! $reusesUnrefundedCharge) {
-            return false;
-        }
-
-        return $charge?->hasUnrefundedAmount() === true;
     }
 
     public function assertCovers(Account $account, int $costMicros, Operation $operation): void
@@ -122,7 +94,7 @@ class ChargeWallet
             return $wanted;
         }
 
-        return min($wanted, intdiv($account->wallet->balance_micros, $operation->priceMicros()));
+        return max(0, min($wanted, intdiv($account->wallet->balance_micros, $operation->priceMicros())));
     }
 
     public function hasUnrefundedCharge(Account $account, string $idempotencyKey): bool
@@ -137,6 +109,61 @@ class ChargeWallet
         WalletLock::run($wallet->id, fn (): Collection => $this->chargesFor($idempotencyKey, $wallet)
             ->whereNull('settled_at')
             ->each(fn (WalletTransaction $charge) => $charge->markConfirmedMissing()));
+    }
+
+    /**
+     * @param  array<string, mixed>  $meta
+     */
+    private function chargeLocked(
+        Wallet $lockedWallet,
+        Operation $operation,
+        int $quantity,
+        int $costMicros,
+        ?Model $chargeable,
+        ?Workspace $workspace,
+        array $meta,
+        ?string $idempotencyKey,
+        bool $reusesUnrefundedCharge,
+        ?int $segment,
+    ): WalletTransaction {
+        $attempt = 1;
+
+        if (filled($idempotencyKey)) {
+            $previousCharges = $this->chargesFor($idempotencyKey);
+            $lastCharge = $previousCharges->where('wallet_id', $lockedWallet->id)->last();
+
+            if ($this->canResend($lastCharge, $reusesUnrefundedCharge)) {
+                return $this->resend($lastCharge);
+            }
+
+            $attempt = (int) $previousCharges->max('attempt') + 1;
+        }
+
+        if ($lockedWallet->balance_micros < $costMicros) {
+            throw new InsufficientBalanceException($costMicros, $lockedWallet->balance_micros);
+        }
+
+        return $this->recordWalletEntry->execute($lockedWallet, TransactionType::Charge, -$costMicros, [
+            'workspace_id' => $workspace?->id,
+            'operation' => $operation,
+            'quantity' => $quantity,
+            'unit_price_micros' => $operation->priceMicros(),
+            'chargeable_type' => $chargeable?->getMorphClass(),
+            'chargeable_id' => $chargeable?->getKey(),
+            'idempotency_key' => $idempotencyKey,
+            'attempt' => $attempt,
+            'segment' => $segment,
+            'meta' => filled($meta) ? $meta : null,
+        ]);
+    }
+
+    private function canResend(?WalletTransaction $charge, bool $reusesUnrefundedCharge): bool
+    {
+        if (! $reusesUnrefundedCharge) {
+            return false;
+        }
+
+        return $charge?->hasUnrefundedAmount() === true;
     }
 
     private function onChargeBlocked(Wallet $wallet, Operation $operation): void

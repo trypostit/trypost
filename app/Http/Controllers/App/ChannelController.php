@@ -22,7 +22,6 @@ use App\Actions\SocialAccount\ListWorkspaceChannels;
 use App\Actions\SocialAccount\ReorderSocialAccounts;
 use App\Enums\Analytics\ExportFormat;
 use App\Enums\PostPlatform\ContentType;
-use App\Enums\Wallet\Operation;
 use App\Http\Controllers\App\Concerns\EnsuresChannelInCurrentWorkspace;
 use App\Http\Controllers\App\Concerns\RendersPublishPage;
 use App\Http\Controllers\Concerns\FlashesToast;
@@ -34,6 +33,7 @@ use App\Http\Resources\App\ChannelListRowResource;
 use App\Http\Resources\App\ChannelPostingScheduleResource;
 use App\Http\Resources\App\InstagramGridTileResource;
 use App\Http\Resources\App\SocialAccountResource;
+use App\Http\Resources\App\XAnalyticsEstimateResource;
 use App\Models\SocialAccount;
 use App\Support\Analytics\ChannelMetrics;
 use App\Support\Analytics\InsightsExportWriter;
@@ -181,7 +181,7 @@ class ChannelController extends Controller
         $props = [
             'channel' => fn (): array => BuildPublishPageProps::channelHeader($account, $request->user()->week_starts_on),
             'supported' => $supported,
-            'xAnalyticsEstimate' => Operation::xAnalyticsEstimateForFrontend($account),
+            'xAnalyticsEstimate' => $this->xAnalyticsEstimate($account),
             'hasStoredXReads' => fn (): bool => ! $account->isAnalyticsEnabled() && $hasStoredXReads->execute($account),
         ];
 
@@ -293,7 +293,7 @@ class ChannelController extends Controller
 
         return Inertia::render('app/channels/Settings', [
             'channel' => SocialAccountResource::make($account)->resolve(),
-            'xAnalyticsEstimate' => Operation::xAnalyticsEstimateForFrontend($account),
+            'xAnalyticsEstimate' => $this->xAnalyticsEstimate($account),
             'schedule' => ChannelPostingScheduleResource::make($account)->resolve(),
             'timezones' => Timezone::options(),
             'otherChannels' => $workspace->socialAccounts()
@@ -311,5 +311,17 @@ class ChannelController extends Controller
                 ->values()
                 ->all(),
         ]);
+    }
+
+    /**
+     * @return array{per_post: string, followers_per_month: string}|null
+     */
+    private function xAnalyticsEstimate(SocialAccount $account): ?array
+    {
+        if (! $account->billsXReads()) {
+            return null;
+        }
+
+        return XAnalyticsEstimateResource::make($account)->resolve();
     }
 }

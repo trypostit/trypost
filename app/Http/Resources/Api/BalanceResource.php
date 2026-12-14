@@ -24,9 +24,9 @@ class BalanceResource extends JsonResource
             'balance_formatted' => Micros::format($this->balance_micros),
             'auto_top_up' => [
                 'enabled' => $this->auto_top_up_enabled,
-                'threshold' => Micros::toWholeDollarsOrNull($this->auto_top_up_threshold_micros),
-                'amount' => Micros::toWholeDollarsOrNull($this->auto_top_up_amount_micros),
-                'monthly_limit' => Micros::toWholeDollarsOrNull($this->auto_top_up_monthly_limit_micros),
+                'threshold' => transform($this->auto_top_up_threshold_micros, Micros::toWholeDollars(...)),
+                'amount' => transform($this->auto_top_up_amount_micros, Micros::toWholeDollars(...)),
+                'monthly_limit' => transform($this->auto_top_up_monthly_limit_micros, Micros::toWholeDollars(...)),
             ],
         ];
     }

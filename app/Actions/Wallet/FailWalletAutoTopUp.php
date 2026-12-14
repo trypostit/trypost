@@ -40,13 +40,13 @@ class FailWalletAutoTopUp
      */
     public function forStripeEvent(array $metadata, string $paymentIntentId): void
     {
-        $account = WalletStripeMetadata::account($metadata);
+        $wallet = WalletStripeMetadata::wallet($metadata);
 
-        if (blank($account)) {
+        if (blank($wallet)) {
             return;
         }
 
-        $this->execute($account->wallet, $paymentIntentId);
+        $this->execute($wallet, $paymentIntentId);
     }
 
     /** A decline Stripe answered without naming its payment ends the attempt that sent it. */
@@ -66,7 +66,7 @@ class FailWalletAutoTopUp
                 return null;
             }
 
-            $locked->fill(Wallet::NO_PENDING_AUTO_TOP_UP)->stopAutoTopUp();
+            $locked->update([...Wallet::NO_PENDING_AUTO_TOP_UP, 'auto_top_up_enabled' => false, 'auto_top_up_failed_at' => now()]);
 
             return $locked;
         });

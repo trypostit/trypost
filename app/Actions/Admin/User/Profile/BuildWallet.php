@@ -25,7 +25,7 @@ class BuildWallet
     ];
 
     /**
-     * @return array{balance: string, auto_top_up: string, ledger_mismatch: array{ledger_sum: string, difference: string, failed_checks: string}|null, transactions: list<array{id: string, label: string, amount: string, balance_after: string, reason: string|null, actor: string|null, created_at: string}>}|null
+     * @return array{balance: string, auto_top_up: string, ledger_mismatch: array{ledger_sum: string|null, difference: string|null, failed_checks: string}|null, transactions: list<array{id: string, label: string, amount: string, balance_after: string, reason: string|null, actor: string|null, created_at: string}>}|null
      */
     public static function execute(Account $account): ?array
     {
@@ -62,22 +62,26 @@ class BuildWallet
     }
 
     /**
-     * @return array{ledger_sum: string, difference: string, failed_checks: string}|null
+     * @return array{ledger_sum: string|null, difference: string|null, failed_checks: string}|null
      */
     private static function ledgerMismatch(Wallet $wallet): ?array
     {
-        $failedChecks = app(VerifyWalletLedger::class)->failedChecks($wallet);
+        $verifyLedger = app(VerifyWalletLedger::class);
+        $rows = $verifyLedger->ledgerRows($wallet);
+        $failedChecks = $verifyLedger->failedChecksOf($wallet, $rows);
 
         if (blank($failedChecks)) {
             return null;
         }
 
-        $ledgerSum = (int) $wallet->transactions()->sum('amount_micros');
+        $ledgerSum = (int) $rows->sum('amount_micros');
+        $differenceMicros = $wallet->balance_micros - $ledgerSum;
+        $sumMatches = $differenceMicros === 0;
 
         return [
-            'ledger_sum' => Micros::format($ledgerSum),
-            'difference' => Micros::format($wallet->balance_micros - $ledgerSum),
-            'failed_checks' => Arr::join(Arr::map($failedChecks, fn (string $check): string => self::LEDGER_CHECK_LABELS[$check]), ', '),
+            'ledger_sum' => $sumMatches ? null : Micros::format($ledgerSum),
+            'difference' => $sumMatches ? null : Micros::format($differenceMicros),
+            'failed_checks' => Arr::join(Arr::map($failedChecks, fn (string $check): string => data_get(self::LEDGER_CHECK_LABELS, $check)), ', '),
         ];
     }
 

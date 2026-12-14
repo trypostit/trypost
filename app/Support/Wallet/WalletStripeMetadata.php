@@ -6,7 +6,7 @@ namespace App\Support\Wallet;
 
 use App\Dto\Wallet\TopUpPayment;
 use App\Enums\Wallet\TransactionType;
-use App\Models\Account;
+use App\Models\Wallet;
 use Illuminate\Support\Arr;
 use Stripe\Checkout\Session as StripeCheckoutSession;
 use Stripe\Refund as StripeRefund;
@@ -75,13 +75,13 @@ final class WalletStripeMetadata
     /**
      * @param  array<string, mixed>  $metadata
      */
-    public static function account(array $metadata): ?Account
+    public static function wallet(array $metadata): ?Wallet
     {
         if (! self::isWallet($metadata)) {
             return null;
         }
 
-        return Account::query()->find(data_get($metadata, self::ACCOUNT_ID));
+        return Wallet::query()->firstWhere('account_id', data_get($metadata, self::ACCOUNT_ID));
     }
 
     /**

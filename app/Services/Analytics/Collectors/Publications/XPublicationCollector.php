@@ -122,10 +122,6 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         );
     }
 
-    /**
-     * The largest page, in steps of the smallest one X serves, the wallet
-     * covers; a wallet that covers none keeps the smallest, which the charge refuses.
-     */
     private function fetchTimeline(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, int $pageSize): Response
     {
         return $this->get($account, config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets", [
@@ -140,6 +136,10 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         ]);
     }
 
+    /**
+     * The largest page, in steps of the smallest one X serves, the wallet
+     * covers; a wallet that covers none keeps the smallest, which the charge refuses.
+     */
     private function affordablePageSize(SocialAccount $account, int $pageSize): int
     {
         $affordablePosts = app(ChargeWallet::class)->affordableQuantity($account->workspace->account, Operation::XPostRead, $pageSize);

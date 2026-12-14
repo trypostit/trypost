@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Actions\Wallet;
 
 use App\Enums\Wallet\ChargeOutcome;
+use App\Enums\Wallet\TransactionType;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Support\Wallet\WalletLock;
 
 class SettleWalletCharge
 {
-    public function __construct(private RefundWalletCharge $refundWalletCharge) {}
+    public function __construct(private RecordWalletEntry $recordWalletEntry) {}
 
     public function execute(
         WalletTransaction $charge,
@@ -37,11 +38,7 @@ class SettleWalletCharge
                 return true;
             }
 
-            $refundMicros = $this->refundMicros($charge, $outcome, $returnedQuantity);
-
-            if ($refundMicros > 0) {
-                $this->refundWalletCharge->execute($wallet, $charge, $refundMicros, $outcome);
-            }
+            $this->refund($wallet, $charge, $outcome, $this->refundMicros($charge, $outcome, $returnedQuantity));
 
             $charge->update(['settled_at' => now(), 'x_post_id' => $charge->operation->isXPostCreate() ? $xPostId : null]);
 
@@ -56,5 +53,24 @@ class SettleWalletCharge
             ChargeOutcome::Failed, ChargeOutcome::Unconfirmed => abs($charge->amount_micros),
             ChargeOutcome::Partial => max(0, $charge->quantity - $returnedQuantity) * $charge->unit_price_micros,
         };
+    }
+
+    private function refund(Wallet $wallet, WalletTransaction $charge, ChargeOutcome $outcome, int $wantedMicros): void
+    {
+        $refundMicros = min($wantedMicros, $charge->refundableMicrosFromLedger());
+
+        if ($refundMicros <= 0) {
+            return;
+        }
+
+        $this->recordWalletEntry->execute($wallet, TransactionType::Refund, $refundMicros, [
+            'workspace_id' => $charge->workspace_id,
+            'operation' => $charge->operation,
+            'unit_price_micros' => $charge->unit_price_micros,
+            'chargeable_type' => $charge->chargeable_type,
+            'chargeable_id' => $charge->chargeable_id,
+            'refunded_transaction_id' => $charge->id,
+            'meta' => ['reason' => $outcome->value],
+        ]);
     }
 }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
-use App\Actions\Wallet\PriceUnpaidXPost;
 use App\Models\Post;
+use App\Models\SocialAccount;
 use App\Support\Mail\PostExcerpt;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletBilling;
@@ -26,7 +26,7 @@ class WalletPostsBlocked extends Mailable implements ShouldQueue
     /**
      * @param  list<string>  $postIds
      */
-    public function __construct(public int $balanceMicros, public array $postIds) {}
+    public function __construct(public int $balanceMicros, public int $costMicros, public array $postIds) {}
 
     public function envelope(): Envelope
     {
@@ -43,9 +43,9 @@ class WalletPostsBlocked extends Mailable implements ShouldQueue
                 'title' => __('mail.wallet_posts_blocked.title'),
                 'previewText' => $this->subjectLine(),
                 'url' => WalletBilling::balanceTabUrl(),
-                'count' => count($this->postIds),
+                'count' => $posts->count(),
                 'balance' => Micros::format($this->balanceMicros),
-                'cost' => Micros::format((int) $posts->sum(fn (Post $post): int => app(PriceUnpaidXPost::class)->execute($post))),
+                'cost' => Micros::format($this->costMicros),
                 'groups' => $this->groups($posts),
             ],
         );
@@ -53,7 +53,9 @@ class WalletPostsBlocked extends Mailable implements ShouldQueue
 
     private function subjectLine(): string
     {
-        return trans_choice('mail.wallet_posts_blocked.subject', count($this->postIds), ['count' => count($this->postIds)]);
+        $count = $this->posts()->count();
+
+        return trans_choice('mail.wallet_posts_blocked.subject', $count, ['count' => $count]);
     }
 
     /**
@@ -61,20 +63,20 @@ class WalletPostsBlocked extends Mailable implements ShouldQueue
      */
     private function posts(): Collection
     {
-        return Post::query()
-            ->with(['socialAccount', 'workspace.account'])
+        return once(fn (): Collection => Post::query()
+            ->with('socialAccount')
             ->whereIn('id', $this->postIds)
-            ->get();
+            ->whereHas('socialAccount')
+            ->get());
     }
 
     /**
      * @param  Collection<int, Post>  $posts
-     * @return Collection<int, array{account: mixed, posts: list<array{excerpt: string, url: string}>}>
+     * @return Collection<int, array{account: SocialAccount, posts: list<array{excerpt: string, url: string}>}>
      */
     private function groups(Collection $posts): Collection
     {
         return $posts->groupBy('social_account_id')
-            ->filter(fn (Collection $group): bool => filled($group->first()->socialAccount))
             ->map(fn (Collection $group): array => [
                 'account' => $group->first()->socialAccount,
                 'posts' => $group->map(fn (Post $post): array => [

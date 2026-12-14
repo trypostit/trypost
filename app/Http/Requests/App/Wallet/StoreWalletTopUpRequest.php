@@ -23,8 +23,11 @@ class StoreWalletTopUpRequest extends FormRequest
      */
     public function rules(): array
     {
+        $minDollars = WalletBilling::TOP_UP_MIN_DOLLARS;
+        $maxDollars = WalletBilling::TOP_UP_MAX_DOLLARS;
+
         return [
-            'amount' => ['required', 'integer', 'min:'.WalletBilling::TOP_UP_MIN_DOLLARS, 'max:'.WalletBilling::TOP_UP_MAX_DOLLARS],
+            'amount' => ['required', 'integer', "min:{$minDollars}", "max:{$maxDollars}"],
         ];
     }
 

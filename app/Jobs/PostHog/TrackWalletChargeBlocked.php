@@ -35,7 +35,7 @@ class TrackWalletChargeBlocked implements ShouldQueue
 
         $account = Account::query()->with('plan')->find($this->accountId);
 
-        if (blank($account) || blank($account->owner_id)) {
+        if (blank($account)) {
             return;
         }
 

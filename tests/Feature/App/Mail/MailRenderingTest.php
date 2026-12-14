@@ -526,7 +526,7 @@ function walletMailables(): Collection
         new WalletAutoTopUpLimitReached(390_000_000, 400_000_000, 25_000_000, $wallet->balance_micros),
         new WalletLowBalance($wallet->balance_micros),
         new WalletPostsAtRisk($wallet->account->owner, [$post->id], 400_000, $wallet->balance_micros),
-        new WalletPostsBlocked($wallet->balance_micros, [$post->id]),
+        new WalletPostsBlocked($wallet->balance_micros, 15_000, [$post->id]),
     ]);
 }
 

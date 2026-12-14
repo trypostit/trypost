@@ -26,9 +26,9 @@ class WalletResource extends JsonResource
             'has_card' => $this->hasSavedCard(),
             'auto_top_up' => [
                 'enabled' => $this->auto_top_up_enabled,
-                'threshold_dollars' => Micros::toWholeDollarsOrNull($this->auto_top_up_threshold_micros),
-                'amount_dollars' => Micros::toWholeDollarsOrNull($this->auto_top_up_amount_micros),
-                'monthly_limit_dollars' => Micros::toWholeDollarsOrNull($this->auto_top_up_monthly_limit_micros),
+                'threshold_dollars' => transform($this->auto_top_up_threshold_micros, Micros::toWholeDollars(...)),
+                'amount_dollars' => transform($this->auto_top_up_amount_micros, Micros::toWholeDollars(...)),
+                'monthly_limit_dollars' => transform($this->auto_top_up_monthly_limit_micros, Micros::toWholeDollars(...)),
                 'has_failed' => filled($this->auto_top_up_failed_at),
             ],
             'top_up' => [

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Actions\Wallet\RecordWalletEntry;
-use App\Actions\Wallet\RefundWalletCharge;
 use App\Actions\Wallet\VerifyWalletLedger;
 use App\Enums\Plan\Slug;
 use App\Enums\Post\Status as PostStatus;
@@ -414,9 +413,17 @@ function creditWallet(Wallet $wallet, int $amountMicros): void
     ));
 }
 
-function refundWalletCharge(WalletTransaction $charge, int $amountMicros, ChargeOutcome $outcome): ?WalletTransaction
+function refundWalletCharge(WalletTransaction $charge, int $amountMicros, ChargeOutcome $outcome): WalletTransaction
 {
-    return WalletLock::run($charge->wallet_id, fn (Wallet $wallet): ?WalletTransaction => app(RefundWalletCharge::class)->execute($wallet, $charge, $amountMicros, $outcome));
+    return WalletLock::run($charge->wallet_id, fn (Wallet $wallet): WalletTransaction => app(RecordWalletEntry::class)->execute($wallet, TransactionType::Refund, $amountMicros, [
+        'workspace_id' => $charge->workspace_id,
+        'operation' => $charge->operation,
+        'unit_price_micros' => $charge->unit_price_micros,
+        'chargeable_type' => $charge->chargeable_type,
+        'chargeable_id' => $charge->chargeable_id,
+        'refunded_transaction_id' => $charge->id,
+        'meta' => ['reason' => $outcome->value],
+    ]));
 }
 
 function fundWalletThroughLedger(Wallet $wallet, int $amountMicros): void

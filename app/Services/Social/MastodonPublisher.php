@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Social;
 
 use App\Dto\MediaItem;
-use App\Dto\Post\ThreadReplyToPublish;
+use App\Dto\Post\ThreadSegmentToPublish;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
@@ -50,7 +50,7 @@ class MastodonPublisher
             $post,
             $rootHash,
             fn (): array => $this->publishRoot($post, $account, $instance, $content, $isPoll, "{$post->id}:{$rootHash}"),
-            fn (ThreadReplyToPublish $reply, array $parent): array => $this->createStatus(
+            fn (ThreadSegmentToPublish $reply, array $parent): array => $this->createStatus(
                 $account,
                 $instance,
                 [

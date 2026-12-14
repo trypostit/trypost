@@ -6,7 +6,7 @@ namespace App\Support;
 
 use App\Actions\Media\ResolveWorkspaceMedia;
 use App\Dto\MediaItem;
-use App\Dto\Post\ThreadReplyToPublish;
+use App\Dto\Post\ThreadSegmentToPublish;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
@@ -241,7 +241,7 @@ class ThreadReplies
     }
 
     /**
-     * @return list<ThreadReplyToPublish>
+     * @return list<ThreadSegmentToPublish>
      */
     public static function toPublish(Post $post): array
     {
@@ -252,12 +252,12 @@ class ThreadReplies
         $sanitizer = app(ContentSanitizer::class);
 
         return collect(self::of($post->meta))
-            ->map(function (array $reply) use ($post, $sanitizer): ThreadReplyToPublish {
+            ->map(function (array $reply, int $index) use ($post, $sanitizer): ThreadSegmentToPublish {
                 $text = $sanitizer->sanitize(data_get($reply, 'text'), $post->platform);
                 $media = self::mediaItems($reply);
                 $poll = data_get($reply, 'poll');
 
-                return new ThreadReplyToPublish($text, $media, $poll, ThreadProgress::hash($text, $media, $poll));
+                return new ThreadSegmentToPublish($text, $media, $poll, ThreadProgress::hash($text, $media, $poll), $index + 1);
             })
             ->all();
     }

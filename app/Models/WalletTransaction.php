@@ -172,6 +172,11 @@ class WalletTransaction extends Model
         return $this->resent_at->greaterThanOrEqualTo($this->confirmed_missing_at);
     }
 
+    public function isConfirmedMissingNotResent(): bool
+    {
+        return $this->wasConfirmedMissing() && ! $this->wasResent();
+    }
+
     public function scopeUnsettled(Builder $query): Builder
     {
         return $query->whereNull('settled_at');

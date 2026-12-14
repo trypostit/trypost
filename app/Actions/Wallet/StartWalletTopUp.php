@@ -12,7 +12,6 @@ use App\Services\Wallet\ExchangeRate;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\WalletStripeMetadata;
-use Illuminate\Support\Number;
 use Laravel\Cashier\Cashier;
 
 class StartWalletTopUp
@@ -42,9 +41,7 @@ class StartWalletTopUp
                 'price_data' => [
                     'currency' => $payment->currency->value,
                     'unit_amount' => $payment->amountMinorUnits,
-                    'product_data' => ['name' => __('billing.wallet.checkout_item', [
-                        'amount' => Number::format($dollars, precision: 2, locale: app()->getLocale()),
-                    ])],
+                    'product_data' => ['name' => TopUpPayment::itemName($amountMicros, app()->getLocale())],
                 ],
             ]],
             'payment_intent_data' => [

@@ -35,7 +35,7 @@ class TrackWalletAutoTopUpFailed implements ShouldQueue
 
         $account = Account::query()->with(['plan', 'wallet'])->find($this->accountId);
 
-        if (blank($account) || blank($account->owner_id)) {
+        if (blank($account)) {
             return;
         }
 

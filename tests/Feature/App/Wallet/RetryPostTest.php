@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Post\RetryFailedPost;
 use App\Actions\Post\RetryPostForUser;
 use App\Actions\Wallet\ChargeWallet;
+use App\Actions\Wallet\PriceUnpaidXPost;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
@@ -252,7 +253,7 @@ test('a retry the post changed under after the balance check refuses with a tran
     $retry->shouldReceive('execute')->andReturn(RetryOutcome::ChangedMeanwhile);
 
     try {
-        (new RetryPostForUser($retry, app(ChargeWallet::class)))->execute($this->post);
+        (new RetryPostForUser($retry, app(ChargeWallet::class), app(PriceUnpaidXPost::class)))->execute($this->post);
         $this->fail('Expected a validation error.');
     } catch (ValidationException $exception) {
         expect($exception->errors()['post'])->toBe([__('posts.errors.retry_unavailable')]);

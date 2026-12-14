@@ -8,6 +8,7 @@ use App\Enums\Billing\Currency;
 use App\Exceptions\Wallet\ExchangeRateUnavailableException;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletStripeMetadata;
+use Illuminate\Support\Number;
 
 /**
  * What a top-up charges the card for its dollars of credit: the same cents in
@@ -51,6 +52,13 @@ final readonly class TopUpPayment
             (int) data_get($metadata, WalletStripeMetadata::PAYMENT_AMOUNT_MINOR_UNITS),
             transform(data_get($metadata, WalletStripeMetadata::EXCHANGE_RATE), fn (string $rate): float => (float) $rate),
         );
+    }
+
+    public static function itemName(int $amountMicros, string $locale): string
+    {
+        return __('billing.wallet.checkout_item', [
+            'amount' => Number::format(Micros::toDollars($amountMicros), precision: 2, locale: $locale),
+        ], $locale);
     }
 
     /**

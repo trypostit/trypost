@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Wallet;
 
-use Illuminate\Support\Str;
 use InvalidArgumentException;
 use NumberFormatter;
 
@@ -34,18 +33,10 @@ final class Micros
         return intdiv($micros, self::PER_CENT);
     }
 
-    /**
-     * A validated decimal amount (`decimal:0,2`), read without a float.
-     */
+    /** A validated decimal amount (`decimal:0,2`), read without a float. */
     public static function fromDecimalDollars(string $amount): int
     {
-        $cents = '';
-
-        if (Str::contains($amount, '.')) {
-            $cents = Str::after($amount, '.');
-        }
-
-        return self::fromDollars((int) Str::before($amount, '.')) + self::fromCents((int) Str::padRight($cents, 2, '0'));
+        return (int) bcmul($amount, (string) self::PER_DOLLAR);
     }
 
     public static function fromDollars(int $dollars): int
@@ -58,19 +49,9 @@ final class Micros
         return intdiv($micros, self::PER_DOLLAR);
     }
 
-    public static function toWholeDollarsOrNull(?int $micros): ?int
-    {
-        return transform($micros, self::toWholeDollars(...));
-    }
-
     public static function toDollars(int $micros): float
     {
         return $micros / self::PER_DOLLAR;
-    }
-
-    public static function formatOrNull(?int $micros): ?string
-    {
-        return transform($micros, self::format(...));
     }
 
     public static function format(int $micros): string

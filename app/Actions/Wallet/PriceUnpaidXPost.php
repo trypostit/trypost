@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Wallet;
 
-use App\Dto\Post\ThreadReplyToPublish;
+use App\Dto\Post\ThreadSegmentToPublish;
 use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
@@ -35,7 +35,7 @@ class PriceUnpaidXPost
 
         $micros = (int) collect($segments)->slice($next)->sum(XPublishCost::segmentMicros(...));
 
-        if ($this->nextCreateIsPaid($post, $posted, $segments)) {
+        if ($this->nextCreateIsPaid($post, $posted, $segments, $next)) {
             return $micros - XPublishCost::segmentOperation($segments[$next]->text)->priceMicros();
         }
 
@@ -59,7 +59,7 @@ class PriceUnpaidXPost
         return $this->execute($post);
     }
 
-    private function root(Post $post): ThreadReplyToPublish
+    private function root(Post $post): ThreadSegmentToPublish
     {
         $text = (string) $this->sanitizer->forPost($post);
         $poll = null;
@@ -68,7 +68,7 @@ class PriceUnpaidXPost
             $poll = (array) data_get($post->meta, 'poll', []);
         }
 
-        return new ThreadReplyToPublish($text, $post->mediaItems, $poll, ThreadProgress::hash($text, $post->mediaItems));
+        return new ThreadSegmentToPublish($text, $post->mediaItems, $poll, ThreadProgress::hash($text, $post->mediaItems), 0);
     }
 
     private function canStillGoOut(Post $post): bool
@@ -86,12 +86,11 @@ class PriceUnpaidXPost
      * will reuse.
      *
      * @param  list<array<string, mixed>>  $posted
-     * @param  list<ThreadReplyToPublish>  $segments
+     * @param  list<ThreadSegmentToPublish>  $segments
      */
-    private function nextCreateIsPaid(Post $post, array $posted, array $segments): bool
+    private function nextCreateIsPaid(Post $post, array $posted, array $segments, int $next): bool
     {
         $confirmedMissingKey = PublishCheckpoint::xConfirmedMissingCreateKey($post->error_context);
-        $next = count($posted);
 
         if (blank($confirmedMissingKey)) {
             return false;

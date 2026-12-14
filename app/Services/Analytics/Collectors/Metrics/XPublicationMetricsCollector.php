@@ -106,7 +106,7 @@ class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
             $account,
             Operation::XPostRead,
             read: fn (): Response => $this->fetchPosts($account, $ids, $fields),
-            returnedQuantity: fn (Response $response): int => $response->collect('data')->keyBy('id')->count(),
+            returnedQuantity: fn (Response $response): int => $response->collect('data')->count(),
             quantity: count($ids),
             chargeable: $publication,
         );
@@ -147,10 +147,6 @@ class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
 
     /**
      * @param  list<string>  $fields
-     * @return array<string, string>
-     */
-    /**
-     * @param  list<string>  $fields
      */
     private function fetchPost(SocialAccount $account, string $id, array $fields): Response
     {
@@ -169,6 +165,10 @@ class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
         ]);
     }
 
+    /**
+     * @param  list<string>  $fields
+     * @return array<string, string>
+     */
     private function lookupParameters(array $fields): array
     {
         return [

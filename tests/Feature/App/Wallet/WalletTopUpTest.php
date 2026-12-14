@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Actions\Wallet\ChargeWallet;
 use App\Actions\Wallet\CreditWalletTopUp;
-use App\Dto\Wallet\TopUpPayment;
 use App\Enums\Billing\Currency;
 use App\Enums\PostHog\WalletEvent;
 use App\Enums\Wallet\Operation;
@@ -537,7 +536,7 @@ test('a top-up whose invoice cannot be queued keeps its credit', function () {
     Exceptions::fake();
     failDispatchOf(IssueWalletTopUpInvoice::class);
 
-    $transaction = app(CreditWalletTopUp::class)->execute($this->account, 'pi_wallet', 25_000_000, TransactionType::TopUp, $this->owner->id, null, TopUpPayment::fromMetadata(walletMetadata($this->wallet)));
+    $transaction = app(CreditWalletTopUp::class)->forStripePayment(walletMetadata($this->wallet), 'pi_wallet', null);
 
     expect($transaction->amount_micros)->toBe(25_000_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(25_000_000);
@@ -1088,7 +1087,7 @@ test('the email and the PostHog event go out once the credit commits', function 
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
     DB::transaction(function (): void {
-        app(CreditWalletTopUp::class)->execute($this->account, 'pi_wallet', 25_000_000, TransactionType::TopUp, $this->owner->id, null, new TopUpPayment(Currency::Usd, 2500));
+        app(CreditWalletTopUp::class)->forStripePayment(walletMetadata($this->wallet), 'pi_wallet', null);
 
         Mail::assertNothingQueued();
         Bus::assertNotDispatched(CaptureAccountEvent::class);

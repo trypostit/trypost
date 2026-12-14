@@ -4,20 +4,11 @@ declare(strict_types=1);
 
 namespace App\Jobs\Wallet;
 
+use App\Actions\Wallet\IssueWalletTopUpInvoice as IssueWalletTopUpInvoiceAction;
 use App\Models\Account;
-use App\Support\Wallet\Micros;
-use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Number;
-use Laravel\Cashier\Cashier;
-use Stripe\Invoice as StripeInvoice;
-use Stripe\PaymentIntent;
 
-/**
- * Stripe answers a repeated idempotency key with its first response (the draft),
- * so the invoice is read again before finalizing or attaching the payment.
- */
 class IssueWalletTopUpInvoice implements ShouldQueue
 {
     use Queueable;
@@ -41,55 +32,8 @@ class IssueWalletTopUpInvoice implements ShouldQueue
         return [10, 60, 300, 900];
     }
 
-    public function handle(): void
+    public function handle(IssueWalletTopUpInvoiceAction $issueInvoice): void
     {
-        $paymentIntent = Cashier::stripe()->paymentIntents->retrieve($this->paymentIntentId);
-
-        if ($paymentIntent->status !== PaymentIntent::STATUS_SUCCEEDED) {
-            return;
-        }
-
-        $invoice = Cashier::stripe()->invoices->create([
-            'customer' => $paymentIntent->customer,
-            'currency' => $paymentIntent->currency,
-            'collection_method' => 'charge_automatically',
-            'auto_advance' => false,
-            'pending_invoice_items_behavior' => 'exclude',
-            'metadata' => $paymentIntent->metadata->toArray(),
-        ], ['idempotency_key' => "wallet-top-up-invoice:{$paymentIntent->id}"]);
-        $invoice = Cashier::stripe()->invoices->retrieve($invoice->id);
-
-        if ($invoice->status === StripeInvoice::STATUS_DRAFT) {
-            $invoice = $this->finalize($invoice, $paymentIntent);
-        }
-
-        if ($invoice->status !== StripeInvoice::STATUS_OPEN) {
-            return;
-        }
-
-        Cashier::stripe()->invoices->attachPayment($invoice->id, ['payment_intent' => $paymentIntent->id]);
-    }
-
-    private function finalize(StripeInvoice $invoice, PaymentIntent $paymentIntent): StripeInvoice
-    {
-        Cashier::stripe()->invoiceItems->create([
-            'customer' => $paymentIntent->customer,
-            'invoice' => $invoice->id,
-            'currency' => $paymentIntent->currency,
-            'amount' => $paymentIntent->amount,
-            'description' => $this->description($paymentIntent),
-        ], ['idempotency_key' => "wallet-top-up-invoice-item:{$paymentIntent->id}"]);
-
-        return Cashier::stripe()->invoices->finalizeInvoice($invoice->id, ['auto_advance' => false]);
-    }
-
-    private function description(PaymentIntent $paymentIntent): string
-    {
-        $locale = $this->account->owner->preferredLocale();
-        $micros = (int) data_get($paymentIntent->metadata->toArray(), WalletStripeMetadata::AMOUNT_MICROS);
-
-        return __('billing.wallet.checkout_item', [
-            'amount' => Number::format(Micros::toDollars($micros), precision: 2, locale: $locale),
-        ], $locale);
+        $issueInvoice->execute($this->account, $this->paymentIntentId);
     }
 }

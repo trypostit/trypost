@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Jobs\Wallet;
 
+use App\Actions\Wallet\PriceUnpaidXPost;
 use App\Mail\WalletPostsBlocked;
 use App\Models\Account;
 use App\Models\Post;
-use App\Support\Social\ThreadProgress;
+use App\Support\Wallet\BalanceBlock;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -33,21 +34,21 @@ class SendWalletPostsBlockedDigest implements ShouldBeUnique, ShouldQueue
         return "{$this->account->id}:{$this->hourStartsAt->toIso8601String()}";
     }
 
-    public function handle(): void
+    public function handle(PriceUnpaidXPost $priceUnpaidXPost): void
     {
         if (! $this->account->hasActiveSubscription()) {
             return;
         }
 
-        $postIds = Post::query()
+        $posts = Post::query()
+            ->with(['socialAccount', 'workspace.account'])
             ->whereIn('workspace_id', $this->account->workspaces()->select('id'))
+            ->whereHas('socialAccount')
             ->blockedForBalanceBetween($this->hourStartsAt, $this->hourStartsAt->addHour())
-            ->get(['id', 'error_context'])
-            ->reject(fn (Post $post): bool => ThreadProgress::hasPublishedRoot($post->error_context))
-            ->pluck('id')
-            ->all();
+            ->get()
+            ->filter(BalanceBlock::stoppedBeforeSending(...));
 
-        if (blank($postIds)) {
+        if (blank($posts)) {
             return;
         }
 
@@ -55,6 +56,10 @@ class SendWalletPostsBlockedDigest implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        Mail::to($this->account->owner)->send(new WalletPostsBlocked($this->account->wallet->balance_micros, $postIds));
+        Mail::to($this->account->owner)->send(new WalletPostsBlocked(
+            $this->account->wallet->balance_micros,
+            (int) $posts->sum(fn (Post $post): int => $priceUnpaidXPost->execute($post)),
+            $posts->pluck('id')->values()->all(),
+        ));
     }
 }

@@ -47,25 +47,25 @@ class ReserveWalletAutoTopUp
     private function reserveLocked(Wallet $wallet, ?float $exchangeRate): AutoTopUpReservation
     {
         if (filled($wallet->auto_top_up_pending_payment_intent_id)) {
-            return new AutoTopUpReservation;
+            return AutoTopUpReservation::nothing();
         }
 
         if (filled($wallet->auto_top_up_pending_at)) {
-            return new AutoTopUpReservation(wallet: $this->resumeAttempt($wallet));
+            return $this->resumeAttempt($wallet);
         }
 
         if (! $wallet->isAutoTopUpDue()) {
-            return new AutoTopUpReservation;
+            return AutoTopUpReservation::nothing();
         }
 
         if ($wallet->autoTopUpWouldExceedMonthlyLimit()) {
-            return new AutoTopUpReservation(limitReached: true);
+            return AutoTopUpReservation::monthlyLimitReached();
         }
 
         try {
             $payment = TopUpPayment::quote($wallet->auto_top_up_amount_micros, $wallet->autoTopUpCurrency(), $exchangeRate, $wallet->auto_top_up_payment_method_id);
         } catch (ExchangeRateUnavailableException) {
-            return new AutoTopUpReservation(missingRateFor: $wallet->autoTopUpCurrency());
+            return AutoTopUpReservation::missingRate($wallet->autoTopUpCurrency());
         }
 
         $wallet->update([
@@ -74,35 +74,27 @@ class ReserveWalletAutoTopUp
             'auto_top_up_pending_payment' => $payment->toArray(),
         ]);
 
-        return new AutoTopUpReservation(wallet: $wallet);
+        return AutoTopUpReservation::reserved($wallet);
     }
 
     private function rateForReservation(Wallet $wallet): ?float
     {
-        if (filled($wallet->auto_top_up_pending_payment)) {
-            return null;
-        }
-
         if (! $wallet->isAutoTopUpDue()) {
-            return null;
-        }
-
-        if (! $wallet->account->hasActiveSubscription()) {
             return null;
         }
 
         return ExchangeRate::fromDollars($wallet->autoTopUpCurrency());
     }
 
-    private function resumeAttempt(Wallet $wallet): ?Wallet
+    private function resumeAttempt(Wallet $wallet): AutoTopUpReservation
     {
         if ($wallet->isAutoTopUpArmed() && $wallet->account->hasActiveSubscription()) {
-            return $wallet;
+            return AutoTopUpReservation::reserved($wallet);
         }
 
         $wallet->update(Wallet::NO_PENDING_AUTO_TOP_UP);
 
-        return null;
+        return AutoTopUpReservation::nothing();
     }
 
     private function notifyLimitReached(Wallet $wallet): void

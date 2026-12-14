@@ -207,7 +207,8 @@ test('the billing tab names every ledger check that fails, even when the sum add
         ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
             'billing',
             fn (AssertableInertia $reload) => $reload
-                ->where('billing.wallet.ledger_mismatch.difference', '$0.00')
+                ->where('billing.wallet.ledger_mismatch.ledger_sum', null)
+                ->where('billing.wallet.ledger_mismatch.difference', null)
                 ->where('billing.wallet.ledger_mismatch.failed_checks', 'each row starts from the balance before it'),
         ));
 });

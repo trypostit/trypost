@@ -82,7 +82,7 @@ class ReverseWalletTopUp
                 return null;
             }
 
-            $wallet->stopAutoTopUp();
+            $wallet->update(['auto_top_up_enabled' => false, 'auto_top_up_failed_at' => now()]);
 
             $debit = $this->debit($wallet, $paymentIntentId, WalletStripeMetadata::amountMicros($metadata), Micros::fromCents($disputedTopUpCents), $key);
 
@@ -103,13 +103,13 @@ class ReverseWalletTopUp
      */
     private function onWallet(array $metadata, Closure $reverse): ?WalletTransaction
     {
-        $account = WalletStripeMetadata::account($metadata);
+        $wallet = WalletStripeMetadata::wallet($metadata);
 
-        if (blank($account)) {
+        if (blank($wallet)) {
             return null;
         }
 
-        return WalletLock::run($account->wallet->id, $reverse);
+        return WalletLock::run($wallet->id, $reverse);
     }
 
     private function debit(Wallet $wallet, string $paymentIntentId, int $topUpMicros, int $wantedMicros, string $key, int $attempt = 1): ?WalletTransaction

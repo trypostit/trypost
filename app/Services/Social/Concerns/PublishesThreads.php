@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Social\Concerns;
 
-use App\Dto\Post\ThreadReplyToPublish;
+use App\Dto\Post\ThreadSegmentToPublish;
 use App\Models\Post;
 use App\Support\Social\ThreadProgress;
 use App\Support\ThreadReplies;
@@ -20,7 +20,7 @@ trait PublishesThreads
      * part (ThreadProgress::failureMessage()).
      *
      * @param  callable(): array{id: string, url?: ?string, uri?: string, cid?: string}  $postRoot
-     * @param  callable(ThreadReplyToPublish, array<string, mixed>, array<string, mixed>, int): array{id: string, url?: ?string, uri?: string, cid?: string}  $postReply  the reply, its parent, the root and its position in the thread
+     * @param  callable(ThreadSegmentToPublish, array<string, mixed>, array<string, mixed>): array{id: string, url?: ?string, uri?: string, cid?: string}  $postReply  the reply, its parent and the root
      * @param  (callable(array<string, mixed>): void)|null  $afterThread
      * @param  bool  $checkpointsRoot  a post without replies is checkpointed only where a resume must never send its root again
      * @return array{id: string, url: ?string, thread_reply_ids?: list<string>}
@@ -33,7 +33,7 @@ trait PublishesThreads
         if ($posted === []) {
             $posted[] = self::threadSegment($rootHash, $postRoot());
 
-            if (self::checkpointsRoot($replies, $checkpointsRoot)) {
+            if (filled($replies) || $checkpointsRoot) {
                 ThreadProgress::remember($post, $posted);
             }
         }
@@ -45,7 +45,7 @@ trait PublishesThreads
                 continue;
             }
 
-            $posted[] = self::threadSegment($reply->hash, $postReply($reply, $posted[$position - 1], $posted[0], $position));
+            $posted[] = self::threadSegment($reply->hash, $postReply($reply, $posted[$position - 1], $posted[0]));
 
             ThreadProgress::remember($post, $posted);
         }
@@ -61,18 +61,6 @@ trait PublishesThreads
         }
 
         return [...$root, 'thread_reply_ids' => Arr::pluck(array_slice($posted, 1), 'id')];
-    }
-
-    /**
-     * @param  list<ThreadReplyToPublish>  $replies
-     */
-    private static function checkpointsRoot(array $replies, bool $checkpointsRoot): bool
-    {
-        if (filled($replies)) {
-            return true;
-        }
-
-        return $checkpointsRoot;
     }
 
     /**

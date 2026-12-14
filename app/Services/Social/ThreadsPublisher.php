@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Social;
 
 use App\Dto\MediaItem;
-use App\Dto\Post\ThreadReplyToPublish;
+use App\Dto\Post\ThreadSegmentToPublish;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Threads\ContainerStatus;
@@ -91,27 +91,25 @@ class ThreadsPublisher
             $post,
             $rootHash,
             fn (): array => $this->publishSegment($content, $post->mediaItems, $this->containerOptions($post, $content), $rootHash),
-            fn (ThreadReplyToPublish $reply, array $parent): array => $this->publishReply($reply->text, $reply->media, $parent, $reply->poll, $reply->hash),
+            $this->publishReply(...),
         );
     }
 
     /**
      * A reply of the thread, under the post before it, with its own poll.
      *
-     * @param  Collection<int, MediaItem>  $media
      * @param  array<string, mixed>  $parent
-     * @param  array<string, mixed>|null  $poll
      * @return array{id: string, url: ?string}
      */
-    private function publishReply(string $text, Collection $media, array $parent, ?array $poll, string $segmentHash): array
+    private function publishReply(ThreadSegmentToPublish $reply, array $parent): array
     {
         $options = ['reply_to_id' => (string) data_get($parent, 'id')];
 
-        if (filled($poll)) {
-            $options['poll_attachment'] = $this->pollAttachment($text, $media->isNotEmpty(), ['poll' => $poll]);
+        if (filled($reply->poll)) {
+            $options['poll_attachment'] = $this->pollAttachment($reply->text, $reply->media->isNotEmpty(), ['poll' => $reply->poll]);
         }
 
-        return $this->publishSegment($text, $media, $options, $segmentHash);
+        return $this->publishSegment($reply->text, $reply->media, $options, $reply->hash);
     }
 
     /**

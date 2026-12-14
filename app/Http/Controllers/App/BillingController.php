@@ -136,6 +136,6 @@ class BillingController extends Controller
             return null;
         }
 
-        return WalletResource::make($account->wallet)->resolve();
+        return WalletResource::make($account->wallet->setRelation('account', $account))->resolve();
     }
 }

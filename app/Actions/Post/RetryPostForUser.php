@@ -21,6 +21,7 @@ class RetryPostForUser
     public function __construct(
         private readonly RetryFailedPost $retryFailedPost,
         private readonly ChargeWallet $chargeWallet,
+        private readonly PriceUnpaidXPost $priceUnpaidXPost,
     ) {}
 
     public function canRetry(Post $post): bool
@@ -35,7 +36,7 @@ class RetryPostForUser
      * @param  Collection<int, Post>  $posts
      * @return Collection<int, string>
      */
-    public function idsRetryable(Collection $posts): Collection
+    private function idsRetryable(Collection $posts): Collection
     {
         $candidates = $posts->filter(fn (Post $post): bool => $this->isRetryable($post));
 
@@ -108,7 +109,7 @@ class RetryPostForUser
      */
     private function ensureWalletCovers(Post $post): void
     {
-        $costMicros = app(PriceUnpaidXPost::class)->executeIfBilled($post);
+        $costMicros = $this->priceUnpaidXPost->executeIfBilled($post);
 
         if (blank($costMicros)) {
             return;

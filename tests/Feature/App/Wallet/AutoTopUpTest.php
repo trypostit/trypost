@@ -72,7 +72,7 @@ function fakeAutoTopUpStripe(string $outcome = 'succeeded', ?Closure $whileCreat
             }
 
             if ($segments->get(1) === 'payment_methods') {
-                return [json_encode(['id' => $segments->get(2), 'object' => 'payment_method', 'card' => ['brand' => 'visa', 'last4' => '4242']]), Response::HTTP_OK, []];
+                return [json_encode(['id' => $segments->get(2), 'object' => 'payment_method', 'customer' => 'cus_wallet', 'card' => ['brand' => 'visa', 'last4' => '4242']]), Response::HTTP_OK, []];
             }
 
             if ($method === 'get' && $segments->get(1) === 'payment_intents' && $this->retrievedIntentStatus === 'missing') {

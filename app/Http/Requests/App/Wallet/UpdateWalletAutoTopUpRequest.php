@@ -27,11 +27,16 @@ class UpdateWalletAutoTopUpRequest extends FormRequest
      */
     public function rules(): array
     {
+        $thresholdMinDollars = self::THRESHOLD_MIN_DOLLARS;
+        $minDollars = WalletBilling::TOP_UP_MIN_DOLLARS;
+        $maxDollars = WalletBilling::TOP_UP_MAX_DOLLARS;
+        $monthlyLimitMaxDollars = self::MONTHLY_LIMIT_MAX_DOLLARS;
+
         return [
             'enabled' => ['required', 'boolean'],
-            'threshold' => ['exclude_unless:enabled,true', 'required', 'integer', 'min:'.self::THRESHOLD_MIN_DOLLARS, 'max:'.WalletBilling::TOP_UP_MAX_DOLLARS],
-            'amount' => ['exclude_unless:enabled,true', 'required', 'integer', 'min:'.WalletBilling::TOP_UP_MIN_DOLLARS, 'max:'.WalletBilling::TOP_UP_MAX_DOLLARS],
-            'monthly_limit' => ['exclude_unless:enabled,true', 'nullable', 'integer', 'gte:amount', 'max:'.self::MONTHLY_LIMIT_MAX_DOLLARS],
+            'threshold' => ['exclude_unless:enabled,true', 'required', 'integer', "min:{$thresholdMinDollars}", "max:{$maxDollars}"],
+            'amount' => ['exclude_unless:enabled,true', 'required', 'integer', "min:{$minDollars}", "max:{$maxDollars}"],
+            'monthly_limit' => ['exclude_unless:enabled,true', 'nullable', 'integer', 'gte:amount', "max:{$monthlyLimitMaxDollars}"],
         ];
     }
 

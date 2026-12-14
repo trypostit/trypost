@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace App\Jobs\Wallet;
 
 use App\Actions\Wallet\ResolveStaleWalletAutoTopUp;
-use App\Mail\WalletLowBalance;
+use App\Actions\Wallet\WarnWalletLowBalance;
 use App\Models\Wallet;
-use App\Support\Wallet\WalletBilling;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Mail;
 
 class CheckWalletBalance implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
@@ -31,7 +29,7 @@ class CheckWalletBalance implements ShouldBeUniqueUntilProcessing, ShouldQueue
         return (string) $this->wallet->id;
     }
 
-    public function handle(ResolveStaleWalletAutoTopUp $resolveStaleWalletAutoTopUp): void
+    public function handle(ResolveStaleWalletAutoTopUp $resolveStaleWalletAutoTopUp, WarnWalletLowBalance $warnWalletLowBalance): void
     {
         $wallet = $this->wallet;
 
@@ -46,33 +44,6 @@ class CheckWalletBalance implements ShouldBeUniqueUntilProcessing, ShouldQueue
             return;
         }
 
-        $this->warnLowBalance($wallet);
-    }
-
-    private function warnLowBalance(Wallet $wallet): void
-    {
-        if ($wallet->balance_micros >= $this->lowBalanceMicros($wallet)) {
-            return;
-        }
-
-        if (! $wallet->wasEverCredited() || ! $wallet->account->hasActiveSubscription()) {
-            return;
-        }
-
-        $claimed = Wallet::query()
-            ->whereKey($wallet->id)
-            ->whereNull('low_balance_notified_at')
-            ->update(['low_balance_notified_at' => now()]);
-
-        if ($claimed === 0) {
-            return;
-        }
-
-        Mail::to($wallet->account->owner)->send(new WalletLowBalance($wallet->balance_micros));
-    }
-
-    private function lowBalanceMicros(Wallet $wallet): int
-    {
-        return max(WalletBilling::LOW_BALANCE_MICROS, (int) $wallet->auto_top_up_threshold_micros);
+        $warnWalletLowBalance->execute($wallet);
     }
 }

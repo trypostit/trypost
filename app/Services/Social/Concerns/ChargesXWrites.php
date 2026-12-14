@@ -10,63 +10,62 @@ use App\Actions\Wallet\SettleWalletCharge as SettleWalletChargeAction;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\Operation;
 use App\Jobs\Wallet\SettleWalletCharge;
-use App\Models\Post;
 use App\Models\WalletTransaction;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Wallet\ChargeKey;
-use App\Support\Wallet\WalletLock;
+use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XPublishCost;
+use GuzzleHttp\Exception\ConnectException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 
+/**
+ * Runs inside the publisher of `$this->post`, which `XPublisher::publish()` sets.
+ */
 trait ChargesXWrites
 {
-    private Post $post;
+    private const array NEVER_SENT_CURL_ERRORS = [CURLE_COULDNT_RESOLVE_HOST, CURLE_COULDNT_CONNECT];
 
     private ?string $reusableCreateKey = null;
 
-    private function startChargingWrites(Post $post): void
+    private function startChargingWrites(): void
     {
-        $this->post = $post;
-        $this->reusableCreateKey = PublishCheckpoint::xConfirmedMissingCreateKey($post->error_context);
+        $this->reusableCreateKey = PublishCheckpoint::xConfirmedMissingCreateKey($this->post->error_context);
 
-        app(ChargeWallet::class)->assertCovers($post->workspace->account, app(PriceUnpaidXPost::class)->execute($post), Operation::XPostCreate);
+        if (! WalletBilling::isEnabled()) {
+            return;
+        }
+
+        app(ChargeWallet::class)->assertCovers($this->post->workspace->account, app(PriceUnpaidXPost::class)->execute($this->post), Operation::XPostCreate);
     }
 
-    /** The marker is written with its charge, so a create nobody paid for never waits for a check on X. */
+    /** The marker is written under the charge's lock, so a create nobody paid for never waits for a check on X. */
     private function chargeCreate(string $text, int $segment, string $hash, ?string $parentId): ?WalletTransaction
     {
         $key = ChargeKey::forXCreate($this->post, $segment, $hash, $parentId);
 
-        return DB::transaction(function () use ($text, $segment, $hash, $key): ?WalletTransaction {
-            $charge = $this->charge(XPublishCost::segmentOperation($text), $segment, reusesUnrefundedCharge: $key === $this->reusableCreateKey, idempotencyKey: $key);
-
-            if (blank($charge)) {
-                return null;
-            }
-
-            $this->post->writeErrorContext([PublishCheckpoint::X_CREATE_PENDING => ['segment' => $segment, 'hash' => $hash, 'key' => $key]]);
-
-            return $charge;
-        }, attempts: WalletLock::DEADLOCK_ATTEMPTS);
+        return app(ChargeWallet::class)->execute(
+            $this->post->workspace->account,
+            XPublishCost::segmentOperation($text),
+            1,
+            $this->post,
+            $this->post->workspace,
+            idempotencyKey: $key,
+            reusesUnrefundedCharge: $key === $this->reusableCreateKey,
+            segment: $segment,
+            whileLocked: fn () => $this->post->writeErrorContext([PublishCheckpoint::X_CREATE_PENDING => ['segment' => $segment, 'hash' => $hash, 'key' => $key]]),
+        );
     }
 
     private function chargeAltText(int $segment): ?WalletTransaction
     {
-        return $this->charge(Operation::XMediaMetadataCreate, $segment, reusesUnrefundedCharge: false);
-    }
-
-    private function charge(Operation $operation, int $segment, bool $reusesUnrefundedCharge, ?string $idempotencyKey = null): ?WalletTransaction
-    {
         return app(ChargeWallet::class)->execute(
             $this->post->workspace->account,
-            $operation,
+            Operation::XMediaMetadataCreate,
             1,
             $this->post,
             $this->post->workspace,
-            idempotencyKey: $idempotencyKey,
-            reusesUnrefundedCharge: $reusesUnrefundedCharge,
             segment: $segment,
         );
     }
@@ -88,6 +87,22 @@ trait ChargesXWrites
         }
 
         return $this->responseOutcome($response);
+    }
+
+    /** cURL stops on these before a byte of the request leaves, so X cannot have received it. */
+    private function connectionOutcome(ConnectionException $exception): ChargeOutcome
+    {
+        $previous = $exception->getPrevious();
+
+        if (! $previous instanceof ConnectException) {
+            return ChargeOutcome::Unconfirmed;
+        }
+
+        if (collect(self::NEVER_SENT_CURL_ERRORS)->containsStrict(data_get($previous->getHandlerContext(), 'errno'))) {
+            return ChargeOutcome::Failed;
+        }
+
+        return ChargeOutcome::Unconfirmed;
     }
 
     private function responseOutcome(Response $response): ChargeOutcome

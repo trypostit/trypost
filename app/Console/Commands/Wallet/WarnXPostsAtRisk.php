@@ -4,27 +4,21 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Wallet;
 
-use App\Actions\Wallet\MeasureUncoveredXPosts;
+use App\Actions\Wallet\WarnOwnerOfXPostsAtRisk;
 use App\Enums\SocialAccount\Platform;
-use App\Mail\WalletPostsAtRisk;
-use App\Models\Account;
 use App\Models\Post;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Mail;
 
 class WarnXPostsAtRisk extends Command
 {
     private const int WINDOW_HOURS = 24;
 
-    private const int WARNED_REMEMBERED_HOURS = 48;
-
     protected $signature = 'wallets:warn-x-posts-at-risk';
 
     protected $description = 'Email the owners whose balance will not cover the X posts scheduled for the next 24 hours';
 
-    public function handle(MeasureUncoveredXPosts $measureUncoveredXPosts): int
+    public function handle(WarnOwnerOfXPostsAtRisk $warnOwner): int
     {
         Post::query()
             ->with('workspace.account.owner', 'workspace.account.wallet', 'workspace.account.subscriptions')
@@ -33,48 +27,8 @@ class WarnXPostsAtRisk extends Command
             ->whereBetween('scheduled_at', [now(), now()->addHours(self::WINDOW_HOURS)])
             ->get()
             ->groupBy(fn (Post $post): string => (string) $post->workspace->account_id)
-            ->each(fn (Collection $posts) => $this->warnOwnerIfUncovered($posts->first()->workspace->account, $posts, $measureUncoveredXPosts));
+            ->each(fn (Collection $posts) => $warnOwner->execute($posts->first()->workspace->account, $posts));
 
         return self::SUCCESS;
-    }
-
-    /**
-     * @param  Collection<int, Post>  $posts
-     */
-    private function warnOwnerIfUncovered(Account $account, Collection $posts, MeasureUncoveredXPosts $measureUncoveredXPosts): void
-    {
-        if (! $account->hasActiveSubscription()) {
-            return;
-        }
-
-        if ($posts->every(fn (Post $post): bool => Cache::has(self::warnedKey($post)))) {
-            return;
-        }
-
-        $costMicros = $measureUncoveredXPosts->execute($account->wallet, $posts);
-
-        if (blank($costMicros)) {
-            return;
-        }
-
-        if (! Cache::add(self::accountWarnedKey($account), true, now()->addDay())) {
-            return;
-        }
-
-        Mail::to($account->owner)->send(new WalletPostsAtRisk($account->owner, $posts->pluck('id')->all(), $costMicros, $account->wallet->balance_micros));
-
-        $posts->each(function (Post $post): void {
-            Cache::put(self::warnedKey($post), true, now()->addHours(self::WARNED_REMEMBERED_HOURS));
-        });
-    }
-
-    private static function accountWarnedKey(Account $account): string
-    {
-        return "wallet:posts-at-risk-account:{$account->id}";
-    }
-
-    private static function warnedKey(Post $post): string
-    {
-        return "wallet:posts-at-risk:{$post->id}";
     }
 }

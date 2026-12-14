@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Wallet;
 
 use App\Dto\MediaItem;
-use App\Dto\Post\ThreadReplyToPublish;
+use App\Dto\Post\ThreadSegmentToPublish;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
 use App\Models\Post;
@@ -40,7 +40,7 @@ final class XPublishCost
      * out, whether it still has the media or the file is uploaded and its alt
      * text paid again.
      */
-    public static function segmentMicros(ThreadReplyToPublish $segment): int
+    public static function segmentMicros(ThreadSegmentToPublish $segment): int
     {
         $createMicros = self::segmentOperation($segment->text)->priceMicros();
 

@@ -61,8 +61,9 @@ class ReconcileXCharges
 
     private function settle(WalletTransaction $charge): ?ChargeOutcome
     {
-        $ownedLiveId = $this->ownedLiveSegmentId($charge);
-        $outcome = $this->reconciledOutcome($charge, $ownedLiveId);
+        $post = $this->postOf($charge);
+        $ownedLiveId = $this->ownedLiveSegmentId($charge, $post);
+        $outcome = $this->reconciledOutcome($charge, $post, $ownedLiveId);
 
         if (blank($outcome)) {
             return null;
@@ -79,7 +80,7 @@ class ReconcileXCharges
      * Null while the charge must wait. A post deleted since proves nothing,
      * so its charge stays.
      */
-    private function reconciledOutcome(WalletTransaction $charge, ?string $ownedLiveId): ?ChargeOutcome
+    private function reconciledOutcome(WalletTransaction $charge, ?Post $post, ?string $ownedLiveId): ?ChargeOutcome
     {
         if (! $charge->operation->isWrite()) {
             return ChargeOutcome::Failed;
@@ -93,8 +94,6 @@ class ReconcileXCharges
             return ChargeOutcome::Succeeded;
         }
 
-        $post = $this->postOf($charge);
-
         if (filled($post) && $this->isHeldByPendingMarker($charge, $post) && ! $this->willNeverBeResent($charge, $post)) {
             return null;
         }
@@ -106,10 +105,8 @@ class ReconcileXCharges
         return ChargeOutcome::Succeeded;
     }
 
-    private function ownedLiveSegmentId(WalletTransaction $charge): ?string
+    private function ownedLiveSegmentId(WalletTransaction $charge, ?Post $post): ?string
     {
-        $post = $this->postOf($charge);
-
         if (blank($post) || ! $charge->operation->isXPostCreate()) {
             return null;
         }
@@ -140,7 +137,7 @@ class ReconcileXCharges
      */
     private function wasNotBilledByX(WalletTransaction $charge, ?Post $post): bool
     {
-        if ($charge->wasConfirmedMissing() && ! $charge->wasResent()) {
+        if ($charge->isConfirmedMissingNotResent()) {
             return true;
         }
 
@@ -153,7 +150,7 @@ class ReconcileXCharges
 
     private function willNeverBeResent(WalletTransaction $charge, Post $post): bool
     {
-        return $charge->wasConfirmedMissing() && ! $charge->wasResent() && $post->status === PostStatus::Failed;
+        return $charge->isConfirmedMissingNotResent() && $post->status === PostStatus::Failed;
     }
 
     private function liveSegmentId(Post $post, int $segment): ?string

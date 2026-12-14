@@ -215,42 +215,50 @@ test('an idempotency key is stored once per attempt', function () {
     expect(fn () => $record(2))->toThrow(UniqueConstraintViolationException::class);
 });
 
-test('refunds stop at what is left of the charge', function () {
+test('a settlement refunds only what is left of the charge', function () {
     $wallet = walletWithBalance(1_000_000);
     $post = Post::factory()->create();
     $charge = app(ChargeWallet::class)->execute($wallet->account, Operation::XPostCreate, 1, $post, $post->workspace);
+    refundWalletCharge($charge, 10_000, ChargeOutcome::Partial);
 
-    $first = refundWalletCharge($charge, 10_000, ChargeOutcome::Partial);
-    $second = refundWalletCharge($charge, 10_000, ChargeOutcome::Partial);
-    $third = refundWalletCharge($charge, 10_000, ChargeOutcome::Partial);
+    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Failed);
 
-    expect($first->amount_micros)->toBe(10_000)
-        ->and($second->amount_micros)->toBe(5_000)
-        ->and($second->type)->toBe(TransactionType::Refund)
-        ->and($second->refunded_transaction_id)->toBe($charge->id)
-        ->and($second->operation)->toBe(Operation::XPostCreate)
-        ->and($second->chargeable->is($post))->toBeTrue()
-        ->and($second->workspace_id)->toBe($post->workspace_id)
-        ->and($second->meta)->toEqual(['reason' => 'partial'])
-        ->and($second->balance_after_micros)->toBe(1_000_000)
-        ->and($third)->toBeNull()
+    $refund = $charge->refunds()->orderByDesc('balance_after_micros')->first();
+
+    expect($charge->refunds()->count())->toBe(2)
+        ->and($refund->amount_micros)->toBe(5_000)
+        ->and($refund->type)->toBe(TransactionType::Refund)
+        ->and($refund->refunded_transaction_id)->toBe($charge->id)
+        ->and($refund->operation)->toBe(Operation::XPostCreate)
+        ->and($refund->chargeable->is($post))->toBeTrue()
+        ->and($refund->workspace_id)->toBe($post->workspace_id)
+        ->and($refund->meta)->toEqual(['reason' => 'failed'])
+        ->and($refund->balance_after_micros)->toBe(1_000_000)
         ->and($wallet->fresh()->balance_micros)->toBe(1_000_000);
 });
 
-test('a refund reads what is left of the charge again instead of the refund sum it was loaded with', function () {
+test('a settlement of a charge already refunded in full refunds nothing more', function () {
+    $wallet = walletWithBalance(1_000_000);
+    $charge = chargeWallet($wallet, Operation::XPostCreate);
+    refundWalletCharge($charge, 15_000, ChargeOutcome::Partial);
+
+    SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Failed);
+
+    expect($charge->refunds()->count())->toBe(1)
+        ->and($charge->fresh()->settled_at)->not->toBeNull()
+        ->and($wallet->fresh()->balance_micros)->toBe(1_000_000);
+});
+
+test('what is left of a charge is read from the ledger instead of the refund sum it was loaded with', function () {
     $wallet = walletWithBalance(1_000_000);
     $charge = chargeWallet($wallet, Operation::XPostCreate);
     $stale = WalletTransaction::query()->withSum('refunds as refunded_micros', 'amount_micros')->findOrFail($charge->id);
 
     refundWalletCharge($charge, 10_000, ChargeOutcome::Partial);
-    $rest = refundWalletCharge($stale, 15_000, ChargeOutcome::Partial);
-    $nothing = refundWalletCharge($stale, 15_000, ChargeOutcome::Partial);
 
     expect($stale->refundedMicros())->toBe(0)
-        ->and($rest->amount_micros)->toBe(5_000)
-        ->and($nothing)->toBeNull()
-        ->and($charge->refundedMicros())->toBe(15_000)
-        ->and($wallet->fresh()->balance_micros)->toBe(1_000_000);
+        ->and($stale->refundableMicrosFromLedger())->toBe(5_000)
+        ->and($charge->refundedMicros())->toBe(10_000);
 });
 
 test('charges lock the wallet so the second of two cannot overdraw it', function () {
