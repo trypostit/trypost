@@ -68,9 +68,10 @@ final class Micros
 
     public static function format(int $micros): string
     {
-        $text = self::formatAbsolute(abs($micros));
+        $mills = self::roundToMills($micros);
+        $text = self::formatMills($mills);
 
-        if ($micros >= 0 || $text === '$0.00') {
+        if ($micros >= 0 || $mills === 0) {
             return $text;
         }
 
@@ -82,9 +83,13 @@ final class Micros
         return self::format(self::fromDollars($dollars));
     }
 
-    private static function formatAbsolute(int $absolute): string
+    private static function roundToMills(int $micros): int
     {
-        $mills = intdiv($absolute + self::PER_MILL / 2, self::PER_MILL);
+        return intdiv(abs($micros) + self::PER_MILL / 2, self::PER_MILL);
+    }
+
+    private static function formatMills(int $mills): string
+    {
         $dollars = Number::format(intdiv($mills, 1000));
 
         if ($mills % 10 !== 0) {
