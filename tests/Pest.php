@@ -52,6 +52,8 @@ use Stripe\HttpClient\ClientInterface;
 use Stripe\HttpClient\CurlClient;
 use Stripe\Invoice as StripeInvoice;
 use Stripe\Subscription as StripeSubscription;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
 use Tests\BrowserTestCase;
 use Tests\FakeStripeFxQuoteClient;
 use Tests\FakeStripeReadClient;
@@ -471,12 +473,21 @@ function microsCorpus(): Collection
     return collect((new Filesystem)->json(microsCorpusPath()));
 }
 
-function parityTempPath(string $prefix): string
+/**
+ * @param  array<string, mixed>  $input
+ */
+function runTypeScriptHarness(string $harness, array $input): mixed
 {
-    $directory = sys_get_temp_dir();
-    $name = Str::uuid();
+    $node = (new ExecutableFinder)->find('node');
 
-    return "{$directory}/{$prefix}-{$name}.json";
+    if (blank($node)) {
+        test()->markTestSkipped('node is unavailable');
+    }
+
+    $process = new Process([$node, base_path("tests/fixtures/{$harness}-harness.ts"), resource_path('js')]);
+    $process->setInput(collect($input)->toJson(JSON_THROW_ON_ERROR))->mustRun();
+
+    return json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 }
 
 function cancelStripeSubscription(Account $account): void
