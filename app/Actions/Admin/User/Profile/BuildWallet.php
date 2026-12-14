@@ -39,7 +39,7 @@ class BuildWallet
      */
     private static function ledgerMismatch(Wallet $wallet): ?array
     {
-        $ledgerSum = $wallet->ledgerSumMicros();
+        $ledgerSum = (int) $wallet->transactions()->sum('amount_micros');
 
         if ($ledgerSum === $wallet->balance_micros) {
             return null;

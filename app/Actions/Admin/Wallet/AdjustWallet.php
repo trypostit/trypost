@@ -12,6 +12,7 @@ use App\Models\Account;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use App\Support\Wallet\WalletLock;
 
 class AdjustWallet
 {
@@ -22,7 +23,7 @@ class AdjustWallet
 
     public function execute(User $admin, Account $account, int $amountMicros, string $reason, string $idempotencyKey): WalletTransaction
     {
-        return Wallet::locked($account->wallet->id, function (Wallet $wallet) use ($admin, $amountMicros, $reason, $idempotencyKey): WalletTransaction {
+        return WalletLock::run($account->wallet->id, function (Wallet $wallet) use ($admin, $amountMicros, $reason, $idempotencyKey): WalletTransaction {
             $existing = $wallet->transactions()->where('idempotency_key', $idempotencyKey)->first();
 
             if (filled($existing)) {

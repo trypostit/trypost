@@ -17,6 +17,7 @@ use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Services\PostHogService;
 use App\Support\Wallet\Micros;
+use App\Support\Wallet\WalletLock;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Arr;
@@ -52,7 +53,7 @@ class CreditWalletTopUp
 
     public function execute(Account $account, string $paymentIntentId, int $amountMicros, TransactionType $type, ?string $actorId, ?string $paymentMethodId, TopUpPayment $payment): ?WalletTransaction
     {
-        return Wallet::locked($account->wallet->id, function (Wallet $wallet) use ($account, $paymentIntentId, $amountMicros, $type, $actorId, $paymentMethodId, $payment): ?WalletTransaction {
+        return WalletLock::run($account->wallet->id, function (Wallet $wallet) use ($account, $paymentIntentId, $amountMicros, $type, $actorId, $paymentMethodId, $payment): ?WalletTransaction {
             if ($wallet->transactions()->where('stripe_payment_intent_id', $paymentIntentId)->exists()) {
                 return null;
             }

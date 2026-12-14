@@ -9,6 +9,7 @@ use App\Models\Account;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Support\Wallet\Micros;
+use App\Support\Wallet\WalletLock;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -71,7 +72,7 @@ class ReverseWalletTopUp
      */
     public function forCardRefund(Account $account, string $paymentIntentId, int $topUpMicros, int $refundedTopUpCents): ?WalletTransaction
     {
-        return Wallet::locked($account->wallet->id, function (Wallet $wallet) use ($paymentIntentId, $topUpMicros, $refundedTopUpCents): ?WalletTransaction {
+        return WalletLock::run($account->wallet->id, function (Wallet $wallet) use ($paymentIntentId, $topUpMicros, $refundedTopUpCents): ?WalletTransaction {
             $wantedMicros = Micros::fromCents($refundedTopUpCents) - $this->refundedMicros($wallet, $paymentIntentId);
             $key = self::REFUND_KEY."{$paymentIntentId}:{$refundedTopUpCents}";
             $attempt = $this->restoredCount($wallet, $paymentIntentId) + 1;
@@ -88,7 +89,7 @@ class ReverseWalletTopUp
     {
         $key = self::UNDONE_REFUND_KEY.$refundId;
 
-        return Wallet::locked($account->wallet->id, function (Wallet $wallet) use ($paymentIntentId, $refundedTopUpCents, $key): ?WalletTransaction {
+        return WalletLock::run($account->wallet->id, function (Wallet $wallet) use ($paymentIntentId, $refundedTopUpCents, $key): ?WalletTransaction {
             $excessMicros = $this->refundedMicros($wallet, $paymentIntentId) - Micros::fromCents($refundedTopUpCents);
 
             if ($excessMicros <= 0 || $wallet->transactions()->where('idempotency_key', $key)->exists()) {
@@ -106,12 +107,12 @@ class ReverseWalletTopUp
     {
         $key = self::DISPUTE_KEY.$disputeId;
 
-        return Wallet::locked($account->wallet->id, function (Wallet $wallet) use ($paymentIntentId, $topUpMicros, $disputedTopUpCents, $key): ?WalletTransaction {
+        return WalletLock::run($account->wallet->id, function (Wallet $wallet) use ($paymentIntentId, $topUpMicros, $disputedTopUpCents, $key): ?WalletTransaction {
             if ($wallet->transactions()->where('idempotency_key', $key)->exists()) {
                 return null;
             }
 
-            $wallet->update(Wallet::stoppedAutoTopUp());
+            $wallet->stopAutoTopUp();
 
             return $this->debit($wallet, $paymentIntentId, $topUpMicros, Micros::fromCents($disputedTopUpCents), $key);
         });

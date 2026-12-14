@@ -8,6 +8,7 @@ use App\Jobs\PostHog\TrackWalletAutoTopUpFailed;
 use App\Mail\WalletAutoTopUpFailed;
 use App\Models\Wallet;
 use App\Services\PostHogService;
+use App\Support\Wallet\WalletLock;
 use App\Support\Wallet\WalletStripeMetadata;
 use Closure;
 use Illuminate\Support\Facades\Mail;
@@ -60,12 +61,12 @@ class FailWalletAutoTopUp
      */
     private function fail(Wallet $wallet, Closure $isInFlight): void
     {
-        $failed = Wallet::locked($wallet->id, function (Wallet $locked) use ($isInFlight): ?Wallet {
+        $failed = WalletLock::run($wallet->id, function (Wallet $locked) use ($isInFlight): ?Wallet {
             if (! $isInFlight($locked)) {
                 return null;
             }
 
-            $locked->update([...Wallet::stoppedAutoTopUp(), ...Wallet::NO_PENDING_AUTO_TOP_UP]);
+            $locked->fill(Wallet::NO_PENDING_AUTO_TOP_UP)->stopAutoTopUp();
 
             return $locked;
         });

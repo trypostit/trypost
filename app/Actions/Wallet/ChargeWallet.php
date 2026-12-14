@@ -15,6 +15,7 @@ use App\Models\WalletTransaction;
 use App\Models\Workspace;
 use App\Services\PostHogService;
 use App\Support\Wallet\WalletBilling;
+use App\Support\Wallet\WalletLock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -51,7 +52,7 @@ class ChargeWallet
         $wallet = $account->wallet;
 
         try {
-            return Wallet::locked($wallet->id, function (Wallet $lockedWallet) use ($operation, $quantity, $costMicros, $chargeable, $workspace, $meta, $idempotencyKey, $reusesUnrefundedCharge, $segment): WalletTransaction {
+            return WalletLock::run($wallet->id, function (Wallet $lockedWallet) use ($operation, $quantity, $costMicros, $chargeable, $workspace, $meta, $idempotencyKey, $reusesUnrefundedCharge, $segment): WalletTransaction {
                 $attempt = 1;
 
                 if (filled($idempotencyKey)) {
@@ -133,7 +134,7 @@ class ChargeWallet
     {
         $wallet = $account->wallet;
 
-        Wallet::locked($wallet->id, fn (): Collection => $this->chargesFor($idempotencyKey, $wallet)
+        WalletLock::run($wallet->id, fn (): Collection => $this->chargesFor($idempotencyKey, $wallet)
             ->whereNull('settled_at')
             ->each(fn (WalletTransaction $charge) => $charge->markConfirmedMissing()));
     }

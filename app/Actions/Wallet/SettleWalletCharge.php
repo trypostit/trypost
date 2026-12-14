@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Actions\Wallet;
 
 use App\Enums\Wallet\ChargeOutcome;
-use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use App\Support\Wallet\WalletLock;
 
 class SettleWalletCharge
 {
@@ -19,7 +19,7 @@ class SettleWalletCharge
         ?string $xPostId = null,
         bool $skipsIfResent = false,
     ): bool {
-        return Wallet::locked($charge->wallet_id, function () use ($charge, $outcome, $returnedQuantity, $xPostId, $skipsIfResent): bool {
+        return WalletLock::run($charge->wallet_id, function () use ($charge, $outcome, $returnedQuantity, $xPostId, $skipsIfResent): bool {
             $charge = $charge->fresh();
 
             if (filled($charge->settled_at)) {

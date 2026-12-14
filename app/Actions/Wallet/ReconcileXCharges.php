@@ -15,6 +15,7 @@ use App\Models\WalletTransaction;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use App\Support\Wallet\ChargeKey;
+use App\Support\Wallet\WalletLock;
 use App\Support\Wallet\XPublishCost;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -262,7 +263,7 @@ class ReconcileXCharges
             return 0;
         }
 
-        return Wallet::locked($wallet->id, function (Wallet $lockedWallet) use ($post): int {
+        return WalletLock::run($wallet->id, function (Wallet $lockedWallet) use ($post): int {
             $unpaid = $this->unpaidSegments($post);
 
             $unpaid->each(fn (string $text, int $segment) => $this->chargeAsAdjustment($lockedWallet, $post, $segment, XPublishCost::segmentOperation($text)));

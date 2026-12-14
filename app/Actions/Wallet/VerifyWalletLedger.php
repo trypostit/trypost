@@ -6,6 +6,7 @@ namespace App\Actions\Wallet;
 
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use App\Support\Wallet\WalletLock;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
@@ -19,7 +20,7 @@ class VerifyWalletLedger
 
     public function execute(Wallet $wallet): void
     {
-        $failed = Wallet::locked($wallet->id, fn (Wallet $lockedWallet): array => $this->failedChecks($lockedWallet));
+        $failed = WalletLock::run($wallet->id, fn (Wallet $lockedWallet): array => $this->failedChecks($lockedWallet));
 
         if (filled($failed)) {
             Log::error('Wallet ledger does not add up', ['wallet_id' => $wallet->id, 'failed_checks' => $failed]);

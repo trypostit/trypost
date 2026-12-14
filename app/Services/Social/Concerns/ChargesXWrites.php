@@ -10,10 +10,10 @@ use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\Operation;
 use App\Jobs\Wallet\SettleWalletCharge;
 use App\Models\Post;
-use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Wallet\ChargeKey;
+use App\Support\Wallet\WalletLock;
 use App\Support\Wallet\XPublishCost;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
@@ -48,7 +48,7 @@ trait ChargesXWrites
             $this->post->writeErrorContext([PublishCheckpoint::X_CREATE_PENDING => ['segment' => $segment, 'hash' => $hash, 'key' => $key]]);
 
             return $charge;
-        }, attempts: Wallet::DEADLOCK_ATTEMPTS);
+        }, attempts: WalletLock::DEADLOCK_ATTEMPTS);
     }
 
     private function chargeAltText(int $segment): ?WalletTransaction

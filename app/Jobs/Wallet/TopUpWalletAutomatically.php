@@ -13,6 +13,7 @@ use App\Mail\WalletAutoTopUpLimitReached;
 use App\Models\Wallet;
 use App\Services\Wallet\ExchangeRate;
 use App\Support\Billing\StripeApiError;
+use App\Support\Wallet\WalletLock;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -85,7 +86,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
 
     private function reserve(?float $exchangeRate): AutoTopUpReservation
     {
-        $reservation = Wallet::locked($this->wallet->id, fn (Wallet $wallet): AutoTopUpReservation => $this->reserveLocked($wallet, $exchangeRate));
+        $reservation = WalletLock::run($this->wallet->id, fn (Wallet $wallet): AutoTopUpReservation => $this->reserveLocked($wallet, $exchangeRate));
 
         if ($reservation->limitReached) {
             $this->notifyLimitReached();
@@ -206,7 +207,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
     /** Its webhook may already have credited it, before the payment was recorded here. */
     private function recordPayment(Wallet $wallet, int $attemptStartedAt, string $paymentIntentId): void
     {
-        Wallet::locked($wallet->id, function (Wallet $locked) use ($attemptStartedAt, $paymentIntentId): void {
+        WalletLock::run($wallet->id, function (Wallet $locked) use ($attemptStartedAt, $paymentIntentId): void {
             if ($locked->auto_top_up_pending_at?->getTimestamp() !== $attemptStartedAt || filled($locked->auto_top_up_pending_payment_intent_id)) {
                 return;
             }

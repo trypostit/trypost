@@ -7,6 +7,7 @@ namespace App\Actions\Wallet;
 use App\Enums\Wallet\TransactionType;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use App\Support\Wallet\WalletLock;
 
 class RefundWalletCharge
 {
@@ -14,7 +15,7 @@ class RefundWalletCharge
 
     public function execute(WalletTransaction $charge, int $amountMicros, string $reason): ?WalletTransaction
     {
-        return Wallet::locked($charge->wallet_id, function (Wallet $wallet) use ($charge, $amountMicros, $reason): ?WalletTransaction {
+        return WalletLock::run($charge->wallet_id, function (Wallet $wallet) use ($charge, $amountMicros, $reason): ?WalletTransaction {
             $refundMicros = min($amountMicros, $charge->refundableMicrosFromLedger());
 
             if ($refundMicros <= 0) {
