@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Social\Concerns;
 
 use App\Actions\Wallet\ChargeWallet;
+use App\Actions\Wallet\PriceUnpaidXPost;
 use App\Actions\Wallet\SettleWalletCharge as SettleWalletChargeAction;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\Operation;
@@ -30,7 +31,7 @@ trait ChargesXWrites
         $this->post = $post;
         $this->reusableCreateKey = PublishCheckpoint::xConfirmedMissingCreateKey($post->error_context);
 
-        app(ChargeWallet::class)->assertCovers($post->workspace->account, XPublishCost::unpaidCostMicros($post), Operation::XPostCreate);
+        app(ChargeWallet::class)->assertCovers($post->workspace->account, app(PriceUnpaidXPost::class)->execute($post), Operation::XPostCreate);
     }
 
     /** The marker is written with its charge, so a create nobody paid for never waits for a check on X. */

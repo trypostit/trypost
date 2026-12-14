@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Wallet\PriceUnpaidXPost;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
@@ -10,7 +11,6 @@ use App\Models\SocialAccount;
 use App\Services\Social\ContentSanitizer;
 use App\Support\LinkTlds;
 use App\Support\ThreadReplies;
-use App\Support\Wallet\XPublishCost;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\Process;
@@ -90,7 +90,7 @@ test('the composer prices an X post as the publisher charges it', function () {
         $this->markTestSkipped('node is unavailable: '.$process->getErrorOutput());
     }
 
-    $fromPhp = Arr::map($posts, fn (Post $post): int => XPublishCost::unpaidCostMicros($post));
+    $fromPhp = Arr::map($posts, fn (Post $post): int => app(PriceUnpaidXPost::class)->execute($post));
     $fromTypeScript = collect($cases)->keys()->combine(json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR))->all();
 
     expect($fromTypeScript)->toBe($fromPhp)

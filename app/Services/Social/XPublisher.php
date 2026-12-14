@@ -22,8 +22,8 @@ use App\Services\Social\Concerns\PublishesThreads;
 use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\PublishContentValidator;
+use App\Support\Social\ThreadProgress;
 use App\Support\Social\XPoll;
-use App\Support\Wallet\XPublishCost;
 use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -87,7 +87,7 @@ class XPublisher
         $this->accessToken = $account->access_token;
         $this->uploadedMedia = PublishCheckpoint::xMedia($post->error_context);
 
-        $rootHash = XPublishCost::rootHash($post);
+        $rootHash = ThreadProgress::hash((string) $content, $post->mediaItems);
 
         return $this->publishThread(
             $post,

@@ -38,7 +38,7 @@ const altTextCount = (segment: XCostSegment): number => {
     return segment.media.filter(chargesAltText).length;
 };
 
-/** What publishing these segments costs, as `XPublishCost::unpaidCostMicros()` prices a post nothing of which went out yet. */
+/** What publishing these segments costs, as `PriceUnpaidXPost::execute()` prices a post nothing of which went out yet. */
 export const xPostCostMicros = (
     segments: XCostSegment[],
     tlds: ReadonlySet<string>,

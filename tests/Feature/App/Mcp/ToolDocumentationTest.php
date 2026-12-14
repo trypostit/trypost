@@ -31,7 +31,6 @@ use App\Mcp\Tools\SocialAccount\SearchInstagramAudioTool;
 use App\Mcp\Tools\SocialAccount\UpdatePostingScheduleTool;
 use App\Mcp\Tools\Webhook\CreateWebhookTool;
 use App\Support\PostPlatformMetaRules;
-use App\Support\Wallet\XPublishCost;
 use Laravel\Mcp\Server\Attributes\Instructions;
 
 function mcpToolText(string $tool): string
@@ -70,7 +69,7 @@ test('instagram first comments are advertised while discovering post formats', f
 });
 
 test('tools that create or send posts say what an x post costs and where to check it', function (string $tool) {
-    expect(mcpToolDescription($tool))->toContain(XPublishCost::TOOL_DESCRIPTION)
+    expect(mcpToolDescription($tool))->toContain($tool::X_COST_DESCRIPTION)
         ->toContain('x_cost', 'preview-post-tool', 'get-balance-tool');
 })->with([
     'create-post' => [CreatePostTool::class],

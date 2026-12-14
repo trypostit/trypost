@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Post;
 
+use App\Actions\Wallet\PriceUnpaidXPost;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Models\Post;
@@ -11,7 +12,6 @@ use App\Services\Social\ContentSanitizer;
 use App\Support\Social\Poll;
 use App\Support\ThreadReplies;
 use App\Support\Wallet\Micros;
-use App\Support\Wallet\XPublishCost;
 use App\Support\YouTubeDescription;
 use App\Support\YouTubeMetadata;
 
@@ -61,7 +61,7 @@ class PostPreviewer
 
     private function xCost(Post $post): ?float
     {
-        return transform(XPublishCost::unpaidCostMicrosOrNull($post), Micros::toDollars(...));
+        return transform(app(PriceUnpaidXPost::class)->executeIfBilled($post), Micros::toDollars(...));
     }
 
     /**

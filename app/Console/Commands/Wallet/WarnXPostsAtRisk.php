@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Wallet;
 
+use App\Actions\Wallet\PriceUnpaidXPost;
 use App\Enums\Billing\Currency;
 use App\Enums\SocialAccount\Platform;
 use App\Mail\WalletPostsAtRisk;
@@ -11,7 +12,6 @@ use App\Models\Account;
 use App\Models\Post;
 use App\Models\Wallet;
 use App\Services\Wallet\ExchangeRate;
-use App\Support\Wallet\XPublishCost;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -57,7 +57,7 @@ class WarnXPostsAtRisk extends Command
         }
 
         $balanceMicros = $wallet->balance_micros;
-        $costMicros = (int) $posts->sum(fn (Post $post): int => XPublishCost::unpaidCostMicros($post));
+        $costMicros = (int) $posts->sum(fn (Post $post): int => app(PriceUnpaidXPost::class)->execute($post));
 
         if ($costMicros <= $balanceMicros) {
             return;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Post\RetryFailedPost;
 use App\Actions\Post\RetryPostForUser;
 use App\Actions\Wallet\ChargeWallet;
+use App\Actions\Wallet\PriceUnpaidXPost;
 use App\Actions\Wallet\ReconcileXCharges;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\RetryOutcome;
@@ -31,7 +32,6 @@ use App\Services\Social\ConnectionVerifier;
 use App\Services\Social\XPublisher;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
-use App\Support\Wallet\XPublishCost;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Request as GuzzleRequest;
 use Illuminate\Http\Client\ConnectionException;
@@ -220,7 +220,7 @@ test('each request of a mixed thread is charged at its own price with its segmen
     ]);
     fakeXForCharging([201, 201, 201, 201]);
 
-    expect(XPublishCost::unpaidCostMicros($this->post->fresh()))->toBe(255_000);
+    expect(app(PriceUnpaidXPost::class)->execute($this->post->fresh()))->toBe(255_000);
 
     (new XPublisher)->publish($this->post->fresh());
 
@@ -774,7 +774,7 @@ test('the unpaid cost counts again the alt text of media X may no longer have', 
         PublishCheckpoint::X_ALT_TEXT => ['media-1'],
     ]]);
 
-    expect(XPublishCost::unpaidCostMicros($this->post->fresh()))
+    expect(app(PriceUnpaidXPost::class)->execute($this->post->fresh()))
         ->toBe(Operation::XPostCreate->priceMicros() + Operation::XMediaMetadataCreate->costMicros(2));
 });
 

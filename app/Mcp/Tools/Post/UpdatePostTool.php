@@ -13,12 +13,12 @@ use App\Exceptions\Post\QueueBusyException;
 use App\Http\Resources\Api\PostResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Mcp\Concerns\DescribesPostMedia;
+use App\Mcp\Concerns\DescribesXCost;
 use App\Models\Post;
 use App\Models\Workspace;
 use App\Support\PostPlatformMetaRules;
 use App\Support\PostStatusRules;
 use App\Support\Requests\Post\PostRequestRules;
-use App\Support\Wallet\XPublishCost;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Validator as ValidatorContract;
@@ -34,11 +34,12 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(true)]
-#[Description('Update one post for its existing social account. Caption, media, content_type, meta (platform settings, merged with the stored ones), status, schedule, queue and labels may change; content_type and meta are top-level fields because a post has exactly one social account, which is fixed. When the acting member needs approval in this workspace, a scheduled, queued or publish-now update is stored with status pending_approval instead. meta is merged with the stored settings: send null for a key to clear it; thread_replies replaces the whole list. To place the post in one specific free slot use move-post-to-slot-tool. Posts that are publishing, published or failed cannot be changed or deleted. '.PostPlatformMetaRules::THREAD_REPLIES_DOCUMENTATION.' '.PostPlatformMetaRules::SCHEDULING_REQUIREMENTS.' '.XPublishCost::TOOL_DESCRIPTION)]
+#[Description('Update one post for its existing social account. Caption, media, content_type, meta (platform settings, merged with the stored ones), status, schedule, queue and labels may change; content_type and meta are top-level fields because a post has exactly one social account, which is fixed. When the acting member needs approval in this workspace, a scheduled, queued or publish-now update is stored with status pending_approval instead. meta is merged with the stored settings: send null for a key to clear it; thread_replies replaces the whole list. To place the post in one specific free slot use move-post-to-slot-tool. Posts that are publishing, published or failed cannot be changed or deleted. '.PostPlatformMetaRules::THREAD_REPLIES_DOCUMENTATION.' '.PostPlatformMetaRules::SCHEDULING_REQUIREMENTS.' '.self::X_COST_DESCRIPTION)]
 class UpdatePostTool extends Tool
 {
     use AuthorizesMcpTool;
     use DescribesPostMedia;
+    use DescribesXCost;
 
     public function handle(Request $request): Response|ResponseFactory
     {

@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Actions\Post;
 
 use App\Actions\Wallet\ChargeWallet;
+use App\Actions\Wallet\PriceUnpaidXPost;
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Wallet\Operation;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Models\Post;
 use App\Models\User;
-use App\Support\Wallet\XPublishCost;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -108,7 +108,7 @@ class RetryPostForUser
      */
     private function ensureWalletCovers(Post $post): void
     {
-        $costMicros = XPublishCost::unpaidCostMicrosOrNull($post);
+        $costMicros = app(PriceUnpaidXPost::class)->executeIfBilled($post);
 
         if (blank($costMicros)) {
             return;

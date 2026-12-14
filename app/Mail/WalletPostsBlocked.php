@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
+use App\Actions\Wallet\PriceUnpaidXPost;
 use App\Models\Post;
 use App\Support\Mail\PostExcerpt;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletBilling;
-use App\Support\Wallet\XPublishCost;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -45,7 +45,7 @@ class WalletPostsBlocked extends Mailable implements ShouldQueue
                 'url' => WalletBilling::balanceTabUrl(),
                 'count' => count($this->postIds),
                 'balance' => Micros::format($this->balanceMicros),
-                'cost' => Micros::format((int) $posts->sum(fn (Post $post): int => XPublishCost::unpaidCostMicros($post))),
+                'cost' => Micros::format((int) $posts->sum(fn (Post $post): int => app(PriceUnpaidXPost::class)->execute($post))),
                 'groups' => $this->groups($posts),
             ],
         );
