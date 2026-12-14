@@ -27,3 +27,12 @@ test('turns micros into the whole dollars they hold', function (int $micros, int
     'with cents' => [10_990_000, 10],
     'nothing' => [0, 0],
 ]);
+
+test('a decimal dollar amount becomes micros without a float', function (string $amount, int $micros) {
+    expect(Micros::fromDecimalDollars($amount))->toBe($micros);
+})->with([
+    'whole dollars' => ['5', 5_000_000],
+    'one decimal' => ['0.5', 500_000],
+    'two decimals' => ['0.29', 290_000],
+    'the largest amount' => ['9999999.99', 9_999_999_990_000],
+]);

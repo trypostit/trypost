@@ -23,7 +23,6 @@ class SettleWalletCharge implements ShouldQueue
         public ChargeOutcome $outcome,
         public int $returnedQuantity = 0,
         public ?string $xPostId = null,
-        public bool $skipsIfResent = false,
     ) {
         $this->onQueue('wallet');
     }
@@ -38,6 +37,6 @@ class SettleWalletCharge implements ShouldQueue
 
     public function handle(SettleWalletChargeAction $settleWalletCharge): void
     {
-        $settleWalletCharge->execute($this->charge, $this->outcome, $this->returnedQuantity, $this->xPostId, $this->skipsIfResent);
+        $settleWalletCharge->execute($this->charge, $this->outcome, $this->returnedQuantity, $this->xPostId);
     }
 }

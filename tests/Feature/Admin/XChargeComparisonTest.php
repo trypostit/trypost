@@ -5,8 +5,8 @@ declare(strict_types=1);
 use App\Actions\Admin\Quota\BuildXChargeComparison;
 use App\Actions\Wallet\ChargeWallet;
 use App\Actions\Wallet\RecordWalletEntry;
-use App\Actions\Wallet\RefundWalletCharge;
 use App\Enums\Admin\QuotaSource;
+use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
 use App\Jobs\Wallet\CheckWalletBalance;
@@ -43,7 +43,7 @@ test('a day compares the X charges net of refunds with what X counted', function
     chargeOn($this->wallet, $this->day->addHours(3), Operation::XPostCreateWithLink);
     chargeOn($this->wallet, $this->day->addDay()->addHour(), Operation::XPostRead, 10);
     $this->travelTo($this->day->addDay()->addHours(2));
-    app(RefundWalletCharge::class)->execute($readCharge, 40 * Operation::XPostRead->priceMicros(), 'partial');
+    refundWalletCharge($readCharge, 40 * Operation::XPostRead->priceMicros(), ChargeOutcome::Partial);
 
     expect(BuildXChargeComparison::execute([$this->day->toDateString()], collect([$this->day->toDateString() => 70])))->toBe([[
         'date' => $this->day->toDateString(),

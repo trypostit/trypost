@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Actions\Wallet\ChargeWallet;
-use App\Actions\Wallet\RefundWalletCharge;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
@@ -120,11 +119,11 @@ test('a settled charge reused for its idempotency key is not stamped resent', fu
 test('the same idempotency key charges again once the charge was fully refunded', function () {
     $wallet = walletWithBalance(1_000_000);
     $first = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
-    app(RefundWalletCharge::class)->execute($first, 200_000, 'failed');
+    refundWalletCharge($first, 200_000, ChargeOutcome::Failed);
 
     $second = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: true);
     $repeated = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: true);
-    app(RefundWalletCharge::class)->execute($second, 200_000, 'failed');
+    refundWalletCharge($second, 200_000, ChargeOutcome::Failed);
     $third = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: true);
 
     expect($second->id)->not->toBe($first->id)
@@ -150,7 +149,7 @@ test('a repeated key is charged again by default', function () {
 test('a partly refunded charge is still returned for its idempotency key', function () {
     $wallet = walletWithBalance(1_000_000);
     $first = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
-    app(RefundWalletCharge::class)->execute($first, 100_000, 'partial');
+    refundWalletCharge($first, 100_000, ChargeOutcome::Partial);
 
     expect(chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc', reusesUnrefundedCharge: true)->id)->toBe($first->id);
 });
@@ -220,11 +219,10 @@ test('refunds stop at what is left of the charge', function () {
     $wallet = walletWithBalance(1_000_000);
     $post = Post::factory()->create();
     $charge = app(ChargeWallet::class)->execute($wallet->account, Operation::XPostCreate, 1, $post, $post->workspace);
-    $refundWalletCharge = app(RefundWalletCharge::class);
 
-    $first = $refundWalletCharge->execute($charge, 10_000, 'partial');
-    $second = $refundWalletCharge->execute($charge, 10_000, 'partial');
-    $third = $refundWalletCharge->execute($charge, 10_000, 'partial');
+    $first = refundWalletCharge($charge, 10_000, ChargeOutcome::Partial);
+    $second = refundWalletCharge($charge, 10_000, ChargeOutcome::Partial);
+    $third = refundWalletCharge($charge, 10_000, ChargeOutcome::Partial);
 
     expect($first->amount_micros)->toBe(10_000)
         ->and($second->amount_micros)->toBe(5_000)
@@ -243,11 +241,10 @@ test('a refund reads what is left of the charge again instead of the refund sum 
     $wallet = walletWithBalance(1_000_000);
     $charge = chargeWallet($wallet, Operation::XPostCreate);
     $stale = WalletTransaction::query()->withSum('refunds as refunded_micros', 'amount_micros')->findOrFail($charge->id);
-    $refundWalletCharge = app(RefundWalletCharge::class);
 
-    $refundWalletCharge->execute($charge, 10_000, 'partial');
-    $rest = $refundWalletCharge->execute($stale, 15_000, 'stale');
-    $nothing = $refundWalletCharge->execute($stale, 15_000, 'stale');
+    refundWalletCharge($charge, 10_000, ChargeOutcome::Partial);
+    $rest = refundWalletCharge($stale, 15_000, ChargeOutcome::Partial);
+    $nothing = refundWalletCharge($stale, 15_000, ChargeOutcome::Partial);
 
     expect($stale->refundedMicros())->toBe(0)
         ->and($rest->amount_micros)->toBe(5_000)
@@ -374,7 +371,7 @@ test('a key charged again many times keeps counting its attempts', function () {
 
     $charges = collect(range(1, 12))->map(function () use ($wallet): WalletTransaction {
         $charge = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
-        app(RefundWalletCharge::class)->execute($charge, 200_000, 'failed');
+        refundWalletCharge($charge, 200_000, ChargeOutcome::Failed);
 
         return $charge;
     });

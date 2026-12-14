@@ -3,12 +3,14 @@
 declare(strict_types=1);
 
 use App\Actions\Wallet\RecordWalletEntry;
+use App\Actions\Wallet\RefundWalletCharge;
 use App\Actions\Wallet\VerifyWalletLedger;
 use App\Enums\Plan\Slug;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\TransactionType;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
@@ -23,11 +25,13 @@ use App\Models\SocialAccount;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Models\Wallet;
+use App\Models\WalletTransaction;
 use App\Models\Workspace;
 use App\Services\Http\HostResolver;
 use App\Support\ChannelPermissions;
 use App\Support\Social\PendingConnection;
 use App\Support\Social\Poll;
+use App\Support\Wallet\WalletLock;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -408,6 +412,11 @@ function creditWallet(Wallet $wallet, int $amountMicros): void
         TransactionType::TopUp,
         $amountMicros,
     ));
+}
+
+function refundWalletCharge(WalletTransaction $charge, int $amountMicros, ChargeOutcome $outcome): ?WalletTransaction
+{
+    return WalletLock::run($charge->wallet_id, fn (Wallet $wallet): ?WalletTransaction => app(RefundWalletCharge::class)->execute($wallet, $charge, $amountMicros, $outcome));
 }
 
 function fundWalletThroughLedger(Wallet $wallet, int $amountMicros): void
