@@ -82,7 +82,6 @@ class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
         $response = $this->chargedRead(
             $account,
             Operation::XPostRead,
-            endpoint: 'GET /2/tweets/:id',
             read: fn (): Response => $this->fetchPost($account, $id, $fields),
             returnedQuantity: $this->returnedOneResource(...),
             chargeable: $publication,
@@ -106,7 +105,6 @@ class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
         $response = $this->chargedRead(
             $account,
             Operation::XPostRead,
-            endpoint: 'GET /2/tweets',
             read: fn (): Response => $this->fetchPosts($account, $ids, $fields),
             returnedQuantity: fn (Response $response): int => $response->collect('data')->keyBy('id')->count(),
             quantity: count($ids),

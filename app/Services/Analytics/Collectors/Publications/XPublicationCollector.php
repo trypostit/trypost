@@ -52,7 +52,6 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         $response = $this->chargedRead(
             $account,
             Operation::XPostRead,
-            endpoint: 'GET /2/users/:id/tweets',
             read: fn (): Response => $this->fetchTimeline($account, $cursor, $cutoff, $pageSize),
             returnedQuantity: fn (Response $response): int => $response->collect('data')->count(),
             quantity: $pageSize,

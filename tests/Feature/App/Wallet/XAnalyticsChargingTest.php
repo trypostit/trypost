@@ -106,7 +106,7 @@ test('a metrics read of a post with two reply polls charges three posts and refu
         ->and($charge->amount_micros)->toBe(-15_000)
         ->and($charge->chargeable->is($publication))->toBeTrue()
         ->and($charge->workspace_id)->toBe($this->channel->workspace_id)
-        ->and($charge->meta)->toEqual(['endpoint' => 'GET /2/tweets'])
+        ->and($charge->meta)->toBeNull()
         ->and($charge->fresh()->settled_at)->not->toBeNull()
         ->and(xRefundedMicros())->toBe(5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000);
@@ -123,7 +123,7 @@ test('a metrics read of a single post charges one post read and refunds it when 
     expect($charge->operation)->toBe(Operation::XPostRead)
         ->and($charge->quantity)->toBe(1)
         ->and($charge->amount_micros)->toBe(-5_000)
-        ->and($charge->meta)->toEqual(['endpoint' => 'GET /2/tweets/:id'])
+        ->and($charge->meta)->toBeNull()
         ->and($charge->fresh()->settled_at)->not->toBeNull()
         ->and(xRefundedMicros())->toBe($refundedMicros);
 })->with([

@@ -24,7 +24,6 @@ class XFollowerCollector extends AbstractFollowerCollector
         $response = $this->chargedRead(
             $account,
             Operation::XUserRead,
-            endpoint: 'GET /2/users/:id',
             read: fn (): Response => $this->fetchUser($account),
             returnedQuantity: $this->returnedOneResource(...),
         );

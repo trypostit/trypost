@@ -32,13 +32,12 @@ trait ChargesXReads
     protected function chargedRead(
         SocialAccount $account,
         Operation $operation,
-        string $endpoint,
         Closure $read,
         Closure $returnedQuantity,
         int $quantity = 1,
         ?Model $chargeable = null,
     ): Response {
-        $charge = $this->chargeRead($account, $operation, $quantity, $chargeable, ['endpoint' => $endpoint]);
+        $charge = $this->chargeRead($account, $operation, $quantity, $chargeable);
 
         try {
             $response = $read();
@@ -63,11 +62,9 @@ trait ChargesXReads
     }
 
     /**
-     * @param  array<string, mixed>  $meta
-     *
      * @throws AnalyticsCollectionException
      */
-    private function chargeRead(SocialAccount $account, Operation $operation, int $quantity, ?Model $chargeable, array $meta): ?WalletTransaction
+    private function chargeRead(SocialAccount $account, Operation $operation, int $quantity, ?Model $chargeable): ?WalletTransaction
     {
         if (! $account->isAnalyticsEnabled()) {
             throw AnalyticsCollectionException::skipped('X analytics is off for this channel.');
@@ -80,7 +77,6 @@ trait ChargesXReads
                 $quantity,
                 $chargeable ?? $account,
                 $account->workspace,
-                $meta,
             );
         } catch (InsufficientBalanceException) {
             throw AnalyticsCollectionException::skipped('The wallet cannot cover this X read.');
