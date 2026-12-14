@@ -13,7 +13,6 @@ use App\Exceptions\Post\QueueBusyException;
 use App\Http\Resources\Api\PostResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Mcp\Concerns\DescribesPostMedia;
-use App\Mcp\Concerns\DescribesXCost;
 use App\Models\Post;
 use App\Models\Workspace;
 use App\Support\PostPlatformMetaRules;
@@ -32,12 +31,11 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(true)]
-#[Description('Create one independent post per destination in the current workspace, as the web composer does when several channels are selected: each destination becomes its own post on its own channel, and the posts share a post_group_id. Each destination may override the shared content, media, content_type and meta. status draft keeps them editable, scheduled schedules them at scheduled_at or in each channel queue (queue: next or top), publishing publishes them now; one specific slot (queue_slot) is not taken here, use create-post-tool or move-post-to-slot-tool for that. When the acting member needs approval in this workspace, scheduled, queued and publish-now posts are stored with status pending_approval and wait for approve-post-tool. '.PostPlatformMetaRules::THREAD_REPLIES_DOCUMENTATION.' '.PostPlatformMetaRules::SCHEDULING_REQUIREMENTS.' '.self::X_COST_DESCRIPTION)]
+#[Description('Create one independent post per destination in the current workspace, as the web composer does when several channels are selected: each destination becomes its own post on its own channel, and the posts share a post_group_id. Each destination may override the shared content, media, content_type and meta. status draft keeps them editable, scheduled schedules them at scheduled_at or in each channel queue (queue: next or top), publishing publishes them now; one specific slot (queue_slot) is not taken here, use create-post-tool or move-post-to-slot-tool for that. When the acting member needs approval in this workspace, scheduled, queued and publish-now posts are stored with status pending_approval and wait for approve-post-tool. '.PostPlatformMetaRules::THREAD_REPLIES_DOCUMENTATION.' '.PostPlatformMetaRules::SCHEDULING_REQUIREMENTS.' On TryPost Cloud each X post is paid from the account\'s balance when it goes out. To check the cost first, create the posts as drafts and read the x_cost (US dollars) of each from preview-post-tool; when get-balance-tool is listed, compare their total with the balance (workspace admins). An X post the balance does not cover fails, and is sent again from the TryPost app once the balance is topped up.')]
 class CreatePostsTool extends Tool
 {
     use AuthorizesMcpTool;
     use DescribesPostMedia;
-    use DescribesXCost;
 
     public function handle(Request $request): Response|ResponseFactory
     {

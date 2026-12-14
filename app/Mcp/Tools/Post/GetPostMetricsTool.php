@@ -6,7 +6,6 @@ namespace App\Mcp\Tools\Post;
 
 use App\Actions\Analytics\ReadPublicationAnalytics;
 use App\Mcp\Concerns\AuthorizesMcpTool;
-use App\Mcp\Concerns\DescribesXAnalytics;
 use App\Models\Post;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -21,10 +20,10 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(true)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
-#[Description('Read the latest saved analytics of a published TryPost post, including reactions, comments, saves, reach, views, and watch time where supported. Values may lag the provider until the next analytics job. metrics is "unsupported" for an unpublished post or a network without analytics. '.self::X_ANALYTICS_DESCRIPTION)]
+#[Description('Read the latest saved analytics of a published TryPost post, including reactions, comments, saves, reach, views, and watch time where supported. Values may lag the provider until the next analytics job. metrics is "unsupported" for an unpublished post or a network without analytics. A post on an X channel with analytics_enabled false (list-social-accounts-tool) keeps the metrics of its last update until the account owner turns X analytics on in the TryPost app (turning it on fetches no earlier history); with it on, they also stop updating while the balance cannot pay for X reads.')]
 class GetPostMetricsTool extends Tool
 {
-    use AuthorizesMcpTool, DescribesXAnalytics;
+    use AuthorizesMcpTool;
 
     public function handle(Request $request): Response|ResponseFactory
     {

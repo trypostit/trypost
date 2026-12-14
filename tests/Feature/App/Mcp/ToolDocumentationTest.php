@@ -69,8 +69,7 @@ test('instagram first comments are advertised while discovering post formats', f
 });
 
 test('tools that create or send posts say what an x post costs and where to check it', function (string $tool) {
-    expect(mcpToolDescription($tool))->toContain($tool::X_COST_DESCRIPTION)
-        ->toContain('x_cost', 'preview-post-tool', 'get-balance-tool');
+    expect(mcpToolDescription($tool))->toContain('paid from the account\'s balance when it goes out', 'x_cost', 'preview-post-tool', 'get-balance-tool');
 })->with([
     'create-post' => [CreatePostTool::class],
     'create-posts' => [CreatePostsTool::class],

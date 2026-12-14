@@ -11,7 +11,6 @@ use App\Enums\Post\Status;
 use App\Exceptions\Post\QueueBusyException;
 use App\Http\Resources\Api\PostResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
-use App\Mcp\Concerns\DescribesXCost;
 use App\Models\Post;
 use App\Support\PostPlatformMetaRules;
 use App\Support\PostStatusRules;
@@ -29,11 +28,10 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(true)]
-#[Description('Publish a post now, schedule it at a custom time (scheduled_at) or put it in the channel queue (queue). Works on drafts and on scheduled posts. Use update-post-tool first to change its content, content_type or meta. It is validated like a scheduled post: text limits, required meta, the media rules of its content_type (see list-content-types-tool) and thread replies; a failure names the platform and field, and nothing is published. Posts that are publishing, published or failed cannot be changed or deleted. When the acting member needs approval in this workspace, the post is stored with status pending_approval instead and waits for approve-post-tool. '.PostPlatformMetaRules::SCHEDULING_REQUIREMENTS.' '.self::X_COST_DESCRIPTION)]
+#[Description('Publish a post now, schedule it at a custom time (scheduled_at) or put it in the channel queue (queue). Works on drafts and on scheduled posts. Use update-post-tool first to change its content, content_type or meta. It is validated like a scheduled post: text limits, required meta, the media rules of its content_type (see list-content-types-tool) and thread replies; a failure names the platform and field, and nothing is published. Posts that are publishing, published or failed cannot be changed or deleted. When the acting member needs approval in this workspace, the post is stored with status pending_approval instead and waits for approve-post-tool. '.PostPlatformMetaRules::SCHEDULING_REQUIREMENTS.' On TryPost Cloud an X post is paid from the account\'s balance when it goes out. Read x_cost (US dollars) from preview-post-tool before publishing and, when get-balance-tool is listed, compare it with the balance (workspace admins): an X post the balance does not cover fails, and is sent again from the TryPost app once the balance is topped up.')]
 class PublishPostTool extends Tool
 {
     use AuthorizesMcpTool;
-    use DescribesXCost;
 
     public function handle(Request $request): Response|ResponseFactory
     {

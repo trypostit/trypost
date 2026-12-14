@@ -10,7 +10,6 @@ use App\Dto\Analytics\PublicationFilter;
 use App\Enums\Analytics\DateRangePreset;
 use App\Http\Resources\Api\ChannelInsightsResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
-use App\Mcp\Concerns\DescribesXAnalytics;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Support\Analytics\ChannelMetrics;
@@ -29,10 +28,10 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(true)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
-#[Description('Get the insights of one channel for a date range (range preset 7d, 30d, mtd or custom with start and end; defaults to the last 30 days in your time zone), optionally narrowed by labels, untagged posts and post types: the summary, the metrics the channel reports and the metric series for the range and the previous range of the same length. In the series, posts, reach, views, impressions and profile_visits are totals of the posts published each day (or week), not daily account totals; followers is the follower count at the end of each bucket, and net_followers is the followers gained since the start of the range, so it is cumulative. growth is the monthly follower growth rate for the last 12 months (null when the channel does not report followers); it ignores the range, labels, untagged and types filters. Use list-channel-publications-tool for the ranked posts. '.self::X_ANALYTICS_DESCRIPTION)]
+#[Description('Get the insights of one channel for a date range (range preset 7d, 30d, mtd or custom with start and end; defaults to the last 30 days in your time zone), optionally narrowed by labels, untagged posts and post types: the summary, the metrics the channel reports and the metric series for the range and the previous range of the same length. In the series, posts, reach, views, impressions and profile_visits are totals of the posts published each day (or week), not daily account totals; followers is the follower count at the end of each bucket, and net_followers is the followers gained since the start of the range, so it is cumulative. growth is the monthly follower growth rate for the last 12 months (null when the channel does not report followers); it ignores the range, labels, untagged and types filters. Use list-channel-publications-tool for the ranked posts. On an X channel with analytics_enabled false (list-social-accounts-tool), the numbers stay as of their last update until the account owner turns X analytics on in the TryPost app (turning it on fetches no earlier history); with it on, they also stop updating while the balance cannot pay for X reads.')]
 class GetChannelInsightsTool extends Tool
 {
-    use AuthorizesMcpTool, DescribesXAnalytics;
+    use AuthorizesMcpTool;
 
     public function __construct(private readonly BuildChannelInsights $insights) {}
 

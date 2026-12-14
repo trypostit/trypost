@@ -10,7 +10,6 @@ use App\Actions\Analytics\ResolveAnalyticsRangePreset;
 use App\Dto\Analytics\PublicationFilter;
 use App\Enums\Analytics\DateRangePreset;
 use App\Mcp\Concerns\AuthorizesMcpTool;
-use App\Mcp\Concerns\DescribesXAnalytics;
 use App\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Arr;
@@ -28,10 +27,10 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(true)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
-#[Description('Get the current workspace analytics report for a date range (range preset 7d, 30d, mtd or custom with start and end; defaults to the last 30 days in your time zone), optionally narrowed to some channels (unknown channel ids are ignored, like the web Insights page) and by labels or untagged posts (post metrics only; followers stay account-wide), including summary, follower and post charts, top posts, per-account performance, data bounds, and sync coverage. '.self::X_ANALYTICS_DESCRIPTION)]
+#[Description('Get the current workspace analytics report for a date range (range preset 7d, 30d, mtd or custom with start and end; defaults to the last 30 days in your time zone), optionally narrowed to some channels (unknown channel ids are ignored, like the web Insights page) and by labels or untagged posts (post metrics only; followers stay account-wide), including summary, follower and post charts, top posts, per-account performance, data bounds, and sync coverage. X channels with analytics_enabled false (list-social-accounts-tool) count with their numbers as of their last update until the account owner turns X analytics on in the TryPost app (turning it on fetches no earlier history); with it on, they also stop updating while the balance cannot pay for X reads.')]
 class GetAnalyticsReportTool extends Tool
 {
-    use AuthorizesMcpTool, DescribesXAnalytics;
+    use AuthorizesMcpTool;
 
     public function __construct(
         private readonly BuildWorkspaceAnalyticsReport $analytics,
