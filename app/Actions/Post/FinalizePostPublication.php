@@ -108,6 +108,6 @@ class FinalizePostPublication
     {
         $hour = ($post->publication_updated_at ?? now())->startOfHour();
 
-        SendWalletPostsBlockedDigest::dispatch($post->workspace->account, $hour->toIso8601String())->delay($hour->addHour());
+        SendWalletPostsBlockedDigest::dispatch($post->workspace->account, $hour->toImmutable())->delay($hour->addHour());
     }
 }

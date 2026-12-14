@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace App\Jobs\Wallet;
 
-use App\Enums\Post\PublishStatus;
-use App\Exceptions\Social\ErrorCategory;
 use App\Mail\WalletPostsBlocked;
 use App\Models\Account;
 use App\Models\Post;
-use App\Support\Wallet\BalanceBlock;
+use App\Support\Social\ThreadProgress;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
 class SendWalletPostsBlockedDigest implements ShouldBeUnique, ShouldQueue
@@ -24,14 +23,14 @@ class SendWalletPostsBlockedDigest implements ShouldBeUnique, ShouldQueue
 
     public int $uniqueFor = 7200;
 
-    public function __construct(public Account $account, public string $hourStartsAt)
+    public function __construct(public Account $account, public CarbonImmutable $hourStartsAt)
     {
         $this->onQueue('wallet');
     }
 
     public function uniqueId(): string
     {
-        return "{$this->account->id}:{$this->hourStartsAt}";
+        return "{$this->account->id}:{$this->hourStartsAt->toIso8601String()}";
     }
 
     public function handle(): void
@@ -40,21 +39,19 @@ class SendWalletPostsBlockedDigest implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $hour = CarbonImmutable::parse($this->hourStartsAt);
-
         $postIds = Post::query()
             ->whereIn('workspace_id', $this->account->workspaces()->select('id'))
-            ->failed()
-            ->publicationIn(PublishStatus::Failed)
-            ->inErrorCategory(ErrorCategory::InsufficientBalance)
-            ->where('publication_updated_at', '>=', $hour)
-            ->where('publication_updated_at', '<', $hour->addHour())
+            ->blockedForBalanceBetween($this->hourStartsAt, $this->hourStartsAt->addHour())
             ->get(['id', 'error_context'])
-            ->filter(BalanceBlock::stoppedBeforeSending(...))
+            ->reject(fn (Post $post): bool => ThreadProgress::hasPublishedRoot($post->error_context))
             ->pluck('id')
             ->all();
 
         if (blank($postIds)) {
+            return;
+        }
+
+        if (! Cache::add("wallet:posts-blocked-digest:{$this->uniqueId()}", true, now()->addDay())) {
             return;
         }
 

@@ -479,6 +479,15 @@ class Post extends Model
      * Unknown also matches a category the enum does not know (Google Business
      * writes `review_unconfirmed`), as `ErrorCategory::fromValueOrUnknown()` reads it.
      */
+    public function scopeBlockedForBalanceBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
+    {
+        return $query->failed()
+            ->publicationIn(PublishStatus::Failed)
+            ->inErrorCategory(ErrorCategory::InsufficientBalance)
+            ->where('posts.publication_updated_at', '>=', $from)
+            ->where('posts.publication_updated_at', '<', $until);
+    }
+
     public function scopeInErrorCategory(Builder $query, ErrorCategory $category): Builder
     {
         if ($category !== ErrorCategory::Unknown) {

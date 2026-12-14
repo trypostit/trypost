@@ -171,7 +171,7 @@ test('three X posts blocked in one hour queue one digest and no failed-post emai
     Queue::assertPushed(SendWalletPostsBlockedDigest::class, fn (SendWalletPostsBlockedDigest $digest): bool => $digest->delay->equalTo(now()->startOfHour()->addHour()));
     Queue::assertNotPushed(SendNotification::class);
 
-    $job = new SendWalletPostsBlockedDigest($wallet->account, now()->startOfHour()->toIso8601String());
+    $job = new SendWalletPostsBlockedDigest($wallet->account, now()->startOfHour());
     expect($job->uniqueId())->toBe("{$wallet->account_id}:".now()->startOfHour()->toIso8601String());
 });
 
@@ -194,7 +194,7 @@ test('a thread blocked for balance after its first post went out emails the memb
 
     Mail::fake();
     $blocked = blockedXPost($channel, $owner, now());
-    (new SendWalletPostsBlockedDigest($wallet->account, now()->startOfHour()->toIso8601String()))->handle();
+    (new SendWalletPostsBlockedDigest($wallet->account, now()->startOfHour()))->handle();
 
     Mail::assertQueued(WalletPostsBlocked::class, fn (WalletPostsBlocked $mail): bool => $mail->postIds === [$blocked->id]);
 });
@@ -208,7 +208,7 @@ test('the digest lists the posts blocked in that hour in one email', function ()
     blockedXPost($channel, $owner, $hour->addMinutes(55));
     blockedXPost($channel, $owner, $hour->subHours(2));
 
-    (new SendWalletPostsBlockedDigest($wallet->account, $hour->toIso8601String()))->handle();
+    (new SendWalletPostsBlockedDigest($wallet->account, $hour))->handle();
 
     Mail::assertQueued(WalletPostsBlocked::class, 1);
     Mail::assertQueued(WalletPostsBlocked::class, fn (WalletPostsBlocked $mail): bool => count($mail->postIds) === 3 && $mail->hasTo($owner->email));
@@ -225,7 +225,7 @@ test('an account without an active subscription is never asked by email to add f
 
     CheckWalletBalance::dispatchSync($wallet);
     $this->artisan('wallets:warn-x-posts-at-risk')->assertSuccessful();
-    (new SendWalletPostsBlockedDigest($wallet->account->fresh(), $hour->toIso8601String()))->handle();
+    (new SendWalletPostsBlockedDigest($wallet->account->fresh(), $hour))->handle();
 
     Mail::assertNothingQueued();
     Mail::assertNothingSent();
@@ -235,7 +235,7 @@ test('the digest sends nothing when no post was blocked in that hour', function 
     Mail::fake();
     [, , $wallet] = walletEmailOwner();
 
-    (new SendWalletPostsBlockedDigest($wallet->account, CarbonImmutable::now('UTC')->startOfHour()->toIso8601String()))->handle();
+    (new SendWalletPostsBlockedDigest($wallet->account, CarbonImmutable::now('UTC')->startOfHour()))->handle();
 
     Mail::assertNothingQueued();
 });
@@ -405,13 +405,26 @@ test('a post failing just before the hour turns is reported once, by the digest 
 
     app(FinalizePostPublication::class)->handle($late);
 
-    Queue::assertPushed(SendWalletPostsBlockedDigest::class, fn (SendWalletPostsBlockedDigest $job): bool => $job->hourStartsAt === $hour->subHour()->toIso8601String());
+    Queue::assertPushed(SendWalletPostsBlockedDigest::class, fn (SendWalletPostsBlockedDigest $job): bool => $job->hourStartsAt->equalTo($hour->subHour()));
 
-    (new SendWalletPostsBlockedDigest($wallet->account, $hour->subHour()->toIso8601String()))->handle();
-    (new SendWalletPostsBlockedDigest($wallet->account, $hour->toIso8601String()))->handle();
+    (new SendWalletPostsBlockedDigest($wallet->account, $hour->subHour()))->handle();
+    (new SendWalletPostsBlockedDigest($wallet->account, $hour))->handle();
 
     Mail::assertQueued(WalletPostsBlocked::class, 1);
     Mail::assertQueued(WalletPostsBlocked::class, fn (WalletPostsBlocked $mail): bool => $mail->postIds === [$late->id]);
+});
+
+test('a second digest for an hour already sent sends nothing', function () {
+    Mail::fake();
+    $hour = CarbonImmutable::now('UTC')->startOfHour();
+    [$owner, , $wallet, $channel] = walletEmailOwner();
+    blockedXPost($channel, $owner, $hour->addMinutes(10));
+    $this->travelTo($hour->addHour()->addMinutes(1));
+
+    (new SendWalletPostsBlockedDigest($wallet->account, $hour))->handle();
+    (new SendWalletPostsBlockedDigest($wallet->account, $hour))->handle();
+
+    Mail::assertQueued(WalletPostsBlocked::class, 1);
 });
 
 test('two digests never repeat a post', function () {
@@ -420,12 +433,12 @@ test('two digests never repeat a post', function () {
     [$owner, , $wallet, $channel] = walletEmailOwner();
     $first = blockedXPost($channel, $owner, $hour->subMinutes(10));
     $this->travelTo($hour->addMinutes(5));
-    (new SendWalletPostsBlockedDigest($wallet->account, $hour->subHour()->toIso8601String()))->handle();
+    (new SendWalletPostsBlockedDigest($wallet->account, $hour->subHour()))->handle();
 
     $this->travelTo($hour->addMinutes(20));
     $second = blockedXPost($channel, $owner, $hour->addMinutes(10));
     $this->travelTo($hour->addHour()->addMinutes(1));
-    (new SendWalletPostsBlockedDigest($wallet->account, $hour->toIso8601String()))->handle();
+    (new SendWalletPostsBlockedDigest($wallet->account, $hour))->handle();
 
     $sent = Mail::queued(WalletPostsBlocked::class)->map(fn (WalletPostsBlocked $mail): array => $mail->postIds)->all();
     expect($sent)->toBe([[$first->id], [$second->id]]);
