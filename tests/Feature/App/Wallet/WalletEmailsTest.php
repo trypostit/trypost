@@ -15,6 +15,7 @@ use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\SendNotification;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Jobs\Wallet\SendWalletPostsBlockedDigest;
+use App\Mail\PostPublishFailed;
 use App\Mail\WalletAutoToppedUp;
 use App\Mail\WalletAutoTopUpFailed;
 use App\Mail\WalletAutoTopUpLimitReached;
@@ -258,6 +259,18 @@ test('an account without an active subscription is never asked by email to add f
 
     Mail::assertNothingQueued();
     Mail::assertNothingSent();
+})->with(['on the no-card trial' => 'putOnGenericTrial', 'cancelled' => 'cancelStripeSubscription']);
+
+test('an X post blocked for balance on an account without a subscription emails the members that it failed', function (string $endSubscription) {
+    Queue::fake();
+    [$owner, , $wallet, $channel] = walletEmailOwner();
+    $endSubscription($wallet->account);
+    $post = Post::factory()->forAccount($channel)->scheduled()->blockedForBalance()->create(['user_id' => $owner->id, 'status' => PostStatus::Publishing]);
+
+    app(FinalizePostPublication::class)->handle($post);
+
+    Queue::assertPushed(SendNotification::class, fn (SendNotification $notification): bool => $notification->mailable instanceof PostPublishFailed);
+    Queue::assertNotPushed(SendWalletPostsBlockedDigest::class);
 })->with(['on the no-card trial' => 'putOnGenericTrial', 'cancelled' => 'cancelStripeSubscription']);
 
 test('the digest sends nothing when no post was blocked in that hour', function () {

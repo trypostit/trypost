@@ -90,7 +90,7 @@ class FinalizePostPublication
      */
     private function notify(Post $post, bool $successful): void
     {
-        if (! $successful && BalanceBlock::stoppedBeforeSending($post)) {
+        if ($this->goesToBlockedDigest($post, $successful)) {
             $this->queueBlockedDigest($post);
 
             return;
@@ -102,6 +102,20 @@ class FinalizePostPublication
                 type: $successful ? Type::PostPublished : Type::PostFailed,
                 mailable: $successful ? new PostPublished($post) : new PostPublishFailed($post),
             ));
+    }
+
+    /** The digest asks the owner to add funds, which needs a subscription; without one the members get the usual failure email. */
+    private function goesToBlockedDigest(Post $post, bool $successful): bool
+    {
+        if ($successful) {
+            return false;
+        }
+
+        if (! BalanceBlock::stoppedBeforeSending($post)) {
+            return false;
+        }
+
+        return $post->workspace->account->hasActiveSubscription();
     }
 
     private function queueBlockedDigest(Post $post): void
