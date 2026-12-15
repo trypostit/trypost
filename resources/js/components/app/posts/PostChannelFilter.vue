@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { IconChartBarOff, IconLayoutGrid, IconPlus } from '@tabler/icons-vue';
+import { IconCircleX, IconLayoutGrid, IconPlus } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
@@ -106,9 +106,9 @@ const { open: openConnectDialog } = useConnectChannelDialog();
                     />
                     <span class="min-w-0 truncate">{{ option.label }}</span>
                 </span>
-                <IconChartBarOff
+                <IconCircleX
                     v-if="isInsightsOff(option.id)"
-                    class="ml-auto size-4 shrink-0 text-muted-foreground"
+                    class="ml-auto size-4 shrink-0 text-destructive"
                     :title="$t('analytics.dashboard.channel_insights_off')"
                     :aria-label="$t('analytics.dashboard.channel_insights_off')"
                     role="img"
