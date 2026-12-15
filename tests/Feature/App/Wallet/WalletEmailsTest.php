@@ -559,7 +559,7 @@ test('an auto top-up that would pass its monthly limit does not cover the posts'
         'auto_top_up_monthly_limit_micros' => 10_000_000,
         'auto_top_up_payment_method_id' => 'pm_saved_card',
     ]);
-    WalletLock::run($wallet->id, fn (Wallet $locked): WalletTransaction => app(RecordWalletEntry::class)->withoutAutoTopUp($locked, TransactionType::AutoTopUp, 10_000_000));
+    WalletLock::run($wallet->id, fn (Wallet $locked): WalletTransaction => app(RecordWalletEntry::class)->withoutBalanceCheck($locked, TransactionType::AutoTopUp, 10_000_000));
     setWalletBalanceThroughLedger($wallet, 0);
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
 

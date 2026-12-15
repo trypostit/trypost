@@ -103,7 +103,7 @@ class ReverseWalletTopUp
                 return $debit;
             }
 
-            return $this->recordWalletEntry->withoutAutoTopUp($wallet, TransactionType::Adjustment, 0, [
+            return $this->recordWalletEntry->withoutBalanceCheck($wallet, TransactionType::Adjustment, 0, [
                 'idempotency_key' => $key,
                 'reversed_payment_intent_id' => $paymentIntentId,
             ]);
@@ -136,7 +136,7 @@ class ReverseWalletTopUp
             return null;
         }
 
-        return $this->recordWalletEntry->withoutAutoTopUp($wallet, TransactionType::Adjustment, -$debitMicros, [
+        return $this->recordWalletEntry->withoutBalanceCheck($wallet, TransactionType::Adjustment, -$debitMicros, [
             'idempotency_key' => $key,
             'attempt' => $attempt,
             'reversed_payment_intent_id' => $paymentIntentId,

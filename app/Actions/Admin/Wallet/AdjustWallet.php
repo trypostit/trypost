@@ -31,7 +31,7 @@ class AdjustWallet
                 return $existing;
             }
 
-            $transaction = $this->recordWalletEntry->withoutAutoTopUp($wallet, TransactionType::Adjustment, $amountMicros, [
+            $transaction = $this->recordWalletEntry->withoutBalanceCheck($wallet, TransactionType::Adjustment, $amountMicros, [
                 'idempotency_key' => $idempotencyKey,
                 'actor_id' => $admin->id,
                 'meta' => ['reason' => $reason],

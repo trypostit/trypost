@@ -1334,3 +1334,32 @@ test('a wallet above its threshold asks Stripe for no exchange rate', function (
     expect($stripe->requests)->toBe([])
         ->and($stripe->quote->requests)->toBe([]);
 });
+
+test('a read holding more than it will cost charges the card only when its real cost crosses the threshold', function (int $returnedPosts, int $topUps) {
+    Queue::fake([TopUpWalletAutomatically::class]);
+    setWalletBalanceThroughLedger($this->wallet, Micros::fromDollars(10) + Operation::XPostRead->costMicros(60));
+
+    $charge = app(ChargeWallet::class)->execute($this->account, Operation::XPostRead, 100);
+
+    expect($this->wallet->fresh()->balance_micros)->toBeLessThan(Micros::fromDollars(10));
+    Queue::assertNotPushed(TopUpWalletAutomatically::class);
+
+    app(SettleWalletCharge::class)->execute($charge, ChargeOutcome::Partial, $returnedPosts);
+
+    Queue::assertPushedTimes(TopUpWalletAutomatically::class, $topUps);
+})->with([
+    'nothing new to read' => [0, 0],
+    'still above the threshold' => [60, 0],
+    'below the threshold' => [61, 1],
+]);
+
+test('a read holding more than it will cost sends no low balance email', function () {
+    Mail::fake();
+    $this->wallet->update(['auto_top_up_enabled' => false, 'low_balance_notified_at' => null]);
+    setWalletBalanceThroughLedger($this->wallet->refresh(), Micros::fromDollars(10) + Operation::XPostRead->costMicros(60));
+
+    $charge = app(ChargeWallet::class)->execute($this->account, Operation::XPostRead, 100);
+    app(SettleWalletCharge::class)->execute($charge, ChargeOutcome::Partial, 0);
+
+    Mail::assertNothingOutgoing();
+});

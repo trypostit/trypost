@@ -28,12 +28,14 @@ class RecordWalletEntry
     }
 
     /**
-     * A debit that is not usage never starts an automatic top-up: money taken
-     * back through Stripe or by an admin is not charged again to the card.
+     * A debit that must not start an automatic top-up by itself: money taken
+     * back through Stripe or by an admin is not charged again to the card, and
+     * a read holds the most it may cost until SettleWalletCharge refunds the
+     * rest and checks the balance.
      *
      * @param  array<string, mixed>  $attributes
      */
-    public function withoutAutoTopUp(Wallet $wallet, TransactionType $type, int $amountMicros, array $attributes = []): WalletTransaction
+    public function withoutBalanceCheck(Wallet $wallet, TransactionType $type, int $amountMicros, array $attributes = []): WalletTransaction
     {
         return $this->write($wallet, $type, $amountMicros, $attributes);
     }

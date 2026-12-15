@@ -6,6 +6,7 @@ namespace App\Actions\Wallet;
 
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\TransactionType;
+use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Support\Wallet\WalletLock;
@@ -41,6 +42,10 @@ class SettleWalletCharge
             $this->refund($wallet, $charge, $outcome, $this->refundMicros($charge, $outcome, $returnedQuantity));
 
             $charge->update(['settled_at' => now(), 'x_post_id' => $charge->operation->isXPostCreate() ? $xPostId : null]);
+
+            if (! $charge->operation->isWrite()) {
+                CheckWalletBalance::dispatch($wallet)->afterCommit();
+            }
 
             return true;
         });

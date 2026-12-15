@@ -441,7 +441,7 @@ function setWalletBalanceThroughLedger(Wallet $wallet, int $balanceMicros): Wall
             return;
         }
 
-        app(RecordWalletEntry::class)->withoutAutoTopUp($locked, TransactionType::Adjustment, $balanceMicros - $locked->balance_micros);
+        app(RecordWalletEntry::class)->withoutBalanceCheck($locked, TransactionType::Adjustment, $balanceMicros - $locked->balance_micros);
     });
 
     return $wallet->refresh();

@@ -149,7 +149,7 @@ class ChargeWallet
             throw new InsufficientBalanceException($costMicros, $lockedWallet->balance_micros);
         }
 
-        return $this->recordWalletEntry->execute($lockedWallet, TransactionType::Charge, -$costMicros, [
+        $attributes = [
             'workspace_id' => $workspace?->id,
             'operation' => $operation,
             'quantity' => $quantity,
@@ -160,7 +160,13 @@ class ChargeWallet
             'attempt' => $attempt,
             'segment' => $segment,
             'meta' => filled($meta) ? $meta : null,
-        ]);
+        ];
+
+        if ($operation->isWrite()) {
+            return $this->recordWalletEntry->execute($lockedWallet, TransactionType::Charge, -$costMicros, $attributes);
+        }
+
+        return $this->recordWalletEntry->withoutBalanceCheck($lockedWallet, TransactionType::Charge, -$costMicros, $attributes);
     }
 
     private function canResend(?WalletTransaction $charge, bool $reusesUnrefundedCharge): bool
