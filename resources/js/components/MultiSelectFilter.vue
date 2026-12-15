@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import { IconChevronDown, IconSearch } from '@tabler/icons-vue';
 import { createReusableTemplate } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
@@ -13,6 +14,7 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover';
 import { useBelowBreakpoint } from '@/composables/useBreakpoint';
+import { blank, filled } from '@/lib/helpers';
 import { filterBySearch } from '@/lib/search';
 import type { MultiSelectOption } from '@/types/multi-select';
 
@@ -69,10 +71,35 @@ const visibleOptions = computed(() =>
     ]),
 );
 
+const pickableOptions = computed(() =>
+    visibleOptions.value.filter((option) => blank(option.href)),
+);
+
+const linkOptions = computed(() =>
+    visibleOptions.value.filter(
+        (option): option is MultiSelectOption & { href: string } =>
+            filled(option.href),
+    ),
+);
+
+const optionRowClass = computed((): string => {
+    if (props.compact) {
+        return 'min-h-8 px-2 py-1.5 leading-5';
+    }
+
+    return 'min-h-12 p-2';
+});
+
 const toggle = (id: string): void => {
-    selectedIds.value = selectedIds.value.includes(id)
-        ? selectedIds.value.filter((selected) => selected !== id)
-        : [...selectedIds.value, id];
+    if (selectedIds.value.includes(id)) {
+        selectedIds.value = selectedIds.value.filter(
+            (selected) => selected !== id,
+        );
+
+        return;
+    }
+
+    selectedIds.value = [...selectedIds.value, id];
 };
 
 const selectedCount = computed(
@@ -91,7 +118,9 @@ const toggleAll = (): void => {
         return;
     }
 
-    selectedIds.value = props.options.map((option) => option.id);
+    selectedIds.value = props.options
+        .filter((option) => blank(option.href))
+        .map((option) => option.id);
 };
 </script>
 
@@ -146,10 +175,10 @@ const toggleAll = (): void => {
                 </slot>
             </template>
             <div
-                v-for="option in visibleOptions"
+                v-for="option in pickableOptions"
                 :key="option.id"
                 class="flex cursor-pointer items-center gap-3 rounded-lg text-sm transition-control hover:bg-accent"
-                :class="compact ? 'min-h-8 px-2 py-1.5 leading-5' : 'min-h-12 p-2'"
+                :class="optionRowClass"
                 :data-testid="`${testId}-option-${option.id}`"
                 @click="toggle(option.id)"
             >
@@ -175,6 +204,21 @@ const toggleAll = (): void => {
                     @update:model-value="toggle(option.id)"
                 />
             </div>
+            <Link
+                v-for="option in linkOptions"
+                :key="option.id"
+                :href="option.href"
+                class="flex items-center gap-3 rounded-lg text-sm transition-control hover:bg-accent"
+                :class="optionRowClass"
+                :aria-label="option.ariaLabel ?? option.label"
+                :data-testid="`${testId}-option-${option.id}`"
+            >
+                <span class="min-w-0 flex-1">
+                    <slot name="option" :option="option">{{
+                        option.label
+                    }}</slot>
+                </span>
+            </Link>
         </div>
 
         <slot name="footer" />

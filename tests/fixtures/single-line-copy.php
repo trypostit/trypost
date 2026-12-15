@@ -21,6 +21,7 @@ return [
     'posts.status.deleted_on_network' => 10,
     'labels.actions.view_insights' => 20,
     'analytics.dashboard.show_more_channels' => 30,
+    'analytics.dashboard.channel_insights_off' => 21,
     'labels.meta.posts' => 18,
     'accounts.connect.actions.back' => 8,
     'accounts.connect.actions.connect_again' => 17,

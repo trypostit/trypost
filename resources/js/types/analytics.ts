@@ -186,6 +186,7 @@ export interface AnalyticsChannelOption {
     avatar_url: string | null;
     status: SocialAccountStatusValue;
     analytics_key: string;
+    insights_off: boolean;
 }
 
 export type SummaryMetric = keyof AnalyticsReport['summary'];
