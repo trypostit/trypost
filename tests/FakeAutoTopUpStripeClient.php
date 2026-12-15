@@ -26,8 +26,7 @@ final class FakeAutoTopUpStripeClient implements ClientInterface
     /** @var array<string, array<string, mixed>> */
     public array $invoices = [];
 
-    /** The customer's credit on Stripe, which it takes off any invoice. */
-    public int $customerCreditMinorUnits = 0;
+    public int $subscriptionCreditMinorUnits = 0;
 
     /** @var array<string, int> */
     public array $refusals = [];
@@ -261,7 +260,7 @@ final class FakeAutoTopUpStripeClient implements ClientInterface
 
         $invoice = &$this->invoices[data_get($params, 'invoice')];
         $invoice['total'] += data_get($params, 'amount');
-        $invoice['amount_due'] = max(0, $invoice['total'] - $this->customerCreditMinorUnits);
+        $invoice['amount_due'] = max(0, $invoice['total'] - $this->subscriptionCreditMinorUnits);
 
         return $this->response($this->replays[$idempotencyKey] = ['id' => 'ii_auto', 'object' => 'invoiceitem', ...$params]);
     }

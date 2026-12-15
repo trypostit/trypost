@@ -27,7 +27,7 @@ class ChargeWalletAutoTopUp
         } catch (ApiErrorException $exception) {
             throw_unless(StripeErrors::isCardRefused($exception), $exception);
 
-            $this->fail($wallet, $attempt, $invoice);
+            $this->failAttempt($wallet, $attempt, $invoice);
 
             return;
         }
@@ -38,7 +38,7 @@ class ChargeWalletAutoTopUp
     private function charge(AutoTopUpAttempt $attempt, ?StripeInvoice $invoice): string
     {
         if (blank($invoice)) {
-            return $this->chargeCard($attempt);
+            return $this->chargeWithoutInvoice($attempt);
         }
 
         $paymentIntentId = $invoice->payments->first()->payment->payment_intent;
@@ -51,7 +51,7 @@ class ChargeWalletAutoTopUp
         return $paymentIntentId;
     }
 
-    private function chargeCard(AutoTopUpAttempt $attempt): string
+    private function chargeWithoutInvoice(AutoTopUpAttempt $attempt): string
     {
         return Cashier::stripe()->paymentIntents->create([
             'amount' => $attempt->payment->amountMinorUnits,
@@ -66,7 +66,7 @@ class ChargeWalletAutoTopUp
     }
 
     /** The attempt ends first, so an invoice Stripe cannot void now never has its card charged again. */
-    private function fail(Wallet $wallet, AutoTopUpAttempt $attempt, ?StripeInvoice $invoice): void
+    private function failAttempt(Wallet $wallet, AutoTopUpAttempt $attempt, ?StripeInvoice $invoice): void
     {
         $this->failAutoTopUp->forAttempt($wallet, $attempt->startedAt);
 

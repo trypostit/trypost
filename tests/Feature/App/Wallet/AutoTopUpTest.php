@@ -265,10 +265,10 @@ test('a refused top-up whose invoice Stripe cannot void now is still failed and 
     Mail::assertQueued(WalletAutoTopUpFailed::class, 1);
 });
 
-test('a customer with a balance on Stripe is charged exactly the top-up, without an invoice', function (int $credit) {
+test('a customer with a subscription credit or debt on Stripe is charged exactly the top-up, without an invoice', function (int $credit) {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
-    $stripe->customerCreditMinorUnits = $credit;
+    $stripe->subscriptionCreditMinorUnits = $credit;
 
     chargeAutoTopUpWallet($this->wallet);
 
@@ -293,10 +293,10 @@ test('a customer with a balance on Stripe is charged exactly the top-up, without
         ->and($this->wallet->fresh()->balance_micros)->toBe(159_800_000);
 })->with(['credit under the top-up' => 400, 'credit over the top-up' => 50_000, 'a debt' => -300]);
 
-test('a top-up of a customer with credit that Stripe fails midway charges the card once', function (string $failure, string $step) {
+test('a top-up of a customer with a subscription credit that Stripe fails midway charges the card once', function (string $failure, string $step) {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
-    $stripe->customerCreditMinorUnits = 400;
+    $stripe->subscriptionCreditMinorUnits = 400;
     $stripe->{$failure} = [$step => 1];
     setWalletBalanceThroughLedger($this->wallet, 9_000_000);
     $job = new TopUpWalletAutomatically($this->wallet);
@@ -313,10 +313,10 @@ test('a top-up of a customer with credit that Stripe fails midway charges the ca
 })->with(['refused' => 'refusals', 'answer lost' => 'lostResponses'])
     ->with(['invoices.delete', 'payment_intents.create']);
 
-test('a customer with credit whose card is refused has auto top-up turned off', function () {
+test('a customer with a subscription credit whose card is refused has auto top-up turned off', function () {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe('declined');
-    $stripe->customerCreditMinorUnits = 400;
+    $stripe->subscriptionCreditMinorUnits = 400;
 
     chargeAutoTopUpWallet($this->wallet);
 

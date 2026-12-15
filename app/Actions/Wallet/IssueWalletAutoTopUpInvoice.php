@@ -13,22 +13,21 @@ use Stripe\Invoice as StripeInvoice;
 class IssueWalletAutoTopUpInvoice
 {
     /**
-     * Null when the customer has a balance on Stripe (a downgrade leaves a
-     * credit): Stripe takes it off any invoice, which would charge another
-     * amount and spend what belongs to the subscription.
+     * The finalized invoice of the top-up, or null when the card has to be
+     * charged without one (see `isChangedBySubscriptionCredit()`).
      *
-     * A repeated idempotency key answers with the first response (the draft),
-     * so the invoice is read again to resume it where the last try stopped.
+     * A retry gets the first answer again for a repeated idempotency key (the
+     * draft), so the invoice is read to resume it where the last try stopped.
      */
     public function execute(AutoTopUpAttempt $attempt): ?StripeInvoice
     {
-        $invoice = $this->find($this->draft($attempt));
+        $invoice = $this->findUnlessDeleted($this->createDraft($attempt));
 
         if ($invoice?->status !== StripeInvoice::STATUS_DRAFT) {
             return $invoice;
         }
 
-        if ($invoice->amount_due !== $attempt->payment->amountMinorUnits) {
+        if ($this->isChangedBySubscriptionCredit($invoice, $attempt)) {
             Cashier::stripe()->invoices->delete($invoice->id);
 
             return null;
@@ -37,7 +36,17 @@ class IssueWalletAutoTopUpInvoice
         return Cashier::stripe()->invoices->finalizeInvoice($invoice->id, ['auto_advance' => false, 'expand' => ['payments']]);
     }
 
-    private function draft(AutoTopUpAttempt $attempt): string
+    /**
+     * Moving to a cheaper plan leaves the customer a subscription credit on
+     * Stripe (not the wallet's balance), which Stripe takes off any invoice. It
+     * belongs to the next renewals, never to a top-up.
+     */
+    private function isChangedBySubscriptionCredit(StripeInvoice $invoice, AutoTopUpAttempt $attempt): bool
+    {
+        return $invoice->amount_due !== $attempt->payment->amountMinorUnits;
+    }
+
+    private function createDraft(AutoTopUpAttempt $attempt): string
     {
         $invoice = Cashier::stripe()->invoices->create([
             'customer' => $attempt->customerId,
@@ -60,8 +69,8 @@ class IssueWalletAutoTopUpInvoice
         return $invoice->id;
     }
 
-    /** An earlier try deletes the draft of a customer with a balance. */
-    private function find(string $invoiceId): ?StripeInvoice
+    /** A draft deleted by an earlier try tells this one to charge without an invoice too, so the card is never charged both ways. */
+    private function findUnlessDeleted(string $invoiceId): ?StripeInvoice
     {
         try {
             return Cashier::stripe()->invoices->retrieve($invoiceId, ['expand' => ['payments']]);
