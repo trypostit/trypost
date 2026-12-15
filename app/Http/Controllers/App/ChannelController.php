@@ -317,7 +317,7 @@ class ChannelController extends Controller
     }
 
     /**
-     * @return array{per_post: string, followers_per_month: string}|null
+     * @return array{per_post: string, followers_per_month: string, history: array{count: int, cost: string}|null}|null
      */
     private function xAnalyticsEstimate(SocialAccount $account): ?array
     {
@@ -325,7 +325,7 @@ class ChannelController extends Controller
             return null;
         }
 
-        return XAnalyticsEstimateResource::make(null)->resolve();
+        return XAnalyticsEstimateResource::make($account)->resolve();
     }
 
     private function xReadsUnfunded(SocialAccount $account): bool

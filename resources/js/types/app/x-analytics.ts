@@ -1,7 +1,13 @@
-export type XAnalyticsEstimate = {
+export interface XHistoryEstimate {
+    count: number;
+    cost: string;
+}
+
+export interface XAnalyticsEstimate {
     per_post: string;
     followers_per_month: string;
-};
+    history: XHistoryEstimate | null;
+}
 
 export interface XAnalyticsChannel {
     id: string;

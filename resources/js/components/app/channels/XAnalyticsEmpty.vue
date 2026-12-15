@@ -4,6 +4,7 @@ import { IconChartBarOff } from '@tabler/icons-vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import { Button } from '@/components/ui/button';
 import { useXAnalytics } from '@/composables/app/channels/useXAnalytics';
+import { xAnalyticsDescription } from '@/lib/app/xAnalyticsEstimate';
 import type { XAnalyticsChannel, XAnalyticsEstimate } from '@/types/app/x-analytics';
 
 const props = defineProps<{
@@ -19,7 +20,7 @@ const { isSaving, enableAndReload } = useXAnalytics(() => props.channel);
         data-testid="x-analytics-empty"
         :icon="IconChartBarOff"
         :title="$t('channels.x_analytics.empty_title')"
-        :description="$t('channels.x_analytics.empty_description', estimate)"
+        :description="xAnalyticsDescription($t, 'channels.x_analytics.empty_description', estimate)"
     >
         <template #action>
             <Button

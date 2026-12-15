@@ -30,7 +30,7 @@ beforeEach(function (): void {
     $this->channel = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 });
 
-test('the owner turns X analytics on and the channel starts without a backfill', function () {
+test('the owner turns X analytics on and the import of its history starts', function () {
     enablePostHog();
     Bus::fake([TrackXAnalyticsToggled::class]);
 
@@ -40,11 +40,8 @@ test('the owner turns X analytics on and the channel starts without a backfill',
 
     expect($this->channel->fresh()->x_analytics_enabled_at)->not->toBeNull();
 
-    $states = AnalyticsSyncState::query()->where('social_account_id', $this->channel->id)->get()->keyBy(fn ($state) => $state->collector->value);
-    expect($states[SyncCollector::PublicationBackfill->value]->status)->toBe(SyncStatus::Complete)
-        ->and($states[SyncCollector::PublicationDiscovery->value]->status)->toBe(SyncStatus::Complete)
-        ->and($states[SyncCollector::PublicationDiscovery->value]->high_watermark_at)->not->toBeNull();
-    Queue::assertNotPushed(BootstrapAccountAnalytics::class);
+    Queue::assertPushedTimes(BootstrapAccountAnalytics::class, 1);
+    Queue::assertPushed(BootstrapAccountAnalytics::class, fn (BootstrapAccountAnalytics $job): bool => $job->socialAccountId === $this->channel->id);
     Bus::assertDispatched(TrackXAnalyticsToggled::class, fn (TrackXAnalyticsToggled $job): bool => $job->enabled
         && $job->socialAccountId === $this->channel->id
         && $job->userId === $this->owner->id
@@ -64,8 +61,8 @@ test('a second request to turn it on that started before the first one ended cha
     app(UpdateChannelXAnalytics::class)->execute($second, true, $this->owner);
 
     expect($this->channel->fresh()->x_analytics_enabled_at->equalTo($enabledAt))->toBeTrue()
-        ->and(AnalyticsSyncState::query()->where('social_account_id', $this->channel->id)->count())->toBe(2)
         ->and($channelLocks)->toHaveCount(2);
+    Queue::assertPushedTimes(BootstrapAccountAnalytics::class, 1);
     Bus::assertDispatchedTimes(TrackXAnalyticsToggled::class, 1);
 });
 
@@ -84,7 +81,7 @@ test('turning it on again keeps the sync state the channel already had', functio
     expect($state->fresh()->status)->toBe(SyncStatus::Partial);
 });
 
-test('turning it on skips the history a channel already had in its sync states', function () {
+test('turning it on moves discovery past the time it was off and keeps the import unfinished', function () {
     $this->freezeSecond();
     $backfill = AnalyticsSyncState::factory()->create([
         ...AnalyticsSyncState::identityFor($this->channel),
@@ -103,7 +100,7 @@ test('turning it on skips the history a channel already had in its sync states',
         ->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => true])
         ->assertNoContent();
 
-    expect($backfill->fresh()->status)->toBe(SyncStatus::Complete)
+    expect($backfill->fresh()->status)->toBe(SyncStatus::Pending)
         ->and($discovery->fresh()->high_watermark_at->equalTo(now()))->toBeTrue();
 });
 
@@ -177,6 +174,25 @@ test('the channel settings page tells the owner the toggle and the estimate', fu
             ->where('channel.can_toggle_x_analytics', true)
             ->where('xAnalyticsEstimate.per_post', '$0.03')
             ->where('xAnalyticsEstimate.followers_per_month', '$0.30'));
+});
+
+test('the estimate names the cost of importing the history until it is imported', function () {
+    config()->set('trypost.analytics.x_backfill_limit', 80);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.channels.settings', $this->channel))
+        ->assertInertia(fn ($page) => $page
+            ->where('xAnalyticsEstimate.history.count', 80)
+            ->where('xAnalyticsEstimate.history.cost', '$0.80'));
+
+    AnalyticsSyncState::factory()->forAccount($this->channel)->create([
+        'collector' => SyncCollector::PublicationBackfill,
+        'status' => SyncStatus::Partial,
+    ]);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.channels.settings', $this->channel))
+        ->assertInertia(fn ($page) => $page->where('xAnalyticsEstimate.history', null));
 });
 
 test('the channel settings page does not offer the toggle to a workspace admin', function () {

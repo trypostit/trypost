@@ -316,6 +316,7 @@ return [
         'title' => 'Insights',
         'enable' => 'Insights inschakelen',
         'description' => 'Volg de groei van je profiel en hoe je berichten presteren. Geschatte kosten: :followers_per_month per maand voor de groei van je volgers, plus :per_post per bericht.',
+        'history_cost' => 'De eerste keer worden je laatste :count berichten geïmporteerd voor maximaal :cost.',
         'empty_title' => 'Insights staan uit voor dit kanaal',
         'empty_description' => 'Zet ze aan om de groei van je profiel en de prestaties van je berichten te volgen. Geschatte kosten: :followers_per_month per maand voor de groei van je volgers, plus :per_post per bericht.',
         'notice' => 'Insights staan uit voor dit kanaal, dus deze cijfers stoppen bij de laatste update.',

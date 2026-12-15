@@ -316,6 +316,7 @@ return [
         'title' => 'Insights',
         'enable' => 'Insights\'ı aç',
         'description' => 'Profilinizin büyümesini ve gönderilerinizin performansını takip edin. Tahmini maliyet: takipçi büyümesi için ayda :followers_per_month, artı gönderi başına :per_post.',
+        'history_cost' => 'İlk seferde son :count gönderiniz en fazla :cost karşılığında içe aktarılır.',
         'empty_title' => 'Bu kanal için Insights kapalı',
         'empty_description' => 'Profilinizin büyümesini ve gönderilerinizin performansını takip etmek için açın. Tahmini maliyet: takipçi büyümesi için ayda :followers_per_month, artı gönderi başına :per_post.',
         'notice' => 'Bu kanal için Insights kapalı, bu yüzden bu rakamlar son güncellemede kalır.',

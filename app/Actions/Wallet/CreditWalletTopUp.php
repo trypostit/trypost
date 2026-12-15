@@ -7,7 +7,7 @@ namespace App\Actions\Wallet;
 use App\Dto\Wallet\TopUpPayment;
 use App\Enums\PostHog\WalletEvent;
 use App\Enums\Wallet\TransactionType;
-use App\Jobs\Analytics\QueueXFollowerReadsAfterCredit;
+use App\Jobs\Analytics\QueueXReadsAfterCredit;
 use App\Jobs\PostHog\CaptureAccountEvent;
 use App\Jobs\Wallet\IssueWalletTopUpInvoice;
 use App\Mail\WalletAutoToppedUp;
@@ -85,7 +85,7 @@ class CreditWalletTopUp
         $account = $wallet->account;
 
         rescue(function () use ($account): void {
-            QueueXFollowerReadsAfterCredit::dispatch($account->id);
+            QueueXReadsAfterCredit::dispatch($account->id);
         });
 
         rescue(function () use ($account, $transaction): void {

@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 use App\Actions\Admin\Wallet\AdjustWallet;
-use App\Actions\Analytics\QueueXFollowerReads;
+use App\Actions\Analytics\QueueXReads;
 use App\Actions\Wallet\CreditWalletTopUp;
 use App\Enums\Wallet\Operation;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
-use App\Jobs\Analytics\QueueXFollowerReadsAfterCredit;
+use App\Jobs\Analytics\QueueXReadsAfterCredit;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Jobs\Wallet\IssueWalletTopUpInvoice;
 use App\Models\AnalyticsAccountDailySnapshot;
@@ -35,7 +35,7 @@ beforeEach(function (): void {
     Queue::fake([
         BootstrapAccountAnalytics::class,
         CollectAccountDailySnapshot::class,
-        QueueXFollowerReadsAfterCredit::class,
+        QueueXReadsAfterCredit::class,
         CheckWalletBalance::class,
         IssueWalletTopUpInvoice::class,
     ]);
@@ -153,8 +153,8 @@ test('money landing in the wallet queues the follower reads once for a burst of 
     $credit($this);
     $credit($this);
 
-    Queue::assertPushedTimes(QueueXFollowerReadsAfterCredit::class, 1);
-    Queue::assertPushed(QueueXFollowerReadsAfterCredit::class, fn (QueueXFollowerReadsAfterCredit $job): bool => $job->accountId === $this->account->id);
+    Queue::assertPushedTimes(QueueXReadsAfterCredit::class, 1);
+    Queue::assertPushed(QueueXReadsAfterCredit::class, fn (QueueXReadsAfterCredit $job): bool => $job->accountId === $this->account->id);
 })->with([
     'top-up' => [function ($test): void {
         Mail::fake();
@@ -177,7 +177,7 @@ test('an admin debit queues no follower read', function () {
 
     app(AdjustWallet::class)->execute(User::factory()->create(), $this->account, -Micros::fromDollars(5), 'Refund', (string) Str::uuid());
 
-    Queue::assertNotPushed(QueueXFollowerReadsAfterCredit::class);
+    Queue::assertNotPushed(QueueXReadsAfterCredit::class);
 });
 
 test('after a credit, each X channel with Insights on and no read today gets one follower read', function () {
@@ -191,9 +191,9 @@ test('after a credit, each X channel with Insights on and no read today gets one
     $secondWorkspaceChannel = SocialAccount::factory()->x()->create(['workspace_id' => $otherWorkspace->id, 'x_analytics_enabled_at' => now()]);
     $otherAccountChannel = SocialAccount::factory()->x()->create(['x_analytics_enabled_at' => now()]);
     fundWalletThroughLedger($otherAccountChannel->workspace->account->wallet, Micros::fromDollars(10));
-    Queue::fake([CollectAccountDailySnapshot::class]);
+    Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
-    app()->call([new QueueXFollowerReadsAfterCredit($this->account->id), 'handle']);
+    app()->call([new QueueXReadsAfterCredit($this->account->id), 'handle']);
 
     $readChannels = Queue::pushed(CollectAccountDailySnapshot::class)->map(fn (CollectAccountDailySnapshot $job): string => $job->socialAccountId)->sort()->values()->all();
 
@@ -205,7 +205,7 @@ test('after a credit that still does not cover one read, nothing is read', funct
     setWalletBalanceThroughLedger($this->account->wallet, Operation::XUserRead->priceMicros() - 1);
     $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
 
-    app(QueueXFollowerReads::class)->forAccount($this->account);
+    app(QueueXReads::class)->forAccount($this->account);
 
     Queue::assertNotPushed(CollectAccountDailySnapshot::class);
 });
@@ -215,7 +215,7 @@ test('a credit reads nothing with wallet billing off', function () {
     $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
     config()->set('trypost.wallet.enabled', false);
 
-    app(QueueXFollowerReads::class)->forAccount($this->account);
+    app(QueueXReads::class)->forAccount($this->account);
 
     Queue::assertNotPushed(CollectAccountDailySnapshot::class);
 });

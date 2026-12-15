@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Jobs\Analytics;
 
-use App\Actions\Analytics\QueueXFollowerReads;
+use App\Actions\Analytics\QueueXReads;
 use App\Models\Account;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
-class QueueXFollowerReadsAfterCredit implements ShouldBeUniqueUntilProcessing, ShouldQueue
+class QueueXReadsAfterCredit implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
     use Queueable;
 
@@ -29,7 +29,7 @@ class QueueXFollowerReadsAfterCredit implements ShouldBeUniqueUntilProcessing, S
         return "{$this->accountId}:{$today}";
     }
 
-    public function handle(QueueXFollowerReads $queueXFollowerReads): void
+    public function handle(QueueXReads $queueXReads): void
     {
         $account = Account::query()->find($this->accountId);
 
@@ -37,6 +37,6 @@ class QueueXFollowerReadsAfterCredit implements ShouldBeUniqueUntilProcessing, S
             return;
         }
 
-        $queueXFollowerReads->forAccount($account);
+        $queueXReads->forAccount($account);
     }
 }

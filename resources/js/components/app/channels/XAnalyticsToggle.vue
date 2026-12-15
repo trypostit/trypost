@@ -6,6 +6,7 @@ import { Switch } from '@/components/ui/switch';
 import { useUnfundedXReads } from '@/composables/app/channels/useUnfundedXReads';
 import { useXAnalytics } from '@/composables/app/channels/useXAnalytics';
 import { BALANCE_DOCS_URL } from '@/lib/app/docs';
+import { xAnalyticsDescription } from '@/lib/app/xAnalyticsEstimate';
 import type { XAnalyticsChannel, XAnalyticsEstimate } from '@/types/app/x-analytics';
 
 const props = defineProps<{
@@ -39,7 +40,7 @@ const toggleXAnalytics = (value: boolean): void => {
                 class="text-sm text-muted-foreground"
                 data-testid="x-analytics-description"
             >
-                {{ $t('channels.x_analytics.description', estimate) }}
+                {{ xAnalyticsDescription($t, 'channels.x_analytics.description', estimate) }}
                 <a
                     :href="BALANCE_DOCS_URL"
                     target="_blank"

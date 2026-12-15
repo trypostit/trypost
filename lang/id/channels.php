@@ -316,6 +316,7 @@ return [
         'title' => 'Insight',
         'enable' => 'Aktifkan Insight',
         'description' => 'Pantau pertumbuhan profil dan performa postingan kamu. Perkiraan biaya: :followers_per_month per bulan untuk pertumbuhan pengikut, ditambah :per_post per postingan.',
+        'history_cost' => 'Saat pertama kali, :count postingan terakhirmu diimpor dengan biaya maksimal :cost.',
         'empty_title' => 'Insight nonaktif untuk kanal ini',
         'empty_description' => 'Aktifkan untuk memantau pertumbuhan profil dan performa postingan kamu. Perkiraan biaya: :followers_per_month per bulan untuk pertumbuhan pengikut, ditambah :per_post per postingan.',
         'notice' => 'Insight nonaktif untuk kanal ini, jadi angka ini berhenti di pembaruan terakhir.',

@@ -13,8 +13,6 @@ use App\Models\AnalyticsPublication;
 use App\Models\SocialAccount;
 use App\Support\Analytics\SyncCadence;
 use Carbon\CarbonImmutable;
-use Carbon\CarbonInterface;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 
 class QueuePublicationMetricsForPage
@@ -35,11 +33,16 @@ class QueuePublicationMetricsForPage
             ->available()
             ->where('social_account_id', $account->id)
             ->whereIn('remote_id', $providerIds)
-            ->whereDoesntHave('dailySnapshots')
-            ->when(
-                $account->firstAnalyticsReadSince(),
-                fn (Builder $since, CarbonInterface $enabledAt): Builder => $since->where('provider_published_at', '>=', $enabledAt),
-            )
+            ->dueForFirstRead($account)
+            ->each($this->dispatchFirstRead(...));
+    }
+
+    public function unmeasured(SocialAccount $account): void
+    {
+        AnalyticsPublication::query()
+            ->available()
+            ->where('social_account_id', $account->id)
+            ->dueForFirstRead($account)
             ->each($this->dispatchFirstRead(...));
     }
 
@@ -48,30 +51,20 @@ class QueuePublicationMetricsForPage
      */
     public function queue(AnalyticsPublication $publication): void
     {
-        if ($publication->dailySnapshots()->exists()) {
-            return;
-        }
-
         if (! $publication->isAnalyticsEnabled()) {
             return;
         }
 
-        if ($this->publishedBeforeAnalyticsWasOn($publication)) {
+        $isDue = AnalyticsPublication::query()
+            ->whereKey($publication->id)
+            ->dueForFirstRead($publication->socialAccount)
+            ->exists();
+
+        if (! $isDue) {
             return;
         }
 
         $this->dispatchFirstRead($publication);
-    }
-
-    private function publishedBeforeAnalyticsWasOn(AnalyticsPublication $publication): bool
-    {
-        $enabledAt = $publication->socialAccount?->firstAnalyticsReadSince();
-
-        if (blank($enabledAt)) {
-            return false;
-        }
-
-        return $publication->provider_published_at->isBefore($enabledAt);
     }
 
     private function dispatchFirstRead(AnalyticsPublication $publication): void

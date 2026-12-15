@@ -316,6 +316,7 @@ return [
         'title' => 'Insights',
         'enable' => 'Turn on Insights',
         'description' => 'Track your profile\'s growth and how your posts perform. Estimated cost: :followers_per_month a month for follower growth, plus :per_post per post.',
+        'history_cost' => 'The first time, your latest :count posts are imported for up to :cost.',
         'empty_title' => 'Insights are off for this channel',
         'empty_description' => 'Turn them on to track your profile\'s growth and how your posts perform. Estimated cost: :followers_per_month a month for follower growth, plus :per_post per post.',
         'notice' => 'Insights are off for this channel, so these numbers stop at the last update.',

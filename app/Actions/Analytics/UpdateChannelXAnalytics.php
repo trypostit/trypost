@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\Analytics;
 
 use App\Enums\Analytics\SyncCollector;
-use App\Enums\Analytics\SyncStatus;
 use App\Jobs\PostHog\TrackXAnalyticsToggled;
 use App\Models\AnalyticsSyncState;
 use App\Models\SocialAccount;
@@ -15,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 class UpdateChannelXAnalytics
 {
-    public function __construct(private QueueXFollowerReads $queueXFollowerReads) {}
+    public function __construct(private QueueXReads $queueXReads) {}
 
     public function execute(SocialAccount $account, bool $enabled, User $actor): void
     {
@@ -30,7 +29,7 @@ class UpdateChannelXAnalytics
             $account->forceFill(['x_analytics_enabled_at' => $enabled ? now() : null])->save();
 
             if ($enabled) {
-                $this->skipHistory($account);
+                $this->skipTimeOff($account);
             }
 
             return true;
@@ -41,7 +40,7 @@ class UpdateChannelXAnalytics
         }
 
         if ($enabled) {
-            $this->queueXFollowerReads->forChannel($account);
+            $this->queueXReads->forChannel($account);
         }
 
         rescue(function () use ($account, $enabled, $actor): void {
@@ -49,38 +48,15 @@ class UpdateChannelXAnalytics
         });
     }
 
-    private function skipHistory(SocialAccount $account): void
+    /**
+     * Discovery goes on from now, never through the posts published while it was
+     * off; the one-time history import keeps its own state.
+     */
+    private function skipTimeOff(SocialAccount $account): void
     {
-        $now = now('UTC');
-        $collectors = [SyncCollector::PublicationBackfill, SyncCollector::PublicationDiscovery];
-        $states = AnalyticsSyncState::query()
+        AnalyticsSyncState::query()
             ->forIdentity($account)
-            ->whereIn('collector', $collectors)
-            ->get()
-            ->keyBy(fn (AnalyticsSyncState $state): string => $state->collector->value);
-
-        foreach ($collectors as $collector) {
-            $state = $states->get($collector->value);
-
-            if (blank($state)) {
-                AnalyticsSyncState::query()->create([
-                    ...AnalyticsSyncState::identityFor($account),
-                    'social_account_id' => $account->id,
-                    'collector' => $collector,
-                    'status' => SyncStatus::Complete,
-                    'checkpoint' => ['cursor' => null, 'revision' => 0],
-                    'target_since' => $now->subDays(365),
-                    'high_watermark_at' => $now,
-                    'last_success_at' => $now,
-                ]);
-
-                continue;
-            }
-
-            $state->update([
-                'status' => $state->isTerminal() ? $state->status : SyncStatus::Complete,
-                'high_watermark_at' => $collector === SyncCollector::PublicationDiscovery ? $now : $state->high_watermark_at,
-            ]);
-        }
+            ->forCollector(SyncCollector::PublicationDiscovery)
+            ->update(['high_watermark_at' => now('UTC')]);
     }
 }
