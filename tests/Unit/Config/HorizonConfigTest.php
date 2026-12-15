@@ -9,7 +9,6 @@ use App\Jobs\Media\AdoptWorkspaceLibraryJob;
 use App\Jobs\Media\ImportRemoteMedia;
 use App\Jobs\RssFeed\FetchRssFeed;
 use App\Jobs\RssFeed\FetchRssFeedItemImage;
-use App\Jobs\Wallet\IssueWalletTopUpInvoice;
 use App\Jobs\Wallet\ProcessWalletStripeEvent;
 use App\Jobs\Wallet\SettleWalletCharge;
 use App\Jobs\Wallet\TopUpWalletAutomatically;
@@ -100,8 +99,7 @@ test('a supervisor works the wallet queue in production and local', function () 
 test('the wallet supervisor outlives the wallet jobs it runs', function () {
     $timeout = config('horizon.defaults.wallet.timeout');
 
-    expect($timeout)->toBeGreaterThan((new ReflectionClass(TopUpWalletAutomatically::class))->getProperty('timeout')->getDefaultValue())
-        ->and($timeout)->toBeGreaterThan((new ReflectionClass(IssueWalletTopUpInvoice::class))->getProperty('timeout')->getDefaultValue());
+    expect($timeout)->toBeGreaterThan((new ReflectionClass(TopUpWalletAutomatically::class))->getProperty('timeout')->getDefaultValue());
 });
 
 test('the wallet supervisor tries each job once and leaves retries to the jobs that declare them', function () {

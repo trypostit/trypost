@@ -50,7 +50,7 @@ class SyncInvoice implements ShouldQueue
 
     /**
      * Stripe also answers with a rate limit while another request holds the
-     * invoice, as IssueWalletTopUpInvoice does while it issues one. Waiting is
+     * invoice, as ChargeWalletAutoTopUp does while it charges one. Waiting is
      * not a failure, so it never counts towards the job's exceptions.
      */
     public function handle(): void

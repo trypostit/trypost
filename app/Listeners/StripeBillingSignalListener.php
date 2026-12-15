@@ -10,6 +10,7 @@ use App\Jobs\PostHog\TrackInvoicePaymentFailed;
 use App\Jobs\PostHog\TrackInvoiceUpcoming;
 use App\Models\Account;
 use App\Services\PostHogService;
+use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -52,6 +53,10 @@ class StripeBillingSignalListener
             }
 
             if ($type === StripeEvent::TYPE_CHECKOUT_SESSION_EXPIRED && data_get($event->payload, 'data.object.mode') !== StripeCheckoutSession::MODE_SUBSCRIPTION) {
+                return;
+            }
+
+            if ($type === StripeEvent::TYPE_INVOICE_PAYMENT_FAILED && WalletStripeMetadata::isWallet(WalletStripeMetadata::of((array) data_get($event->payload, 'data.object')))) {
                 return;
             }
 
