@@ -67,6 +67,12 @@ final class Micros
         return self::formatter()->formatCurrency($dollars, self::CURRENCY);
     }
 
+    /** Rounded down to the cent, so a customer never sees more than the balance holds. */
+    public static function formatBalance(int $micros): string
+    {
+        return self::format(self::fromCents((int) floor($micros / self::PER_CENT)));
+    }
+
     public static function formatDollars(int $dollars): string
     {
         return self::format(self::fromDollars($dollars));

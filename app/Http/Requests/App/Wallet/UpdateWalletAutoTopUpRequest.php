@@ -83,14 +83,6 @@ class UpdateWalletAutoTopUpRequest extends FormRequest
                     return;
                 }
 
-                if ($this->integer('amount') < $this->integer('threshold')) {
-                    $validator->errors()->add('amount', __('billing.wallet.validation.amount_below_threshold', [
-                        'threshold' => Micros::formatDollars($this->integer('threshold')),
-                    ]));
-
-                    return;
-                }
-
                 $topUp = Gate::inspect('topUpWallet', $this->user()->account);
 
                 if ($topUp->denied()) {

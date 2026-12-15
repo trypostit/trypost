@@ -14,7 +14,6 @@ use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Jobs\Analytics\QueueXReadsAfterCredit;
 use App\Jobs\Wallet\CheckWalletBalance;
-use App\Jobs\Wallet\IssueWalletTopUpInvoice;
 use App\Models\Account;
 use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\AnalyticsSyncState;
@@ -56,7 +55,6 @@ beforeEach(function (): void {
         CollectAccountDailySnapshot::class,
         QueueXReadsAfterCredit::class,
         CheckWalletBalance::class,
-        IssueWalletTopUpInvoice::class,
     ]);
 
     $this->owner = workspaceOwner();

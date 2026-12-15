@@ -20,7 +20,7 @@ class WalletLowBalance extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('mail.wallet_low_balance.subject', ['balance' => Micros::format($this->balanceMicros)]));
+        return new Envelope(subject: __('mail.wallet_low_balance.subject', ['balance' => Micros::formatBalance($this->balanceMicros)]));
     }
 
     public function content(): Content
@@ -29,9 +29,9 @@ class WalletLowBalance extends Mailable implements ShouldQueue
             view: 'mail.wallet-low-balance',
             with: [
                 'title' => __('mail.wallet_low_balance.title'),
-                'previewText' => __('mail.wallet_low_balance.subject', ['balance' => Micros::format($this->balanceMicros)]),
+                'previewText' => __('mail.wallet_low_balance.subject', ['balance' => Micros::formatBalance($this->balanceMicros)]),
                 'url' => WalletBilling::balanceTabUrl(),
-                'balance' => Micros::format($this->balanceMicros),
+                'balance' => Micros::formatBalance($this->balanceMicros),
             ],
         );
     }

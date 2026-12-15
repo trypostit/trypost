@@ -21,7 +21,7 @@ class WalletResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'balance' => Micros::format($this->balance_micros),
+            'balance' => Micros::formatBalance($this->balance_micros),
             'can_top_up' => $request->user()->can('topUpWallet', $this->account),
             'has_card' => $this->hasSavedCard(),
             'auto_top_up' => [

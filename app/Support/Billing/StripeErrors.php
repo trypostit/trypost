@@ -6,6 +6,7 @@ namespace App\Support\Billing;
 
 use Stripe\ErrorObject;
 use Stripe\Exception\ApiErrorException;
+use Stripe\Exception\CardException;
 use Stripe\Exception\InvalidRequestException;
 use Stripe\Exception\RateLimitException;
 
@@ -24,12 +25,17 @@ final class StripeErrors
     }
 
     /**
-     * Only a card or customer Stripe no longer has is final; any other refusal,
-     * a rate limit above all, is retried and then left to the stale check.
+     * The card was declined, or Stripe no longer has it or its customer. Any
+     * other refusal, a rate limit above all, is retried and then left to the
+     * stale check.
      */
-    public static function isLostCard(InvalidRequestException $exception): bool
+    public static function isCardRefused(ApiErrorException $exception): bool
     {
-        if (! self::isGone($exception)) {
+        if ($exception instanceof CardException) {
+            return true;
+        }
+
+        if (! $exception instanceof InvalidRequestException || ! self::isGone($exception)) {
             return false;
         }
 

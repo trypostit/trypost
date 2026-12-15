@@ -38,6 +38,18 @@ test('the owner sees the wallet balance and auto top-up settings', function () {
         );
 });
 
+test('a balance holding a fraction of a cent is shown in whole cents, on the billing page and on every other page', function () {
+    Wallet::factory()->withBalance(14_995_000)->create(['account_id' => $this->owner->account_id]);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.index', ['tab' => 'balance']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('wallet.balance', '$14.99')
+            ->where('walletStatus.balance', '$14.99')
+            ->where('walletStatus.balance_micros', 14_995_000)
+        );
+});
+
 test('the balance tab knows when it was reached back from a top-up checkout', function (array $query, bool $returnedFromTopUp) {
     $this->actingAs($this->owner)
         ->get(route('app.billing.index', ['tab' => 'balance', ...$query]))

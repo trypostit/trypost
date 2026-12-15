@@ -47,6 +47,10 @@ class StartWalletTopUp
                 'setup_future_usage' => 'off_session',
                 'metadata' => $metadata,
             ],
+            'invoice_creation' => [
+                'enabled' => true,
+                'invoice_data' => ['metadata' => $metadata],
+            ],
             'metadata' => $metadata,
             'success_url' => WalletBilling::topUpReturnUrl(),
             'cancel_url' => WalletBilling::balanceTabUrl(),

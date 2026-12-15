@@ -143,7 +143,6 @@ return [
             'threshold' => '输入 :min 到 :max 之间的余额。',
             'monthly_limit' => '输入不超过 :max 的每月上限。',
             'monthly_limit_below_amount' => '每月上限不能低于充值金额。',
-            'amount_below_threshold' => '每次至少充值 :threshold，即触发充值的余额。',
         ],
         'auto_top_up' => [
             'needs_card' => '你还没有保存银行卡。要开启自动充值，请先用你的银行卡充值一次。',

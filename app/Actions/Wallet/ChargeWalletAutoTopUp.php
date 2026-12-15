@@ -4,65 +4,75 @@ declare(strict_types=1);
 
 namespace App\Actions\Wallet;
 
-use App\Dto\Wallet\TopUpPayment;
-use App\Enums\Wallet\TransactionType;
+use App\Dto\Wallet\AutoTopUpAttempt;
 use App\Models\Wallet;
 use App\Support\Billing\StripeErrors;
 use App\Support\Wallet\WalletLock;
-use App\Support\Wallet\WalletStripeMetadata;
 use Laravel\Cashier\Cashier;
-use Stripe\Exception\CardException;
-use Stripe\Exception\InvalidRequestException;
+use Stripe\Exception\ApiErrorException;
+use Stripe\Invoice as StripeInvoice;
 
 class ChargeWalletAutoTopUp
 {
-    public function __construct(private FailWalletAutoTopUp $failAutoTopUp) {}
+    public function __construct(private IssueWalletAutoTopUpInvoice $issueInvoice, private FailWalletAutoTopUp $failAutoTopUp) {}
 
     public function execute(Wallet $wallet): void
     {
-        $attemptStartedAt = $wallet->auto_top_up_pending_at->getTimestamp();
-        $amountMicros = (int) $wallet->auto_top_up_pending_amount_micros;
-        $payment = TopUpPayment::fromArray($wallet->auto_top_up_pending_payment);
+        $attempt = AutoTopUpAttempt::fromReservation($wallet);
+        $invoice = null;
 
         try {
-            $paymentIntent = Cashier::stripe()->paymentIntents->create([
-                'amount' => $payment->amountMinorUnits,
-                'currency' => $payment->currency->value,
-                'customer' => $wallet->account->stripeId(),
-                'payment_method' => $payment->paymentMethodId,
-                'payment_method_types' => ['card'],
-                'off_session' => true,
-                'confirm' => true,
-                'metadata' => WalletStripeMetadata::for($wallet->account_id, $amountMicros, TransactionType::AutoTopUp, null, $payment),
-            ], ['idempotency_key' => "wallet-auto-top-up:{$wallet->id}:{$attemptStartedAt}"]);
-        } catch (CardException $exception) {
-            $this->failDeclined($wallet, $attemptStartedAt, data_get($exception->getError(), 'payment_intent.id'));
+            $invoice = $this->issueInvoice->execute($attempt);
+            $paymentIntentId = $this->charge($attempt, $invoice);
+        } catch (ApiErrorException $exception) {
+            throw_unless(StripeErrors::isCardRefused($exception), $exception);
 
-            return;
-        } catch (InvalidRequestException $exception) {
-            if (! StripeErrors::isLostCard($exception)) {
-                throw $exception;
-            }
-
-            $this->failDeclined($wallet, $attemptStartedAt, data_get($exception->getError(), 'payment_intent.id'));
+            $this->failAttempt($wallet, $attempt, $invoice);
 
             return;
         }
 
-        $this->recordPayment($wallet, $attemptStartedAt, $paymentIntent->id);
-        $this->failAutoTopUp->ifNeedsCustomer($wallet, $paymentIntent);
+        $this->recordPayment($wallet, $attempt->startedAt, $paymentIntentId);
     }
 
-    private function failDeclined(Wallet $wallet, int $attemptStartedAt, ?string $paymentIntentId): void
+    private function charge(AutoTopUpAttempt $attempt, ?StripeInvoice $invoice): string
     {
-        if (blank($paymentIntentId)) {
-            $this->failAutoTopUp->forAttempt($wallet, $attemptStartedAt);
-
-            return;
+        if (blank($invoice)) {
+            return $this->chargeWithoutInvoice($attempt);
         }
 
-        $this->recordPayment($wallet, $attemptStartedAt, $paymentIntentId);
-        $this->failAutoTopUp->execute($wallet, $paymentIntentId);
+        $paymentIntentId = $invoice->payments->first()->payment->payment_intent;
+
+        if ($invoice->status === StripeInvoice::STATUS_OPEN) {
+            Cashier::stripe()->paymentIntents->update($paymentIntentId, ['metadata' => $attempt->metadata]);
+            Cashier::stripe()->invoices->pay($invoice->id, ['payment_method' => $attempt->payment->paymentMethodId, 'off_session' => true]);
+        }
+
+        return $paymentIntentId;
+    }
+
+    private function chargeWithoutInvoice(AutoTopUpAttempt $attempt): string
+    {
+        return Cashier::stripe()->paymentIntents->create([
+            'amount' => $attempt->payment->amountMinorUnits,
+            'currency' => $attempt->payment->currency->value,
+            'customer' => $attempt->customerId,
+            'payment_method' => $attempt->payment->paymentMethodId,
+            'payment_method_types' => ['card'],
+            'off_session' => true,
+            'confirm' => true,
+            'metadata' => $attempt->metadata,
+        ], ['idempotency_key' => $attempt->idempotencyKey])->id;
+    }
+
+    /** The attempt ends first, so an invoice Stripe cannot void now never has its card charged again. */
+    private function failAttempt(Wallet $wallet, AutoTopUpAttempt $attempt, ?StripeInvoice $invoice): void
+    {
+        $this->failAutoTopUp->forAttempt($wallet, $attempt->startedAt);
+
+        if (filled($invoice)) {
+            rescue(fn () => Cashier::stripe()->invoices->voidInvoice($invoice->id), report: false);
+        }
     }
 
     /** Its webhook may already have credited it, before the payment was recorded here. */

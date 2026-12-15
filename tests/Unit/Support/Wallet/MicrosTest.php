@@ -18,6 +18,19 @@ test('formats micros as dollars', function (int $micros, string $text) {
     expect(Micros::format($micros))->toBe($text);
 })->with(fn (): array => microsCorpus()->mapWithKeys(fn (array $row): array => [(string) $row['micros'] => [$row['micros'], $row['text']]])->all());
 
+test('formats a balance in whole cents, never more than it holds', function (int $micros, string $text) {
+    expect(Micros::formatBalance($micros))->toBe($text);
+})->with([
+    'half a cent over' => [14_995_000, '$14.99'],
+    'just under a dollar' => [9_999_999, '$9.99'],
+    'whole cents' => [14_990_000, '$14.99'],
+    'whole dollars' => [25_000_000, '$25.00'],
+    'thousands' => [14_995_000_000, '$14,995.00'],
+    'less than a cent' => [5_000, '$0.00'],
+    'empty' => [0, '$0.00'],
+    'overdrawn' => [-5_000, '-$0.01'],
+]);
+
 test('turns micros into the whole dollars they hold', function (int $micros, int $dollars) {
     expect(Micros::toWholeDollars($micros))->toBe($dollars);
 })->with([

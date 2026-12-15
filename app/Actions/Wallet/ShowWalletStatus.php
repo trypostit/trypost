@@ -33,7 +33,7 @@ class ShowWalletStatus
 
         return [
             'balance_micros' => $account->wallet->balance_micros,
-            'balance' => Micros::format($account->wallet->balance_micros),
+            'balance' => Micros::formatBalance($account->wallet->balance_micros),
             'owner_name' => self::ownerName($user, $account, $managesBilling),
             'can_top_up' => $canTopUpWallet,
             'needs_subscription' => $managesBilling && ! $canTopUpWallet,
