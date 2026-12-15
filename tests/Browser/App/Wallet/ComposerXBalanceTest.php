@@ -49,6 +49,7 @@ test('a post the balance does not cover holds back Publish now, and the owner ca
 
 test('coming back from adding funds in another tab lets the post be published now', function () {
     $page = openXComposer($this->owner, $this->x, 'Read https://acme.com/post');
+    waitForText($page, '@x-balance-warning', '$0.10');
     waitForState($page, '@composer-submit', "element.dataset.scheduleMode === 'now' && element.getAttribute('aria-disabled') === 'true'");
 
     setWalletBalanceThroughLedger($this->owner->account->wallet, 5_000_000);
