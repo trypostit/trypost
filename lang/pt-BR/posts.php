@@ -978,6 +978,9 @@ return [
             'processing_failed' => 'O Instagram não conseguiu processar esta mídia. Tente outro arquivo.',
             'comment_unconfirmed' => 'O Instagram não confirmou o comentário. Confira o post no Instagram antes de tentar de novo.',
         ],
+        'pinterest' => [
+            'pin_unconfirmed' => 'O Pinterest não confirmou o Pin. Confira seu quadro no Pinterest antes de tentar de novo.',
+        ],
         'content_too_long' => 'Este post tem :provided caracteres, mas o :platform permite :max.',
         'unrecognized_error' => 'O :platform retornou um erro que não conseguimos identificar. Tente novamente.',
         'media_unavailable' => 'Não conseguimos buscar a mídia para enviar ao :platform. Tente novamente.',

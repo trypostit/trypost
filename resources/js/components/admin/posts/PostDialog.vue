@@ -3,7 +3,6 @@ import { computed } from 'vue';
 
 import DetailList from '@/components/admin/shared/DetailList.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
-import { Badge } from '@/components/ui/badge';
 import {
     Dialog,
     DialogContent,
@@ -11,19 +10,17 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
-import date from '@/date';
-import { channelDisplayName, channelStatusLabel } from '@/lib/admin/channels';
-import { errorCategoryLabel } from '@/lib/admin/errorCategories';
-import { joinFilled, orDash } from '@/lib/admin/format';
-import { createdViaLabel } from '@/lib/admin/publishing';
+import { channelDisplayName } from '@/lib/admin/channels';
+import { joinFilled } from '@/lib/admin/format';
 import { filled, transform } from '@/lib/helpers';
 import { isVideo } from '@/lib/mediaType';
-import { MISSING_VALUE } from '@/lib/utils';
-import type { AdminFailedPost } from '@/types/admin/posts';
+import type { AdminPost } from '@/types/admin/posts';
 import type { AdminDetailRow } from '@/types/admin/shared';
 
 const props = defineProps<{
-    post: AdminFailedPost | null;
+    post: AdminPost | null;
+    details: AdminDetailRow[];
+    testIdPrefix: string;
 }>();
 
 const open = defineModel<boolean>('open', { default: false });
@@ -62,47 +59,13 @@ const mediaItems = computed(() => {
 
     return [];
 });
-
-const postCreatedVia = (post: AdminFailedPost): string => {
-    if (filled(post.created_via)) {
-        return createdViaLabel(post.created_via);
-    }
-
-    return MISSING_VALUE;
-};
-
-const postDetails = (post: AdminFailedPost): AdminDetailRow[] => [
-    { key: 'type', label: 'Post type', value: orDash(post.content_type_label) },
-    { key: 'via', label: 'Created via', value: postCreatedVia(post) },
-    { key: 'scheduled', label: 'Scheduled for', value: date.formatDateTime(post.scheduled_at) },
-    { key: 'failed', label: 'Failed', value: date.formatDateTime(post.failed_at) },
-    { key: 'channel', label: 'Channel status', value: channelStatusLabel(post.channel_status) },
-];
-
-const detailRows = computed((): AdminDetailRow[] => {
-    if (filled(props.post)) {
-        return postDetails(props.post);
-    }
-
-    return [];
-});
-
-const rawContext = computed((): string => {
-    const context = transform(props.post, (post) => post.error_context);
-
-    if (filled(context)) {
-        return JSON.stringify(context, null, 2);
-    }
-
-    return '{}';
-});
 </script>
 
 <template>
     <Dialog v-model:open="open">
         <DialogContent
             class="gap-0 p-0 sm:max-h-[min(720px,85dvh)] sm:max-w-2xl"
-            data-testid="admin-failed-post-dialog"
+            :data-testid="`${testIdPrefix}-dialog`"
         >
             <div v-if="post" class="flex flex-col gap-6 overflow-y-auto p-6">
                 <header class="flex items-center gap-3 pe-8">
@@ -117,21 +80,14 @@ const rawContext = computed((): string => {
                     </div>
                 </header>
 
-                <section class="flex flex-col gap-2">
-                    <div class="flex items-center gap-2">
-                        <Badge variant="destructive-subtle">{{
-                            errorCategoryLabel(post.error_category)
-                        }}</Badge>
-                    </div>
-                    <p class="text-sm text-foreground">{{ post.error_message }}</p>
-                </section>
+                <slot name="summary" />
 
                 <section class="flex flex-col gap-2">
                     <p class="text-xs font-medium text-muted-foreground">Post</p>
                     <p
                         v-if="hasContent"
                         class="max-h-64 overflow-y-auto rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm whitespace-pre-wrap text-foreground"
-                        data-testid="admin-failed-post-content"
+                        :data-testid="`${testIdPrefix}-content`"
                     >
                         {{ post.content }}
                     </p>
@@ -170,18 +126,9 @@ const rawContext = computed((): string => {
                     </div>
                 </section>
 
-                <DetailList :rows="detailRows" test-id="admin-failed-post-details" />
+                <DetailList :rows="details" :test-id="`${testIdPrefix}-details`" />
 
-                <details class="group">
-                    <summary
-                        class="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground"
-                    >
-                        What the network answered
-                    </summary>
-                    <pre
-                        class="mt-2 max-h-64 overflow-auto rounded-xl bg-muted px-4 py-3 font-mono text-[11px] text-foreground"
-                    >{{ rawContext }}</pre>
-                </details>
+                <slot name="footer" />
             </div>
         </DialogContent>
     </Dialog>

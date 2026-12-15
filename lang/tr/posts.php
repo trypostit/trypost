@@ -978,6 +978,9 @@ return [
             'processing_failed' => 'Instagram bu medyayı işleyemedi. Başka bir dosya deneyin.',
             'comment_unconfirmed' => 'Instagram yorumu onaylamadı. Tekrar denemeden önce gönderiyi Instagram’da kontrol et.',
         ],
+        'pinterest' => [
+            'pin_unconfirmed' => 'Pinterest pini onaylamadı. Tekrar denemeden önce Pinterest’teki panonu kontrol et.',
+        ],
         'content_too_long' => 'Bu gönderi :provided karakter, ancak :platform en fazla :max karaktere izin veriyor.',
         'unrecognized_error' => ':platform tanımlayamadığımız bir hata döndürdü. Lütfen tekrar deneyin.',
         'media_unavailable' => ':platform platformuna gönderilecek medyayı alamadık. Lütfen tekrar deneyin.',

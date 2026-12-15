@@ -20,7 +20,7 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
+import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import date from '@/date';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { isVideo } from '@/lib/mediaType';

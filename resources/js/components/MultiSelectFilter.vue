@@ -3,7 +3,7 @@ import { IconChevronDown, IconSearch } from '@tabler/icons-vue';
 import { createReusableTemplate } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 
-import BottomSheet from '@/components/app/BottomSheet.vue';
+import BottomSheet from '@/components/BottomSheet.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -12,19 +12,13 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
-import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
-import { filterBySearch } from '@/lib/app/search';
-
-interface FilterOption {
-    id: string;
-    label: string;
-    searchText?: string;
-    ariaLabel?: string;
-}
+import { useBelowBreakpoint } from '@/composables/useBreakpoint';
+import { filterBySearch } from '@/lib/search';
+import type { MultiSelectOption } from '@/types/multi-select';
 
 const props = withDefaults(
     defineProps<{
-        options: FilterOption[];
+        options: MultiSelectOption[];
         label: string;
         searchPlaceholder: string;
         emptyMessage: string;

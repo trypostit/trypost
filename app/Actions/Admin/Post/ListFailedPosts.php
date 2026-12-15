@@ -14,16 +14,17 @@ class ListFailedPosts
 {
     /**
      * @param  list<Platform>  $platforms
+     * @param  list<ErrorCategory>  $categories
      * @return Builder<Post>
      */
-    public static function execute(array $platforms = [], ?ErrorCategory $category = null): Builder
+    public static function execute(array $platforms = [], array $categories = []): Builder
     {
         return Post::query()
             ->failed()
             ->publicationRefused()
             ->onPlatforms($platforms)
             ->with(['socialAccount', 'user', 'workspace.account.owner'])
-            ->when($category, fn (Builder $query, ErrorCategory $category): Builder => $query->inErrorCategory($category))
+            ->when($categories, fn (Builder $query): Builder => $query->inAnyErrorCategory($categories))
             ->latestFailureFirst();
     }
 

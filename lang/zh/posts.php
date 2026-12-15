@@ -978,6 +978,9 @@ return [
             'processing_failed' => 'Instagram 无法处理此媒体，请换一个文件。',
             'comment_unconfirmed' => 'Instagram 未确认评论。请先在 Instagram 查看帖子，再重试。',
         ],
+        'pinterest' => [
+            'pin_unconfirmed' => 'Pinterest 未确认 Pin。请先在 Pinterest 查看你的图板，再重试。',
+        ],
         'content_too_long' => '此帖子有 :provided 个字符，但 :platform 最多允许 :max 个。',
         'unrecognized_error' => ':platform 返回了无法识别的错误，请重试。',
         'media_unavailable' => '无法获取要发送到 :platform 的媒体，请重试。',

@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\OptionalProp;
+use Inertia\ScrollProp;
 
 trait LoadsTabProps
 {
@@ -29,5 +30,19 @@ trait LoadsTabProps
 
             return Inertia::optional($build);
         })->all();
+    }
+
+    /**
+     * A paged tab is sent only while it is the requested tab (`?tab=`): a scroll prop cannot be optional.
+     *
+     * @param  array<string, Closure(): mixed>  $tabs
+     * @return array<string, ScrollProp>
+     */
+    protected function tabScrollProps(Request $request, array $tabs): array
+    {
+        return collect($tabs)
+            ->only($request->string('tab')->toString())
+            ->map(fn (Closure $build): ScrollProp => Inertia::scroll($build))
+            ->all();
     }
 }

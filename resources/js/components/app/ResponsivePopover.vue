@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { createReusableTemplate } from '@vueuse/core';
 
-import BottomSheet from '@/components/app/BottomSheet.vue';
+import BottomSheet from '@/components/BottomSheet.vue';
 import {
     Popover,
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
-import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
+import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 
 withDefaults(
     defineProps<{

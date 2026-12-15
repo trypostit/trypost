@@ -89,8 +89,8 @@ test('the admin posts page reads the range and networks like Insights', function
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/posts/Index')
-            ->has('stats.days', 7)
-            ->where('stats.totals.published', 1)
+            ->has('insights.days', 7)
+            ->where('insights.totals.published', 1)
             ->where('filters.range', '7d')
             ->where('filters.networks', ['linkedin'])
             ->where('range.end', $today->toDateString()),
@@ -98,7 +98,7 @@ test('the admin posts page reads the range and networks like Insights', function
 
     $this->actingAs($admin)
         ->get(route('admin.posts.index', ['range' => 'custom', 'start' => $today->subDays(2)->toDateString(), 'end' => $today->toDateString()]))
-        ->assertInertia(fn (AssertableInertia $page) => $page->has('stats.days', 3));
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('insights.days', 3));
 
     $this->actingAs($admin)
         ->get(route('admin.posts.index', ['range' => 'custom']))

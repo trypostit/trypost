@@ -24,8 +24,8 @@ import {
     numericTick,
 } from '@/components/ui/chart';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
-import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
 import { useCanHover } from '@/composables/app/useCanHover';
+import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import date from '@/date';
 import { accountColor } from '@/lib/analyticsColors';
 import { spreadLabels } from '@/lib/app/labelLayout';

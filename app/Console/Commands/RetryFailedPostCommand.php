@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Actions\Post\RetryFailedPost;
+use App\Enums\Post\RetryCheck;
 use App\Enums\Post\RetryOutcome;
 use App\Models\Post;
 use Illuminate\Console\Command;
@@ -36,13 +37,13 @@ class RetryFailedPostCommand extends Command
         }
 
         $this->showSummary($post, $retry->resumesRemotePublish($post));
-        $checksInstagram = $retry->needsInstagramConfirmation($post);
+        $check = $retry->check($post);
 
-        if (! $this->confirm($this->confirmation($checksInstagram))) {
-            return $this->declined($checksInstagram);
+        if (! $this->confirm($this->confirmation($check))) {
+            return $this->declined($check);
         }
 
-        $outcome = $retry->execute($post, instagramCommentChecked: $checksInstagram);
+        $outcome = $retry->execute($post, networkChecked: filled($check));
 
         if ($outcome === RetryOutcome::Queued) {
             $this->info($outcome->message());
@@ -72,20 +73,20 @@ class RetryFailedPostCommand extends Command
         return 'New';
     }
 
-    /** Not confirming the Instagram comment is missing leaves it unknown, so it fails. */
-    private function declined(bool $checksInstagram): int
+    /** Not confirming the check on the network leaves the post unknown, so it fails. */
+    private function declined(?RetryCheck $check): int
     {
-        if ($checksInstagram) {
+        if (filled($check)) {
             return self::FAILURE;
         }
 
         return self::SUCCESS;
     }
 
-    private function confirmation(bool $checksInstagram): string
+    private function confirmation(?RetryCheck $check): string
     {
-        if ($checksInstagram) {
-            return 'Did you check Instagram and confirm the first comment is missing?';
+        if (filled($check)) {
+            return $check->question();
         }
 
         return 'Queue a publish attempt for this post?';

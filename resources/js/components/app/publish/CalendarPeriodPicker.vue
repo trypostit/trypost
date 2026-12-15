@@ -18,8 +18,8 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
 import { useCalendarLocale } from '@/composables/app/useCalendarLocale';
+import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import type { CalendarView } from '@/types/app/publish';
 
 const props = defineProps<{

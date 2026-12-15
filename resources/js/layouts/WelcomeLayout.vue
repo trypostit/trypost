@@ -9,7 +9,7 @@ import ImpersonationBanner from '@/components/app/ImpersonationBanner.vue';
 import LanguageSelect from '@/components/app/LanguageSelect.vue';
 import ThemeToggle from '@/components/app/ThemeToggle.vue';
 import Toast from '@/components/app/Toast.vue';
-import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
+import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import { filled } from '@/lib/helpers';
 import {
     goals as goalsRoute,

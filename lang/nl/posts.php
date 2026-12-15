@@ -978,6 +978,9 @@ return [
             'processing_failed' => 'Instagram kon dit bestand niet verwerken. Probeer een ander bestand.',
             'comment_unconfirmed' => 'Instagram heeft de reactie niet bevestigd. Controleer je bericht op Instagram voordat je het opnieuw probeert.',
         ],
+        'pinterest' => [
+            'pin_unconfirmed' => 'Pinterest heeft de pin niet bevestigd. Controleer je bord op Pinterest voordat je het opnieuw probeert.',
+        ],
         'content_too_long' => 'Deze post heeft :provided tekens, maar :platform staat er :max toe.',
         'unrecognized_error' => ':platform gaf een fout die we niet konden herkennen. Probeer het opnieuw.',
         'media_unavailable' => 'We konden de media voor :platform niet ophalen. Probeer het opnieuw.',

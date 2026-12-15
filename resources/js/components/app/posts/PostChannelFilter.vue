@@ -4,7 +4,7 @@ import { computed } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import FilterEmptyState from '@/components/app/FilterEmptyState.vue';
-import MultiSelectFilter from '@/components/app/MultiSelectFilter.vue';
+import MultiSelectFilter from '@/components/MultiSelectFilter.vue';
 import { Button } from '@/components/ui/button';
 import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDialog';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';

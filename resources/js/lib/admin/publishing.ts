@@ -1,5 +1,6 @@
-import { formatFullNumber, formatPercent } from '@/lib/utils';
-import type { AdminPublishOutcomes, PostCreatedVia } from '@/types/admin/posts';
+import { filled } from '@/lib/helpers';
+import { formatFullNumber, formatPercent, MISSING_VALUE } from '@/lib/utils';
+import type { AdminPost, AdminPublishOutcomes, PostCreatedVia } from '@/types/admin/posts';
 import type { AdminStat } from '@/types/admin/shared';
 import type { TableColumn } from '@/types/table';
 
@@ -11,6 +12,14 @@ const CREATED_VIA_LABELS: Record<PostCreatedVia, string> = {
 };
 
 export const createdViaLabel = (createdVia: PostCreatedVia): string => CREATED_VIA_LABELS[createdVia];
+
+export const postCreatedVia = (post: AdminPost): string => {
+    if (filled(post.created_via)) {
+        return createdViaLabel(post.created_via);
+    }
+
+    return MISSING_VALUE;
+};
 
 export const publishingStats = (counts: AdminPublishOutcomes): AdminStat[] => [
     { key: 'published', label: 'Published', value: formatFullNumber(counts.published) },

@@ -8,7 +8,7 @@ import {
     calendarTargetKey,
     useCalendarDragContext,
 } from '@/composables/app/calendar/useCalendarDrag';
-import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
+import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import date from '@/date';
 import dayjs from '@/dayjs';
 import { wallClockIn, type CalendarDropTarget } from '@/lib/app/calendarDrop';

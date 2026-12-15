@@ -19,6 +19,14 @@ export type ErrorCategory =
     | 'job_failed'
     | 'refused';
 
+/** Mirrors `App\Enums\Post\RetryCheck`. */
+export type RetryCheck = 'instagram_comment' | 'pinterest_pin';
+
+export interface ErrorCategoryCount {
+    category: ErrorCategory;
+    count: number;
+}
+
 export interface AdminPublishingDay {
     date: string;
     published: number;
@@ -42,7 +50,7 @@ export interface AdminPublishingStats {
         message: string;
         count: number;
     }[];
-    categories: { category: ErrorCategory; count: number }[];
+    categories: ErrorCategoryCount[];
     created_via: (AdminPublishOutcomes & { created_via: PostCreatedVia })[];
     content_types: (AdminPublishOutcomes & {
         platform: PlatformValue;
@@ -52,24 +60,33 @@ export interface AdminPublishingStats {
     })[];
 }
 
-export interface AdminFailedPost {
+export interface AdminPost {
     id: string;
     platform: PlatformValue;
     channel_name: string | null;
     workspace_name: string | null;
     owner_id: string | null;
     owner_name: string | null;
-    channel_status: SocialAccountStatusValue | null;
     content_type: string | null;
     content_type_label: string | null;
     created_via: PostCreatedVia | null;
     content: string;
     media: { url: string | null; type: MediaType | null; mime_type: string | null }[];
+}
+
+export interface AdminPublishedPost extends AdminPost {
+    published_at: string | null;
+    deleted_on_network: boolean;
+    platform_url: string | null;
+}
+
+export interface AdminFailedPost extends AdminPost {
+    channel_status: SocialAccountStatusValue | null;
     error_message: string | null;
     error_category: ErrorCategory;
     error_context: Record<string, unknown> | null;
     scheduled_at: string | null;
     failed_at: string | null;
     retryable: boolean;
-    needs_instagram_confirmation: boolean;
+    retry_check: RetryCheck | null;
 }

@@ -2,7 +2,7 @@
 import { IconLayoutGrid } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
-import MultiSelectFilter from '@/components/app/MultiSelectFilter.vue';
+import MultiSelectFilter from '@/components/MultiSelectFilter.vue';
 import { Button } from '@/components/ui/button';
 import type { ContentTypeOption } from '@/types/analytics';
 

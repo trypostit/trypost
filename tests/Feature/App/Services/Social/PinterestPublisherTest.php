@@ -6,6 +6,7 @@ use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\ErrorCategory;
+use App\Exceptions\Social\PinterestMediaNotFoundException;
 use App\Exceptions\Social\PinterestPublishException;
 use App\Exceptions\TokenExpiredException;
 use App\Models\Post;
@@ -14,7 +15,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Media\MediaOptimizer;
 use App\Services\Social\PinterestPublisher;
-use Illuminate\Http\Client\ConnectionException;
+use App\Support\Social\PublishCheckpoint;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
@@ -1060,53 +1061,7 @@ test('pinterest publisher waits through pending video processing before creating
     Sleep::assertSleptTimes(2);
 });
 
-test('pinterest publisher treats video processing timeout as platform unavailable for retry', function () {
-    Sleep::fake();
-
-    $this->post->update(['content_type' => ContentType::PinterestVideoPin]);
-
-    $this->post->update([
-        'media' => [[
-            'id' => 'test-media-video',
-            'path' => 'media/2026-01/video.mp4',
-            'url' => 'https://example.com/media/2026-01/video.mp4',
-            'mime_type' => 'video/mp4',
-            'original_filename' => 'video.mp4',
-        ]],
-    ]);
-
-    $s3UploadUrl = 'https://pinterest-media-upload.s3.amazonaws.com/upload';
-
-    Http::fake(function ($request) use ($s3UploadUrl) {
-        $url = $request->url();
-
-        if (str_contains($url, '/v5/media') && $request->method() === 'POST') {
-            return Http::response([
-                'media_id' => 'media_video_timeout',
-                'upload_url' => $s3UploadUrl,
-                'upload_parameters' => [],
-            ], 201);
-        }
-
-        if ($url === $s3UploadUrl) {
-            return Http::response('', 204);
-        }
-
-        if (str_contains($url, '/v5/media/media_video_timeout')) {
-            return Http::response(['status' => 'processing'], 200);
-        }
-
-        return Http::response('fake-video-content', 200);
-    });
-
-    expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(PlatformUnavailableException::class, 'Pinterest media processing timeout after 60 attempts');
-
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), '/v5/pins'));
-    Sleep::assertSleptTimes(59);
-});
-
-test('pinterest publisher retries a pin pinterest refuses with code 1 every 2 minutes, 5 times', function (ContentType $contentType, array $media) {
+test('pinterest publisher retries a pin pinterest refuses with code 1 on its own ladder of 5 tries 2 minutes apart', function (ContentType $contentType, array $media) {
     $this->post->update(['content_type' => $contentType, 'media' => $media]);
 
     fakePinterestPinCreate(['code' => 1, 'message' => "Sorry! This site doesn't allow you to save Pins."], 400);
@@ -1114,8 +1069,9 @@ test('pinterest publisher retries a pin pinterest refuses with code 1 every 2 mi
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(function (PlatformUnavailableException $e) {
             expect($e->httpStatus)->toBe(400)
-                ->and($e->retryDelaySeconds)->toBe(120)
-                ->and($e->maxRetries)->toBe(5)
+                ->and($e->retryLadderSeconds)->toBe([120, 120, 120, 120, 120])
+                ->and($e->retryDelaySeconds)->toBeNull()
+                ->and($e->maxRetries)->toBeNull()
                 ->and($e->failure?->category)->toBe(ErrorCategory::Refused)
                 ->and($e->failure?->userMessage)->toBe("Sorry! This site doesn't allow you to save Pins.");
         });
@@ -1125,7 +1081,7 @@ test('pinterest publisher retries a pin pinterest refuses with code 1 every 2 mi
     'carousel' => [ContentType::PinterestCarousel, [pinterestTestMedia('image1.jpg', 'image/jpeg'), pinterestTestMedia('image2.jpg', 'image/jpeg')]],
 ]);
 
-test('pinterest publisher fails a pin at once for any other refusal', function (array $body, int $status) {
+test('pinterest publisher fails a pin at once for any other refusal', function (array $body, int $status, ErrorCategory $category) {
     $this->post->update([
         'content_type' => ContentType::PinterestVideoPin,
         'media' => [pinterestTestMedia('video.mp4', 'video/mp4')],
@@ -1134,60 +1090,11 @@ test('pinterest publisher fails a pin at once for any other refusal', function (
     fakePinterestPinCreate($body, $status);
 
     expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(PinterestPublishException::class);
+        ->toThrow(fn (PinterestPublishException $e) => expect($e->category)->toBe($category));
 })->with([
-    'another code on a 400' => [['code' => 2, 'message' => 'Board not found.'], 400],
-    'code 1 on another status' => [['code' => 1, 'message' => "Sorry! This site doesn't allow you to save Pins."], 403],
+    'another code on a 400' => [['code' => 2, 'message' => 'Board not found.'], 400, ErrorCategory::ContentPolicy],
+    'code 1 on another status' => [['code' => 1, 'message' => "Sorry! This site doesn't allow you to save Pins."], 403, ErrorCategory::Permission],
 ]);
-
-test('pinterest publisher fails hard when video processing reports failed', function () {
-    Sleep::fake();
-
-    $this->post->update(['content_type' => ContentType::PinterestVideoPin]);
-
-    $this->post->update([
-        'media' => [[
-            'id' => 'test-media-video',
-            'path' => 'media/2026-01/video.mp4',
-            'url' => 'https://example.com/media/2026-01/video.mp4',
-            'mime_type' => 'video/mp4',
-            'original_filename' => 'video.mp4',
-        ]],
-    ]);
-
-    $s3UploadUrl = 'https://pinterest-media-upload.s3.amazonaws.com/upload';
-
-    Http::fake(function ($request) use ($s3UploadUrl) {
-        $url = $request->url();
-
-        if (str_contains($url, '/v5/media') && $request->method() === 'POST') {
-            return Http::response([
-                'media_id' => 'media_video_failed',
-                'upload_url' => $s3UploadUrl,
-                'upload_parameters' => [],
-            ], 201);
-        }
-
-        if ($url === $s3UploadUrl) {
-            return Http::response('', 204);
-        }
-
-        if (str_contains($url, '/v5/media/media_video_failed')) {
-            return Http::response([
-                'status' => 'failed',
-                'failure_code' => 'VIDEO_TOO_LONG',
-            ], 200);
-        }
-
-        return Http::response('fake-video-content', 200);
-    });
-
-    expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(PinterestPublishException::class, 'Pinterest media processing failed: VIDEO_TOO_LONG');
-
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), '/v5/pins'));
-    Sleep::assertNeverSlept();
-});
 
 test('pinterest publisher treats media status 401 as token expired', function () {
     Sleep::fake();
@@ -1235,160 +1142,6 @@ test('pinterest publisher treats media status 401 as token expired', function ()
     Sleep::assertNeverSlept();
 });
 
-test('pinterest publisher keeps polling through transient media status http errors', function () {
-    Sleep::fake();
-
-    $this->post->update(['content_type' => ContentType::PinterestVideoPin]);
-
-    $this->post->update([
-        'media' => [[
-            'id' => 'test-media-video',
-            'path' => 'media/2026-01/video.mp4',
-            'url' => 'https://example.com/media/2026-01/video.mp4',
-            'mime_type' => 'video/mp4',
-            'original_filename' => 'video.mp4',
-        ]],
-    ]);
-
-    $s3UploadUrl = 'https://pinterest-media-upload.s3.amazonaws.com/upload';
-    $statusChecks = 0;
-
-    Http::fake(function ($request) use ($s3UploadUrl, &$statusChecks) {
-        $url = $request->url();
-
-        if (str_contains($url, '/v5/media') && $request->method() === 'POST') {
-            return Http::response([
-                'media_id' => 'media_video_5xx',
-                'upload_url' => $s3UploadUrl,
-                'upload_parameters' => [],
-            ], 201);
-        }
-
-        if ($url === $s3UploadUrl) {
-            return Http::response('', 204);
-        }
-
-        if (str_contains($url, '/v5/media/media_video_5xx')) {
-            $statusChecks++;
-
-            if ($statusChecks < 3) {
-                return Http::response(['message' => 'temporary error'], 503);
-            }
-
-            return Http::response(['status' => 'succeeded'], 200);
-        }
-
-        if (str_contains($url, '/v5/pins')) {
-            return Http::response(['id' => 'video_pin_after_5xx'], 200);
-        }
-
-        return Http::response('fake-video-content', 200);
-    });
-
-    $result = $this->publisher->publish($this->post);
-
-    expect($result['id'])->toBe('video_pin_after_5xx')
-        ->and($statusChecks)->toBe(3);
-
-    Sleep::assertSleptTimes(2);
-});
-
-test('pinterest publisher treats unknown media status as still processing until timeout', function (string $status) {
-    Sleep::fake();
-
-    $this->post->update(['content_type' => ContentType::PinterestVideoPin]);
-
-    $this->post->update([
-        'media' => [[
-            'id' => 'test-media-video',
-            'path' => 'media/2026-01/video.mp4',
-            'url' => 'https://example.com/media/2026-01/video.mp4',
-            'mime_type' => 'video/mp4',
-            'original_filename' => 'video.mp4',
-        ]],
-    ]);
-
-    $s3UploadUrl = 'https://pinterest-media-upload.s3.amazonaws.com/upload';
-
-    Http::fake(function ($request) use ($s3UploadUrl, $status) {
-        $url = $request->url();
-
-        if (str_contains($url, '/v5/media') && $request->method() === 'POST') {
-            return Http::response([
-                'media_id' => 'media_video_unknown',
-                'upload_url' => $s3UploadUrl,
-                'upload_parameters' => [],
-            ], 201);
-        }
-
-        if ($url === $s3UploadUrl) {
-            return Http::response('', 204);
-        }
-
-        if (str_contains($url, '/v5/media/media_video_unknown')) {
-            return Http::response(['status' => $status], 200);
-        }
-
-        return Http::response('fake-video-content', 200);
-    });
-
-    expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(PlatformUnavailableException::class, 'Pinterest media processing timeout after 60 attempts');
-
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), '/v5/pins'));
-    Sleep::assertSleptTimes(59);
-})->with([
-    'registered',
-    'not_a_real_status',
-    '',
-]);
-
-test('pinterest publisher treats media status connection errors as platform unavailable', function () {
-    Sleep::fake();
-
-    $this->post->update(['content_type' => ContentType::PinterestVideoPin]);
-
-    $this->post->update([
-        'media' => [[
-            'id' => 'test-media-video',
-            'path' => 'media/2026-01/video.mp4',
-            'url' => 'https://example.com/media/2026-01/video.mp4',
-            'mime_type' => 'video/mp4',
-            'original_filename' => 'video.mp4',
-        ]],
-    ]);
-
-    $s3UploadUrl = 'https://pinterest-media-upload.s3.amazonaws.com/upload';
-
-    Http::fake(function ($request) use ($s3UploadUrl) {
-        $url = $request->url();
-
-        if (str_contains($url, '/v5/media') && $request->method() === 'POST') {
-            return Http::response([
-                'media_id' => 'media_video_conn',
-                'upload_url' => $s3UploadUrl,
-                'upload_parameters' => [],
-            ], 201);
-        }
-
-        if ($url === $s3UploadUrl) {
-            return Http::response('', 204);
-        }
-
-        if (str_contains($url, '/v5/media/media_video_conn')) {
-            throw new ConnectionException('cURL error 28: Connection timed out');
-        }
-
-        return Http::response('fake-video-content', 200);
-    });
-
-    expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(PlatformUnavailableException::class, 'Pinterest media status check connection failed');
-
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), '/v5/pins'));
-    Sleep::assertNeverSlept();
-});
-
 test('pinterest publisher keeps links intact', function () {
     config()->set('trypost.platforms.x.defuse_links', true);
 
@@ -1413,6 +1166,290 @@ test('pinterest publisher keeps links intact', function () {
     Http::assertSent(fn ($request) => str_contains($request->url(), '/v5/pins')
         && $request['description'] === 'New post: https://acme.com/blog');
 });
+
+test('a video still processing after the wait in the job is released with its media id checkpointed', function () {
+    Sleep::fake();
+    usePinterestVideoPin($this->post);
+    fakePinterestVideo(fn () => Http::response(['status' => 'processing']));
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(function (PlatformUnavailableException $e) {
+            expect($e->retryDelaySeconds)->toBe(60)
+                ->and($e->maxRetries)->toBe(120)
+                ->and($e->context)->toBe([PublishCheckpoint::PINTEREST_WORKFLOW => pinterestVideoWorkflow('media_video')])
+                ->and($e->failure?->category)->toBe(ErrorCategory::ServerError)
+                ->and($e->failure?->userMessage)->toBe('Pinterest took too long to process the video. Try again.');
+        });
+
+    expect(data_get($this->post->fresh()->error_context, PublishCheckpoint::PINTEREST_WORKFLOW))->toBe(pinterestVideoWorkflow('media_video'))
+        ->and(pinterestStatusReads())->toBe(30);
+    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/v5/pins'));
+    Sleep::assertSleptTimes(29);
+});
+
+test('the wait in the job stops after 90 seconds when status reads are slow', function () {
+    Sleep::fake(syncWithCarbon: true);
+    usePinterestVideoPin($this->post);
+    fakePinterestVideo(function () {
+        $this->travel(20)->seconds();
+
+        return Http::response(['status' => 'processing']);
+    });
+
+    expect(fn () => $this->publisher->publish($this->post))->toThrow(PlatformUnavailableException::class);
+
+    expect(pinterestStatusReads())->toBe(5);
+});
+
+test('the media id is checkpointed before the first status read', function () {
+    Sleep::fake();
+    usePinterestVideoPin($this->post);
+    fakePinterestVideo(fn () => Http::response(['message' => 'Access token has expired or been revoked'], 401));
+
+    expect(fn () => $this->publisher->publish($this->post))->toThrow(TokenExpiredException::class);
+
+    expect(data_get($this->post->fresh()->error_context, PublishCheckpoint::PINTEREST_WORKFLOW))->toBe(pinterestVideoWorkflow('media_video'));
+});
+
+test('a video pinterest fails to process fails as a media format rejection and forgets its checkpoint', function () {
+    Sleep::fake();
+    usePinterestVideoPin($this->post);
+    fakePinterestVideo(fn () => Http::response(['status' => 'failed', 'failure_code' => 'VIDEO_TOO_LONG']));
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(function (PinterestPublishException $e) {
+            expect($e->category)->toBe(ErrorCategory::MediaFormat)
+                ->and($e->userMessage)->toBe('Media processing failed. Please try a different file.')
+                ->and($e->context()['raw_response'])->toContain('VIDEO_TOO_LONG');
+        });
+
+    expect($this->post->fresh()->error_context)->not->toHaveKey(PublishCheckpoint::PINTEREST_WORKFLOW);
+    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/v5/pins'));
+    Sleep::assertNeverSlept();
+});
+
+test('a lost connection, a rate limit or a server error on the status read keeps waiting', function (Closure $failure) {
+    Sleep::fake();
+    usePinterestVideoPin($this->post);
+    $reads = 0;
+    fakePinterestVideo(function () use ($failure, &$reads) {
+        $reads++;
+
+        if ($reads === 1) {
+            return $failure();
+        }
+
+        return Http::response(['status' => 'succeeded']);
+    });
+
+    expect($this->publisher->publish($this->post)['id'])->toBe('video_pin');
+})->with([
+    'lost connection' => [fn () => Http::failedConnection()],
+    'rate limit' => [fn () => Http::response(['message' => 'Too many requests'], 429)],
+    'server error' => [fn () => Http::response(['message' => 'temporary error'], 500)],
+    'unavailable' => [fn () => Http::response(['message' => 'temporary error'], 503)],
+]);
+
+test('a status read pinterest refuses fails at once with its own message', function (int $status) {
+    Sleep::fake();
+    usePinterestVideoPin($this->post);
+    fakePinterestVideo(fn () => Http::response(['message' => 'Refused for this board'], $status));
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(function (PinterestPublishException $e) {
+            expect($e->category)->toBe(ErrorCategory::Refused)
+                ->and($e->userMessage)->toBe('Pinterest refused to check the uploaded video. Try again.');
+        });
+
+    expect(pinterestStatusReads())->toBe(1);
+})->with([403, 400]);
+
+test('a status read pinterest no longer finds fails as a lost upload', function () {
+    Sleep::fake();
+    usePinterestVideoPin($this->post);
+    fakePinterestVideo(fn () => Http::response(['message' => 'Not found'], 404));
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(PinterestMediaNotFoundException::class, 'Pinterest no longer has the uploaded video. Try again.');
+
+    expect(pinterestStatusReads())->toBe(1);
+});
+
+test('an unknown media status keeps waiting', function (string $status) {
+    Sleep::fake();
+    usePinterestVideoPin($this->post);
+    $reads = 0;
+    fakePinterestVideo(function () use ($status, &$reads) {
+        $reads++;
+
+        if ($reads === 1) {
+            return Http::response(['status' => $status]);
+        }
+
+        return Http::response(['status' => 'succeeded']);
+    });
+
+    expect($this->publisher->publish($this->post)['id'])->toBe('video_pin');
+    Sleep::assertSleptTimes(1);
+})->with(['registered', 'processing', 'not_a_real_status', '']);
+
+test('image pins and carousels write no upload checkpoint', function (ContentType $contentType, array $media) {
+    $this->post->update(['content_type' => $contentType, 'media' => $media]);
+    fakePinterestPinCreate(['id' => 'pin_123'], 201);
+
+    $this->publisher->publish($this->post);
+
+    expect(PublishCheckpoint::pinterestWorkflow($this->post->fresh()->error_context))->toBeNull();
+})->with([
+    'image pin' => [ContentType::PinterestPin, [pinterestTestMedia('image.jpg', 'image/jpeg')]],
+    'carousel' => [ContentType::PinterestCarousel, [pinterestTestMedia('image1.jpg', 'image/jpeg'), pinterestTestMedia('image2.jpg', 'image/jpeg')]],
+]);
+
+test('a resumed video that finished processing creates the pin without uploading again', function () {
+    Sleep::fake();
+    usePinterestVideoPin($this->post);
+    $this->post->update(['error_context' => [PublishCheckpoint::PINTEREST_WORKFLOW => pinterestVideoWorkflow('media_resumed')]]);
+    fakePinterestVideo(fn () => Http::response(['status' => 'succeeded']));
+
+    expect($this->publisher->publish($this->post)['id'])->toBe('video_pin');
+
+    expect(pinterestUploads())->toBe(0)
+        ->and(pinterestStatusReads())->toBe(1);
+    Http::assertNotSent(fn (Request $request): bool => $request->url() === 'https://example.com/media/2026-01/video.mp4');
+    Http::assertSent(fn (Request $request): bool => Str::contains($request->url(), '/v5/pins')
+        && data_get($request->data(), 'media_source.media_id') === 'media_resumed');
+    Sleep::assertNeverSlept();
+});
+
+test('a resumed video still processing reads its status once and is released again', function () {
+    Sleep::fake();
+    usePinterestVideoPin($this->post);
+    $this->post->update(['error_context' => [PublishCheckpoint::PINTEREST_WORKFLOW => pinterestVideoWorkflow('media_resumed')]]);
+    fakePinterestVideo(fn () => Http::response(['status' => 'processing']));
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(fn (PlatformUnavailableException $e) => expect($e->context)->toBe([PublishCheckpoint::PINTEREST_WORKFLOW => pinterestVideoWorkflow('media_resumed')]));
+
+    expect(pinterestUploads())->toBe(0)
+        ->and(pinterestStatusReads())->toBe(1);
+    Sleep::assertNeverSlept();
+});
+
+test('a resumed video pinterest failed to process fails and forgets its checkpoint', function () {
+    usePinterestVideoPin($this->post);
+    $this->post->update(['error_context' => [PublishCheckpoint::PINTEREST_WORKFLOW => pinterestVideoWorkflow('media_resumed')]]);
+    fakePinterestVideo(fn () => Http::response(['status' => 'failed']));
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(fn (PinterestPublishException $e) => expect($e->category)->toBe(ErrorCategory::MediaFormat));
+
+    expect($this->post->fresh()->error_context)->not->toHaveKey(PublishCheckpoint::PINTEREST_WORKFLOW)
+        ->and(pinterestUploads())->toBe(0);
+});
+
+test('a resumed video pinterest no longer has is uploaded again', function () {
+    Sleep::fake();
+    usePinterestVideoPin($this->post);
+    $this->post->update(['error_context' => [PublishCheckpoint::PINTEREST_WORKFLOW => pinterestVideoWorkflow('media_resumed')]]);
+    fakePinterestVideo(function (Request $request) {
+        if (Str::endsWith($request->url(), '/media_resumed')) {
+            return Http::response(['message' => 'Not found'], 404);
+        }
+
+        return Http::response(['status' => 'succeeded']);
+    }, ['media_new']);
+
+    expect($this->publisher->publish($this->post)['id'])->toBe('video_pin');
+
+    expect(pinterestUploads())->toBe(1)
+        ->and(data_get($this->post->fresh()->error_context, PublishCheckpoint::PINTEREST_WORKFLOW))->toBe(pinterestVideoWorkflow('media_new'));
+    Http::assertSent(fn (Request $request): bool => Str::contains($request->url(), '/v5/pins')
+        && data_get($request->data(), 'media_source.media_id') === 'media_new');
+});
+
+test('a checkpoint for another video or without a media id uploads again', function (array $workflow) {
+    Sleep::fake();
+    usePinterestVideoPin($this->post);
+    $this->post->update(['error_context' => [PublishCheckpoint::PINTEREST_WORKFLOW => $workflow]]);
+    fakePinterestVideo(fn () => Http::response(['status' => 'succeeded']), ['media_new']);
+
+    $this->publisher->publish($this->post);
+
+    expect(pinterestUploads())->toBe(1);
+    Http::assertNotSent(fn (Request $request): bool => Str::endsWith($request->url(), '/media_resumed'));
+})->with([
+    'another video' => [pinterestVideoWorkflow('media_resumed', 'another-media')],
+    'no media id' => [['key' => pinterestVideoWorkflow('media_resumed')['key']]],
+]);
+
+test('a checkpoint survives an edited pin title, description, link and cover frame', function () {
+    Sleep::fake();
+    usePinterestVideoPin($this->post);
+    $media = pinterestTestMedia('video.mp4', 'video/mp4');
+    $this->post->update([
+        'content' => 'An edited description',
+        'meta' => ['board_id' => 'board_456', 'title' => 'Edited title', 'link' => 'https://example.com/edited'],
+        'media' => [[...$media, 'meta' => ['cover_offset_ms' => 3000]]],
+        'error_context' => [PublishCheckpoint::PINTEREST_WORKFLOW => pinterestVideoWorkflow('media_resumed')],
+    ]);
+    fakePinterestVideo(fn () => Http::response(['status' => 'succeeded']));
+
+    $this->publisher->publish($this->post);
+
+    expect(pinterestUploads())->toBe(0);
+    Http::assertSent(fn (Request $request): bool => Str::contains($request->url(), '/v5/pins')
+        && data_get($request->data(), 'media_source.media_id') === 'media_resumed'
+        && data_get($request->data(), 'title') === 'Edited title'
+        && data_get($request->data(), 'board_id') === 'board_456');
+});
+
+test('a lost answer on pin create fails asking to check the board without sending the pin again', function (Closure $pinResponse) {
+    Sleep::fake();
+    usePinterestVideoPin($this->post);
+    fakePinterestVideo(fn () => Http::response(['status' => 'succeeded']), pin: $pinResponse);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(function (PinterestPublishException $e) {
+            expect($e->category)->toBe(ErrorCategory::ServerError)
+                ->and($e->userMessage)->toBe(__('posts.errors.pinterest.pin_unconfirmed'));
+        });
+
+    expect(Http::recorded(fn (Request $request): bool => Str::contains($request->url(), '/v5/pins')))->toHaveCount(1)
+        ->and(PublishCheckpoint::pinterestPinIsUnconfirmed($this->post->fresh()->error_context))->toBeTrue();
+})->with([
+    'lost connection' => [fn () => Http::failedConnection()],
+    'server error' => [fn () => Http::response(['message' => 'Internal error'], 500)],
+    'unavailable' => [fn () => Http::response(['message' => 'Unavailable'], 503)],
+]);
+
+test('a pin sent before without an answer is never sent again', function () {
+    Sleep::fake();
+    usePinterestVideoPin($this->post);
+    $this->post->writePublication(['error_context' => [
+        PublishCheckpoint::PINTEREST_WORKFLOW => pinterestVideoWorkflow('media_video'),
+        PublishCheckpoint::PINTEREST_PIN_PENDING => true,
+    ]]);
+    fakePinterestVideo(fn () => Http::response(['status' => 'succeeded']));
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(fn (PinterestPublishException $e) => expect($e->userMessage)->toBe(__('posts.errors.pinterest.pin_unconfirmed')));
+
+    Http::assertNothingSent();
+});
+
+test('a pin pinterest answers without creating it can be sent again', function (Closure $pinResponse, string $exception) {
+    Sleep::fake();
+    usePinterestVideoPin($this->post);
+    fakePinterestVideo(fn () => Http::response(['status' => 'succeeded']), pin: $pinResponse);
+
+    expect(fn () => $this->publisher->publish($this->post))->toThrow($exception);
+
+    expect(PublishCheckpoint::pinterestPinIsUnconfirmed($this->post->fresh()->error_context))->toBeFalse();
+})->with([
+    'refused with code 1' => [fn () => Http::response(['code' => 1, 'message' => "Sorry! This site doesn't allow you to save Pins."], 400), PlatformUnavailableException::class],
+    'board rejected' => [fn () => Http::response(['code' => 2, 'message' => 'Board not found.'], 400), PinterestPublishException::class],
+    'token expired' => [fn () => Http::response(['code' => 2, 'message' => 'Authentication failed.'], 401), TokenExpiredException::class],
+]);
 
 /**
  * @return array<string, string>
@@ -1463,4 +1500,68 @@ function fakePinterestPinCreate(array $pinBody, int $pinStatus): void
 
         return Http::response('fake-video-content', 200);
     });
+}
+
+function usePinterestVideoPin(Post $post): void
+{
+    $post->update([
+        'content_type' => ContentType::PinterestVideoPin,
+        'media' => [pinterestTestMedia('video.mp4', 'video/mp4')],
+    ]);
+}
+
+/**
+ * @return array{key: string, media_id: string}
+ */
+function pinterestVideoWorkflow(string $mediaId, string $mediaItemId = 'test-media-video.mp4'): array
+{
+    return [
+        'key' => PublishCheckpoint::pinterestMediaKey($mediaItemId, 'https://example.com/media/2026-01/video.mp4'),
+        'media_id' => $mediaId,
+    ];
+}
+
+/**
+ * @param  list<string>  $mediaIds
+ */
+function fakePinterestVideo(Closure $status, array $mediaIds = ['media_video'], ?Closure $pin = null): void
+{
+    $s3UploadUrl = 'https://pinterest-media-upload.s3.amazonaws.com/upload';
+    $mediaUrl = config('trypost.platforms.pinterest.api').'/media';
+    $registered = 0;
+
+    Http::fake(function (Request $request) use ($s3UploadUrl, $mediaUrl, $mediaIds, $status, $pin, &$registered) {
+        if ($request->method() === 'POST' && $request->url() === $mediaUrl) {
+            $mediaId = $mediaIds[min($registered, count($mediaIds) - 1)];
+            $registered++;
+
+            return Http::response(['media_id' => $mediaId, 'upload_url' => $s3UploadUrl, 'upload_parameters' => []], 201);
+        }
+
+        if ($request->url() === $s3UploadUrl) {
+            return Http::response('', 204);
+        }
+
+        if (Str::startsWith($request->url(), "{$mediaUrl}/")) {
+            return $status($request);
+        }
+
+        if (Str::contains($request->url(), '/v5/pins')) {
+            return filled($pin) ? $pin($request) : Http::response(['id' => 'video_pin'], 201);
+        }
+
+        return Http::response('fake-video-content', 200);
+    });
+}
+
+function pinterestStatusReads(): int
+{
+    $mediaUrl = config('trypost.platforms.pinterest.api').'/media/';
+
+    return Http::recorded(fn (Request $request): bool => $request->method() === 'GET' && Str::startsWith($request->url(), $mediaUrl))->count();
+}
+
+function pinterestUploads(): int
+{
+    return Http::recorded(fn (Request $request): bool => $request->url() === 'https://pinterest-media-upload.s3.amazonaws.com/upload')->count();
 }
