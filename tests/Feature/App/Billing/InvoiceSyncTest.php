@@ -441,13 +441,29 @@ test('a sync stripe answers as busy goes back to the queue and leaves the stored
 
     $job->handle();
 
-    $job->assertReleased(delay: 10);
+    $job->assertReleased(delay: 60);
     $job->assertNotFailed();
     expect($invoice->fresh()->status)->toBe(Status::Open);
 })->with([
     'the invoice is locked' => ['invoices', 'lock_timeout'],
     'the payment is locked' => ['payment_intents', 'lock_timeout'],
     'too many requests' => ['invoices', 'rate_limit'],
+]);
+
+test('a sync stripe keeps answering as busy waits longer each time, up to ten minutes', function (int $attempt, int $seconds) {
+    fakeStripeInvoices(['in_usd' => stripeInvoicePayload()])->busyResponses = ['invoices' => 1];
+    $job = (new SyncInvoice('in_usd'))->withFakeQueueInteractions();
+    $job->job->attempts = $attempt;
+
+    $job->handle();
+
+    $job->assertReleased(delay: $seconds);
+})->with([
+    'first' => [1, 60],
+    'second' => [2, 120],
+    'third' => [3, 300],
+    'fourth' => [4, 600],
+    'every later one' => [12, 600],
 ]);
 
 test('a sync that finds the invoice locked more often than its allowed exceptions still stores it, without reporting', function () {
@@ -458,7 +474,7 @@ test('a sync that finds the invoice locked more often than its allowed exception
 
     foreach (range(1, 5) as $lockedAttempt) {
         runNextInvoiceSync($worker);
-        $this->travel(11)->seconds();
+        $this->travel(601)->seconds();
     }
 
     expect(Invoice::query()->exists())->toBeFalse()
@@ -495,7 +511,7 @@ test('a sync stripe refuses for any other reason is reported and fails after thr
     foreach (range(1, 3) as $refusedAttempt) {
         Event::assertNotDispatched(JobFailed::class);
         runNextInvoiceSync($worker);
-        $this->travel(61)->seconds();
+        $this->travel(121)->seconds();
     }
 
     expect(DB::table('jobs')->count())->toBe(0);

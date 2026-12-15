@@ -11,15 +11,17 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Illuminate\Support\Arr;
 use Stripe\Exception\RateLimitException;
 
 class SyncInvoice implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable;
 
-    private const int BUSY_RETRY_SECONDS = 10;
+    private const int OVERLAP_RETRY_SECONDS = 10;
 
-    public int $backoff = 60;
+    /** @var list<int> */
+    public array $backoff = [60, 120, 300, 600];
 
     public int $maxExceptions = 3;
 
@@ -32,7 +34,7 @@ class SyncInvoice implements ShouldQueue
      */
     public function middleware(): array
     {
-        return [(new WithoutOverlapping($this->stripeInvoiceId))->releaseAfter(self::BUSY_RETRY_SECONDS)->expireAfter(60)];
+        return [(new WithoutOverlapping($this->stripeInvoiceId))->releaseAfter(self::OVERLAP_RETRY_SECONDS)->expireAfter(60)];
     }
 
     /**
@@ -56,7 +58,7 @@ class SyncInvoice implements ShouldQueue
         try {
             SyncStripeInvoice::execute($this->stripeInvoiceId);
         } catch (RateLimitException) {
-            $this->release(self::BUSY_RETRY_SECONDS);
+            $this->release(Arr::get($this->backoff, $this->attempts() - 1, Arr::last($this->backoff)));
         }
     }
 }
