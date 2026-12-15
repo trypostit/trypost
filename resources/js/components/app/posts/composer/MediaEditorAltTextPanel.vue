@@ -57,6 +57,7 @@ const generate = async (): Promise<void> => {
         <textarea
             id="media-editor-alt-text"
             v-model="edit.altText"
+            dir="auto"
             data-testid="media-editor-alt-text"
             rows="5"
             class="w-full rounded-lg border border-border bg-background p-3 text-sm"
