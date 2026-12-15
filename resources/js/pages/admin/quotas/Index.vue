@@ -19,7 +19,7 @@ import { TabsContent } from '@/components/ui/tabs';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
-import { blank, filled } from '@/lib/helpers';
+import { filled } from '@/lib/helpers';
 import { index as quotasIndex } from '@/routes/admin/quotas';
 import type { AdminQuotaUsage, AdminXChargeDay, QuotaSource } from '@/types/admin/quotas';
 import type { AdminRangeProps } from '@/types/admin/shared';
@@ -72,11 +72,11 @@ const hasEstimate = computed(() => filled(props.quotas.x.estimate));
 const isLoadingCharges = computed(() => props.x === undefined);
 
 const chargeDays = computed((): AdminXChargeDay[] => {
-    if (blank(props.x)) {
-        return [];
+    if (filled(props.x)) {
+        return props.x;
     }
 
-    return props.x;
+    return [];
 });
 </script>
 
