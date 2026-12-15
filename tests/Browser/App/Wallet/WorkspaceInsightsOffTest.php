@@ -84,5 +84,6 @@ test('a workspace admin sees in the channel filter that only the account owner c
     waitForText($page, "@analytics-channel-insights-off-{$this->xChannel->id}-owner-only", __('analytics.dashboard.channel_insights_off_owner_only'));
 
     $page->assertMissing("@analytics-channel-insights-off-{$this->xChannel->id}-turn-on")
+        ->assertDontSeeIn("@analytics-channel-insights-off-{$this->xChannel->id}-card", __('analytics.dashboard.channel_insights_off_body'))
         ->assertNoJavaScriptErrors();
 });

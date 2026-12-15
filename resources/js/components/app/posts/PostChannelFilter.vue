@@ -128,7 +128,10 @@ const { open: openConnectDialog } = useConnectChannelDialog();
                         <p class="font-medium">
                             {{ $t('analytics.dashboard.channel_insights_off') }}
                         </p>
-                        <p class="text-muted-foreground">
+                        <p
+                            v-if="canTurnOnInsights"
+                            class="text-muted-foreground"
+                        >
                             {{
                                 $t('analytics.dashboard.channel_insights_off_body')
                             }}
