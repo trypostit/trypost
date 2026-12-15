@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { IconLayoutGrid, IconPlus } from '@tabler/icons-vue';
+import { IconChartBarOff, IconLayoutGrid, IconPlus } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import FilterEmptyState from '@/components/app/FilterEmptyState.vue';
 import MultiSelectFilter from '@/components/MultiSelectFilter.vue';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDialog';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
@@ -92,7 +91,7 @@ const { open: openConnectDialog } = useConnectChannelDialog();
             <IconLayoutGrid class="size-4" />
         </template>
         <template #option="{ option }">
-            <span class="flex min-w-0 items-center gap-3">
+            <span class="flex w-full min-w-0 items-center gap-3">
                 <span
                     class="flex min-w-0 items-center gap-3"
                     :class="optionNameClass(option.id)"
@@ -107,14 +106,14 @@ const { open: openConnectDialog } = useConnectChannelDialog();
                     />
                     <span class="min-w-0 truncate">{{ option.label }}</span>
                 </span>
-                <Badge
+                <IconChartBarOff
                     v-if="isInsightsOff(option.id)"
-                    variant="secondary"
-                    class="shrink-0"
+                    class="ml-auto size-4 shrink-0 text-muted-foreground"
+                    :title="$t('analytics.dashboard.channel_insights_off')"
+                    :aria-label="$t('analytics.dashboard.channel_insights_off')"
+                    role="img"
                     :data-testid="`${testId}-insights-off-${option.id}`"
-                >
-                    {{ $t('analytics.dashboard.channel_insights_off') }}
-                </Badge>
+                />
             </span>
         </template>
         <template v-if="channels.length === 0" #empty>
