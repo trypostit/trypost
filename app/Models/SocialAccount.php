@@ -24,6 +24,7 @@ use App\Support\ChannelPermissions;
 use App\Support\GoogleBusinessResourceName;
 use App\Support\Timezone;
 use App\Support\Wallet\WalletBilling;
+use Carbon\CarbonInterface;
 use Database\Factories\SocialAccountFactory;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -647,6 +648,15 @@ class SocialAccount extends Model
         }
 
         return filled($this->x_analytics_enabled_at);
+    }
+
+    public function firstAnalyticsReadSince(): ?CarbonInterface
+    {
+        if (! $this->billsXReads()) {
+            return null;
+        }
+
+        return $this->x_analytics_enabled_at;
     }
 
     public function scopeAnalyticsEnabled(Builder $query): Builder

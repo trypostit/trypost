@@ -805,6 +805,38 @@ test('a refused charge starts a top-up and is tracked once an hour', function ()
     Bus::assertDispatchedTimes(TrackWalletChargeBlocked::class, 2);
 });
 
+test('a charge refused while the balance is still above the threshold starts a top-up', function () {
+    Mail::fake();
+    $stripe = fakeAutoTopUpStripe();
+    setWalletBalanceThroughLedger($this->wallet, Micros::fromDollars(11));
+
+    expect(fn () => app(ChargeWallet::class)->assertCovers($this->account, Micros::fromDollars(12), Operation::XPostCreate))->toThrow(InsufficientBalanceException::class)
+        ->and($stripe->paymentIntentRequests())->toHaveCount(1)
+        ->and(data_get($stripe->paymentIntentRequests(), '0.params.amount'))->toBe(15000);
+});
+
+test('a charge refused above the threshold never passes the monthly limit', function () {
+    Mail::fake();
+    $stripe = fakeAutoTopUpStripe();
+    $this->wallet->update(['auto_top_up_monthly_limit_micros' => Micros::fromDollars(400)]);
+    recordEarlierAutoTopUp($this->wallet, Micros::fromDollars(300), 'pi_earlier');
+    setWalletBalanceThroughLedger($this->wallet, Micros::fromDollars(11));
+
+    expect(fn () => app(ChargeWallet::class)->assertCovers($this->account, Micros::fromDollars(12), Operation::XPostCreate))->toThrow(InsufficientBalanceException::class)
+        ->and($stripe->paymentIntentRequests())->toBeEmpty();
+    Mail::assertQueued(WalletAutoTopUpLimitReached::class, 1);
+});
+
+test('a balance above the threshold starts no top-up when nothing was refused', function () {
+    Mail::fake();
+    $stripe = fakeAutoTopUpStripe();
+    setWalletBalanceThroughLedger($this->wallet, Micros::fromDollars(11));
+
+    CheckWalletBalance::dispatchSync($this->wallet);
+
+    expect($stripe->paymentIntentRequests())->toBeEmpty();
+});
+
 test('a low balance without auto top-up emails the owner once until the next credit', function () {
     Mail::fake();
     fakeAutoTopUpStripe();
@@ -829,6 +861,39 @@ test('a low balance without auto top-up emails the owner once until the next cre
     chargeAutoTopUpWallet($this->wallet);
 
     Mail::assertQueued(WalletLowBalance::class, 2);
+});
+
+test('a credit that lifts the balance back above the low balance line warns the owner again the next time it falls', function (Closure $credit) {
+    Mail::fake();
+    fakeAutoTopUpStripe();
+    $this->wallet->update(['auto_top_up_enabled' => false, 'auto_top_up_threshold_micros' => null]);
+    setWalletBalanceThroughLedger($this->wallet, 5_010_000);
+    chargeAutoTopUpWallet($this->wallet, Operation::XPostCreate);
+
+    $credit($this->wallet);
+
+    expect($this->wallet->fresh()->low_balance_notified_at)->toBeNull();
+
+    setWalletBalanceThroughLedger($this->wallet, 5_010_000);
+    chargeAutoTopUpWallet($this->wallet, Operation::XPostCreate);
+
+    Mail::assertQueued(WalletLowBalance::class, 2);
+})->with([
+    'admin credit' => [fn (Wallet $wallet) => app(AdjustWallet::class)->execute(admin(), $wallet->account, Micros::fromDollars(50), 'Goodwill', (string) Str::uuid())],
+    'restored credit' => [fn (Wallet $wallet) => WalletLock::run($wallet->id, fn (Wallet $locked): WalletTransaction => app(RecordWalletEntry::class)->execute($locked, TransactionType::Adjustment, Micros::fromDollars(50)))],
+]);
+
+test('a credit that leaves the balance under the low balance line keeps the owner warned once', function () {
+    Mail::fake();
+    fakeAutoTopUpStripe();
+    $this->wallet->update(['auto_top_up_enabled' => false, 'auto_top_up_threshold_micros' => null]);
+    setWalletBalanceThroughLedger($this->wallet, 1_000_000);
+    chargeAutoTopUpWallet($this->wallet, Operation::XPostCreate);
+
+    app(AdjustWallet::class)->execute(admin(), $this->wallet->account, Micros::fromDollars(1), 'Goodwill', (string) Str::uuid());
+    chargeAutoTopUpWallet($this->wallet, Operation::XPostCreate);
+
+    Mail::assertQueued(WalletLowBalance::class, 1);
 });
 
 test('a balance above five dollars but below the threshold of a switched-off auto top-up is low', function () {

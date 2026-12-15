@@ -152,7 +152,8 @@ test('the owner adds funds through a Stripe Checkout for the exact dollars', fun
         ->and(data_get($session, 'params.line_items.0.price_data.currency'))->toBe('usd')
         ->and(data_get($session, 'params.line_items.0.price_data.unit_amount'))->toBe(2500)
         ->and(data_get($session, 'params.payment_intent_data.setup_future_usage'))->toBe('off_session')
-        ->and(data_get($session, 'params.success_url'))->toBe(route('app.billing.index', ['tab' => 'balance']));
+        ->and(data_get($session, 'params.success_url'))->toBe(route('app.billing.index', ['tab' => 'balance', 'topped_up' => 1]))
+        ->and(data_get($session, 'params.cancel_url'))->toBe(route('app.billing.index', ['tab' => 'balance']));
 
     $metadata = [
         'trypost_wallet_account_id' => $this->account->id,

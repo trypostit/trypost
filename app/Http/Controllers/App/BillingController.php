@@ -72,6 +72,7 @@ class BillingController extends Controller
             'paymentMethods' => fn (): array => ListAccountCards::execute($account, $subscription),
             'discount' => fn (): ?array => ShowSubscriptionDiscount::execute($account, $subscription),
             'wallet' => fn (): ?array => $this->wallet($account),
+            'returnedFromTopUp' => $request->boolean('topped_up'),
             ...$this->tabScrollProps($request, [
                 'payments' => fn (): AnonymousResourceCollection => PaymentResource::collection(ListAccountPayments::execute($account)),
             ]),

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Analytics\UpdateChannelXAnalytics;
 use App\Enums\Analytics\SyncCollector;
 use App\Enums\Analytics\SyncStatus;
 use App\Enums\PostHog\XAnalyticsEvent;
@@ -48,6 +49,22 @@ test('the owner turns X analytics on and the channel starts without a backfill',
         && $job->socialAccountId === $this->channel->id
         && $job->userId === $this->owner->id
         && $job->event() === XAnalyticsEvent::Enabled);
+});
+
+test('a second request to turn it on that started before the first one ended changes nothing', function () {
+    enablePostHog();
+    Bus::fake([TrackXAnalyticsToggled::class]);
+    $first = $this->channel->fresh();
+    $second = $this->channel->fresh();
+
+    app(UpdateChannelXAnalytics::class)->execute($first, true, $this->owner);
+    $enabledAt = $first->fresh()->x_analytics_enabled_at;
+    $this->travel(5)->minutes();
+    app(UpdateChannelXAnalytics::class)->execute($second, true, $this->owner);
+
+    expect($this->channel->fresh()->x_analytics_enabled_at->equalTo($enabledAt))->toBeTrue()
+        ->and(AnalyticsSyncState::query()->where('social_account_id', $this->channel->id)->count())->toBe(2);
+    Bus::assertDispatchedTimes(TrackXAnalyticsToggled::class, 1);
 });
 
 test('turning it on again keeps the sync state the channel already had', function () {

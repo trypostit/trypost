@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\Billing\Currency;
 use App\Enums\Wallet\TransactionType;
+use App\Support\Wallet\WalletBilling;
 use Database\Factories\WalletFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -135,7 +136,8 @@ class Wallet extends Model
         return filled($this->auto_top_up_payment_method_id);
     }
 
-    public function isAutoTopUpDue(): bool
+    /** A charge refused for balance starts a top-up whatever the threshold: the balance alone will never fall under it. */
+    public function isAutoTopUpDue(bool $chargeRefused = false): bool
     {
         if (! $this->isAutoTopUpArmed()) {
             return false;
@@ -143,6 +145,10 @@ class Wallet extends Model
 
         if (filled($this->auto_top_up_pending_at)) {
             return false;
+        }
+
+        if ($chargeRefused) {
+            return $this->account->hasActiveSubscription();
         }
 
         if ($this->balance_micros >= (int) $this->auto_top_up_threshold_micros) {
@@ -181,6 +187,11 @@ class Wallet extends Model
         }
 
         return $this->balance_micros + (int) $this->auto_top_up_amount_micros >= $costMicros;
+    }
+
+    public function isBelowLowBalance(): bool
+    {
+        return $this->balance_micros < max(WalletBilling::LOW_BALANCE_MICROS, (int) $this->auto_top_up_threshold_micros);
     }
 
     public function autoTopUpWouldExceedMonthlyLimit(): bool

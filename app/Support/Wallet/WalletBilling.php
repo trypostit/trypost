@@ -19,6 +19,11 @@ final class WalletBilling
         return route('app.billing.index', ['tab' => 'balance']);
     }
 
+    public static function topUpReturnUrl(): string
+    {
+        return route('app.billing.index', ['tab' => 'balance', 'topped_up' => 1]);
+    }
+
     public static function isEnabled(): bool
     {
         return (bool) config('trypost.wallet.enabled');

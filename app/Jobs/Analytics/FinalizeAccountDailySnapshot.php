@@ -51,7 +51,7 @@ class FinalizeAccountDailySnapshot implements ShouldQueue
         AnalyticsJobLog $log,
     ): void {
         $channel = SocialAccount::query()
-            ->connected()
+            ->collectingAnalytics()
             ->includedInAnalytics()
             ->find($this->socialAccountId);
 

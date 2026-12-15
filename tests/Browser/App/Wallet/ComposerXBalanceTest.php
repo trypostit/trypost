@@ -52,10 +52,22 @@ test('coming back from adding funds in another tab lets the post be published no
     waitForText($page, '@x-balance-warning', '$0.10');
     waitForState($page, '@composer-submit', "element.dataset.scheduleMode === 'now' && element.getAttribute('aria-disabled') === 'true'");
 
-    setWalletBalanceThroughLedger($this->owner->account->wallet, 5_000_000);
+    setSignedInWalletBalance(5_000_000);
     $page->script("window.dispatchEvent(new Event('focus'))");
 
     waitForGone($page, '@x-balance-warning');
+    waitForState($page, '@composer-submit', "element.dataset.scheduleMode === 'now' && !element.hasAttribute('aria-disabled')");
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a short balance is read again while the composer stays open, until it covers the post', function () {
+    $page = openXComposer($this->owner, $this->x, 'Read https://acme.com/post');
+    waitForText($page, '@x-balance-warning', '$0.10');
+
+    setSignedInWalletBalance(5_000_000);
+
+    waitForGone($page, '@x-balance-warning', seconds: 40);
     waitForState($page, '@composer-submit', "element.dataset.scheduleMode === 'now' && !element.hasAttribute('aria-disabled')");
 
     $page->assertNoJavaScriptErrors();

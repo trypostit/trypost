@@ -5,8 +5,12 @@ declare(strict_types=1);
 use App\Actions\Analytics\DispatchAccountAnalytics;
 use App\Actions\Analytics\QueuePublicationMetricsForPage;
 use App\Actions\Analytics\UpsertAnalyticsPublication;
+use App\Actions\Analytics\WriteAccountDailySnapshot;
+use App\Dto\Analytics\AccountDailyObservation;
 use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Analytics\PublicationPage;
+use App\Enums\Analytics\MetricPrecision;
+use App\Enums\Analytics\ObservationProvenance;
 use App\Enums\Analytics\PublicationAvailability;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\Analytics\SyncCollector;
@@ -19,7 +23,11 @@ use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Jobs\Analytics\CollectPublicationMetrics;
 use App\Jobs\Analytics\DiscoverAccountPublications;
+use App\Jobs\Analytics\FinalizeAccountDailySnapshot;
+use App\Jobs\Analytics\FinalizeAccountDailySnapshots;
+use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\AnalyticsPublication;
+use App\Models\AnalyticsPublicationDailySnapshot;
 use App\Models\AnalyticsSyncState;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -34,6 +42,7 @@ beforeEach(function (): void {
         DiscoverAccountPublications::class,
         CollectAccountDailySnapshot::class,
         CollectPublicationMetrics::class,
+        FinalizeAccountDailySnapshot::class,
     ]);
 
     $this->workspace = Workspace::factory()->create();
@@ -53,12 +62,33 @@ test('the daily metrics run queues nothing for an x channel whose analytics is o
 });
 
 test('the daily metrics run queues an x channel whose analytics is on', function (): void {
-    $this->x->forceFill(['x_analytics_enabled_at' => now()])->save();
+    $this->x->forceFill(['x_analytics_enabled_at' => now()->subDay()])->save();
     $xPublication = analyticsPublicationFor($this->x);
 
     $this->artisan('analytics:dispatch-publication-metrics')->assertSuccessful();
 
     Queue::assertPushed(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $xPublication->id);
+});
+
+test('turning x analytics on never reads the posts published while it was off', function (): void {
+    $publishedWhileOff = analyticsPublicationFor($this->x, ['provider_published_at' => now('UTC')->subDays(40)]);
+    $this->x->forceFill(['x_analytics_enabled_at' => now('UTC')->subHours(6)])->save();
+    $publishedSince = analyticsPublicationFor($this->x);
+
+    $this->artisan('analytics:dispatch-publication-metrics')->assertSuccessful();
+
+    Queue::assertNotPushed(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $publishedWhileOff->id);
+    Queue::assertPushed(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $publishedSince->id);
+});
+
+test('an x post already measured before analytics was turned off is read again on its schedule once it is back on', function (): void {
+    $measured = analyticsPublicationFor($this->x, ['provider_published_at' => now('UTC')->subDays(7)]);
+    AnalyticsPublicationDailySnapshot::factory()->create(['publication_id' => $measured->id]);
+    $this->x->forceFill(['x_analytics_enabled_at' => now('UTC')->subHours(6)])->save();
+
+    $this->artisan('analytics:dispatch-publication-metrics')->assertSuccessful();
+
+    Queue::assertPushed(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $measured->id);
 });
 
 test('the discovery run queues nothing for an x channel whose analytics is off', function (): void {
@@ -73,6 +103,28 @@ test('the daily follower run queues nothing for an x channel whose analytics is 
 
     Queue::assertNotPushed(CollectAccountDailySnapshot::class, fn (CollectAccountDailySnapshot $job): bool => $job->socialAccountId === $this->x->id);
     Queue::assertPushed(CollectAccountDailySnapshot::class, fn (CollectAccountDailySnapshot $job): bool => $job->socialAccountId === $this->bluesky->id);
+});
+
+test('the follower finalization run queues nothing for an x channel whose analytics is off', function (): void {
+    app()->call([new FinalizeAccountDailySnapshots, 'handle']);
+
+    Queue::assertNotPushed(FinalizeAccountDailySnapshot::class, fn (FinalizeAccountDailySnapshot $job): bool => $job->socialAccountId === $this->x->id);
+    Queue::assertPushed(FinalizeAccountDailySnapshot::class, fn (FinalizeAccountDailySnapshot $job): bool => $job->socialAccountId === $this->bluesky->id);
+});
+
+test('an x channel whose analytics was turned off gets no carried forward follower count', function (): void {
+    $yesterday = now('UTC')->subDay()->toImmutable();
+    app(WriteAccountDailySnapshot::class)->handle($this->x, new AccountDailyObservation(
+        date: $yesterday->startOfDay(),
+        followers: 50,
+        provenance: ObservationProvenance::Actual,
+        precision: MetricPrecision::Exact,
+        providerObservedAt: $yesterday,
+    ));
+
+    app()->call([new FinalizeAccountDailySnapshot($this->x->id, now('UTC')->toDateString()), 'handle']);
+
+    expect(AnalyticsAccountDailySnapshot::query()->where('social_account_id', $this->x->id)->count())->toBe(1);
 });
 
 test('connecting an x channel whose analytics is off queues no analytics', function (): void {

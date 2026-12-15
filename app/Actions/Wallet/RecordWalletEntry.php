@@ -56,8 +56,27 @@ class RecordWalletEntry
             'balance_after_micros' => $balanceAfterMicros,
         ]);
 
-        $wallet->update(['balance_micros' => $balanceAfterMicros]);
+        $wallet->fill(['balance_micros' => $balanceAfterMicros]);
+
+        if ($this->rearmsLowBalanceWarning($wallet, $type, $amountMicros)) {
+            $wallet->fill(['low_balance_notified_at' => null]);
+        }
+
+        $wallet->save();
 
         return $transaction;
+    }
+
+    private function rearmsLowBalanceWarning(Wallet $wallet, TransactionType $type, int $amountMicros): bool
+    {
+        if ($amountMicros <= 0) {
+            return false;
+        }
+
+        if (in_array($type, [TransactionType::TopUp, TransactionType::AutoTopUp], true)) {
+            return true;
+        }
+
+        return ! $wallet->isBelowLowBalance();
     }
 }

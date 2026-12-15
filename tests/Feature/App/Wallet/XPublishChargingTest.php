@@ -8,6 +8,7 @@ use App\Actions\Wallet\ChargeWallet;
 use App\Actions\Wallet\PriceUnpaidXPost;
 use App\Actions\Wallet\ReconcileXCharges;
 use App\Enums\Post\PublishStatus;
+use App\Enums\Post\RetryCheck;
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
@@ -888,6 +889,22 @@ test('a reply edited back to a text already live under the same post is charged 
     $secondReplyCharges = chargesOf($this->post)->filter(fn (WalletTransaction $charge): bool => $charge->segment === 2);
 
     expect($secondReplyCharges->map->refundedMicros()->values()->all())->toBe([0, 0, 15_000]);
+});
+
+test('a reply sent again under new text that X never answers waits for a check on X, although its old text is still checkpointed', function () {
+    $this->post->update(['meta' => ['thread_replies' => ['First', 'Second']]]);
+    $sent = fakeXForCharging([201, 201, 403, new ConnectionException('Timed out')]);
+    runPublishJob($this->post);
+
+    $this->post->update(['meta' => ['thread_replies' => ['First, edited', 'Second']]]);
+    app(RetryFailedPost::class)->execute($this->post->fresh());
+
+    $post = $this->post->fresh();
+
+    expect(data_get($post->error_context, [ThreadProgress::KEY, 1, 'id']))->toBe('102')
+        ->and(app(RetryFailedPost::class)->check($post))->toBe(RetryCheck::XPost)
+        ->and(app(RetryFailedPost::class)->execute($post))->not->toBe(RetryOutcome::Queued)
+        ->and($sent)->toHaveCount(4);
 });
 
 test('an ordinary retry after a confirmed retry keeps reusing the kept charge', function () {

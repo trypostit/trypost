@@ -38,6 +38,15 @@ test('the owner sees the wallet balance and auto top-up settings', function () {
         );
 });
 
+test('the balance tab knows when it was reached back from a top-up checkout', function (array $query, bool $returnedFromTopUp) {
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.index', ['tab' => 'balance', ...$query]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('returnedFromTopUp', $returnedFromTopUp));
+})->with([
+    'from checkout' => [['topped_up' => 1], true],
+    'any other visit' => [[], false],
+]);
+
 test('a new account\'s wallet starts at zero without a card', function () {
     $this->actingAs($this->owner)
         ->get(route('app.billing.index'))

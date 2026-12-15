@@ -117,7 +117,29 @@ final class PublishCheckpoint
             return false;
         }
 
-        return blank(data_get($context, [ThreadProgress::KEY, $segment, 'id']));
+        return blank(self::xCheckpointedId($context, $segment));
+    }
+
+    /**
+     * The X id checkpointed for a segment. A segment whose text changed is
+     * created again while its old entry stays checkpointed until the new one
+     * goes live, so that entry never answers a create sent with another hash.
+     *
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function xCheckpointedId(?array $context, int $segment): ?string
+    {
+        $checkpointed = data_get($context, [ThreadProgress::KEY, $segment]);
+
+        if (blank(data_get($checkpointed, 'id'))) {
+            return null;
+        }
+
+        if (self::xCreatePendingOtherThan($context, $segment, (string) data_get($checkpointed, 'hash'))) {
+            return null;
+        }
+
+        return (string) data_get($checkpointed, 'id');
     }
 
     /**
@@ -277,6 +299,20 @@ final class PublishCheckpoint
         }
 
         return filled($value) ? $value : null;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     */
+    private static function xCreatePendingOtherThan(?array $context, int $segment, string $hash): bool
+    {
+        $pending = data_get($context, self::X_CREATE_PENDING);
+
+        if (data_get($pending, 'segment') !== $segment) {
+            return false;
+        }
+
+        return (string) data_get($pending, 'hash') !== $hash;
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Models\AnalyticsPublication;
 use App\Models\SocialAccount;
 use App\Support\Analytics\SyncCadence;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -41,8 +42,10 @@ class DispatchPublicationMetrics extends Command
                     ->where('social_account_id', $channel->id)
                     ->where('provider_published_at', '<=', $now->subMinutes(SyncCadence::FIRST_READ_DELAY_MINUTES))
                     ->where(fn (Builder $query): Builder => $query
-                        ->where(fn (Builder $due): Builder => $this->whereDueForRead($due, $channel->platform, $now, $windowStart))
-                        ->orWhereDoesntHave('dailySnapshots'))
+                        ->where(fn (Builder $measured): Builder => $measured
+                            ->has('dailySnapshots')
+                            ->where(fn (Builder $due): Builder => $this->whereDueForRead($due, $channel->platform, $now, $windowStart)))
+                        ->orWhere(fn (Builder $unmeasured): Builder => $this->whereDueForFirstRead($unmeasured, $channel)))
                     ->where(function ($query) use ($now): void {
                         $query->where('content_type', '!=', PublicationContentType::Story)
                             ->orWhere('provider_published_at', '>=', $now->subDay());
@@ -56,6 +59,16 @@ class DispatchPublicationMetrics extends Command
             });
 
         return self::SUCCESS;
+    }
+
+    private function whereDueForFirstRead(Builder $query, SocialAccount $channel): Builder
+    {
+        return $query
+            ->whereDoesntHave('dailySnapshots')
+            ->when(
+                $channel->firstAnalyticsReadSince(),
+                fn (Builder $since, CarbonInterface $enabledAt): Builder => $since->where('provider_published_at', '>=', $enabledAt),
+            );
     }
 
     /**

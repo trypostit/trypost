@@ -34,6 +34,32 @@ test('the balance tab shows the balance and not the payments list', function () 
         ->assertNoJavaScriptErrors();
 });
 
+test('coming back from a top-up checkout shows the balance once the payment is credited', function () {
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.billing.index', ['tab' => 'balance', 'topped_up' => 1]));
+    waitForText($page, '@wallet-balance', '$9.80');
+
+    setSignedInWalletBalance(34_800_000);
+
+    waitForText($page, '@wallet-balance', '$34.80');
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the balance tab reached any other way is not read again', function () {
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.billing.index', ['tab' => 'balance']));
+    waitForText($page, '@wallet-balance', '$9.80');
+
+    setSignedInWalletBalance(34_800_000);
+    letPageRun($page, 4000);
+
+    $page->assertSeeIn('@wallet-balance', '$9.80')
+        ->assertNoJavaScriptErrors();
+});
+
 test('add funds opens a dialog with the preset amounts, Cancel first', function () {
     $this->actingAs($this->owner->fresh());
 

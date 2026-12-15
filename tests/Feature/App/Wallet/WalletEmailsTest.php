@@ -122,6 +122,30 @@ test('the posts at risk email counts several posts per channel and lists their t
     $atRisk->assertSeeInHtml($otherChannel->accountDisplayName());
 });
 
+test('the posts at risk email leaves out a post that became a draft after it was queued', function () {
+    [, , $wallet, $channel] = walletEmailOwner();
+    $day = now('UTC')->addDay()->startOfDay();
+    $scheduled = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => $day->setTime(9, 0)]);
+    $drafted = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => $day->setTime(15, 30)]);
+    $atRisk = new WalletPostsAtRisk($wallet->account->fresh()->owner, [$scheduled->id, $drafted->id], Micros::fromDollars(1), 0);
+
+    $drafted->forceFill(['status' => PostStatus::Draft, 'scheduled_at' => null])->save();
+
+    $atRisk->assertHasSubject('1 scheduled X post may not publish');
+    $atRisk->assertSeeInHtml('1 post scheduled');
+});
+
+test('the posts at risk email is not sent once none of its posts is still scheduled', function () {
+    [$owner, , $wallet, $channel] = walletEmailOwner();
+    $post = Post::factory()->forAccount($channel)->scheduled()->create();
+    $atRisk = new WalletPostsAtRisk($wallet->account->fresh()->owner, [$post->id], Micros::fromDollars(1), 0);
+
+    $post->forceFill(['status' => PostStatus::PendingApproval, 'scheduled_at' => null])->save();
+    Mail::to($owner)->sendNow($atRisk);
+
+    expect(Mail::mailer()->getSymfonyTransport()->messages())->toHaveCount(0);
+});
+
 test('the blocked X posts email lists every post it counts', function () {
     [, , $wallet, $channel] = walletEmailOwner();
     $first = Post::factory()->forAccount($channel)->scheduled()->create(['content' => '<p>First launch</p>']);

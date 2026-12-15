@@ -17,17 +17,26 @@ class UpdateChannelXAnalytics
 {
     public function execute(SocialAccount $account, bool $enabled, User $actor): void
     {
-        if (filled($account->x_analytics_enabled_at) === $enabled) {
-            return;
-        }
+        $changed = DB::transaction(function () use ($account, $enabled): bool {
+            SocialAccount::query()->whereKey($account->id)->lockForUpdate()->first();
+            $account->refresh();
 
-        DB::transaction(function () use ($account, $enabled): void {
+            if (filled($account->x_analytics_enabled_at) === $enabled) {
+                return false;
+            }
+
             $account->forceFill(['x_analytics_enabled_at' => $enabled ? now() : null])->save();
 
             if ($enabled) {
                 $this->skipHistory($account);
             }
+
+            return true;
         });
+
+        if (! $changed) {
+            return;
+        }
 
         rescue(function () use ($account, $enabled, $actor): void {
             TrackXAnalyticsToggled::dispatchIf(PostHogService::isEnabled(), $actor->id, $account->id, $enabled);

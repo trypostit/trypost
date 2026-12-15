@@ -63,6 +63,11 @@ function xCreateChargeAt(CarbonImmutable $at, Post $post, int $segment = 0, ?str
     return $charge;
 }
 
+function refundedXCreateChargeAt(CarbonImmutable $at, Post $post): void
+{
+    SettleWalletCharge::dispatchSync(xCreateChargeAt($at, $post), ChargeOutcome::Failed);
+}
+
 function reconcileNow(): array
 {
     test()->travelTo(test()->now);
@@ -386,7 +391,7 @@ test('a live segment with a link is charged at the price with a link', function 
         'content' => 'Read https://example.com/post',
         'published_at' => $this->now->subHour(),
     ]);
-    xCreateChargeAt($this->now->subHours(3), failedXPost($this->channel));
+    refundedXCreateChargeAt($this->now->subHours(2), $post);
 
     reconcileNow();
 
@@ -465,6 +470,16 @@ test('X posts published before the first X charge are never charged', function (
         ->and(WalletTransaction::query()->where('type', TransactionType::Adjustment)->exists())->toBeFalse();
 });
 
+test('an X post published while wallet billing was off is never back-charged once it is on again', function () {
+    xCreateChargeAt($this->now->subDays(3), failedXPost($this->channel));
+    config()->set('trypost.wallet.enabled', false);
+    $published = Post::factory()->forAccount($this->channel)->published()->create(['content' => 'Plain text', 'published_at' => $this->now->subDay()]);
+    config()->set('trypost.wallet.enabled', true);
+
+    expect(reconcileNow()['charged'])->toBe(0)
+        ->and(WalletTransaction::query()->whereMorphedTo('chargeable', $published)->exists())->toBeFalse();
+});
+
 test('only X posts TryPost published are back-charged', function () {
     xCreateChargeAt($this->now->subHours(2), failedXPost($this->channel));
     $imported = Post::factory()->forAccount($this->channel)->imported()->create(['published_at' => $this->now->subHour()]);
@@ -476,9 +491,10 @@ test('only X posts TryPost published are back-charged', function () {
 });
 
 test('a live X segment published over a week ago is never back-charged', function () {
-    xCreateChargeAt($this->now->subDays(10), failedXPost($this->channel));
-    Post::factory()->forAccount($this->channel)->published()->create(['platform_post_id' => '1800', 'published_at' => $this->now->subDays(8)]);
+    $old = Post::factory()->forAccount($this->channel)->published()->create(['platform_post_id' => '1800', 'published_at' => $this->now->subDays(8)]);
+    refundedXCreateChargeAt($this->now->subDays(8), $old);
     $recent = Post::factory()->forAccount($this->channel)->published()->create(['platform_post_id' => '1900', 'published_at' => $this->now->subDays(2)]);
+    refundedXCreateChargeAt($this->now->subDays(2), $recent);
 
     reconcileNow();
 
@@ -673,6 +689,7 @@ test('reconciling every kind of unsettled charge and an unpaid segment, twice, l
     $altText = xCreateChargeAt($this->now->subMinutes(70), $failed, operation: Operation::XMediaMetadataCreate);
     $create = xCreateChargeAt($this->now->subMinutes(70), $failed);
     $unpaid = Post::factory()->forAccount($this->channel)->published()->create(['content' => 'Plain text', 'published_at' => $this->now->subMinutes(30)]);
+    refundedXCreateChargeAt($this->now->subMinutes(30), $unpaid);
 
     expect(reconcileNow())->toBe(['settled' => 1, 'refunded' => 2, 'charged' => 1])
         ->and(reconcileNow())->toBe(['settled' => 0, 'refunded' => 0, 'charged' => 0])

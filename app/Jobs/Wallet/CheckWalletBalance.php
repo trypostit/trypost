@@ -19,13 +19,17 @@ class CheckWalletBalance implements ShouldBeUniqueUntilProcessing, ShouldQueue
 
     public int $uniqueFor = 60;
 
-    public function __construct(public Wallet $wallet)
+    public function __construct(public Wallet $wallet, public bool $chargeRefused = false)
     {
         $this->onQueue('wallet');
     }
 
     public function uniqueId(): string
     {
+        if ($this->chargeRefused) {
+            return "{$this->wallet->id}:charge-refused";
+        }
+
         return (string) $this->wallet->id;
     }
 
@@ -36,8 +40,8 @@ class CheckWalletBalance implements ShouldBeUniqueUntilProcessing, ShouldQueue
         $resolveStaleWalletAutoTopUp->execute($wallet);
         $wallet->refresh();
 
-        if ($wallet->isAutoTopUpDue()) {
-            TopUpWalletAutomatically::dispatch($wallet);
+        if ($wallet->isAutoTopUpDue($this->chargeRefused)) {
+            TopUpWalletAutomatically::dispatch($wallet, $this->chargeRefused);
         }
 
         if ($wallet->canAutoTopUp()) {

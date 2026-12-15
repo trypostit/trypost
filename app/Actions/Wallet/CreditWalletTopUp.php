@@ -63,8 +63,6 @@ class CreditWalletTopUp
                 'meta' => ['payment' => Arr::except($payment->toArray(), 'payment_method')],
             ]);
 
-            $wallet->fill(['low_balance_notified_at' => null]);
-
             if (filled($paymentMethodId)) {
                 $wallet->fill(['auto_top_up_payment_method_id' => $paymentMethodId, 'auto_top_up_currency' => $payment->currency]);
             }

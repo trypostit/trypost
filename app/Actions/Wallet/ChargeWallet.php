@@ -174,7 +174,7 @@ class ChargeWallet
 
     private function onChargeBlocked(Wallet $wallet, Operation $operation): void
     {
-        CheckWalletBalance::dispatch($wallet);
+        CheckWalletBalance::dispatch($wallet, chargeRefused: true);
 
         rescue(function () use ($wallet, $operation): void {
             TrackWalletChargeBlocked::dispatchIf(

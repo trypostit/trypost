@@ -12,11 +12,9 @@ use App\Models\Post;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Support\Social\PublishCheckpoint;
-use App\Support\Social\ThreadProgress;
 use App\Support\Wallet\ChargeKey;
 use App\Support\Wallet\WalletLock;
 use App\Support\Wallet\XPublishCost;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -158,10 +156,10 @@ class ReconcileXCharges
 
     private function liveSegmentId(Post $post, int $segment): ?string
     {
-        $checkpointed = data_get($post->error_context, [ThreadProgress::KEY, $segment, 'id']);
+        $checkpointed = PublishCheckpoint::xCheckpointedId($post->error_context, $segment);
 
         if (filled($checkpointed)) {
-            return (string) $checkpointed;
+            return $checkpointed;
         }
 
         if ($post->publish_status?->wentOut() !== true) {
@@ -215,25 +213,16 @@ class ReconcileXCharges
     }
 
     /**
-     * Posts published before the first X create was ever charged went out
-     * before the wallet existed and are never charged.
+     * Only a post that went through the charging path has an X create charge,
+     * refunded or not: one published before the wallet existed, or while
+     * wallet billing was switched off, has none and is never charged.
      */
     private function chargeUnpaidSegments(): int
     {
-        $firstCharge = WalletTransaction::query()
-            ->charges()
-            ->xPostCreates()
-            ->min('created_at');
-
-        if (blank($firstCharge)) {
-            return 0;
-        }
-
-        $since = CarbonImmutable::parse($firstCharge)->max(now()->subDays(self::UNPAID_LOOKBACK_DAYS));
-
         return (int) Post::query()
             ->sentToXByTryPost()
-            ->where('posts.published_at', '>=', $since)
+            ->where('posts.published_at', '>=', now()->subDays(self::UNPAID_LOOKBACK_DAYS))
+            ->whereHas('walletTransactions', fn (Builder $charges): Builder => $charges->xPostCreateCharges())
             ->where(fn (Builder $posts): Builder => $posts
                 ->whereJsonLength('posts.thread_reply_ids', '>', 0)
                 ->orWhereDoesntHave('walletTransactions', fn (Builder $charges): Builder => $charges->xPostCreateCharges()->unrefunded()))

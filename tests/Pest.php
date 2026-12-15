@@ -447,6 +447,11 @@ function setWalletBalanceThroughLedger(Wallet $wallet, int $balanceMicros): Wall
     return $wallet->refresh();
 }
 
+function setSignedInWalletBalance(int $balanceMicros): Wallet
+{
+    return setWalletBalanceThroughLedger(auth()->user()->account->wallet, $balanceMicros);
+}
+
 /**
  * @return list<string>
  */

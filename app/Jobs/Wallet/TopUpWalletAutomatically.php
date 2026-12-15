@@ -23,7 +23,7 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
 
     public int $uniqueFor = 300;
 
-    public function __construct(public Wallet $wallet)
+    public function __construct(public Wallet $wallet, public bool $chargeRefused = false)
     {
         $this->onQueue('wallet');
     }
@@ -38,12 +38,16 @@ class TopUpWalletAutomatically implements ShouldBeUnique, ShouldQueue
 
     public function uniqueId(): string
     {
+        if ($this->chargeRefused) {
+            return "{$this->wallet->id}:charge-refused";
+        }
+
         return (string) $this->wallet->id;
     }
 
     public function handle(ReserveWalletAutoTopUp $reserveAutoTopUp, ChargeWalletAutoTopUp $chargeAutoTopUp): void
     {
-        $reservedWallet = $reserveAutoTopUp->execute($this->wallet);
+        $reservedWallet = $reserveAutoTopUp->execute($this->wallet, $this->chargeRefused);
 
         if (blank($reservedWallet)) {
             return;

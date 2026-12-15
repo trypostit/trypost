@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Admin\RecordAction;
+use App\Actions\Admin\User\Profile\BuildWallet;
 use App\Enums\Admin\ActionType;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
@@ -156,6 +157,16 @@ test('the billing tab shows the difference when the balance is not the sum of th
                 ->where('billing.wallet.ledger_mismatch.difference', '$2.00')
                 ->where('billing.wallet.ledger_mismatch.failed_checks', 'the balance is the sum of the ledger'),
         ));
+});
+
+test('the billing tab reads the balance with its ledger, so a charge written after the wallet was loaded shows no mismatch', function () {
+    $wallet = Wallet::factory()->withBalance(0)->create(['account_id' => $this->user->account_id]);
+    $account = $this->user->account->load('wallet');
+
+    creditWallet($wallet, 5_000_000);
+
+    expect(BuildWallet::execute($account))
+        ->toMatchArray(['balance' => '$5.00', 'ledger_mismatch' => null]);
 });
 
 test('the same key twice adjusts the wallet once and logs once', function () {

@@ -1,6 +1,6 @@
-import { router, usePage } from '@inertiajs/vue3';
+import { router, usePage, usePoll } from '@inertiajs/vue3';
 import { useEventListener } from '@vueuse/core';
-import { computed, type Ref } from 'vue';
+import { computed, type Ref, watch } from 'vue';
 
 import type { usePostComposition } from '@/composables/app/composer/usePostComposition';
 import { plainText } from '@/lib/app/plainText';
@@ -14,6 +14,8 @@ import type { WalletStatus, XPublishPrices } from '@/types/app/wallet';
 import { Platform } from '@/types/platform';
 
 const NO_TLDS: readonly string[] = [];
+
+const SHORT_BALANCE_POLL_MS = 10_000;
 
 type ComposerDestinations = Pick<
     ReturnType<typeof usePostComposition>,
@@ -115,7 +117,7 @@ export const useXPublishBalance = (
 
     let reloadingBalance = false;
 
-    /** The balance is topped up in another tab (the warning's link opens billing there), so coming back reads it again. */
+    /** The balance is topped up in another tab (the warning's link opens billing there), so coming back reads it again, and so does a poll while it is short. */
     const reloadBalance = (): void => {
         if (!filled(shortWallet.value)) {
             return;
@@ -135,6 +137,26 @@ export const useXPublishBalance = (
     };
 
     useEventListener(window, 'focus', reloadBalance);
+
+    const balancePoll = usePoll(
+        SHORT_BALANCE_POLL_MS,
+        { only: ['walletStatus'] },
+        { autoStart: false, mode: 'rest' },
+    );
+
+    watch(
+        () => filled(shortWallet.value),
+        (isShort) => {
+            if (isShort) {
+                balancePoll.start();
+
+                return;
+            }
+
+            balancePoll.stop();
+        },
+        { immediate: true },
+    );
 
     return {
         shortWallet,

@@ -23,6 +23,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { TabsContent } from '@/components/ui/tabs';
+import { useWalletTopUpReturn } from '@/composables/app/billing/useWalletTopUpReturn';
 import date from '@/date';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { cardBrand } from '@/lib/cardBrands';
@@ -74,7 +75,18 @@ const props = defineProps<{
     wallet: Wallet | null;
     payments?: PaymentPage;
     tab: string;
+    returnedFromTopUp: boolean;
 }>();
+
+const walletBalance = (): string | null => {
+    if (filled(props.wallet)) {
+        return props.wallet.balance;
+    }
+
+    return null;
+};
+
+useWalletTopUpReturn(walletBalance, props.returnedFromTopUp);
 
 const billingTabs = computed((): BillingTab[] => {
     if (blank(props.wallet)) {

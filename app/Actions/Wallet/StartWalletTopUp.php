@@ -29,7 +29,6 @@ class StartWalletTopUp
         $currency = $this->resolveCurrency->execute($account, $customer);
         $payment = TopUpPayment::quote($amountMicros, $currency, ExchangeRate::fromDollars($currency));
         $metadata = WalletStripeMetadata::for($account->id, $amountMicros, TransactionType::TopUp, $actor->id, $payment);
-        $returnUrl = WalletBilling::balanceTabUrl();
 
         $session = Cashier::stripe()->checkout->sessions->create([
             'customer' => $customer->id,
@@ -49,8 +48,8 @@ class StartWalletTopUp
                 'metadata' => $metadata,
             ],
             'metadata' => $metadata,
-            'success_url' => $returnUrl,
-            'cancel_url' => $returnUrl,
+            'success_url' => WalletBilling::topUpReturnUrl(),
+            'cancel_url' => WalletBilling::balanceTabUrl(),
         ]);
 
         return $session->url;

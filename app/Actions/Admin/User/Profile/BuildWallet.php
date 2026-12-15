@@ -12,6 +12,7 @@ use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletBilling;
+use App\Support\Wallet\WalletLock;
 use Illuminate\Support\Arr;
 
 class BuildWallet
@@ -33,14 +34,12 @@ class BuildWallet
             return null;
         }
 
-        $wallet = $account->wallet;
-
-        return [
+        return WalletLock::run($account->wallet->id, fn (Wallet $wallet): array => [
             'balance' => Micros::format($wallet->balance_micros),
             'auto_top_up' => self::autoTopUp($wallet),
             'ledger_mismatch' => self::ledgerMismatch($wallet),
             'transactions' => self::transactions($wallet),
-        ];
+        ]);
     }
 
     private static function autoTopUp(Wallet $wallet): string
