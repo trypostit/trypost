@@ -65,7 +65,7 @@ class ChargeWallet
                 return $charge;
             });
         } catch (InsufficientBalanceException $exception) {
-            $this->onChargeBlocked($wallet, $operation);
+            $this->onChargeBlocked($wallet, $operation, $exception->costMicros);
 
             throw $exception;
         }
@@ -83,7 +83,7 @@ class ChargeWallet
             return;
         }
 
-        $this->onChargeBlocked($wallet, $operation);
+        $this->onChargeBlocked($wallet, $operation, $costMicros);
 
         throw new InsufficientBalanceException($costMicros, $wallet->balance_micros);
     }
@@ -172,9 +172,9 @@ class ChargeWallet
         return $charge?->hasUnrefundedAmount() === true;
     }
 
-    private function onChargeBlocked(Wallet $wallet, Operation $operation): void
+    private function onChargeBlocked(Wallet $wallet, Operation $operation, int $refusedCostMicros): void
     {
-        CheckWalletBalance::dispatch($wallet, chargeRefused: true);
+        CheckWalletBalance::dispatch($wallet, $refusedCostMicros);
 
         rescue(function () use ($wallet, $operation): void {
             TrackWalletChargeBlocked::dispatchIf(

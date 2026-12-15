@@ -22,20 +22,20 @@ class ReserveWalletAutoTopUp
      * The reservation stores the exact request so a retry reuses the same
      * idempotency key; the rate is fetched before the lock.
      */
-    public function execute(Wallet $wallet, bool $chargeRefused = false): ?Wallet
+    public function execute(Wallet $wallet, ?int $refusedCostMicros = null): ?Wallet
     {
-        $reservation = $this->reserve($wallet, $this->rateForReservation($wallet, $chargeRefused), $chargeRefused);
+        $reservation = $this->reserve($wallet, $this->rateForReservation($wallet, $refusedCostMicros), $refusedCostMicros);
 
         if (filled($reservation->missingRateFor)) {
-            $reservation = $this->reserve($wallet, ExchangeRate::fromDollars($reservation->missingRateFor), $chargeRefused);
+            $reservation = $this->reserve($wallet, ExchangeRate::fromDollars($reservation->missingRateFor), $refusedCostMicros);
         }
 
         return $reservation->wallet;
     }
 
-    private function reserve(Wallet $wallet, ?float $exchangeRate, bool $chargeRefused): AutoTopUpReservation
+    private function reserve(Wallet $wallet, ?float $exchangeRate, ?int $refusedCostMicros): AutoTopUpReservation
     {
-        $reservation = WalletLock::run($wallet->id, fn (Wallet $locked): AutoTopUpReservation => $this->reserveLocked($locked, $exchangeRate, $chargeRefused));
+        $reservation = WalletLock::run($wallet->id, fn (Wallet $locked): AutoTopUpReservation => $this->reserveLocked($locked, $exchangeRate, $refusedCostMicros));
 
         if ($reservation->limitReached) {
             $this->notifyLimitReached($wallet, $reservation->monthTotalMicros);
@@ -44,7 +44,7 @@ class ReserveWalletAutoTopUp
         return $reservation;
     }
 
-    private function reserveLocked(Wallet $wallet, ?float $exchangeRate, bool $chargeRefused): AutoTopUpReservation
+    private function reserveLocked(Wallet $wallet, ?float $exchangeRate, ?int $refusedCostMicros): AutoTopUpReservation
     {
         if (filled($wallet->auto_top_up_pending_payment_intent_id)) {
             return AutoTopUpReservation::nothing();
@@ -54,7 +54,7 @@ class ReserveWalletAutoTopUp
             return $this->resumeAttempt($wallet);
         }
 
-        if (! $wallet->isAutoTopUpDue($chargeRefused)) {
+        if (! $wallet->isAutoTopUpDue($refusedCostMicros)) {
             return AutoTopUpReservation::nothing();
         }
 
@@ -79,9 +79,9 @@ class ReserveWalletAutoTopUp
         return AutoTopUpReservation::reserved($wallet);
     }
 
-    private function rateForReservation(Wallet $wallet, bool $chargeRefused): ?float
+    private function rateForReservation(Wallet $wallet, ?int $refusedCostMicros): ?float
     {
-        if (! $wallet->isAutoTopUpDue($chargeRefused)) {
+        if (! $wallet->isAutoTopUpDue($refusedCostMicros)) {
             return null;
         }
 

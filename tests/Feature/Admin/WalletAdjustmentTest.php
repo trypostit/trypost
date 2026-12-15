@@ -164,9 +164,11 @@ test('the billing tab reads the balance with its ledger, so a charge written aft
     $account = $this->user->account->load('wallet');
 
     creditWallet($wallet, 5_000_000);
+    $walletLocks = lockingSelectsOn('wallets');
 
     expect(BuildWallet::execute($account))
-        ->toMatchArray(['balance' => '$5.00', 'ledger_mismatch' => null]);
+        ->toMatchArray(['balance' => '$5.00', 'ledger_mismatch' => null])
+        ->and($walletLocks)->toHaveCount(1);
 });
 
 test('the same key twice adjusts the wallet once and logs once', function () {

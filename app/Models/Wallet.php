@@ -136,8 +136,8 @@ class Wallet extends Model
         return filled($this->auto_top_up_payment_method_id);
     }
 
-    /** A charge refused for balance starts a top-up whatever the threshold: the balance alone will never fall under it. */
-    public function isAutoTopUpDue(bool $chargeRefused = false): bool
+    /** A charge refused for balance starts a top-up above the threshold too, while the balance still falls short of that charge. */
+    public function isAutoTopUpDue(?int $refusedCostMicros = null): bool
     {
         if (! $this->isAutoTopUpArmed()) {
             return false;
@@ -147,15 +147,20 @@ class Wallet extends Model
             return false;
         }
 
-        if ($chargeRefused) {
-            return $this->account->hasActiveSubscription();
-        }
-
-        if ($this->balance_micros >= (int) $this->auto_top_up_threshold_micros) {
+        if (! $this->isShortForAutoTopUp($refusedCostMicros)) {
             return false;
         }
 
         return $this->account->hasActiveSubscription();
+    }
+
+    private function isShortForAutoTopUp(?int $refusedCostMicros): bool
+    {
+        if ($this->balance_micros < (int) $this->auto_top_up_threshold_micros) {
+            return true;
+        }
+
+        return $this->balance_micros < (int) $refusedCostMicros;
     }
 
     public function canAutoTopUp(): bool

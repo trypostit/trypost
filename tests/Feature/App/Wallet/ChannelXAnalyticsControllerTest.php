@@ -56,6 +56,7 @@ test('a second request to turn it on that started before the first one ended cha
     Bus::fake([TrackXAnalyticsToggled::class]);
     $first = $this->channel->fresh();
     $second = $this->channel->fresh();
+    $channelLocks = lockingSelectsOn('social_accounts');
 
     app(UpdateChannelXAnalytics::class)->execute($first, true, $this->owner);
     $enabledAt = $first->fresh()->x_analytics_enabled_at;
@@ -63,7 +64,8 @@ test('a second request to turn it on that started before the first one ended cha
     app(UpdateChannelXAnalytics::class)->execute($second, true, $this->owner);
 
     expect($this->channel->fresh()->x_analytics_enabled_at->equalTo($enabledAt))->toBeTrue()
-        ->and(AnalyticsSyncState::query()->where('social_account_id', $this->channel->id)->count())->toBe(2);
+        ->and(AnalyticsSyncState::query()->where('social_account_id', $this->channel->id)->count())->toBe(2)
+        ->and($channelLocks)->toHaveCount(2);
     Bus::assertDispatchedTimes(TrackXAnalyticsToggled::class, 1);
 });
 

@@ -81,6 +81,21 @@ test('turning x analytics on never reads the posts published while it was off', 
     Queue::assertPushed(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $publishedSince->id);
 });
 
+test('the first discovery after turning x analytics on never reads the posts published while it was off', function (): void {
+    $this->x->forceFill(['x_analytics_enabled_at' => now('UTC')->subHour()])->save();
+    $publishedWhileOff = analyticsPublicationFor($this->x, ['remote_id' => '1900000000000000001', 'provider_published_at' => now('UTC')->subHours(3)]);
+    $publishedSince = analyticsPublicationFor($this->x, ['remote_id' => '1900000000000000002', 'provider_published_at' => now('UTC')->subMinutes(30)]);
+
+    app(QueuePublicationMetricsForPage::class)->handle($this->x, new PublicationPage([
+        new DiscoveredPublication(providerPostId: $publishedWhileOff->remote_id, publishedAt: now('UTC')->subHours(3)->toImmutable(), contentType: PublicationContentType::Text),
+        new DiscoveredPublication(providerPostId: $publishedSince->remote_id, publishedAt: now('UTC')->subMinutes(30)->toImmutable(), contentType: PublicationContentType::Text),
+    ], null, true));
+    app(QueuePublicationMetricsForPage::class)->queue($publishedWhileOff->fresh());
+
+    Queue::assertNotPushed(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $publishedWhileOff->id);
+    Queue::assertPushed(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $publishedSince->id);
+});
+
 test('an x post already measured before analytics was turned off is read again on its schedule once it is back on', function (): void {
     $measured = analyticsPublicationFor($this->x, ['provider_published_at' => now('UTC')->subDays(7)]);
     AnalyticsPublicationDailySnapshot::factory()->create(['publication_id' => $measured->id]);

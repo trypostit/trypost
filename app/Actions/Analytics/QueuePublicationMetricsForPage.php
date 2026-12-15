@@ -13,6 +13,8 @@ use App\Models\AnalyticsPublication;
 use App\Models\SocialAccount;
 use App\Support\Analytics\SyncCadence;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 
 class QueuePublicationMetricsForPage
@@ -34,6 +36,10 @@ class QueuePublicationMetricsForPage
             ->where('social_account_id', $account->id)
             ->whereIn('remote_id', $providerIds)
             ->whereDoesntHave('dailySnapshots')
+            ->when(
+                $account->firstAnalyticsReadSince(),
+                fn (Builder $since, CarbonInterface $enabledAt): Builder => $since->where('provider_published_at', '>=', $enabledAt),
+            )
             ->each($this->dispatchFirstRead(...));
     }
 
@@ -50,7 +56,22 @@ class QueuePublicationMetricsForPage
             return;
         }
 
+        if ($this->publishedBeforeAnalyticsWasOn($publication)) {
+            return;
+        }
+
         $this->dispatchFirstRead($publication);
+    }
+
+    private function publishedBeforeAnalyticsWasOn(AnalyticsPublication $publication): bool
+    {
+        $enabledAt = $publication->socialAccount?->firstAnalyticsReadSince();
+
+        if (blank($enabledAt)) {
+            return false;
+        }
+
+        return $publication->provider_published_at->isBefore($enabledAt);
     }
 
     private function dispatchFirstRead(AnalyticsPublication $publication): void

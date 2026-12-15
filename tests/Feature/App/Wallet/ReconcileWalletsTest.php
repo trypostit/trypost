@@ -63,9 +63,9 @@ function xCreateChargeAt(CarbonImmutable $at, Post $post, int $segment = 0, ?str
     return $charge;
 }
 
-function refundedXCreateChargeAt(CarbonImmutable $at, Post $post): void
+function refundedXCreateChargeAt(CarbonImmutable $at, Post $post, int $segment = 0): void
 {
-    SettleWalletCharge::dispatchSync(xCreateChargeAt($at, $post), ChargeOutcome::Failed);
+    SettleWalletCharge::dispatchSync(xCreateChargeAt($at, $post, $segment), ChargeOutcome::Failed);
 }
 
 function reconcileNow(): array
@@ -358,7 +358,7 @@ test('an unsettled alt text is kept and settled, since X got the request', funct
         ->and($charge->refundedMicros())->toBe(0);
 });
 
-test('a live X segment without a charge is charged as an adjustment and may take the wallet below zero', function () {
+test('a live reply whose create charge was refunded is charged as an adjustment and may take the wallet below zero', function () {
     $account = SocialAccount::factory()->x()->create();
     $this->travelTo($this->now->subDays(2));
     $wallet = fundWalletThroughLedger($account->workspace->account->wallet, 15_000);
@@ -369,6 +369,9 @@ test('a live X segment without a charge is charged as an adjustment and may take
         'meta' => ['thread_replies' => [['text' => 'Second', 'media' => []]]],
         'thread_reply_ids' => ['1901'],
     ]);
+    $refunded = xCreateChargeAt($this->now->subHours(2), $post, 1);
+    $this->travelTo($this->now->subHours(2));
+    SettleWalletCharge::dispatchSync($refunded, ChargeOutcome::Failed);
     $paid = xCreateChargeAt($this->now->subHours(2), $post);
     SettleWalletCharge::dispatchSync($paid, ChargeOutcome::Succeeded, 0, $post->platform_post_id);
 
@@ -407,6 +410,7 @@ test('two paid charges on one segment do not hide an unpaid one', function () {
         'meta' => ['thread_replies' => [['text' => 'Second', 'media' => []]]],
         'thread_reply_ids' => ['1901'],
     ]);
+    refundedXCreateChargeAt($this->now->subHours(2), $post, 1);
     foreach (['first', 'second'] as $attempt) {
         $charge = xCreateChargeAt($this->now->subHours(2), $post, key: "x-post:{$post->id}:0:{$attempt}");
         SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Succeeded, 0, "x-{$attempt}");
@@ -478,6 +482,22 @@ test('an X post published while wallet billing was off is never back-charged onc
 
     expect(reconcileNow()['charged'])->toBe(0)
         ->and(WalletTransaction::query()->whereMorphedTo('chargeable', $published)->exists())->toBeFalse();
+});
+
+test('replies of a thread sent while wallet billing was off are never back-charged once it is on again', function () {
+    $post = Post::factory()->forAccount($this->channel)->published()->create([
+        'content' => 'Plain text',
+        'published_at' => $this->now->subHours(2),
+        'meta' => ['thread_replies' => [['text' => 'Second', 'media' => []], ['text' => 'Third', 'media' => []], ['text' => 'Fourth', 'media' => []]]],
+        'thread_reply_ids' => ['1901', '1902', '1903'],
+    ]);
+    foreach ([0, 1] as $segment) {
+        $charge = xCreateChargeAt($this->now->subHours(3), $post, $segment);
+        SettleWalletCharge::dispatchSync($charge, ChargeOutcome::Succeeded, 0, "x-{$segment}");
+    }
+
+    expect(reconcileNow()['charged'])->toBe(0)
+        ->and(WalletTransaction::query()->where('type', TransactionType::Adjustment)->whereMorphedTo('chargeable', $post)->exists())->toBeFalse();
 });
 
 test('only X posts TryPost published are back-charged', function () {
@@ -641,6 +661,7 @@ test('a charge whose settlement throws is reported while the rest of the run sti
         'thread_reply_ids' => ['1901'],
     ]);
     $charge = xCreateChargeAt($this->now->subMinutes(70), $post);
+    refundedXCreateChargeAt($this->now->subMinutes(70), $post, 1);
     $settleWalletCharge = app(SettleWalletChargeAction::class);
     $this->mock(SettleWalletChargeAction::class)->shouldReceive('execute')->andReturnUsing(function (WalletTransaction $settled, mixed ...$arguments) use ($settleWalletCharge, $broken): bool {
         throw_if($settled->is($broken), new RuntimeException('Deadlock found'));

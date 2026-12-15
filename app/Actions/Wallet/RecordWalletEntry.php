@@ -73,10 +73,10 @@ class RecordWalletEntry
             return false;
         }
 
-        if (in_array($type, [TransactionType::TopUp, TransactionType::AutoTopUp], true)) {
-            return true;
-        }
-
-        return ! $wallet->isBelowLowBalance();
+        return match ($type) {
+            TransactionType::TopUp, TransactionType::AutoTopUp => true,
+            TransactionType::Adjustment => ! $wallet->isBelowLowBalance(),
+            TransactionType::Charge, TransactionType::Refund => false,
+        };
     }
 }

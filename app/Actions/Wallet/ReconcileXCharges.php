@@ -213,8 +213,8 @@ class ReconcileXCharges
     }
 
     /**
-     * Only a post that went through the charging path has an X create charge,
-     * refunded or not: one published before the wallet existed, or while
+     * Only a segment that went through the charging path has an X create
+     * charge, refunded or not: one sent before the wallet existed, or while
      * wallet billing was switched off, has none and is never charged.
      */
     private function chargeUnpaidSegments(): int
@@ -226,11 +226,15 @@ class ReconcileXCharges
             ->where(fn (Builder $posts): Builder => $posts
                 ->whereJsonLength('posts.thread_reply_ids', '>', 0)
                 ->orWhereDoesntHave('walletTransactions', fn (Builder $charges): Builder => $charges->xPostCreateCharges()->unrefunded()))
-            ->withCount(['walletTransactions as paid_x_segments_count' => fn (Builder $charges): Builder => $charges->xPostCreateCharges()->unrefunded()
-                ->select(DB::raw('count(distinct wallet_transactions.segment)'))])
+            ->withCount([
+                'walletTransactions as charged_x_segments_count' => fn (Builder $charges): Builder => $charges->xPostCreateCharges()
+                    ->select(DB::raw('count(distinct wallet_transactions.segment)')),
+                'walletTransactions as paid_x_segments_count' => fn (Builder $charges): Builder => $charges->xPostCreateCharges()->unrefunded()
+                    ->select(DB::raw('count(distinct wallet_transactions.segment)')),
+            ])
             ->with('workspace.account.wallet')
             ->lazyById()
-            ->filter(fn (Post $post): bool => $post->paid_x_segments_count <= $post->sentReplyCount())
+            ->filter(fn (Post $post): bool => $post->paid_x_segments_count < $post->charged_x_segments_count)
             ->sum(fn (Post $post): int => $this->chargeUnpaidSegmentsOf($post));
     }
 
@@ -250,9 +254,12 @@ class ReconcileXCharges
      */
     private function unpaidSegments(Post $post): Collection
     {
+        $charged = $post->walletTransactions()->xPostCreateCharges()->pluck('segment');
         $paid = $post->walletTransactions()->xPostCreateCharges()->unrefunded()->pluck('segment');
 
-        return collect(XPublishCost::sentTexts($post))->reject(fn (string $text, int $segment): bool => $paid->contains($segment));
+        return collect(XPublishCost::sentTexts($post))
+            ->filter(fn (string $text, int $segment): bool => $charged->contains($segment))
+            ->reject(fn (string $text, int $segment): bool => $paid->contains($segment));
     }
 
     private function chargeAsAdjustment(Wallet $wallet, Post $post, int $segment, Operation $operation): void
