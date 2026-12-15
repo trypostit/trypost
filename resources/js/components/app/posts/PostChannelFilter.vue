@@ -122,7 +122,7 @@ const { open: openConnectDialog } = useConnectChannelDialog();
                     </HoverCardTrigger>
                     <HoverCardContent
                         align="end"
-                        class="w-64 space-y-1 text-sm"
+                        class="w-64 space-y-1 rounded-xl border-0 text-sm dark:border dark:border-border"
                         :data-testid="`${testId}-insights-off-${option.id}-card`"
                     >
                         <p class="font-medium">
