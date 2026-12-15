@@ -11,10 +11,13 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Stripe\Exception\RateLimitException;
 
 class SyncInvoice implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable;
+
+    private const int BUSY_RETRY_SECONDS = 10;
 
     public int $backoff = 60;
 
@@ -29,7 +32,7 @@ class SyncInvoice implements ShouldQueue
      */
     public function middleware(): array
     {
-        return [(new WithoutOverlapping($this->stripeInvoiceId))->releaseAfter(10)->expireAfter(60)];
+        return [(new WithoutOverlapping($this->stripeInvoiceId))->releaseAfter(self::BUSY_RETRY_SECONDS)->expireAfter(60)];
     }
 
     /**
@@ -43,8 +46,17 @@ class SyncInvoice implements ShouldQueue
         return now()->addHours(6);
     }
 
+    /**
+     * Stripe also answers with a rate limit while another request holds the
+     * invoice, as IssueWalletTopUpInvoice does while it issues one. Waiting is
+     * not a failure, so it never counts towards the job's exceptions.
+     */
     public function handle(): void
     {
-        SyncStripeInvoice::execute($this->stripeInvoiceId);
+        try {
+            SyncStripeInvoice::execute($this->stripeInvoiceId);
+        } catch (RateLimitException) {
+            $this->release(self::BUSY_RETRY_SECONDS);
+        }
     }
 }
