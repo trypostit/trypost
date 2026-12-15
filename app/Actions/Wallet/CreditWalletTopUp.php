@@ -89,7 +89,7 @@ class CreditWalletTopUp
         });
 
         rescue(function () use ($account, $transaction): void {
-            IssueWalletTopUpInvoice::dispatch($account, (string) $transaction->stripe_payment_intent_id);
+            IssueWalletTopUpInvoice::dispatchIf($transaction->type === TransactionType::AutoTopUp, $account, (string) $transaction->stripe_payment_intent_id);
         });
 
         $this->email($wallet, $transaction, $paymentMethodId);
