@@ -8,17 +8,14 @@ use App\Jobs\PostHog\AbstractTrackStripeEvent;
 use App\Jobs\PostHog\TrackCheckoutExpired;
 use App\Jobs\PostHog\TrackInvoicePaymentFailed;
 use App\Jobs\PostHog\TrackInvoiceUpcoming;
-use App\Models\Account;
 use App\Services\PostHogService;
 use App\Support\Wallet\WalletStripeMetadata;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
 use Laravel\Cashier\Cashier;
 use Laravel\Cashier\Events\WebhookReceived;
 use Stripe\Checkout\Session as StripeCheckoutSession;
 use Stripe\Event as StripeEvent;
-use Throwable;
 
 class StripeBillingSignalListener
 {
@@ -33,47 +30,41 @@ class StripeBillingSignalListener
 
     public function handle(WebhookReceived $event): void
     {
-        try {
-            $type = data_get($event->payload, 'type');
+        rescue(fn () => $this->track($event->payload));
+    }
 
-            $job = Arr::get(self::JOBS, $type);
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function track(array $payload): void
+    {
+        $type = data_get($payload, 'type');
+        $object = (array) data_get($payload, 'data.object');
+        $job = Arr::get(self::JOBS, $type);
 
-            if (blank($job)) {
-                return;
-            }
-
-            if ($this->alreadyProcessed(data_get($event->payload, 'id'))) {
-                return;
-            }
-
-            $stripeCustomerId = data_get($event->payload, 'data.object.customer');
-
-            if (blank($stripeCustomerId) || ! PostHogService::shouldTrack()) {
-                return;
-            }
-
-            if ($type === StripeEvent::TYPE_CHECKOUT_SESSION_EXPIRED && data_get($event->payload, 'data.object.mode') !== StripeCheckoutSession::MODE_SUBSCRIPTION) {
-                return;
-            }
-
-            if ($type === StripeEvent::TYPE_INVOICE_PAYMENT_FAILED && WalletStripeMetadata::isWallet(WalletStripeMetadata::of((array) data_get($event->payload, 'data.object')))) {
-                return;
-            }
-
-            /** @var Account|null $account */
-            $account = Cashier::findBillable($stripeCustomerId);
-
-            if (! $account) {
-                return;
-            }
-
-            $job::dispatch((string) $account->id, $event->payload);
-        } catch (Throwable $e) {
-            Log::error("Stripe billing signal error: {$e->getMessage()}", [
-                'exception' => $e,
-                'payload' => $event->payload,
-            ]);
+        if (blank($job) || ! PostHogService::shouldTrack() || ! $this->concernsSubscription($type, $object)) {
+            return;
         }
+
+        if ($this->alreadyProcessed(data_get($payload, 'id'))) {
+            return;
+        }
+
+        $account = Cashier::findBillable(data_get($object, 'customer'));
+
+        $job::dispatchIf(filled($account), (string) $account?->id, $payload);
+    }
+
+    /**
+     * @param  array<string, mixed>  $object
+     */
+    private function concernsSubscription(string $type, array $object): bool
+    {
+        return match ($type) {
+            StripeEvent::TYPE_CHECKOUT_SESSION_EXPIRED => data_get($object, 'mode') === StripeCheckoutSession::MODE_SUBSCRIPTION,
+            StripeEvent::TYPE_INVOICE_PAYMENT_FAILED => ! WalletStripeMetadata::isWallet(WalletStripeMetadata::of($object)),
+            StripeEvent::TYPE_INVOICE_UPCOMING => true,
+        };
     }
 
     private function alreadyProcessed(?string $eventId): bool
