@@ -3015,6 +3015,7 @@ const onDialogOpenChange = (value: boolean): void => {
                                         <PostComposerXBalanceWarning
                                             v-if="xBalanceShortOn(group.platform)"
                                             :wallet="xShortWallet"
+                                            :publishes-now="publishesNow"
                                         />
                                     </template>
                                     <PostComposerPermissionWarning

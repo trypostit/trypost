@@ -342,6 +342,11 @@ return [
                 'member' => 'Saldo :balance nie pokrywa tego posta na X. Aby opublikować go teraz, :owner musi doładować saldo.',
                 'owner_unsubscribed' => 'Saldo :balance nie pokrywa tego posta na X. Aby opublikować go teraz, wykup subskrypcję i doładuj saldo.',
             ],
+            'warning_scheduled' => [
+                'owner' => 'Saldo :balance nie pokrywa tego posta na X. Doładuj saldo przed zaplanowaną godziną, inaczej post nie zostanie opublikowany.',
+                'member' => 'Saldo :balance nie pokrywa tego posta na X. :owner musi doładować saldo przed zaplanowaną godziną, inaczej post nie zostanie opublikowany.',
+                'owner_unsubscribed' => 'Saldo :balance nie pokrywa tego posta na X. Wykup subskrypcję i doładuj saldo przed zaplanowaną godziną, inaczej post nie zostanie opublikowany.',
+            ],
             'add_funds' => 'Doładuj saldo',
         ],
         'post_type' => 'Typ posta',

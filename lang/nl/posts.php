@@ -342,6 +342,11 @@ return [
                 'member' => 'Het tegoed van :balance dekt deze post op X niet. Om hem nu te publiceren, moet :owner opwaarderen.',
                 'owner_unsubscribed' => 'Je tegoed van :balance dekt deze post op X niet. Neem een abonnement en waardeer op om hem nu te publiceren.',
             ],
+            'warning_scheduled' => [
+                'owner' => 'Je tegoed van :balance dekt deze post op X niet. Waardeer op vóór het geplande tijdstip, anders wordt hij niet gepubliceerd.',
+                'member' => 'Het tegoed van :balance dekt deze post op X niet. :owner moet vóór het geplande tijdstip opwaarderen, anders wordt hij niet gepubliceerd.',
+                'owner_unsubscribed' => 'Je tegoed van :balance dekt deze post op X niet. Neem een abonnement en waardeer op vóór het geplande tijdstip, anders wordt hij niet gepubliceerd.',
+            ],
             'add_funds' => 'Opwaarderen',
         ],
         'post_type' => 'Posttype',

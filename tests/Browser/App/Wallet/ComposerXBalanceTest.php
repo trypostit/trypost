@@ -47,6 +47,19 @@ test('a post the balance does not cover holds back Publish now, and the owner ca
         ->assertNoJavaScriptErrors();
 });
 
+test('coming back from adding funds in another tab lets the post be published now', function () {
+    $page = openXComposer($this->owner, $this->x, 'Read https://acme.com/post');
+    waitForState($page, '@composer-submit', "element.dataset.scheduleMode === 'now' && element.getAttribute('aria-disabled') === 'true'");
+
+    setWalletBalanceThroughLedger($this->owner->account->wallet, 5_000_000);
+    $page->script("window.dispatchEvent(new Event('focus'))");
+
+    waitForGone($page, '@x-balance-warning');
+    waitForState($page, '@composer-submit', "element.dataset.scheduleMode === 'now' && !element.hasAttribute('aria-disabled')");
+
+    $page->assertNoJavaScriptErrors();
+});
+
 test('an owner without a subscription is sent to the plan tab from the X balance warning', function () {
     putOnGenericTrial($this->owner->account);
 
@@ -68,6 +81,7 @@ test('a post the balance does not cover can still be scheduled', function () {
     waitFor($page, '@composer-schedule-done');
     $page->click('@composer-schedule-done');
     waitForState($page, '@composer-submit', "element.dataset.scheduleMode === 'custom' && !element.hasAttribute('aria-disabled')");
+    waitForText($page, '@x-balance-warning', 'before its scheduled time');
 
     $page->click('@composer-submit');
     waitForDatabase($page, fn (): bool => Post::query()->where('status', PostStatus::Scheduled)->exists());

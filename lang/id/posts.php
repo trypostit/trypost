@@ -342,6 +342,11 @@ return [
                 'member' => 'Saldonya :balance tidak cukup untuk postingan ini di X. Untuk menerbitkannya sekarang, :owner perlu menambah saldo.',
                 'owner_unsubscribed' => 'Saldo kamu :balance tidak cukup untuk postingan ini di X. Untuk menerbitkannya sekarang, berlangganan lalu tambah saldo.',
             ],
+            'warning_scheduled' => [
+                'owner' => 'Saldo kamu :balance tidak cukup untuk postingan ini di X. Tambah saldo sebelum waktu terjadwal, kalau tidak postingan ini tidak akan terbit.',
+                'member' => 'Saldonya :balance tidak cukup untuk postingan ini di X. :owner perlu menambah saldo sebelum waktu terjadwal, kalau tidak postingan ini tidak akan terbit.',
+                'owner_unsubscribed' => 'Saldo kamu :balance tidak cukup untuk postingan ini di X. Berlangganan lalu tambah saldo sebelum waktu terjadwal, kalau tidak postingan ini tidak akan terbit.',
+            ],
             'add_funds' => 'Tambah saldo',
         ],
         'post_type' => 'Tipe postingan',

@@ -15,14 +15,23 @@ interface BalancePrompt {
 
 const props = defineProps<{
     wallet: WalletStatus;
+    publishesNow: boolean;
 }>();
+
+const messageGroup = computed((): string => {
+    if (props.publishesNow) {
+        return 'posts.form.x_balance.warning';
+    }
+
+    return 'posts.form.x_balance.warning_scheduled';
+});
 
 const prompt = computed((): BalancePrompt | null => {
     if (props.wallet.can_top_up) {
         return {
             kind: 'top-up',
             href: billingIndex.url({ query: { tab: 'balance' } }),
-            message: 'posts.form.x_balance.warning.owner',
+            message: `${messageGroup.value}.owner`,
             link: 'posts.form.x_balance.add_funds',
         };
     }
@@ -31,13 +40,15 @@ const prompt = computed((): BalancePrompt | null => {
         return {
             kind: 'subscribe',
             href: billingIndex.url({ query: { tab: 'plan' } }),
-            message: 'posts.form.x_balance.warning.owner_unsubscribed',
+            message: `${messageGroup.value}.owner_unsubscribed`,
             link: 'posts.form.x_balance.subscribe',
         };
     }
 
     return null;
 });
+
+const memberMessage = computed((): string => `${messageGroup.value}.member`);
 
 const warningParams = computed((): Record<string, string> => ({
     balance: props.wallet.balance,
@@ -57,7 +68,7 @@ const warningParams = computed((): Record<string, string> => ({
             </WarningLink>
         </template>
         <template v-else>
-            {{ $t('posts.form.x_balance.warning.member', warningParams) }}
+            {{ $t(memberMessage, warningParams) }}
         </template>
     </WarningLine>
 </template>

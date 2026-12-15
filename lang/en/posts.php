@@ -342,6 +342,11 @@ return [
                 'member' => 'The balance of :balance doesn\'t cover this post on X. To publish it now, :owner needs to add funds.',
                 'owner_unsubscribed' => 'Your balance of :balance doesn\'t cover this post on X. To publish it now, subscribe and add funds.',
             ],
+            'warning_scheduled' => [
+                'owner' => 'Your balance of :balance doesn\'t cover this post on X. Add funds before its scheduled time, or it won\'t go out.',
+                'member' => 'The balance of :balance doesn\'t cover this post on X. :owner needs to add funds before its scheduled time, or it won\'t go out.',
+                'owner_unsubscribed' => 'Your balance of :balance doesn\'t cover this post on X. Subscribe and add funds before its scheduled time, or it won\'t go out.',
+            ],
             'add_funds' => 'Add funds',
         ],
         'post_type' => 'Post Type',

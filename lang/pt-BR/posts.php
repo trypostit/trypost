@@ -342,6 +342,11 @@ return [
                 'member' => 'O saldo de :balance não cobre este post no X. Para publicar agora, :owner precisa adicionar saldo.',
                 'owner_unsubscribed' => 'Seu saldo de :balance não cobre este post no X. Para publicar agora, assine e adicione saldo.',
             ],
+            'warning_scheduled' => [
+                'owner' => 'Seu saldo de :balance não cobre este post no X. Adicione saldo antes do horário agendado, senão ele não sai.',
+                'member' => 'O saldo de :balance não cobre este post no X. :owner precisa adicionar saldo antes do horário agendado, senão ele não sai.',
+                'owner_unsubscribed' => 'Seu saldo de :balance não cobre este post no X. Assine e adicione saldo antes do horário agendado, senão ele não sai.',
+            ],
             'add_funds' => 'Adicionar saldo',
         ],
         'post_type' => 'Tipo de Post',

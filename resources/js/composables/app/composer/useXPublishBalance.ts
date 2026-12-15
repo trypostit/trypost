@@ -1,4 +1,5 @@
-import { usePage } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
+import { useEventListener } from '@vueuse/core';
 import { computed, type Ref } from 'vue';
 
 import type { usePostComposition } from '@/composables/app/composer/usePostComposition';
@@ -26,17 +27,29 @@ export const useXPublishBalance = (
 ) => {
     const page = usePage<SharedData>();
 
-    const wallet = computed(
-        (): WalletStatus | null => page.props.walletStatus ?? null,
-    );
+    const wallet = computed((): WalletStatus | null => {
+        if (filled(page.props.walletStatus)) {
+            return page.props.walletStatus;
+        }
 
-    const linkTlds = computed(
-        (): readonly string[] => page.props.xLinkTlds ?? NO_TLDS,
-    );
+        return null;
+    });
 
-    const prices = computed(
-        (): XPublishPrices | null => page.props.xPublishPrices ?? null,
-    );
+    const linkTlds = computed((): readonly string[] => {
+        if (filled(page.props.xLinkTlds)) {
+            return page.props.xLinkTlds;
+        }
+
+        return NO_TLDS;
+    });
+
+    const prices = computed((): XPublishPrices | null => {
+        if (filled(page.props.xPublishPrices)) {
+            return page.props.xPublishPrices;
+        }
+
+        return null;
+    });
 
     const replySegments = (account: ComposerAccount): XCostSegment[] => {
         if (!repliesEnabled(account)) {
@@ -99,6 +112,29 @@ export const useXPublishBalance = (
 
         return current;
     });
+
+    let reloadingBalance = false;
+
+    /** The balance is topped up in another tab (the warning's link opens billing there), so coming back reads it again. */
+    const reloadBalance = (): void => {
+        if (!filled(shortWallet.value)) {
+            return;
+        }
+
+        if (reloadingBalance) {
+            return;
+        }
+
+        reloadingBalance = true;
+        router.reload({
+            only: ['walletStatus'],
+            onFinish: () => {
+                reloadingBalance = false;
+            },
+        });
+    };
+
+    useEventListener(window, 'focus', reloadBalance);
 
     return {
         shortWallet,

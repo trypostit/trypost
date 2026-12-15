@@ -342,6 +342,11 @@ return [
                 'member' => 'Le solde de :balance ne couvre pas ce post sur X. Pour le publier maintenant, :owner doit ajouter des fonds.',
                 'owner_unsubscribed' => 'Votre solde de :balance ne couvre pas ce post sur X. Pour le publier maintenant, abonnez-vous et ajoutez des fonds.',
             ],
+            'warning_scheduled' => [
+                'owner' => 'Votre solde de :balance ne couvre pas ce post sur X. Ajoutez des fonds avant l’heure programmée, sinon il ne sera pas publié.',
+                'member' => 'Le solde de :balance ne couvre pas ce post sur X. :owner doit ajouter des fonds avant l’heure programmée, sinon il ne sera pas publié.',
+                'owner_unsubscribed' => 'Votre solde de :balance ne couvre pas ce post sur X. Abonnez-vous et ajoutez des fonds avant l’heure programmée, sinon il ne sera pas publié.',
+            ],
             'add_funds' => 'Ajouter des fonds',
         ],
         'post_type' => 'Type de publication',

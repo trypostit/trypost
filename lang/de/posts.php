@@ -342,6 +342,11 @@ return [
                 'member' => 'Das Guthaben von :balance reicht für diesen Beitrag auf X nicht. Um ihn jetzt zu veröffentlichen, muss :owner Guthaben aufladen.',
                 'owner_unsubscribed' => 'Dein Guthaben von :balance reicht für diesen Beitrag auf X nicht. Um ihn jetzt zu veröffentlichen, schließe ein Abo ab und lade Guthaben auf.',
             ],
+            'warning_scheduled' => [
+                'owner' => 'Dein Guthaben von :balance reicht für diesen Beitrag auf X nicht. Lade vor dem geplanten Zeitpunkt Guthaben auf, sonst wird er nicht veröffentlicht.',
+                'member' => 'Das Guthaben von :balance reicht für diesen Beitrag auf X nicht. :owner muss vor dem geplanten Zeitpunkt Guthaben aufladen, sonst wird er nicht veröffentlicht.',
+                'owner_unsubscribed' => 'Dein Guthaben von :balance reicht für diesen Beitrag auf X nicht. Schließe vor dem geplanten Zeitpunkt ein Abo ab und lade Guthaben auf, sonst wird er nicht veröffentlicht.',
+            ],
             'add_funds' => 'Guthaben aufladen',
         ],
         'post_type' => 'Beitragstyp',

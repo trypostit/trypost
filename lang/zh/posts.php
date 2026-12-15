@@ -342,6 +342,11 @@ return [
                 'member' => '余额 :balance 不足以支付这条 X 帖子。要立即发布，需要 :owner 充值。',
                 'owner_unsubscribed' => '你的余额 :balance 不足以支付这条 X 帖子。要立即发布，请订阅并充值。',
             ],
+            'warning_scheduled' => [
+                'owner' => '你的余额 :balance 不足以支付这条 X 帖子。请在预定时间前充值，否则它不会发布。',
+                'member' => '余额 :balance 不足以支付这条 X 帖子。:owner 需要在预定时间前充值，否则它不会发布。',
+                'owner_unsubscribed' => '你的余额 :balance 不足以支付这条 X 帖子。请在预定时间前订阅并充值，否则它不会发布。',
+            ],
             'add_funds' => '充值',
         ],
         'post_type' => '帖子类型',

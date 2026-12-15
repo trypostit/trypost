@@ -342,6 +342,11 @@ return [
                 'member' => 'Bakiye (:balance) X\'teki bu gönderiyi karşılamıyor. Hemen yayınlamak için :owner bakiye yüklemeli.',
                 'owner_unsubscribed' => 'Bakiyeniz (:balance) X\'teki bu gönderiyi karşılamıyor. Hemen yayınlamak için abone olun ve bakiye yükleyin.',
             ],
+            'warning_scheduled' => [
+                'owner' => 'Bakiyeniz (:balance) X\'teki bu gönderiyi karşılamıyor. Planlanan saatten önce bakiye yükleyin, yoksa gönderi yayınlanmaz.',
+                'member' => 'Bakiye (:balance) X\'teki bu gönderiyi karşılamıyor. :owner planlanan saatten önce bakiye yüklemeli, yoksa gönderi yayınlanmaz.',
+                'owner_unsubscribed' => 'Bakiyeniz (:balance) X\'teki bu gönderiyi karşılamıyor. Planlanan saatten önce abone olun ve bakiye yükleyin, yoksa gönderi yayınlanmaz.',
+            ],
             'add_funds' => 'Bakiye yükle',
         ],
         'post_type' => 'Gönderi Türü',

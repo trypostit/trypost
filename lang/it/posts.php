@@ -342,6 +342,11 @@ return [
                 'member' => 'Il saldo di :balance non copre questo post su X. Per pubblicarlo ora, :owner deve aggiungere credito.',
                 'owner_unsubscribed' => 'Il tuo saldo di :balance non copre questo post su X. Per pubblicarlo ora, abbonati e aggiungi credito.',
             ],
+            'warning_scheduled' => [
+                'owner' => 'Il tuo saldo di :balance non copre questo post su X. Aggiungi credito prima dell\'orario programmato, altrimenti non verrà pubblicato.',
+                'member' => 'Il saldo di :balance non copre questo post su X. :owner deve aggiungere credito prima dell\'orario programmato, altrimenti non verrà pubblicato.',
+                'owner_unsubscribed' => 'Il tuo saldo di :balance non copre questo post su X. Abbonati e aggiungi credito prima dell\'orario programmato, altrimenti non verrà pubblicato.',
+            ],
             'add_funds' => 'Aggiungi credito',
         ],
         'post_type' => 'Tipo di post',
