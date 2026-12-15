@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
 import { IconChevronDown, IconSearch } from '@tabler/icons-vue';
 import { createReusableTemplate } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
@@ -14,7 +13,6 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover';
 import { useBelowBreakpoint } from '@/composables/useBreakpoint';
-import { blank, filled } from '@/lib/helpers';
 import { filterBySearch } from '@/lib/search';
 import type { MultiSelectOption } from '@/types/multi-select';
 
@@ -72,14 +70,11 @@ const visibleOptions = computed(() =>
 );
 
 const pickableOptions = computed(() =>
-    visibleOptions.value.filter((option) => blank(option.href)),
+    visibleOptions.value.filter((option) => !option.disabled),
 );
 
-const linkOptions = computed(() =>
-    visibleOptions.value.filter(
-        (option): option is MultiSelectOption & { href: string } =>
-            filled(option.href),
-    ),
+const disabledOptions = computed(() =>
+    visibleOptions.value.filter((option) => option.disabled),
 );
 
 const optionRowClass = computed((): string => {
@@ -119,7 +114,7 @@ const toggleAll = (): void => {
     }
 
     selectedIds.value = props.options
-        .filter((option) => blank(option.href))
+        .filter((option) => !option.disabled)
         .map((option) => option.id);
 };
 </script>
@@ -204,13 +199,12 @@ const toggleAll = (): void => {
                     @update:model-value="toggle(option.id)"
                 />
             </div>
-            <Link
-                v-for="option in linkOptions"
+            <div
+                v-for="option in disabledOptions"
                 :key="option.id"
-                :href="option.href"
-                class="flex items-center gap-3 rounded-lg text-sm transition-control hover:bg-accent"
+                class="flex cursor-default items-center gap-3 rounded-lg text-sm"
                 :class="optionRowClass"
-                :aria-label="option.ariaLabel ?? option.label"
+                aria-disabled="true"
                 :data-testid="`${testId}-option-${option.id}`"
             >
                 <span class="min-w-0 flex-1">
@@ -218,7 +212,7 @@ const toggleAll = (): void => {
                         option.label
                     }}</slot>
                 </span>
-            </Link>
+            </div>
         </div>
 
         <slot name="footer" />

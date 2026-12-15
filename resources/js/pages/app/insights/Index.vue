@@ -226,6 +226,7 @@ const accountColors = computed<Record<string, string>>(() => {
                                 :channels="channelOptions"
                                 test-id="analytics-channel"
                                 sheet-below-sm
+                                :can-turn-on-insights="canTurnOnInsights"
                             />
                         </TourStep>
                         <TourStep tour="insights.filters" step="labels">
