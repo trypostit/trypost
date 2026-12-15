@@ -33,7 +33,7 @@ class WalletAutoToppedUp extends Mailable implements ShouldQueue
                 'url' => WalletBilling::balanceTabUrl(),
                 'amount' => Micros::format($this->amountMicros),
                 'card' => "•••• {$this->cardLast4}",
-                'balance' => Micros::format($this->balanceMicros),
+                'balance' => Micros::formatBalance($this->balanceMicros),
                 'monthTotal' => Micros::format($this->monthTotalMicros),
                 'monthlyLimit' => transform($this->monthlyLimitMicros, Micros::format(...)),
             ],

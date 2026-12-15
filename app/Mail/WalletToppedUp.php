@@ -32,7 +32,7 @@ class WalletToppedUp extends Mailable implements ShouldQueue
                 'previewText' => __('mail.wallet_topped_up.subject', ['amount' => Micros::format($this->amountMicros)]),
                 'url' => WalletBilling::balanceTabUrl(),
                 'amount' => Micros::format($this->amountMicros),
-                'balance' => Micros::format($this->balanceMicros),
+                'balance' => Micros::formatBalance($this->balanceMicros),
             ],
         );
     }

@@ -33,6 +33,7 @@ use App\Support\Social\ThreadProgress;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletLock;
 use Carbon\CarbonImmutable;
+use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -165,6 +166,23 @@ test('an automatic top-up without a monthly limit shows only the month total', f
 
     $mailable->assertSeeInHtml('$75.00');
     $mailable->assertDontSeeInHtml(' of $');
+});
+
+test('a balance holding a fraction of a cent is emailed in whole cents, while a cost keeps its fraction', function () {
+    $balanceMicros = 14_995_000;
+
+    (new WalletLowBalance($balanceMicros))->assertHasSubject('Your balance is low: $14.99');
+
+    collect([
+        new WalletToppedUp(Micros::fromDollars(25), $balanceMicros),
+        new WalletAutoToppedUp(Micros::fromDollars(25), '4242', Micros::fromDollars(25), $balanceMicros, null),
+        new WalletAutoTopUpFailed($balanceMicros),
+        new WalletAutoTopUpLimitReached(Micros::fromDollars(390), Micros::fromDollars(400), Micros::fromDollars(25), $balanceMicros),
+        new WalletLowBalance($balanceMicros),
+        new WalletPostsBlocked($balanceMicros, 15_000, []),
+    ])->each(fn (Mailable $mail) => $mail->assertSeeInHtml('$14.99')->assertDontSeeInHtml('$14.995'));
+
+    (new WalletPostsBlocked($balanceMicros, 15_000, []))->assertSeeInHtml('$0.015');
 });
 
 test('the balance emails speak of the balance, never a wallet', function () {

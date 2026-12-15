@@ -34,7 +34,7 @@ class WalletAutoTopUpLimitReached extends Mailable implements ShouldQueue
                 'monthTotal' => Micros::format($this->monthTotalMicros),
                 'monthlyLimit' => Micros::format($this->monthlyLimitMicros),
                 'amount' => Micros::format($this->amountMicros),
-                'balance' => Micros::format($this->balanceMicros),
+                'balance' => Micros::formatBalance($this->balanceMicros),
             ],
         );
     }
