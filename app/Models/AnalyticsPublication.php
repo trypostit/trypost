@@ -9,6 +9,7 @@ use App\Enums\Analytics\PublicationAvailability;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\Analytics\PublicationOrigin;
 use App\Enums\SocialAccount\Platform;
+use App\Models\Traits\HasProviderIdentity;
 use App\Observers\AnalyticsPublicationObserver;
 use Database\Factories\AnalyticsPublicationFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -23,7 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class AnalyticsPublication extends Model
 {
     /** @use HasFactory<AnalyticsPublicationFactory> */
-    use HasFactory, HasUuids;
+    use HasFactory, HasProviderIdentity, HasUuids;
 
     protected $fillable = [
         'workspace_id',
@@ -100,11 +101,6 @@ class AnalyticsPublication extends Model
     public function dailySnapshots(): HasMany
     {
         return $this->hasMany(AnalyticsPublicationDailySnapshot::class, 'publication_id');
-    }
-
-    public function scopeForProviderIdentity(Builder $query, SocialAccount $account): Builder
-    {
-        return $query->where(AnalyticsSyncState::providerIdentityFor($account));
     }
 
     public function scopeAvailable(Builder $query): Builder

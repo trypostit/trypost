@@ -187,7 +187,7 @@ test('insights says whether an X channel with analytics off ever had a read', fu
             ->where('hasStoredXReads', false));
 
     AnalyticsAccountDailySnapshot::factory()->create([
-        ...AnalyticsSyncState::providerIdentityFor($this->channel),
+        ...AnalyticsAccountDailySnapshot::providerIdentityFor($this->channel),
         'social_account_id' => $this->channel->id,
         'social_account_key' => $this->channel->id,
         'platform' => $this->channel->platform,

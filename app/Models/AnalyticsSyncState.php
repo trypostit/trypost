@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\Analytics\SyncCollector;
 use App\Enums\Analytics\SyncStatus;
 use App\Enums\SocialAccount\Platform;
+use App\Models\Traits\HasProviderIdentity;
 use Database\Factories\AnalyticsSyncStateFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -18,7 +19,7 @@ use Illuminate\Support\Arr;
 class AnalyticsSyncState extends Model
 {
     /** @use HasFactory<AnalyticsSyncStateFactory> */
-    use HasFactory, HasUuids;
+    use HasFactory, HasProviderIdentity, HasUuids;
 
     protected $fillable = [
         'social_account_id',
@@ -103,16 +104,6 @@ class AnalyticsSyncState extends Model
         return [
             ...$identity,
             'identity_key' => hash('sha256', json_encode(array_values($identity), JSON_THROW_ON_ERROR)),
-        ];
-    }
-
-    /** @return array{workspace_id: string, network: string, platform_user_id: string} */
-    public static function providerIdentityFor(SocialAccount $account): array
-    {
-        return [
-            'workspace_id' => $account->workspace_id,
-            'network' => $account->platform->network(),
-            'platform_user_id' => $account->platform_user_id,
         ];
     }
 

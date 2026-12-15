@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\Analytics\MetricPrecision;
 use App\Enums\Analytics\ObservationProvenance;
 use App\Enums\SocialAccount\Platform;
+use App\Models\Traits\HasProviderIdentity;
 use Database\Factories\AnalyticsAccountDailySnapshotFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -18,7 +19,7 @@ use Illuminate\Database\Query\JoinClause;
 class AnalyticsAccountDailySnapshot extends Model
 {
     /** @use HasFactory<AnalyticsAccountDailySnapshotFactory> */
-    use HasFactory, HasUuids;
+    use HasFactory, HasProviderIdentity, HasUuids;
 
     protected $fillable = [
         'workspace_id',
@@ -61,11 +62,6 @@ class AnalyticsAccountDailySnapshot extends Model
     public function socialAccount(): BelongsTo
     {
         return $this->belongsTo(SocialAccount::class);
-    }
-
-    public function scopeForProviderIdentity(Builder $query, SocialAccount $account): Builder
-    {
-        return $query->where(AnalyticsSyncState::providerIdentityFor($account));
     }
 
     /**

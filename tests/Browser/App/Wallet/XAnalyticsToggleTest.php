@@ -6,14 +6,13 @@ use App\Enums\SocialAccount\Platform;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Models\AnalyticsAccountDailySnapshot;
-use App\Models\AnalyticsSyncState;
 use App\Models\SocialAccount;
 use Illuminate\Support\Facades\Queue;
 
 function xChannelSnapshot(SocialAccount $channel): AnalyticsAccountDailySnapshot
 {
     return AnalyticsAccountDailySnapshot::factory()->create([
-        ...AnalyticsSyncState::providerIdentityFor($channel),
+        ...AnalyticsAccountDailySnapshot::providerIdentityFor($channel),
         'social_account_id' => $channel->id,
         'social_account_key' => $channel->id,
         'platform' => $channel->platform,
