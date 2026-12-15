@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\Billing\Currency;
+use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
 use App\Support\Wallet\WalletBilling;
 use Database\Factories\WalletFactory;
@@ -192,6 +193,11 @@ class Wallet extends Model
         }
 
         return $this->balance_micros + (int) $this->auto_top_up_amount_micros >= $costMicros;
+    }
+
+    public function covers(Operation $operation): bool
+    {
+        return $this->balance_micros >= $operation->priceMicros();
     }
 
     public function isBelowLowBalance(): bool

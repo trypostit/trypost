@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { IconExternalLink } from '@tabler/icons-vue';
 
+import XAnalyticsBalanceNotice from '@/components/app/channels/XAnalyticsBalanceNotice.vue';
 import { Switch } from '@/components/ui/switch';
+import { useUnfundedXReads } from '@/composables/app/channels/useUnfundedXReads';
 import { useXAnalytics } from '@/composables/app/channels/useXAnalytics';
 import { BALANCE_DOCS_URL } from '@/lib/app/docs';
 import type { XAnalyticsChannel, XAnalyticsEstimate } from '@/types/app/x-analytics';
@@ -9,9 +11,15 @@ import type { XAnalyticsChannel, XAnalyticsEstimate } from '@/types/app/x-analyt
 const props = defineProps<{
     channel: XAnalyticsChannel;
     estimate: XAnalyticsEstimate;
+    unfunded: boolean;
 }>();
 
 const { enabled, isSaving, setEnabled } = useXAnalytics(() => props.channel);
+
+const unfundedXWallet = useUnfundedXReads(
+    () => props.unfunded,
+    () => enabled.value,
+);
 
 const toggleXAnalytics = (value: boolean): void => {
     void setEnabled(value);
@@ -50,6 +58,11 @@ const toggleXAnalytics = (value: boolean): void => {
             >
                 {{ $t('channels.x_analytics.owner_only') }}
             </p>
+            <XAnalyticsBalanceNotice
+                v-if="unfundedXWallet"
+                class="mt-2"
+                :wallet="unfundedXWallet"
+            />
         </div>
 
         <Switch

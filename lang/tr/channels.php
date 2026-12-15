@@ -321,5 +321,12 @@ return [
         'notice' => 'Bu kanal için Insights kapalı, bu yüzden bu rakamlar son güncellemede kalır.',
         'owner_only' => 'Insights\'ı bu kanal için yalnızca hesap sahibi açabilir.',
         'save_failed' => 'Insights güncellenemedi. Tekrar deneyin.',
+        'unfunded' => [
+            'owner' => 'Bakiyeniz (:balance) X okumalarını karşılamıyor, bu yüzden bu kanalın Insights verileri güncellenmiyor. Güncellemek için bakiye yükleyin.',
+            'member' => 'Bakiye (:balance) X okumalarını karşılamıyor, bu yüzden bu kanalın Insights verileri güncellenmiyor. Güncellemek için :owner bakiye yüklemeli.',
+            'owner_unsubscribed' => 'Bakiyeniz (:balance) X okumalarını karşılamıyor, bu yüzden bu kanalın Insights verileri güncellenmiyor. Güncellemek için abone olun ve bakiye yükleyin.',
+            'add_funds' => 'Bakiye yükle',
+            'subscribe' => 'Şimdi abone ol',
+        ],
     ],
 ];

@@ -187,3 +187,28 @@ test('an enable the server refuses from the empty state says so and keeps it', f
     expect($this->channel->fresh()->x_analytics_enabled_at)->toBeNull();
     $page->assertVisible('@x-analytics-empty')->assertNoJavaScriptErrors();
 });
+
+test('insights of an X channel with Insights on and an empty balance asks the owner to add funds', function () {
+    $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.insights', $this->channel));
+    waitFor($page, '@x-analytics-unfunded');
+
+    $page->assertVisible('@x-analytics-unfunded-top-up')
+        ->assertMissing('@x-analytics-notice')
+        ->assertNoJavaScriptErrors();
+});
+
+test('turning Insights on with an empty balance tells the owner the reads need funds', function () {
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.settings', $this->channel));
+    waitFor($page, '@x-analytics-toggle');
+    $page->assertMissing('@x-analytics-unfunded');
+
+    $page->click('@x-analytics-toggle');
+    waitFor($page, '@x-analytics-unfunded');
+
+    $page->assertVisible('@x-analytics-unfunded-top-up')->assertNoJavaScriptErrors();
+});

@@ -22,6 +22,7 @@ use App\Actions\SocialAccount\ListWorkspaceChannels;
 use App\Actions\SocialAccount\ReorderSocialAccounts;
 use App\Enums\Analytics\ExportFormat;
 use App\Enums\PostPlatform\ContentType;
+use App\Enums\Wallet\Operation;
 use App\Http\Controllers\App\Concerns\EnsuresChannelInCurrentWorkspace;
 use App\Http\Controllers\App\Concerns\RendersPublishPage;
 use App\Http\Controllers\Concerns\FlashesToast;
@@ -182,6 +183,7 @@ class ChannelController extends Controller
             'channel' => fn (): array => BuildPublishPageProps::channelHeader($account, $request->user()->week_starts_on),
             'supported' => $supported,
             'xAnalyticsEstimate' => $this->xAnalyticsEstimate($account),
+            'xReadsUnfunded' => fn (): bool => $this->xReadsUnfunded($account),
             'hasStoredXReads' => fn (): bool => ! $account->isAnalyticsEnabled() && $hasStoredXReads->execute($account),
         ];
 
@@ -294,6 +296,7 @@ class ChannelController extends Controller
         return Inertia::render('app/channels/Settings', [
             'channel' => SocialAccountResource::make($account)->resolve(),
             'xAnalyticsEstimate' => $this->xAnalyticsEstimate($account),
+            'xReadsUnfunded' => fn (): bool => $this->xReadsUnfunded($account),
             'schedule' => ChannelPostingScheduleResource::make($account)->resolve(),
             'timezones' => Timezone::options(),
             'otherChannels' => $workspace->socialAccounts()
@@ -323,5 +326,14 @@ class ChannelController extends Controller
         }
 
         return XAnalyticsEstimateResource::make(null)->resolve();
+    }
+
+    private function xReadsUnfunded(SocialAccount $account): bool
+    {
+        if (! $account->billsXReads()) {
+            return false;
+        }
+
+        return ! $account->workspace->account->wallet->covers(Operation::XUserRead);
     }
 }

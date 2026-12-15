@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Wallet;
 
 use App\Enums\Wallet\TransactionType;
+use App\Jobs\Analytics\QueueXFollowerReadsAfterCredit;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Support\Wallet\ChargeKey;
@@ -65,10 +66,14 @@ class ReverseWalletTopUp
                 return null;
             }
 
-            return $this->recordWalletEntry->execute($wallet, TransactionType::Adjustment, $excessMicros, [
+            $restored = $this->recordWalletEntry->execute($wallet, TransactionType::Adjustment, $excessMicros, [
                 'idempotency_key' => $key,
                 'reversed_payment_intent_id' => $paymentIntentId,
             ]);
+
+            QueueXFollowerReadsAfterCredit::dispatch($wallet->account_id)->afterCommit();
+
+            return $restored;
         });
     }
 

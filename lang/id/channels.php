@@ -321,5 +321,12 @@ return [
         'notice' => 'Insight nonaktif untuk kanal ini, jadi angka ini berhenti di pembaruan terakhir.',
         'owner_only' => 'Hanya pemilik akun yang bisa mengaktifkan Insight untuk kanal ini.',
         'save_failed' => 'Insight tidak bisa diperbarui. Coba lagi.',
+        'unfunded' => [
+            'owner' => 'Saldo kamu :balance tidak cukup untuk pembacaan X, jadi Insight kanal ini tidak diperbarui. Untuk memperbaruinya, tambah saldo.',
+            'member' => 'Saldonya :balance tidak cukup untuk pembacaan X, jadi Insight kanal ini tidak diperbarui. Untuk memperbaruinya, :owner perlu menambah saldo.',
+            'owner_unsubscribed' => 'Saldo kamu :balance tidak cukup untuk pembacaan X, jadi Insight kanal ini tidak diperbarui. Untuk memperbaruinya, berlangganan dan tambah saldo.',
+            'add_funds' => 'Tambah saldo',
+            'subscribe' => 'Berlangganan',
+        ],
     ],
 ];

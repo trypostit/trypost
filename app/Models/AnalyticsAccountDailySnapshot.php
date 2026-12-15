@@ -82,4 +82,13 @@ class AnalyticsAccountDailySnapshot extends Model
                 ->on('analytics_account_daily_snapshots.date', '=', 'latest.latest_date'))
             ->select(['analytics_account_daily_snapshots.social_account_key', 'analytics_account_daily_snapshots.followers_count']);
     }
+
+    public function scopeObservedOn(Builder $query, string $workspaceId, string $accountKey, string $date): Builder
+    {
+        return $query
+            ->where('workspace_id', $workspaceId)
+            ->where('social_account_key', $accountKey)
+            ->where('date', $date)
+            ->where('provenance', ObservationProvenance::Actual);
+    }
 }

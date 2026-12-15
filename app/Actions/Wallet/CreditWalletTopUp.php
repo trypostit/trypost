@@ -7,6 +7,7 @@ namespace App\Actions\Wallet;
 use App\Dto\Wallet\TopUpPayment;
 use App\Enums\PostHog\WalletEvent;
 use App\Enums\Wallet\TransactionType;
+use App\Jobs\Analytics\QueueXFollowerReadsAfterCredit;
 use App\Jobs\PostHog\CaptureAccountEvent;
 use App\Jobs\Wallet\IssueWalletTopUpInvoice;
 use App\Mail\WalletAutoToppedUp;
@@ -82,6 +83,10 @@ class CreditWalletTopUp
     private function notify(Wallet $wallet, WalletTransaction $transaction, ?string $paymentMethodId): void
     {
         $account = $wallet->account;
+
+        rescue(function () use ($account): void {
+            QueueXFollowerReadsAfterCredit::dispatch($account->id);
+        });
 
         rescue(function () use ($account, $transaction): void {
             IssueWalletTopUpInvoice::dispatch($account, (string) $transaction->stripe_payment_intent_id);

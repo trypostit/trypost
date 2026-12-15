@@ -40,6 +40,7 @@ const props = defineProps<{
     timezones: TimezoneOption[];
     otherChannels: OtherChannel[];
     xAnalyticsEstimate: XAnalyticsEstimate | null;
+    xReadsUnfunded: boolean;
 }>();
 
 const state = ref<ChannelScheduleState>({ ...props.schedule });
@@ -220,6 +221,7 @@ const clearAll = (): void => {
                         <XAnalyticsToggle
                             :channel="channel"
                             :estimate="xAnalyticsEstimate"
+                            :unfunded="xReadsUnfunded"
                         />
                     </template>
 

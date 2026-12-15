@@ -8,6 +8,7 @@ use App\Actions\Admin\RecordAction;
 use App\Actions\Wallet\RecordWalletEntry;
 use App\Enums\Admin\ActionType;
 use App\Enums\Wallet\TransactionType;
+use App\Jobs\Analytics\QueueXFollowerReadsAfterCredit;
 use App\Models\Account;
 use App\Models\User;
 use App\Models\Wallet;
@@ -41,6 +42,10 @@ class AdjustWallet
                 'amount_micros' => $amountMicros,
                 'reason' => $reason,
             ]);
+
+            if ($amountMicros > 0) {
+                QueueXFollowerReadsAfterCredit::dispatch($wallet->account_id)->afterCommit();
+            }
 
             return $transaction;
         });

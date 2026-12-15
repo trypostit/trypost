@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\DB;
 
 class UpdateChannelXAnalytics
 {
+    public function __construct(private QueueXFollowerReads $queueXFollowerReads) {}
+
     public function execute(SocialAccount $account, bool $enabled, User $actor): void
     {
         $changed = DB::transaction(function () use ($account, $enabled): bool {
@@ -36,6 +38,10 @@ class UpdateChannelXAnalytics
 
         if (! $changed) {
             return;
+        }
+
+        if ($enabled) {
+            $this->queueXFollowerReads->forChannel($account);
         }
 
         rescue(function () use ($account, $enabled, $actor): void {

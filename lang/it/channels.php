@@ -321,5 +321,12 @@ return [
         'notice' => 'Gli Insights sono disattivati per questo canale, quindi questi numeri si fermano all\'ultimo aggiornamento.',
         'owner_only' => 'Solo il proprietario dell\'account può attivare gli Insights di questo canale.',
         'save_failed' => 'Impossibile aggiornare gli Insights. Riprova.',
+        'unfunded' => [
+            'owner' => 'Il tuo saldo di :balance non copre le letture di X, quindi gli Insights di questo canale non si aggiornano. Per aggiornarli, aggiungi credito.',
+            'member' => 'Il saldo di :balance non copre le letture di X, quindi gli Insights di questo canale non si aggiornano. Per aggiornarli, :owner deve aggiungere credito.',
+            'owner_unsubscribed' => 'Il tuo saldo di :balance non copre le letture di X, quindi gli Insights di questo canale non si aggiornano. Per aggiornarli, abbonati e aggiungi credito.',
+            'add_funds' => 'Aggiungi credito',
+            'subscribe' => 'Abbonati ora',
+        ],
     ],
 ];

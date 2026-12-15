@@ -13,11 +13,13 @@ import PostingActivityCard from '@/components/app/analytics/PostingActivityCard.
 import ImportCoverage from '@/components/app/analytics/workspace/ImportCoverage.vue';
 import SummaryCards from '@/components/app/analytics/workspace/SummaryCards.vue';
 import ChannelInsightsPermissionNotice from '@/components/app/channels/ChannelInsightsPermissionNotice.vue';
+import XAnalyticsBalanceNotice from '@/components/app/channels/XAnalyticsBalanceNotice.vue';
 import XAnalyticsEmpty from '@/components/app/channels/XAnalyticsEmpty.vue';
 import XAnalyticsNotice from '@/components/app/channels/XAnalyticsNotice.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import LabelFilter from '@/components/app/labels/LabelFilter.vue';
 import PublishHeader from '@/components/app/publish/PublishHeader.vue';
+import { useUnfundedXReads } from '@/composables/app/channels/useUnfundedXReads';
 import { useAnalyticsCoveragePoll } from '@/composables/app/useAnalyticsCoveragePoll';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -51,6 +53,7 @@ const props = defineProps<{
     supported: boolean;
     xAnalyticsEstimate: XAnalyticsEstimate | null;
     hasStoredXReads: boolean;
+    xReadsUnfunded: boolean;
     report?: AnalyticsReport;
     filters?: ChannelInsightsFilters;
     availableMetrics?: SummaryMetric[];
@@ -95,6 +98,11 @@ const showsXAnalyticsNotice = computed((): boolean => {
 
     return props.hasStoredXReads;
 });
+
+const unfundedXWallet = useUnfundedXReads(
+    () => props.xReadsUnfunded,
+    () => props.channel.analytics_enabled,
+);
 
 const url = computed(() => insights.url(props.channel.id));
 /** The channel as the share cards name it: its name or handle, else its network. */
@@ -279,6 +287,11 @@ watch(selectedTypes, applyFilters, { deep: true });
             <XAnalyticsNotice
                 v-if="showsXAnalyticsNotice"
                 :channel="channel"
+            />
+
+            <XAnalyticsBalanceNotice
+                v-if="unfundedXWallet"
+                :wallet="unfundedXWallet"
             />
 
             <EmptyState

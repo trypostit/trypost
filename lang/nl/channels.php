@@ -321,5 +321,12 @@ return [
         'notice' => 'Insights staan uit voor dit kanaal, dus deze cijfers stoppen bij de laatste update.',
         'owner_only' => 'Alleen de accounteigenaar kan Insights voor dit kanaal inschakelen.',
         'save_failed' => 'Insights konden niet worden bijgewerkt. Probeer het opnieuw.',
+        'unfunded' => [
+            'owner' => 'Je tegoed van :balance dekt de X-leesacties niet, dus de Insights van dit kanaal worden niet bijgewerkt. Waardeer op om ze bij te werken.',
+            'member' => 'Het tegoed van :balance dekt de X-leesacties niet, dus de Insights van dit kanaal worden niet bijgewerkt. Om ze bij te werken, moet :owner opwaarderen.',
+            'owner_unsubscribed' => 'Je tegoed van :balance dekt de X-leesacties niet, dus de Insights van dit kanaal worden niet bijgewerkt. Neem een abonnement en waardeer op om ze bij te werken.',
+            'add_funds' => 'Opwaarderen',
+            'subscribe' => 'Nu abonneren',
+        ],
     ],
 ];

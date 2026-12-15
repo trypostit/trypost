@@ -321,5 +321,12 @@ return [
         'notice' => 'Insights są wyłączone dla tego kanału, więc te liczby kończą się na ostatniej aktualizacji.',
         'owner_only' => 'Tylko właściciel konta może włączyć Insights dla tego kanału.',
         'save_failed' => 'Nie udało się zaktualizować Insights. Spróbuj ponownie.',
+        'unfunded' => [
+            'owner' => 'Saldo :balance nie pokrywa odczytów z X, więc Insights tego kanału nie są aktualizowane. Aby je zaktualizować, doładuj saldo.',
+            'member' => 'Saldo :balance nie pokrywa odczytów z X, więc Insights tego kanału nie są aktualizowane. Aby je zaktualizować, :owner musi doładować saldo.',
+            'owner_unsubscribed' => 'Saldo :balance nie pokrywa odczytów z X, więc Insights tego kanału nie są aktualizowane. Aby je zaktualizować, wykup subskrypcję i doładuj saldo.',
+            'add_funds' => 'Doładuj saldo',
+            'subscribe' => 'Subskrybuj teraz',
+        ],
     ],
 ];

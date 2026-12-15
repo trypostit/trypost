@@ -133,6 +133,8 @@ return [
     'channels.set_goal' => 37,
     'channels.x_analytics.title' => 8,
     'channels.x_analytics.enable' => 21,
+    'channels.x_analytics.unfunded.add_funds' => 18,
+    'channels.x_analytics.unfunded.subscribe' => 17,
     'common.unsaved_changes.discard' => 17,
     'create.tabs.feeds' => 10,
     'create.tabs.ideas' => 8,
