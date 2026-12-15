@@ -143,7 +143,6 @@ return [
             'threshold' => 'Informe um saldo de :min a :max.',
             'monthly_limit' => 'Informe um limite mensal de até :max.',
             'monthly_limit_below_amount' => 'O limite mensal precisa ser pelo menos igual ao valor que você adiciona.',
-            'amount_below_threshold' => 'Adicione pelo menos :threshold por vez, o saldo em que a recarga acontece.',
         ],
         'auto_top_up' => [
             'needs_card' => 'Você ainda não salvou um cartão. Para ativar a recarga automática, adicione saldo uma vez com seu cartão.',
