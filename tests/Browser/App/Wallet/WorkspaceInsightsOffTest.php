@@ -49,17 +49,17 @@ test('the channel filter shows an X channel whose insights are off as a disabled
     $page = visit(route('app.insights'));
     waitFor($page, '@analytics-channel-filter');
     $page->click('@analytics-channel-filter');
-    waitFor($page, "@analytics-channel-insights-off-{$this->xChannel->id}");
     waitForState($page, "@analytics-channel-option-{$this->xChannel->id}", "element.getAttribute('aria-disabled') === 'true' && element.tagName === 'DIV' && !element.querySelector('a')");
+    waitForState($page, "@analytics-channel-checkbox-{$this->xChannel->id}", 'element.disabled === true');
 
-    $page->assertMissing("@analytics-channel-checkbox-{$this->xChannel->id}")
-        ->assertVisible("@analytics-channel-checkbox-{$instagram->id}")
+    $page->assertVisible("@analytics-channel-checkbox-{$instagram->id}")
         ->click('@analytics-channel-toggle-all');
     waitForState($page, "@analytics-channel-checkbox-{$instagram->id}", "element.getAttribute('data-state') === 'checked'");
     waitForText($page, '@analytics-channel-count', '1');
 
-    $page->click("@analytics-channel-insights-off-{$this->xChannel->id}");
+    $page->hover("@analytics-channel-option-{$this->xChannel->id}");
     waitFor($page, "@analytics-channel-insights-off-{$this->xChannel->id}-card");
+    waitForState($page, "@analytics-channel-checkbox-{$this->xChannel->id}", "element.getAttribute('data-state') !== 'checked'");
     waitForText($page, '@analytics-channel-count', '1');
     $page->assertVisible("@analytics-channel-option-{$instagram->id}")
         ->assertSeeIn("@analytics-channel-insights-off-{$this->xChannel->id}-card", __('analytics.dashboard.channel_insights_off_body'))
@@ -79,8 +79,8 @@ test('a workspace admin sees in the channel filter that only the account owner c
     $page = visit(route('app.insights'));
     waitFor($page, '@analytics-channel-filter');
     $page->click('@analytics-channel-filter');
-    waitFor($page, "@analytics-channel-insights-off-{$this->xChannel->id}");
-    $page->hover("@analytics-channel-insights-off-{$this->xChannel->id}");
+    waitFor($page, "@analytics-channel-option-{$this->xChannel->id}");
+    $page->hover("@analytics-channel-option-{$this->xChannel->id}");
     waitForText($page, "@analytics-channel-insights-off-{$this->xChannel->id}-owner-only", __('analytics.dashboard.channel_insights_off_owner_only'));
 
     $page->assertMissing("@analytics-channel-insights-off-{$this->xChannel->id}-turn-on")

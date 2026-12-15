@@ -6,6 +6,11 @@ import { computed, ref, watch } from 'vue';
 import BottomSheet from '@/components/BottomSheet.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+    HoverCard,
+    HoverCardContent,
+    HoverCardTrigger,
+} from '@/components/ui/hover-card';
 import { Input } from '@/components/ui/input';
 import {
     Popover,
@@ -199,20 +204,47 @@ const toggleAll = (): void => {
                     @update:model-value="toggle(option.id)"
                 />
             </div>
-            <div
+            <HoverCard
                 v-for="option in disabledOptions"
                 :key="option.id"
-                class="flex cursor-default items-center gap-3 rounded-lg text-sm"
-                :class="optionRowClass"
-                aria-disabled="true"
-                :data-testid="`${testId}-option-${option.id}`"
+                :open-delay="100"
+                :close-delay="150"
             >
-                <span class="min-w-0 flex-1">
-                    <slot name="option" :option="option">{{
-                        option.label
-                    }}</slot>
-                </span>
-            </div>
+                <HoverCardTrigger as-child>
+                    <div
+                        class="flex cursor-default items-center gap-3 rounded-lg text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                        :class="optionRowClass"
+                        tabindex="0"
+                        aria-disabled="true"
+                        :data-testid="`${testId}-option-${option.id}`"
+                    >
+                        <Checkbox
+                            v-if="checkboxPosition === 'start'"
+                            disabled
+                            :aria-label="option.ariaLabel ?? option.label"
+                            :data-testid="`${testId}-checkbox-${option.id}`"
+                        />
+                        <span class="min-w-0 flex-1">
+                            <slot name="option" :option="option">{{
+                                option.label
+                            }}</slot>
+                        </span>
+                        <Checkbox
+                            v-if="checkboxPosition === 'end'"
+                            disabled
+                            :aria-label="option.ariaLabel ?? option.label"
+                            :data-testid="`${testId}-checkbox-${option.id}`"
+                        />
+                    </div>
+                </HoverCardTrigger>
+                <HoverCardContent
+                    v-if="$slots['disabled-hint']"
+                    align="end"
+                    class="w-64 rounded-xl border-0 text-sm dark:border dark:border-border"
+                >
+                    <slot name="disabled-hint" :option="option" />
+                </HoverCardContent>
+            </HoverCard>
         </div>
 
         <slot name="footer" />

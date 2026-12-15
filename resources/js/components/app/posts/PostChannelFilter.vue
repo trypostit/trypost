@@ -1,17 +1,12 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { IconCircleX, IconLayoutGrid, IconPlus } from '@tabler/icons-vue';
+import { IconLayoutGrid, IconPlus } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import FilterEmptyState from '@/components/app/FilterEmptyState.vue';
 import MultiSelectFilter from '@/components/MultiSelectFilter.vue';
 import { Button } from '@/components/ui/button';
-import {
-    HoverCard,
-    HoverCardContent,
-    HoverCardTrigger,
-} from '@/components/ui/hover-card';
 import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDialog';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
@@ -105,63 +100,48 @@ const { open: openConnectDialog } = useConnectChannelDialog();
                     />
                     <span class="min-w-0 truncate">{{ option.label }}</span>
                 </span>
-                <HoverCard
-                    v-if="isInsightsOff(option.id)"
-                    :open-delay="100"
-                    :close-delay="150"
-                >
-                    <HoverCardTrigger as-child>
-                        <button
-                            type="button"
-                            class="ml-auto flex shrink-0 rounded-full text-destructive outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                            :aria-label="$t('analytics.dashboard.channel_insights_off')"
-                            :data-testid="`${testId}-insights-off-${option.id}`"
-                        >
-                            <IconCircleX class="size-5" />
-                        </button>
-                    </HoverCardTrigger>
-                    <HoverCardContent
-                        align="end"
-                        class="w-64 space-y-1 rounded-xl border-0 text-sm dark:border dark:border-border"
-                        :data-testid="`${testId}-insights-off-${option.id}-card`"
-                    >
-                        <p class="font-medium">
-                            {{ $t('analytics.dashboard.channel_insights_off') }}
-                        </p>
-                        <p
-                            v-if="canTurnOnInsights"
-                            class="text-muted-foreground"
-                        >
-                            {{
-                                $t('analytics.dashboard.channel_insights_off_body')
-                            }}
-                        </p>
-                        <Link
-                            v-if="canTurnOnInsights"
-                            :href="settings.url(option.id)"
-                            class="inline-block pt-1 font-medium text-primary-text hover:underline"
-                            :data-testid="`${testId}-insights-off-${option.id}-turn-on`"
-                        >
-                            {{
-                                $t(
-                                    'analytics.dashboard.channel_insights_off_turn_on',
-                                )
-                            }}
-                        </Link>
-                        <p
-                            v-else
-                            class="text-muted-foreground"
-                            :data-testid="`${testId}-insights-off-${option.id}-owner-only`"
-                        >
-                            {{
-                                $t(
-                                    'analytics.dashboard.channel_insights_off_owner_only',
-                                )
-                            }}
-                        </p>
-                    </HoverCardContent>
-                </HoverCard>
             </span>
+        </template>
+        <template #disabled-hint="{ option }">
+            <div
+                class="space-y-1"
+                :data-testid="`${testId}-insights-off-${option.id}-card`"
+            >
+                <p class="font-medium">
+                    {{ $t('analytics.dashboard.channel_insights_off') }}
+                </p>
+                <p
+                    v-if="canTurnOnInsights"
+                    class="text-muted-foreground"
+                >
+                    {{
+                        $t('analytics.dashboard.channel_insights_off_body')
+                    }}
+                </p>
+                <Link
+                    v-if="canTurnOnInsights"
+                    :href="settings.url(option.id)"
+                    class="inline-block pt-1 font-medium text-primary-text hover:underline"
+                    :data-testid="`${testId}-insights-off-${option.id}-turn-on`"
+                >
+                    {{
+                        $t(
+                            'analytics.dashboard.channel_insights_off_turn_on',
+                        )
+                    }}
+                </Link>
+                <p
+                    v-else
+                    class="text-muted-foreground"
+                    :data-testid="`${testId}-insights-off-${option.id}-owner-only`"
+                >
+                    {{
+                        $t(
+                            'analytics.dashboard.channel_insights_off_owner_only',
+                        )
+                    }}
+                </p>
+            </div>
         </template>
         <template v-if="channels.length === 0" #empty>
             <FilterEmptyState
