@@ -330,9 +330,25 @@ return [
 
     'actions' => [
         'view' => 'Lihat postingan',
+        'retry' => 'Coba lagi',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => 'Berlangganan',
+            'blocked' => 'Saldo kamu tidak cukup untuk postingan ini di X',
+            'warning' => [
+                'owner' => 'Saldo kamu :balance tidak cukup untuk postingan ini di X. Untuk menerbitkannya sekarang, tambah saldo dulu.',
+                'member' => 'Saldonya :balance tidak cukup untuk postingan ini di X. Untuk menerbitkannya sekarang, :owner perlu menambah saldo.',
+                'owner_unsubscribed' => 'Saldo kamu :balance tidak cukup untuk postingan ini di X. Untuk menerbitkannya sekarang, berlangganan lalu tambah saldo.',
+            ],
+            'warning_scheduled' => [
+                'owner' => 'Saldo kamu :balance tidak cukup untuk postingan ini di X. Tambah saldo sebelum waktu terjadwal, kalau tidak postingan ini tidak akan terbit.',
+                'member' => 'Saldonya :balance tidak cukup untuk postingan ini di X. :owner perlu menambah saldo sebelum waktu terjadwal, kalau tidak postingan ini tidak akan terbit.',
+                'owner_unsubscribed' => 'Saldo kamu :balance tidak cukup untuk postingan ini di X. Berlangganan lalu tambah saldo sebelum waktu terjadwal, kalau tidak postingan ini tidak akan terbit.',
+            ],
+            'add_funds' => 'Tambah saldo',
+        ],
         'post_type' => 'Tipe postingan',
         'board' => 'Papan',
         'select_board' => 'Pilih papan',
@@ -978,6 +994,11 @@ return [
             'processing_failed' => 'Instagram gagal memproses media ini. Coba file lain.',
             'comment_unconfirmed' => 'Instagram belum mengonfirmasi komentar. Periksa postingan di Instagram sebelum mencoba lagi.',
         ],
+        'x' => [
+            'post_unconfirmed' => 'X belum mengonfirmasi postingan ini. Periksa profil X kamu, dan jika tidak ada di sana, hubungi dukungan agar diterbitkan lagi.',
+            'insufficient_balance' => 'Saldo kamu tidak cukup untuk menerbitkan postingan ini di X. Tambah saldo, lalu pilih Coba lagi.',
+        ],
+        'retry_unavailable' => 'Postingan ini tidak bisa dicoba lagi sekarang. Muat ulang halaman dan periksa statusnya.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest belum mengonfirmasi Pin. Periksa papan Anda di Pinterest sebelum mencoba lagi.',
         ],

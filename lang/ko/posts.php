@@ -330,9 +330,25 @@ return [
 
     'actions' => [
         'view' => '게시물 보기',
+        'retry' => '다시 시도',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => '지금 구독하기',
+            'blocked' => '잔액으로 X의 이 게시물 비용을 충당할 수 없습니다',
+            'warning' => [
+                'owner' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 지금 게시하려면 먼저 잔액을 추가하세요.',
+                'member' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 지금 게시하려면 :owner 님이 잔액을 추가해야 합니다.',
+                'owner_unsubscribed' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 지금 게시하려면 구독하고 잔액을 추가하세요.',
+            ],
+            'warning_scheduled' => [
+                'owner' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 예약 시간 전에 잔액을 추가하지 않으면 게시되지 않습니다.',
+                'member' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 예약 시간 전에 :owner 님이 잔액을 추가하지 않으면 게시되지 않습니다.',
+                'owner_unsubscribed' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 예약 시간 전에 구독하고 잔액을 추가하지 않으면 게시되지 않습니다.',
+            ],
+            'add_funds' => '잔액 추가',
+        ],
         'post_type' => '게시물 유형',
         'board' => '보드',
         'select_board' => '보드 선택',
@@ -978,6 +994,11 @@ return [
             'processing_failed' => 'Instagram에서 이 미디어를 처리하지 못했습니다. 다른 파일을 사용해 보세요.',
             'comment_unconfirmed' => 'Instagram에서 댓글을 확인하지 못했습니다. 다시 시도하기 전에 Instagram에서 게시물을 확인하세요.',
         ],
+        'x' => [
+            'post_unconfirmed' => 'X에서 이 게시물을 확인하지 못했습니다. X 프로필을 확인하고, 게시물이 없으면 지원팀에 문의해 다시 게시하세요.',
+            'insufficient_balance' => '잔액이 부족해 이 게시물을 X에 게시할 수 없습니다. 잔액을 추가한 뒤 “다시 시도”를 선택하세요.',
+        ],
+        'retry_unavailable' => '지금은 이 게시물을 다시 시도할 수 없습니다. 페이지를 새로 고치고 상태를 확인하세요.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest에서 핀을 확인하지 못했습니다. 다시 시도하기 전에 Pinterest에서 보드를 확인하세요.',
         ],

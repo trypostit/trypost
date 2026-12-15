@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Social;
 
 use App\Dto\MediaItem;
+use App\Dto\Post\ThreadSegmentToPublish;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\BlueskyPublishException;
@@ -69,13 +70,13 @@ class BlueskyPublisher
 
         return $this->publishThread(
             $post,
-            ThreadProgress::hash((string) $content, $post->mediaItems->map(fn (MediaItem $item): string => $item->id)->all()),
+            ThreadProgress::hash((string) $content, $post->mediaItems),
             fn (): array => $this->publishRoot($post, $account, $service, $content),
-            function (string $text, Collection $media, array $parent, array $root) use ($account, $service, &$lookForLiveReply): array {
-                $live = $lookForLiveReply ? $this->liveReply($account, $text, $parent) : null;
+            function (ThreadSegmentToPublish $reply, array $parent, array $root) use ($account, $service, &$lookForLiveReply): array {
+                $live = $lookForLiveReply ? $this->liveReply($account, $reply->text, $parent) : null;
                 $lookForLiveReply = false;
 
-                return $live ?? $this->publishReply($account, $service, $text, $media, $parent, $root);
+                return $live ?? $this->publishReply($account, $service, $reply->text, $reply->media, $parent, $root);
             },
         );
     }

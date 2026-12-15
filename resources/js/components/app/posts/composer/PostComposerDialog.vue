@@ -67,6 +67,7 @@ import MediaEditorDialog, {
     type MediaEditChange,
 } from '@/components/app/posts/composer/MediaEditorDialog.vue';
 import PostComposerPermissionWarning from '@/components/app/posts/composer/PostComposerPermissionWarning.vue';
+import PostComposerXBalanceWarning from '@/components/app/posts/composer/PostComposerXBalanceWarning.vue';
 import ResumeUnfinishedPostDialog from '@/components/app/posts/composer/ResumeUnfinishedPostDialog.vue';
 import ThreadUnavailableWarning from '@/components/app/posts/composer/ThreadUnavailableWarning.vue';
 import ChannelMediaWarnings from '@/components/app/posts/editor/ChannelMediaWarnings.vue';
@@ -108,6 +109,7 @@ import {
 } from '@/composables/app/composer/usePostComposition';
 import { useSaveAndLinkFacebook } from '@/composables/app/composer/useSaveAndLinkFacebook';
 import { useSaveAndReconnect } from '@/composables/app/composer/useSaveAndReconnect';
+import { useXPublishBalance } from '@/composables/app/composer/useXPublishBalance';
 import { useCanHover } from '@/composables/app/useCanHover';
 import {
     AUTOSAVE_VERSION,
@@ -142,7 +144,6 @@ import {
 } from '@/composables/app/useMediaUpload';
 import { usePageErrors } from '@/composables/app/usePageErrors';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
-import { useXLinkDefuser } from '@/composables/app/useXLinkDefuser';
 import { useAtLeastBreakpoint, useBelowBreakpoint } from '@/composables/useBreakpoint';
 import {
     type ContentTypeOption,
@@ -353,7 +354,6 @@ if (
 ) {
     composition.scheduledAt.value = date.nextFullHour(composerTimezone.value);
 }
-const { contentFor } = useXLinkDefuser();
 const { requiresApproval, canManageAccounts } = useWorkspaceAbilities();
 const errors = usePageErrors();
 type ComposerSidePanel = 'templates' | 'assistant' | 'preview';
@@ -1183,7 +1183,7 @@ const remainingCharacters = (account: ComposerAccount): number | null => {
     return (
         limit -
         contentWarningLength(account) -
-        displayLength(contentFor(destination.content, account.platform))
+        displayLength(destination.content)
     );
 };
 const groupRemaining = (group: NetworkGroup): number | null => {
@@ -1232,6 +1232,18 @@ const accountRepliesEnabled = (account: ComposerAccount): boolean =>
         props.platformConfigs[account.id],
         GatedFeature.ThreadReplies,
     );
+const { shortWallet: xShortWallet } = useXPublishBalance(
+    composition,
+    selectedAccounts,
+    accountRepliesEnabled,
+);
+const xBalanceShortOn = (platform: PlatformValue): boolean => {
+    if (platform !== Platform.X) {
+        return false;
+    }
+
+    return filled(xShortWallet.value);
+};
 /** Use zero to prevent adding replies while keeping stored replies editable. */
 const groupReplyLimit = (group: NetworkGroup): number => {
     if (!supportsThread(group)) {
@@ -1294,9 +1306,9 @@ const activeRemaining = (group: NetworkGroup): number | null => {
     if (filled(reply)) {
         return transform(
             replyTextLimit(group, reply),
-            (limit) => limit - displayLength(
-                    replyDisplayText(reply.text, group.platform, contentFor),
-                ),
+            (limit) =>
+                limit -
+                displayLength(replyDisplayText(reply.text, group.platform)),
         );
     }
 
@@ -1521,7 +1533,7 @@ const remainingHashtags = (account: ComposerAccount): number | null => {
     return (
         limit -
         countHashtags(
-            htmlToPlainText(contentFor(destination.content, account.platform)),
+            htmlToPlainText(destination.content),
         )
     );
 };
@@ -1537,6 +1549,7 @@ type DestinationIssue = {
     params: Record<string, string>;
     warning?: MediaValidationWarning;
     contentType: string;
+    blocksPublishNowOnly?: boolean;
 };
 const destinationIssues = (account: ComposerAccount): DestinationIssue[] => {
     const destination = composition.resolvedDestination(account);
@@ -1633,15 +1646,19 @@ const destinationIssues = (account: ComposerAccount): DestinationIssue[] => {
             });
         }
     }
+    if (xBalanceShortOn(account.platform)) {
+        issues.push({
+            key: 'posts.form.x_balance.blocked',
+            params: {},
+            contentType,
+            blocksPublishNowOnly: true,
+        });
+    }
     const replyContentType = threadReplyPostType(account.platform);
     if (replyContentType) {
         const limit = replyLimit(account);
         for (const reply of threadRepliesOf(destination.meta)) {
-            const text = replyDisplayText(
-                reply.text,
-                account.platform,
-                contentFor,
-            );
+            const text = replyDisplayText(reply.text, account.platform);
             const over = transform(limit, (max) => displayLength(text) - max, 0);
             const replyMediaWarning = transform(reply.media, (media) =>
                 getMediaValidationWarning(replyContentType, media),
@@ -1675,13 +1692,19 @@ const destinationIssues = (account: ComposerAccount): DestinationIssue[] => {
 const groupIssues = (group: NetworkGroup): DestinationIssue[] => {
     const seen = new Set<string>();
 
-    return group.accounts.flatMap(destinationIssues).filter((issue) => {
-        const id = `${issue.key}:${JSON.stringify(issue.params)}`;
-        if (seen.has(id)) return false;
-        seen.add(id);
+    return group.accounts
+        .flatMap(destinationIssues)
+        .filter(blocksSubmit)
+        .filter((issue) => {
+            const id = `${issue.key}:${JSON.stringify(issue.params)}`;
+            if (seen.has(id)) {
+                return false;
+            }
 
-        return true;
-    });
+            seen.add(id);
+
+            return true;
+        });
 };
 const groupIssueLabel = (group: NetworkGroup): string => {
     const count = groupIssues(group).length;
@@ -1690,9 +1713,17 @@ const groupIssueLabel = (group: NetworkGroup): string => {
         count: String(count),
     });
 };
+const publishesNow = computed((): boolean => scheduleMode.value === 'now');
+const blocksSubmit = (issue: DestinationIssue): boolean => {
+    if (!issue.blocksPublishNowOnly) {
+        return true;
+    }
+
+    return publishesNow.value;
+};
 const blockingIssue = computed(() => {
     for (const account of selectedAccounts.value) {
-        const [issue] = destinationIssues(account);
+        const issue = destinationIssues(account).find(blocksSubmit);
         if (issue) return { ...issue, account };
     }
 
@@ -2087,7 +2118,7 @@ const submitDraft = (): void => {
 
 const saveAndLinkFacebook = useSaveAndLinkFacebook({
     status: () => props.initialPost?.status,
-    publishesNow: () => scheduleMode.value === 'now',
+    publishesNow: () => publishesNow.value,
     submit,
 });
 
@@ -2098,11 +2129,13 @@ const isPendingApproval = computed(
 );
 
 const submitSelectedSchedule = (): void => {
-    submit(
-        scheduleMode.value === 'now'
-            ? PostStatus.Publishing
-            : PostStatus.Scheduled,
-    );
+    if (publishesNow.value) {
+        submit(PostStatus.Publishing);
+
+        return;
+    }
+
+    submit(PostStatus.Scheduled);
 };
 
 const isScheduleModeDisabled = (mode: ComposerScheduleMode): boolean =>
@@ -2978,6 +3011,13 @@ const onDialogOpenChange = (value: boolean): void => {
                                         :meta="groupDestination(group).meta"
                                         :test-id="`thread-unavailable-warning-${group.anchor.id}`"
                                     />
+                                    <template v-if="filled(xShortWallet)">
+                                        <PostComposerXBalanceWarning
+                                            v-if="xBalanceShortOn(group.platform)"
+                                            :wallet="xShortWallet"
+                                            :publishes-now="publishesNow"
+                                        />
+                                    </template>
                                     <PostComposerPermissionWarning
                                         :accounts="group.accounts"
                                         :content-type="

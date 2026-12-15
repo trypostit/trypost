@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace App\Services\Social;
 
 use App\Dto\MediaItem;
+use App\Dto\Post\ThreadSegmentToPublish;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\X\MediaProcessingState;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\XPublishException;
+use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Models\Post;
 use App\Services\Media\MediaOptimizer;
+use App\Services\Social\Concerns\ChargesXWrites;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\PublishesThreads;
 use App\Support\Social\MediaDownload;
@@ -28,16 +32,18 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
-use Throwable;
 
 class XPublisher
 {
+    use ChargesXWrites;
     use HasSocialHttpClient;
     use PublishesThreads;
 
     private string $baseUrl;
 
     private string $accessToken;
+
+    private Post $post;
 
     private const int MEDIA_PROCESSING_RETRY_DELAY_SECONDS = 60;
 
@@ -64,36 +70,44 @@ class XPublisher
     {
         PublishContentValidator::validate($post);
 
-        $content = app(ContentSanitizer::class)->forPost($post);
+        if (PublishCheckpoint::xPostIsUnconfirmed($post->error_context)) {
+            throw $this->unconfirmedCreate();
+        }
 
-        $account = $post->socialAccount;
+        $this->post = $post;
+        $this->startChargingWrites();
+
+        $content = app(ContentSanitizer::class)->forPost($this->post);
+
+        $account = $this->post->socialAccount;
 
         if ($account->needsProactiveTokenRefresh()) {
             app(ConnectionVerifier::class)->refreshToken($account);
         }
 
         $this->accessToken = $account->access_token;
-        $this->uploadedMedia = PublishCheckpoint::xMedia($post->error_context);
+        $this->uploadedMedia = PublishCheckpoint::xMedia($this->post->error_context);
 
-        $rootHash = ThreadProgress::hash((string) $content, $post->mediaItems->map(fn (MediaItem $item): string => $item->id)->all());
+        $rootHash = ThreadProgress::hash((string) $content, $this->post->mediaItems);
 
         return $this->publishThread(
-            $post,
+            $this->post,
             $rootHash,
-            fn (): array => $this->publishRoot($post, $content),
-            fn (string $text, Collection $media, array $parent, array $root, ?array $poll): array => $this->publishReply($text, $media, $parent, $poll, $account->username),
+            fn (): array => $this->publishRoot($content, $rootHash),
+            fn (ThreadSegmentToPublish $reply, array $parent): array => $this->publishReply($reply, $parent, $account->username),
+            checkpointsRoot: true,
         );
     }
 
     /**
      * @return array{id: string, url: ?string}
      */
-    private function publishRoot(Post $post, ?string $content): array
+    private function publishRoot(?string $content, string $hash): array
     {
-        $isPoll = $post->content_type === ContentType::XPoll;
-        $data = $this->withText($content, $this->attachments($content, $post->mediaItems, $isPoll, $post->meta));
+        $isPoll = $this->post->content_type === ContentType::XPoll;
+        $data = $this->withText($content, $this->attachments($content, $this->post->mediaItems, $isPoll, $this->post->meta, 0));
 
-        if (data_get($post->meta, 'is_ai_generated') === true) {
+        if (data_get($this->post->meta, 'is_ai_generated') === true) {
             $data['made_with_ai'] = true;
         }
 
@@ -104,25 +118,24 @@ class XPublisher
             );
         }
 
-        return $this->createTweet($data, $post->socialAccount->username);
+        return $this->createTweet($data, $this->post->socialAccount->username, 0, $hash);
     }
 
     /**
      * A reply of the thread, under the post before it.
      *
-     * @param  Collection<int, MediaItem>  $media
      * @param  array<string, mixed>  $parent
-     * @param  array<string, mixed>|null  $poll
      * @return array{id: string, url: ?string}
      */
-    private function publishReply(string $text, Collection $media, array $parent, ?array $poll, string $username): array
+    private function publishReply(ThreadSegmentToPublish $reply, array $parent, string $username): array
     {
-        $data = $this->withText($text, [
-            ...$this->attachments($text, $media, filled($poll), ['poll' => $poll]),
-            'reply' => ['in_reply_to_tweet_id' => (string) data_get($parent, 'id')],
+        $parentId = (string) data_get($parent, 'id');
+        $data = $this->withText($reply->text, [
+            ...$this->attachments($reply->text, $reply->media, filled($reply->poll), ['poll' => $reply->poll], $reply->segment),
+            'reply' => ['in_reply_to_tweet_id' => $parentId],
         ]);
 
-        return $this->createTweet($data, $username);
+        return $this->createTweet($data, $username, $reply->segment, $reply->hash, $parentId);
     }
 
     /**
@@ -146,13 +159,13 @@ class XPublisher
      * @param  Collection<int, MediaItem>  $media
      * @return array<string, mixed>
      */
-    private function attachments(?string $text, Collection $media, bool $isPoll, ?array $meta): array
+    private function attachments(?string $text, Collection $media, bool $isPoll, ?array $meta, int $segment): array
     {
         if ($isPoll) {
             return ['poll' => $this->pollPayload($text, $media, $meta)];
         }
 
-        return $this->mediaPayload($media);
+        return $this->mediaPayload($media, $segment);
     }
 
     /**
@@ -181,7 +194,7 @@ class XPublisher
      * @param  Collection<int, MediaItem>  $media
      * @return array{media?: array{media_ids: list<string>}}
      */
-    private function mediaPayload(Collection $media): array
+    private function mediaPayload(Collection $media, int $segment): array
     {
         $mediaIds = [];
 
@@ -210,22 +223,65 @@ class XPublisher
             $this->uploadedMedia[$mediaItem->id] = (string) $mediaId;
             // X expects media_ids as strings in the tweets payload.
             $mediaIds[] = (string) $mediaId;
-            $this->uploadAltText((string) $mediaId, $mediaItem);
+
+            if (! collect(PublishCheckpoint::xAltTextMediaIds($this->post->error_context))->containsStrict((string) $mediaId)) {
+                $this->uploadAltText((string) $mediaId, $mediaItem, $segment);
+            }
         }
 
         return $mediaIds === [] ? [] : ['media' => ['media_ids' => $mediaIds]];
     }
 
     /**
+     * The create is paid for right before it goes out. Without an answer X may
+     * have posted it, so its charge stays and its pending marker blocks every
+     * later attempt until someone confirms on X that it is missing.
+     *
      * @param  array<string, mixed>  $data
      * @return array{id: string, url: ?string}
      */
-    private function createTweet(array $data, ?string $username): array
+    private function createTweet(array $data, ?string $username, int $segment, string $hash, ?string $parentId = null): array
     {
-        $response = $this->getHttpClient()
-            ->post("{$this->baseUrl}/tweets", $data);
+        try {
+            $charge = $this->chargeCreate((string) data_get($data, 'text', ''), $segment, $hash, $parentId);
+        } catch (InsufficientBalanceException $exception) {
+            $this->rememberUploadedMedia();
+
+            throw $exception;
+        }
+
+        try {
+            $response = $this->getHttpClient()
+                ->post("{$this->baseUrl}/tweets", $data);
+        } catch (ConnectionException $exception) {
+            throw_if(blank($charge), $exception);
+
+            if ($this->connectionOutcome($exception) === ChargeOutcome::Failed) {
+                $this->clearPendingCreate();
+                $this->settle($charge, ChargeOutcome::Failed);
+
+                throw new PlatformUnavailableException(
+                    message: "X post creation failed to connect: {$exception->getMessage()}",
+                    context: [PublishCheckpoint::X_MEDIA => $this->uploadedMedia],
+                );
+            }
+
+            $this->settle($charge, ChargeOutcome::Unconfirmed);
+
+            throw $this->unconfirmedCreate();
+        }
+
+        $outcome = $this->createResponseOutcome($response);
+
+        if (filled($charge) && $outcome === ChargeOutcome::Unconfirmed) {
+            $this->settle($charge, $outcome);
+
+            throw $this->unconfirmedCreate($response);
+        }
 
         if ($response->failed()) {
+            $this->clearPendingCreate();
+            $this->settle($charge, ChargeOutcome::Failed);
             Log::error('X post creation failed', [
                 'status' => $response->status(),
                 'body' => $this->redactResponseBody($response->body()),
@@ -234,11 +290,21 @@ class XPublisher
         }
 
         $tweetId = $response->json('data.id');
+        $this->settle($charge, ChargeOutcome::Succeeded, $tweetId);
 
         return [
             'id' => $tweetId ?? 'unknown',
             'url' => $tweetId ? "https://x.com/{$username}/status/{$tweetId}" : null,
         ];
+    }
+
+    private function unconfirmedCreate(?Response $response = null): XPublishException
+    {
+        return new XPublishException(
+            userMessage: __('posts.errors.x.post_unconfirmed'),
+            category: ErrorCategory::Timeout,
+            rawResponse: $response?->body(),
+        );
     }
 
     private function getHttpClient(): PendingRequest
@@ -256,7 +322,7 @@ class XPublisher
      * here never blocks the tweet — the media already uploaded and the post
      * should still go out without the description.
      */
-    private function uploadAltText(string $mediaId, MediaItem $mediaItem): void
+    private function uploadAltText(string $mediaId, MediaItem $mediaItem, int $segment): void
     {
         if (! $mediaItem->isImage()) {
             return;
@@ -269,7 +335,13 @@ class XPublisher
         }
 
         try {
-            $this->getHttpClient()->post("{$this->baseUrl}/media/metadata", [
+            $charge = $this->chargeAltText($segment);
+        } catch (InsufficientBalanceException) {
+            return;
+        }
+
+        try {
+            $response = $this->getHttpClient()->post("{$this->baseUrl}/media/metadata", [
                 'id' => $mediaId,
                 'metadata' => [
                     'alt_text' => [
@@ -277,12 +349,32 @@ class XPublisher
                     ],
                 ],
             ]);
-        } catch (Throwable $e) {
-            Log::warning('X alt text upload failed; posting the tweet without it', [
-                'media_id' => $mediaId,
-                'error' => $e->getMessage(),
-            ]);
+        } catch (ConnectionException $exception) {
+            $this->settle($charge, $this->connectionOutcome($exception));
+
+            return;
         }
+
+        $outcome = $this->responseOutcome($response);
+        $this->settle($charge, $outcome);
+
+        if ($outcome === ChargeOutcome::Succeeded) {
+            $this->rememberAltText($mediaId);
+        }
+    }
+
+    private function rememberUploadedMedia(): void
+    {
+        if (blank($this->uploadedMedia)) {
+            return;
+        }
+
+        $this->post->writeErrorContext([PublishCheckpoint::X_MEDIA => $this->uploadedMedia]);
+    }
+
+    private function rememberAltText(string $mediaId): void
+    {
+        $this->post->writeErrorContext([PublishCheckpoint::X_ALT_TEXT => [...PublishCheckpoint::xAltTextMediaIds($this->post->error_context), $mediaId]]);
     }
 
     private function downloadKeepingUploadedMedia(string $url): ?string

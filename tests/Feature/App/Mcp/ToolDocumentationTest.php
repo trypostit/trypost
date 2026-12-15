@@ -68,6 +68,22 @@ test('instagram first comments are advertised while discovering post formats', f
         ->and(mcpToolDescription(ListContentTypesTool::class))->toContain('one comment on LinkedIn and on Instagram feed posts and reels');
 });
 
+test('tools that create or send posts say what an x post costs and where to check it', function (string $tool) {
+    expect(mcpToolDescription($tool))->toContain('paid from the account\'s balance when it goes out', 'x_cost', 'preview-post-tool', 'get-balance-tool');
+})->with([
+    'create-post' => [CreatePostTool::class],
+    'create-posts' => [CreatePostsTool::class],
+    'update-post' => [UpdatePostTool::class],
+    'publish-post' => [PublishPostTool::class],
+]);
+
+test('no tool names a price', function () {
+    collect((new ReflectionClass(TryPostServer::class))->getDefaultProperties()['tools'])
+        ->each(fn (string $tool) => expect(mcpToolText($tool))->not->toMatch('/\$\s?\d/'));
+
+    expect(mcpServerInstructions())->not->toMatch('/\$\s?\d/');
+});
+
 test('post writing tools say content is plain text', function (string $tool) {
     expect(mcpToolText($tool))->toContain('plain text')->not->toContain('<strong>')->not->toContain('or HTML');
 })->with('post writing tools');

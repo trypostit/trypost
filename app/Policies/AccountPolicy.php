@@ -34,6 +34,19 @@ class AccountPolicy
         return Response::allow();
     }
 
+    public function topUpWallet(User $user, Account $account): Response
+    {
+        if ($user->id !== $account->owner_id) {
+            return Response::deny();
+        }
+
+        if (! $account->hasActiveSubscription()) {
+            return Response::deny(__('billing.wallet.subscription_required'));
+        }
+
+        return Response::allow();
+    }
+
     public function swapPlan(User $user, Account $account, Plan $target): Response
     {
         if ($user->id !== $account->owner_id) {

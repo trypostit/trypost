@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\Analytics\MetricPrecision;
 use App\Enums\Analytics\ObservationProvenance;
 use App\Enums\SocialAccount\Platform;
+use App\Models\Traits\HasProviderIdentity;
 use Database\Factories\AnalyticsAccountDailySnapshotFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -18,7 +19,7 @@ use Illuminate\Database\Query\JoinClause;
 class AnalyticsAccountDailySnapshot extends Model
 {
     /** @use HasFactory<AnalyticsAccountDailySnapshotFactory> */
-    use HasFactory, HasUuids;
+    use HasFactory, HasProviderIdentity, HasUuids;
 
     protected $fillable = [
         'workspace_id',
@@ -80,5 +81,14 @@ class AnalyticsAccountDailySnapshot extends Model
                 ->on('analytics_account_daily_snapshots.social_account_key', '=', 'latest.social_account_key')
                 ->on('analytics_account_daily_snapshots.date', '=', 'latest.latest_date'))
             ->select(['analytics_account_daily_snapshots.social_account_key', 'analytics_account_daily_snapshots.followers_count']);
+    }
+
+    public function scopeObservedOn(Builder $query, string $workspaceId, string $accountKey, string $date): Builder
+    {
+        return $query
+            ->where('workspace_id', $workspaceId)
+            ->where('social_account_key', $accountKey)
+            ->where('date', $date)
+            ->where('provenance', ObservationProvenance::Actual);
     }
 }

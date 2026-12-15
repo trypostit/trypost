@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Actions\Analytics\QueuePublicationMetricsForPage;
+use App\Actions\Analytics\QueueFirstPublicationReads;
 use App\Actions\Analytics\SyncTryPostPublication;
 use App\Actions\Analytics\UpsertAnalyticsPublication;
 use App\Dto\Analytics\DiscoveredPublication;
@@ -246,11 +246,11 @@ test('an old discovered post queues a baseline only until it has one snapshot', 
     $publication = metricJobPublication(Platform::Mastodon, $date->subDays(180));
     Bus::fake([CollectPublicationMetrics::class]);
 
-    app(QueuePublicationMetricsForPage::class)->queue($publication);
+    app(QueueFirstPublicationReads::class)->forPublication($publication);
 
     Bus::assertDispatched(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->baseline);
     AnalyticsPublicationDailySnapshot::factory()->create(['publication_id' => $publication->id]);
-    app(QueuePublicationMetricsForPage::class)->queue($publication);
+    app(QueueFirstPublicationReads::class)->forPublication($publication);
     Bus::assertDispatched(CollectPublicationMetrics::class, 1);
 });
 
@@ -506,7 +506,7 @@ test('a published post is first read an hour after publishing on every network',
     $publication = metricJobPublication($platform, $now);
     Bus::fake([CollectPublicationMetrics::class]);
 
-    app(QueuePublicationMetricsForPage::class)->queue($publication);
+    app(QueueFirstPublicationReads::class)->forPublication($publication);
 
     Bus::assertDispatched(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $publication->id
         && $job->observationDate === '2026-10-10'
@@ -519,7 +519,7 @@ test('a late post is first read under the next utc date', function () {
     $publication = metricJobPublication(Platform::X, $now);
     Bus::fake([CollectPublicationMetrics::class]);
 
-    app(QueuePublicationMetricsForPage::class)->queue($publication);
+    app(QueueFirstPublicationReads::class)->forPublication($publication);
 
     Bus::assertDispatched(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->observationDate === '2026-10-11');
 });
@@ -529,7 +529,7 @@ test('a post found more than an hour after publishing is read right away', funct
     $publication = metricJobPublication(Platform::Instagram, CarbonImmutable::now('UTC')->subHours(3));
     Bus::fake([CollectPublicationMetrics::class]);
 
-    app(QueuePublicationMetricsForPage::class)->queue($publication);
+    app(QueueFirstPublicationReads::class)->forPublication($publication);
 
     Bus::assertDispatched(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => CarbonImmutable::parse($job->delay)->equalTo(CarbonImmutable::now('UTC')));
 });
@@ -549,7 +549,7 @@ test('discovery reads only posts that were never measured', function (Platform $
     ]);
     Bus::fake([CollectPublicationMetrics::class]);
 
-    app(QueuePublicationMetricsForPage::class)->handle($measured->socialAccount, new PublicationPage([
+    app(QueueFirstPublicationReads::class)->forPage($measured->socialAccount, new PublicationPage([
         discoveredFor($measured),
         discoveredFor($native),
     ], null, true));

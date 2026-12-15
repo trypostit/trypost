@@ -31,7 +31,7 @@ class WorkspaceSignatureController extends Controller
 
         return Inertia::render('app/signatures/Index', [
             'workspace' => $workspace,
-            'signatures' => Inertia::scroll(fn () => $signatures),
+            'signatures' => Inertia::scroll(fn () => $signatures)->matchOn('data.id'),
             'hasData' => $workspace->signatures()->exists(),
             'filters' => [
                 'search' => $request->input('search', ''),

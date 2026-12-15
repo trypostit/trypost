@@ -1599,8 +1599,9 @@ test('member can create post', function () {
     $response->assertRedirect();
 });
 
-test('the editor receives the tld list only while x link defusing is on', function (bool $enabled, bool $expectsList) {
-    config()->set('trypost.platforms.x.defuse_links', $enabled);
+test('the editor receives the tld list only with the wallet on', function (bool $walletEnabled) {
+    config()->set('trypost.wallet.enabled', $walletEnabled);
+    subscribeAccount($this->user->account);
 
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -1612,12 +1613,12 @@ test('the editor receives the tld list only while x link defusing is on', functi
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('app/publish/Index')
-            ->when($expectsList, fn ($page) => $page->where('xLinkTlds', fn (Collection $tlds): bool => $tlds->contains('com') && $tlds->count() === count(LinkTlds::all())))
-            ->when(! $expectsList, fn ($page) => $page->missing('xLinkTlds'))
+            ->when($walletEnabled, fn ($page) => $page->where('xLinkTlds', fn (Collection $tlds): bool => $tlds->contains('com') && $tlds->count() === count(LinkTlds::all())))
+            ->when(! $walletEnabled, fn ($page) => $page->missing('xLinkTlds'))
         );
 })->with([
-    'enabled' => [true, true],
-    'disabled' => [false, false],
+    'wallet on' => [true],
+    'wallet off' => [false],
 ]);
 
 test('composer data carries each channel posting schedule', function () {

@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'Mevcut paylaşım saatlerin değiştirilecek.',
         'confirm' => 'Değiştir',
         'cancel' => 'İptal',
-        'empty' => 'Henüz paylaşım saati yok. Hedefinizden oluşturun veya aşağıdan saat ekleyin.',
+        'empty' => 'Henüz paylaşım saati yok. Hedefinizden oluşturun veya yukarıdan saat ekleyin.',
         'saved' => 'Paylaşım takvimi kaydedildi',
         'save_failed' => 'Paylaşım takvimi kaydedilemedi. Lütfen tekrar deneyin.',
     ],
@@ -309,6 +309,25 @@ return [
         'facebook_reel_cover' => [
             'message' => ':network\'te Reels\'e kapak eklemek için bu kanalı yeniden bağlayın ve TryPost\'un kapağı ayarlamasına izin verin.',
             'member_message' => ':network\'te Reels\'e kapak eklemek için bir çalışma alanı yöneticisinin bu kanalı yeniden bağlaması gerekir.',
+        ],
+    ],
+
+    'x_analytics' => [
+        'title' => 'Insights',
+        'enable' => 'Insights\'ı aç',
+        'description' => 'Profilinizin büyümesini ve gönderilerinizin performansını takip edin. Tahmini maliyet: takipçi büyümesi için ayda :followers_per_month, artı gönderi başına :per_post.',
+        'history_cost' => 'İlk seferde son :count gönderiniz en fazla :cost karşılığında içe aktarılır.',
+        'empty_title' => 'Bu kanal için Insights kapalı',
+        'empty_description' => 'Profilinizin büyümesini ve gönderilerinizin performansını takip etmek için açın. Tahmini maliyet: takipçi büyümesi için ayda :followers_per_month, artı gönderi başına :per_post.',
+        'notice' => 'Bu kanal için Insights kapalı, bu yüzden bu rakamlar son güncellemede kalır.',
+        'owner_only' => 'Insights\'ı bu kanal için yalnızca hesap sahibi açabilir.',
+        'save_failed' => 'Insights güncellenemedi. Tekrar deneyin.',
+        'unfunded' => [
+            'owner' => 'Bakiyeniz (:balance) bu kanalın Insights verilerini karşılamıyor, bu yüzden güncellenmiyorlar. Güncellemek için bakiye yükleyin.',
+            'member' => 'Bakiye (:balance) bu kanalın Insights verilerini karşılamıyor, bu yüzden güncellenmiyorlar. Güncellemek için :owner bakiye yüklemeli.',
+            'owner_unsubscribed' => 'Bakiyeniz (:balance) bu kanalın Insights verilerini karşılamıyor, bu yüzden güncellenmiyorlar. Güncellemek için abone olun ve bakiye yükleyin.',
+            'add_funds' => 'Bakiye yükle',
+            'subscribe' => 'Şimdi abone ol',
         ],
     ],
 ];

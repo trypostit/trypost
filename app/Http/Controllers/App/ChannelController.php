@@ -9,6 +9,8 @@ use App\Actions\Analytics\BuildFollowerGrowthRateSeries;
 use App\Actions\Analytics\BuildInsightsExport;
 use App\Actions\Analytics\BuildPostingActivity;
 use App\Actions\Analytics\BuildWorkspaceAnalyticsReport;
+use App\Actions\Analytics\HasPendingXHistory;
+use App\Actions\Analytics\HasStoredXReads;
 use App\Actions\Analytics\ListAvailableChannelMetrics;
 use App\Actions\Analytics\ListChannelPublicationPerformance;
 use App\Actions\Analytics\ResolveAnalyticsAccountKey;
@@ -21,6 +23,7 @@ use App\Actions\SocialAccount\ListWorkspaceChannels;
 use App\Actions\SocialAccount\ReorderSocialAccounts;
 use App\Enums\Analytics\ExportFormat;
 use App\Enums\PostPlatform\ContentType;
+use App\Enums\Wallet\Operation;
 use App\Http\Controllers\App\Concerns\EnsuresChannelInCurrentWorkspace;
 use App\Http\Controllers\App\Concerns\RendersPublishPage;
 use App\Http\Controllers\Concerns\FlashesToast;
@@ -32,7 +35,9 @@ use App\Http\Resources\App\ChannelListRowResource;
 use App\Http\Resources\App\ChannelPostingScheduleResource;
 use App\Http\Resources\App\InstagramGridTileResource;
 use App\Http\Resources\App\SocialAccountResource;
+use App\Http\Resources\App\XAnalyticsEstimateResource;
 use App\Models\SocialAccount;
+use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
 use App\Support\Analytics\ChannelMetrics;
 use App\Support\Analytics\InsightsExportWriter;
 use App\Support\Analytics\SyncCadence;
@@ -109,7 +114,7 @@ class ChannelController extends Controller
 
         return Inertia::render('app/channels/Grid', [
             'channel' => BuildPublishPageProps::channelHeader($account, $request->user()->week_starts_on),
-            'posts' => Inertia::scroll(fn () => InstagramGridTileResource::collection(ListInstagramGridPosts::execute($account))),
+            'posts' => Inertia::scroll(fn () => InstagramGridTileResource::collection(ListInstagramGridPosts::execute($account)))->matchOn('data.id'),
         ]);
     }
 
@@ -165,6 +170,8 @@ class ChannelController extends Controller
         ResolveAnalyticsRangePreset $presets,
         ResolveAnalyticsAccountKey $accountKeys,
         BuildWorkspaceAnalyticsReport $analytics,
+        HasStoredXReads $hasStoredXReads,
+        HasPendingXHistory $hasPendingXHistory,
         ListAvailableChannelMetrics $availableMetrics,
         ListChannelPublicationPerformance $performance,
         BuildChannelMetricSeries $series,
@@ -178,6 +185,9 @@ class ChannelController extends Controller
         $props = [
             'channel' => fn (): array => BuildPublishPageProps::channelHeader($account, $request->user()->week_starts_on),
             'supported' => $supported,
+            'xAnalyticsEstimate' => fn (): ?array => $this->xAnalyticsEstimate($account, $hasPendingXHistory),
+            'xReadsUnfunded' => fn (): bool => $this->xReadsUnfunded($account, $hasPendingXHistory),
+            'hasStoredXReads' => fn (): bool => ! $account->isAnalyticsEnabled() && $hasStoredXReads->execute($account),
         ];
 
         if (! $supported) {
@@ -280,7 +290,7 @@ class ChannelController extends Controller
         }, $filename, ['Content-Type' => $format->contentType()]);
     }
 
-    public function settings(Request $request, SocialAccount $account): Response
+    public function settings(Request $request, SocialAccount $account, HasPendingXHistory $hasPendingXHistory): Response
     {
         $this->ensureCurrentWorkspace($request, $account);
         $workspace = $request->user()->currentWorkspace;
@@ -288,6 +298,8 @@ class ChannelController extends Controller
 
         return Inertia::render('app/channels/Settings', [
             'channel' => SocialAccountResource::make($account)->resolve(),
+            'xAnalyticsEstimate' => fn (): ?array => $this->xAnalyticsEstimate($account, $hasPendingXHistory),
+            'xReadsUnfunded' => fn (): bool => $this->xReadsUnfunded($account, $hasPendingXHistory),
             'schedule' => ChannelPostingScheduleResource::make($account)->resolve(),
             'timezones' => Timezone::options(),
             'otherChannels' => $workspace->socialAccounts()
@@ -305,5 +317,32 @@ class ChannelController extends Controller
                 ->values()
                 ->all(),
         ]);
+    }
+
+    /**
+     * @return array{per_post: string, followers_per_month: string, history: array{count: int, cost: string}|null}|null
+     */
+    private function xAnalyticsEstimate(SocialAccount $account, HasPendingXHistory $hasPendingXHistory): ?array
+    {
+        if (! $account->billsXReads()) {
+            return null;
+        }
+
+        return XAnalyticsEstimateResource::make($account, $hasPendingXHistory->execute($account))->resolve();
+    }
+
+    private function xReadsUnfunded(SocialAccount $account, HasPendingXHistory $hasPendingXHistory): bool
+    {
+        if (! $account->billsXReads()) {
+            return false;
+        }
+
+        $wallet = $account->workspace->account->wallet;
+
+        if ($hasPendingXHistory->execute($account)) {
+            return ! $wallet->covers(Operation::XPostRead, XPublicationCollector::MIN_PAGE_SIZE);
+        }
+
+        return ! $wallet->covers(Operation::XUserRead);
     }
 }

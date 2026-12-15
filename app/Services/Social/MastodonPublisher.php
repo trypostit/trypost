@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Social;
 
 use App\Dto\MediaItem;
+use App\Dto\Post\ThreadSegmentToPublish;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
@@ -43,20 +44,20 @@ class MastodonPublisher
         $instance = $account->mastodon_instance;
 
         $isPoll = $post->content_type === ContentType::MastodonPoll;
-        $rootHash = ThreadProgress::hash((string) $content, $post->mediaItems->map(fn (MediaItem $item): string => $item->id)->all(), $this->rootPoll($post, $isPoll));
+        $rootHash = ThreadProgress::hash((string) $content, $post->mediaItems, $this->rootPoll($post, $isPoll));
 
         return $this->publishThread(
             $post,
             $rootHash,
             fn (): array => $this->publishRoot($post, $account, $instance, $content, $isPoll, "{$post->id}:{$rootHash}"),
-            fn (string $text, Collection $media, array $parent, array $root, ?array $poll): array => $this->createStatus(
+            fn (ThreadSegmentToPublish $reply, array $parent): array => $this->createStatus(
                 $account,
                 $instance,
                 [
-                    ...$this->replyPayload($post, $text, (string) $parent['id']),
-                    ...$this->attachments($account, $instance, $text, $media, filled($poll), ['poll' => $poll]),
+                    ...$this->replyPayload($post, $reply->text, (string) $parent['id']),
+                    ...$this->attachments($account, $instance, $reply->text, $reply->media, filled($reply->poll), ['poll' => $reply->poll]),
                 ],
-                "{$post->id}:{$parent['id']}:".ThreadProgress::hash($text, $media->map(fn (MediaItem $item): string => $item->id)->all(), $poll),
+                "{$post->id}:{$parent['id']}:{$reply->hash}",
             ),
         );
     }

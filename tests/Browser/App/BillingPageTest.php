@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Plan\Slug;
 use App\Models\Account;
+use App\Models\Invoice;
 use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
@@ -139,45 +140,49 @@ test('the billing page shows the generic card for a brand without its own logo',
         ->assertNoJavaScriptErrors();
 });
 
-test('the invoices tab lists the paid invoices and loads more on scroll', function () {
+test('the payments tab lists plan and balance payments and loads more on scroll', function () {
     config(['trypost.self_hosted' => false, 'app.pagination.default' => 10]);
 
     $user = billingPageOwner(subscribed: false);
-    fakeStripeBilling($user->account, paidInvoices: 12);
+    fakeStripeBilling($user->account);
+    $oldest = Invoice::factory()->for($user->account)->create(['paid_at' => now()->subYear()]);
+    Invoice::factory()->count(10)->for($user->account)->sequence(fn ($sequence): array => ['paid_at' => now()->subDays($sequence->index + 2)])->create();
+    $topUp = Invoice::factory()->for($user->account)->wallet()->create(['paid_at' => now()->subDay()]);
     $this->actingAs($user->fresh());
 
     $page = visit(route('app.billing.index'));
-    waitFor($page, '@billing-tab-invoices');
+    waitFor($page, '@billing-tab-payments');
 
-    $page->assertMissing('@billing-invoices')
-        ->click('@billing-tab-invoices');
-    waitFor($page, '@billing-invoice-in_fake_012');
-    waitForCondition($page, "new URLSearchParams(location.search).get('tab') === 'invoices'");
+    $page->assertMissing('@billing-payments')
+        ->click('@billing-tab-payments');
+    waitFor($page, "@billing-payment-{$topUp->id}");
+    waitForCondition($page, "new URLSearchParams(location.search).get('tab') === 'payments'");
 
-    $page->assertSeeIn('@billing-invoice-in_fake_012', '$19.00')
-        ->assertSeeIn('@billing-invoice-in_fake_012', 'Paid')
-        ->assertVisible('@billing-invoice-download-in_fake_012');
+    $page->assertSeeIn("@billing-payment-{$topUp->id}", '$25.00')
+        ->assertSeeIn("@billing-payment-kind-{$topUp->id}", 'Balance top-up')
+        ->assertSeeIn("@billing-payment-{$topUp->id}", 'Paid')
+        ->assertAttribute("@billing-payment-invoice-{$topUp->id}", 'href', route('app.billing.invoices.show', $topUp));
 
     $page->script('window.scrollTo(0, document.body.scrollHeight)');
-    waitFor($page, '@billing-invoice-in_fake_001');
+    waitFor($page, "@billing-payment-{$oldest->id}");
 
-    $page->assertVisible('@billing-invoice-in_fake_001')
+    $page->assertSeeIn("@billing-payment-kind-{$oldest->id}", 'Subscription')
         ->assertMissing('@billing-current-plan')
         ->assertNoJavaScriptErrors();
 });
 
-test('the invoices tab opens from the link and says when there are none yet', function () {
+test('the payments tab opens from the link and says when there are none yet', function () {
     config(['trypost.self_hosted' => false]);
 
     $user = billingPageOwner(subscribed: false);
     fakeStripeBilling($user->account);
     $this->actingAs($user->fresh());
 
-    $page = visit(route('app.billing.index', ['tab' => 'invoices']));
-    waitFor($page, '@billing-invoices-empty');
+    $page = visit(route('app.billing.index', ['tab' => 'payments']));
+    waitFor($page, '@billing-payments-empty');
 
-    $page->assertSeeIn('@billing-invoices-empty', 'No invoices yet')
-        ->assertMissing('@billing-invoices')
+    $page->assertSeeIn('@billing-payments-empty', 'No payments yet')
+        ->assertMissing('@billing-payments')
         ->assertNoJavaScriptErrors();
 });
 

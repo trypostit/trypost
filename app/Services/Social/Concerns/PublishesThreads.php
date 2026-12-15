@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Social\Concerns;
 
-use App\Dto\MediaItem;
+use App\Dto\Post\ThreadSegmentToPublish;
 use App\Models\Post;
-use App\Services\Social\ContentSanitizer;
 use App\Support\Social\ThreadProgress;
 use App\Support\ThreadReplies;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Collection;
 
 trait PublishesThreads
 {
@@ -22,31 +20,20 @@ trait PublishesThreads
      * part (ThreadProgress::failureMessage()).
      *
      * @param  callable(): array{id: string, url?: ?string, uri?: string, cid?: string}  $postRoot
-     * @param  callable(string, Collection<int, MediaItem>, array<string, mixed>, array<string, mixed>, ?array<string, mixed>, string): array{id: string, url?: ?string, uri?: string, cid?: string}  $postReply  the last two arguments are the reply's poll (X, Mastodon and Threads) and its hash
+     * @param  callable(ThreadSegmentToPublish, array<string, mixed>, array<string, mixed>): array{id: string, url?: ?string, uri?: string, cid?: string}  $postReply  the reply, its parent and the root
      * @param  (callable(array<string, mixed>): void)|null  $afterThread
+     * @param  bool  $checkpointsRoot  a post without replies is checkpointed only where a resume must never send its root again
      * @return array{id: string, url: ?string, thread_reply_ids?: list<string>}
      */
-    protected function publishThread(Post $post, string $rootHash, callable $postRoot, callable $postReply, ?callable $afterThread = null): array
+    protected function publishThread(Post $post, string $rootHash, callable $postRoot, callable $postReply, ?callable $afterThread = null, bool $checkpointsRoot = false): array
     {
-        $replies = array_map(
-            fn (array $reply): array => [
-                'text' => app(ContentSanitizer::class)->sanitize($reply['text'], $post->platform),
-                'media' => ThreadReplies::mediaItems($reply),
-                'poll' => data_get($reply, 'poll'),
-            ],
-            ThreadReplies::supports($post->platform) ? ThreadReplies::of($post->meta) : [],
-        );
-        $replyHashes = array_map(fn (array $reply): string => ThreadProgress::hash(
-            $reply['text'],
-            $reply['media']->map(fn (MediaItem $item): string => $item->id)->all(),
-            $reply['poll'],
-        ), $replies);
-        $posted = ThreadProgress::resumable($post->error_context, $replyHashes);
+        $replies = ThreadReplies::toPublish($post);
+        $posted = ThreadProgress::resumable($post->error_context, Arr::pluck($replies, 'hash'));
 
         if ($posted === []) {
             $posted[] = self::threadSegment($rootHash, $postRoot());
 
-            if ($replies !== []) {
+            if (filled($replies) || $checkpointsRoot) {
                 ThreadProgress::remember($post, $posted);
             }
         }
@@ -58,7 +45,7 @@ trait PublishesThreads
                 continue;
             }
 
-            $posted[] = self::threadSegment($replyHashes[$index], $postReply($reply['text'], $reply['media'], $posted[$position - 1], $posted[0], $reply['poll'], $replyHashes[$index]));
+            $posted[] = self::threadSegment($reply->hash, $postReply($reply, $posted[$position - 1], $posted[0]));
 
             ThreadProgress::remember($post, $posted);
         }

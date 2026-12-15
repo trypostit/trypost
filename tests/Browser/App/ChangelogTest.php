@@ -390,6 +390,7 @@ test('a browser Back between two entries of the same page closes the modal too',
 
     $page = visit(route('app.calendar'))->navigate(route('app.calendar'))->resize(1280, 900);
     waitForState($page, '@sidebar-workspace-menu', 'true');
+    waitForCondition($page, 'window.history.state !== null');
     $page->script('window.history.pushState(window.history.state, "", location.href)');
 
     openChangelogHelpMenu($page);

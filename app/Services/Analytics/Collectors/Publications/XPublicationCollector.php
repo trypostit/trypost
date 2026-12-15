@@ -4,22 +4,28 @@ declare(strict_types=1);
 
 namespace App\Services\Analytics\Collectors\Publications;
 
+use App\Actions\Wallet\ChargeWallet;
 use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Analytics\PublicationPage;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\SocialAccount\GatedFeature;
+use App\Enums\Wallet\Operation;
 use App\Models\SocialAccount;
+use App\Services\Analytics\Collectors\Concerns\ChargesXReads;
 use App\Support\ChannelPermissions;
 use App\Support\Social\XPoll;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 class XPublicationCollector extends AbstractPublicationHistoryCollector
 {
+    use ChargesXReads;
+
     private const PAGE_SIZE = 100;
 
-    private const MIN_PAGE_SIZE = 5;
+    public const int MIN_PAGE_SIZE = 5;
 
     public static function backfillPageSize(int $readsSoFar): int
     {
@@ -36,31 +42,30 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         return $this->pageOfSize($account, $cursor, $cutoff, self::PAGE_SIZE);
     }
 
-    public function pageOfSize(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, int $pageSize): PublicationPage
-    {
+    public function pageOfSize(
+        SocialAccount $account,
+        ?string $cursor,
+        CarbonImmutable $cutoff,
+        int $pageSize,
+        ?CarbonImmutable $publishedBefore = null,
+    ): PublicationPage {
         if (! ChannelPermissions::permits($account, GatedFeature::PostHistory)) {
             return PublicationPage::scopeMissing();
         }
 
-        $response = $this->get(
+        $pageSize = $this->affordablePageSize($account, $pageSize);
+        $response = $this->chargedRead(
             $account,
-            config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets",
-            [
-                'max_results' => $pageSize,
-                'start_time' => $cutoff->toIso8601ZuluString(),
-                'pagination_token' => $cursor,
-                'exclude' => 'retweets,replies',
-                'tweet.fields' => 'created_at,attachments,note_tweet,referenced_tweets',
-                'expansions' => 'attachments.media_keys,attachments.poll_ids',
-                'media.fields' => 'media_key,type,preview_image_url,url,variants',
-                'poll.fields' => XPoll::LOOKUP_FIELDS,
-            ],
+            Operation::XPostRead,
+            read: fn (): Response => $this->fetchTimeline($account, $cursor, $cutoff, $pageSize, $publishedBefore),
+            returnedQuantity: fn (Response $response): int => $response->collect('data')->count(),
+            quantity: $pageSize,
         );
+        $rows = $response->collect('data');
         $polls = $response->collect('includes.polls')->keyBy('id');
         $media = collect((array) $response->json('includes.media', []))->keyBy('media_key');
         $publications = [];
         $crossedCutoff = false;
-        $rows = $response->collect('data');
         $providerLimited = false;
 
         foreach ($rows as $row) {
@@ -120,6 +125,41 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
             $providerLimited,
             providerRowCount: $rows->count(),
         );
+    }
+
+    private function fetchTimeline(
+        SocialAccount $account,
+        ?string $cursor,
+        CarbonImmutable $cutoff,
+        int $pageSize,
+        ?CarbonImmutable $publishedBefore,
+    ): Response {
+        return $this->get($account, config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets", [
+            'max_results' => $pageSize,
+            'start_time' => $cutoff->toIso8601ZuluString(),
+            'end_time' => $publishedBefore?->toIso8601ZuluString(),
+            'pagination_token' => $cursor,
+            'exclude' => 'retweets,replies',
+            'tweet.fields' => 'created_at,attachments,note_tweet,referenced_tweets',
+            'expansions' => 'attachments.media_keys,attachments.poll_ids',
+            'media.fields' => 'media_key,type,preview_image_url,url,variants',
+            'poll.fields' => XPoll::LOOKUP_FIELDS,
+        ]);
+    }
+
+    /**
+     * The largest page, in steps of the smallest one X serves, the wallet
+     * covers; a wallet that covers none keeps the smallest, which the charge refuses.
+     */
+    private function affordablePageSize(SocialAccount $account, int $pageSize): int
+    {
+        $affordablePosts = app(ChargeWallet::class)->affordableQuantity($account->workspace->account, Operation::XPostRead, $pageSize);
+
+        if ($affordablePosts >= $pageSize) {
+            return $pageSize;
+        }
+
+        return max(self::MIN_PAGE_SIZE, intdiv($affordablePosts, self::MIN_PAGE_SIZE) * self::MIN_PAGE_SIZE);
     }
 
     /**

@@ -330,9 +330,25 @@ return [
 
     'actions' => [
         'view' => 'Beitrag ansehen',
+        'retry' => 'Erneut versuchen',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => 'Jetzt abonnieren',
+            'blocked' => 'Dein Guthaben reicht für diesen Beitrag auf X nicht',
+            'warning' => [
+                'owner' => 'Dein Guthaben von :balance reicht für diesen Beitrag auf X nicht. Um ihn jetzt zu veröffentlichen, lade zuerst Guthaben auf.',
+                'member' => 'Das Guthaben von :balance reicht für diesen Beitrag auf X nicht. Um ihn jetzt zu veröffentlichen, muss :owner Guthaben aufladen.',
+                'owner_unsubscribed' => 'Dein Guthaben von :balance reicht für diesen Beitrag auf X nicht. Um ihn jetzt zu veröffentlichen, schließe ein Abo ab und lade Guthaben auf.',
+            ],
+            'warning_scheduled' => [
+                'owner' => 'Dein Guthaben von :balance reicht für diesen Beitrag auf X nicht. Lade vor dem geplanten Zeitpunkt Guthaben auf, sonst wird er nicht veröffentlicht.',
+                'member' => 'Das Guthaben von :balance reicht für diesen Beitrag auf X nicht. :owner muss vor dem geplanten Zeitpunkt Guthaben aufladen, sonst wird er nicht veröffentlicht.',
+                'owner_unsubscribed' => 'Dein Guthaben von :balance reicht für diesen Beitrag auf X nicht. Schließe vor dem geplanten Zeitpunkt ein Abo ab und lade Guthaben auf, sonst wird er nicht veröffentlicht.',
+            ],
+            'add_funds' => 'Guthaben aufladen',
+        ],
         'post_type' => 'Beitragstyp',
         'board' => 'Pinnwand',
         'select_board' => 'Pinnwand auswählen',
@@ -978,6 +994,11 @@ return [
             'processing_failed' => 'Instagram konnte diese Datei nicht verarbeiten. Versuche eine andere Datei.',
             'comment_unconfirmed' => 'Instagram hat den Kommentar nicht bestätigt. Prüfe den Beitrag auf Instagram, bevor du es erneut versuchst.',
         ],
+        'x' => [
+            'post_unconfirmed' => 'X hat diesen Beitrag nicht bestätigt. Prüfe dein X-Profil und kontaktiere den Support, falls er dort fehlt, damit er erneut veröffentlicht wird.',
+            'insufficient_balance' => 'Dein Guthaben reicht nicht, um diesen Beitrag auf X zu veröffentlichen. Lade Guthaben auf und wähle Erneut versuchen.',
+        ],
+        'retry_unavailable' => 'Dieser Beitrag kann gerade nicht erneut versucht werden. Lade die Seite neu und prüfe seinen Status.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest hat den Pin nicht bestätigt. Prüfe deine Pinnwand auf Pinterest, bevor du es erneut versuchst.',
         ],

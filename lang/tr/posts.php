@@ -330,9 +330,25 @@ return [
 
     'actions' => [
         'view' => 'Gönderiyi görüntüle',
+        'retry' => 'Yeniden dene',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => 'Şimdi abone ol',
+            'blocked' => 'Bakiyeniz X\'teki bu gönderiyi karşılamıyor',
+            'warning' => [
+                'owner' => 'Bakiyeniz (:balance) X\'teki bu gönderiyi karşılamıyor. Hemen yayınlamak için önce bakiye yükleyin.',
+                'member' => 'Bakiye (:balance) X\'teki bu gönderiyi karşılamıyor. Hemen yayınlamak için :owner bakiye yüklemeli.',
+                'owner_unsubscribed' => 'Bakiyeniz (:balance) X\'teki bu gönderiyi karşılamıyor. Hemen yayınlamak için abone olun ve bakiye yükleyin.',
+            ],
+            'warning_scheduled' => [
+                'owner' => 'Bakiyeniz (:balance) X\'teki bu gönderiyi karşılamıyor. Planlanan saatten önce bakiye yükleyin, yoksa gönderi yayınlanmaz.',
+                'member' => 'Bakiye (:balance) X\'teki bu gönderiyi karşılamıyor. :owner planlanan saatten önce bakiye yüklemeli, yoksa gönderi yayınlanmaz.',
+                'owner_unsubscribed' => 'Bakiyeniz (:balance) X\'teki bu gönderiyi karşılamıyor. Planlanan saatten önce abone olun ve bakiye yükleyin, yoksa gönderi yayınlanmaz.',
+            ],
+            'add_funds' => 'Bakiye yükle',
+        ],
         'post_type' => 'Gönderi Türü',
         'board' => 'Pano',
         'select_board' => 'Bir pano seçin',
@@ -978,6 +994,11 @@ return [
             'processing_failed' => 'Instagram bu medyayı işleyemedi. Başka bir dosya deneyin.',
             'comment_unconfirmed' => 'Instagram yorumu onaylamadı. Tekrar denemeden önce gönderiyi Instagram’da kontrol et.',
         ],
+        'x' => [
+            'post_unconfirmed' => 'X bu gönderiyi onaylamadı. X profilinizi kontrol edin; gönderi orada yoksa yeniden yayınlanması için destekle iletişime geçin.',
+            'insufficient_balance' => 'Bakiyeniz bu gönderiyi X\'te yayınlamaya yetmiyor. Bakiye ekleyin ve Yeniden dene\'yi seçin.',
+        ],
+        'retry_unavailable' => 'Bu gönderi şu anda yeniden denenemiyor. Sayfayı yenileyip durumunu kontrol edin.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest pini onaylamadı. Tekrar denemeden önce Pinterest’teki panonu kontrol et.',
         ],

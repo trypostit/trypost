@@ -4,6 +4,7 @@ import { computed } from 'vue';
 
 import QuotaBar from '@/components/admin/quotas/QuotaBar.vue';
 import QuotaSetupHint from '@/components/admin/quotas/QuotaSetupHint.vue';
+import XChargeComparison from '@/components/admin/quotas/XChargeComparison.vue';
 import XCostPerDay from '@/components/admin/quotas/XCostPerDay.vue';
 import XCreditBalance from '@/components/admin/quotas/XCreditBalance.vue';
 import XReadsPerDay from '@/components/admin/quotas/XReadsPerDay.vue';
@@ -13,13 +14,14 @@ import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import PageTabs from '@/components/PageTabs.vue';
 import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
+import { Skeleton } from '@/components/ui/skeleton';
 import { TabsContent } from '@/components/ui/tabs';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { filled } from '@/lib/helpers';
 import { index as quotasIndex } from '@/routes/admin/quotas';
-import type { AdminQuotaUsage, QuotaSource } from '@/types/admin/quotas';
+import type { AdminQuotaUsage, AdminXChargeDay, QuotaSource } from '@/types/admin/quotas';
 import type { AdminRangeProps } from '@/types/admin/shared';
 
 const YOUTUBE_ENV_LINES = [
@@ -38,6 +40,8 @@ const props = defineProps<
     AdminRangeProps & {
         tab: string;
         quotas: AdminQuotaUsage;
+        comparesCharges: boolean;
+        x?: AdminXChargeDay[];
     }
 >();
 
@@ -64,6 +68,16 @@ const youtubeSubtitle = computed((): string => {
 const xSubtitle = computed((): string => updatedLabel(props.quotas.x.taken_at));
 
 const hasEstimate = computed(() => filled(props.quotas.x.estimate));
+
+const isLoadingCharges = computed(() => props.x === undefined);
+
+const chargeDays = computed((): AdminXChargeDay[] => {
+    if (filled(props.x)) {
+        return props.x;
+    }
+
+    return [];
+});
 </script>
 
 <template>
@@ -80,6 +94,7 @@ const hasEstimate = computed(() => filled(props.quotas.x.estimate));
                 test-id-prefix="admin-quota-tab"
                 class="flex flex-col gap-6"
                 keeps-tab-in-url
+                loads-tab-props
             >
                 <template #label="{ tab: value }">
                     <PlatformBrandIcon :platform="value" colored class="size-4" />
@@ -156,6 +171,16 @@ const hasEstimate = computed(() => filled(props.quotas.x.estimate));
                     </AnalyticsSection>
 
                     <XCostPerDay v-if="hasEstimate" :estimate="quotas.x.estimate" :prices="quotas.x.prices" />
+
+                    <template v-if="comparesCharges">
+                        <Skeleton
+                            v-if="isLoadingCharges"
+                            class="h-48 w-full rounded-xl"
+                            aria-busy="true"
+                            data-testid="admin-quota-x-charges-loading"
+                        />
+                        <XChargeComparison v-else :days="chargeDays" />
+                    </template>
 
                     <template v-if="quotas.x.configured">
                         <XReadsPerDay v-if="filled(quotas.x.usage)" :usage="quotas.x.usage" />

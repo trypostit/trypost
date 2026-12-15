@@ -330,9 +330,25 @@ return [
 
     'actions' => [
         'view' => 'Post bekijken',
+        'retry' => 'Opnieuw proberen',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => 'Nu abonneren',
+            'blocked' => 'Je tegoed is niet genoeg voor deze post op X',
+            'warning' => [
+                'owner' => 'Je tegoed van :balance dekt deze post op X niet. Waardeer eerst op om hem nu te publiceren.',
+                'member' => 'Het tegoed van :balance dekt deze post op X niet. Om hem nu te publiceren, moet :owner opwaarderen.',
+                'owner_unsubscribed' => 'Je tegoed van :balance dekt deze post op X niet. Neem een abonnement en waardeer op om hem nu te publiceren.',
+            ],
+            'warning_scheduled' => [
+                'owner' => 'Je tegoed van :balance dekt deze post op X niet. Waardeer op vóór het geplande tijdstip, anders wordt hij niet gepubliceerd.',
+                'member' => 'Het tegoed van :balance dekt deze post op X niet. :owner moet vóór het geplande tijdstip opwaarderen, anders wordt hij niet gepubliceerd.',
+                'owner_unsubscribed' => 'Je tegoed van :balance dekt deze post op X niet. Neem een abonnement en waardeer op vóór het geplande tijdstip, anders wordt hij niet gepubliceerd.',
+            ],
+            'add_funds' => 'Opwaarderen',
+        ],
         'post_type' => 'Posttype',
         'board' => 'Bord',
         'select_board' => 'Selecteer een bord',
@@ -978,6 +994,11 @@ return [
             'processing_failed' => 'Instagram kon dit bestand niet verwerken. Probeer een ander bestand.',
             'comment_unconfirmed' => 'Instagram heeft de reactie niet bevestigd. Controleer je bericht op Instagram voordat je het opnieuw probeert.',
         ],
+        'x' => [
+            'post_unconfirmed' => 'X heeft deze post niet bevestigd. Controleer je X-profiel en neem contact op met support als hij er niet staat, zodat hij opnieuw wordt gepubliceerd.',
+            'insufficient_balance' => 'Je tegoed is niet genoeg om deze post op X te publiceren. Waardeer op en kies Opnieuw proberen.',
+        ],
+        'retry_unavailable' => 'Je kunt deze post nu niet opnieuw proberen. Laad de pagina opnieuw en controleer de status.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest heeft de pin niet bevestigd. Controleer je bord op Pinterest voordat je het opnieuw probeert.',
         ],

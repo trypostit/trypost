@@ -16,6 +16,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Social\PublishCheckpoint;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
@@ -764,3 +765,24 @@ test('it keeps the live segments of a thread whatever the failure category', fun
     'timeout' => ['timeout'],
     'missing category' => [null],
 ]);
+
+test('it drops the kept X media and alt text when the post failed for a reason other than the balance', function () {
+    Bus::fake([PublishToSocialPlatform::class]);
+
+    $account = SocialAccount::factory()->x()->create([
+        'workspace_id' => $this->workspace->id,
+    ]);
+    $failedX = Post::factory()->forAccount($account)->failed()->create([
+        'user_id' => $this->user->id,
+        'error_context' => [
+            'category' => ErrorCategory::ServerError->value,
+            PublishCheckpoint::X_MEDIA => ['photo' => 'media-1'],
+            PublishCheckpoint::X_ALT_TEXT => ['media-1'],
+        ],
+    ]);
+
+    expect(app(RetryFailedPost::class)->execute($failedX->fresh()))->toBe(RetryOutcome::Queued);
+
+    expect($failedX->fresh()->error_context)->not->toHaveKey(PublishCheckpoint::X_MEDIA)
+        ->and($failedX->fresh()->error_context)->not->toHaveKey(PublishCheckpoint::X_ALT_TEXT);
+});

@@ -330,9 +330,25 @@ return [
 
     'actions' => [
         'view' => 'Voir la publication',
+        'retry' => 'Réessayer',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => 'S\'abonner',
+            'blocked' => 'Votre solde ne couvre pas ce post sur X',
+            'warning' => [
+                'owner' => 'Votre solde de :balance ne couvre pas ce post sur X. Pour le publier maintenant, ajoutez d’abord des fonds.',
+                'member' => 'Le solde de :balance ne couvre pas ce post sur X. Pour le publier maintenant, :owner doit ajouter des fonds.',
+                'owner_unsubscribed' => 'Votre solde de :balance ne couvre pas ce post sur X. Pour le publier maintenant, abonnez-vous et ajoutez des fonds.',
+            ],
+            'warning_scheduled' => [
+                'owner' => 'Votre solde de :balance ne couvre pas ce post sur X. Ajoutez des fonds avant l’heure programmée, sinon il ne sera pas publié.',
+                'member' => 'Le solde de :balance ne couvre pas ce post sur X. :owner doit ajouter des fonds avant l’heure programmée, sinon il ne sera pas publié.',
+                'owner_unsubscribed' => 'Votre solde de :balance ne couvre pas ce post sur X. Abonnez-vous et ajoutez des fonds avant l’heure programmée, sinon il ne sera pas publié.',
+            ],
+            'add_funds' => 'Ajouter des fonds',
+        ],
         'post_type' => 'Type de publication',
         'board' => 'Tableau',
         'select_board' => 'Sélectionner un tableau',
@@ -978,6 +994,11 @@ return [
             'processing_failed' => 'Instagram n\'a pas pu traiter ce média. Essaie un autre fichier.',
             'comment_unconfirmed' => 'Instagram n’a pas confirmé le commentaire. Vérifiez la publication sur Instagram avant de réessayer.',
         ],
+        'x' => [
+            'post_unconfirmed' => 'X n’a pas confirmé cette publication. Vérifiez votre profil X et, si elle n’y est pas, contactez le support pour la publier à nouveau.',
+            'insufficient_balance' => 'Votre solde ne suffit pas pour publier ce post sur X. Ajoutez des fonds, puis choisissez Réessayer.',
+        ],
+        'retry_unavailable' => 'Impossible de réessayer ce post pour le moment. Rechargez la page et vérifiez son statut.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest n’a pas confirmé l’Épingle. Vérifiez votre tableau sur Pinterest avant de réessayer.',
         ],

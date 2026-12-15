@@ -13,9 +13,13 @@ import PostingActivityCard from '@/components/app/analytics/PostingActivityCard.
 import ImportCoverage from '@/components/app/analytics/workspace/ImportCoverage.vue';
 import SummaryCards from '@/components/app/analytics/workspace/SummaryCards.vue';
 import ChannelInsightsPermissionNotice from '@/components/app/channels/ChannelInsightsPermissionNotice.vue';
+import XAnalyticsBalanceNotice from '@/components/app/channels/XAnalyticsBalanceNotice.vue';
+import XAnalyticsEmpty from '@/components/app/channels/XAnalyticsEmpty.vue';
+import XAnalyticsNotice from '@/components/app/channels/XAnalyticsNotice.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import LabelFilter from '@/components/app/labels/LabelFilter.vue';
 import PublishHeader from '@/components/app/publish/PublishHeader.vue';
+import { useUnfundedXReads } from '@/composables/app/channels/useUnfundedXReads';
 import { useAnalyticsCoveragePoll } from '@/composables/app/useAnalyticsCoveragePoll';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -34,6 +38,7 @@ import type {
 } from '@/types/analytics';
 import { channelName } from '@/types/app/channel';
 import type { PublishChannel } from '@/types/app/publish';
+import type { XAnalyticsEstimate } from '@/types/app/x-analytics';
 import { GatedFeature } from '@/types/channel-permission';
 
 /** The analytics features whose missing scope this page warns about. */
@@ -46,6 +51,9 @@ const INSIGHTS_FEATURES = [
 const props = defineProps<{
     channel: PublishChannel;
     supported: boolean;
+    xAnalyticsEstimate: XAnalyticsEstimate | null;
+    hasStoredXReads: boolean;
+    xReadsUnfunded: boolean;
     report?: AnalyticsReport;
     filters?: ChannelInsightsFilters;
     availableMetrics?: SummaryMetric[];
@@ -66,8 +74,41 @@ useAnalyticsCoveragePoll(() => props.report?.coverage, {
         'filters',
         'metricSeries',
         'postingActivity',
+        'xReadsUnfunded',
+        'walletStatus',
     ],
 });
+
+const isXAnalyticsOff = computed(
+    (): boolean => !props.channel.analytics_enabled,
+);
+const xAnalyticsEmptyEstimate = computed((): XAnalyticsEstimate | null => {
+    if (!isXAnalyticsOff.value) {
+        return null;
+    }
+
+    if (props.hasStoredXReads) {
+        return null;
+    }
+
+    return props.xAnalyticsEstimate;
+});
+const xAnalyticsNoticeEstimate = computed((): XAnalyticsEstimate | null => {
+    if (!isXAnalyticsOff.value) {
+        return null;
+    }
+
+    if (!props.hasStoredXReads) {
+        return null;
+    }
+
+    return props.xAnalyticsEstimate;
+});
+
+const unfundedXWallet = useUnfundedXReads(
+    () => props.xReadsUnfunded,
+    () => props.channel.analytics_enabled,
+);
 
 const url = computed(() => insights.url(props.channel.id));
 /** The channel as the share cards name it: its name or handle, else its network. */
@@ -249,6 +290,17 @@ watch(selectedTypes, applyFilters, { deep: true });
                 :features="INSIGHTS_FEATURES"
             />
 
+            <XAnalyticsNotice
+                v-if="xAnalyticsNoticeEstimate"
+                :channel="channel"
+                :estimate="xAnalyticsNoticeEstimate"
+            />
+
+            <XAnalyticsBalanceNotice
+                v-if="unfundedXWallet"
+                :wallet="unfundedXWallet"
+            />
+
             <EmptyState
                 v-if="!supported"
                 data-testid="insights-unsupported"
@@ -259,6 +311,12 @@ watch(selectedTypes, applyFilters, { deep: true });
                         network: getPlatformLabel(channel.platform),
                     })
                 "
+            />
+
+            <XAnalyticsEmpty
+                v-else-if="xAnalyticsEmptyEstimate"
+                :channel="channel"
+                :estimate="xAnalyticsEmptyEstimate"
             />
 
             <template v-else-if="report">

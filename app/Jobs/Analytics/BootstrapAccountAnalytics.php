@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs\Analytics;
 
 use App\Actions\Analytics\AdvanceAnalyticsSyncState;
+use App\Actions\Analytics\QueueFirstPublicationReads;
 use App\Enums\Analytics\PublicationOrigin;
 use App\Enums\Analytics\SyncCollector;
 use App\Enums\Analytics\SyncStatus;
@@ -23,13 +24,6 @@ use Throwable;
 class BootstrapAccountAnalytics implements ShouldQueue
 {
     use Queueable;
-
-    private const string PRIOR_CHECKPOINT_UNAVAILABLE = 'prior_checkpoint_unavailable';
-
-    private const array FINAL_PARTIAL_REASONS = [
-        self::PRIOR_CHECKPOINT_UNAVAILABLE,
-        AdvanceAnalyticsSyncState::X_BACKFILL_LIMIT_REACHED,
-    ];
 
     public int $tries = 3;
 
@@ -63,7 +57,7 @@ class BootstrapAccountAnalytics implements ShouldQueue
     public function handleFor(string $socialAccountId): void
     {
         $account = SocialAccount::query()
-            ->connected()
+            ->collectingAnalytics()
             ->includedInAnalytics()
             ->find($socialAccountId);
 
@@ -82,7 +76,7 @@ class BootstrapAccountAnalytics implements ShouldQueue
 
         if ($backfill->wasRecentlyCreated) {
             $historicalPublications = AnalyticsPublication::query()
-                ->where(AnalyticsSyncState::providerIdentityFor($account))
+                ->forProviderIdentity($account)
                 ->where('origin', PublicationOrigin::External)
                 ->whereNull('social_account_id');
             $historicalNewest = $historicalPublications->max('provider_published_at');
@@ -94,7 +88,7 @@ class BootstrapAccountAnalytics implements ShouldQueue
                 'status' => SyncStatus::Partial,
                 'oldest_reached_at' => $historicalPublications->min('provider_published_at'),
                 'high_watermark_at' => $historicalNewest,
-                'last_error_category' => self::PRIOR_CHECKPOINT_UNAVAILABLE,
+                'last_error_category' => AnalyticsSyncState::PRIOR_CHECKPOINT_UNAVAILABLE,
             ]);
         }
 
@@ -109,10 +103,14 @@ class BootstrapAccountAnalytics implements ShouldQueue
 
         if ($backfillRebound || $recoveredWithoutCheckpoint) {
             AnalyticsPublication::query()
-                ->where(AnalyticsSyncState::providerIdentityFor($account))
+                ->forProviderIdentity($account)
                 ->where('platform', $account->platform)
                 ->whereNull('social_account_id')
                 ->update(['social_account_id' => $account->id]);
+        }
+
+        if ($account->billsXReads()) {
+            app(QueueFirstPublicationReads::class)->forChannel($account);
         }
 
         if (! ChannelPermissions::permits($account, GatedFeature::PostHistory)) {
@@ -172,7 +170,7 @@ class BootstrapAccountAnalytics implements ShouldQueue
             return;
         }
 
-        if (collect(self::FINAL_PARTIAL_REASONS)->containsStrict($backfill->last_error_category)) {
+        if ($backfill->isFinishedForGood()) {
             return;
         }
 

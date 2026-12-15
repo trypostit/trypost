@@ -103,7 +103,7 @@ test('fromApiResponse creates exception from response', function () {
 });
 
 test('error category enum has all expected cases', function () {
-    expect(ErrorCategory::cases())->toHaveCount(11)
+    expect(ErrorCategory::cases())->toHaveCount(12)
         ->and(ErrorCategory::MediaFormat->value)->toBe('media_format')
         ->and(ErrorCategory::RateLimit->value)->toBe('rate_limit')
         ->and(ErrorCategory::Permission->value)->toBe('permission')
@@ -114,7 +114,8 @@ test('error category enum has all expected cases', function () {
         ->and(ErrorCategory::Timeout->value)->toBe('timeout')
         ->and(ErrorCategory::TokenExpired->value)->toBe('token_expired')
         ->and(ErrorCategory::JobFailed->value)->toBe('job_failed')
-        ->and(ErrorCategory::Refused->value)->toBe('refused');
+        ->and(ErrorCategory::Refused->value)->toBe('refused')
+        ->and(ErrorCategory::InsufficientBalance->value)->toBe('insufficient_balance');
 });
 
 test('error category marks only in-flight interruptions as resumable', function (ErrorCategory $category, bool $resumable) {

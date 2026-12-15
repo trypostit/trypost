@@ -212,7 +212,6 @@ test('telegram publisher builds a private-channel url when there is no username'
 });
 
 test('telegram publisher keeps links intact', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
 
     $this->post->update(['content' => 'New post: https://acme.com/blog']);
 

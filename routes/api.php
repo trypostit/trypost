@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\ApiKeyController;
+use App\Http\Controllers\Api\BalanceController;
 use App\Http\Controllers\Api\ChannelInsightsController;
 use App\Http\Controllers\Api\ChannelPostingScheduleController;
 use App\Http\Controllers\Api\ChannelQueueController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Api\TikTokCreatorInfoController;
 use App\Http\Controllers\Api\UploadController;
 use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Api\WorkspaceController;
+use App\Http\Middleware\EnsureWalletEnabled;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/uploads/{token}', [UploadController::class, 'store'])
@@ -69,6 +71,7 @@ Route::middleware(['auth:api', 'workspace.token', 'throttle:api'])->group(functi
     Route::get('/content-types', [PlatformController::class, 'contentTypes'])->name('api.content-types');
 
     Route::get('/workspace', [WorkspaceController::class, 'show'])->name('api.workspace.show');
+    Route::get('/balance', [BalanceController::class, 'show'])->middleware(EnsureWalletEnabled::class)->name('api.balance.show');
 
     Route::get('/signatures', [SignatureController::class, 'index'])->name('api.signatures.index');
     Route::post('/signatures', [SignatureController::class, 'store'])->name('api.signatures.store');

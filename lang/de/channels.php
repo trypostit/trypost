@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'Deine aktuellen Veröffentlichungszeiten werden ersetzt.',
         'confirm' => 'Ersetzen',
         'cancel' => 'Abbrechen',
-        'empty' => 'Noch keine Veröffentlichungszeiten. Generiere sie aus deinem Ziel oder füge unten Zeiten hinzu.',
+        'empty' => 'Noch keine Veröffentlichungszeiten. Generiere sie aus deinem Ziel oder füge oben Zeiten hinzu.',
         'saved' => 'Veröffentlichungsplan gespeichert',
         'save_failed' => 'Der Veröffentlichungsplan konnte nicht gespeichert werden. Bitte versuche es erneut.',
     ],
@@ -309,6 +309,25 @@ return [
         'facebook_reel_cover' => [
             'message' => 'Um Reels auf :network ein Vorschaubild zu geben, verbinde diesen Kanal erneut und erlaube TryPost, es festzulegen.',
             'member_message' => 'Um Reels auf :network ein Vorschaubild zu geben, muss ein Workspace-Admin diesen Kanal erneut verbinden.',
+        ],
+    ],
+
+    'x_analytics' => [
+        'title' => 'Insights',
+        'enable' => 'Insights aktivieren',
+        'description' => 'Verfolge das Wachstum deines Profils und wie deine Beiträge ankommen. Geschätzte Kosten: :followers_per_month im Monat für das Follower-Wachstum, plus :per_post pro Beitrag.',
+        'history_cost' => 'Beim ersten Mal werden deine letzten :count Beiträge für höchstens :cost importiert.',
+        'empty_title' => 'Insights sind für diesen Kanal aus',
+        'empty_description' => 'Aktiviere sie, um das Wachstum deines Profils und die Wirkung deiner Beiträge zu verfolgen. Geschätzte Kosten: :followers_per_month im Monat für das Follower-Wachstum, plus :per_post pro Beitrag.',
+        'notice' => 'Insights sind für diesen Kanal aus, deshalb enden diese Zahlen beim letzten Update.',
+        'owner_only' => 'Nur der Kontoinhaber kann Insights für diesen Kanal aktivieren.',
+        'save_failed' => 'Insights konnten nicht aktualisiert werden. Versuche es erneut.',
+        'unfunded' => [
+            'owner' => 'Dein Guthaben von :balance reicht nicht für die Insights dieses Kanals, deshalb werden sie nicht aktualisiert. Lade Guthaben auf, um sie zu aktualisieren.',
+            'member' => 'Das Guthaben von :balance reicht nicht für die Insights dieses Kanals, deshalb werden sie nicht aktualisiert. Damit sie aktualisiert werden, muss :owner Guthaben aufladen.',
+            'owner_unsubscribed' => 'Dein Guthaben von :balance reicht nicht für die Insights dieses Kanals, deshalb werden sie nicht aktualisiert. Schließe ein Abo ab und lade Guthaben auf, um sie zu aktualisieren.',
+            'add_funds' => 'Guthaben aufladen',
+            'subscribe' => 'Jetzt abonnieren',
         ],
     ],
 ];

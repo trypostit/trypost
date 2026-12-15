@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'Vos horaires de publication actuels seront remplacés.',
         'confirm' => 'Remplacer',
         'cancel' => 'Annuler',
-        'empty' => 'Aucun créneau de publication pour l\'instant. Générez-les à partir de votre objectif ou ajoutez des horaires ci-dessous.',
+        'empty' => 'Aucun créneau de publication pour l\'instant. Générez-les à partir de votre objectif ou ajoutez des horaires ci-dessus.',
         'saved' => 'Calendrier de publication enregistré',
         'save_failed' => 'Impossible d\'enregistrer le calendrier de publication. Veuillez réessayer.',
     ],
@@ -309,6 +309,25 @@ return [
         'facebook_reel_cover' => [
             'message' => 'Pour ajouter une couverture aux Reels sur :network, reconnectez ce canal et autorisez TryPost à l\'appliquer.',
             'member_message' => 'Pour ajouter une couverture aux Reels sur :network, un administrateur de l\'espace de travail doit reconnecter ce canal.',
+        ],
+    ],
+
+    'x_analytics' => [
+        'title' => 'Insights',
+        'enable' => 'Activer les Insights',
+        'description' => 'Suivez la croissance de votre profil et les performances de vos publications. Coût estimé : :followers_per_month par mois pour la croissance des abonnés, plus :per_post par publication.',
+        'history_cost' => 'La première fois, vos :count dernières publications sont importées pour :cost maximum.',
+        'empty_title' => 'Les Insights sont désactivés pour ce canal',
+        'empty_description' => 'Activez-les pour suivre la croissance de votre profil et les performances de vos publications. Coût estimé : :followers_per_month par mois pour la croissance des abonnés, plus :per_post par publication.',
+        'notice' => 'Les Insights sont désactivés pour ce canal : ces chiffres s\'arrêtent à la dernière mise à jour.',
+        'owner_only' => 'Seul le propriétaire du compte peut activer les Insights de ce canal.',
+        'save_failed' => 'Impossible de mettre à jour les Insights. Réessayez.',
+        'unfunded' => [
+            'owner' => 'Votre solde de :balance ne couvre pas les Insights de ce canal : ils ne sont pas mis à jour. Pour les mettre à jour, ajoutez des fonds.',
+            'member' => 'Le solde de :balance ne couvre pas les Insights de ce canal : ils ne sont pas mis à jour. Pour les mettre à jour, :owner doit ajouter des fonds.',
+            'owner_unsubscribed' => 'Votre solde de :balance ne couvre pas les Insights de ce canal : ils ne sont pas mis à jour. Pour les mettre à jour, abonnez-vous et ajoutez des fonds.',
+            'add_funds' => 'Ajouter des fonds',
+            'subscribe' => 'S\'abonner',
         ],
     ],
 ];

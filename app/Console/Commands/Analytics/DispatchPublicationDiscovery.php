@@ -32,7 +32,7 @@ class DispatchPublicationDiscovery extends Command
         $except = (array) $this->option('except-platform');
 
         SocialAccount::query()
-            ->connected()
+            ->collectingAnalytics()
             ->includedInAnalytics()
             ->when($only !== [], fn (Builder $query): Builder => $query->whereIn('platform', $only))
             ->when($except !== [], fn (Builder $query): Builder => $query->whereNotIn('platform', $except))
@@ -61,7 +61,7 @@ class DispatchPublicationDiscovery extends Command
                 }
 
                 if ($backfill->status === SyncStatus::Failed) {
-                    if ($backfill->last_error_category === 'queue_failed') {
+                    if ($channel->billsXReads() || $backfill->last_error_category === 'queue_failed') {
                         BootstrapAccountAnalytics::dispatch($channel->id);
                     }
 

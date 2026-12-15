@@ -36,6 +36,8 @@ use App\Models\SocialAccount;
 use App\Models\Subscription;
 use App\Models\SubscriptionItem;
 use App\Models\User;
+use App\Models\Wallet;
+use App\Models\WalletTransaction;
 use App\Models\Webhook;
 use App\Models\WebhookLog;
 use App\Models\Workspace;
@@ -156,6 +158,8 @@ class AppServiceProvider extends ServiceProvider
             'subscription' => Subscription::class,
             'subscriptionItem' => SubscriptionItem::class,
             'user' => User::class,
+            'wallet' => Wallet::class,
+            'walletTransaction' => WalletTransaction::class,
             'webhook' => Webhook::class,
             'webhookLog' => WebhookLog::class,
             'workspace' => Workspace::class,

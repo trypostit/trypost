@@ -3,7 +3,6 @@ import { IconX } from '@tabler/icons-vue';
 import { computed, nextTick, ref, watch } from 'vue';
 
 import PlatformLogo from '@/components/PlatformLogo.vue';
-import { useXLinkDefuser } from '@/composables/app/useXLinkDefuser';
 import { autosizeTextarea } from '@/lib/app/autosizeTextarea';
 import { displayLength } from '@/lib/app/characters';
 import { isShiftEnter } from '@/lib/app/keyboard';
@@ -49,7 +48,6 @@ const activateReply = (index: number): void => {
     active.value = index;
 };
 
-const { contentFor } = useXLinkDefuser();
 const editor = ref<HTMLTextAreaElement[]>([]);
 
 /** A reply's text limit: a poll's question keeps the poll's cap, even on an account with long posts. */
@@ -63,7 +61,7 @@ const limitFor = (reply: ThreadReply): number => {
 
 const remaining = (reply: ThreadReply): number =>
     limitFor(reply) -
-    displayLength(replyDisplayText(reply.text, props.platform, contentFor));
+    displayLength(replyDisplayText(reply.text, props.platform));
 
 const setReply = (index: number, value: string): void => {
     replies.value = replies.value.map((reply, position) =>

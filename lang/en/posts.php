@@ -330,9 +330,25 @@ return [
 
     'actions' => [
         'view' => 'View post',
+        'retry' => 'Retry',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => 'Subscribe now',
+            'blocked' => 'Your balance doesn\'t cover this post on X',
+            'warning' => [
+                'owner' => 'Your balance of :balance doesn\'t cover this post on X. To publish it now, add funds first.',
+                'member' => 'The balance of :balance doesn\'t cover this post on X. To publish it now, :owner needs to add funds.',
+                'owner_unsubscribed' => 'Your balance of :balance doesn\'t cover this post on X. To publish it now, subscribe and add funds.',
+            ],
+            'warning_scheduled' => [
+                'owner' => 'Your balance of :balance doesn\'t cover this post on X. Add funds before its scheduled time, or it won\'t go out.',
+                'member' => 'The balance of :balance doesn\'t cover this post on X. :owner needs to add funds before its scheduled time, or it won\'t go out.',
+                'owner_unsubscribed' => 'Your balance of :balance doesn\'t cover this post on X. Subscribe and add funds before its scheduled time, or it won\'t go out.',
+            ],
+            'add_funds' => 'Add funds',
+        ],
         'post_type' => 'Post Type',
         'board' => 'Board',
         'select_board' => 'Select a board',
@@ -978,6 +994,11 @@ return [
             'processing_failed' => 'Instagram could not process this media. Try another file.',
             'comment_unconfirmed' => 'Instagram didn\'t confirm the comment. Check the post on Instagram before trying again.',
         ],
+        'x' => [
+            'post_unconfirmed' => 'X didn\'t confirm this post. Check your X profile, and if it isn\'t there, contact support to publish it again.',
+            'insufficient_balance' => 'Your balance doesn\'t cover this post on X. Add funds, then choose Retry.',
+        ],
+        'retry_unavailable' => 'This post can\'t be retried right now. Reload the page and check its status.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest didn\'t confirm the Pin. Check your board on Pinterest before trying again.',
         ],

@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\Analytics\SyncCollector;
 use App\Enums\Analytics\SyncStatus;
 use App\Enums\SocialAccount\Platform;
+use App\Models\Traits\HasProviderIdentity;
 use Database\Factories\AnalyticsSyncStateFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -18,7 +19,16 @@ use Illuminate\Support\Arr;
 class AnalyticsSyncState extends Model
 {
     /** @use HasFactory<AnalyticsSyncStateFactory> */
-    use HasFactory, HasUuids;
+    use HasFactory, HasProviderIdentity, HasUuids;
+
+    public const string PRIOR_CHECKPOINT_UNAVAILABLE = 'prior_checkpoint_unavailable';
+
+    public const string X_BACKFILL_LIMIT_REACHED = 'x_backfill_limit';
+
+    private const array FINAL_PARTIAL_REASONS = [
+        self::PRIOR_CHECKPOINT_UNAVAILABLE,
+        self::X_BACKFILL_LIMIT_REACHED,
+    ];
 
     protected $fillable = [
         'social_account_id',
@@ -68,20 +78,28 @@ class AnalyticsSyncState extends Model
         return $this->resolvedNetwork() === Platform::X->network();
     }
 
-    /** A reserved page counts as read: X may have billed it even when the worker never saw the answer. */
+    /**
+     * A reserved page counts as read: X may have billed it even when the worker
+     * never saw the answer. With the wallet on, that read was refunded, so it
+     * does not count.
+     */
     public function chargedBackfillReads(): int
     {
         $reads = (int) data_get($this->checkpoint, 'read_count', data_get($this->checkpoint, 'seen_count', 0));
 
+        if ($this->socialAccount?->billsXReads()) {
+            return $reads;
+        }
+
         return $reads + (int) data_get($this->checkpoint, 'reserved_reads', 0);
     }
 
-    /** @return array{read_count: int, discovery_floor_at?: string} */
+    /** @return array{read_count: int, discovery_floor_at?: string, published_before?: string} */
     public function xBackfillCheckpoint(): array
     {
         return [
             'read_count' => $this->chargedBackfillReads(),
-            ...Arr::only(Arr::wrap($this->checkpoint), ['discovery_floor_at']),
+            ...Arr::only(Arr::wrap($this->checkpoint), ['discovery_floor_at', 'published_before']),
         ];
     }
 
@@ -103,16 +121,6 @@ class AnalyticsSyncState extends Model
         return [
             ...$identity,
             'identity_key' => hash('sha256', json_encode(array_values($identity), JSON_THROW_ON_ERROR)),
-        ];
-    }
-
-    /** @return array{workspace_id: string, network: string, platform_user_id: string} */
-    public static function providerIdentityFor(SocialAccount $account): array
-    {
-        return [
-            'workspace_id' => $account->workspace_id,
-            'network' => $account->platform->network(),
-            'platform_user_id' => $account->platform_user_id,
         ];
     }
 
@@ -140,6 +148,16 @@ class AnalyticsSyncState extends Model
             SyncStatus::ProviderLimited,
             SyncStatus::Failed,
         ]);
+    }
+
+    /** A failed backfill, or a partial one stopped by an error, is terminal but runs again. */
+    public function isFinishedForGood(): bool
+    {
+        if ($this->status === SyncStatus::Partial) {
+            return collect(self::FINAL_PARTIAL_REASONS)->containsStrict($this->last_error_category);
+        }
+
+        return in_array($this->status, [SyncStatus::Complete, SyncStatus::ProviderLimited], true);
     }
 
     public function isTerminal(): bool

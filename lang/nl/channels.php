@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'Je huidige publicatietijden worden vervangen.',
         'confirm' => 'Vervangen',
         'cancel' => 'Annuleren',
-        'empty' => 'Nog geen publicatietijden. Genereer ze op basis van je doel of voeg hieronder tijden toe.',
+        'empty' => 'Nog geen publicatietijden. Genereer ze op basis van je doel of voeg hierboven tijden toe.',
         'saved' => 'Publicatieschema opgeslagen',
         'save_failed' => 'Het publicatieschema kon niet worden opgeslagen. Probeer het opnieuw.',
     ],
@@ -309,6 +309,25 @@ return [
         'facebook_reel_cover' => [
             'message' => 'Om een omslag aan Reels op :network toe te voegen, koppel je dit kanaal opnieuw en sta je TryPost toe die in te stellen.',
             'member_message' => 'Om een omslag aan Reels op :network toe te voegen, moet een workspacebeheerder dit kanaal opnieuw koppelen.',
+        ],
+    ],
+
+    'x_analytics' => [
+        'title' => 'Insights',
+        'enable' => 'Insights inschakelen',
+        'description' => 'Volg de groei van je profiel en hoe je berichten presteren. Geschatte kosten: :followers_per_month per maand voor de groei van je volgers, plus :per_post per bericht.',
+        'history_cost' => 'De eerste keer worden je laatste :count berichten geïmporteerd voor maximaal :cost.',
+        'empty_title' => 'Insights staan uit voor dit kanaal',
+        'empty_description' => 'Zet ze aan om de groei van je profiel en de prestaties van je berichten te volgen. Geschatte kosten: :followers_per_month per maand voor de groei van je volgers, plus :per_post per bericht.',
+        'notice' => 'Insights staan uit voor dit kanaal, dus deze cijfers stoppen bij de laatste update.',
+        'owner_only' => 'Alleen de accounteigenaar kan Insights voor dit kanaal inschakelen.',
+        'save_failed' => 'Insights konden niet worden bijgewerkt. Probeer het opnieuw.',
+        'unfunded' => [
+            'owner' => 'Je tegoed van :balance dekt de Insights van dit kanaal niet, dus ze worden niet bijgewerkt. Waardeer op om ze bij te werken.',
+            'member' => 'Het tegoed van :balance dekt de Insights van dit kanaal niet, dus ze worden niet bijgewerkt. Om ze bij te werken, moet :owner opwaarderen.',
+            'owner_unsubscribed' => 'Je tegoed van :balance dekt de Insights van dit kanaal niet, dus ze worden niet bijgewerkt. Neem een abonnement en waardeer op om ze bij te werken.',
+            'add_funds' => 'Opwaarderen',
+            'subscribe' => 'Nu abonneren',
         ],
     ],
 ];

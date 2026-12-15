@@ -432,6 +432,10 @@ class UpsertAnalyticsPublication
      */
     private function readAgain(AnalyticsPublication $publication): void
     {
+        if (! $publication->isAnalyticsEnabled()) {
+            return;
+        }
+
         $today = CarbonImmutable::now('UTC');
 
         CollectPublicationMetrics::dispatch(

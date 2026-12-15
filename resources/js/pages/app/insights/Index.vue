@@ -40,7 +40,18 @@ const props = defineProps<{
     availableMetrics: SummaryMetric[] | null;
     sync: InsightsSyncCadence;
     postingActivity?: PostingActivity;
+    canTurnOnInsights: boolean;
 }>();
+
+const hasChannelsWithInsights = computed((): boolean =>
+    props.channelOptions.some((channel) => !channel.insights_off),
+);
+
+const insightsOffChannelIds = computed((): string[] =>
+    props.channelOptions
+        .filter((channel) => channel.insights_off)
+        .map((channel) => channel.id),
+);
 
 const selectedChannelIds = ref<string[]>([...props.report.filters.channels]);
 const selectedLabelIds = ref<string[]>([...props.report.filters.labels]);
@@ -215,6 +226,7 @@ const accountColors = computed<Record<string, string>>(() => {
                                 :channels="channelOptions"
                                 test-id="analytics-channel"
                                 sheet-below-sm
+                                :can-turn-on-insights="canTurnOnInsights"
                             />
                         </TourStep>
                         <TourStep tour="insights.filters" step="labels">
@@ -241,7 +253,9 @@ const accountColors = computed<Record<string, string>>(() => {
             />
             <InsightsEmptyState
                 v-else-if="!report.bounds.min"
-                :has-channels="channelOptions.length > 0"
+                :has-channels="hasChannelsWithInsights"
+                :insights-off-channel-ids="insightsOffChannelIds"
+                :can-turn-on-insights="canTurnOnInsights"
             />
 
             <template v-else>

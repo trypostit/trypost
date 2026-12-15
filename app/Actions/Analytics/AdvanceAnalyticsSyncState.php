@@ -22,8 +22,6 @@ use Illuminate\Support\Facades\DB;
 
 class AdvanceAnalyticsSyncState
 {
-    public const string X_BACKFILL_LIMIT_REACHED = 'x_backfill_limit';
-
     public function __construct(
         private readonly UpsertAnalyticsPublication $publications,
         private readonly ResolveAnalyticsAccountKey $accountKeys,
@@ -113,7 +111,7 @@ class AdvanceAnalyticsSyncState
     }
 
     /**
-     * @return array{cursor: ?string, revision: int, cutoff: CarbonImmutable, page_size: ?int}|null
+     * @return array{cursor: ?string, revision: int, cutoff: CarbonImmutable, page_size: ?int, published_before: ?CarbonImmutable}|null
      */
     public function begin(string $stateId, bool $restartTerminal = false, ?string $socialAccountId = null): ?array
     {
@@ -135,6 +133,10 @@ class AdvanceAnalyticsSyncState
                 if ($pageSize > 0) {
                     $checkpoint['reserved_reads'] = $pageSize;
                 }
+
+                if (blank($checkpoint['cursor']) && filled($state->oldest_reached_at)) {
+                    $checkpoint['published_before'] = $state->oldest_reached_at->toIso8601String();
+                }
             }
 
             $state->update([
@@ -153,6 +155,10 @@ class AdvanceAnalyticsSyncState
                 'revision' => $checkpoint['revision'],
                 'cutoff' => $this->cutoffForRun($state),
                 'page_size' => $pageSize,
+                'published_before' => transform(
+                    data_get($checkpoint, 'published_before'),
+                    fn (string $before): CarbonImmutable => CarbonImmutable::parse($before, 'UTC'),
+                ),
             ];
         });
     }
@@ -244,7 +250,7 @@ class AdvanceAnalyticsSyncState
             $nextCheckpoint = [
                 'cursor' => $status === SyncStatus::Running ? $page->nextCursor : null,
                 'revision' => $capturedRevision,
-                ...Arr::only($checkpoint, ['public_history_only', 'discovery_floor_at']),
+                ...Arr::only($checkpoint, ['public_history_only', 'discovery_floor_at', 'published_before']),
             ];
 
             if (filled($readCount)) {
@@ -275,7 +281,7 @@ class AdvanceAnalyticsSyncState
                 'high_watermark_at' => $highWatermark,
                 'last_success_at' => $page->requested ? CarbonImmutable::now('UTC') : $state->last_success_at,
                 'last_error_category' => match (true) {
-                    $xBackfillLimited => self::X_BACKFILL_LIMIT_REACHED,
+                    $xBackfillLimited => AnalyticsSyncState::X_BACKFILL_LIMIT_REACHED,
                     $hadProviderLimit => 'provider_limited',
                     default => $partialReason,
                 },
@@ -287,6 +293,27 @@ class AdvanceAnalyticsSyncState
             }
 
             return ['advanced' => true, 'terminal' => $status !== SyncStatus::Running];
+        });
+    }
+
+    /** A run that read nothing gives back the X reads `begin()` reserved for its page. */
+    public function releaseReservedReads(string $stateId, int $capturedRevision, string $socialAccountId): void
+    {
+        DB::transaction(function () use ($capturedRevision, $socialAccountId, $stateId): void {
+            $state = AnalyticsSyncState::query()
+                ->where('social_account_id', $socialAccountId)
+                ->lockForUpdate()
+                ->find($stateId);
+
+            if (blank($state)) {
+                return;
+            }
+
+            if ((int) data_get($state->checkpoint, 'revision', 0) !== $capturedRevision) {
+                return;
+            }
+
+            $state->update(['checkpoint' => Arr::except(Arr::wrap($state->checkpoint), 'reserved_reads')]);
         });
     }
 
@@ -400,6 +427,7 @@ class AdvanceAnalyticsSyncState
      *     public_history_only?: bool,
      *     private_history_watermark_at?: string,
      *     discovery_floor_at?: string,
+     *     published_before?: string,
      *     read_count?: int,
      *     resumed_after_disconnect?: true,
      *     had_provider_limit?: true,
@@ -522,11 +550,24 @@ class AdvanceAnalyticsSyncState
         }
 
         $cutoff = $watermark->subHours($overlapHours);
+        if ($state->socialAccount?->billsXReads()) {
+            $cutoff = $this->firstUnreadSecond($watermark);
+        }
+
         if (filled($state->target_since)) {
             return $cutoff->max($state->target_since);
         }
 
         return $cutoff;
+    }
+
+    /**
+     * Reading back over posts already seen would charge for them every night. X
+     * refuses a start time that has not passed yet, so it stays a minute behind.
+     */
+    private function firstUnreadSecond(CarbonImmutable $watermark): CarbonImmutable
+    {
+        return $watermark->addSecond()->min(CarbonImmutable::now('UTC')->subMinute());
     }
 
     private function initializeDiscovery(

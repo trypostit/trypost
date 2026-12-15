@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Social;
 
 use App\Dto\MediaItem;
+use App\Dto\Post\ThreadSegmentToPublish;
 use App\Enums\Instagram\ContainerStatus;
 use App\Enums\Instagram\TrialGraduation;
 use App\Enums\Media\CoverSource;
@@ -74,15 +75,14 @@ class InstagramPublisher
         $instagramId = $account->platform_user_id;
         $accessToken = $account->access_token;
         $content = app(ContentSanitizer::class)->forPost($post);
-        $mediaIds = $post->mediaItems->pluck('id')->all();
-        $rootHash = ThreadProgress::hash($content ?? '', $mediaIds);
+        $rootHash = ThreadProgress::hash($content ?? '', $post->mediaItems);
 
         try {
             return $this->publishThread(
                 $post,
                 $rootHash,
                 fn (): array => $this->publishMedia($instagramId, $accessToken, $content),
-                fn (string $text, Collection $media, array $parent, array $root): array => $this->publishFirstComment($root, $text, $accessToken),
+                fn (ThreadSegmentToPublish $reply, array $parent, array $root): array => $this->publishFirstComment($root, $reply->text, $accessToken),
             );
         } catch (InstagramCommentSkippedException $skipped) {
             return [

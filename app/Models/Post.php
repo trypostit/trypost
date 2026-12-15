@@ -32,6 +32,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -191,6 +193,11 @@ class Post extends Model
         return $this->hasMany(Media::class, 'post_id')->orderBy('order');
     }
 
+    public function walletTransactions(): MorphMany
+    {
+        return $this->morphMany(WalletTransaction::class, 'chargeable');
+    }
+
     public function socialAccount(): BelongsTo
     {
         return $this->belongsTo(SocialAccount::class);
@@ -227,6 +234,21 @@ class Post extends Model
     /**
      * Scheduled posts on the given channel, upcoming after `$after`.
      */
+    public function scopeScheduledBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
+    {
+        return $query->scheduled()->whereBetween('posts.scheduled_at', [$from, $until]);
+    }
+
+    public function scopePublishing(Builder $query): Builder
+    {
+        return $query->where('status', PostStatus::Publishing);
+    }
+
+    public function scopeWithLiveChannel(Builder $query): Builder
+    {
+        return $query->whereHas('socialAccount');
+    }
+
     public function scopeScheduledOn(Builder $query, string $channelId, CarbonInterface $after): Builder
     {
         return $query->scheduled()
@@ -407,6 +429,13 @@ class Post extends Model
             ->publicationPublished();
     }
 
+    public function scopeSentToXByTryPost(Builder $query): Builder
+    {
+        return $query->createdInTryPost()
+            ->onPlatforms([Platform::X])
+            ->wentOut();
+    }
+
     /**
      * Posts the network confirmed as published.
      */
@@ -486,6 +515,15 @@ class Post extends Model
         return $query->where(fn (Builder $unknown): Builder => $unknown
             ->whereNull('posts.error_context->category')
             ->orWhereNotIn('posts.error_context->category', $known));
+    }
+
+    public function scopeBlockedForBalanceBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
+    {
+        return $query->failed()
+            ->publicationIn(PublishStatus::Failed)
+            ->inErrorCategory(ErrorCategory::InsufficientBalance)
+            ->where('posts.publication_updated_at', '>=', $from)
+            ->where('posts.publication_updated_at', '<', $until);
     }
 
     /**
@@ -726,6 +764,11 @@ class Post extends Model
         ]);
     }
 
+    public function sentReplyCount(): int
+    {
+        return collect($this->thread_reply_ids)->count();
+    }
+
     /**
      * The network deleted the post after it was published.
      */
@@ -841,6 +884,15 @@ class Post extends Model
     public function writePublication(array $attributes): void
     {
         static::withoutTimestamps(fn () => $this->forceFill([...$attributes, 'publication_updated_at' => now()])->save());
+    }
+
+    /**
+     * @param  array<string, mixed>  $set
+     * @param  list<string>  $forget
+     */
+    public function writeErrorContext(array $set, array $forget = []): void
+    {
+        $this->writePublication(['error_context' => [...Arr::except((array) $this->error_context, $forget), ...$set]]);
     }
 
     /**

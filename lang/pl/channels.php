@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => 'Twoje obecne godziny publikacji zostaną zastąpione.',
         'confirm' => 'Zastąp',
         'cancel' => 'Anuluj',
-        'empty' => 'Brak godzin publikacji. Wygeneruj je na podstawie celu lub dodaj godziny poniżej.',
+        'empty' => 'Brak godzin publikacji. Wygeneruj je na podstawie celu lub dodaj godziny powyżej.',
         'saved' => 'Harmonogram publikacji zapisany',
         'save_failed' => 'Nie udało się zapisać harmonogramu publikacji. Spróbuj ponownie.',
     ],
@@ -309,6 +309,25 @@ return [
         'facebook_reel_cover' => [
             'message' => 'Aby dodać okładkę do Rolek w :network, połącz ponownie ten kanał i zezwól TryPost na jej ustawienie.',
             'member_message' => 'Aby dodać okładkę do Rolek w :network, administrator workspace\'u musi ponownie połączyć ten kanał.',
+        ],
+    ],
+
+    'x_analytics' => [
+        'title' => 'Insights',
+        'enable' => 'Włącz Insights',
+        'description' => 'Śledź rozwój profilu i wyniki postów. Szacowany koszt: :followers_per_month miesięcznie za wzrost obserwujących oraz :per_post za każdy post.',
+        'history_cost' => 'Za pierwszym razem importowane są ostatnie posty (:count), koszt: maksymalnie :cost.',
+        'empty_title' => 'Insights są wyłączone dla tego kanału',
+        'empty_description' => 'Włącz je, aby śledzić rozwój profilu i wyniki postów. Szacowany koszt: :followers_per_month miesięcznie za wzrost obserwujących oraz :per_post za każdy post.',
+        'notice' => 'Insights są wyłączone dla tego kanału, więc te liczby kończą się na ostatniej aktualizacji.',
+        'owner_only' => 'Tylko właściciel konta może włączyć Insights dla tego kanału.',
+        'save_failed' => 'Nie udało się zaktualizować Insights. Spróbuj ponownie.',
+        'unfunded' => [
+            'owner' => 'Saldo :balance nie pokrywa kosztu Insights tego kanału, więc nie są aktualizowane. Aby je zaktualizować, doładuj saldo.',
+            'member' => 'Saldo :balance nie pokrywa kosztu Insights tego kanału, więc nie są aktualizowane. Aby je zaktualizować, :owner musi doładować saldo.',
+            'owner_unsubscribed' => 'Saldo :balance nie pokrywa kosztu Insights tego kanału, więc nie są aktualizowane. Aby je zaktualizować, wykup subskrypcję i doładuj saldo.',
+            'add_funds' => 'Doładuj saldo',
+            'subscribe' => 'Subskrybuj teraz',
         ],
     ],
 ];

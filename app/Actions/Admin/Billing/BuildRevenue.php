@@ -6,13 +6,14 @@ namespace App\Actions\Admin\Billing;
 
 use App\Dto\Analytics\DateRange;
 use App\Enums\Admin\Billing\RevenueKind;
+use App\Enums\Invoice\Kind;
 use App\Models\Invoice;
 use App\Support\Analytics\MetricComparison;
 use Illuminate\Support\Collection;
 
 class BuildRevenue
 {
-    private const array COLUMNS = ['id', 'stripe_subscription_id', 'billing_reason', 'plan_id', 'interval', 'offer_id', 'currency', 'customer_country', 'amount_paid_usd', 'amount_refunded_usd', 'fee_usd', 'paid_at', 'refunded_at'];
+    private const array COLUMNS = ['id', 'kind', 'stripe_subscription_id', 'billing_reason', 'plan_id', 'interval', 'offer_id', 'currency', 'customer_country', 'amount_paid_usd', 'amount_refunded_usd', 'fee_usd', 'paid_at', 'refunded_at'];
 
     /**
      * @return array<string, mixed>
@@ -160,6 +161,10 @@ class BuildRevenue
 
     private static function planLabel(Invoice $invoice): string
     {
+        if ($invoice->kind === Kind::Wallet) {
+            return 'Balance top-up';
+        }
+
         if (blank($invoice->plan)) {
             return 'No plan';
         }

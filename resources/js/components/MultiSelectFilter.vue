@@ -6,6 +6,11 @@ import { computed, ref, watch } from 'vue';
 import BottomSheet from '@/components/BottomSheet.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+    HoverCard,
+    HoverCardContent,
+    HoverCardTrigger,
+} from '@/components/ui/hover-card';
 import { Input } from '@/components/ui/input';
 import {
     Popover,
@@ -69,10 +74,32 @@ const visibleOptions = computed(() =>
     ]),
 );
 
+const pickableOptions = computed(() =>
+    visibleOptions.value.filter((option) => !option.disabled),
+);
+
+const disabledOptions = computed(() =>
+    visibleOptions.value.filter((option) => option.disabled),
+);
+
+const optionRowClass = computed((): string => {
+    if (props.compact) {
+        return 'min-h-8 px-2 py-1.5 leading-5';
+    }
+
+    return 'min-h-12 p-2';
+});
+
 const toggle = (id: string): void => {
-    selectedIds.value = selectedIds.value.includes(id)
-        ? selectedIds.value.filter((selected) => selected !== id)
-        : [...selectedIds.value, id];
+    if (selectedIds.value.includes(id)) {
+        selectedIds.value = selectedIds.value.filter(
+            (selected) => selected !== id,
+        );
+
+        return;
+    }
+
+    selectedIds.value = [...selectedIds.value, id];
 };
 
 const selectedCount = computed(
@@ -91,7 +118,9 @@ const toggleAll = (): void => {
         return;
     }
 
-    selectedIds.value = props.options.map((option) => option.id);
+    selectedIds.value = props.options
+        .filter((option) => !option.disabled)
+        .map((option) => option.id);
 };
 </script>
 
@@ -146,10 +175,10 @@ const toggleAll = (): void => {
                 </slot>
             </template>
             <div
-                v-for="option in visibleOptions"
+                v-for="option in pickableOptions"
                 :key="option.id"
                 class="flex cursor-pointer items-center gap-3 rounded-lg text-sm transition-control hover:bg-accent"
-                :class="compact ? 'min-h-8 px-2 py-1.5 leading-5' : 'min-h-12 p-2'"
+                :class="optionRowClass"
                 :data-testid="`${testId}-option-${option.id}`"
                 @click="toggle(option.id)"
             >
@@ -175,6 +204,47 @@ const toggleAll = (): void => {
                     @update:model-value="toggle(option.id)"
                 />
             </div>
+            <HoverCard
+                v-for="option in disabledOptions"
+                :key="option.id"
+                :open-delay="100"
+                :close-delay="150"
+            >
+                <HoverCardTrigger as-child>
+                    <div
+                        class="flex cursor-default items-center gap-3 rounded-lg text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                        :class="optionRowClass"
+                        tabindex="0"
+                        aria-disabled="true"
+                        :data-testid="`${testId}-option-${option.id}`"
+                    >
+                        <Checkbox
+                            v-if="checkboxPosition === 'start'"
+                            disabled
+                            :aria-label="option.ariaLabel ?? option.label"
+                            :data-testid="`${testId}-checkbox-${option.id}`"
+                        />
+                        <span class="min-w-0 flex-1">
+                            <slot name="option" :option="option">{{
+                                option.label
+                            }}</slot>
+                        </span>
+                        <Checkbox
+                            v-if="checkboxPosition === 'end'"
+                            disabled
+                            :aria-label="option.ariaLabel ?? option.label"
+                            :data-testid="`${testId}-checkbox-${option.id}`"
+                        />
+                    </div>
+                </HoverCardTrigger>
+                <HoverCardContent
+                    v-if="$slots['disabled-hint']"
+                    align="end"
+                    class="w-64 rounded-xl border-0 text-sm dark:border dark:border-border"
+                >
+                    <slot name="disabled-hint" :option="option" />
+                </HoverCardContent>
+            </HoverCard>
         </div>
 
         <slot name="footer" />

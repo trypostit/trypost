@@ -16,7 +16,6 @@ import TikTokPreview from '@/components/app/posts/previews/TikTokPreview.vue';
 import type { PreviewAccount } from '@/components/app/posts/previews/types';
 import XPreview from '@/components/app/posts/previews/XPreview.vue';
 import YouTubePreview from '@/components/app/posts/previews/YouTubePreview.vue';
-import { useXLinkDefuser } from '@/composables/app/useXLinkDefuser';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { mediaRuleFor } from '@/lib/app/contentTypeMediaRules';
 import {
@@ -50,15 +49,6 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), { repliesEnabled: true });
-
-const { contentFor } = useXLinkDefuser();
-
-/**
- * X publishes links defused (`acme(.)com`), so the preview has to show that or it
- * promises text the network never receives. Every preview goes through here, which
- * keeps the rewrite in one place on the client just as it is on the server.
- */
-const previewContent = computed((): string => contentFor(props.content, props.platform));
 
 /** Whether this post's network takes a cover image, so its preview shows the one uploaded. */
 const takesCoverImage = computed((): boolean => {
@@ -209,7 +199,7 @@ const previewComponent = computed(() => {
             <component
                 :is="previewComponent"
                 :social-account="resolvedSocialAccount"
-                :content="previewContent"
+                :content="content"
                 :media="previewMedia"
                 :content-type="contentType"
                 :meta="previewMeta"
@@ -227,7 +217,7 @@ const previewComponent = computed(() => {
                 <component
                     :is="previewComponent"
                     :social-account="resolvedSocialAccount"
-                    :content="contentFor(reply.text, platform)"
+                    :content="reply.text"
                     :media="reply.media"
                     :content-type="threadReplyContentType(platform, reply)"
                     :meta="replyMeta(reply)"

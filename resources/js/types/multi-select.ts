@@ -3,4 +3,5 @@ export interface MultiSelectOption {
     label: string;
     searchText?: string;
     ariaLabel?: string;
+    disabled?: boolean;
 }

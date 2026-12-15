@@ -18,6 +18,7 @@ use App\Http\Requests\App\Insights\AnalyticsReportRequest;
 use App\Http\Requests\App\Insights\DownloadInsightsRequest;
 use App\Http\Resources\App\PublicationDetailResource;
 use App\Models\SocialAccount;
+use App\Models\User;
 use App\Support\Analytics\InsightsExportWriter;
 use App\Support\Analytics\SyncCadence;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -47,6 +48,7 @@ class InsightsController extends Controller
 
         return Inertia::render('app/insights/Index', [
             'channelOptions' => $channels,
+            'canTurnOnInsights' => fn (): bool => $this->canTurnOnInsights($request->user(), $channels),
             'labels' => fn () => $workspace->labels()->orderBy('name')->get(['id', 'name', 'color']),
             'availableMetrics' => $single === null ? null : $availableMetrics->handle($single, data_get($channelKeys, $single->id)),
             'sync' => SyncCadence::toArray(),
@@ -58,6 +60,20 @@ class InsightsController extends Controller
             ), 'activity'),
             'report' => fn (): array => $this->report($analytics, $request, $period, $channelSelection, $filter),
         ]);
+    }
+
+    /**
+     * @param  list<array{id: string, insights_off: bool}>  $channels
+     */
+    private function canTurnOnInsights(User $user, array $channels): bool
+    {
+        $channelId = data_get(collect($channels)->firstWhere('insights_off', true), 'id');
+
+        if (blank($channelId)) {
+            return false;
+        }
+
+        return $user->can('toggleXAnalytics', $user->currentWorkspace->socialAccounts()->findOrFail($channelId));
     }
 
     /**

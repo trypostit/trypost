@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Listeners\StripeBillingSignalListener;
 use App\Listeners\StripeInvoiceListener;
+use App\Listeners\StripeWalletListener;
 use Laravel\Cashier\Console\WebhookCommand;
 use Laravel\Cashier\Invoices\DompdfInvoiceRenderer;
 
@@ -51,11 +52,12 @@ return [
     'webhook' => [
         'secret' => env('STRIPE_WEBHOOK_SECRET'),
         'tolerance' => env('STRIPE_WEBHOOK_TOLERANCE', 300),
-        'events' => [
+        'events' => collect([
             ...WebhookCommand::DEFAULT_EVENTS,
             ...array_keys(StripeBillingSignalListener::JOBS),
             ...StripeInvoiceListener::events(),
-        ],
+            ...StripeWalletListener::events(),
+        ])->unique()->values()->all(),
     ],
 
     /*

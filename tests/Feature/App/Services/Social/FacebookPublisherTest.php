@@ -1217,7 +1217,6 @@ test('facebook publisher omits alt_text_custom from photos payload when no alt t
 });
 
 test('facebook publisher keeps links intact', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
 
     $this->post->update(['content' => 'New post: https://acme.com/blog']);
 

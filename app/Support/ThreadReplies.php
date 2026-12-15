@@ -6,14 +6,17 @@ namespace App\Support;
 
 use App\Actions\Media\ResolveWorkspaceMedia;
 use App\Dto\MediaItem;
+use App\Dto\Post\ThreadSegmentToPublish;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
+use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Rules\ContentTypeCompatibleWithMedia;
 use App\Services\Social\ContentSanitizer;
 use App\Support\Social\Poll;
+use App\Support\Social\ThreadProgress;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -235,6 +238,28 @@ class ThreadReplies
     public static function mediaItems(array $reply): Collection
     {
         return collect($reply['media'])->map(fn (array $item): MediaItem => MediaItem::fromArray($item));
+    }
+
+    /**
+     * @return list<ThreadSegmentToPublish>
+     */
+    public static function toPublish(Post $post): array
+    {
+        if (! self::supports($post->platform)) {
+            return [];
+        }
+
+        $sanitizer = app(ContentSanitizer::class);
+
+        return collect(self::of($post->meta))
+            ->map(function (array $reply, int $index) use ($post, $sanitizer): ThreadSegmentToPublish {
+                $text = $sanitizer->sanitize(data_get($reply, 'text'), $post->platform);
+                $media = self::mediaItems($reply);
+                $poll = data_get($reply, 'poll');
+
+                return new ThreadSegmentToPublish($text, $media, $poll, ThreadProgress::hash($text, $media, $poll), $index + 1);
+            })
+            ->all();
     }
 
     /**

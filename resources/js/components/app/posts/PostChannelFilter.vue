@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import { IconLayoutGrid, IconPlus } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
@@ -9,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDialog';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
+import { settings } from '@/routes/app/channels';
+import type { MultiSelectOption } from '@/types/multi-select';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
 
 interface Channel {
@@ -18,6 +21,7 @@ interface Channel {
     username: string | null;
     avatar_url: string | null;
     status?: SocialAccountStatusValue | null;
+    insights_off?: boolean;
 }
 
 const props = withDefaults(
@@ -26,17 +30,19 @@ const props = withDefaults(
         testId?: string;
         /** Opens as a bottom sheet on phones instead of a popover. */
         sheetBelowSm?: boolean;
+        canTurnOnInsights?: boolean;
     }>(),
-    { testId: 'posts-channel', sheetBelowSm: false },
+    { testId: 'posts-channel', sheetBelowSm: false, canTurnOnInsights: false },
 );
 const selectedIds = defineModel<string[]>({ required: true });
 
-const options = computed(() =>
+const options = computed((): MultiSelectOption[] =>
     props.channels.map((channel) => ({
         id: channel.id,
         label: channel.display_label,
         searchText: `${channel.display_label} ${channel.username ?? ''} ${getPlatformLabel(channel.platform)}`,
         ariaLabel: `${channel.display_label} (${getPlatformLabel(channel.platform)})`,
+        disabled: channel.insights_off === true,
     })),
 );
 
@@ -45,6 +51,17 @@ const channelsById = computed(
 );
 
 const channelFor = (id: string): Channel => channelsById.value.get(id)!;
+
+const isInsightsOff = (id: string): boolean =>
+    channelFor(id).insights_off === true;
+
+const optionNameClass = (id: string): string => {
+    if (isInsightsOff(id)) {
+        return 'opacity-50';
+    }
+
+    return '';
+};
 
 const { canManageAccounts } = useWorkspaceAbilities();
 const { open: openConnectDialog } = useConnectChannelDialog();
@@ -68,17 +85,63 @@ const { open: openConnectDialog } = useConnectChannelDialog();
             <IconLayoutGrid class="size-4" />
         </template>
         <template #option="{ option }">
-            <span class="flex min-w-0 items-center gap-3">
-                <ChannelAvatar
-                    :status="channelFor(option.id).status"
-                    :account-id="channelFor(option.id).id"
-                    :platform="channelFor(option.id).platform"
-                    :src="channelFor(option.id).avatar_url"
-                    :name="option.label"
-                    ring="popover"
-                />
-                <span class="min-w-0 truncate">{{ option.label }}</span>
+            <span class="flex w-full min-w-0 items-center gap-3">
+                <span
+                    class="flex min-w-0 items-center gap-3"
+                    :class="optionNameClass(option.id)"
+                >
+                    <ChannelAvatar
+                        :status="channelFor(option.id).status"
+                        :account-id="channelFor(option.id).id"
+                        :platform="channelFor(option.id).platform"
+                        :src="channelFor(option.id).avatar_url"
+                        :name="option.label"
+                        ring="popover"
+                    />
+                    <span class="min-w-0 truncate">{{ option.label }}</span>
+                </span>
             </span>
+        </template>
+        <template #disabled-hint="{ option }">
+            <div
+                class="space-y-1"
+                :data-testid="`${testId}-insights-off-${option.id}-card`"
+            >
+                <p class="font-medium">
+                    {{ $t('analytics.dashboard.channel_insights_off') }}
+                </p>
+                <p
+                    v-if="canTurnOnInsights"
+                    class="text-muted-foreground"
+                >
+                    {{
+                        $t('analytics.dashboard.channel_insights_off_body')
+                    }}
+                </p>
+                <Link
+                    v-if="canTurnOnInsights"
+                    :href="settings.url(option.id)"
+                    class="inline-block pt-1 font-medium text-primary-text hover:underline"
+                    :data-testid="`${testId}-insights-off-${option.id}-turn-on`"
+                >
+                    {{
+                        $t(
+                            'analytics.dashboard.channel_insights_off_turn_on',
+                        )
+                    }}
+                </Link>
+                <p
+                    v-else
+                    class="text-muted-foreground"
+                    :data-testid="`${testId}-insights-off-${option.id}-owner-only`"
+                >
+                    {{
+                        $t(
+                            'analytics.dashboard.channel_insights_off_owner_only',
+                        )
+                    }}
+                </p>
+            </div>
         </template>
         <template v-if="channels.length === 0" #empty>
             <FilterEmptyState

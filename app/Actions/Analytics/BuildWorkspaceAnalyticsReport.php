@@ -6,10 +6,14 @@ namespace App\Actions\Analytics;
 
 use App\Dto\Analytics\DateRange;
 use App\Dto\Analytics\PublicationFilter;
+use App\Enums\Analytics\SyncCollector;
+use App\Enums\Analytics\SyncStatus;
 use App\Enums\User\WeekStart;
+use App\Enums\Wallet\Operation;
 use App\Models\AnalyticsSyncState;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
+use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
 use App\Support\Analytics\MetricComparison;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
@@ -208,7 +212,31 @@ class BuildWorkspaceAnalyticsReport
                 'target_since', 'oldest_reached_at', 'high_watermark_at',
                 'last_success_at', 'last_error_category',
             ])
+            ->with('socialAccount')
             ->get()
+            ->each(function (AnalyticsSyncState $state) use ($workspace): void {
+                if ($this->isImportOnHold($state, $workspace)) {
+                    $state->status = SyncStatus::Paused;
+                }
+            })
+            ->makeHidden('socialAccount')
             ->toArray();
+    }
+
+    private function isImportOnHold(AnalyticsSyncState $state, Workspace $workspace): bool
+    {
+        if ($state->collector !== SyncCollector::PublicationBackfill || $state->isTerminal()) {
+            return false;
+        }
+
+        if (! $state->socialAccount->billsXReads()) {
+            return false;
+        }
+
+        if (! $state->socialAccount->isAnalyticsEnabled()) {
+            return true;
+        }
+
+        return ! $workspace->account->wallet->covers(Operation::XPostRead, XPublicationCollector::MIN_PAGE_SIZE);
     }
 }

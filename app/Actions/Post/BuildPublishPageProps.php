@@ -134,7 +134,7 @@ class BuildPublishPageProps
             $props['queue'] = $defersList ? Inertia::defer($queue) : $queue;
         }
 
-        $posts = Inertia::scroll(fn () => self::paginatedCards($tab, $cards(), $tab === self::TAB_QUEUE ? null : $focusedPostId, $requester));
+        $posts = Inertia::scroll(fn () => self::paginatedCards($tab, $cards(), $tab === self::TAB_QUEUE ? null : $focusedPostId, $requester))->matchOn('data.id');
         $props['posts'] = $defersList ? $posts->defer() : $posts;
 
         return [
@@ -332,7 +332,7 @@ class BuildPublishPageProps
             ->get();
 
         $publishing = $cards()
-            ->where('status', PostStatus::Publishing)
+            ->publishing()
             ->orderBy('posts.scheduled_at')
             ->orderBy('posts.id')
             ->limit((int) config('app.pagination.default'))
@@ -392,6 +392,7 @@ class BuildPublishPageProps
 
         $viewer = Auth::user();
         $deletable = [];
+        $retryable = app(RetryPostForUser::class)->idsRetryableBy($viewer, $posts);
 
         foreach ($posts as $post) {
             $authorship = implode(':', [
@@ -405,6 +406,8 @@ class BuildPublishPageProps
                 && Gate::forUser($viewer)->allows('delete', $post->loadMissing($post->approval_requested_by === null ? 'user' : 'approvalRequestedBy'));
             $post->unsetRelation('approvalRequestedBy');
             $post->setAttribute('can_delete', $deletable[$authorship] && ! PostStatusRules::blocksDeletion($post));
+
+            $post->setAttribute('can_retry', $retryable->contains($post->id));
 
             $account = $post->socialAccount;
 

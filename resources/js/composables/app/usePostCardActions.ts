@@ -32,8 +32,8 @@ export interface PostCardReload {
     reset: string[];
 }
 
-/** What a List card's approval action (approve, reject, take back) reloads. */
-export const POST_CARD_APPROVAL_RELOAD: PostCardReload = {
+/** What a List card's action that changes the post's status (approve, reject, take back, retry) reloads. */
+export const POST_CARD_STATUS_RELOAD: PostCardReload = {
     only: ['posts', 'counts', 'queue', 'hasData'],
     reset: ['posts'],
 };

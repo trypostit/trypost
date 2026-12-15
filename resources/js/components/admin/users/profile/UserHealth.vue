@@ -7,8 +7,8 @@ import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import { metricChange } from '@/lib/admin/change';
 import { humanize, lastPostLabel } from '@/lib/admin/format';
-import { formatMoneyRounded } from '@/lib/admin/money';
 import { filled } from '@/lib/helpers';
+import { currencyFromCents } from '@/lib/money';
 import { formatFullNumber, formatPercent } from '@/lib/utils';
 import type { AdminStat } from '@/types/admin/shared';
 import type { AdminUserHealth } from '@/types/admin/users';
@@ -49,7 +49,7 @@ const stats = computed((): AdminStat[] => {
     const risk = props.health.risk;
 
     if (filled(risk)) {
-        return [...activityStats.value, { key: 'health-mrr', label: 'MRR', value: formatMoneyRounded(risk.mrr_cents), hint: 'At list price' }];
+        return [...activityStats.value, { key: 'health-mrr', label: 'MRR', value: currencyFromCents(risk.mrr_cents, 0), hint: 'At list price' }];
     }
 
     return activityStats.value;

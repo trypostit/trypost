@@ -233,7 +233,7 @@ return [
         'generate_confirm_description' => '你当前的发布时间将被替换。',
         'confirm' => '替换',
         'cancel' => '取消',
-        'empty' => '还没有发布时段。请根据目标生成，或在下方添加时间。',
+        'empty' => '还没有发布时段。请根据目标生成，或在上方添加时间。',
         'saved' => '发布计划已保存',
         'save_failed' => '无法保存发布计划，请重试。',
     ],
@@ -309,6 +309,25 @@ return [
         'facebook_reel_cover' => [
             'message' => '要为 :network 上的 Reels 添加封面，请重新连接此频道并允许 TryPost 设置封面。',
             'member_message' => '要为 :network 上的 Reels 添加封面，需要工作区管理员重新连接此频道。',
+        ],
+    ],
+
+    'x_analytics' => [
+        'title' => 'Insights',
+        'enable' => '开启 Insights',
+        'description' => '跟踪你的主页增长和帖子表现。预计费用：粉丝增长每月 :followers_per_month，另加每条帖子 :per_post。',
+        'history_cost' => '首次开启时会导入你最近的 :count 条帖子，费用最多 :cost。',
+        'empty_title' => '此频道的 Insights 已关闭',
+        'empty_description' => '开启后即可跟踪你的主页增长和帖子表现。预计费用：粉丝增长每月 :followers_per_month，另加每条帖子 :per_post。',
+        'notice' => '此频道的 Insights 已关闭，所以这些数据停留在上一次更新。',
+        'owner_only' => '只有账户所有者可以为此频道开启 Insights。',
+        'save_failed' => '无法更新 Insights。请重试。',
+        'unfunded' => [
+            'owner' => '你的余额 :balance 不足以支付此频道的 Insights 费用，所以数据没有更新。要更新，请充值。',
+            'member' => '余额 :balance 不足以支付此频道的 Insights 费用，所以数据没有更新。要更新，需要 :owner 充值。',
+            'owner_unsubscribed' => '你的余额 :balance 不足以支付此频道的 Insights 费用，所以数据没有更新。要更新，请订阅并充值。',
+            'add_funds' => '充值',
+            'subscribe' => '立即订阅',
         ],
     ],
 ];

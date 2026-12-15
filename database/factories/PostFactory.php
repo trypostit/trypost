@@ -11,6 +11,7 @@ use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\TikTok\PrivacyLevel;
+use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
@@ -126,6 +127,14 @@ class PostFactory extends Factory
             'status' => PostStatus::Failed,
             'publish_status' => PublishStatus::Failed,
             'error_message' => 'Failed to publish',
+        ]);
+    }
+
+    public function blockedForBalance(): static
+    {
+        return $this->failed()->state(fn (array $attributes) => [
+            'error_message' => __('posts.errors.x.insufficient_balance'),
+            'error_context' => ['category' => ErrorCategory::InsufficientBalance->value],
         ]);
     }
 

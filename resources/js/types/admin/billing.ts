@@ -138,7 +138,7 @@ export interface AdminFunnelStep {
 
 export type BreakdownArt = WelcomeOptionArt & { platform?: PlatformValue };
 
-export type RevenueKind = 'new' | 'renewal' | 'plan_change' | 'other';
+export type RevenueKind = 'new' | 'renewal' | 'plan_change' | 'wallet' | 'other';
 
 export interface AdminRevenueTotals {
     gross_cents: number;

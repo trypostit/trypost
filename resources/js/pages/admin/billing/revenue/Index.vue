@@ -14,9 +14,9 @@ import AdminLayout from '@/layouts/AdminLayout.vue';
 import { metricChange } from '@/lib/admin/change';
 import { countryFlag, countryName } from '@/lib/admin/countries';
 import { countLabel, percentOf } from '@/lib/admin/format';
-import { formatMoneyRounded } from '@/lib/admin/money';
 import { filled, transform } from '@/lib/helpers';
-import { formatFullNumber, formatMoney, formatPercent } from '@/lib/utils';
+import { currencyFromCents } from '@/lib/money';
+import { formatFullNumber, formatPercent } from '@/lib/utils';
 import { index as revenueIndex } from '@/routes/admin/billing/revenue';
 import type { AdminRevenue, AdminRevenueBreakdownRow, RevenueKind } from '@/types/admin/billing';
 import type { AdminChartSeries, AdminRangeProps, AdminStat, BarListRow } from '@/types/admin/shared';
@@ -26,6 +26,7 @@ const KIND_COLORS: Record<RevenueKind, string> = {
     new: 'var(--chart-1)',
     renewal: 'var(--chart-3)',
     plan_change: 'var(--chart-5)',
+    wallet: 'var(--chart-2)',
     other: 'var(--chart-4)',
 };
 
@@ -37,14 +38,14 @@ const summary = computed((): AdminStat[] => [
     {
         key: 'revenue-net',
         label: 'Net revenue',
-        value: formatMoneyRounded(props.revenue.totals.net_cents),
+        value: currencyFromCents(props.revenue.totals.net_cents, 0),
         hint: 'Payments less refunds',
         change: metricChange(props.revenue.changes.net_cents),
     },
     {
         key: 'revenue-gross',
         label: 'Payments',
-        value: formatMoneyRounded(props.revenue.totals.gross_cents),
+        value: currencyFromCents(props.revenue.totals.gross_cents, 0),
         hint: `${formatFullNumber(props.revenue.totals.payments)} paid invoices`,
         change: metricChange(props.revenue.changes.gross_cents),
     },
@@ -58,13 +59,13 @@ const summary = computed((): AdminStat[] => [
     {
         key: 'revenue-refunds',
         label: 'Refunds',
-        value: formatMoneyRounded(props.revenue.totals.refunds_cents),
-        hint: `Stripe fees ${formatMoneyRounded(props.revenue.totals.fees_cents)}`,
+        value: currencyFromCents(props.revenue.totals.refunds_cents, 0),
+        hint: `Stripe fees ${currencyFromCents(props.revenue.totals.fees_cents, 0)}`,
         change: metricChange(props.revenue.changes.refunds_cents, true),
     },
 ]);
 
-const moneyValue = (_index: number, cents: number): string => formatMoney(cents);
+const moneyValue = (_index: number, cents: number): string => currencyFromCents(cents);
 
 const series = computed((): AdminChartSeries[] => [
     ...props.revenue.kinds.map((kind) => ({
@@ -151,7 +152,7 @@ const countryKey = (row: CountryRow): string => row.key;
                     <DailyStackedBarChart
                         :days="revenue.days"
                         :series="series"
-                        formats-as-money
+                        money-unit="cents"
                         test-id="admin-revenue-chart"
                     />
                 </div>
@@ -168,7 +169,7 @@ const countryKey = (row: CountryRow): string => row.key;
                     :test-id="`admin-revenue-${breakdown.key}`"
                 >
                     <template #value="{ row }">
-                        <span class="w-20 shrink-0 text-right text-sm font-medium text-foreground tabular-nums">{{ formatMoneyRounded(row.count) }}</span>
+                        <span class="w-20 shrink-0 text-right text-sm font-medium text-foreground tabular-nums">{{ currencyFromCents(row.count, 0) }}</span>
                     </template>
                 </BarListSection>
             </div>
@@ -190,7 +191,7 @@ const countryKey = (row: CountryRow): string => row.key;
                         </span>
                     </template>
                     <template #cell-cents="{ row }">
-                        <span class="text-sm font-medium text-foreground">{{ formatMoneyRounded(row.cents) }}</span>
+                        <span class="text-sm font-medium text-foreground">{{ currencyFromCents(row.cents, 0) }}</span>
                     </template>
                     <template #cell-share="{ row }">
                         <span class="text-sm text-muted-foreground">{{ formatPercent(row.share, 1) }}</span>

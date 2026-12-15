@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use App\Actions\Admin\Post\RetryFailedPostAndRecord;
 use App\Actions\Admin\RecordAction;
+use App\Actions\Post\RetryFailedPost;
+use App\Actions\Wallet\ChargeWallet;
+use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status as SocialAccountStatus;
@@ -14,6 +17,7 @@ use App\Models\Activity;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Models\WalletTransaction;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use Illuminate\Support\Facades\Queue;
@@ -157,6 +161,50 @@ test('an instagram post whose first comment may be live needs the admin to confi
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
 });
 
+test('an x post whose create may be live needs the admin to confirm, and the retry sends it again', function () {
+    Queue::fake();
+    $post = adminFailedPostOn(Platform::X, ['error_context' => [
+        PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'root-hash'],
+    ]]);
+
+    $this->actingAs($this->admin)
+        ->post(route('admin.posts.retry.store', $post))
+        ->assertSessionHasErrors(['network_checked' => RetryOutcome::AwaitsNetworkCheck->message()]);
+
+    Queue::assertNotPushed(PublishToSocialPlatform::class);
+
+    $this->actingAs($this->admin)
+        ->post(route('admin.posts.retry.store', $post), ['network_checked' => true])
+        ->assertRedirect();
+
+    Queue::assertPushed(PublishToSocialPlatform::class, 1);
+    expect(PublishCheckpoint::xPostIsUnconfirmed($post->fresh()->error_context))->toBeFalse()
+        ->and(data_get($post->fresh()->error_context, [PublishCheckpoint::X_CREATE_PENDING, 'confirmed_missing']))->toBeTrue();
+});
+
+test('an x retry whose charge cannot be marked confirmed missing leaves the post failed', function () {
+    Queue::fake();
+    $post = adminFailedPostOn(Platform::X, ['error_context' => [
+        PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'root-hash', 'key' => 'x-post:1:0:root-hash'],
+    ]]);
+    $this->mock(ChargeWallet::class)->shouldReceive('markChargesConfirmedMissing')->andThrow(new RuntimeException('deadlock'));
+
+    expect(fn () => app(RetryFailedPost::class)->execute($post, networkChecked: true))->toThrow(RuntimeException::class);
+
+    expect($post->fresh()->status)->toBe(PostStatus::Failed);
+    Queue::assertNotPushed(PublishToSocialPlatform::class);
+});
+
+test('a retry holding the same error context with its keys in another order still goes out', function () {
+    Queue::fake();
+    $post = adminFailedPostOn(Platform::LinkedIn, ['error_context' => ['category' => 'server_error', 'http_status' => 500]]);
+    $post->error_context = ['http_status' => 500, 'category' => 'server_error'];
+
+    expect(app(RetryFailedPost::class)->execute($post))->toBe(RetryOutcome::Queued)
+        ->and($post->fresh()->status)->toBe(PostStatus::Publishing);
+    Queue::assertPushed(PublishToSocialPlatform::class, 1);
+});
+
 test('a pinterest post whose pin may be live needs the admin to confirm', function () {
     Queue::fake();
     $post = adminFailedPostOn(Platform::Pinterest, ['error_context' => [PublishCheckpoint::PINTEREST_PIN_PENDING => true]]);
@@ -229,6 +277,26 @@ test('a post that changed while the retry was prepared is not retried', function
     expect($response->getSession()->get('errors')->first('post'))->toBe('The post changed meanwhile; nothing was retried.')
         ->and($post->fresh()->status)->toBe(PostStatus::Failed)
         ->and(Activity::query()->inLog(RecordAction::LOG)->forSubject($post)->exists())->toBeFalse();
+    Queue::assertNotPushed(PublishToSocialPlatform::class);
+});
+
+test('an x retry that loses the race never moves the charge past the resend of the retry that won', function () {
+    Queue::fake();
+    $this->freezeSecond();
+    $marker = ['segment' => 0, 'hash' => 'root-hash', 'key' => 'x-post:1:0:root-hash'];
+    $post = adminFailedPostOn(Platform::X, ['error_context' => [PublishCheckpoint::X_CREATE_PENDING => $marker]]);
+    $charge = WalletTransaction::factory()->create([
+        'wallet_id' => $post->workspace->account->wallet->id,
+        'idempotency_key' => $marker['key'],
+        'segment' => 0,
+        'confirmed_missing_at' => now()->subMinute(),
+    ]);
+    $charge->markResent();
+    $stale = $post->fresh();
+    Post::query()->whereKey($post->id)->toBase()->update(['error_context' => json_encode([PublishCheckpoint::X_CREATE_PENDING => [...$marker, 'confirmed_missing' => true]])]);
+
+    expect(app(RetryFailedPost::class)->execute($stale, networkChecked: true))->toBe(RetryOutcome::ChangedMeanwhile)
+        ->and($charge->fresh()->wasResent())->toBeTrue();
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 

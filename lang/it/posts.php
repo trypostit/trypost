@@ -330,9 +330,25 @@ return [
 
     'actions' => [
         'view' => 'Visualizza post',
+        'retry' => 'Riprova',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => 'Abbonati ora',
+            'blocked' => 'Il tuo saldo non copre questo post su X',
+            'warning' => [
+                'owner' => 'Il tuo saldo di :balance non copre questo post su X. Per pubblicarlo ora, aggiungi prima credito.',
+                'member' => 'Il saldo di :balance non copre questo post su X. Per pubblicarlo ora, :owner deve aggiungere credito.',
+                'owner_unsubscribed' => 'Il tuo saldo di :balance non copre questo post su X. Per pubblicarlo ora, abbonati e aggiungi credito.',
+            ],
+            'warning_scheduled' => [
+                'owner' => 'Il tuo saldo di :balance non copre questo post su X. Aggiungi credito prima dell\'orario programmato, altrimenti non verrà pubblicato.',
+                'member' => 'Il saldo di :balance non copre questo post su X. :owner deve aggiungere credito prima dell\'orario programmato, altrimenti non verrà pubblicato.',
+                'owner_unsubscribed' => 'Il tuo saldo di :balance non copre questo post su X. Abbonati e aggiungi credito prima dell\'orario programmato, altrimenti non verrà pubblicato.',
+            ],
+            'add_funds' => 'Aggiungi credito',
+        ],
         'post_type' => 'Tipo di post',
         'board' => 'Bacheca',
         'select_board' => 'Seleziona una bacheca',
@@ -978,6 +994,11 @@ return [
             'processing_failed' => 'Instagram non è riuscito a elaborare questo file. Prova con un altro.',
             'comment_unconfirmed' => 'Instagram non ha confermato il commento. Controlla il post su Instagram prima di riprovare.',
         ],
+        'x' => [
+            'post_unconfirmed' => 'X non ha confermato questo post. Controlla il tuo profilo X e, se non c’è, contatta il supporto per pubblicarlo di nuovo.',
+            'insufficient_balance' => 'Il tuo saldo non basta per pubblicare questo post su X. Aggiungi credito e scegli Riprova.',
+        ],
+        'retry_unavailable' => 'Non puoi riprovare questo post ora. Ricarica la pagina e controlla il suo stato.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest non ha confermato il pin. Controlla la tua bacheca su Pinterest prima di riprovare.',
         ],

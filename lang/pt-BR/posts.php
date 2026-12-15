@@ -330,9 +330,25 @@ return [
 
     'actions' => [
         'view' => 'Ver post',
+        'retry' => 'Tentar de novo',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => 'Assinar agora',
+            'blocked' => 'Seu saldo não cobre este post no X',
+            'warning' => [
+                'owner' => 'Seu saldo de :balance não cobre este post no X. Para publicar agora, adicione saldo antes.',
+                'member' => 'O saldo de :balance não cobre este post no X. Para publicar agora, :owner precisa adicionar saldo.',
+                'owner_unsubscribed' => 'Seu saldo de :balance não cobre este post no X. Para publicar agora, assine e adicione saldo.',
+            ],
+            'warning_scheduled' => [
+                'owner' => 'Seu saldo de :balance não cobre este post no X. Adicione saldo antes do horário agendado, senão ele não sai.',
+                'member' => 'O saldo de :balance não cobre este post no X. :owner precisa adicionar saldo antes do horário agendado, senão ele não sai.',
+                'owner_unsubscribed' => 'Seu saldo de :balance não cobre este post no X. Assine e adicione saldo antes do horário agendado, senão ele não sai.',
+            ],
+            'add_funds' => 'Adicionar saldo',
+        ],
         'post_type' => 'Tipo de Post',
         'board' => 'Pasta',
         'select_board' => 'Selecione uma pasta',
@@ -978,6 +994,11 @@ return [
             'processing_failed' => 'O Instagram não conseguiu processar esta mídia. Tente outro arquivo.',
             'comment_unconfirmed' => 'O Instagram não confirmou o comentário. Confira o post no Instagram antes de tentar de novo.',
         ],
+        'x' => [
+            'post_unconfirmed' => 'O X não confirmou este post. Confira seu perfil no X e, se ele não estiver lá, fale com o suporte para publicá-lo de novo.',
+            'insufficient_balance' => 'Seu saldo não é suficiente para publicar este post no X. Adicione saldo e escolha Tentar de novo.',
+        ],
+        'retry_unavailable' => 'Não dá para tentar este post de novo agora. Recarregue a página e confira o status dele.',
         'pinterest' => [
             'pin_unconfirmed' => 'O Pinterest não confirmou o Pin. Confira seu quadro no Pinterest antes de tentar de novo.',
         ],
