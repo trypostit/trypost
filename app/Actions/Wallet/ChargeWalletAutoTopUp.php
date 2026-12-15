@@ -7,7 +7,7 @@ namespace App\Actions\Wallet;
 use App\Dto\Wallet\TopUpPayment;
 use App\Enums\Wallet\TransactionType;
 use App\Models\Wallet;
-use App\Support\Billing\StripeApiError;
+use App\Support\Billing\StripeErrors;
 use App\Support\Wallet\WalletLock;
 use App\Support\Wallet\WalletStripeMetadata;
 use Laravel\Cashier\Cashier;
@@ -40,7 +40,7 @@ class ChargeWalletAutoTopUp
 
             return;
         } catch (InvalidRequestException $exception) {
-            if (! StripeApiError::isLostCard($exception)) {
+            if (! StripeErrors::isLostCard($exception)) {
                 throw $exception;
             }
 

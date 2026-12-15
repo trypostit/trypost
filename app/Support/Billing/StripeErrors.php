@@ -9,7 +9,7 @@ use Stripe\Exception\ApiErrorException;
 use Stripe\Exception\InvalidRequestException;
 use Stripe\Exception\RateLimitException;
 
-final class StripeApiError
+final class StripeErrors
 {
     private const array LOST_CARD_PARAMS = ['payment_method', 'customer'];
 

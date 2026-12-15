@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Billing\Invoice;
 
 use App\Models\Invoice;
-use App\Support\Billing\StripeApiError;
+use App\Support\Billing\StripeErrors;
 use Laravel\Cashier\Cashier;
 use Stripe\Exception\ApiErrorException;
 
@@ -19,7 +19,7 @@ class FindHostedInvoiceUrl
         try {
             return Cashier::stripe()->invoices->retrieve($invoice->stripe_id)->hosted_invoice_url;
         } catch (ApiErrorException $exception) {
-            if (StripeApiError::isGone($exception)) {
+            if (StripeErrors::isGone($exception)) {
                 return null;
             }
 
