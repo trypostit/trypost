@@ -203,6 +203,39 @@ test('a top-up Stripe fails at any step is resumed on the same invoice and charg
 })->with(['refused' => 'refusals', 'answer lost' => 'lostResponses'])
     ->with(['invoices.create', 'item.create', 'invoices.read', 'invoices.finalize', 'payment_intents.update', 'invoices.pay']);
 
+test('a payment whose answer is lost but whose webhook credits it ends the attempt without charging again', function () {
+    Mail::fake();
+    $stripe = fakeAutoTopUpStripe(whileCharging: fn (array $intent) => sendStripeWebhook('payment_intent.succeeded', $intent));
+    $stripe->lostResponses = ['invoices.pay' => 1];
+    setWalletBalanceThroughLedger($this->wallet, 9_000_000);
+    $job = new TopUpWalletAutomatically($this->wallet);
+
+    expect(fn () => runAutoTopUp($job))->toThrow(ApiErrorException::class);
+
+    runAutoTopUp($job);
+
+    $wallet = $this->wallet->fresh();
+
+    expect($stripe->chargeRequests())->toHaveCount(1)
+        ->and($wallet->balance_micros)->toBe(159_000_000)
+        ->and($wallet->transactions()->where('type', TransactionType::AutoTopUp)->count())->toBe(1)
+        ->and($wallet->auto_top_up_pending_at)->toBeNull()
+        ->and($wallet->auto_top_up_pending_payment_intent_id)->toBeNull();
+    Mail::assertQueued(WalletAutoToppedUp::class, 1);
+});
+
+test('a decline whose webhook arrives before its answer is acted on once', function () {
+    Mail::fake();
+    $stripe = fakeAutoTopUpStripe('declined', whileCharging: fn (array $intent) => sendStripeWebhook('payment_intent.payment_failed', [...$intent, 'status' => 'requires_payment_method']));
+
+    chargeAutoTopUpWallet($this->wallet);
+
+    expect($this->wallet->fresh()->auto_top_up_enabled)->toBeFalse()
+        ->and($this->wallet->fresh()->auto_top_up_pending_at)->toBeNull()
+        ->and(data_get($stripe->invoices, 'in_auto_1.status'))->toBe('void');
+    Mail::assertQueued(WalletAutoTopUpFailed::class, 1);
+});
+
 test('a top-up whose card is refused voids its invoice', function (string $outcome) {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe($outcome);
@@ -232,7 +265,7 @@ test('a refused top-up whose invoice Stripe cannot void now is still failed and 
     Mail::assertQueued(WalletAutoTopUpFailed::class, 1);
 });
 
-test('a customer with credit on Stripe is charged the whole top-up without an invoice, so the credit stays for the subscription', function (int $credit) {
+test('a customer with a balance on Stripe is charged exactly the top-up, without an invoice', function (int $credit) {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     $stripe->customerCreditMinorUnits = $credit;
@@ -258,7 +291,7 @@ test('a customer with credit on Stripe is charged the whole top-up without an in
         ])
         ->and(collect($stripe->invoices)->pluck('status')->all())->toBe(['deleted'])
         ->and($this->wallet->fresh()->balance_micros)->toBe(159_800_000);
-})->with(['less than the top-up' => 400, 'more than the top-up' => 50_000]);
+})->with(['credit under the top-up' => 400, 'credit over the top-up' => 50_000, 'a debt' => -300]);
 
 test('a top-up of a customer with credit that Stripe fails midway charges the card once', function (string $failure, string $step) {
     Mail::fake();
