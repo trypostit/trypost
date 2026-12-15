@@ -61,7 +61,7 @@ class DispatchPublicationDiscovery extends Command
                 }
 
                 if ($backfill->status === SyncStatus::Failed) {
-                    if ($backfill->last_error_category === 'queue_failed') {
+                    if ($channel->billsXReads() || $backfill->last_error_category === 'queue_failed') {
                         BootstrapAccountAnalytics::dispatch($channel->id);
                     }
 

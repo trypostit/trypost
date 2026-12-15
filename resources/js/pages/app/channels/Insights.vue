@@ -74,6 +74,8 @@ useAnalyticsCoveragePoll(() => props.report?.coverage, {
         'filters',
         'metricSeries',
         'postingActivity',
+        'xReadsUnfunded',
+        'walletStatus',
     ],
 });
 
@@ -91,12 +93,16 @@ const xAnalyticsEmptyEstimate = computed((): XAnalyticsEstimate | null => {
 
     return props.xAnalyticsEstimate;
 });
-const showsXAnalyticsNotice = computed((): boolean => {
+const xAnalyticsNoticeEstimate = computed((): XAnalyticsEstimate | null => {
     if (!isXAnalyticsOff.value) {
-        return false;
+        return null;
     }
 
-    return props.hasStoredXReads;
+    if (!props.hasStoredXReads) {
+        return null;
+    }
+
+    return props.xAnalyticsEstimate;
 });
 
 const unfundedXWallet = useUnfundedXReads(
@@ -285,8 +291,9 @@ watch(selectedTypes, applyFilters, { deep: true });
             />
 
             <XAnalyticsNotice
-                v-if="showsXAnalyticsNotice"
+                v-if="xAnalyticsNoticeEstimate"
                 :channel="channel"
+                :estimate="xAnalyticsNoticeEstimate"
             />
 
             <XAnalyticsBalanceNotice

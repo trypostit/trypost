@@ -12,6 +12,7 @@ use App\Enums\Analytics\SyncCollector;
 use App\Enums\SocialAccount\Platform;
 use App\Models\Traits\HasProviderIdentity;
 use App\Observers\AnalyticsPublicationObserver;
+use Carbon\CarbonImmutable;
 use Database\Factories\AnalyticsPublicationFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -122,18 +123,54 @@ class AnalyticsPublication extends Model
             return $query;
         }
 
+        $imported = self::importedRange($account);
+
+        if (blank($imported)) {
+            return $query->where('provider_published_at', '>=', $enabledAt);
+        }
+
+        return $query->where(fn (Builder $published): Builder => $published
+            ->where('provider_published_at', '>=', $enabledAt)
+            ->orWhereBetween('provider_published_at', $imported));
+    }
+
+    /**
+     * The import's price covers one metrics read per post, so a post it found is
+     * never read again; every other measured post is.
+     */
+    public function scopeReadMoreThanOnce(Builder $query, SocialAccount $account): Builder
+    {
+        $query->has('dailySnapshots');
+        $enabledAt = $account->firstAnalyticsReadSince();
+
+        if (blank($enabledAt)) {
+            return $query;
+        }
+
+        $imported = self::importedRange($account);
+
+        if (blank($imported)) {
+            return $query;
+        }
+
+        return $query->where(fn (Builder $published): Builder => $published
+            ->where('provider_published_at', '>=', $enabledAt)
+            ->orWhereNotBetween('provider_published_at', $imported));
+    }
+
+    /** @return array{CarbonImmutable, CarbonImmutable}|null */
+    private static function importedRange(SocialAccount $account): ?array
+    {
         $import = AnalyticsSyncState::query()
             ->forIdentity($account)
             ->forCollector(SyncCollector::PublicationBackfill)
             ->first();
 
         if (blank($import?->oldest_reached_at) || blank($import->high_watermark_at)) {
-            return $query->where('provider_published_at', '>=', $enabledAt);
+            return null;
         }
 
-        return $query->where(fn (Builder $published): Builder => $published
-            ->where('provider_published_at', '>=', $enabledAt)
-            ->orWhereBetween('provider_published_at', [$import->oldest_reached_at, $import->high_watermark_at]));
+        return [$import->oldest_reached_at, $import->high_watermark_at];
     }
 
     /**

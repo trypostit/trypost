@@ -5,7 +5,6 @@ import { filled } from '@/lib/helpers';
 import type { SharedData } from '@/types';
 import type { WalletStatus } from '@/types/app/wallet';
 
-/** The wallet to warn about when the channel's Insights are on and the balance doesn't cover its daily X read. */
 export const useUnfundedXReads = (
     unfunded: () => boolean,
     analyticsEnabled: () => boolean,

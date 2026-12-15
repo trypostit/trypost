@@ -91,6 +91,10 @@ class CollectPublicationMetrics implements ShouldQueue
         $today = CarbonImmutable::now('UTC')->startOfDay();
 
         if ($date->lessThan($today)) {
+            if ($this->isAlreadyMeasured()) {
+                return;
+            }
+
             self::dispatch($this->publicationId, $today->toDateString(), $this->baseline);
 
             return;
@@ -206,8 +210,17 @@ class CollectPublicationMetrics implements ShouldQueue
             return false;
         }
 
-        return $this->refreshSameDay || ! AnalyticsPublicationDailySnapshot::query()
-            ->where('publication_id', $publication->id)
+        return ! $this->isAlreadyMeasured();
+    }
+
+    private function isAlreadyMeasured(): bool
+    {
+        if ($this->refreshSameDay) {
+            return false;
+        }
+
+        return AnalyticsPublicationDailySnapshot::query()
+            ->where('publication_id', $this->publicationId)
             ->where('date', $this->observationDate)
             ->exists();
     }

@@ -323,9 +323,9 @@ return [
         'owner_only' => 'Only the account owner can turn on Insights for this channel.',
         'save_failed' => 'Couldn\'t update Insights. Try again.',
         'unfunded' => [
-            'owner' => 'Your balance of :balance doesn\'t cover X reads, so this channel\'s Insights aren\'t updating. To update them, add funds.',
-            'member' => 'The balance of :balance doesn\'t cover X reads, so this channel\'s Insights aren\'t updating. To update them, :owner needs to add funds.',
-            'owner_unsubscribed' => 'Your balance of :balance doesn\'t cover X reads, so this channel\'s Insights aren\'t updating. To update them, subscribe and add funds.',
+            'owner' => 'Your balance of :balance doesn\'t cover this channel\'s Insights, so they aren\'t updating. To update them, add funds.',
+            'member' => 'The balance of :balance doesn\'t cover this channel\'s Insights, so they aren\'t updating. To update them, :owner needs to add funds.',
+            'owner_unsubscribed' => 'Your balance of :balance doesn\'t cover this channel\'s Insights, so they aren\'t updating. To update them, subscribe and add funds.',
             'add_funds' => 'Add funds',
             'subscribe' => 'Subscribe now',
         ],

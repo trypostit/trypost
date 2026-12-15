@@ -13,11 +13,12 @@ use App\Models\AnalyticsPublication;
 use App\Models\SocialAccount;
 use App\Support\Analytics\SyncCadence;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 
-class QueuePublicationMetricsForPage
+class QueueFirstPublicationReads
 {
-    public function handle(SocialAccount $account, PublicationPage $page): void
+    public function forPage(SocialAccount $account, PublicationPage $page): void
     {
         $providerIds = Arr::pluck($page->publications, 'providerPostId');
 
@@ -29,27 +30,18 @@ class QueuePublicationMetricsForPage
             return;
         }
 
-        AnalyticsPublication::query()
-            ->available()
-            ->where('social_account_id', $account->id)
+        $this->due($account)
             ->whereIn('remote_id', $providerIds)
-            ->dueForFirstRead($account)
             ->each($this->dispatchFirstRead(...));
     }
 
-    public function unmeasured(SocialAccount $account): void
+    public function forChannel(SocialAccount $account): void
     {
-        AnalyticsPublication::query()
-            ->available()
-            ->where('social_account_id', $account->id)
-            ->dueForFirstRead($account)
+        $this->due($account)
             ->each($this->dispatchFirstRead(...));
     }
 
-    /**
-     * Queues the first read of a publication that has not been measured yet.
-     */
-    public function queue(AnalyticsPublication $publication): void
+    public function forPublication(AnalyticsPublication $publication): void
     {
         if (! $publication->isAnalyticsEnabled()) {
             return;
@@ -65,6 +57,14 @@ class QueuePublicationMetricsForPage
         }
 
         $this->dispatchFirstRead($publication);
+    }
+
+    private function due(SocialAccount $account): Builder
+    {
+        return AnalyticsPublication::query()
+            ->available()
+            ->where('social_account_id', $account->id)
+            ->dueForFirstRead($account);
     }
 
     private function dispatchFirstRead(AnalyticsPublication $publication): void

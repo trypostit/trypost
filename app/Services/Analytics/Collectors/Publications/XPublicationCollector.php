@@ -25,7 +25,7 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
 
     private const PAGE_SIZE = 100;
 
-    private const MIN_PAGE_SIZE = 5;
+    public const int MIN_PAGE_SIZE = 5;
 
     public static function backfillPageSize(int $readsSoFar): int
     {
@@ -42,8 +42,13 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         return $this->pageOfSize($account, $cursor, $cutoff, self::PAGE_SIZE);
     }
 
-    public function pageOfSize(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, int $pageSize): PublicationPage
-    {
+    public function pageOfSize(
+        SocialAccount $account,
+        ?string $cursor,
+        CarbonImmutable $cutoff,
+        int $pageSize,
+        ?CarbonImmutable $publishedBefore = null,
+    ): PublicationPage {
         if (! ChannelPermissions::permits($account, GatedFeature::PostHistory)) {
             return PublicationPage::scopeMissing();
         }
@@ -52,7 +57,7 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         $response = $this->chargedRead(
             $account,
             Operation::XPostRead,
-            read: fn (): Response => $this->fetchTimeline($account, $cursor, $cutoff, $pageSize),
+            read: fn (): Response => $this->fetchTimeline($account, $cursor, $cutoff, $pageSize, $publishedBefore),
             returnedQuantity: fn (Response $response): int => $response->collect('data')->count(),
             quantity: $pageSize,
         );
@@ -122,11 +127,17 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         );
     }
 
-    private function fetchTimeline(SocialAccount $account, ?string $cursor, CarbonImmutable $cutoff, int $pageSize): Response
-    {
+    private function fetchTimeline(
+        SocialAccount $account,
+        ?string $cursor,
+        CarbonImmutable $cutoff,
+        int $pageSize,
+        ?CarbonImmutable $publishedBefore,
+    ): Response {
         return $this->get($account, config('trypost.platforms.x.api')."/users/{$account->platform_user_id}/tweets", [
             'max_results' => $pageSize,
             'start_time' => $cutoff->toIso8601ZuluString(),
+            'end_time' => $publishedBefore?->toIso8601ZuluString(),
             'pagination_token' => $cursor,
             'exclude' => 'retweets,replies',
             'tweet.fields' => 'created_at,attachments,note_tweet,referenced_tweets',

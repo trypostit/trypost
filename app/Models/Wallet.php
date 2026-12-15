@@ -195,9 +195,9 @@ class Wallet extends Model
         return $this->balance_micros + (int) $this->auto_top_up_amount_micros >= $costMicros;
     }
 
-    public function covers(Operation $operation): bool
+    public function covers(Operation $operation, int $quantity = 1): bool
     {
-        return $this->balance_micros >= $operation->priceMicros();
+        return $this->balance_micros >= $operation->costMicros($quantity);
     }
 
     public function isBelowLowBalance(): bool

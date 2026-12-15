@@ -42,7 +42,7 @@ class DispatchPublicationMetrics extends Command
                     ->where('provider_published_at', '<=', $now->subMinutes(SyncCadence::FIRST_READ_DELAY_MINUTES))
                     ->where(fn (Builder $query): Builder => $query
                         ->where(fn (Builder $measured): Builder => $measured
-                            ->has('dailySnapshots')
+                            ->readMoreThanOnce($channel)
                             ->where(fn (Builder $due): Builder => $this->whereDueForRead($due, $channel->platform, $now, $windowStart)))
                         ->orWhere(fn (Builder $unmeasured): Builder => $unmeasured->dueForFirstRead($channel)))
                     ->where(function ($query) use ($now): void {

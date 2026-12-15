@@ -9,6 +9,7 @@ use App\Actions\Analytics\BuildFollowerGrowthRateSeries;
 use App\Actions\Analytics\BuildInsightsExport;
 use App\Actions\Analytics\BuildPostingActivity;
 use App\Actions\Analytics\BuildWorkspaceAnalyticsReport;
+use App\Actions\Analytics\HasPendingXHistory;
 use App\Actions\Analytics\HasStoredXReads;
 use App\Actions\Analytics\ListAvailableChannelMetrics;
 use App\Actions\Analytics\ListChannelPublicationPerformance;
@@ -36,6 +37,7 @@ use App\Http\Resources\App\InstagramGridTileResource;
 use App\Http\Resources\App\SocialAccountResource;
 use App\Http\Resources\App\XAnalyticsEstimateResource;
 use App\Models\SocialAccount;
+use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
 use App\Support\Analytics\ChannelMetrics;
 use App\Support\Analytics\InsightsExportWriter;
 use App\Support\Analytics\SyncCadence;
@@ -169,6 +171,7 @@ class ChannelController extends Controller
         ResolveAnalyticsAccountKey $accountKeys,
         BuildWorkspaceAnalyticsReport $analytics,
         HasStoredXReads $hasStoredXReads,
+        HasPendingXHistory $hasPendingXHistory,
         ListAvailableChannelMetrics $availableMetrics,
         ListChannelPublicationPerformance $performance,
         BuildChannelMetricSeries $series,
@@ -182,8 +185,8 @@ class ChannelController extends Controller
         $props = [
             'channel' => fn (): array => BuildPublishPageProps::channelHeader($account, $request->user()->week_starts_on),
             'supported' => $supported,
-            'xAnalyticsEstimate' => $this->xAnalyticsEstimate($account),
-            'xReadsUnfunded' => fn (): bool => $this->xReadsUnfunded($account),
+            'xAnalyticsEstimate' => fn (): ?array => $this->xAnalyticsEstimate($account, $hasPendingXHistory),
+            'xReadsUnfunded' => fn (): bool => $this->xReadsUnfunded($account, $hasPendingXHistory),
             'hasStoredXReads' => fn (): bool => ! $account->isAnalyticsEnabled() && $hasStoredXReads->execute($account),
         ];
 
@@ -287,7 +290,7 @@ class ChannelController extends Controller
         }, $filename, ['Content-Type' => $format->contentType()]);
     }
 
-    public function settings(Request $request, SocialAccount $account): Response
+    public function settings(Request $request, SocialAccount $account, HasPendingXHistory $hasPendingXHistory): Response
     {
         $this->ensureCurrentWorkspace($request, $account);
         $workspace = $request->user()->currentWorkspace;
@@ -295,8 +298,8 @@ class ChannelController extends Controller
 
         return Inertia::render('app/channels/Settings', [
             'channel' => SocialAccountResource::make($account)->resolve(),
-            'xAnalyticsEstimate' => $this->xAnalyticsEstimate($account),
-            'xReadsUnfunded' => fn (): bool => $this->xReadsUnfunded($account),
+            'xAnalyticsEstimate' => fn (): ?array => $this->xAnalyticsEstimate($account, $hasPendingXHistory),
+            'xReadsUnfunded' => fn (): bool => $this->xReadsUnfunded($account, $hasPendingXHistory),
             'schedule' => ChannelPostingScheduleResource::make($account)->resolve(),
             'timezones' => Timezone::options(),
             'otherChannels' => $workspace->socialAccounts()
@@ -319,21 +322,27 @@ class ChannelController extends Controller
     /**
      * @return array{per_post: string, followers_per_month: string, history: array{count: int, cost: string}|null}|null
      */
-    private function xAnalyticsEstimate(SocialAccount $account): ?array
+    private function xAnalyticsEstimate(SocialAccount $account, HasPendingXHistory $hasPendingXHistory): ?array
     {
         if (! $account->billsXReads()) {
             return null;
         }
 
-        return XAnalyticsEstimateResource::make($account)->resolve();
+        return XAnalyticsEstimateResource::make($account, $hasPendingXHistory->execute($account))->resolve();
     }
 
-    private function xReadsUnfunded(SocialAccount $account): bool
+    private function xReadsUnfunded(SocialAccount $account, HasPendingXHistory $hasPendingXHistory): bool
     {
         if (! $account->billsXReads()) {
             return false;
         }
 
-        return ! $account->workspace->account->wallet->covers(Operation::XUserRead);
+        $wallet = $account->workspace->account->wallet;
+
+        if ($hasPendingXHistory->execute($account)) {
+            return ! $wallet->covers(Operation::XPostRead, XPublicationCollector::MIN_PAGE_SIZE);
+        }
+
+        return ! $wallet->covers(Operation::XUserRead);
     }
 }

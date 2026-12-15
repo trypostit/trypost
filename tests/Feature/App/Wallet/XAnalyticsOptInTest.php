@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Analytics\DispatchAccountAnalytics;
-use App\Actions\Analytics\QueuePublicationMetricsForPage;
+use App\Actions\Analytics\QueueFirstPublicationReads;
 use App\Actions\Analytics\UpsertAnalyticsPublication;
 use App\Actions\Analytics\WriteAccountDailySnapshot;
 use App\Dto\Analytics\AccountDailyObservation;
@@ -86,11 +86,11 @@ test('the first discovery after turning x analytics on never reads the posts pub
     $publishedWhileOff = analyticsPublicationFor($this->x, ['remote_id' => '1900000000000000001', 'provider_published_at' => now('UTC')->subHours(3)]);
     $publishedSince = analyticsPublicationFor($this->x, ['remote_id' => '1900000000000000002', 'provider_published_at' => now('UTC')->subMinutes(30)]);
 
-    app(QueuePublicationMetricsForPage::class)->handle($this->x, new PublicationPage([
+    app(QueueFirstPublicationReads::class)->forPage($this->x, new PublicationPage([
         new DiscoveredPublication(providerPostId: $publishedWhileOff->remote_id, publishedAt: now('UTC')->subHours(3)->toImmutable(), contentType: PublicationContentType::Text),
         new DiscoveredPublication(providerPostId: $publishedSince->remote_id, publishedAt: now('UTC')->subMinutes(30)->toImmutable(), contentType: PublicationContentType::Text),
     ], null, true));
-    app(QueuePublicationMetricsForPage::class)->queue($publishedWhileOff->fresh());
+    app(QueueFirstPublicationReads::class)->forPublication($publishedWhileOff->fresh());
 
     Queue::assertNotPushed(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $publishedWhileOff->id);
     Queue::assertPushed(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $publishedSince->id);
@@ -173,7 +173,7 @@ test('publishing on an x channel whose analytics is off queues no metrics read',
 test('a discovered page of an x channel whose analytics is off queues no metrics read', function (): void {
     $publication = analyticsPublicationFor($this->x, ['remote_id' => '1900000000000000001']);
 
-    app(QueuePublicationMetricsForPage::class)->handle($this->x, new PublicationPage([
+    app(QueueFirstPublicationReads::class)->forPage($this->x, new PublicationPage([
         new DiscoveredPublication(providerPostId: $publication->remote_id, publishedAt: now('UTC')->subHours(3)->toImmutable(), contentType: PublicationContentType::Text),
     ], null, true));
 
@@ -227,4 +227,15 @@ test('a sync state of an x channel whose analytics is off is never started', fun
 
     expect($state->fresh()->status)->toBe(SyncStatus::Pending)
         ->and(data_get($state->fresh()->checkpoint, 'revision'))->toBe(0);
+});
+
+test('a post published with x analytics on queues its first read an hour later', function (): void {
+    $this->freezeSecond();
+    $this->x->forceFill(['x_analytics_enabled_at' => now('UTC')->subDay()])->save();
+    $publication = analyticsPublicationFor($this->x, ['provider_published_at' => now('UTC')]);
+
+    app(QueueFirstPublicationReads::class)->forPublication($publication->fresh());
+
+    Queue::assertPushed(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $publication->id
+        && now('UTC')->addHour()->equalTo($job->delay));
 });

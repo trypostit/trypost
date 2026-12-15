@@ -323,9 +323,9 @@ return [
         'owner_only' => 'Seul le propriétaire du compte peut activer les Insights de ce canal.',
         'save_failed' => 'Impossible de mettre à jour les Insights. Réessayez.',
         'unfunded' => [
-            'owner' => 'Votre solde de :balance ne couvre pas les lectures X : les Insights de ce canal ne sont pas mis à jour. Pour les mettre à jour, ajoutez des fonds.',
-            'member' => 'Le solde de :balance ne couvre pas les lectures X : les Insights de ce canal ne sont pas mis à jour. Pour les mettre à jour, :owner doit ajouter des fonds.',
-            'owner_unsubscribed' => 'Votre solde de :balance ne couvre pas les lectures X : les Insights de ce canal ne sont pas mis à jour. Pour les mettre à jour, abonnez-vous et ajoutez des fonds.',
+            'owner' => 'Votre solde de :balance ne couvre pas les Insights de ce canal : ils ne sont pas mis à jour. Pour les mettre à jour, ajoutez des fonds.',
+            'member' => 'Le solde de :balance ne couvre pas les Insights de ce canal : ils ne sont pas mis à jour. Pour les mettre à jour, :owner doit ajouter des fonds.',
+            'owner_unsubscribed' => 'Votre solde de :balance ne couvre pas les Insights de ce canal : ils ne sont pas mis à jour. Pour les mettre à jour, abonnez-vous et ajoutez des fonds.',
             'add_funds' => 'Ajouter des fonds',
             'subscribe' => 'S\'abonner',
         ],

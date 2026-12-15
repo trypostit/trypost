@@ -17,7 +17,6 @@ class QueueXReads
 {
     public function __construct(
         private ResolveAnalyticsAccountKey $accountKeys,
-        private QueuePublicationMetricsForPage $publicationMetrics,
     ) {}
 
     public function forChannel(SocialAccount $channel): void
@@ -31,7 +30,6 @@ class QueueXReads
         }
 
         BootstrapAccountAnalytics::dispatch($channel->id);
-        $this->publicationMetrics->unmeasured($channel);
     }
 
     public function forAccount(Account $account): void

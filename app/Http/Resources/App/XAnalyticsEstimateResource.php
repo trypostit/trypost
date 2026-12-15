@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\App;
 
-use App\Enums\Analytics\SyncCollector;
 use App\Enums\Wallet\Operation;
-use App\Models\AnalyticsSyncState;
 use App\Models\SocialAccount;
 use App\Support\Analytics\SyncCadence;
 use App\Support\Wallet\Micros;
@@ -23,6 +21,11 @@ class XAnalyticsEstimateResource extends JsonResource
     private const int READS_PER_IMPORTED_POST = 2;
 
     private const int FOLLOWER_READS_PER_MONTH = 30;
+
+    public function __construct(SocialAccount $channel, private readonly bool $hasPendingHistory)
+    {
+        parent::__construct($channel);
+    }
 
     /**
      * @return array{per_post: string, followers_per_month: string, history: array{count: int, cost: string}|null}
@@ -41,13 +44,7 @@ class XAnalyticsEstimateResource extends JsonResource
      */
     private function history(): ?array
     {
-        $isImported = AnalyticsSyncState::query()
-            ->forIdentity($this->resource)
-            ->forCollector(SyncCollector::PublicationBackfill)
-            ->terminal()
-            ->exists();
-
-        if ($isImported) {
+        if (! $this->hasPendingHistory) {
             return null;
         }
 

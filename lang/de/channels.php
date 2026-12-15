@@ -323,9 +323,9 @@ return [
         'owner_only' => 'Nur der Kontoinhaber kann Insights für diesen Kanal aktivieren.',
         'save_failed' => 'Insights konnten nicht aktualisiert werden. Versuche es erneut.',
         'unfunded' => [
-            'owner' => 'Dein Guthaben von :balance reicht nicht für die X-Abfragen, deshalb werden die Insights dieses Kanals nicht aktualisiert. Lade Guthaben auf, um sie zu aktualisieren.',
-            'member' => 'Das Guthaben von :balance reicht nicht für die X-Abfragen, deshalb werden die Insights dieses Kanals nicht aktualisiert. Damit sie aktualisiert werden, muss :owner Guthaben aufladen.',
-            'owner_unsubscribed' => 'Dein Guthaben von :balance reicht nicht für die X-Abfragen, deshalb werden die Insights dieses Kanals nicht aktualisiert. Schließe ein Abo ab und lade Guthaben auf, um sie zu aktualisieren.',
+            'owner' => 'Dein Guthaben von :balance reicht nicht für die Insights dieses Kanals, deshalb werden sie nicht aktualisiert. Lade Guthaben auf, um sie zu aktualisieren.',
+            'member' => 'Das Guthaben von :balance reicht nicht für die Insights dieses Kanals, deshalb werden sie nicht aktualisiert. Damit sie aktualisiert werden, muss :owner Guthaben aufladen.',
+            'owner_unsubscribed' => 'Dein Guthaben von :balance reicht nicht für die Insights dieses Kanals, deshalb werden sie nicht aktualisiert. Schließe ein Abo ab und lade Guthaben auf, um sie zu aktualisieren.',
             'add_funds' => 'Guthaben aufladen',
             'subscribe' => 'Jetzt abonnieren',
         ],

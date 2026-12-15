@@ -323,9 +323,9 @@ return [
         'owner_only' => '只有账户所有者可以为此频道开启 Insights。',
         'save_failed' => '无法更新 Insights。请重试。',
         'unfunded' => [
-            'owner' => '你的余额 :balance 不足以支付 X 读取费用，所以此频道的 Insights 没有更新。要更新，请充值。',
-            'member' => '余额 :balance 不足以支付 X 读取费用，所以此频道的 Insights 没有更新。要更新，需要 :owner 充值。',
-            'owner_unsubscribed' => '你的余额 :balance 不足以支付 X 读取费用，所以此频道的 Insights 没有更新。要更新，请订阅并充值。',
+            'owner' => '你的余额 :balance 不足以支付此频道的 Insights 费用，所以数据没有更新。要更新，请充值。',
+            'member' => '余额 :balance 不足以支付此频道的 Insights 费用，所以数据没有更新。要更新，需要 :owner 充值。',
+            'owner_unsubscribed' => '你的余额 :balance 不足以支付此频道的 Insights 费用，所以数据没有更新。要更新，请订阅并充值。',
             'add_funds' => '充值',
             'subscribe' => '立即订阅',
         ],

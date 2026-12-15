@@ -5,13 +5,19 @@ declare(strict_types=1);
 use App\Actions\Admin\Wallet\AdjustWallet;
 use App\Actions\Analytics\QueueXReads;
 use App\Actions\Wallet\CreditWalletTopUp;
+use App\Actions\Wallet\ReverseWalletTopUp;
+use App\Enums\Analytics\SyncCollector;
+use App\Enums\Analytics\SyncStatus;
+use App\Enums\SocialAccount\Status;
 use App\Enums\Wallet\Operation;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Jobs\Analytics\QueueXReadsAfterCredit;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Jobs\Wallet\IssueWalletTopUpInvoice;
+use App\Models\Account;
 use App\Models\AnalyticsAccountDailySnapshot;
+use App\Models\AnalyticsSyncState;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
@@ -29,6 +35,19 @@ function todaysFollowerSnapshot(SocialAccount $channel): AnalyticsAccountDailySn
         'platform' => $channel->platform,
         'date' => now('UTC')->toDateString(),
     ]);
+}
+
+/** @return array<string, string> */
+function insightsTopUpMetadata(Account $account, string $type): array
+{
+    return [
+        'trypost_wallet_account_id' => $account->id,
+        'trypost_wallet_amount_micros' => '25000000',
+        'trypost_wallet_type' => $type,
+        'trypost_wallet_actor_id' => $account->owner_id,
+        'trypost_wallet_payment_currency' => 'usd',
+        'trypost_wallet_payment_amount' => '2500',
+    ];
 }
 
 beforeEach(function (): void {
@@ -92,7 +111,16 @@ test('turning Insights off reads nothing', function () {
     Queue::assertNotPushed(CollectAccountDailySnapshot::class);
 });
 
-test('insights and settings tell the owner the balance does not cover the X reads', function (string $route) {
+test('insights and settings tell the owner the balance does not cover the X reads', function (string $route, bool $imported, int $neededMicros) {
+    if ($imported) {
+        AnalyticsSyncState::factory()->forAccount($this->channel)->create([
+            'collector' => SyncCollector::PublicationBackfill,
+            'status' => SyncStatus::Complete,
+        ]);
+    }
+
+    setWalletBalanceThroughLedger($this->account->wallet, $neededMicros - 1);
+
     $this->actingAs($this->owner)
         ->get(route($route, $this->channel))
         ->assertInertia(fn ($page) => $page
@@ -100,12 +128,15 @@ test('insights and settings tell the owner the balance does not cover the X read
             ->where('walletStatus.can_top_up', true)
             ->where('walletStatus.needs_subscription', false));
 
-    setWalletBalanceThroughLedger($this->account->wallet, Operation::XUserRead->priceMicros());
+    setWalletBalanceThroughLedger($this->account->wallet->refresh(), $neededMicros);
 
     $this->actingAs($this->owner)
         ->get(route($route, $this->channel))
         ->assertInertia(fn ($page) => $page->where('xReadsUnfunded', false));
-})->with(['app.channels.insights', 'app.channels.settings']);
+})->with(['app.channels.insights', 'app.channels.settings'])->with([
+    'import pending' => [false, Operation::XPostRead->costMicros(5)],
+    'import done' => [true, Operation::XUserRead->priceMicros()],
+]);
 
 test('insights names the owner to a member when the balance does not cover the X reads', function () {
     $member = workspaceMember($this->workspace);
@@ -149,7 +180,7 @@ test('a channel of another network is never short of X reads', function () {
         ->assertInertia(fn ($page) => $page->where('xReadsUnfunded', false));
 });
 
-test('money landing in the wallet queues the follower reads once for a burst of credits', function (Closure $credit) {
+test('money landing in the wallet queues the X reads once for a burst of credits', function (Closure $credit) {
     $credit($this);
     $credit($this);
 
@@ -158,21 +189,18 @@ test('money landing in the wallet queues the follower reads once for a burst of 
 })->with([
     'top-up' => [function ($test): void {
         Mail::fake();
-        app(CreditWalletTopUp::class)->forStripePayment([
-            'trypost_wallet_account_id' => $test->account->id,
-            'trypost_wallet_amount_micros' => '25000000',
-            'trypost_wallet_type' => 'top_up',
-            'trypost_wallet_actor_id' => $test->owner->id,
-            'trypost_wallet_payment_currency' => 'usd',
-            'trypost_wallet_payment_amount' => '2500',
-        ], 'pi_'.Str::random(10), null);
+        app(CreditWalletTopUp::class)->forStripePayment(insightsTopUpMetadata($test->account, 'top_up'), 'pi_'.Str::random(10), null);
+    }],
+    'auto top-up' => [function ($test): void {
+        Mail::fake();
+        app(CreditWalletTopUp::class)->forStripePayment(insightsTopUpMetadata($test->account, 'auto_top_up'), 'pi_'.Str::random(10), null);
     }],
     'admin credit' => [function ($test): void {
         app(AdjustWallet::class)->execute(User::factory()->create(), $test->account, Micros::fromDollars(5), 'Goodwill', (string) Str::uuid());
     }],
 ]);
 
-test('an admin debit queues no follower read', function () {
+test('an admin debit queues no X read', function () {
     setWalletBalanceThroughLedger($this->account->wallet, Micros::fromDollars(10));
 
     app(AdjustWallet::class)->execute(User::factory()->create(), $this->account, -Micros::fromDollars(5), 'Refund', (string) Str::uuid());
@@ -180,11 +208,12 @@ test('an admin debit queues no follower read', function () {
     Queue::assertNotPushed(QueueXReadsAfterCredit::class);
 });
 
-test('after a credit, each X channel with Insights on and no read today gets one follower read', function () {
+test('after a credit, each X channel with Insights on and no read today gets one follower read and its import', function () {
     setWalletBalanceThroughLedger($this->account->wallet, Micros::fromDollars(10));
     $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
     $readToday = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'x_analytics_enabled_at' => now()]);
     todaysFollowerSnapshot($readToday);
+    $expired = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'x_analytics_enabled_at' => now(), 'status' => Status::TokenExpired]);
     $insightsOff = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $bluesky = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id]);
     $otherWorkspace = Workspace::factory()->create(['account_id' => $this->account->id, 'user_id' => $this->owner->id]);
@@ -195,10 +224,12 @@ test('after a credit, each X channel with Insights on and no read today gets one
 
     app()->call([new QueueXReadsAfterCredit($this->account->id), 'handle']);
 
+    $importedChannels = Queue::pushed(BootstrapAccountAnalytics::class)->map(fn (BootstrapAccountAnalytics $job): string => $job->socialAccountId)->sort()->values()->all();
     $readChannels = Queue::pushed(CollectAccountDailySnapshot::class)->map(fn (CollectAccountDailySnapshot $job): string => $job->socialAccountId)->sort()->values()->all();
 
     expect($readChannels)->toBe(collect([$this->channel->id, $secondWorkspaceChannel->id])->sort()->values()->all())
-        ->and($readChannels)->not->toContain($readToday->id, $insightsOff->id, $bluesky->id, $otherAccountChannel->id);
+        ->and($importedChannels)->toBe(collect([$this->channel->id, $readToday->id, $secondWorkspaceChannel->id])->sort()->values()->all())
+        ->and($readChannels)->not->toContain($readToday->id, $expired->id, $insightsOff->id, $bluesky->id, $otherAccountChannel->id);
 });
 
 test('after a credit that still does not cover one read, nothing is read', function () {
@@ -218,4 +249,21 @@ test('a credit reads nothing with wallet billing off', function () {
     app(QueueXReads::class)->forAccount($this->account);
 
     Queue::assertNotPushed(CollectAccountDailySnapshot::class);
+});
+
+test('a card refund that failed queues the X reads once, and the refund itself queues none', function () {
+    Mail::fake();
+    $metadata = insightsTopUpMetadata($this->account, 'top_up');
+    app(CreditWalletTopUp::class)->forStripePayment($metadata, 'pi_refunded', null);
+    Queue::fake([QueueXReadsAfterCredit::class, CheckWalletBalance::class]);
+    $reverse = app(ReverseWalletTopUp::class);
+
+    $reverse->forCardRefund($metadata, 'pi_refunded', 2500, 2500);
+
+    Queue::assertNotPushed(QueueXReadsAfterCredit::class);
+
+    $reverse->restoreUndoneCardRefund($metadata, 'pi_refunded', 're_failed', 0, 2500);
+    $reverse->restoreUndoneCardRefund($metadata, 'pi_refunded', 're_failed', 0, 2500);
+
+    Queue::assertPushedTimes(QueueXReadsAfterCredit::class, 1);
 });

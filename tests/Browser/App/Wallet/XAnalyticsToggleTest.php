@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Enums\Analytics\SyncCollector;
+use App\Enums\Analytics\SyncStatus;
 use App\Enums\SocialAccount\Platform;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Models\AnalyticsAccountDailySnapshot;
+use App\Models\AnalyticsSyncState;
 use App\Models\SocialAccount;
 use Illuminate\Support\Facades\Queue;
 
@@ -36,7 +39,8 @@ test('the owner turns X analytics on from the channel settings', function () {
     waitFor($page, '@x-analytics-toggle');
 
     $page->assertSeeIn('@x-analytics-description', '$0.03')
-        ->assertSeeIn('@x-analytics-description', '$0.30');
+        ->assertSeeIn('@x-analytics-description', '$0.30')
+        ->assertSeeIn('@x-analytics-description', '$0.50');
 
     $page->click('@x-analytics-toggle');
     waitForState($page, '@x-analytics-toggle', "element.getAttribute('aria-checked') === 'true'");
@@ -61,6 +65,7 @@ test('insights of an X channel that never had a read offers to turn analytics on
 
     $page = visit(route('app.channels.insights', $this->channel));
     waitFor($page, '@x-analytics-empty');
+    $page->assertSeeIn('@x-analytics-empty', '$0.50');
 
     $page->click('@x-analytics-enable');
     waitForGone($page, '@x-analytics-empty');
@@ -76,7 +81,9 @@ test('insights of an X channel with stored numbers keeps them and offers to turn
     $page = visit(route('app.channels.insights', $this->channel));
     waitFor($page, '@x-analytics-notice');
 
-    $page->assertMissing('@x-analytics-empty')->assertNoJavaScriptErrors();
+    $page->assertMissing('@x-analytics-empty')
+        ->assertSeeIn('@x-analytics-notice', '$0.50')
+        ->assertNoJavaScriptErrors();
 });
 
 test('a workspace admin sees who can turn analytics on in insights', function () {
@@ -211,4 +218,68 @@ test('turning Insights on with an empty balance tells the owner the reads need f
     waitFor($page, '@x-analytics-unfunded');
 
     $page->assertVisible('@x-analytics-unfunded-top-up')->assertNoJavaScriptErrors();
+});
+
+test('the description names no import once the history is imported', function () {
+    AnalyticsSyncState::factory()->forAccount($this->channel)->create([
+        'collector' => SyncCollector::PublicationBackfill,
+        'status' => SyncStatus::Complete,
+    ]);
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.settings', $this->channel));
+    waitFor($page, '@x-analytics-description');
+
+    $page->assertSeeIn('@x-analytics-description', '$0.30')
+        ->assertDontSeeIn('@x-analytics-description', '$0.50')
+        ->assertNoJavaScriptErrors();
+});
+
+test('the balance notice goes away once funds land and the owner comes back', function () {
+    $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.insights', $this->channel));
+    waitFor($page, '@x-analytics-unfunded');
+    $page->assertMissing('@analytics-import-coverage');
+
+    setSignedInWalletBalance(5_000_000);
+    $page->script("window.dispatchEvent(new Event('focus'))");
+
+    waitForGone($page, '@x-analytics-unfunded');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a workspace admin reads who can add the funds, with no link', function () {
+    $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
+    $admin = workspaceMember($this->workspace, 'admin');
+    connectAiTo($admin);
+    $this->actingAs($admin);
+
+    $page = visit(route('app.channels.insights', $this->channel));
+    waitForText($page, '@x-analytics-unfunded', $this->owner->name);
+
+    $page->assertMissing('@x-analytics-unfunded-top-up')
+        ->assertMissing('@x-analytics-unfunded-subscribe')
+        ->assertNoJavaScriptErrors();
+});
+
+test('an owner without a subscription is asked to subscribe for the Insights', function () {
+    putOnGenericTrial($this->workspace->account);
+    $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.insights', $this->channel));
+    waitFor($page, '@x-analytics-unfunded-subscribe');
+
+    $page->assertMissing('@x-analytics-unfunded-top-up')->assertNoJavaScriptErrors();
+});
+
+test('insights of an X channel with Insights off says nothing about the balance', function () {
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.insights', $this->channel));
+    waitFor($page, '@x-analytics-empty');
+
+    $page->assertMissing('@x-analytics-unfunded')->assertNoJavaScriptErrors();
 });

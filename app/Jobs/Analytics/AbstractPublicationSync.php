@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs\Analytics;
 
 use App\Actions\Analytics\AdvanceAnalyticsSyncState;
-use App\Actions\Analytics\QueuePublicationMetricsForPage;
+use App\Actions\Analytics\QueueFirstPublicationReads;
 use App\Actions\Post\ImportExternalPosts;
 use App\Dto\Analytics\PublicationPage;
 use App\Enums\Analytics\SyncCollector;
@@ -83,7 +83,7 @@ abstract class AbstractPublicationSync implements ShouldQueue
     public function handle(
         AdvanceAnalyticsSyncState $sync,
         PublicationHistoryCollectorFactory $collectors,
-        QueuePublicationMetricsForPage $metrics,
+        QueueFirstPublicationReads $firstReads,
         AnalyticsJobLog $log,
     ): void {
         $channel = SocialAccount::query()
@@ -145,14 +145,14 @@ abstract class AbstractPublicationSync implements ShouldQueue
         foreach (rescue(fn (): array => ImportExternalPosts::execute($channel), []) as $postId) {
             ImportExternalPostMedia::dispatch($postId);
         }
-        $metrics->handle($channel, $page);
+        $firstReads->forPage($channel, $page);
 
         if ($result['advanced'] && ! $result['terminal']) {
             static::dispatch($channel->id, $this->syncStateId)->afterCommit();
         }
     }
 
-    /** @param array{cursor: ?string, revision: int, cutoff: CarbonImmutable, page_size: ?int} $capture */
+    /** @param array{cursor: ?string, revision: int, cutoff: CarbonImmutable, page_size: ?int, published_before: ?CarbonImmutable} $capture */
     private function readPage(AbstractPublicationHistoryCollector $collector, SocialAccount $channel, array $capture): PublicationPage
     {
         if (blank($capture['page_size'])) {
@@ -163,7 +163,7 @@ abstract class AbstractPublicationSync implements ShouldQueue
             return PublicationPage::notRequested();
         }
 
-        return $collector->pageOfSize($channel, $capture['cursor'], $capture['cutoff'], $capture['page_size']);
+        return $collector->pageOfSize($channel, $capture['cursor'], $capture['cutoff'], $capture['page_size'], $capture['published_before']);
     }
 
     private static function cursorLabel(?string $cursor): string

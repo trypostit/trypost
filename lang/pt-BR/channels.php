@@ -323,9 +323,9 @@ return [
         'owner_only' => 'Só o dono da conta pode ativar os Insights deste canal.',
         'save_failed' => 'Não foi possível atualizar os Insights. Tente de novo.',
         'unfunded' => [
-            'owner' => 'Seu saldo de :balance não cobre as leituras do X, então os Insights deste canal não estão sendo atualizados. Para atualizá-los, adicione saldo.',
-            'member' => 'O saldo de :balance não cobre as leituras do X, então os Insights deste canal não estão sendo atualizados. Para atualizá-los, :owner precisa adicionar saldo.',
-            'owner_unsubscribed' => 'Seu saldo de :balance não cobre as leituras do X, então os Insights deste canal não estão sendo atualizados. Para atualizá-los, assine e adicione saldo.',
+            'owner' => 'Seu saldo de :balance não cobre os Insights deste canal, então eles não estão sendo atualizados. Para atualizá-los, adicione saldo.',
+            'member' => 'O saldo de :balance não cobre os Insights deste canal, então eles não estão sendo atualizados. Para atualizá-los, :owner precisa adicionar saldo.',
+            'owner_unsubscribed' => 'Seu saldo de :balance não cobre os Insights deste canal, então eles não estão sendo atualizados. Para atualizá-los, assine e adicione saldo.',
             'add_funds' => 'Adicionar saldo',
             'subscribe' => 'Assinar agora',
         ],

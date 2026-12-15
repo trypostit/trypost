@@ -7,6 +7,7 @@ use App\Enums\Analytics\SyncCollector;
 use App\Enums\Analytics\SyncStatus;
 use App\Enums\PostHog\XAnalyticsEvent;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
+use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Jobs\PostHog\TrackXAnalyticsToggled;
 use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\AnalyticsPublicationDailySnapshot;
@@ -17,6 +18,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function (): void {
@@ -66,19 +68,24 @@ test('a second request to turn it on that started before the first one ended cha
     Bus::assertDispatchedTimes(TrackXAnalyticsToggled::class, 1);
 });
 
-test('turning it on again keeps the sync state the channel already had', function () {
+test('turning it on again runs no second import for a channel that finished one before the wallet', function () {
+    Http::fake();
+    Queue::fake([CollectAccountDailySnapshot::class]);
     $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
     $state = AnalyticsSyncState::factory()->create([
         ...AnalyticsSyncState::identityFor($this->channel),
         'social_account_id' => $this->channel->id,
         'collector' => SyncCollector::PublicationBackfill,
-        'status' => SyncStatus::Partial,
+        'status' => SyncStatus::Complete,
     ]);
 
     $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => false])->assertNoContent();
     $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => true])->assertNoContent();
 
-    expect($state->fresh()->status)->toBe(SyncStatus::Partial);
+    (new BootstrapAccountAnalytics($this->channel->id))->handle();
+
+    expect($state->fresh()->status)->toBe(SyncStatus::Complete);
+    Http::assertNothingSent();
 });
 
 test('turning it on moves discovery past the time it was off and keeps the import unfinished', function () {
@@ -176,7 +183,7 @@ test('the channel settings page tells the owner the toggle and the estimate', fu
             ->where('xAnalyticsEstimate.followers_per_month', '$0.30'));
 });
 
-test('the estimate names the cost of importing the history until it is imported', function () {
+test('the estimate names the cost of importing the history', function () {
     config()->set('trypost.analytics.x_backfill_limit', 80);
 
     $this->actingAs($this->owner)
@@ -184,16 +191,49 @@ test('the estimate names the cost of importing the history until it is imported'
         ->assertInertia(fn ($page) => $page
             ->where('xAnalyticsEstimate.history.count', 80)
             ->where('xAnalyticsEstimate.history.cost', '$0.80'));
+});
 
+test('the estimate names no import once it is done', function (SyncStatus $status, ?string $reason) {
     AnalyticsSyncState::factory()->forAccount($this->channel)->create([
         'collector' => SyncCollector::PublicationBackfill,
-        'status' => SyncStatus::Partial,
+        'status' => $status,
+        'last_error_category' => $reason,
     ]);
 
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
         ->assertInertia(fn ($page) => $page->where('xAnalyticsEstimate.history', null));
-});
+})->with([
+    'complete' => [SyncStatus::Complete, null],
+    'provider limit' => [SyncStatus::ProviderLimited, 'provider_limited'],
+    'our limit' => [SyncStatus::Partial, AnalyticsSyncState::X_BACKFILL_LIMIT_REACHED],
+]);
+
+test('the estimate still names the import while it would run again', function (SyncStatus $status, ?string $reason) {
+    AnalyticsSyncState::factory()->forAccount($this->channel)->create([
+        'collector' => SyncCollector::PublicationBackfill,
+        'status' => $status,
+        'last_error_category' => $reason,
+    ]);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.channels.settings', $this->channel))
+        ->assertInertia(fn ($page) => $page->where('xAnalyticsEstimate.history.count', 50));
+})->with([
+    'pending' => [SyncStatus::Pending, null],
+    'running' => [SyncStatus::Running, null],
+    'refused' => [SyncStatus::Failed, 'permission'],
+    'queue failed' => [SyncStatus::Failed, 'queue_failed'],
+    'expired cursor' => [SyncStatus::Partial, 'reconnect_cursor_expired'],
+]);
+
+test('the estimate names no import when the limit is too small to run one', function (int $limit) {
+    config()->set('trypost.analytics.x_backfill_limit', $limit);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.channels.settings', $this->channel))
+        ->assertInertia(fn ($page) => $page->where('xAnalyticsEstimate.history', null));
+})->with([0, 3]);
 
 test('the channel settings page does not offer the toggle to a workspace admin', function () {
     $admin = workspaceMember($this->workspace, 'admin');
@@ -256,6 +296,10 @@ test('insights gives the X analytics estimate to an X channel only', function ()
 
 test('setting the state it already has changes nothing and tracks nothing', function () {
     enablePostHog();
+    AnalyticsSyncState::factory()->forAccount($this->channel)->create([
+        'collector' => SyncCollector::PublicationDiscovery,
+        'high_watermark_at' => now()->subDays(30),
+    ]);
     Bus::fake([TrackXAnalyticsToggled::class]);
 
     $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => true])->assertNoContent();

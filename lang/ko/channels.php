@@ -323,9 +323,9 @@ return [
         'owner_only' => '이 채널의 Insights는 계정 소유자만 켤 수 있습니다.',
         'save_failed' => 'Insights를 업데이트하지 못했습니다. 다시 시도하세요.',
         'unfunded' => [
-            'owner' => '잔액 :balance(으)로는 X 읽기 비용이 부족해 이 채널의 Insights가 업데이트되지 않습니다. 업데이트하려면 잔액을 추가하세요.',
-            'member' => '잔액 :balance(으)로는 X 읽기 비용이 부족해 이 채널의 Insights가 업데이트되지 않습니다. 업데이트하려면 :owner 님이 잔액을 추가해야 합니다.',
-            'owner_unsubscribed' => '잔액 :balance(으)로는 X 읽기 비용이 부족해 이 채널의 Insights가 업데이트되지 않습니다. 업데이트하려면 구독하고 잔액을 추가하세요.',
+            'owner' => '잔액 :balance(으)로는 이 채널의 Insights 비용이 부족해 업데이트되지 않습니다. 업데이트하려면 잔액을 추가하세요.',
+            'member' => '잔액 :balance(으)로는 이 채널의 Insights 비용이 부족해 업데이트되지 않습니다. 업데이트하려면 :owner 님이 잔액을 추가해야 합니다.',
+            'owner_unsubscribed' => '잔액 :balance(으)로는 이 채널의 Insights 비용이 부족해 업데이트되지 않습니다. 업데이트하려면 구독하고 잔액을 추가하세요.',
             'add_funds' => '잔액 추가',
             'subscribe' => '지금 구독하기',
         ],
