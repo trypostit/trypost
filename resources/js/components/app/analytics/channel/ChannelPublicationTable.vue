@@ -12,6 +12,7 @@ import {
 import { computed, ref } from 'vue';
 
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
+import InsightsMetricName from '@/components/app/analytics/InsightsMetricName.vue';
 import PublicationTypeBadge from '@/components/app/analytics/PublicationTypeBadge.vue';
 import RankBadge from '@/components/app/analytics/RankBadge.vue';
 import TablePagination from '@/components/app/analytics/TablePagination.vue';
@@ -305,12 +306,9 @@ const display = (row: ChannelPublicationRow, key: SummaryMetric): string => {
                                         v-if="!isSortable(column)"
                                         class="whitespace-nowrap"
                                         :data-testid="`insights-column-head-${column}`"
-                                        >{{
-                                            $t(
-                                                `analytics.channel.metrics.${column}.label`,
-                                            )
-                                        }}</span
-                                    >
+                                        ><InsightsMetricName
+                                            :label="`analytics.channel.metrics.${column}.label`"
+                                    /></span>
                                     <button
                                         v-else
                                         type="button"
@@ -318,11 +316,9 @@ const display = (row: ChannelPublicationRow, key: SummaryMetric): string => {
                                         :data-testid="`insights-sort-${column}`"
                                         @click="changeSort(column)"
                                     >
-                                        {{
-                                            $t(
-                                                `analytics.channel.metrics.${column}.label`,
-                                            )
-                                        }}
+                                        <InsightsMetricName
+                                            :label="`analytics.channel.metrics.${column}.label`"
+                                        />
                                         <IconChevronDown
                                             :class="[
                                                 'size-3 transition-opacity',
@@ -380,11 +376,9 @@ const display = (row: ChannelPublicationRow, key: SummaryMetric): string => {
                                                     toggleColumn(metric, $event)
                                                 "
                                             >
-                                                {{
-                                                    $t(
-                                                        `analytics.channel.metrics.${metric}.label`,
-                                                    )
-                                                }}
+                                                <InsightsMetricName
+                                                    :label="`analytics.channel.metrics.${metric}.label`"
+                                                />
                                             </DropdownMenuCheckboxItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>

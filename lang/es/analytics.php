@@ -389,6 +389,7 @@ return [
     'insights' => [
         'export' => [
             'button' => 'Exportar',
+            'youtube_unavailable' => 'La exportación de datos de YouTube no está disponible.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => 'Periodo',
@@ -492,5 +493,70 @@ return [
         'share_caption' => '{1} ¡Llevo :count semana publicando sin parar con TryPost!|[0,*] ¡Llevo :count semanas seguidas publicando con TryPost!',
         'image_weeks' => '{1} semana|[0,*] semanas',
         'image_tagline' => '¡publicando sin parar!',
+    ],
+    'youtube' => [
+        'dashboard' => [
+            'total_followers' => 'Total de suscriptores',
+            'reactions' => 'Me gusta',
+            'followers' => 'Suscriptores',
+            'followers_chart_mode' => 'Tipo de gráfico de suscriptores',
+            'followers_line_description' => 'Suscriptores por cuenta a lo largo del tiempo',
+            'no_follower_data' => 'No hay historial de suscriptores para este período.',
+            'no_ranked_posts' => 'No hay publicaciones con Me gusta o comentarios medidos en este período.',
+            'filtered_no_followers' => 'No hay datos de suscriptores de los canales seleccionados en este período. Prueba otro rango de fechas o borra el filtro de canales.',
+        ],
+        'channel' => [
+            'series' => [
+                'followers' => 'Suscriptores',
+                'net_followers' => 'Nuevos suscriptores',
+            ],
+            'metrics_card' => [
+                'not_enough_history' => 'Todavía no hay historial suficiente. Los suscriptores se registran día a día; vuelve pronto.',
+                'menu' => [
+                    'followers' => 'Suscriptores',
+                    'net_followers' => 'Nuevos suscriptores',
+                ],
+                'presets' => [
+                    'content_impact' => ['title' => 'Publicaciones y suscriptores'],
+                    'audience_growth' => ['title' => 'Suscriptores en el tiempo'],
+                    'visibility' => [
+                        'title' => 'Vistas del perfil y suscriptores',
+                        'about' => 'Muestra cuántas personas que descubren tu canal terminan suscribiéndose.',
+                    ],
+                    'follower_growth_rate' => [
+                        'label' => 'Crecimiento de suscriptores',
+                        'about' => 'Muestra cuánto crecieron tus suscriptores cada mes en los últimos 12 meses.',
+                    ],
+                ],
+            ],
+            'metrics' => [
+                'followers' => [
+                    'label' => 'Total de suscriptores',
+                    'about' => 'Tu número de suscriptores al final del período seleccionado, según la lectura más reciente que informó YouTube.',
+                ],
+                'reactions' => [
+                    'label' => 'Me gusta',
+                    'about' => 'Muestra cuántas personas dieron Me gusta a tu video.',
+                    'about_network' => 'Muestra cuántas personas dieron Me gusta a tu video.',
+                ],
+                'net_followers' => [
+                    'label' => 'Nuevos suscriptores',
+                    'about' => 'Suscriptores ganados menos suscriptores perdidos en el período seleccionado.',
+                ],
+            ],
+        ],
+        'metrics' => [
+            'followers' => 'Suscriptores',
+            'reactions' => 'Me gusta',
+        ],
+        'insights' => [
+            'sync' => [
+                'followers' => 'El número de suscriptores se guarda una vez al día.',
+            ],
+            'about' => [
+                'top_posts' => 'Tus cinco videos del periodo con más Me gusta o comentarios.',
+                'followers' => 'Suscriptores por canal al final del periodo y cómo cambió la cifra.',
+            ],
+        ],
     ],
 ];

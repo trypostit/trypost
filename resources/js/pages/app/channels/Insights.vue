@@ -20,11 +20,13 @@ import EmptyState from '@/components/app/EmptyState.vue';
 import LabelFilter from '@/components/app/labels/LabelFilter.vue';
 import PublishHeader from '@/components/app/publish/PublishHeader.vue';
 import { useUnfundedXReads } from '@/composables/app/channels/useUnfundedXReads';
+import { provideInsightsPlatforms } from '@/composables/app/insights/useYouTubeNames';
 import { useAnalyticsCoveragePoll } from '@/composables/app/useAnalyticsCoveragePoll';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { accountLabel } from '@/lib/app/analyticsAccounts';
 import { showsPostTypeFilter } from '@/lib/app/channelInsights';
+import { isOnlyYouTube } from '@/lib/app/youtubeNames';
 import { insights } from '@/routes/app/channels';
 import type {
     AnalyticsReport,
@@ -111,6 +113,10 @@ const unfundedXWallet = useUnfundedXReads(
 );
 
 const url = computed(() => insights.url(props.channel.id));
+
+const onlyYouTube = computed((): boolean => isOnlyYouTube([props.channel.platform]));
+
+provideInsightsPlatforms(computed((): string[] => [props.channel.platform]));
 /** The channel as the share cards name it: its name or handle, else its network. */
 const shareChannel = computed((): string =>
     accountLabel({
@@ -249,6 +255,7 @@ watch(selectedTypes, applyFilters, { deep: true });
                         <InsightsExportMenu
                             :query="exportQuery"
                             :channel-id="channel.id"
+                            :unavailable="onlyYouTube"
                         />
                     </div>
                 </div>

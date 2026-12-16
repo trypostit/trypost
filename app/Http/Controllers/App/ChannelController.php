@@ -272,6 +272,7 @@ class ChannelController extends Controller
         $workspace = $request->user()->currentWorkspace;
         $this->authorize('view', $workspace);
         abort_unless($account->platform->isIncludedInAnalytics(), HttpResponse::HTTP_NOT_FOUND);
+        abort_unless($account->platform->allowsInsightsExport(), HttpResponse::HTTP_FORBIDDEN);
 
         $format = ExportFormat::from($format);
         $timezone = $request->user()->timezone;

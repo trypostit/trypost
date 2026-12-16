@@ -389,6 +389,7 @@ return [
     'insights' => [
         'export' => [
             'button' => 'Exportieren',
+            'youtube_unavailable' => 'Der Export von YouTube-Daten ist nicht verfügbar.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => 'Zeitraum',
@@ -492,5 +493,70 @@ return [
         'share_caption' => '{1} Ich poste seit :count Woche in Folge mit TryPost!|[0,*] Ich poste seit :count Wochen in Folge mit TryPost!',
         'image_weeks' => '{1} Woche|[0,*] Wochen',
         'image_tagline' => 'regelmäßig gepostet!',
+    ],
+    'youtube' => [
+        'dashboard' => [
+            'total_followers' => 'Abonnenten insgesamt',
+            'reactions' => 'Likes',
+            'followers' => 'Abonnenten',
+            'followers_chart_mode' => 'Ansicht des Abonnenten-Diagramms',
+            'followers_line_description' => 'Abonnenten je Konto im Zeitverlauf',
+            'no_follower_data' => 'Für diesen Zeitraum ist kein Abonnenten-Verlauf verfügbar.',
+            'no_ranked_posts' => 'Keine Beiträge mit erfassten Likes oder Kommentaren in diesem Zeitraum.',
+            'filtered_no_followers' => 'Keine Abonnenten-Daten der ausgewählten Kanäle in diesem Zeitraum. Versuche einen anderen Zeitraum oder setze den Kanalfilter zurück.',
+        ],
+        'channel' => [
+            'series' => [
+                'followers' => 'Abonnenten',
+                'net_followers' => 'Neue Abonnenten',
+            ],
+            'metrics_card' => [
+                'not_enough_history' => 'Noch nicht genug Verlauf. Abonnenten werden täglich erfasst – schau bald wieder vorbei.',
+                'menu' => [
+                    'followers' => 'Abonnenten',
+                    'net_followers' => 'Neue Abonnenten',
+                ],
+                'presets' => [
+                    'content_impact' => ['title' => 'Beiträge und Abonnenten'],
+                    'audience_growth' => ['title' => 'Abonnenten im Zeitverlauf'],
+                    'visibility' => [
+                        'title' => 'Profilaufrufe und Abonnenten',
+                        'about' => 'Zeigt, wie viele Menschen, die deinen Kanal entdecken, ihn auch abonnieren.',
+                    ],
+                    'follower_growth_rate' => [
+                        'label' => 'Abonnentenwachstum',
+                        'about' => 'Zeigt, wie stark deine Abonnenten in jedem der letzten 12 Monate gewachsen sind.',
+                    ],
+                ],
+            ],
+            'metrics' => [
+                'followers' => [
+                    'label' => 'Abonnenten insgesamt',
+                    'about' => 'Deine Abonnentenzahl am Ende des gewählten Zeitraums, laut dem neuesten Stand, den YouTube gemeldet hat.',
+                ],
+                'reactions' => [
+                    'label' => 'Likes',
+                    'about' => 'Zeigt, wie vielen Menschen dein Video gefallen hat.',
+                    'about_network' => 'Zeigt, wie vielen Menschen dein Video gefallen hat.',
+                ],
+                'net_followers' => [
+                    'label' => 'Neue Abonnenten',
+                    'about' => 'Gewonnene minus verlorene Abonnenten im gewählten Zeitraum.',
+                ],
+            ],
+        ],
+        'metrics' => [
+            'followers' => 'Abonnenten',
+            'reactions' => 'Likes',
+        ],
+        'insights' => [
+            'sync' => [
+                'followers' => 'Abonnentenzahlen werden einmal täglich gespeichert.',
+            ],
+            'about' => [
+                'top_posts' => 'Deine fünf Videos des Zeitraums mit den meisten Likes oder Kommentaren.',
+                'followers' => 'Abonnenten pro Kanal am Ende des Zeitraums und wie sich die Zahl verändert hat.',
+            ],
+        ],
     ],
 ];

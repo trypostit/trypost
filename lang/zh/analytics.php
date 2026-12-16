@@ -389,6 +389,7 @@ return [
     'insights' => [
         'export' => [
             'button' => '导出',
+            'youtube_unavailable' => '无法导出 YouTube 数据。',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => '时间范围',
@@ -492,5 +493,70 @@ return [
         'share_caption' => '我已用 TryPost 连续发布 :count 周！',
         'image_weeks' => '周',
         'image_tagline' => '持续发布中！',
+    ],
+    'youtube' => [
+        'dashboard' => [
+            'total_followers' => '订阅者总数',
+            'reactions' => '点赞',
+            'followers' => '订阅者',
+            'followers_chart_mode' => '订阅者图表模式',
+            'followers_line_description' => '各账号订阅者数随时间的变化',
+            'no_follower_data' => '此时间段没有订阅者历史数据。',
+            'no_ranked_posts' => '此时间段没有测得点赞或评论的帖子。',
+            'filtered_no_followers' => '此期间所选频道没有订阅者数据。请尝试其他日期范围或清除频道筛选。',
+        ],
+        'channel' => [
+            'series' => [
+                'followers' => '订阅者',
+                'net_followers' => '新增订阅者',
+            ],
+            'metrics_card' => [
+                'not_enough_history' => '历史数据还不够。订阅者数每天记录一次，请稍后再来查看。',
+                'menu' => [
+                    'followers' => '订阅者',
+                    'net_followers' => '新增订阅者',
+                ],
+                'presets' => [
+                    'content_impact' => ['title' => '帖子与订阅者'],
+                    'audience_growth' => ['title' => '订阅者变化'],
+                    'visibility' => [
+                        'title' => '主页浏览与订阅者',
+                        'about' => '显示发现你频道的人中有多少人订阅了你。',
+                    ],
+                    'follower_growth_rate' => [
+                        'label' => '订阅者增长率',
+                        'about' => '显示过去 12 个月中每个月订阅者增长了多少。',
+                    ],
+                ],
+            ],
+            'metrics' => [
+                'followers' => [
+                    'label' => '订阅者总数',
+                    'about' => '所选时间段结束时的订阅者数，取自 YouTube 报告的最新数值。',
+                ],
+                'reactions' => [
+                    'label' => '点赞',
+                    'about' => '显示有多少人点赞了你的视频。',
+                    'about_network' => '显示有多少人点赞了你的视频。',
+                ],
+                'net_followers' => [
+                    'label' => '新增订阅者',
+                    'about' => '所选时间段内获得的订阅者减去流失的订阅者。',
+                ],
+            ],
+        ],
+        'metrics' => [
+            'followers' => '订阅者',
+            'reactions' => '点赞',
+        ],
+        'insights' => [
+            'sync' => [
+                'followers' => '订阅者数每天保存一次。',
+            ],
+            'about' => [
+                'top_posts' => '本期间点赞或评论最多的五个视频。',
+                'followers' => '期间结束时各频道的订阅者数及其变化。',
+            ],
+        ],
     ],
 ];

@@ -56,6 +56,11 @@ enum Platform: string
         };
     }
 
+    public function allowsInsightsExport(): bool
+    {
+        return $this !== self::YouTube;
+    }
+
     public function reportsPublicationFollows(): bool
     {
         return match ($this) {

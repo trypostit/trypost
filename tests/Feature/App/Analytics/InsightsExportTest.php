@@ -306,3 +306,20 @@ test('the export keeps a post the network deleted without its link', function ()
     expect(data_get($rows->get('alpha-reel'), 5))->toBe('')
         ->and(data_get($rows->get('bravo-post'), 5))->toBe('https://example.com/bravo-post');
 });
+
+test('insights filtered to youtube channels only cannot be exported', function () {
+    $first = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube]);
+    $second = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube]);
+
+    $this->actingAs($this->user)
+        ->get(insightsExportRoute('csv', ['channels' => [$first->id, $second->id]]))
+        ->assertForbidden();
+});
+
+test('insights with youtube and another network can still be exported', function () {
+    $youtube = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube]);
+
+    $this->actingAs($this->user)
+        ->get(insightsExportRoute('csv', ['channels' => [$youtube->id, $this->facebook->id]]))
+        ->assertOk();
+});

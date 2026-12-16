@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
+import InsightsMetricName from '@/components/app/analytics/InsightsMetricName.vue';
 import RankBadge from '@/components/app/analytics/RankBadge.vue';
 import AccountIdentity from '@/components/app/analytics/workspace/AccountIdentity.vue';
 import AnalyticsModeToggle from '@/components/app/analytics/workspace/AnalyticsModeToggle.vue';
@@ -9,6 +10,7 @@ import AppLogo from '@/components/app/AppLogo.vue';
 import PostDetailsDialog from '@/components/app/publish/PostDetailsDialog.vue';
 import PublicationDetailsDialog from '@/components/app/publish/PublicationDetailsDialog.vue';
 import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
+import { useYouTubeNames } from '@/composables/app/insights/useYouTubeNames';
 import { usePostDetails } from '@/composables/app/usePostDetails';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
@@ -18,6 +20,8 @@ import { formatNumberCompact } from '@/lib/utils';
 import type { TopPost, WorkspaceAnalyticsReport } from '@/types/analytics';
 import { Platform } from '@/types/platform';
 
+
+const { nameKey } = useYouTubeNames();
 
 const props = defineProps<{
     topPosts: WorkspaceAnalyticsReport['top_posts'];
@@ -73,7 +77,7 @@ const thumbnailFor = (post: TopPost): string | null => {
 <template>
     <AnalyticsSection
         :title="$t('analytics.dashboard.top_posts')"
-        :info="$t('analytics.insights.about.top_posts')"
+        :info="$t(nameKey('analytics.insights.about.top_posts'))"
         info-testid="analytics-top-posts-about"
         :range="range"
         flush
@@ -95,7 +99,7 @@ const thumbnailFor = (post: TopPost): string | null => {
                     $t(
                         filtered
                             ? 'analytics.dashboard.filtered_no_posts'
-                            : 'analytics.dashboard.no_ranked_posts',
+                            : nameKey('analytics.dashboard.no_ranked_posts'),
                     )
                 }}
             </div>
@@ -116,9 +120,10 @@ const thumbnailFor = (post: TopPost): string | null => {
                             class="font-heading text-2xl leading-8 font-medium text-foreground tabular-nums"
                             >{{ formatNumberCompact(post[metric] ?? 0) }}</span
                         >
-                        <span class="text-xs leading-4 text-muted-foreground">{{
-                            $t(`analytics.dashboard.${metric}`)
-                        }}</span>
+                        <InsightsMetricName
+                            class="text-xs leading-4 text-muted-foreground"
+                            :label="`analytics.dashboard.${metric}`"
+                        />
                     </div>
                     <div class="flex shrink-0 flex-col items-end justify-between gap-1">
                         <RankBadge

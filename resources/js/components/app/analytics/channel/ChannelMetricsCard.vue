@@ -40,6 +40,7 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useYouTubeNames } from '@/composables/app/insights/useYouTubeNames';
 import date from '@/date';
 import {
     availablePresets,
@@ -117,10 +118,12 @@ const modes = [
 const SELECTED = 'border-transparent bg-primary-selected text-primary-text hover:bg-primary-selected hover:text-primary-text';
 
 /** Every series metric's name, kept up to date as the locale loads (see `.ai/rules/js.md`); `reactive` reads each through. */
+const { nameKey } = useYouTubeNames();
+
 const seriesLabels: Record<SeriesMetric, string> = reactive({
     posts: wTrans('analytics.channel.series.posts'),
-    followers: wTrans('analytics.channel.series.followers'),
-    net_followers: wTrans('analytics.channel.series.net_followers'),
+    followers: wTrans(nameKey('analytics.channel.series.followers')),
+    net_followers: wTrans(nameKey('analytics.channel.series.net_followers')),
     reach: wTrans('analytics.channel.series.reach'),
     views: wTrans('analytics.channel.series.views'),
     impressions: wTrans('analytics.channel.series.impressions'),
@@ -398,7 +401,9 @@ const changeMode = (value: string): void => {
                             />
                             {{
                                 $t(
-                                    `analytics.channel.metrics_card.menu.${shownPrimary}`,
+                                    nameKey(
+                                        `analytics.channel.metrics_card.menu.${shownPrimary}`,
+                                    ),
                                 )
                             }}
                         </Button>
@@ -414,7 +419,9 @@ const changeMode = (value: string): void => {
                                             'analytics.channel.metrics_card.metric_menu',
                                             {
                                                 metric: $t(
-                                                    `analytics.channel.metrics_card.menu.${shownPrimary}`,
+                                                    nameKey(
+                                                        `analytics.channel.metrics_card.menu.${shownPrimary}`,
+                                                    ),
                                                 ),
                                             },
                                         )
@@ -448,7 +455,9 @@ const changeMode = (value: string): void => {
                                     />
                                     <span class="truncate">{{
                                         $t(
-                                            `analytics.channel.metrics_card.menu.${metric}`,
+                                            nameKey(
+                                                `analytics.channel.metrics_card.menu.${metric}`,
+                                            ),
                                         )
                                     }}</span>
                                 </DropdownMenuItem>
@@ -476,7 +485,9 @@ const changeMode = (value: string): void => {
                                     />
                                     {{
                                         $t(
-                                            `analytics.channel.metrics_card.presets.${preset.key}.label`,
+                                            nameKey(
+                                                `analytics.channel.metrics_card.presets.${preset.key}.label`,
+                                            ),
                                         )
                                     }}
                                 </Button>
@@ -487,12 +498,16 @@ const changeMode = (value: string): void => {
                             >
                                 <span class="font-medium">{{
                                     $t(
-                                        `analytics.channel.metrics_card.presets.${preset.key}.title`,
+                                        nameKey(
+                                            `analytics.channel.metrics_card.presets.${preset.key}.title`,
+                                        ),
                                     )
                                 }}</span>
                                 <span class="opacity-80">{{
                                     $t(
-                                        `analytics.channel.metrics_card.presets.${preset.key}.about`,
+                                        nameKey(
+                                            `analytics.channel.metrics_card.presets.${preset.key}.about`,
+                                        ),
                                     )
                                 }}</span>
                             </TooltipContent>
@@ -623,7 +638,9 @@ const changeMode = (value: string): void => {
                         >
                             {{
                                 $t(
-                                    'analytics.channel.metrics_card.not_enough_history',
+                                    nameKey(
+                                        'analytics.channel.metrics_card.not_enough_history',
+                                    ),
                                 )
                             }}
                         </div>

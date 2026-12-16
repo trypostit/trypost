@@ -267,12 +267,12 @@ const followersChange = (followers: Followers): MetricDelta | null => {
 
 /** The workspace's followers the way the page's Followers card draws them in `mode`. */
 export const followersShareOption = (
+    label: string,
     followers: Followers,
     range: string,
     mode: FollowersChartMode,
     colors: Record<string, string>,
 ): ShareMetricOption => {
-    const label = trans('analytics.dashboard.followers');
     const figure = formatSeriesValue(followers.total, 'followers');
 
     return shareOption({

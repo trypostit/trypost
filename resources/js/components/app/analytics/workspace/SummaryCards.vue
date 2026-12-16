@@ -4,8 +4,10 @@ import { computed } from 'vue';
 
 import MetricChange from '@/components/analytics/MetricChange.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
+import InsightsMetricName from '@/components/app/analytics/InsightsMetricName.vue';
 import ShareChartButton from '@/components/app/analytics/ShareChartButton.vue';
 import InfoTip from '@/components/app/analytics/workspace/InfoTip.vue';
+import { useYouTubeNames } from '@/composables/app/insights/useYouTubeNames';
 import date from '@/date';
 import {
     countDelta,
@@ -21,6 +23,8 @@ import type {
     SummaryMetric,
 } from '@/types/analytics';
 
+
+const { nameKey } = useYouTubeNames();
 
 const props = defineProps<{
     report: AnalyticsReport;
@@ -136,10 +140,13 @@ const valueRowClass = (index: number): string => {
     return 'flex flex-col items-start gap-1 md:flex-row md:flex-wrap md:items-center md:gap-x-3';
 };
 
-const aboutKey = (key: string): string =>
-    key === 'reactions' && props.network
-        ? 'analytics.channel.metrics.reactions.about_network'
-        : `analytics.channel.metrics.${key}.about`;
+const aboutKey = (key: string): string => {
+    if (key === 'reactions' && props.network) {
+        return nameKey('analytics.channel.metrics.reactions.about_network');
+    }
+
+    return nameKey(`analytics.channel.metrics.${key}.about`);
+};
 
 const testId = (key: string): string =>
     props.availableMetrics ? `insights-card-${key}` : `analytics-summary-${key}`;
@@ -158,7 +165,7 @@ const rangeLabel = computed(() =>
 const buildShareOption = (): ShareMetricOption =>
     summaryShareOption(
         cards.value.map((card) => ({
-            label: trans(card.label),
+            label: trans(nameKey(card.label)),
             figure: display(card.metric.value, card.percent),
             missing: card.metric.value === null,
             change: card.change,
@@ -199,7 +206,7 @@ const buildShareOption = (): ShareMetricOption =>
             >
                 <div class="flex min-h-6 items-center gap-0.5">
                     <p class="truncate text-sm text-muted-foreground">
-                        {{ $t(card.label) }}
+                        <InsightsMetricName :label="card.label" />
                     </p>
                     <InfoTip
                         :text="$t(aboutKey(card.key), { network: network ?? '' })"

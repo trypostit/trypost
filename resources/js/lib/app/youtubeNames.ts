@@ -1,0 +1,41 @@
+import { LIKES_KEYS, YOUTUBE_NAME_KEYS } from '@/lib/app/youtubeNameKeys';
+import { Platform } from '@/types/platform';
+
+const ANALYTICS_PREFIX = 'analytics.';
+
+const analyticsPath = (key: string): string | null => {
+    if (!key.startsWith(ANALYTICS_PREFIX)) {
+        return null;
+    }
+
+    return key.slice(ANALYTICS_PREFIX.length);
+};
+
+export const isOnlyYouTube = (platforms: string[]): boolean => {
+    if (platforms.length === 0) {
+        return false;
+    }
+
+    return platforms.every((platform) => platform === Platform.YouTube);
+};
+
+/** The lang key to show: YouTube's own words (subscribers, likes) when only YouTube is in view. */
+export const youtubeNameKey = (key: string, onlyYouTube: boolean): string => {
+    const path = analyticsPath(key);
+
+    if (!onlyYouTube || path === null || !YOUTUBE_NAME_KEYS.includes(path)) {
+        return key;
+    }
+
+    return `${ANALYTICS_PREFIX}youtube.${path}`;
+};
+
+export const isYouTubeLikes = (key: string, onlyYouTube: boolean): boolean => {
+    const path = analyticsPath(key);
+
+    if (!onlyYouTube || path === null) {
+        return false;
+    }
+
+    return LIKES_KEYS.includes(path);
+};

@@ -14,12 +14,19 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { download as channelDownload } from '@/routes/app/channels/insights';
 import { download } from '@/routes/app/insights';
 
 const props = defineProps<{
     query: Record<string, string | string[]>;
     channelId?: string;
+    unavailable?: boolean;
 }>();
 
 const hrefFor = (format: string): string =>
@@ -47,7 +54,37 @@ const formats = computed(() => [
 </script>
 
 <template>
-    <DropdownMenu>
+    <TooltipProvider v-if="unavailable" :delay-duration="200">
+        <Tooltip>
+            <TooltipTrigger as-child>
+                <span
+                    tabindex="0"
+                    class="inline-flex rounded-md"
+                    data-testid="insights-export-unavailable"
+                >
+                    <Button
+                        variant="outline"
+                        class="max-sm:size-8 max-sm:px-0"
+                        data-testid="insights-export"
+                        disabled
+                    >
+                        <IconDownload aria-hidden="true" />
+                        <span class="max-sm:sr-only">{{
+                            $t('analytics.insights.export.button')
+                        }}</span>
+                        <IconChevronDown
+                            class="text-muted-foreground max-sm:hidden"
+                            aria-hidden="true"
+                        />
+                    </Button>
+                </span>
+            </TooltipTrigger>
+            <TooltipContent class="max-w-64">
+                {{ $t('analytics.insights.export.youtube_unavailable') }}
+            </TooltipContent>
+        </Tooltip>
+    </TooltipProvider>
+    <DropdownMenu v-else>
         <DropdownMenuTrigger as-child>
             <Button
                 variant="outline"

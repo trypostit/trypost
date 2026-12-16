@@ -13,6 +13,7 @@ use App\Actions\Analytics\ResolveAnalyticsChannelFilter;
 use App\Actions\Analytics\ResolveAnalyticsRangePreset;
 use App\Dto\Analytics\PublicationFilter;
 use App\Enums\Analytics\ExportFormat;
+use App\Enums\SocialAccount\Platform;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\App\Insights\AnalyticsReportRequest;
 use App\Http\Requests\App\Insights\DownloadInsightsRequest;
@@ -25,6 +26,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InsightsController extends Controller
@@ -119,7 +121,8 @@ class InsightsController extends Controller
         $format = ExportFormat::from($format);
         $timezone = $request->user()->timezone;
         ['selection' => $selection, 'clamped' => $clamped] = $presets->selection($request->validated(), $timezone);
-        ['keys' => $channelKeys] = $channelFilter->execute($workspace, $request->collect('channels'));
+        ['channels' => $channels, 'selected' => $selected, 'keys' => $channelKeys] = $channelFilter->execute($workspace, $request->collect('channels'));
+        abort_unless($this->allowsExport($channels, $selected), HttpResponse::HTTP_FORBIDDEN);
         $accountKeys = $analytics->keys($channelKeys);
         ['bounds' => $bounds, 'range' => $current] = $analytics->resolveRange($workspace, $selection, $accountKeys, $clamped);
         $report = $analytics->forRange($workspace, $current, $bounds, $channelKeys, $request->user()->week_starts_on, PublicationFilter::labelsFrom($request->safe()));
@@ -131,6 +134,25 @@ class InsightsController extends Controller
             InsightsExportWriter::write($format, $sections, $stream);
             fclose($stream);
         }, $filename, ['Content-Type' => $format->contentType()]);
+    }
+
+    /**
+     * @param  list<array{platform: string}>  $channels
+     * @param  EloquentCollection<int, SocialAccount>  $selected
+     */
+    private function allowsExport(array $channels, EloquentCollection $selected): bool
+    {
+        $platforms = $selected->pluck('platform');
+
+        if ($selected->isEmpty()) {
+            $platforms = collect($channels)->map(fn (array $channel): Platform => Platform::from(data_get($channel, 'platform')));
+        }
+
+        if ($platforms->isEmpty()) {
+            return true;
+        }
+
+        return $platforms->contains(fn (Platform $platform): bool => $platform->allowsInsightsExport());
     }
 
     public function publication(Request $request, string $publication, ReadPublicationAnalytics $analytics): PublicationDetailResource

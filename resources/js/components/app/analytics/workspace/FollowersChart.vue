@@ -4,11 +4,13 @@ import { computed, ref } from 'vue';
 
 import MetricChange from '@/components/analytics/MetricChange.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
+import InsightsMetricName from '@/components/app/analytics/InsightsMetricName.vue';
 import ShareChartButton from '@/components/app/analytics/ShareChartButton.vue';
 import AnalyticsModeToggle from '@/components/app/analytics/workspace/AnalyticsModeToggle.vue';
 import FollowerHistoryLineChart from '@/components/app/analytics/workspace/charts/FollowerHistoryLineChart.vue';
 import SocialAccountMetricBarChart from '@/components/app/analytics/workspace/charts/SocialAccountMetricBarChart.vue';
 import type { ChartTooltipDetail } from '@/components/ui/chart';
+import { useYouTubeNames } from '@/composables/app/insights/useYouTubeNames';
 import date from '@/date';
 import {
     FOLLOWERS_ROWS,
@@ -30,6 +32,8 @@ import type {
     WorkspaceAnalyticsReport,
 } from '@/types/analytics';
 
+
+const { nameKey } = useYouTubeNames();
 
 const props = defineProps<{
     followers: WorkspaceAnalyticsReport['followers'];
@@ -155,6 +159,7 @@ const shareRange = (): string =>
     shareRangeLabel(rangeLabel.value, shownChannels.value, props.totalChannels);
 const buildShareOption = (): ShareMetricOption =>
     followersShareOption(
+        trans(nameKey('analytics.dashboard.followers')),
         props.followers,
         shareRange(),
         mode.value,
@@ -164,8 +169,8 @@ const buildShareOption = (): ShareMetricOption =>
 
 <template>
     <AnalyticsSection
-        :title="$t('analytics.dashboard.followers')"
-        :info="$t('analytics.insights.about.followers')"
+        :title="$t(nameKey('analytics.dashboard.followers'))"
+        :info="$t(nameKey('analytics.insights.about.followers'))"
         info-testid="analytics-followers-about"
         :range="shownChannels === null ? range : undefined"
         :subtitle="
@@ -201,8 +206,8 @@ const buildShareOption = (): ShareMetricOption =>
             {{
                 $t(
                     filtered
-                        ? 'analytics.dashboard.filtered_no_followers'
-                        : 'analytics.dashboard.no_follower_data',
+                        ? nameKey('analytics.dashboard.filtered_no_followers')
+                        : nameKey('analytics.dashboard.no_follower_data'),
                 )
             }}
         </div>
@@ -213,9 +218,10 @@ const buildShareOption = (): ShareMetricOption =>
                         class="font-heading text-[28px] leading-[35px] font-medium text-foreground tabular-nums"
                         >{{ formatNumberCompact(followers.total) }}</span
                     >
-                    <span class="text-sm text-muted-foreground">{{
-                        $t('analytics.dashboard.total_followers')
-                    }}</span>
+                    <InsightsMetricName
+                        class="text-sm text-muted-foreground"
+                        label="analytics.dashboard.total_followers"
+                    />
                 </div>
                 <MetricChange
                     v-if="net !== null"

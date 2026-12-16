@@ -389,6 +389,7 @@ return [
     'insights' => [
         'export' => [
             'button' => 'エクスポート',
+            'youtube_unavailable' => 'YouTube のデータはエクスポートできません。',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => '期間',
@@ -492,5 +493,70 @@ return [
         'share_caption' => 'TryPostで:count週連続で投稿しています！',
         'image_weeks' => '週',
         'image_tagline' => '継続して投稿中！',
+    ],
+    'youtube' => [
+        'dashboard' => [
+            'total_followers' => 'チャンネル登録者数',
+            'reactions' => 'いいね',
+            'followers' => '登録者',
+            'followers_chart_mode' => '登録者グラフの表示方法',
+            'followers_line_description' => 'アカウント別登録者数の推移',
+            'no_follower_data' => 'この期間の登録者履歴はありません。',
+            'no_ranked_posts' => 'この期間にいいねやコメントが測定された投稿はありません。',
+            'filtered_no_followers' => 'この期間、選択したチャンネルの登録者データはありません。別の期間を試すか、チャンネルフィルターをクリアしてください。',
+        ],
+        'channel' => [
+            'series' => [
+                'followers' => '登録者',
+                'net_followers' => '新規登録者',
+            ],
+            'metrics_card' => [
+                'not_enough_history' => 'まだ十分な履歴がありません。登録者数は毎日記録されるので、しばらくしてから確認してください。',
+                'menu' => [
+                    'followers' => '登録者',
+                    'net_followers' => '新規登録者',
+                ],
+                'presets' => [
+                    'content_impact' => ['title' => '投稿と登録者'],
+                    'audience_growth' => ['title' => '登録者の推移'],
+                    'visibility' => [
+                        'title' => 'プロフィール表示と登録者',
+                        'about' => 'チャンネルを見つけた人のうち、実際に登録した人の数を示します。',
+                    ],
+                    'follower_growth_rate' => [
+                        'label' => '登録者成長率',
+                        'about' => '過去12か月の各月に登録者がどれだけ増えたかを示します。',
+                    ],
+                ],
+            ],
+            'metrics' => [
+                'followers' => [
+                    'label' => 'チャンネル登録者数',
+                    'about' => '選択した期間の終了時点の登録者数です。YouTubeが報告した最新の値を表示します。',
+                ],
+                'reactions' => [
+                    'label' => 'いいね',
+                    'about' => '動画にいいねした人数を示します。',
+                    'about_network' => '動画にいいねした人数を示します。',
+                ],
+                'net_followers' => [
+                    'label' => '新規登録者',
+                    'about' => '選択した期間に増えた登録者から減った登録者を引いた数です。',
+                ],
+            ],
+        ],
+        'metrics' => [
+            'followers' => '登録者',
+            'reactions' => 'いいね',
+        ],
+        'insights' => [
+            'sync' => [
+                'followers' => '登録者数は1日1回保存されます。',
+            ],
+            'about' => [
+                'top_posts' => '期間中にいいねまたはコメントが最も多かった動画5件。',
+                'followers' => '期間末時点のチャンネル別登録者数とその変化。',
+            ],
+        ],
     ],
 ];

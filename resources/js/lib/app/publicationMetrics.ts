@@ -1,5 +1,6 @@
 import { trans } from 'laravel-vue-i18n';
 
+import { isOnlyYouTube, youtubeNameKey } from '@/lib/app/youtubeNames';
 import { formatNumberCompact, formatPercent } from '@/lib/utils';
 import type { PublicationMetricFact } from '@/types/analytics';
 
@@ -14,7 +15,10 @@ export const publicationMetricLabel = (
         metricKey === 'shares' && REPOST_NETWORKS.has(platform ?? '')
             ? 'reposts'
             : metricKey;
-    const core = `analytics.metrics.${key}`;
+    const core = youtubeNameKey(
+        `analytics.metrics.${key}`,
+        isOnlyYouTube([platform ?? '']),
+    );
     const coreLabel = trans(core);
     if (coreLabel !== core) return coreLabel;
 
