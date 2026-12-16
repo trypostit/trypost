@@ -11,14 +11,38 @@ export type IntegrationStepAction =
     | 'open'
     | 'package';
 
+export type IntegrationStepKey =
+    | 'api_key'
+    | 'ask'
+    | 'listed'
+    | 'login'
+    | 'manual_mcp'
+    | 'n8n_build'
+    | 'n8n_credential'
+    | 'n8n_node'
+    | 'zapier_build'
+    | 'zapier_connection'
+    | 'zapier_open';
+
+export type IntegrationExampleKey =
+    | 'agent'
+    | 'draft'
+    | 'notion'
+    | 'rss'
+    | 'sheet'
+    | 'slack'
+    | 'trello'
+    | 'week'
+    | 'wordpress';
+
 export interface IntegrationStep {
     /** The step's copy, `integrations.steps.<key>`. */
-    key: string;
+    key: IntegrationStepKey;
     actions: IntegrationStepAction[];
 }
 
 export interface IntegrationExample {
-    key: string;
+    key: IntegrationExampleKey;
     /** The other app in a workflow idea. */
     app?: BrandLogo;
     /** The workflow starts in TryPost and ends in the other app. */

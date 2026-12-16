@@ -17,6 +17,7 @@ import { chatGptMcpClient, claudeMcpClient } from '@/lib/mcpClients';
 import type {
     Integration,
     IntegrationExample,
+    IntegrationExampleKey,
     IntegrationId,
     IntegrationStep,
 } from '@/types/app/integration';
@@ -141,7 +142,7 @@ export const integrationName = (
 
 export const integrationExampleKey = (
     integration: Integration,
-    example: string,
+    example: IntegrationExampleKey,
 ): string => {
     if (integration.hasPrompts) {
         return `integrations.prompts.${example}`;

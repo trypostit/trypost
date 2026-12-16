@@ -5,6 +5,9 @@ import type { BrandLogo } from '@/types/brand-logo';
 /** The MCP apps the in-app card shows connect steps for. */
 export type McpClientId = 'claude' | 'chatgpt';
 
+/** A step of the in-app card's dialog: `open` and `login` on Cloud, `add` and `login` on self-hosted. */
+export type McpConnectStep = 'add' | 'login' | 'open';
+
 export interface McpClient {
     id: McpClientId;
     label: string;

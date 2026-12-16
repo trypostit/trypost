@@ -13,7 +13,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
-import type { McpClient } from '@/types/app/mcp';
+import type { McpClient, McpConnectStep } from '@/types/app/mcp';
 
 const props = defineProps<{
     client: McpClient;
@@ -26,10 +26,10 @@ const page = usePage();
 const selfHosted = computed(() => page.props.selfHosted);
 
 /** Claude and ChatGPT list TryPost Cloud in their directories; a self-hosted server is added by hand. */
-const DIRECTORY_STEPS = ['open', 'login'];
-const MANUAL_STEPS = ['add', 'login'];
+const DIRECTORY_STEPS: McpConnectStep[] = ['open', 'login'];
+const MANUAL_STEPS: McpConnectStep[] = ['add', 'login'];
 
-const steps = computed((): string[] => {
+const steps = computed((): McpConnectStep[] => {
     if (selfHosted.value) {
         return MANUAL_STEPS;
     }
@@ -39,7 +39,7 @@ const steps = computed((): string[] => {
 
 const stepNumber = (position: number): number => position + 1;
 
-const stepKey = (step: string): string => {
+const stepKey = (step: McpConnectStep): string => {
     if (step === 'add') {
         return `mcp.dialog.steps.add_${props.client.id}`;
     }
