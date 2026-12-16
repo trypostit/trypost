@@ -96,7 +96,11 @@ class YouTubePublicationCollector extends AbstractPublicationHistoryCollector
             'id' => $ids->implode(','),
         ]);
 
-        return collect((array) $response->json('items', []))
+        if (! is_array($response->json('items'))) {
+            throw new AnalyticsCollectionException('transient', 'YouTube answered without a video list');
+        }
+
+        return collect($response->json('items'))
             ->filter(fn (mixed $row): bool => is_array($row) && filled(data_get($row, 'id')))
             ->keyBy('id');
     }

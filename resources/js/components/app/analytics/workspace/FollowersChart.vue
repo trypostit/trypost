@@ -33,7 +33,6 @@ import type {
     WorkspaceAnalyticsReport,
 } from '@/types/analytics';
 
-
 const { nameKey, showsDerivedMetrics } = useYouTubeInsights();
 
 const props = defineProps<{
@@ -144,6 +143,14 @@ const barChart = computed((): BarChart | null => {
         formatValue: rows.format,
     };
 });
+
+const emptyKey = computed((): string => {
+    if (props.filtered) {
+        return nameKey('analytics.dashboard.filtered_no_followers');
+    }
+
+    return nameKey('analytics.dashboard.no_follower_data');
+});
 /** Whether the card has followers to share: channels with a reading, and their total. */
 const canShare = computed(
     (): boolean =>
@@ -221,13 +228,7 @@ const buildShareOption = (): ShareMetricOption => {
             data-testid="analytics-followers-empty"
             class="rounded-lg border border-dashed border-border-strong px-5 py-12 text-center text-sm text-muted-foreground"
         >
-            {{
-                $t(
-                    filtered
-                        ? nameKey('analytics.dashboard.filtered_no_followers')
-                        : nameKey('analytics.dashboard.no_follower_data'),
-                )
-            }}
+            {{ $t(emptyKey) }}
         </div>
         <div v-else class="min-w-0">
             <div class="mb-5 grid gap-1">

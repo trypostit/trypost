@@ -9,7 +9,7 @@ import AnalyticsModeToggle from '@/components/app/analytics/workspace/AnalyticsM
 import AppLogo from '@/components/app/AppLogo.vue';
 import PostDetailsDialog from '@/components/app/publish/PostDetailsDialog.vue';
 import PublicationDetailsDialog from '@/components/app/publish/PublicationDetailsDialog.vue';
-import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
+import PlatformLogo from '@/components/PlatformLogo.vue';
 import { useYouTubeInsights } from '@/composables/app/insights/useYouTubeInsights';
 import { usePostDetails } from '@/composables/app/usePostDetails';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
@@ -20,14 +20,22 @@ import { formatNumberCompact } from '@/lib/utils';
 import type { TopPost, WorkspaceAnalyticsReport } from '@/types/analytics';
 import { Platform } from '@/types/platform';
 
-
-const { nameKey, showsDerivedMetrics } = useYouTubeInsights();
+const { nameKey } = useYouTubeInsights();
 
 const props = defineProps<{
     topPosts: WorkspaceAnalyticsReport['top_posts'];
     range: WorkspaceAnalyticsReport['range'];
     filtered?: boolean;
 }>();
+
+const emptyKey = computed((): string => {
+    if (props.filtered) {
+        return 'analytics.dashboard.filtered_no_posts';
+    }
+
+    return nameKey('analytics.dashboard.no_ranked_posts');
+});
+
 const metric = ref<'reactions' | 'comments'>('reactions');
 const buttons = [
     {
@@ -95,13 +103,7 @@ const thumbnailFor = (post: TopPost): string | null => {
                 data-testid="analytics-top-posts-empty"
                 class="rounded-lg border border-dashed border-border-strong px-5 py-10 text-center text-sm text-muted-foreground"
             >
-                {{
-                    $t(
-                        filtered
-                            ? 'analytics.dashboard.filtered_no_posts'
-                            : nameKey('analytics.dashboard.no_ranked_posts'),
-                    )
-                }}
+                {{ $t(emptyKey) }}
             </div>
         </div>
         <div
@@ -127,7 +129,6 @@ const thumbnailFor = (post: TopPost): string | null => {
                     </div>
                     <div class="flex shrink-0 flex-col items-end justify-between gap-1">
                         <RankBadge
-                            v-if="showsDerivedMetrics"
                             :rank="post.rank"
                             :data-testid="`analytics-top-post-rank-${post.id}`"
                         />
@@ -183,7 +184,8 @@ const thumbnailFor = (post: TopPost): string | null => {
                             <span class="shrink-0">TryPost</span>
                         </template>
                         <template v-else>
-                            <PlatformBrandIcon
+                            <PlatformLogo
+                                :title="null"
                                 :platform="post.platform"
                                 :size="14"
                                 class="shrink-0"

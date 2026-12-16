@@ -61,6 +61,8 @@ return [
     'analytics.share.copy' => 19,
     'analytics.share.create_post' => 17,
     'analytics.share.download' => 13,
+    'analytics.youtube.channel.metrics_card.presets.follower_growth_rate.label' => 24,
+    'analytics.youtube.channel.series.followers' => 12,
     'auth.blocked_contact' => 30,
     'auth.blocked_title' => 32,
     'auth.login.title' => 24,

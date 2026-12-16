@@ -41,7 +41,7 @@ import PostRecurrenceSummary from '@/components/app/publish/PostRecurrenceSummar
 import PostStatusBadge from '@/components/app/publish/PostStatusBadge.vue';
 import PostWarningPopover from '@/components/app/publish/PostWarningPopover.vue';
 import RetryPostButton from '@/components/app/publish/RetryPostButton.vue';
-import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
+import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -755,7 +755,9 @@ const onMenuSelect = (action: PostCardMenuAction): void => {
                                         :data-testid="`post-published-via-${post.id}`"
                                     >
                                         {{ $t('posts.publish.published_via') }}
-                                        <PlatformBrandIcon
+                                        <PlatformLogo
+                                            :size="18"
+                                            :title="null"
                                             :platform="platform"
                                             :data-testid="`post-published-via-icon-${post.id}`"
                                         />

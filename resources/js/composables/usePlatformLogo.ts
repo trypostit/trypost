@@ -36,16 +36,9 @@ const PLATFORM_LOGOS: Record<string, Component> = {
     [Platform.GoogleBusiness]: GoogleBusinessProfile,
 };
 
-/**
- * How a network's logo sits in its tile: the color behind it (none when the logo already fills its
- * square; white under LinkedIn's "in" and Pinterest's "P", which are cut out of the logo, and only
- * inside Pinterest's round logo), the tile a badge on an avatar uses instead (Google Business), and the part of a logo's artwork to show when it carries its own
- * margin (Google Business), how far in it sits, and how a one-color mark turns white on that color (its root fill,
- * its paths' fill, or the text color its base layer reads). YouTube has no tile: its rules forbid
- * cropping or framing the logo, so it is drawn whole.
- */
 export type WhiteMark = 'root' | 'paths' | 'color';
 
+/** A logo in its tile: the color behind it, the badge tile, the artwork's own viewBox, its inset, and how a one-color mark turns white. */
 export type PlatformLogoTile = {
     ground: string | null;
     inset: number;

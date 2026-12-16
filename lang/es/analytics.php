@@ -525,7 +525,7 @@ return [
                         'about' => 'Muestra cuántas personas que descubren tu canal terminan suscribiéndose.',
                     ],
                     'follower_growth_rate' => [
-                        'label' => 'Crecimiento de suscriptores',
+                        'label' => 'Aumento de suscriptores',
                         'about' => 'Muestra cuánto crecieron tus suscriptores cada mes en los últimos 12 meses.',
                     ],
                 ],

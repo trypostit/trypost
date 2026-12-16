@@ -321,7 +321,7 @@ test('show posting times renders empty slots in the week and month views', funct
     $page->refresh();
     waitFor($page, "@calendar-posting-slot-{$slotKey}");
 
-    expect($page->script("(() => { const chip = document.querySelector('[data-testid=\"calendar-posting-slot-{$slotKey}\"]'); return [chip.querySelector('[data-testid=\"calendar-posting-slot-icon-{$slotKey}\"] svg[role=\"img\"]') !== null, chip.querySelector('img') === null]; })()"))
+    expect($page->script("(() => { const chip = document.querySelector('[data-testid=\"calendar-posting-slot-{$slotKey}\"]'); return [chip.querySelector('[data-testid=\"calendar-posting-slot-icon-{$slotKey}\"] [data-testid=\"platform-logo\"]') !== null, chip.querySelector('img') === null]; })()"))
         ->toBe([true, true]);
 
     $page->hover("@calendar-posting-slot-{$slotKey}");
@@ -480,8 +480,8 @@ test('in the month a post shows its network in color and a status icon with a to
             const style = (id) => getComputedStyle(chip(id));
 
             return {
-                postIcon: chip('calendar-post-platform-{$scheduled->id}').querySelector('svg[role="img"]').getAttribute('aria-label'),
-                draftIcon: chip('calendar-post-platform-{$draft->id}').querySelector('svg[role="img"]').getAttribute('aria-label'),
+                postIcon: chip('calendar-post-platform-{$scheduled->id}').querySelector('[data-testid="platform-logo"]').getAttribute('aria-label'),
+                draftIcon: chip('calendar-post-platform-{$draft->id}').querySelector('[data-testid="platform-logo"]').getAttribute('aria-label'),
                 draftBorder: style('calendar-post-{$draft->id}').borderStyle,
                 slotBorder: style('calendar-posting-slot-{$slotKey}').borderStyle,
                 slotHatched: style('calendar-posting-slot-{$slotKey}').backgroundImage.startsWith('linear-gradient'),
@@ -880,4 +880,29 @@ test('hiding posting times keeps the page address in the form the server answers
 
     $page->assertScript('location.search', "?undated=1&week={$week}")
         ->assertNoJavaScriptErrors();
+});
+
+test('an empty slot of a youtube channel on the calendar shows the official youtube logo at least 12px high', function () {
+    [$user, $linkedin] = calendarPageSetup();
+    $schedule = PostingSchedule::empty();
+
+    foreach (range(0, 6) as $weekday) {
+        $schedule = $schedule->withTime($weekday, '15:00');
+    }
+
+    $youtube = SocialAccount::factory()->youtube()->create([
+        'workspace_id' => $linkedin->workspace_id,
+        'timezone' => 'UTC',
+        'posting_schedule' => $schedule,
+    ]);
+    $weekStart = now('UTC')->startOfWeek()->addWeek();
+    $slotKey = "{$youtube->id}-{$weekStart->copy()->addDays(2)->setTime(15, 0)->getTimestamp()}";
+    $this->actingAs($user);
+
+    $page = visit(route('app.calendar', ['view' => 'week', 'week' => $weekStart->format('Y-m-d')]));
+    waitFor($page, "@calendar-posting-slot-icon-{$slotKey} @platform-logo");
+
+    expect(elementsMap($page, "@calendar-posting-slot-icon-{$slotKey} @platform-logo", "[element.getAttribute('aria-label'), element.querySelector('[fill=\"red\"]') !== null, element.getBoundingClientRect().height >= 12]"))
+        ->toBe([['YouTube', true, true]]);
+    $page->assertNoJavaScriptErrors();
 });

@@ -16,7 +16,7 @@ import {
 } from '@/lib/app/channelMetrics';
 import { summaryShareOption } from '@/lib/app/insightsShare';
 import type { ShareMetricOption } from '@/lib/app/shareCard';
-import { WORKED_OUT_METRICS } from '@/lib/app/youtubeNames';
+import { filled } from '@/lib/helpers';
 import { formatNumberCompact, formatPercent } from '@/lib/utils';
 import type {
     AnalyticsReport,
@@ -25,7 +25,7 @@ import type {
 } from '@/types/analytics';
 
 
-const { nameKey, showsDerivedMetrics } = useYouTubeInsights();
+const { nameKey, showsMetric } = useYouTubeInsights();
 
 const props = defineProps<{
     report: AnalyticsReport;
@@ -78,11 +78,7 @@ const defaultCards = computed((): SummaryCard[] => [
 
 /** A card's change as the page and the share card label it: followers as a count, the rest as a percentage. */
 const cardChange = (key: SummaryMetric, change: number | null): MetricDelta | null => {
-    if (!showsDerivedMetrics.value) {
-        return null;
-    }
-
-    if (change === null) {
+    if (!filled(change)) {
         return null;
     }
 
@@ -106,16 +102,8 @@ const listedCards = computed((): SummaryCard[] => {
     }));
 });
 
-const isShown = (card: SummaryCard): boolean => {
-    if (showsDerivedMetrics.value) {
-        return true;
-    }
-
-    return !WORKED_OUT_METRICS.includes(card.key);
-};
-
 const cards = computed(() =>
-    listedCards.value.filter(isShown).map((card) => ({
+    listedCards.value.filter((card) => showsMetric(card.key)).map((card) => ({
         ...card,
         change: cardChange(card.key, card.metric.change),
     })),

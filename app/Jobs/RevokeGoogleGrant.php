@@ -24,7 +24,7 @@ class RevokeGoogleGrant implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 
-    private const array GOOGLE_PLATFORMS = [Platform::YouTube, Platform::GoogleBusiness];
+    public const array GOOGLE_PLATFORMS = [Platform::YouTube, Platform::GoogleBusiness];
 
     public int $tries = 3;
 
@@ -36,7 +36,7 @@ class RevokeGoogleGrant implements ShouldBeEncrypted, ShouldQueue
 
     public static function queueFor(SocialAccount $account): void
     {
-        if (! in_array($account->platform, self::GOOGLE_PLATFORMS, true)) {
+        if (! collect(self::GOOGLE_PLATFORMS)->contains($account->platform)) {
             return;
         }
 

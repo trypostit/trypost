@@ -9,7 +9,7 @@ use App\Models\SocialAccount;
 
 /**
  * YouTube's API policy allows stored YouTube data for 30 days without a
- * refresh; a daily expiry at 29 never passes it.
+ * verified read; a daily expiry at 29 never passes it.
  */
 class YouTubeDataLifetime
 {
@@ -22,7 +22,7 @@ class YouTubeDataLifetime
         }
 
         SocialAccount::query()->whereKey($account->id)->toBase()->update([
-            'youtube_data_expires_at' => now()->addDays(self::DAYS),
+            'stored_data_expires_at' => now()->addDays(self::DAYS),
         ]);
     }
 }

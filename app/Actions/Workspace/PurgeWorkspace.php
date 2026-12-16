@@ -27,7 +27,7 @@ class PurgeWorkspace
             ->each(fn (Post $post) => app(GoogleBusinessDerivativeCleaner::class)->cleanup($post));
 
         $workspace->socialAccounts()
-            ->whereIn('platform', [Platform::YouTube, Platform::GoogleBusiness])
+            ->whereIn('platform', RevokeGoogleGrant::GOOGLE_PLATFORMS)
             ->each(function (SocialAccount $account): void {
                 PurgeYouTubeData::forChannel($account);
                 RevokeGoogleGrant::queueFor($account);

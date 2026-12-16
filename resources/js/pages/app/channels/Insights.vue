@@ -26,7 +26,6 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { accountLabel } from '@/lib/app/analyticsAccounts';
 import { showsPostTypeFilter } from '@/lib/app/channelInsights';
-import { isOnlyYouTube } from '@/lib/app/youtubeNames';
 import { insights } from '@/routes/app/channels';
 import type {
     AnalyticsReport,
@@ -42,6 +41,7 @@ import { channelName } from '@/types/app/channel';
 import type { PublishChannel } from '@/types/app/publish';
 import type { XAnalyticsEstimate } from '@/types/app/x-analytics';
 import { GatedFeature } from '@/types/channel-permission';
+import { Platform } from '@/types/platform';
 
 /** The analytics features whose missing scope this page warns about. */
 const INSIGHTS_FEATURES = [
@@ -114,7 +114,7 @@ const unfundedXWallet = useUnfundedXReads(
 
 const url = computed(() => insights.url(props.channel.id));
 
-const onlyYouTube = computed((): boolean => isOnlyYouTube([props.channel.platform]));
+const onlyYouTube = computed((): boolean => props.channel.platform === Platform.YouTube);
 
 provideInsightsPlatforms(computed((): string[] => [props.channel.platform]));
 /** The channel as the share cards name it: its name or handle, else its network. */

@@ -833,3 +833,30 @@ test('an instagram channel keeps its rank, engagement rate and changes', functio
         ->and($api->json('metric_series.growth'))->not->toBeNull()
         ->and(collect($list)->pluck('rank')->all())->toBe([1, 2]);
 });
+
+test('a youtube publication detail carries no engagement rate on web, api and mcp', function (Platform $platform, bool $hasRate) {
+    seedYouTubeInsightsParity($this->workspace, $platform);
+    $publication = AnalyticsPublication::query()->where('platform', $platform)->latest('provider_published_at')->first();
+
+    $web = $this->actingAs($this->user)
+        ->getJson(route('app.insights.publications.details', $publication->id))
+        ->assertOk()
+        ->json('metrics');
+    auth()->forgetGuards();
+    $api = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.analytics.publications.show', $publication->id))
+        ->assertOk()
+        ->json('metrics');
+    $mcp = TryPostServer::actingAs($this->user)
+        ->tool(GetAnalyticsPublicationTool::class, ['publication_id' => $publication->id])
+        ->assertOk();
+
+    expect(array_key_exists('engagement_rate', $web))->toBe($hasRate)
+        ->and(array_key_exists('engagement_rate', $api))->toBe($hasRate);
+    $mcp->assertStructuredContent(fn (AssertableJson $json) => $json
+        ->where('metrics', fn ($metrics) => collect($metrics)->has('engagement_rate') === $hasRate)
+        ->etc());
+})->with([
+    'youtube' => [Platform::YouTube, false],
+    'instagram' => [Platform::Instagram, true],
+]);

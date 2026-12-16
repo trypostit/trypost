@@ -11,6 +11,7 @@ use App\Models\AnalyticsSyncState;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Publications\YouTubePublicationCollector;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -36,6 +37,22 @@ class PurgeYouTubeData
         Cache::forget(YouTubePublicationCollector::uploadsPlaylistCacheKey($account));
 
         self::deleteAvatar($account);
+    }
+
+    public static function leftOver(): void
+    {
+        foreach ([AnalyticsPublication::class, AnalyticsAccountDailySnapshot::class, AnalyticsSyncState::class] as $model) {
+            $table = (new $model)->getTable();
+
+            $model::query()
+                ->where('network', Platform::YouTube->network())
+                ->whereNull('social_account_id')
+                ->whereNotExists(fn (Builder $channels) => $channels->from('social_accounts')
+                    ->whereColumn('social_accounts.workspace_id', "{$table}.workspace_id")
+                    ->whereColumn('social_accounts.platform_user_id', "{$table}.platform_user_id")
+                    ->where('social_accounts.platform', Platform::YouTube))
+                ->delete();
+        }
     }
 
     private static function deleteAvatar(SocialAccount $account): void

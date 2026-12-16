@@ -23,7 +23,6 @@ import {
     usePerformanceColumns,
 } from '@/composables/app/usePerformanceColumns';
 import { accountLabel } from '@/lib/app/analyticsAccounts';
-import { WORKED_OUT_METRICS } from '@/lib/app/youtubeNames';
 import {
     formatNumberCompact,
     formatPercent,
@@ -40,26 +39,10 @@ defineProps<{
     filtered?: boolean;
 }>();
 const { columns: pickedColumns, toggleColumn } = usePerformanceColumns();
-const { showsDerivedMetrics } = useYouTubeInsights();
+const { showsMetric } = useYouTubeInsights();
 
-const isShown = (metric: PerformanceMetric): boolean => {
-    if (showsDerivedMetrics.value) {
-        return true;
-    }
-
-    return !WORKED_OUT_METRICS.includes(metric);
-};
-
-const columns = computed((): PerformanceMetric[] => pickedColumns.value.filter(isShown));
-const choosableMetrics = computed((): PerformanceMetric[] => PERFORMANCE_METRICS.filter(isShown));
-
-const shownChange = (row: PerformanceRow, key: PerformanceMetric): number | null => {
-    if (!showsDerivedMetrics.value) {
-        return null;
-    }
-
-    return row[key].change;
-};
+const columns = computed((): PerformanceMetric[] => pickedColumns.value.filter(showsMetric));
+const choosableMetrics = computed((): PerformanceMetric[] => PERFORMANCE_METRICS.filter(showsMetric));
 
 const PAGE_SIZE = 10;
 
@@ -100,7 +83,7 @@ const display = (row: PerformanceRow, key: PerformanceMetric): string => {
 
 const metricCell = (row: PerformanceRow, key: PerformanceMetric): { value: string; change: number | null; changeLabel: string } => ({
     value: display(row, key),
-    change: shownChange(row, key),
+    change: row[key].change,
     changeLabel: formatPercentChange(row[key].change),
 });
 </script>

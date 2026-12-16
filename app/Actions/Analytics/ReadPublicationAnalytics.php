@@ -19,6 +19,7 @@ use App\Models\AnalyticsPublicationDailySnapshot;
 use App\Models\Post;
 use App\Models\Workspace;
 use App\Support\Analytics\EngagementRate;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 class ReadPublicationAnalytics
@@ -206,17 +207,22 @@ class ReadPublicationAnalytics
                 'account_avatar_url' => $publication->socialAccount?->avatar_url ?? $publication->account_avatar_url,
             ],
             'snapshot' => $snapshot ? $this->snapshot($snapshot) : null,
-            'metrics' => $snapshot ? $this->withEngagementRate($snapshot) : [],
+            'metrics' => $snapshot ? $this->withEngagementRate($publication, $snapshot) : [],
         ];
     }
 
     /** @return array<string, mixed> */
-    private function withEngagementRate(AnalyticsPublicationDailySnapshot $snapshot): array
+    private function withEngagementRate(AnalyticsPublication $publication, AnalyticsPublicationDailySnapshot $snapshot): array
     {
         $metrics = $snapshot->metrics ?? [];
+
+        if (! $publication->platform->showsDerivedMetrics()) {
+            return Arr::except($metrics, MetricKey::EngagementRate->value);
+        }
+
         $rate = EngagementRate::of($snapshot->engagement_count, $snapshot->exposure_count);
 
-        if ($rate !== null) {
+        if (filled($rate)) {
             $metrics[MetricKey::EngagementRate->value] = (new MetricValue(
                 key: MetricKey::EngagementRate,
                 value: $rate,

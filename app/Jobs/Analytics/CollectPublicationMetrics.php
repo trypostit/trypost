@@ -18,7 +18,6 @@ use App\Services\Analytics\Collectors\Metrics\TikTokPublicationMetricsCollector;
 use App\Support\Analytics\AnalyticsJobLog;
 use App\Support\Analytics\AnalyticsRateLimits;
 use App\Support\Analytics\SyncCadence;
-use App\Support\Analytics\YouTubeDataLifetime;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -128,7 +127,6 @@ class CollectPublicationMetrics implements ShouldQueue
 
             $observation = $collector->collect($publication, $date);
             $writer->handle($publication, $observation);
-            YouTubeDataLifetime::renew($channel);
             $log->record($channel, 'publication_metrics', $this->observationDate, $this->attempts(), 'actual');
 
             if ($publication->metric_failures > 0) {

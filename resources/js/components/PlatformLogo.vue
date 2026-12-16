@@ -9,6 +9,7 @@ import {
     type PlatformLogoTile,
     WHITE_MARK_CLASSES,
 } from '@/composables/usePlatformLogo';
+import { filled, isNumber } from '@/lib/helpers';
 import { scopeSvgIds, scopeSvgStyles } from '@/lib/svgIds';
 
 type PlatformLogoRing = 'background' | 'card' | 'popover' | 'sidebar';
@@ -46,7 +47,7 @@ const idPrefix = `platform-logo-${useId()}`;
 const MIN_LOGO_HEIGHT = 12;
 
 const requestedPixels = computed((): number => {
-    if (typeof props.size === 'number') {
+    if (isNumber(props.size)) {
         return props.size;
     }
 
@@ -162,10 +163,12 @@ const nativeTitle = computed((): string | undefined => {
 });
 
 const scopeLogoIds = (): void => {
-    if (root.value) {
-        scopeSvgIds(root.value, idPrefix);
-        scopeSvgStyles(root.value, idPrefix);
+    if (!filled(root.value)) {
+        return;
     }
+
+    scopeSvgIds(root.value, idPrefix);
+    scopeSvgStyles(root.value, idPrefix);
 };
 
 onMounted(scopeLogoIds);
@@ -187,6 +190,7 @@ onUpdated(scopeLogoIds);
                 :is="getPlatformLogo(platform)"
                 role="img"
                 :aria-label="getPlatformLabel(platform)"
+                data-testid="platform-logo"
                 v-bind="artwork"
                 :class="['size-full', logoClass]"
             />

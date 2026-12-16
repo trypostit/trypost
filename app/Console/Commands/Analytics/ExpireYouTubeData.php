@@ -17,17 +17,19 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 #[Signature('analytics:expire-youtube-data')]
-#[Description('Delete stored YouTube data not confirmed by a read for 29 days')]
+#[Description('Delete the stored YouTube data of channels past their stored data expiry')]
 class ExpireYouTubeData extends Command
 {
     public function handle(): int
     {
         SocialAccount::query()
             ->where('platform', Platform::YouTube)
-            ->where('youtube_data_expires_at', '<=', now())
+            ->where('stored_data_expires_at', '<=', now())
             ->with('workspace.account')
             ->lazyById(100)
             ->each(fn (SocialAccount $channel) => DB::transaction(fn () => $this->expire($channel)));
+
+        PurgeYouTubeData::leftOver();
 
         return self::SUCCESS;
     }
@@ -46,7 +48,7 @@ class ExpireYouTubeData extends Command
         RevokeGoogleGrant::queueFor($channel);
 
         $channel->forceFill([
-            'youtube_data_expires_at' => null,
+            'stored_data_expires_at' => null,
             'access_token' => '',
             'refresh_token' => null,
             'meta' => Arr::except($channel->meta ?? [], 'google_user_id'),

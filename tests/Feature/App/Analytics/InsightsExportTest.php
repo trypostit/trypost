@@ -334,7 +334,7 @@ test('an export with youtube and another network leaves every youtube number out
         'platform' => $youtube->platform,
         'network' => $youtube->platform->network(),
         'platform_user_id' => $youtube->platform_user_id,
-        'date' => '2026-09-20',
+        'date' => now()->subDays(10)->toDateString(),
         'followers_count' => 777,
         'account_username' => $youtube->username,
     ]);
@@ -351,3 +351,42 @@ test('an export with youtube and another network leaves every youtube number out
     'youtube and facebook picked' => [['picked']],
     'no channel picked' => [null],
 ]);
+
+test('an export with a youtube channel in the workspace keeps the history of channels disconnected since', function (bool $withYouTube) {
+    if ($withYouTube) {
+        SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube]);
+    }
+
+    $history = AnalyticsPublication::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'social_account_id' => null,
+        'social_account_key' => (string) Str::uuid(),
+        'platform' => Platform::Instagram,
+        'network' => Platform::Instagram->network(),
+        'platform_user_id' => 'disconnected',
+        'excerpt' => 'old-history-post',
+        'provider_published_at' => now()->subDays(10),
+    ]);
+    AnalyticsPublicationDailySnapshot::factory()->create([
+        'publication_id' => $history->id,
+        'date' => now()->subDays(10)->toDateString(),
+        'reactions_count' => 3,
+    ]);
+
+    $content = $this->actingAs($this->user)->get(insightsExportRoute('csv'))->assertOk()->streamedContent();
+
+    expect($content)->toContain('old-history-post')->toContain('bravo-post');
+})->with([
+    'with a youtube channel' => [true],
+    'without one' => [false],
+]);
+
+test('a workspace whose only channels are youtube cannot export without picking channels', function () {
+    $this->instagram->delete();
+    $this->facebook->delete();
+    SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube]);
+    AnalyticsPublication::query()->delete();
+    AnalyticsAccountDailySnapshot::query()->delete();
+
+    $this->actingAs($this->user)->get(insightsExportRoute('csv'))->assertForbidden();
+});

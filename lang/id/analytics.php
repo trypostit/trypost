@@ -525,7 +525,7 @@ return [
                         'about' => 'Menunjukkan berapa banyak orang yang menemukan channelmu lalu benar-benar berlangganan.',
                     ],
                     'follower_growth_rate' => [
-                        'label' => 'Laju pertumbuhan subscriber',
+                        'label' => 'Pertumbuhan subscriber',
                         'about' => 'Menunjukkan seberapa cepat subscriber-mu bertambah setiap bulan selama 12 bulan terakhir.',
                     ],
                 ],

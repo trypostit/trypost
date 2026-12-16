@@ -88,7 +88,7 @@ class ListAvailableChannelMetrics
             $available[$metric] = (int) data_get($counts, $metric, 0) > 0;
         }
 
-        $available['engagement_rate'] = $available['engagement_rate'] && $channel->platform->showsDerivedMetrics();
+        $available['engagement_rate'] = data_get($available, 'engagement_rate') && $channel->platform->showsDerivedMetrics();
 
         $measured = $this->measured($channel, $accountKey);
 

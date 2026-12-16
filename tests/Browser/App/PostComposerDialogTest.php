@@ -289,7 +289,7 @@ test('composer can search channels, preview a selected account, and expand to th
     expect(abs($viewport['width'] - $viewport['viewportWidth']))->toBeLessThan(2)
         ->and(abs($viewport['height'] - $viewport['viewportHeight']))->toBeLessThan(2);
     expect($page->script('document.querySelectorAll("[data-testid=composer-all-accounts] [data-slot=avatar]").length'))->toBe(2)
-        ->and($page->script('document.querySelectorAll("[data-testid=composer-all-accounts] svg[role=img]").length'))->toBe(2);
+        ->and($page->script('document.querySelectorAll("[data-testid=composer-all-accounts] [data-testid=platform-logo]").length'))->toBe(2);
 
     $composerPosition = <<<'JS'
         (async () => {
@@ -668,7 +668,7 @@ test('creating a four account draft keeps composition in the browser until save'
         $page->click("@composer-account-option-{$account->id}")
             ->assertVisible('@composer-account-search');
     }
-    expect($page->script('getComputedStyle(document.querySelector("[data-testid^=composer-account-] svg[role=img]")).filter'))->toBe('none');
+    expect($page->script('getComputedStyle(document.querySelector("[data-testid^=composer-account-] [data-testid=platform-logo]")).filter'))->toBe('none');
 
     $page->assertVisible('@composer-save-draft')
         ->assertVisible('@composer-schedule-trigger')

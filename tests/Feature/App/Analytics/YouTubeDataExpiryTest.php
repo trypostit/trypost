@@ -12,6 +12,8 @@ use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Jobs\Analytics\CollectPublicationMetrics;
 use App\Jobs\RevokeGoogleGrant;
+use App\Jobs\SendNotification;
+use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\AnalyticsPublication;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -23,10 +25,12 @@ use App\Services\Analytics\Collectors\Metrics\YouTubePublicationMetricsCollector
 use App\Support\Analytics\YouTubeDataLifetime;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     Queue::fake([RevokeGoogleGrant::class]);
@@ -37,9 +41,14 @@ function youtubeChannelExpiringAt(?CarbonImmutable $expiresAt, array $attributes
     return SocialAccount::factory()->youtube()->create([
         'refresh_token' => 'refresh-secret',
         'meta' => ['google_user_id' => 'google-user'],
-        'youtube_data_expires_at' => $expiresAt,
+        'stored_data_expires_at' => $expiresAt,
         ...$attributes,
     ]);
+}
+
+function youtubeDataExpiresAt(SocialAccount $channel): ?CarbonImmutable
+{
+    return $channel->stored_data_expires_at?->toImmutable();
 }
 
 function youtubePublicationOf(SocialAccount $channel): AnalyticsPublication
@@ -65,10 +74,10 @@ test('connecting or reconnecting a youtube channel gives it 29 days', function (
         'access_token' => 'token',
         'meta' => ['google_user_id' => 'google-user'],
     ]);
-    $channel->forceFill(['youtube_data_expires_at' => now()->addDay()])->saveQuietly();
+    $channel->forceFill(['stored_data_expires_at' => now()->addDay()])->saveQuietly();
     SocialAccount::connectIdentity($workspace, Platform::YouTube, 'UC-channel', ['access_token' => 'new-token'], $channel);
 
-    expect($channel->fresh()->youtube_data_expires_at->isSameDay(now()->addDays(YouTubeDataLifetime::DAYS)))->toBeTrue();
+    expect(youtubeDataExpiresAt($channel->fresh())->isSameDay(now()->addDays(YouTubeDataLifetime::DAYS)))->toBeTrue();
 });
 
 test('connecting a channel of another network gives it no date', function () {
@@ -80,12 +89,12 @@ test('connecting a channel of another network gives it no date', function () {
         'access_token' => 'token',
     ]);
 
-    expect($channel->fresh()->youtube_data_expires_at)->toBeNull();
+    expect(youtubeDataExpiresAt($channel->fresh()))->toBeNull();
 });
 
-test('a successful youtube follower read gives the channel 29 more days without touching updated_at', function () {
-    $channel = youtubeChannelExpiringAt(now()->addDay());
-    $updatedAt = $channel->updated_at;
+test('a successful youtube follower read leaves the date to the video verification', function () {
+    $expiresAt = CarbonImmutable::now()->addDay()->startOfSecond();
+    $channel = youtubeChannelExpiringAt($expiresAt);
     $collector = Mockery::mock(AbstractFollowerCollector::class);
     $collector->shouldReceive('collect')->andReturn(new AccountDailyObservation(
         date: CarbonImmutable::now('UTC')->startOfDay(),
@@ -100,13 +109,12 @@ test('a successful youtube follower read gives the channel 29 more days without 
 
     app()->call([new CollectAccountDailySnapshot($channel->id, now('UTC')->toDateString()), 'handle'], ['collectors' => $factory]);
 
-    $channel->refresh();
-    expect($channel->youtube_data_expires_at->isSameDay(now()->addDays(YouTubeDataLifetime::DAYS)))->toBeTrue()
-        ->and($channel->updated_at->equalTo($updatedAt))->toBeTrue();
+    expect(youtubeDataExpiresAt($channel->fresh())->equalTo($expiresAt))->toBeTrue();
 });
 
-test('a successful youtube metrics read gives the channel 29 more days', function () {
-    $channel = youtubeChannelExpiringAt(now()->addDay());
+test('a successful youtube metrics read leaves the date to the video verification', function () {
+    $expiresAt = CarbonImmutable::now()->addDay()->startOfSecond();
+    $channel = youtubeChannelExpiringAt($expiresAt);
     $publication = youtubePublicationOf($channel);
     $collector = Mockery::mock(YouTubePublicationMetricsCollector::class);
     $collector->shouldReceive('collect')->andReturn(new PublicationMetricObservation(CarbonImmutable::now('UTC')->startOfDay(), []));
@@ -115,7 +123,7 @@ test('a successful youtube metrics read gives the channel 29 more days', functio
 
     app()->call([new CollectPublicationMetrics($publication->id, now('UTC')->toDateString()), 'handle'], ['collectors' => $factory]);
 
-    expect($channel->fresh()->youtube_data_expires_at->isSameDay(now()->addDays(YouTubeDataLifetime::DAYS)))->toBeTrue();
+    expect(youtubeDataExpiresAt($channel->fresh())->equalTo($expiresAt))->toBeTrue();
 });
 
 test('a failed youtube read does not move the date', function () {
@@ -129,7 +137,7 @@ test('a failed youtube read does not move the date', function () {
 
     app()->call([new CollectAccountDailySnapshot($channel->id, now('UTC')->toDateString()), 'handle'], ['collectors' => $factory]);
 
-    expect($channel->fresh()->youtube_data_expires_at->equalTo($expiresAt))->toBeTrue();
+    expect(youtubeDataExpiresAt($channel->fresh())->equalTo($expiresAt))->toBeTrue();
 });
 
 test('a youtube channel past its date loses its stored youtube data and keeps its posts written in TryPost but not those imported from youtube', function () {
@@ -151,7 +159,7 @@ test('a youtube channel past its date loses its stored youtube data and keeps it
     Storage::assertMissing('avatars/channel.jpg');
     $channel->refresh();
     expect($channel->getRawOriginal('avatar_url'))->toBeNull()
-        ->and($channel->youtube_data_expires_at->isSameDay(now()->addDays(YouTubeDataLifetime::DAYS)))->toBeTrue()
+        ->and(youtubeDataExpiresAt($channel)->isSameDay(now()->addDays(YouTubeDataLifetime::DAYS)))->toBeTrue()
         ->and($channel->status)->toBe(Status::Connected);
     Queue::assertNotPushed(RevokeGoogleGrant::class);
     Log::shouldNotHaveReceived('error');
@@ -172,6 +180,26 @@ test('a youtube channel past its date whose account has no app access is revoked
         && $job->token === 'refresh-secret');
 });
 
+test('a youtube channel past its date without app access loses its data, emails nobody and has its grant revoked once the job runs', function () {
+    config(['trypost.self_hosted' => false]);
+    Queue::fake([RevokeGoogleGrant::class, SendNotification::class]);
+    Http::fake([config('trypost.platforms.youtube.oauth_api').'/revoke' => Http::response()]);
+    $channel = youtubeChannelExpiringAt(now()->subMinute());
+    $publication = youtubePublicationOf($channel);
+    $imported = Post::factory()->forAccount($channel)->imported()->create();
+    $written = Post::factory()->forAccount($channel)->published()->create();
+
+    $this->artisan('analytics:expire-youtube-data')->assertSuccessful();
+
+    $this->assertModelMissing($publication);
+    $this->assertModelMissing($imported);
+    $this->assertModelExists($written);
+    Queue::assertNotPushed(SendNotification::class);
+    Queue::pushed(RevokeGoogleGrant::class)->each(fn (RevokeGoogleGrant $job) => $job->handle());
+    Http::assertSent(fn (Request $request): bool => $request->url() === config('trypost.platforms.youtube.oauth_api').'/revoke'
+        && data_get($request->data(), 'token') === 'refresh-secret');
+});
+
 test('a youtube channel whose date is still ahead keeps its data', function () {
     $channel = youtubeChannelExpiringAt(now()->addDay());
     $publication = youtubePublicationOf($channel);
@@ -179,7 +207,42 @@ test('a youtube channel whose date is still ahead keeps its data', function () {
     $this->artisan('analytics:expire-youtube-data')->assertSuccessful();
 
     $this->assertDatabaseHas('analytics_publications', ['id' => $publication->id]);
-    expect($channel->fresh()->youtube_data_expires_at)->not->toBeNull();
+    expect(youtubeDataExpiresAt($channel->fresh()))->not->toBeNull();
+});
+
+test('youtube data left by a channel disconnected before it was purged on disconnect is deleted, while a connected channel keeps its own', function () {
+    $connected = youtubeChannelExpiringAt(now()->addDays(10));
+    $kept = youtubePublicationOf($connected);
+    $goneKey = (string) Str::uuid();
+    $leftOver = AnalyticsPublication::factory()->create([
+        'workspace_id' => $connected->workspace_id,
+        'social_account_id' => null,
+        'social_account_key' => $goneKey,
+        'platform' => Platform::YouTube,
+        'network' => Platform::YouTube->network(),
+        'platform_user_id' => 'UC-gone',
+    ]);
+    $leftOverFollowers = AnalyticsAccountDailySnapshot::factory()->create([
+        'workspace_id' => $connected->workspace_id,
+        'social_account_id' => null,
+        'social_account_key' => $goneKey,
+        'platform' => Platform::YouTube,
+        'network' => Platform::YouTube->network(),
+        'platform_user_id' => 'UC-gone',
+    ]);
+    $instagramHistory = AnalyticsPublication::factory()->create([
+        'workspace_id' => $connected->workspace_id,
+        'social_account_id' => null,
+        'platform' => Platform::Instagram,
+        'network' => Platform::Instagram->network(),
+    ]);
+
+    $this->artisan('analytics:expire-youtube-data')->assertSuccessful();
+
+    $this->assertModelMissing($leftOver);
+    $this->assertModelMissing($leftOverFollowers);
+    $this->assertModelExists($kept);
+    $this->assertModelExists($instagramHistory);
 });
 
 test('the youtube data expiry runs daily at 04:00 UTC without overlapping', function () {

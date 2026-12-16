@@ -178,25 +178,25 @@ test('the composer never grays out or fades the youtube logo and the empty youtu
     waitForOpen($page, '@post-composer-dialog');
     waitFor($page, '@composer-all-accounts');
 
-    $faded = fn (string $scope): array => $page->script(<<<JS
-        [...document.querySelectorAll('{$scope}')].filter((element) => {
+    $faded = fn (string $scope): array => collect(elementsMap($page, "{$scope} @platform-logo[aria-label=\"YouTube\"]", <<<'JS'
+        (() => {
             for (let node = element; node && node !== document.body; node = node.parentElement) {
                 const style = getComputedStyle(node);
                 if (style.filter !== 'none' || Number(style.opacity) < 1) return true;
             }
             return false;
-        }).map((element) => element.getAttribute('aria-label'))
-    JS);
+        })()
+    JS))->filter()->all();
 
-    expect($faded('[data-testid="composer-all-accounts"] svg[aria-label="YouTube"]'))->toBe([]);
+    expect($faded('@composer-all-accounts'))->toBe([]);
 
     $page->click('@composer-add-account')
         ->click('@composer-select-all')
         ->fill('@composer-base-content', 'Testing the preview');
     waitFor($page, '@youtube-preview-subscribe');
 
-    expect($faded('[data-testid="composer-preview-label"] svg[aria-label="YouTube"]'))->toBe([])
-        ->and($page->script('document.querySelector(\'[data-testid="youtube-preview"] svg[aria-label="YouTube"] [fill="red"]\') !== null'))->toBeTrue();
+    expect($faded('@composer-preview-label'))->toBe([])
+        ->and(elementsMap($page, '@youtube-preview @platform-logo[aria-label="YouTube"]', "element.querySelector('[fill=\"red\"]') !== null"))->toContain(true);
     $page->assertNoJavaScriptErrors();
 });
 

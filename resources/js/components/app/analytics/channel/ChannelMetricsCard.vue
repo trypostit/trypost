@@ -118,9 +118,9 @@ const modes = [
 ] as const;
 const SELECTED = 'border-transparent bg-primary-selected text-primary-text hover:bg-primary-selected hover:text-primary-text';
 
-/** Every series metric's name, kept up to date as the locale loads (see `.ai/rules/js.md`); `reactive` reads each through. */
 const { nameKey, showsDerivedMetrics } = useYouTubeInsights();
 
+/** Every series metric's name, kept up to date as the locale loads (see `.ai/rules/js.md`); `reactive` reads each through. */
 const seriesLabels: Record<SeriesMetric, string> = reactive({
     posts: wTrans('analytics.channel.series.posts'),
     followers: wTrans(nameKey('analytics.channel.series.followers')),

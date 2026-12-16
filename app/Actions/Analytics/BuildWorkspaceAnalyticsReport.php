@@ -100,15 +100,15 @@ class BuildWorkspaceAnalyticsReport
             'summary' => $summary,
             'followers' => [
                 ...data_get($followers, 'followers'),
-                'accounts' => $this->followersAsGiven($this->withLiveAccount($followerAccounts, $liveAccounts)),
+                'accounts' => $this->withoutWorkedOut($this->withLiveAccount($followerAccounts, $liveAccounts), ['growth', 'net']),
             ],
             'posts' => [
                 ...data_get($publications, 'posts'),
                 'accounts' => $this->withLiveAccount($postAccounts, $liveAccounts),
             ],
             'top_posts' => [
-                'reactions' => $this->postsAsGiven($this->withLiveAccount(data_get($topPosts, 'reactions'), $liveAccounts)),
-                'comments' => $this->postsAsGiven($this->withLiveAccount(data_get($topPosts, 'comments'), $liveAccounts)),
+                'reactions' => $this->withoutWorkedOut($this->withLiveAccount(data_get($topPosts, 'reactions'), $liveAccounts), ['rank']),
+                'comments' => $this->withoutWorkedOut($this->withLiveAccount(data_get($topPosts, 'comments'), $liveAccounts), ['rank']),
             ],
             'performance' => $this->performanceAsGiven($this->withLiveAccount($performance, $liveAccounts)),
             'coverage' => $this->coverage($workspace, $channelKeys === null ? null : array_keys($channelKeys)),
@@ -154,7 +154,6 @@ class BuildWorkspaceAnalyticsReport
             'watch_time_minutes' => MetricComparison::between(data_get($current, 'watch_time_minutes'), data_get($prior, 'watch_time_minutes')),
             'average_watch_time_seconds' => MetricComparison::between(data_get($current, 'average_watch_time_seconds'), data_get($prior, 'average_watch_time_seconds')),
             'follows_gained' => MetricComparison::between(data_get($current, 'follows_gained'), data_get($prior, 'follows_gained')),
-
         ];
     }
 
@@ -169,9 +168,7 @@ class BuildWorkspaceAnalyticsReport
             return $summary;
         }
 
-        foreach (array_keys($summary) as $metric) {
-            data_set($summary, "{$metric}.change", null);
-        }
+        $summary = collect($summary)->map(fn (array $metric): array => [...$metric, 'change' => null])->all();
 
         foreach (self::WORKED_OUT_PER_CHANNEL as $metric) {
             data_set($summary, $metric, ['value' => null, 'previous' => null, 'change' => null]);
@@ -180,12 +177,7 @@ class BuildWorkspaceAnalyticsReport
         return $summary;
     }
 
-    /**
-     * The channels the web Insights page counts as in view: the selected ones,
-     * or every channel included in analytics.
-     *
-     * @param  array<string, string>|null  $channelKeys
-     */
+    /** @param  array<string, string>|null  $channelKeys */
     private function onlyYouTubeInView(Workspace $workspace, ?array $channelKeys): bool
     {
         $channels = $workspace->socialAccounts()->includedInAnalytics();
@@ -209,7 +201,7 @@ class BuildWorkspaceAnalyticsReport
      */
     private function performanceAsGiven(array $rows): array
     {
-        return array_map(function (array $row): array {
+        return collect($rows)->map(function (array $row): array {
             if ($this->showsWorkedOutNumbers($row)) {
                 return $row;
             }
@@ -223,37 +215,23 @@ class BuildWorkspaceAnalyticsReport
             }
 
             return $row;
-        }, $rows);
+        })->all();
     }
 
     /**
-     * @param  list<array<string, mixed>>  $accounts
+     * @param  list<array<string, mixed>>  $rows
+     * @param  list<string>  $keys
      * @return list<array<string, mixed>>
      */
-    private function followersAsGiven(array $accounts): array
+    private function withoutWorkedOut(array $rows, array $keys): array
     {
-        return array_map(function (array $account): array {
-            if ($this->showsWorkedOutNumbers($account)) {
-                return $account;
+        return collect($rows)->map(function (array $row) use ($keys): array {
+            if ($this->showsWorkedOutNumbers($row)) {
+                return $row;
             }
 
-            return [...$account, 'growth' => null, 'net' => null];
-        }, $accounts);
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $posts
-     * @return list<array<string, mixed>>
-     */
-    private function postsAsGiven(array $posts): array
-    {
-        return array_map(function (array $post): array {
-            if ($this->showsWorkedOutNumbers($post)) {
-                return $post;
-            }
-
-            return [...$post, 'rank' => null];
-        }, $posts);
+            return [...$row, ...array_fill_keys($keys, null)];
+        })->all();
     }
 
     /** @param  array<string, mixed>  $row */

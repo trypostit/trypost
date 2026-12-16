@@ -179,7 +179,7 @@ test('the insights dashboard shows channel avatars, explains itself, sorts and c
 
     $page->assertScript('document.querySelectorAll("[data-testid=analytics-axis-channel] [data-slot=avatar] img").length', 2)
         ->assertScript('document.querySelectorAll("[data-testid=analytics-axis-channel] [data-slot=avatar] > div").length', 2)
-        ->assertScript('[...document.querySelectorAll("[data-testid=analytics-axis-channel]")].every((channel) => channel.querySelectorAll("svg[role=img]").length >= 1)', true)
+        ->assertScript('[...document.querySelectorAll("[data-testid=analytics-axis-channel]")].every((channel) => channel.querySelectorAll("[data-testid=platform-logo]").length >= 1)', true)
         ->assertScript('document.querySelectorAll("[data-testid=analytics-top-post-channel]").length >= 2', true)
         ->assertNoJavaScriptErrors();
 

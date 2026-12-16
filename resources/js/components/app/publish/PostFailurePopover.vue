@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 
 import PostStatusBadge from '@/components/app/publish/PostStatusBadge.vue';
-import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
+import PlatformLogo from '@/components/PlatformLogo.vue';
 import {
     Popover,
     PopoverContent,
@@ -91,7 +91,7 @@ const failure = computed(() => {
                 <p
                     class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
                 >
-                    <PlatformBrandIcon :platform="failure.platform" />
+                    <PlatformLogo :size="18" :title="null" :platform="failure.platform" />
                     <span class="truncate">
                         {{ failure.account ?? getPlatformLabel(failure.platform) }}
                     </span>

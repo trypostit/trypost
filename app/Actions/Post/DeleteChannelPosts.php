@@ -17,8 +17,7 @@ use Illuminate\Support\Facades\DB;
  * Deletes every post of a channel that is going away, whatever its status or
  * origin, quietly: no post.deleted webhook, notification or observer.
  * Analytics publications stay and are unlinked by the FK, so the same
- * identity connected again imports its posts afresh; YouTube's are deleted
- * by the disconnect itself (PurgeYouTubeData).
+ * identity connected again imports its posts afresh.
  */
 class DeleteChannelPosts
 {
@@ -32,7 +31,7 @@ class DeleteChannelPosts
         return self::delete(Post::query()->where('social_account_id', $account->id)->imported());
     }
 
-    public static function imported(Post $post): int
+    public static function importedPost(Post $post): int
     {
         return self::delete(Post::query()->whereKey($post->id)->imported());
     }

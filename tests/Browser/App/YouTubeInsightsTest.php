@@ -347,7 +347,7 @@ test('a youtube sent card says published via youtube with the official logo, red
     $page = visit(route('app.posts.index', ['tab' => 'sent']));
     waitFor($page, "@post-published-via-icon-{$post->id}");
 
-    waitForState($page, "@post-published-via-icon-{$post->id}", "element.querySelector('[fill=\"red\"]') !== null && element.getBoundingClientRect().height >= 12");
+    waitForState($page, "@post-published-via-icon-{$post->id} @platform-logo", "element.querySelector('[fill=\"red\"]') !== null && element.getBoundingClientRect().height >= 12");
     $page->assertNoJavaScriptErrors();
 });
 
@@ -359,17 +359,11 @@ test('a youtube channel shows the official youtube logo in place of its photo, w
     $page = visit(route('app.channels.publish', $youtube));
     waitFor($page, "@sidebar-channel-{$youtube->id}");
 
-    $look = fn (SocialAccount $channel): array => $page->script(<<<JS
-        (() => {
-            const row = document.querySelector('[data-testid="sidebar-channel-{$channel->id}"]');
-            const logo = row.querySelector('svg[role="img"]');
-            return {
-                photo: row.querySelector('[data-slot="avatar"]') !== null,
-                logo: logo.getAttribute('aria-label'),
-                logoHeight: logo.getBoundingClientRect().height >= 12,
-            };
-        })()
-    JS);
+    $look = fn (SocialAccount $channel): array => [
+        'photo' => filled(elementsMap($page, "@sidebar-channel-{$channel->id} [data-slot=\"avatar\"]", 'true')),
+        'logo' => Arr::first(elementsMap($page, "@sidebar-channel-{$channel->id} @platform-logo", "element.getAttribute('aria-label')")),
+        'logoHeight' => Arr::first(elementsMap($page, "@sidebar-channel-{$channel->id} @platform-logo", 'element.getBoundingClientRect().height >= 12')),
+    ];
 
     expect($look($youtube))->toBe(['photo' => false, 'logo' => 'YouTube', 'logoHeight' => true])
         ->and(Arr::only($look($x), ['photo', 'logo']))->toBe(['photo' => true, 'logo' => 'X']);

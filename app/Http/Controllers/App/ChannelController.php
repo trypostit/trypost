@@ -246,9 +246,7 @@ class ChannelController extends Controller
 
                 return [
                     ...$series->handle($account, $accountKey, data_get($resolve(), 'range'), $request->user()->week_starts_on, $filter, $availability),
-                    'growth' => data_get($availability, 'net_followers') && $account->platform->showsDerivedMetrics()
-                        ? $growthRate->handle($account->workspace_id, $accountKey, now($request->user()->timezone))
-                        : null,
+                    'growth' => $growthRate->forChannel($account, $accountKey, $availability, $request->user()->timezone),
                 ];
             }),
             'postingActivity' => Inertia::defer(fn (): array => $postingActivity->execute($workspace, [$accountKey], $request->user()->timezone, $filter), 'activity'),

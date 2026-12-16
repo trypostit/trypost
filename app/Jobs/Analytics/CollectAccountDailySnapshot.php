@@ -11,7 +11,6 @@ use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Followers\FollowerCollectorFactory;
 use App\Support\Analytics\AnalyticsJobLog;
-use App\Support\Analytics\YouTubeDataLifetime;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -93,7 +92,6 @@ class CollectAccountDailySnapshot implements ShouldQueue
                 CarbonImmutable::parse($this->observationDate, 'UTC'),
             );
             $writer->handle($channel, $observation);
-            YouTubeDataLifetime::renew($channel);
             $log->record($channel, 'followers', $this->observationDate, $this->attempts(), 'actual');
         } catch (AnalyticsCollectionException $exception) {
             if ($exception->skipped) {

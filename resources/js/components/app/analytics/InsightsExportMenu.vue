@@ -5,6 +5,7 @@ import {
     IconFileText,
     IconMarkdown,
 } from '@tabler/icons-vue';
+import { createReusableTemplate } from '@vueuse/core';
 import { computed } from 'vue';
 
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,8 @@ const props = defineProps<{
     leavesOutYouTube?: boolean;
 }>();
 
+const [DefineExportButton, ReuseExportButton] = createReusableTemplate();
+
 const hrefFor = (format: string): string =>
     props.channelId
         ? channelDownload.url(
@@ -56,6 +59,23 @@ const formats = computed(() => [
 </script>
 
 <template>
+    <DefineExportButton>
+        <Button
+            variant="outline"
+            class="data-[state=open]:bg-accent max-sm:size-8 max-sm:px-0"
+            data-testid="insights-export"
+            :disabled="unavailable"
+        >
+            <IconDownload aria-hidden="true" />
+            <span class="max-sm:sr-only">{{
+                $t('analytics.insights.export.button')
+            }}</span>
+            <IconChevronDown
+                class="text-muted-foreground max-sm:hidden"
+                aria-hidden="true"
+            />
+        </Button>
+    </DefineExportButton>
     <TooltipProvider v-if="unavailable" :delay-duration="200">
         <Tooltip>
             <TooltipTrigger as-child>
@@ -64,21 +84,7 @@ const formats = computed(() => [
                     class="inline-flex rounded-md"
                     data-testid="insights-export-unavailable"
                 >
-                    <Button
-                        variant="outline"
-                        class="max-sm:size-8 max-sm:px-0"
-                        data-testid="insights-export"
-                        disabled
-                    >
-                        <IconDownload aria-hidden="true" />
-                        <span class="max-sm:sr-only">{{
-                            $t('analytics.insights.export.button')
-                        }}</span>
-                        <IconChevronDown
-                            class="text-muted-foreground max-sm:hidden"
-                            aria-hidden="true"
-                        />
-                    </Button>
+                    <ReuseExportButton />
                 </span>
             </TooltipTrigger>
             <TooltipContent class="max-w-64">
@@ -88,20 +94,7 @@ const formats = computed(() => [
     </TooltipProvider>
     <DropdownMenu v-else>
         <DropdownMenuTrigger as-child>
-            <Button
-                variant="outline"
-                class="data-[state=open]:bg-accent max-sm:size-8 max-sm:px-0"
-                data-testid="insights-export"
-            >
-                <IconDownload aria-hidden="true" />
-                <span class="max-sm:sr-only">{{
-                    $t('analytics.insights.export.button')
-                }}</span>
-                <IconChevronDown
-                    class="text-muted-foreground max-sm:hidden"
-                    aria-hidden="true"
-                />
-            </Button>
+            <ReuseExportButton />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" class="w-56">
             <DropdownMenuItem

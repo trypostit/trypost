@@ -12,10 +12,13 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     Queue::fake([RevokeGoogleGrant::class]);
@@ -113,6 +116,21 @@ test('disconnecting a youtube channel queues the revocation of its google grant'
         && $job->googleUserId === 'google-user'
         && $job->token === 'refresh-secret');
     expect(new RevokeGoogleGrant(Platform::YouTube, 'google-user', 'refresh-secret'))->toBeInstanceOf(ShouldBeEncrypted::class);
+});
+
+test('a youtube disconnect that fails revokes nothing and keeps the stored data', function () {
+    $channel = youtubeChannelIn($this->workspace);
+    ['publication' => $publication] = storedAnalyticsOf($this->workspace, Platform::YouTube, 'UC-channel', $channel);
+    app()->forgetInstance('queue');
+    Queue::clearResolvedInstance('queue');
+    Http::fake();
+    SocialAccount::deleting(fn () => throw new RuntimeException('database down'));
+
+    $this->actingAs($this->user)->delete(route('app.channels.disconnect', $channel))->assertServerError();
+
+    Http::assertNotSent(fn (Request $request): bool => Str::endsWith($request->url(), '/revoke'));
+    $this->assertModelExists($channel);
+    $this->assertModelExists($publication);
 });
 
 test('disconnecting a channel of another network revokes nothing', function () {

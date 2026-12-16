@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * YouTube's API policy keeps stored statistics only while the video's existence
@@ -36,7 +37,7 @@ class VerifyYouTubeChannel implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    public const int VERIFY_AFTER_DAYS = 20;
+    public const int VERIFY_DAYS_BEFORE_EXPIRY = 9;
 
     private const int BATCH_SIZE = 50;
 
@@ -89,7 +90,6 @@ class VerifyYouTubeChannel implements ShouldBeUnique, ShouldQueue
 
         $this->confirmMissing($channel, $missing, $collector, $readStartedAt);
 
-        SocialAccount::query()->whereKey($channel->id)->toBase()->update(['youtube_verified_at' => now()]);
         YouTubeDataLifetime::renew($channel);
     }
 
@@ -156,10 +156,10 @@ class VerifyYouTubeChannel implements ShouldBeUnique, ShouldQueue
             }
 
             DeleteOwnedMedia::forPosts([$post->id]);
-            Post::query()->whereKey($post->id)->toBase()->update([
-                'content' => trim((string) $discovered->excerpt),
-                'media' => json_encode([]),
-            ]);
+            Post::withoutTimestamps(fn () => $post->forceFill([
+                'content' => Str::trim((string) $discovered->excerpt),
+                'media' => [],
+            ])->saveQuietly());
             ImportExternalPostMedia::dispatch($post->id)->afterCommit();
         });
     }
@@ -185,7 +185,7 @@ class VerifyYouTubeChannel implements ShouldBeUnique, ShouldQueue
             }
 
             if ($post->origin === Origin::Network) {
-                DeleteChannelPosts::imported($post);
+                DeleteChannelPosts::importedPost($post);
 
                 return;
             }

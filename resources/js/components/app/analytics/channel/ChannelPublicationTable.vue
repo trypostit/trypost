@@ -36,7 +36,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { useYouTubeInsights } from '@/composables/app/insights/useYouTubeInsights';
 import { useUserStorage } from '@/composables/app/useBrowserStorage';
 import { usePostDetails } from '@/composables/app/usePostDetails';
 import date from '@/date';
@@ -56,8 +55,6 @@ import type {
     SummaryMetric,
 } from '@/types/analytics';
 import type { PlatformValue } from '@/types/platform';
-
-const { showsDerivedMetrics } = useYouTubeInsights();
 
 const props = defineProps<{
     report: AnalyticsReport;
@@ -403,7 +400,6 @@ const display = (row: ChannelPublicationRow, key: SummaryMetric): string => {
                                         @click="openRow(row)"
                                     >
                                         <RankBadge
-                                            v-if="showsDerivedMetrics"
                                             :rank="row.rank"
                                             :data-testid="`insights-posts-rank-${row.id}`"
                                         />

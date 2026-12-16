@@ -16,7 +16,7 @@ import { computed, type Component } from 'vue';
 import VideoStill from '@/components/app/media/VideoStill.vue';
 import PostDetailsDialog from '@/components/app/publish/PostDetailsDialog.vue';
 import PostRecurrenceDialog from '@/components/app/publish/PostRecurrenceDialog.vue';
-import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
+import PlatformLogo from '@/components/PlatformLogo.vue';
 import {
     Tooltip,
     TooltipContent,
@@ -162,8 +162,9 @@ const chipClass = computed(() => [
                 class="flex min-w-0 items-center gap-1"
                 :class="{ 'flex-1': !compact }"
             >
-                <PlatformBrandIcon
+                <PlatformLogo
                     v-if="post.platform"
+                    :title="null"
                     :platform="post.platform"
                     :size="16"
                     class="shrink-0"

@@ -316,3 +316,33 @@ test('a claimed trial without a card that was never redeemed is not a trial', fu
 
     expect($account->subscribedDuringTrialWithoutCard(now()))->toBeFalse();
 });
+
+test('withAppAccess finds exactly the accounts hasAppAccess lets in', function (?int $genericTrialDays, ?string $status, ?int $subscriptionTrialDays, ?int $endsInDays) {
+    config(['trypost.self_hosted' => false]);
+    $subject = Account::factory()->create(['trial_ends_at' => transform($genericTrialDays, fn (int $days) => now()->addDays($days))]);
+
+    if (filled($status)) {
+        $subject->subscriptions()->create([
+            'type' => Account::SUBSCRIPTION_NAME,
+            'stripe_id' => 'sub_'.fake()->uuid(),
+            'stripe_status' => $status,
+            'stripe_price' => 'price_month',
+            'quantity' => 1,
+            'trial_ends_at' => transform($subscriptionTrialDays, fn (int $days) => now()->addDays($days)),
+            'ends_at' => transform($endsInDays, fn (int $days) => now()->addDays($days)),
+        ]);
+    }
+
+    expect(Account::query()->withAppAccess()->whereKey($subject->id)->exists())->toBe($subject->refresh()->hasAppAccess());
+})->with([
+    'no subscription' => [null, null, null, null],
+    'active' => [null, 'active', null, null],
+    'trialing' => [null, 'trialing', 3, null],
+    'past due' => [null, 'past_due', null, null],
+    'unpaid' => [null, 'unpaid', null, null],
+    'incomplete' => [null, 'incomplete', null, null],
+    'canceled within its grace period' => [null, 'active', null, 3],
+    'canceled and ended' => [null, 'canceled', null, -1],
+    'generic trial running' => [3, null, null, null],
+    'generic trial over' => [-1, null, null, null],
+]);

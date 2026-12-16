@@ -114,8 +114,7 @@ class SocialAccount extends Model
             'disconnected_at' => 'datetime',
             'last_used_at' => 'datetime',
             'last_verified_at' => 'datetime',
-            'youtube_data_expires_at' => 'datetime',
-            'youtube_verified_at' => 'datetime',
+            'stored_data_expires_at' => 'datetime',
             'x_analytics_enabled_at' => 'datetime',
             'scopes' => 'array',
             'meta' => 'array',
@@ -637,10 +636,6 @@ class SocialAccount extends Model
      */
     public function scopeUsableByItsAccount(Builder $query): Builder
     {
-        if (config('trypost.self_hosted')) {
-            return $query;
-        }
-
         return $query->where(fn (Builder $usable): Builder => $usable
             ->where('platform', '!=', SocialPlatform::YouTube)
             ->orWhereHas('workspace.account', fn (Builder $account): Builder => $account->withAppAccess()));

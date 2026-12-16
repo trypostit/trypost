@@ -13,7 +13,7 @@ use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 
 #[Signature('analytics:verify-youtube-data')]
-#[Description('Queue the re-read of every stored video of YouTube channels not verified for 20 days')]
+#[Description('Queue the re-read of every stored video of YouTube channels whose data expires within 9 days')]
 class VerifyYouTubeData extends Command
 {
     public function handle(): int
@@ -23,8 +23,8 @@ class VerifyYouTubeData extends Command
             ->connected()
             ->usableByItsAccount()
             ->where(fn (Builder $due): Builder => $due
-                ->whereNull('youtube_verified_at')
-                ->orWhere('youtube_verified_at', '<=', now()->subDays(VerifyYouTubeChannel::VERIFY_AFTER_DAYS)))
+                ->whereNull('stored_data_expires_at')
+                ->orWhere('stored_data_expires_at', '<=', now()->addDays(VerifyYouTubeChannel::VERIFY_DAYS_BEFORE_EXPIRY)))
             ->lazyById(100)
             ->each(fn (SocialAccount $channel) => VerifyYouTubeChannel::dispatch($channel->id));
 

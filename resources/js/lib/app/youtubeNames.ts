@@ -1,4 +1,5 @@
 import { LIKES_KEYS, YOUTUBE_NAME_KEYS } from '@/lib/app/youtubeNameKeys';
+import { blank, filled } from '@/lib/helpers';
 import { Platform } from '@/types/platform';
 
 const ANALYTICS_PREFIX = 'analytics.';
@@ -15,7 +16,7 @@ const analyticsPath = (key: string): string | null => {
 export const WORKED_OUT_METRICS: readonly string[] = ['engagement_rate', 'average_watch_time_seconds'];
 
 export const isOnlyYouTube = (platforms: string[]): boolean => {
-    if (platforms.length === 0) {
+    if (blank(platforms)) {
         return false;
     }
 
@@ -26,7 +27,15 @@ export const isOnlyYouTube = (platforms: string[]): boolean => {
 export const youtubeNameKey = (key: string, onlyYouTube: boolean): string => {
     const path = analyticsPath(key);
 
-    if (!onlyYouTube || path === null || !YOUTUBE_NAME_KEYS.includes(path)) {
+    if (!onlyYouTube) {
+        return key;
+    }
+
+    if (!filled(path)) {
+        return key;
+    }
+
+    if (!YOUTUBE_NAME_KEYS.includes(path)) {
         return key;
     }
 
@@ -36,7 +45,11 @@ export const youtubeNameKey = (key: string, onlyYouTube: boolean): string => {
 export const isYouTubeLikes = (key: string, onlyYouTube: boolean): boolean => {
     const path = analyticsPath(key);
 
-    if (!onlyYouTube || path === null) {
+    if (!onlyYouTube) {
+        return false;
+    }
+
+    if (!filled(path)) {
         return false;
     }
 

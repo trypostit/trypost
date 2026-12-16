@@ -328,7 +328,7 @@ test('the bluesky and mastodon steps use the same page with the TryPost mark nex
             const logos = document.querySelector('[data-testid="connect-header-logos"]');
             return {
                 mark: logos.querySelector('[data-testid="app-logo"] svg') !== null,
-                network: logos.querySelector('svg[role="img"]')?.getAttribute('aria-label') ?? null,
+                network: logos.querySelector('[data-testid="platform-logo"]')?.getAttribute('aria-label') ?? null,
                 title: document.querySelector('[data-testid="connect-title"]').textContent.trim(),
             };
         })()
@@ -493,7 +493,7 @@ test('the header shows the TryPost mark and the network logo on tiles of the sam
             const tiles = [...document.querySelectorAll('[data-testid="connect-header-tile"]')];
             return tiles.map((tile) => {
                 const box = tile.getBoundingClientRect();
-                const logo = (tile.querySelector('svg[role="img"]') ?? tile.querySelector('[data-testid="app-logo"] svg')).getBoundingClientRect();
+                const logo = (tile.querySelector('[data-testid="platform-logo"]') ?? tile.querySelector('[data-testid="app-logo"] svg')).getBoundingClientRect();
                 const centered = Math.abs((logo.left + logo.right) / 2 - (box.left + box.right) / 2) <= 1
                     && Math.abs((logo.top + logo.bottom) / 2 - (box.top + box.bottom) / 2) <= 1;
                 return { width: Math.round(box.width), height: Math.round(box.height), centered, inside: logo.width < box.width };

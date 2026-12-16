@@ -6,6 +6,7 @@ import { iconPaths } from '@/lib/app/shareCard/icons';
 import { platformLogoUrl } from '@/lib/app/shareCard/logos';
 import { type ShareTint } from '@/lib/app/shareCard/theme';
 import type { Point, ShareChannel, ShareImages, SharePoint } from '@/lib/app/shareCard/types';
+import { filled } from '@/lib/helpers';
 import type { VerifiedBadge } from '@/types/app/social-account';
 import { Platform } from '@/types/platform';
 
@@ -14,8 +15,6 @@ export const AVATAR = { size: 48, fill: 0.8, radius: 0.25, gap: 14, badge: 0.5, 
 
 /** The network badge's white ring (a share of the badge, never thinner than `ringMin`) and how far it sits in from the avatar's corner. */
 const BADGE = { ring: 0.12, ringMin: 1.5, insetX: 0.66, insetY: 0.8 };
-
-/** How far a network logo sits in from its tile, so a logo that is not square (YouTube) never meets the tile's rounded corners. */
 
 /** The verified rosette: how far it overhangs the avatar's top right, its white backing, and the 24px grid its path is drawn on. */
 const VERIFIED = { overhang: 0.7, rise: 0.3, backing: 0.42, grid: 24 };
@@ -33,6 +32,10 @@ export const rowColor = (point: SharePoint, tint: ShareTint): string => {
 };
 
 const avatarImage = (channel: ShareChannel, images: ShareImages): HTMLImageElement | undefined => {
+    if (channel.platform === Platform.YouTube) {
+        return undefined;
+    }
+
     if (!channel.avatar) {
         return undefined;
     }
@@ -87,7 +90,7 @@ const paintLogoTile = (
 
     context.clip();
 
-    if (tile.ground !== null) {
+    if (filled(tile.ground)) {
         context.fillStyle = tile.ground;
         context.fillRect(at.x, at.y, size, height);
     }
@@ -156,20 +159,33 @@ export const paintChannel = (
     const logo = images.get(platformLogoUrl(channel.platform));
     const avatar = avatarImage(channel, images);
 
-    if (logo && channel.platform === Platform.YouTube) {
-        paintLogoTile(context, channel.platform, logo, at, size);
-    } else if (avatar) {
+    paintChannelImage(context, channel, logo, avatar, at, size);
+
+    if (channel.verified) {
+        paintVerified(context, channel.verified, at, size);
+    }
+};
+
+const paintChannelImage = (
+    context: CanvasRenderingContext2D,
+    channel: ShareChannel,
+    logo: HTMLImageElement | undefined,
+    avatar: HTMLImageElement | undefined,
+    at: Point,
+    size: number,
+): void => {
+    if (avatar) {
         paintTile(context, avatar, at, size);
 
         if (logo) {
             paintNetworkBadge(context, channel.platform, logo, at, size);
         }
-    } else if (logo) {
-        paintLogoTile(context, channel.platform, logo, at, size);
+
+        return;
     }
 
-    if (channel.verified) {
-        paintVerified(context, channel.verified, at, size);
+    if (logo) {
+        paintLogoTile(context, channel.platform, logo, at, size);
     }
 };
 
