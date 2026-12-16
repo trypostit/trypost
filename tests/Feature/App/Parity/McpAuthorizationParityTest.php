@@ -391,7 +391,7 @@ function mcpAuthParityBalanceArguments(): array
 beforeEach(function () {
     Queue::fake();
     Http::fake();
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $webhookService = Mockery::mock(WebhookService::class, [app(SafeHttpFetcher::class)])->makePartial();
     $webhookService->shouldReceive('assertEndpointAllowed')->andReturnNull();
     $webhookService->shouldReceive('ping')->andReturnNull();

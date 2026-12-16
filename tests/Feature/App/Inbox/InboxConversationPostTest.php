@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:plc:me']);
     $this->user = $this->account->workspace->owner;
     $this->user->update(['current_workspace_id' => $this->account->workspace_id]);

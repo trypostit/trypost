@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\Fluent\AssertableJson;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
@@ -146,7 +146,7 @@ test('resolve validates its input before looking anything up', function () {
 });
 
 test('every tool says the inbox is not enabled when the module is off', function (string $tool, array $arguments) {
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
 
     TryPostServer::actingAs($this->user)->tool($tool, $arguments)->assertHasErrors(['The inbox is not enabled.']);
 })->with([

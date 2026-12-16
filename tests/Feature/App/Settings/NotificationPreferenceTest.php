@@ -217,7 +217,7 @@ test('the comments and reviews switch is offered only while the inbox is on', fu
     $this->actingAs($this->user)->get(route('app.notifications.preferences'))
         ->assertInertia(fn ($page) => $page->where('showsInboxActivity', false));
 
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
 
     $this->actingAs($this->user)->get(route('app.notifications.preferences'))
         ->assertInertia(fn ($page) => $page->where('showsInboxActivity', true)->where('preferences.inbox_activity', true));

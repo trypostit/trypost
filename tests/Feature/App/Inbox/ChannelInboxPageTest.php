@@ -10,7 +10,7 @@ use App\Models\Workspace;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->conversation = InboxConversation::factory()->create();
     InboxMessage::factory()->for($this->conversation, 'conversation')->create();
     $this->channel = $this->conversation->socialAccount;

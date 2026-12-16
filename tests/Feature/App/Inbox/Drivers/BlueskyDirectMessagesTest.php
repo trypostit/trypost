@@ -17,7 +17,7 @@ use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class]);
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->travelTo('2026-10-16 12:00:00');
     $this->account = SocialAccount::factory()->bluesky()->create([
         'platform_user_id' => 'did:plc:me',
@@ -112,7 +112,7 @@ test('the connect page asks for DM access while the inbox is on', function () {
         ->get(route('app.social.bluesky.connect'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('asksForMessageAccess', true));
 
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
 
     $this->actingAs($owner)
         ->get(route('app.social.bluesky.connect'))

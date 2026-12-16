@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     Queue::fake();
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->location = SocialAccount::factory()->googleBusiness()->create(['username' => 'My Cafe', 'display_name' => 'My Cafe']);
     $this->conversation = InboxConversation::factory()->create([
         'social_account_id' => $this->location->id,

@@ -133,7 +133,7 @@ test('a 401 after a live verify keeps the channel connected', function () {
 
 test('a review reply is measured in bytes', function () {
     Queue::fake();
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Review]);
     $review = InboxMessage::factory()->for($conversation, 'conversation')->create();
     $user = $this->account->workspace->owner;

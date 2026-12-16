@@ -14,7 +14,7 @@ use App\Models\SocialAccount;
 use App\Support\Inbox\InboxMediaSlots;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->driver = fakeDirectMessageDriver();
     $this->account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
 });

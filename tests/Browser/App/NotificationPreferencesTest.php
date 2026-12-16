@@ -56,7 +56,7 @@ test('two switches toggled quickly both persist', function () {
 });
 
 test('the comments and reviews switch shows with the inbox on and saves on its own', function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $user = notificationPreferencesUser();
     $this->actingAs($user);
 

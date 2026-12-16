@@ -68,12 +68,12 @@ enum Platform: string
 
     public static function inboxModuleEnabled(): bool
     {
-        return (bool) config('trypost.inbox.enabled');
+        return filled(self::inboxValues());
     }
 
     public function inboxEnabled(): bool
     {
-        return self::inboxModuleEnabled() && app(InboxDrivers::class)->supports($this);
+        return config()->boolean("trypost.inbox.networks.{$this->value}", false) && app(InboxDrivers::class)->supports($this);
     }
 
     public function inboxKindEnabled(ConversationKind $kind): bool
@@ -115,7 +115,7 @@ enum Platform: string
     }
 
     /**
-     * Every inbox scope this platform's connect flow asks for while the inbox
+     * Every inbox scope this platform's connect flow asks for while its inbox
      * is on: comments, mentions and direct messages alike.
      *
      * @return list<string>

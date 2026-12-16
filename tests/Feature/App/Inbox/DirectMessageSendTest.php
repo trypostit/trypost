@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->travelTo('2026-10-16 12:00:00');
     $this->driver = fakeDirectMessageDriver();
     $this->account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
@@ -154,7 +154,7 @@ test('a conversation the person never wrote in cannot be messaged on a network w
 test('the job does not send once the inbox is turned off, and says so', function () {
     Queue::fake();
     $message = SendInboxDirectMessage::execute($this->conversation, $this->user, 'Thanks!');
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     Http::fake();
 
     (new SendInboxReply($message->id))->handle();

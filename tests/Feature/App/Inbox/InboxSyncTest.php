@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
 });
 
 test('connecting an enabled channel queues its backfill', function () {
@@ -34,7 +34,7 @@ test('connecting an enabled channel queues its backfill', function () {
 });
 
 test('the inbox off queues nothing', function () {
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     Queue::fake([SyncInboxAccount::class]);
 
     SocialAccount::factory()->bluesky()->create();
@@ -103,14 +103,14 @@ test('an unavailable platform backs the channel off', function () {
 });
 
 test('the dispatcher queues only due enabled channels', function () {
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     Queue::fake([SyncInboxAccount::class]);
     $due = SocialAccount::factory()->bluesky()->create();
     $later = SocialAccount::factory()->bluesky()->create();
     InboxSyncState::factory()->create(['social_account_id' => $due->id, 'next_sync_at' => now()->subMinute(), 'backfilled_at' => now()->subHour()]);
     InboxSyncState::factory()->create(['social_account_id' => $later->id, 'next_sync_at' => now()->addMinutes(10), 'backfilled_at' => now()->subHour()]);
 
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
 
     $this->artisan(DispatchInboxSync::class)->assertSuccessful();
 
@@ -120,13 +120,13 @@ test('the dispatcher queues only due enabled channels', function () {
 });
 
 test('the dispatcher backfills a channel that never finished its backfill', function () {
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     Queue::fake([SyncInboxAccount::class]);
     $pending = SocialAccount::factory()->bluesky()->create();
     $done = SocialAccount::factory()->bluesky()->create();
     InboxSyncState::factory()->create(['social_account_id' => $pending->id, 'next_sync_at' => now()->subMinute(), 'backfilled_at' => null]);
     InboxSyncState::factory()->create(['social_account_id' => $done->id, 'next_sync_at' => now()->subMinute(), 'backfilled_at' => now()->subHour()]);
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
 
     $this->artisan(DispatchInboxSync::class)->assertSuccessful();
 
@@ -135,10 +135,10 @@ test('the dispatcher backfills a channel that never finished its backfill', func
 });
 
 test('reconnecting a channel queues exactly one backfill per kind', function () {
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create(['status' => Status::TokenExpired]);
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
 
     $account->update(['status' => Status::Connected]);
 
@@ -233,10 +233,10 @@ test('a kind the driver does not read is skipped', function () {
 });
 
 test('one channel queues one sync per kind with its own state', function () {
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment, ConversationKind::Mention]);
 
     $this->artisan(DispatchInboxSync::class)->assertSuccessful();
@@ -250,12 +250,12 @@ test('one channel queues one sync per kind with its own state', function () {
 });
 
 test('the dispatcher skips workspaces without app access', function () {
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     config()->set('trypost.self_hosted', false);
     $account->workspace->account->subscriptions()->delete();
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
 
     expect($account->workspace->account->fresh()->hasAppAccess())->toBeFalse();
 
@@ -329,12 +329,12 @@ test('the dispatcher puts off a channel without inbox access instead of reloadin
 });
 
 test('the dispatcher puts off a workspace without app access for an hour', function () {
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     config()->set('trypost.self_hosted', false);
     $account->workspace->account->subscriptions()->delete();
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
 
     $this->artisan(DispatchInboxSync::class)->assertSuccessful();
 

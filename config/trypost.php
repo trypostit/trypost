@@ -57,14 +57,24 @@ return [
     |--------------------------------------------------------------------------
     |
     | Comments, reviews, mentions and direct messages, read and answered from
-    | TryPost. Off by default: the switch also decides whether every connect
-    | flow asks for the inbox scopes, which Meta refuses until the app passes
-    | App Review.
+    | TryPost. Each network has its own switch, off by default: it also decides
+    | whether that network's connect flow asks for the inbox scopes, so turn
+    | one on only once the app was granted them. With every network off, the
+    | inbox does not exist.
     |
     */
 
     'inbox' => [
-        'enabled' => (bool) env('INBOX_ENABLED', false),
+        'networks' => [
+            'bluesky' => (bool) env('INBOX_BLUESKY_ENABLED', false),
+            'facebook' => (bool) env('INBOX_FACEBOOK_ENABLED', false),
+            'google_business' => (bool) env('INBOX_GOOGLE_BUSINESS_ENABLED', false),
+            'instagram' => (bool) env('INBOX_INSTAGRAM_ENABLED', false),
+            'instagram-facebook' => (bool) env('INBOX_INSTAGRAM_FACEBOOK_ENABLED', false),
+            'mastodon' => (bool) env('INBOX_MASTODON_ENABLED', false),
+            'threads' => (bool) env('INBOX_THREADS_ENABLED', false),
+            'youtube' => (bool) env('INBOX_YOUTUBE_ENABLED', false),
+        ],
         'backfill_days' => 30,
         'retention_months' => 12,
         'poll_budget_seconds' => 90,

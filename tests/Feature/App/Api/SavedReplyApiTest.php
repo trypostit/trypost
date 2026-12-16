@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Models\WorkspaceSavedReply;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->api = createApiTestToken();
     $this->headers = ['Authorization' => "Bearer {$this->api['plain_token']}"];
 });
@@ -74,7 +74,7 @@ test('a saved reply of another workspace is not found', function () {
 });
 
 test('the saved replies api does not exist while the inbox is off', function () {
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     $savedReply = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id]);
 
     $this->withHeaders($this->headers)->getJson(route('api.saved-replies.index'))->assertNotFound();

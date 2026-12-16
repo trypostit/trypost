@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     Queue::fake();
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->conversation = InboxConversation::factory()->create(['subject_text' => 'My launch post']);
     $this->comment = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Love it', 'author_username' => 'fan.bsky.social']);
     RecountInboxConversation::execute($this->conversation);

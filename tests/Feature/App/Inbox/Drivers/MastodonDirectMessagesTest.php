@@ -18,7 +18,7 @@ use Illuminate\Support\Sleep;
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class]);
     Sleep::fake();
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->travelTo('2026-10-16 12:00:00');
     $this->account = SocialAccount::factory()->mastodon()->create(['platform_user_id' => '100', 'username' => 'brand']);
     $this->instance = $this->account->mastodon_instance;

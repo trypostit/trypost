@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $this->facebookGraph = config('trypost.platforms.instagram-facebook.graph_api');
     $this->instagramGraph = config('trypost.platforms.instagram.graph_api');
@@ -104,7 +104,7 @@ test('a mention that cannot be read is dropped', function () {
 });
 
 test('a mention webhook event is dropped while the inbox is off', function () {
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     instagramFacebookChannel();
     Http::fake(['*' => Http::response(['mentioned_media' => ['id' => '17918195224117851', 'caption' => 'Hi @me', 'username' => 'fan', 'timestamp' => '2026-10-16T10:00:00+0000']])]);
 

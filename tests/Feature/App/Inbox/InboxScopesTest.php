@@ -27,7 +27,7 @@ test('connect asks for no scope only the inbox needs while the inbox is off', fu
 })->with('scopes only the inbox asks for');
 
 test('connect asks for every inbox scope, mentions and messages included, while the inbox is on', function (string $route, array $scopes) {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
 
     $location = urldecode((string) $this->actingAs($this->user)->get(route($route))->headers->get('Location'));
 
@@ -51,7 +51,7 @@ dataset('inbox connect scopes', [
 ]);
 
 test('the facebook grant check covers the inbox scopes, so a granted one is stored', function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     Queue::fake();
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
@@ -95,7 +95,7 @@ test('the facebook grant check covers the inbox scopes, so a granted one is stor
 });
 
 test('a declined inbox scope does not refuse the connection', function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     Queue::fake();
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
@@ -136,7 +136,7 @@ test('a declined inbox scope does not refuse the connection', function () {
 });
 
 test('a channel connected before the network was turned on shows the reconnect banner', function (bool $withInboxScopes) {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     Queue::fake();
     $factory = SocialAccount::factory()->facebook();
     ($withInboxScopes ? $factory->withInboxScopes() : $factory)->create(['workspace_id' => $this->workspace->id]);

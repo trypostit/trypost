@@ -13,21 +13,48 @@ test('every network is off while the inbox is off', function (Platform $platform
         ->and(collect(ConversationKind::cases())->contains(fn (ConversationKind $kind): bool => $platform->inboxKindEnabled($kind)))->toBeFalse();
 })->with(Platform::cases());
 
-test('the inbox switch turns on every network with an inbox driver', function () {
-    config()->set('trypost.inbox.enabled', true);
+test('every network with an inbox driver has a switch of its own, and no other does', function () {
+    $supported = collect(Platform::cases())
+        ->filter(fn (Platform $platform): bool => app(InboxDrivers::class)->supports($platform))
+        ->map->value
+        ->values()
+        ->all();
+
+    expect(array_keys(config()->array('trypost.inbox.networks')))->toEqualCanonicalizing($supported);
+});
+
+test('a network is turned on by its own switch, alone', function (Platform $platform) {
+    switchInboxOnlyOn($platform);
+
+    expect(Platform::inboxValues())->toBe([$platform->value])
+        ->and(Platform::inboxModuleEnabled())->toBeTrue();
+})->with([
+    Platform::Bluesky, Platform::Facebook, Platform::GoogleBusiness, Platform::Instagram,
+    Platform::InstagramFacebook, Platform::Mastodon, Platform::Threads, Platform::YouTube,
+]);
+
+test('with every switch off the inbox does not exist', function () {
+    switchInbox(false);
+
+    expect(Platform::inboxValues())->toBe([])
+        ->and(Platform::inboxModuleEnabled())->toBeFalse();
+});
+
+test('the inbox switches turn on every network with an inbox driver', function () {
+    switchInbox(true);
 
     expect(Platform::inboxValues())->toBe(['youtube', 'facebook', 'instagram', 'instagram-facebook', 'threads', 'bluesky', 'mastodon', 'google_business']);
 });
 
 test('networks without an inbox never turn on', function (Platform $platform) {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
 
     expect($platform->inboxEnabled())->toBeFalse()
         ->and($platform->inboxConnectScopes())->toBe([]);
 })->with([Platform::X, Platform::TikTok, Platform::LinkedIn, Platform::LinkedInPage, Platform::Pinterest, Platform::Telegram, Platform::Discord]);
 
 test('a network without an inbox driver stays off', function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     app()->instance(InboxDrivers::class, new class extends InboxDrivers
     {
         public function for(Platform $platform): ?InboxDriver
@@ -42,7 +69,7 @@ test('a network without an inbox driver stays off', function () {
 });
 
 test('the inbox switch turns on mentions and direct messages on every network that reads them', function (Platform $platform, bool $mentions, bool $directMessages) {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
 
     expect($platform->inboxKindEnabled(ConversationKind::Mention))->toBe($mentions)
         ->and($platform->inboxKindEnabled(ConversationKind::DirectMessage))->toBe($directMessages);
@@ -58,7 +85,7 @@ test('the inbox switch turns on mentions and direct messages on every network th
 ]);
 
 test('connect asks for the comment, mention and message scopes together', function (Platform $platform, array $scopes) {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
 
     expect($platform->inboxConnectScopes())->toBe($scopes);
 })->with([

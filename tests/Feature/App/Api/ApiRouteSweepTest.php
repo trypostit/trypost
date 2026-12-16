@@ -202,7 +202,7 @@ function apiSweepSnapshot(array $records, string $apiTokenId): array
 
 beforeEach(function () {
     Queue::fake();
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
 });
 
 /**

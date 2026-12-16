@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     Http::fake(['*' => Http::response([])]);
     $this->instagram = SocialAccount::factory()->instagram()->create([
         'meta' => ['ig_user_id' => 'ig-me'],
@@ -105,14 +105,14 @@ test('a Messenger event reaches the Page', function () {
 });
 
 test('messaging events are ignored while the inbox is off or the scope is missing', function () {
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     Http::fake();
 
     HandleMetaWebhook::dispatchSync($this->messaging);
     expect(InboxConversation::query()->exists())->toBeFalse();
     Http::assertNothingSent();
 
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->instagram->update(['scopes' => ['instagram_business_basic', 'instagram_business_manage_comments']]);
 
     HandleMetaWebhook::dispatchSync($this->messaging);
@@ -127,10 +127,10 @@ test('the connect flow asks for DM scopes only while the inbox is on', function 
     $workspace->members()->attach($user->id, membershipPivot('member'));
     $location = fn (): string => urldecode((string) $this->actingAs($user)->get(route($route))->headers->get('Location'));
 
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     expect($location())->not->toContain($scope);
 
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     expect($location())->toContain($scope);
 })->with([
     'instagram' => ['app.social.instagram.connect', 'instagram', 'instagram_business_manage_messages'],

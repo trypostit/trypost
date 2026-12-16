@@ -173,7 +173,7 @@ test('a review keeps the time it was first written when Google reads it again', 
 });
 
 test('a refusal with a reset time defers the next sync until then', function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $resetAt = now()->addHours(5)->toImmutable();
     $exception = new YouTubePublishException(userMessage: 'quota', category: ErrorCategory::RateLimit, platformErrorCode: 'quotaExceeded');
     $exception->retryAt = $resetAt;

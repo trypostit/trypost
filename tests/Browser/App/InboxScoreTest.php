@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     Queue::fake();
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->conversation = InboxConversation::factory()->create(['subject_text' => 'My launch post']);
     $this->user = $this->conversation->workspace->owner;
     $this->user->update(['current_workspace_id' => $this->conversation->workspace_id, 'timezone' => 'UTC']);

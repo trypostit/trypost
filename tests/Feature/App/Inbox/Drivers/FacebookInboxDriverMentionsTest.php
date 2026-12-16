@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $this->graph = config('trypost.platforms.facebook.graph_api');
     $this->account = SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
@@ -226,7 +226,7 @@ test('a mention on the page own post is left to the feed comments', function () 
 });
 
 test('a mention webhook makes no request while the inbox is off', function () {
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     Http::preventStrayRequests();
 
     facebookMentionWebhook([]);

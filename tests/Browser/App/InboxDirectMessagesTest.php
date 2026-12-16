@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     Queue::fake();
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->account = SocialAccount::factory()->instagram()->create([
         'username' => 'brand',
         'token_expires_at' => null,

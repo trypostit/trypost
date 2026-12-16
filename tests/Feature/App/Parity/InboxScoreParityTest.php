@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->travelTo(CarbonImmutable::parse('2026-10-18 15:00:00', 'UTC'));
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
     $this->user->update(['timezone' => 'Europe/Lisbon']);

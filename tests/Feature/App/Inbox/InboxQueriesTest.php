@@ -17,7 +17,7 @@ use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->open = InboxConversation::factory()->create(['last_message_at' => now()->subHour()]);
     $this->workspace = $this->open->workspace;
     $account = $this->open->socialAccount;
@@ -55,7 +55,7 @@ test('the date range excludes older conversations', function () {
 });
 
 test('the inbox switch off hides every list and count', function () {
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
 
     expect(ListInboxConversations::execute($this->workspace, InboxFilters::fromArray([]))->count())->toBe(0)
         ->and(CountOpenInboxMessages::execute($this->workspace)['total'])->toBe(0);

@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->travelTo(CarbonImmutable::parse('2026-10-16 12:00:00', 'UTC'));
     Queue::fake([SendNotification::class]);
 
@@ -138,7 +138,7 @@ test('mentions and direct messages are not emailed', function (ConversationKind 
 
 test('nothing is sent while the inbox is off', function () {
     inboxActivityComment($this->conversation);
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
 
     expect(NotifyInboxActivity::execute())->toBe(0);
     expect($this->conversation->fresh()->notified_at)->toBeNull();
@@ -217,7 +217,7 @@ test('notified_at marks the newest message counted, so one stored meanwhile is e
 test('an activity email is dropped once the inbox is turned off', function () {
     Mail::fake();
     inboxActivityComment($this->conversation);
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
 
     (new SendNotification($this->owner, Type::InboxActivity, new InboxActivity($this->conversation->id, 1, $this->owner)))->handle();
 

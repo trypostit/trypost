@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->conversation = InboxConversation::factory()->create();
     $this->user = $this->conversation->workspace->owner;
     $this->user->update(['current_workspace_id' => $this->conversation->workspace_id]);

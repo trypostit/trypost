@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     Queue::fake();
     $this->account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:plc:me']);
 });

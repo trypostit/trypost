@@ -16,7 +16,7 @@ use App\Models\SocialAccount;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
     $account = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id]);
     $this->conversation = InboxConversation::factory()->create(['social_account_id' => $account->id]);

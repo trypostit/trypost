@@ -256,7 +256,7 @@ test('group threads are listed but never read', function () {
 
 test('messages the account owner turned off are a known unavailable state', function () {
     Exceptions::fake();
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     Http::fake([config('trypost.platforms.instagram-facebook.graph_api').'/*' => Http::response(['error' => [
         'message' => '(#200) The account owner has disabled access to instagram direct messages.',
         'type' => 'OAuthException',

@@ -25,7 +25,7 @@ use Inertia\OnceProp;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->conversation = InboxConversation::factory()->create();
     $this->comment = InboxMessage::factory()->for($this->conversation, 'conversation')->create();
     $this->user = $this->conversation->workspace->owner;
@@ -53,7 +53,7 @@ test('the list view renders the messages', function () {
 
 test('every inbox route is a 404 when the module is off', function (string $method, string $name, string $binding, array $payload) {
     Queue::fake([SendInboxReply::class]);
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     $parameters = match ($binding) {
         'conversation' => [$this->conversation],
         'message' => [$this->comment],
@@ -76,7 +76,7 @@ test('every inbox route is a 404 when the module is off', function (string $meth
 ]);
 
 test('the inbox badge is not shared when the module is off', function (bool $enabled) {
-    config()->set('trypost.inbox.enabled', $enabled);
+    switchInbox($enabled);
 
     $this->actingAs($this->user)->get(route('app.settings.preferences'))
         ->assertOk()

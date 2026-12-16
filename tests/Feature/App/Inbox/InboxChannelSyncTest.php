@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     Queue::fake([SyncInboxAccount::class]);
     $this->workspace = Workspace::factory()->create();
     $this->user = $this->workspace->owner;
@@ -74,7 +74,7 @@ test('a channel of another workspace is not found', function () {
 });
 
 test('the route is not found while the inbox is off', function () {
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
 
     $this->actingAs($this->user)->post(route('app.inbox.channel-sync.store', $this->account), ['kind' => 'comment'])->assertNotFound();
 });

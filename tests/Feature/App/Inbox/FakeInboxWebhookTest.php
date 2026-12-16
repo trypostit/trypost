@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     config()->set('services.facebook.client_secret', 'fb-secret');
     config()->set('services.instagram.client_secret', 'ig-secret');
     config()->set('services.threads.client_secret', 'th-secret');

@@ -43,7 +43,7 @@ use Illuminate\Support\Sleep;
 use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->conversation = InboxConversation::factory()->create();
     $this->comment = InboxMessage::factory()->for($this->conversation, 'conversation')->create();
     $this->user = $this->conversation->workspace->owner;

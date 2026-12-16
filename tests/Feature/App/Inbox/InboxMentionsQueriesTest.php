@@ -14,7 +14,7 @@ use App\Models\InboxMessage;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->comment = InboxConversation::factory()->create();
     $this->workspace = $this->comment->workspace;
     $this->mention = InboxConversation::factory()->create([

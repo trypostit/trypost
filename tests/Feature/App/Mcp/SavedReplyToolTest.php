@@ -13,7 +13,7 @@ use App\Models\WorkspaceSavedReply;
 use Illuminate\Testing\Fluent\AssertableJson;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
@@ -78,7 +78,7 @@ test('a member who needs approval is refused', function () {
 });
 
 test('the tools refuse while the inbox is off', function () {
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     $savedReply = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
 
     TryPostServer::actingAs($this->user)->tool(ListSavedRepliesTool::class)->assertHasErrors(['The inbox is not enabled.']);

@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     Exceptions::fake();
     $this->graph = config('trypost.platforms.facebook.graph_api');

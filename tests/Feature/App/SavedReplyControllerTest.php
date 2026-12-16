@@ -9,7 +9,7 @@ use App\Models\WorkspaceSavedReply;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
@@ -147,7 +147,7 @@ test('a member who publishes directly manages saved replies', function () {
 });
 
 test('saved replies do not exist while the inbox is off', function () {
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     $savedReply = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)->get(route('app.saved-replies.index'))->assertNotFound();

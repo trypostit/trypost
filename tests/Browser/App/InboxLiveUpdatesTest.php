@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     Queue::fake();
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->conversation = InboxConversation::factory()->create(['subject_text' => 'My launch post', 'last_message_at' => now()]);
     $this->comment = InboxMessage::factory()->for($this->conversation, 'conversation')->create([
         'body' => 'Love it',

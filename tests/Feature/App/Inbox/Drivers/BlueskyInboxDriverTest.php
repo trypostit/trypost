@@ -197,7 +197,7 @@ test('poll picks up replies the account wrote in the Bluesky app', function () {
 
 test('a reply written in the Bluesky app marks the comment answered', function () {
     $this->travelTo(CarbonImmutable::parse('2026-10-16 12:00:00'));
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::response(['notifications' => [
             blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', '2026-10-16T11:00:00Z'),

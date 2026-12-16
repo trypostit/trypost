@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     Queue::fake();
     $this->account = SocialAccount::factory()->mastodon()->create(['platform_user_id' => '1', 'username' => 'me']);
     $this->instance = $this->account->mastodon_instance;

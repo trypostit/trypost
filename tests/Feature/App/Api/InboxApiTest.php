@@ -11,7 +11,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->api = createApiTestToken();
     $this->headers = ['Authorization' => "Bearer {$this->api['plain_token']}", 'Accept' => 'application/json'];
     $this->server = ['HTTP_HOST' => 'api.trypost.test'];
@@ -36,7 +36,7 @@ test('list messages', function () {
 
 test('every inbox endpoint is a 404 when the module is off', function (string $method, string $name, string $binding, array $payload) {
     Queue::fake([SendInboxReply::class]);
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     $parameters = match ($binding) {
         'conversation' => [$this->conversation],
         'message' => [$this->comment],

@@ -24,7 +24,7 @@ use Tests\TestCase;
 
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     config()->set('services.facebook.client_secret', 'fb-secret');
     config()->set('services.instagram.client_secret', 'ig-secret');
     config()->set('services.threads.client_secret', 'th-secret');
@@ -140,7 +140,7 @@ test('irrelevant deliveries are acknowledged without a job', function () {
 });
 
 test('the module off answers 404', function () {
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     Queue::fake();
 
     $this->get(route('webhooks.meta.verify').'?hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=1')->assertNotFound();
@@ -247,7 +247,7 @@ test('a channel that must not receive it gets nothing', function (Closure $setup
     expect(InboxMessage::query()->count())->toBe(0);
 })->with([
     'without inbox access' => [fn (SocialAccount $account) => $account->forceFill(['scopes' => ['pages_manage_posts']])->save()],
-    'with the inbox off' => [fn () => config()->set('trypost.inbox.enabled', false)],
+    'with the inbox off' => [fn () => switchInbox(false)],
     'disconnected' => [fn (SocialAccount $account) => $account->forceFill(['status' => Status::Disconnected])->save()],
     'without app access' => [fn () => config()->set('trypost.self_hosted', false)],
 ]);

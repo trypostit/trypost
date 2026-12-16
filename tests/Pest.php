@@ -901,6 +901,20 @@ function mcpAccessToken(
     return $token->refresh();
 }
 
+function switchInbox(bool $on): void
+{
+    config()->set('trypost.inbox.networks', array_map(fn (): bool => $on, config()->array('trypost.inbox.networks')));
+}
+
+function switchInboxOnlyOn(Platform ...$platforms): void
+{
+    switchInbox(false);
+
+    foreach ($platforms as $platform) {
+        config()->set("trypost.inbox.networks.{$platform->value}", true);
+    }
+}
+
 /**
  * Connects an AI to the user's current workspace, as connecting one through
  * MCP does, so the in-app invitation to connect one (`McpPromptTour`) is not

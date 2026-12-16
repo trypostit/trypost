@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     Sleep::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-16 12:00:00'));
@@ -136,10 +136,10 @@ test('the mentions webhook field becomes a mention of the mentioned channel', fu
 });
 
 test('a mentions webhook is dropped while the inbox is off or the scope is missing', function () {
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
     HandleMetaWebhook::dispatchSync(threadsWebhook('mentions', threadsMention('8901234')));
 
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->account->update(['scopes' => ['threads_basic', 'threads_read_replies', 'threads_manage_replies']]);
     HandleMetaWebhook::dispatchSync(threadsWebhook('mentions', threadsMention('8901235')));
 
@@ -212,11 +212,11 @@ test('the connect flow asks for threads_manage_mentions while the inbox is on', 
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);
     $workspace->members()->attach($user->id, membershipPivot('member'));
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
 
     $without = urldecode((string) $this->actingAs($user)->get(route('app.social.threads.connect'))->headers->get('Location'));
 
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
 
     $with = urldecode((string) $this->actingAs($user)->get(route('app.social.threads.connect'))->headers->get('Location'));
 

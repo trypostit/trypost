@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    config()->set('trypost.inbox.enabled', true);
+    switchInbox(true);
     $this->travelTo(CarbonImmutable::parse('2026-10-18 15:00:00', 'UTC'));
     $this->conversation = InboxConversation::factory()->create();
     $this->account = $this->conversation->socialAccount;
@@ -230,7 +230,7 @@ test('the api returns the score and refuses a channel of another workspace', fun
         ->assertUnprocessable()
         ->assertJsonValidationErrors('channels.0');
 
-    config()->set('trypost.inbox.enabled', false);
+    switchInbox(false);
 
     $this->withHeaders(parityApi($token))->getJson(route('api.inbox.score.show'))->assertNotFound();
 });
