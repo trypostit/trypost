@@ -497,12 +497,12 @@ return [
     'youtube' => [
         'dashboard' => [
             'total_followers' => 'Total de inscritos',
-            'reactions' => 'Curtidas',
+            'reactions' => 'Gostei',
             'followers' => 'Inscritos',
             'followers_chart_mode' => 'Visualização dos inscritos',
             'followers_line_description' => 'Inscritos por conta ao longo do tempo',
             'no_follower_data' => 'Não há histórico de inscritos neste período.',
-            'no_ranked_posts' => 'Não há posts com curtidas ou comentários medidos neste período.',
+            'no_ranked_posts' => 'Não há vídeos com marcações "Gostei" ou comentários medidos neste período.',
             'filtered_no_followers' => 'Nenhum dado de inscritos dos canais selecionados neste período. Tente outro intervalo de datas ou limpe o filtro de canais.',
         ],
         'channel' => [
@@ -517,8 +517,12 @@ return [
                     'net_followers' => 'Novos inscritos',
                 ],
                 'presets' => [
-                    'content_impact' => ['title' => 'Posts e inscritos'],
-                    'audience_growth' => ['title' => 'Inscritos ao longo do tempo'],
+                    'content_impact' => [
+                        'title' => 'Posts e inscritos',
+                    ],
+                    'audience_growth' => [
+                        'title' => 'Inscritos ao longo do tempo',
+                    ],
                     'visibility' => [
                         'title' => 'Visualizações do perfil e inscritos',
                         'about' => 'Mostra quantas pessoas que descobrem o seu canal se inscrevem nele.',
@@ -535,9 +539,9 @@ return [
                     'about' => 'Seu número de inscritos no fim do período selecionado, pela leitura mais recente informada pelo YouTube.',
                 ],
                 'reactions' => [
-                    'label' => 'Curtidas',
-                    'about' => 'Mostra quantas pessoas curtiram o seu vídeo.',
-                    'about_network' => 'Mostra quantas pessoas curtiram o seu vídeo.',
+                    'label' => 'Gostei',
+                    'about' => 'Mostra quantas pessoas marcaram "Gostei" no seu vídeo.',
+                    'about_network' => 'Mostra quantas pessoas marcaram "Gostei" no seu vídeo.',
                 ],
                 'net_followers' => [
                     'label' => 'Novos inscritos',
@@ -547,14 +551,14 @@ return [
         ],
         'metrics' => [
             'followers' => 'Inscritos',
-            'reactions' => 'Curtidas',
+            'reactions' => 'Gostei',
         ],
         'insights' => [
             'sync' => [
                 'followers' => 'O número de inscritos é salvo uma vez por dia.',
             ],
             'about' => [
-                'top_posts' => 'Seus cinco vídeos do período com mais curtidas ou comentários.',
+                'top_posts' => 'Seus cinco vídeos do período com mais marcações "Gostei" ou comentários.',
                 'followers' => 'Inscritos por canal no fim do período e como o número mudou.',
             ],
         ],

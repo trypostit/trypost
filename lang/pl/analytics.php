@@ -497,12 +497,12 @@ return [
     'youtube' => [
         'dashboard' => [
             'total_followers' => 'Łącznie subskrybentów',
-            'reactions' => 'Polubienia',
+            'reactions' => 'Łapki w górę',
             'followers' => 'Subskrybenci',
             'followers_chart_mode' => 'Widok wykresu subskrybentów',
             'followers_line_description' => 'Subskrybenci według konta w czasie',
             'no_follower_data' => 'Historia subskrybentów nie jest dostępna dla tego okresu.',
-            'no_ranked_posts' => 'Brak postów z mierzonymi polubieniami lub komentarzami w tym okresie.',
+            'no_ranked_posts' => 'Brak filmów z mierzonymi łapkami w górę lub komentarzami w tym okresie.',
             'filtered_no_followers' => 'Brak danych o subskrybentach dla wybranych kanałów w tym okresie. Wybierz inny zakres dat lub wyczyść filtr kanałów.',
         ],
         'channel' => [
@@ -517,8 +517,12 @@ return [
                     'net_followers' => 'Nowi subskrybenci',
                 ],
                 'presets' => [
-                    'content_impact' => ['title' => 'Posty i subskrybenci'],
-                    'audience_growth' => ['title' => 'Subskrybenci w czasie'],
+                    'content_impact' => [
+                        'title' => 'Posty i subskrybenci',
+                    ],
+                    'audience_growth' => [
+                        'title' => 'Subskrybenci w czasie',
+                    ],
                     'visibility' => [
                         'title' => 'Wyświetlenia profilu i subskrybenci',
                         'about' => 'Pokazuje, ile osób, które odkrywają Twój kanał, zaczyna go subskrybować.',
@@ -535,9 +539,9 @@ return [
                     'about' => 'Liczba subskrybentów na koniec wybranego okresu, według najnowszego odczytu podanego przez YouTube.',
                 ],
                 'reactions' => [
-                    'label' => 'Polubienia',
-                    'about' => 'Pokazuje, ile osób polubiło Twój film.',
-                    'about_network' => 'Pokazuje, ile osób polubiło Twój film.',
+                    'label' => 'Łapki w górę',
+                    'about' => 'Pokazuje, ile osób dało Twojemu filmowi łapkę w górę.',
+                    'about_network' => 'Pokazuje, ile osób dało Twojemu filmowi łapkę w górę.',
                 ],
                 'net_followers' => [
                     'label' => 'Nowi subskrybenci',
@@ -547,14 +551,14 @@ return [
         ],
         'metrics' => [
             'followers' => 'Subskrybenci',
-            'reactions' => 'Polubienia',
+            'reactions' => 'Łapki w górę',
         ],
         'insights' => [
             'sync' => [
                 'followers' => 'Liczba subskrybentów jest zapisywana raz dziennie.',
             ],
             'about' => [
-                'top_posts' => 'Twoje pięć filmów z okresu z największą liczbą polubień lub komentarzy.',
+                'top_posts' => 'Twoje pięć filmów z okresu z największą liczbą łapek w górę lub komentarzy.',
                 'followers' => 'Subskrybenci na kanał na koniec okresu i zmiana ich liczby.',
             ],
         ],

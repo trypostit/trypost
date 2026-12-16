@@ -497,12 +497,12 @@ return [
     'youtube' => [
         'dashboard' => [
             'total_followers' => 'Totaal abonnees',
-            'reactions' => 'Likes',
+            'reactions' => 'Vind ik leuk',
             'followers' => 'Abonnees',
             'followers_chart_mode' => 'Weergave van de abonneesgrafiek',
             'followers_line_description' => 'Abonnees per account in de loop van de tijd',
             'no_follower_data' => 'Er is geen abonneesgeschiedenis beschikbaar voor deze periode.',
-            'no_ranked_posts' => 'Geen berichten met gemeten likes of opmerkingen in deze periode.',
+            'no_ranked_posts' => 'Geen video\'s met gemeten \'Vind ik leuk\'s of reacties in deze periode.',
             'filtered_no_followers' => 'Geen abonneesgegevens voor de geselecteerde kanalen in deze periode. Probeer een ander datumbereik of wis het kanaalfilter.',
         ],
         'channel' => [
@@ -517,8 +517,12 @@ return [
                     'net_followers' => 'Nieuwe abonnees',
                 ],
                 'presets' => [
-                    'content_impact' => ['title' => 'Berichten en abonnees'],
-                    'audience_growth' => ['title' => 'Abonnees in de tijd'],
+                    'content_impact' => [
+                        'title' => 'Berichten en abonnees',
+                    ],
+                    'audience_growth' => [
+                        'title' => 'Abonnees in de tijd',
+                    ],
                     'visibility' => [
                         'title' => 'Profielweergaven en abonnees',
                         'about' => 'Laat zien hoeveel mensen die je kanaal ontdekken zich ook abonneren.',
@@ -535,9 +539,9 @@ return [
                     'about' => 'Je aantal abonnees aan het einde van de gekozen periode, volgens de meest recente meting die YouTube doorgaf.',
                 ],
                 'reactions' => [
-                    'label' => 'Likes',
-                    'about' => 'Laat zien hoeveel mensen je video hebben geliket.',
-                    'about_network' => 'Laat zien hoeveel mensen je video hebben geliket.',
+                    'label' => 'Vind ik leuk',
+                    'about' => 'Laat zien hoeveel mensen \'Vind ik leuk\' hebben gegeven op je video.',
+                    'about_network' => 'Laat zien hoeveel mensen \'Vind ik leuk\' hebben gegeven op je video.',
                 ],
                 'net_followers' => [
                     'label' => 'Nieuwe abonnees',
@@ -547,14 +551,14 @@ return [
         ],
         'metrics' => [
             'followers' => 'Abonnees',
-            'reactions' => 'Likes',
+            'reactions' => 'Vind ik leuk',
         ],
         'insights' => [
             'sync' => [
                 'followers' => 'Het aantal abonnees wordt eenmaal per dag opgeslagen.',
             ],
             'about' => [
-                'top_posts' => 'Je vijf video\'s uit deze periode met de meeste likes of opmerkingen.',
+                'top_posts' => 'Je vijf video\'s uit deze periode met de meeste \'Vind ik leuk\'s of reacties.',
                 'followers' => 'Abonnees per kanaal aan het eind van de periode en hoe het aantal veranderde.',
             ],
         ],

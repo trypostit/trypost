@@ -497,12 +497,12 @@ return [
     'youtube' => [
         'dashboard' => [
             'total_followers' => 'Abonnenten insgesamt',
-            'reactions' => 'Likes',
+            'reactions' => 'Mag ich',
             'followers' => 'Abonnenten',
             'followers_chart_mode' => 'Ansicht des Abonnenten-Diagramms',
             'followers_line_description' => 'Abonnenten je Konto im Zeitverlauf',
             'no_follower_data' => 'Für diesen Zeitraum ist kein Abonnenten-Verlauf verfügbar.',
-            'no_ranked_posts' => 'Keine Beiträge mit erfassten Likes oder Kommentaren in diesem Zeitraum.',
+            'no_ranked_posts' => 'Keine Videos mit erfassten „Mag ich“-Bewertungen oder Kommentaren in diesem Zeitraum.',
             'filtered_no_followers' => 'Keine Abonnenten-Daten der ausgewählten Kanäle in diesem Zeitraum. Versuche einen anderen Zeitraum oder setze den Kanalfilter zurück.',
         ],
         'channel' => [
@@ -517,8 +517,12 @@ return [
                     'net_followers' => 'Neue Abonnenten',
                 ],
                 'presets' => [
-                    'content_impact' => ['title' => 'Beiträge und Abonnenten'],
-                    'audience_growth' => ['title' => 'Abonnenten im Zeitverlauf'],
+                    'content_impact' => [
+                        'title' => 'Beiträge und Abonnenten',
+                    ],
+                    'audience_growth' => [
+                        'title' => 'Abonnenten im Zeitverlauf',
+                    ],
                     'visibility' => [
                         'title' => 'Profilaufrufe und Abonnenten',
                         'about' => 'Zeigt, wie viele Menschen, die deinen Kanal entdecken, ihn auch abonnieren.',
@@ -535,9 +539,9 @@ return [
                     'about' => 'Deine Abonnentenzahl am Ende des gewählten Zeitraums, laut dem neuesten Stand, den YouTube gemeldet hat.',
                 ],
                 'reactions' => [
-                    'label' => 'Likes',
-                    'about' => 'Zeigt, wie vielen Menschen dein Video gefallen hat.',
-                    'about_network' => 'Zeigt, wie vielen Menschen dein Video gefallen hat.',
+                    'label' => 'Mag ich',
+                    'about' => 'Zeigt, wie viele Personen dein Video mit „Mag ich“ bewertet haben.',
+                    'about_network' => 'Zeigt, wie viele Personen dein Video mit „Mag ich“ bewertet haben.',
                 ],
                 'net_followers' => [
                     'label' => 'Neue Abonnenten',
@@ -547,14 +551,14 @@ return [
         ],
         'metrics' => [
             'followers' => 'Abonnenten',
-            'reactions' => 'Likes',
+            'reactions' => 'Mag ich',
         ],
         'insights' => [
             'sync' => [
                 'followers' => 'Abonnentenzahlen werden einmal täglich gespeichert.',
             ],
             'about' => [
-                'top_posts' => 'Deine fünf Videos des Zeitraums mit den meisten Likes oder Kommentaren.',
+                'top_posts' => 'Deine fünf Videos des Zeitraums mit den meisten „Mag ich“-Bewertungen oder Kommentaren.',
                 'followers' => 'Abonnenten pro Kanal am Ende des Zeitraums und wie sich die Zahl verändert hat.',
             ],
         ],
