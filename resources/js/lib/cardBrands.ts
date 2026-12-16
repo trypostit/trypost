@@ -16,7 +16,7 @@ interface CardBrand {
 }
 
 /** Card brands as Stripe names them (`card.brand`). A brand the logo package does not have gets the card icon. */
-const CARD_BRANDS: Record<string, CardBrand> = {
+const CARD_BRANDS: Partial<Record<string, CardBrand>> = {
     amex: { name: 'American Express', logo: AmericanExpress },
     cartes_bancaires: { name: 'Cartes Bancaires', logo: IconCreditCard },
     diners: { name: 'Diners Club', logo: DinersClub },

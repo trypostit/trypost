@@ -26,12 +26,7 @@ export const useGeneratedApiKey = () => {
         }
     };
 
-    watch(
-        () =>
-            (page.flash as { plainToken?: string } | undefined)?.plainToken,
-        showGeneratedKey,
-        { immediate: true },
-    );
+    watch(() => page.flash?.plainToken, showGeneratedKey, { immediate: true });
 
     return { generatedKey, generatedDialogOpen, onGeneratedDialogChange };
 };

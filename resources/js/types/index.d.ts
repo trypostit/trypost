@@ -59,6 +59,7 @@ export interface FlashData {
     error?: string;
     warning?: string;
     info?: string;
+    plainToken?: string;
     conversion_event?: string;
     createdLabel?: { id: string; name: string; color: string };
     [key: string]: unknown;

@@ -1,4 +1,4 @@
-import { AppPageProps } from '@/types/index';
+import { AppPageProps, FlashData } from '@/types/index';
 
 declare global {
     /** The full commit the bundle was built from, empty when unknown (`vite.config.ts`). */
@@ -29,6 +29,10 @@ declare module 'vite/client' {
 
 declare module '@inertiajs/core' {
     interface PageProps extends InertiaPageProps, AppPageProps {}
+
+    interface InertiaConfig {
+        flashDataType: FlashData;
+    }
 }
 
 declare module 'vue' {
