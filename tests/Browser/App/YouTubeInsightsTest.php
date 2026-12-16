@@ -13,6 +13,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Queue;
 
 const YOUTUBE_NAMES_TOP_POSTS = '[data-testid="analytics-section"]:has([data-testid="analytics-top-post"])';
@@ -226,7 +227,7 @@ test('workspace insights filtered to youtube channels only turn export off', fun
     $page->assertNoJavaScriptErrors();
 });
 
-test('workspace insights with youtube and another network keep export on', function () {
+test('workspace insights with youtube and another network keep export on and say youtube is left out of it', function () {
     youtubeNamesBrowserChannel($this->user, Platform::YouTube);
     youtubeNamesBrowserChannel($this->user, Platform::Instagram);
 
@@ -235,6 +236,10 @@ test('workspace insights with youtube and another network keep export on', funct
     waitFor($page, '@insights-export');
 
     $page->assertAttributeMissing('@insights-export', 'disabled')
+        ->click('@insights-export');
+    waitFor($page, '@insights-export-youtube-left-out');
+
+    $page->assertSeeIn('@insights-export-youtube-left-out', "YouTube data isn't included in the export.")
         ->assertNoJavaScriptErrors();
 });
 
@@ -276,10 +281,13 @@ test('workspace insights filtered to youtube show no engagement rate, change or 
         ->assertNoJavaScriptErrors();
 });
 
-test('workspace insights of youtube and another network keep engagement rate, changes and ranks', function () {
+test('workspace insights of youtube and another network keep engagement rate, changes and ranks for the other network only', function () {
     $youtube = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
     youtubeNamesPreviousPeriod($youtube);
-    youtubeNamesBrowserChannel($this->user, Platform::Instagram);
+    $instagram = youtubeNamesBrowserChannel($this->user, Platform::Instagram);
+    youtubeNamesPreviousPeriod($instagram);
+    $youtubePost = AnalyticsPublication::query()->whereBelongsTo($youtube, 'socialAccount')->latest('provider_published_at')->first();
+    $instagramPost = AnalyticsPublication::query()->whereBelongsTo($instagram, 'socialAccount')->latest('provider_published_at')->first();
 
     $this->actingAs($this->user);
     $page = visit(route('app.insights'));
@@ -287,7 +295,8 @@ test('workspace insights of youtube and another network keep engagement rate, ch
 
     $page->assertPresent('@analytics-summary-engagement_rate')
         ->assertPresent('[data-testid="analytics-summary"] [data-testid$="-change"]')
-        ->assertPresent('[data-testid^="analytics-top-post-rank-"]')
+        ->assertPresent("@analytics-top-post-rank-{$instagramPost->id}")
+        ->assertMissing("@analytics-top-post-rank-{$youtubePost->id}")
         ->assertPresent('@analytics-performance-header-engagement_rate')
         ->assertNoJavaScriptErrors();
 });
@@ -325,4 +334,69 @@ test('a youtube sent card shows likes but no engagement rate', function () {
 
     expect(elementsMap($page, "@post-metrics-{$post->id} dd", 'element.textContent.trim()'))->not->toContain('5.5%');
     $page->assertSeeIn("@post-metrics-{$post->id}", 'Likes')->assertNoJavaScriptErrors();
+});
+
+test('a youtube sent card says published via youtube with the official logo, red and at least 12px high', function () {
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->user->current_workspace_id]);
+    $post = Post::factory()->forAccount($account, ContentType::YouTubeShort)->imported()->create([
+        'scheduled_at' => now()->subHour(),
+        'published_at' => now()->subHour(),
+    ]);
+
+    $this->actingAs($this->user);
+    $page = visit(route('app.posts.index', ['tab' => 'sent']));
+    waitFor($page, "@post-published-via-icon-{$post->id}");
+
+    waitForState($page, "@post-published-via-icon-{$post->id}", "element.querySelector('[fill=\"red\"]') !== null && element.getBoundingClientRect().height >= 12");
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a youtube channel shows the official youtube logo in place of its photo, while other channels keep theirs', function () {
+    $youtube = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->user->current_workspace_id]);
+    $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->user->current_workspace_id]);
+
+    $this->actingAs($this->user);
+    $page = visit(route('app.channels.publish', $youtube));
+    waitFor($page, "@sidebar-channel-{$youtube->id}");
+
+    $look = fn (SocialAccount $channel): array => $page->script(<<<JS
+        (() => {
+            const row = document.querySelector('[data-testid="sidebar-channel-{$channel->id}"]');
+            const logo = row.querySelector('svg[role="img"]');
+            return {
+                photo: row.querySelector('[data-slot="avatar"]') !== null,
+                logo: logo.getAttribute('aria-label'),
+                logoHeight: logo.getBoundingClientRect().height >= 12,
+            };
+        })()
+    JS);
+
+    expect($look($youtube))->toBe(['photo' => false, 'logo' => 'YouTube', 'logoHeight' => true])
+        ->and(Arr::only($look($x), ['photo', 'logo']))->toBe(['photo' => true, 'logo' => 'X']);
+    $page->assertNoJavaScriptErrors();
+});
+
+test('insights of youtube alone show watch time but not the average watch time insights works out across videos', function (string $page) {
+    $youtube = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
+    AnalyticsPublicationDailySnapshot::query()->update(['watch_time_milliseconds' => 600000, 'average_watch_time_milliseconds' => 25000]);
+
+    $this->actingAs($this->user);
+    $url = $page === 'channel' ? route('app.channels.insights', $youtube) : route('app.insights', ['channels' => [$youtube->id]]);
+    $browser = visit($url);
+    waitFor($browser, '@insights-card-watch_time_minutes');
+
+    $browser->assertMissing('@insights-card-average_watch_time_seconds')
+        ->assertNoJavaScriptErrors();
+})->with(['channel', 'workspace']);
+
+test('insights of another network keep the average watch time', function () {
+    $instagram = youtubeNamesBrowserChannel($this->user, Platform::Instagram);
+    AnalyticsPublicationDailySnapshot::query()->update(['watch_time_milliseconds' => 600000, 'average_watch_time_milliseconds' => 25000]);
+
+    $this->actingAs($this->user);
+    $page = visit(route('app.channels.insights', $instagram));
+    waitFor($page, '@insights-card-watch_time_minutes');
+
+    $page->assertPresent('@insights-card-average_watch_time_seconds')
+        ->assertNoJavaScriptErrors();
 });

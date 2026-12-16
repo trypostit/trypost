@@ -3568,7 +3568,6 @@ const onDialogOpenChange = (value: boolean): void => {
                                             :platform="group.platform"
                                             :size="18"
                                             :title="null"
-                                            class="opacity-80 grayscale"
                                         />
                                         {{ getPlatformLabel(group.platform) }}
                                     </h4>

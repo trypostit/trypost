@@ -71,7 +71,6 @@ const newPost = (): void => {
             <PlatformBrandIcon
                 v-if="channel"
                 :platform="channel.platform"
-                colored
                 class="shrink-0"
                 :data-testid="`queue-slot-icon-${testKey}`"
             />

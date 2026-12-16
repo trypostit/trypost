@@ -390,6 +390,7 @@ return [
         'export' => [
             'button' => 'エクスポート',
             'youtube_unavailable' => 'YouTube のデータはエクスポートできません。',
+            'youtube_left_out' => 'エクスポートに YouTube のデータは含まれません。',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => '期間',

@@ -390,6 +390,7 @@ return [
         'export' => [
             'button' => 'Εξαγωγή',
             'youtube_unavailable' => 'Η εξαγωγή δεδομένων του YouTube δεν είναι διαθέσιμη.',
+            'youtube_left_out' => 'Τα δεδομένα του YouTube δεν περιλαμβάνονται στην εξαγωγή.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => 'Περίοδος',

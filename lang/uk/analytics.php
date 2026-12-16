@@ -390,6 +390,7 @@ return [
         'export' => [
             'button' => 'Експорт',
             'youtube_unavailable' => 'Експорт даних YouTube недоступний.',
+            'youtube_left_out' => 'Дані YouTube не входять до експорту.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => 'Період',

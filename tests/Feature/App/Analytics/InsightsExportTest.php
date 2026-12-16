@@ -323,3 +323,31 @@ test('insights with youtube and another network can still be exported', function
         ->get(insightsExportRoute('csv', ['channels' => [$youtube->id, $this->facebook->id]]))
         ->assertOk();
 });
+
+test('an export with youtube and another network leaves every youtube number out', function (?array $channels) {
+    $youtube = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube, 'username' => 'youtube-channel']);
+    ($this->publish)($youtube, 999, 'youtube-video');
+    AnalyticsAccountDailySnapshot::factory()->create([
+        'workspace_id' => $youtube->workspace_id,
+        'social_account_id' => $youtube->id,
+        'social_account_key' => $youtube->id,
+        'platform' => $youtube->platform,
+        'network' => $youtube->platform->network(),
+        'platform_user_id' => $youtube->platform_user_id,
+        'date' => '2026-09-20',
+        'followers_count' => 777,
+        'account_username' => $youtube->username,
+    ]);
+
+    $filter = $channels === null ? [] : ['channels' => [$youtube->id, $this->facebook->id]];
+    $content = $this->actingAs($this->user)->get(insightsExportRoute('csv', $filter))->assertOk()->streamedContent();
+
+    expect($content)->not->toContain('youtube-video')
+        ->not->toContain('youtube-channel')
+        ->not->toContain('999')
+        ->not->toContain('777')
+        ->toContain('bravo-post');
+})->with([
+    'youtube and facebook picked' => [['picked']],
+    'no channel picked' => [null],
+]);

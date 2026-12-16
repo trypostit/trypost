@@ -390,6 +390,7 @@ return [
         'export' => [
             'button' => 'Dışa aktar',
             'youtube_unavailable' => 'YouTube verilerini dışa aktarma kullanılamıyor.',
+            'youtube_left_out' => 'YouTube verileri dışa aktarmaya dahil değil.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => 'Tarih aralığı',

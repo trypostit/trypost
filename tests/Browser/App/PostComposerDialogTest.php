@@ -289,7 +289,7 @@ test('composer can search channels, preview a selected account, and expand to th
     expect(abs($viewport['width'] - $viewport['viewportWidth']))->toBeLessThan(2)
         ->and(abs($viewport['height'] - $viewport['viewportHeight']))->toBeLessThan(2);
     expect($page->script('document.querySelectorAll("[data-testid=composer-all-accounts] [data-slot=avatar]").length'))->toBe(2)
-        ->and($page->script('document.querySelectorAll("[data-testid=composer-all-accounts] img").length'))->toBe(2);
+        ->and($page->script('document.querySelectorAll("[data-testid=composer-all-accounts] svg[role=img]").length'))->toBe(2);
 
     $composerPosition = <<<'JS'
         (async () => {
@@ -395,7 +395,7 @@ test('composer renders the Facebook and TikTok previews even before media is upl
 
     expect($page->script(<<<'JS'
         [...document.querySelectorAll('[data-testid="composer-preview-card"]')].map((card) => ({
-            platform: card.querySelector('h4')?.textContent?.trim(),
+            platform: card.querySelector('h4')?.innerText?.trim(),
             hasFrame: Boolean(card.querySelector('[data-testid="composer-preview-frame"]')),
             hasCaption: card.textContent?.includes('Facebook and TikTok preview'),
         }))
@@ -660,7 +660,7 @@ test('creating a four account draft keeps composition in the browser until save'
     $page = visit(route('app.posts.create'));
     $page->assertVisible('@post-composer-dialog');
     expect(Post::where('workspace_id', $workspace->id)->count())->toBe(0);
-    expect($page->script('getComputedStyle(document.querySelector("[data-testid=composer-all-accounts] [aria-hidden=true]")).filter'))->toBe('grayscale(1)')
+    expect($page->script('getComputedStyle(document.querySelector("[data-testid=composer-all-accounts] [aria-hidden=true]")).filter'))->toBe('none')
         ->and($page->script('document.querySelector("[data-testid=composer-all-accounts]").textContent'))->toContain('+2');
 
     $page->click('@composer-add-account');
@@ -668,7 +668,7 @@ test('creating a four account draft keeps composition in the browser until save'
         $page->click("@composer-account-option-{$account->id}")
             ->assertVisible('@composer-account-search');
     }
-    expect($page->script('getComputedStyle(document.querySelector("[data-testid^=composer-account-] img")).filter'))->toBe('none');
+    expect($page->script('getComputedStyle(document.querySelector("[data-testid^=composer-account-] svg[role=img]")).filter'))->toBe('none');
 
     $page->assertVisible('@composer-save-draft')
         ->assertVisible('@composer-schedule-trigger')

@@ -39,7 +39,7 @@ const PLATFORM_LOGOS: Record<string, Component> = {
 /**
  * How a network's logo sits in its tile: the color behind it (none when the logo already fills its
  * square; white under LinkedIn's "in" and Pinterest's "P", which are cut out of the logo, and only
- * inside Pinterest's round logo), and the part of a logo's artwork to show when it carries its own
+ * inside Pinterest's round logo), the tile a badge on an avatar uses instead (Google Business), and the part of a logo's artwork to show when it carries its own
  * margin (Google Business), how far in it sits, and how a one-color mark turns white on that color (its root fill,
  * its paths' fill, or the text color its base layer reads). YouTube has no tile: its rules forbid
  * cropping or framing the logo, so it is drawn whole.
@@ -52,6 +52,7 @@ export type PlatformLogoTile = {
     whiteMark: WhiteMark | null;
     round?: boolean;
     viewBox?: string;
+    badge?: PlatformLogoTile;
 };
 
 const FULL_LOGO: PlatformLogoTile = { ground: null, inset: 0, whiteMark: null };
@@ -71,7 +72,13 @@ const PLATFORM_TILES: Record<string, PlatformLogoTile> = {
     [Platform.Mastodon]: { ground: '#6364FF', inset: 0.16, whiteMark: null },
     [Platform.Telegram]: { ground: '#229ED9', inset: 0, whiteMark: null },
     [Platform.Discord]: { ground: '#5865F2', inset: 0.2, whiteMark: 'paths' },
-    [Platform.GoogleBusiness]: { ground: null, inset: 0, whiteMark: null, viewBox: '8 8 176 176' },
+    [Platform.GoogleBusiness]: {
+        ground: null,
+        inset: 0,
+        whiteMark: null,
+        viewBox: '8 8 176 176',
+        badge: { ground: '#FFFFFF', inset: 0.18, whiteMark: null },
+    },
 };
 
 export const WHITE_MARK_CLASSES: Record<WhiteMark, string> = {

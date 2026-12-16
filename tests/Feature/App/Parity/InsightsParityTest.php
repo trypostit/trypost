@@ -709,3 +709,127 @@ test('the web, api and mcp count a sao paulo evening post on the viewer local da
             ->where('publications', $list)
             ->etc());
 });
+
+/**
+ * @return array{account: SocialAccount, range: array{start: string, end: string}}
+ */
+function seedYouTubeInsightsParity(Workspace $workspace, Platform $platform = Platform::YouTube): array
+{
+    $end = now('UTC')->subDay()->startOfDay();
+    $start = $end->subDays(29);
+    $account = SocialAccount::factory()->create(['workspace_id' => $workspace->id, 'platform' => $platform]);
+    $identity = [
+        'workspace_id' => $workspace->id,
+        'social_account_id' => $account->id,
+        'social_account_key' => $account->id,
+        'network' => $platform->network(),
+        'platform_user_id' => $account->platform_user_id,
+        'platform' => $platform,
+    ];
+
+    foreach ([[$start->subDays(10), 100], [$start->addDays(5), 120], [$end->subDay(), 150]] as [$day, $followers]) {
+        AnalyticsAccountDailySnapshot::factory()->create([...$identity, 'date' => $day->toDateString(), 'followers_count' => $followers]);
+    }
+
+    foreach ([[$start->subDays(10), 5], [$start->addDays(10), 10], [$start->addDays(20), 20]] as [$day, $reactions]) {
+        $publication = AnalyticsPublication::factory()->create([
+            ...$identity,
+            'origin' => PublicationOrigin::External,
+            'provider_published_at' => $day->setTime(10, 0),
+        ]);
+        AnalyticsPublicationDailySnapshot::factory()->create([
+            'publication_id' => $publication->id,
+            'date' => $day->toDateString(),
+            'reactions_count' => $reactions,
+            'comments_count' => 1,
+            'views_count' => $reactions * 10,
+            'engagement_count' => $reactions + 1,
+            'exposure_count' => $reactions * 10,
+            'average_watch_time_milliseconds' => 30000,
+        ]);
+    }
+
+    return ['account' => $account, 'range' => ['start' => $start->toDateString(), 'end' => $end->toDateString()]];
+}
+
+test('a youtube channel gets no number worked out from its data on web, api and mcp', function () {
+    ['account' => $account, 'range' => $range] = seedYouTubeInsightsParity($this->workspace);
+    $query = [...$range, 'sort' => 'reactions'];
+    $web = webChannelInsightsProps($this, $this->user, $account, $query);
+
+    $api = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.channels.insights.show', [$account, ...$query]))
+        ->assertOk()
+        ->json();
+    $list = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.channels.insights.publications', [$account, ...$query]))
+        ->assertOk()
+        ->json('data');
+    $report = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.analytics.index', [...$range, 'channels' => [$account->id]]))
+        ->assertOk()
+        ->json();
+
+    foreach ([data_get($api, 'summary.summary'), data_get($report, 'summary')] as $summary) {
+        expect(data_get($summary, 'reactions.value'))->toBe(30)
+            ->and(collect($summary)->pluck('change')->filter()->all())->toBe([])
+            ->and(data_get($summary, 'engagement_rate.value'))->toBeNull()
+            ->and(data_get($summary, 'average_watch_time_seconds.value'))->toBeNull();
+    }
+
+    expect(data_get($api, 'metric_series.growth'))->toBeNull()
+        ->and(collect($list)->pluck('rank')->filter()->all())->toBe([])
+        ->and(collect($list)->pluck('metrics.engagement_rate')->filter()->all())->toBe([])
+        ->and(collect($list)->pluck('metrics.average_watch_time_seconds')->filter()->all())->toBe([])
+        ->and(collect($list)->pluck('metrics.reactions')->all())->toBe([20, 10])
+        ->and($api['summary'])->toEqual($web['report'])
+        ->and($api['metric_series'])->toEqual($web['metricSeries'])
+        ->and($list)->toEqual(data_get($web, 'publications.data'));
+
+    $arguments = ['account_id' => $account->id, ...$query];
+    TryPostServer::actingAs($this->user)
+        ->tool(GetChannelInsightsTool::class, $arguments)
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json) => $json
+            ->where('summary', $api['summary'])
+            ->where('metric_series', $api['metric_series'])
+            ->etc());
+    TryPostServer::actingAs($this->user)
+        ->tool(ListChannelPublicationsTool::class, $arguments)
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json) => $json->where('publications', $list)->etc());
+    TryPostServer::actingAs($this->user)
+        ->tool(GetAnalyticsReportTool::class, [...$range, 'channels' => [$account->id]])
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json) => $json->where('summary', $report['summary'])->etc());
+});
+
+test('a selection mixing youtube with another network keeps the totals worked out from both', function () {
+    ['range' => $range] = seedYouTubeInsightsParity($this->workspace);
+    seedYouTubeInsightsParity($this->workspace, Platform::Instagram);
+
+    $summary = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.analytics.index', $range))
+        ->assertOk()
+        ->json('summary');
+
+    expect(data_get($summary, 'reactions.change'))->not->toBeNull()
+        ->and(data_get($summary, 'engagement_rate.value'))->not->toBeNull();
+});
+
+test('an instagram channel keeps its rank, engagement rate and changes', function () {
+    ['account' => $account, 'range' => $range] = seedYouTubeInsightsParity($this->workspace, Platform::Instagram);
+    $query = [...$range, 'sort' => 'reactions'];
+
+    $api = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.channels.insights.show', [$account, ...$query]))
+        ->assertOk();
+    $list = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.channels.insights.publications', [$account, ...$query]))
+        ->assertOk()
+        ->json('data');
+
+    expect($api->json('summary.summary.reactions.change'))->not->toBeNull()
+        ->and($api->json('metric_series.growth'))->not->toBeNull()
+        ->and(collect($list)->pluck('rank')->all())->toBe([1, 2]);
+});

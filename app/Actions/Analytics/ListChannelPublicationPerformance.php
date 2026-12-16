@@ -77,7 +77,7 @@ class ListChannelPublicationPerformance
             $paginator->getOptions(),
         );
 
-        return $top->through(fn (object $row, int $index): array => $this->row($row, $offset + $index + 1));
+        return $top->through(fn (object $row, int $index): array => $this->asGiven($channel, $this->row($row, $offset + $index + 1)));
     }
 
     /**
@@ -115,6 +115,23 @@ class ListChannelPublicationPerformance
             ],
             'post_id' => $row->post_id,
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function asGiven(SocialAccount $channel, array $row): array
+    {
+        if ($channel->platform->showsDerivedMetrics()) {
+            return $row;
+        }
+
+        data_set($row, 'rank', null);
+        data_set($row, 'metrics.engagement_rate', null);
+        data_set($row, 'metrics.average_watch_time_seconds', null);
+
+        return $row;
     }
 
     private function thumbnail(?string $previewMetadata): ?string

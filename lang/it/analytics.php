@@ -390,6 +390,7 @@ return [
         'export' => [
             'button' => 'Esporta',
             'youtube_unavailable' => 'L\'esportazione dei dati di YouTube non è disponibile.',
+            'youtube_left_out' => 'I dati di YouTube non sono inclusi nell\'esportazione.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => 'Periodo',

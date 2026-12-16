@@ -390,6 +390,7 @@ return [
         'export' => [
             'button' => '导出',
             'youtube_unavailable' => '无法导出 YouTube 数据。',
+            'youtube_left_out' => '导出内容不包含 YouTube 数据。',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => '时间范围',

@@ -53,7 +53,7 @@ test('the preview panel lists one labelled card per network and renders each net
     $page->assertSeeIn('@composer-preview-title', 'Post previews')
         ->assertPresent('@composer-preview-info');
 
-    expect($page->script('[...document.querySelectorAll("[data-testid=composer-preview-label]")].map((label) => label.textContent.trim())'))
+    expect($page->script('[...document.querySelectorAll("[data-testid=composer-preview-label]")].map((label) => label.innerText.trim())'))
         ->toEqualCanonicalizing(['X', 'TikTok', 'Instagram', 'YouTube'])
         ->and($page->script('document.querySelectorAll("[data-testid=composer-preview-frame]").length'))->toBe(4);
 
@@ -168,3 +168,60 @@ test('the x preview lays two images side by side and three as one tall image bes
 
     $page->assertNoJavaScriptErrors();
 })->with([2, 3]);
+
+test('the composer never grays out or fades the youtube logo and the empty youtube preview shows the official logo', function () {
+    Http::fake();
+    [$user] = composerPreviewWorkspace();
+    $this->actingAs($user);
+
+    $page = visit(route('app.posts.create'));
+    waitForOpen($page, '@post-composer-dialog');
+    waitFor($page, '@composer-all-accounts');
+
+    $faded = fn (string $scope): array => $page->script(<<<JS
+        [...document.querySelectorAll('{$scope}')].filter((element) => {
+            for (let node = element; node && node !== document.body; node = node.parentElement) {
+                const style = getComputedStyle(node);
+                if (style.filter !== 'none' || Number(style.opacity) < 1) return true;
+            }
+            return false;
+        }).map((element) => element.getAttribute('aria-label'))
+    JS);
+
+    expect($faded('[data-testid="composer-all-accounts"] svg[aria-label="YouTube"]'))->toBe([]);
+
+    $page->click('@composer-add-account')
+        ->click('@composer-select-all')
+        ->fill('@composer-base-content', 'Testing the preview');
+    waitFor($page, '@youtube-preview-subscribe');
+
+    expect($faded('[data-testid="composer-preview-label"] svg[aria-label="YouTube"]'))->toBe([])
+        ->and($page->script('document.querySelector(\'[data-testid="youtube-preview"] svg[aria-label="YouTube"] [fill="red"]\') !== null'))->toBeTrue();
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a network logo keeps its own styles and title to itself', function () {
+    Http::fake();
+    [$user] = composerPreviewWorkspace();
+    $this->actingAs($user);
+
+    $page = visit(route('app.posts.create'));
+    waitForOpen($page, '@post-composer-dialog');
+    $page->click('@composer-add-account')
+        ->click('@composer-select-all')
+        ->fill('@composer-base-content', 'Testing the preview');
+    waitForCount($page, '@composer-preview-label', 4);
+
+    expect($page->script(<<<'JS'
+        (() => {
+            const probe = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            probe.innerHTML = '<path class="cls-2" d="M0 0h1v1z"/>';
+            document.body.appendChild(probe);
+            const fill = getComputedStyle(probe.firstChild).fill;
+            probe.remove();
+            return fill;
+        })()
+    JS))->toBe('rgb(0, 0, 0)')
+        ->and($page->script('document.querySelectorAll("[data-testid=composer-preview-label] svg title").length'))->toBe(0);
+    $page->assertNoJavaScriptErrors();
+});

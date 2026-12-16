@@ -7,6 +7,7 @@ import { platformLogoUrl } from '@/lib/app/shareCard/logos';
 import { type ShareTint } from '@/lib/app/shareCard/theme';
 import type { Point, ShareChannel, ShareImages, SharePoint } from '@/lib/app/shareCard/types';
 import type { VerifiedBadge } from '@/types/app/social-account';
+import { Platform } from '@/types/platform';
 
 /** A channel's avatar beside its name, at most the page's 24px at 2x, with the network badge at its corner. */
 export const AVATAR = { size: 48, fill: 0.8, radius: 0.25, gap: 14, badge: 0.5, verified: 0.42 };
@@ -142,7 +143,8 @@ const paintVerified = (context: CanvasRenderingContext2D, badge: VerifiedBadge, 
 /**
  * The channel as the page's chart shows it: its avatar with the network's logo
  * at the corner and the verified mark when it has one; a channel without an
- * avatar shows the network's logo in its place.
+ * avatar, or a YouTube channel (its branding keeps the logo off a photo), shows
+ * the network's logo in its place.
  */
 export const paintChannel = (
     context: CanvasRenderingContext2D,
@@ -154,7 +156,9 @@ export const paintChannel = (
     const logo = images.get(platformLogoUrl(channel.platform));
     const avatar = avatarImage(channel, images);
 
-    if (avatar) {
+    if (logo && channel.platform === Platform.YouTube) {
+        paintLogoTile(context, channel.platform, logo, at, size);
+    } else if (avatar) {
         paintTile(context, avatar, at, size);
 
         if (logo) {

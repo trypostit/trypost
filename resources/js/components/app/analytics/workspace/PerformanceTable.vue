@@ -23,6 +23,7 @@ import {
     usePerformanceColumns,
 } from '@/composables/app/usePerformanceColumns';
 import { accountLabel } from '@/lib/app/analyticsAccounts';
+import { WORKED_OUT_METRICS } from '@/lib/app/youtubeNames';
 import {
     formatNumberCompact,
     formatPercent,
@@ -46,7 +47,7 @@ const isShown = (metric: PerformanceMetric): boolean => {
         return true;
     }
 
-    return metric !== 'engagement_rate';
+    return !WORKED_OUT_METRICS.includes(metric);
 };
 
 const columns = computed((): PerformanceMetric[] => pickedColumns.value.filter(isShown));

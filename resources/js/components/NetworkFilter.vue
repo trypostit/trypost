@@ -58,8 +58,6 @@ const options = computed(() =>
                 >
                     <PlatformBrandIcon
                         :platform="option.id"
-                        colored
-                        class="size-4.5"
                     />
                 </span>
                 <span class="min-w-0 truncate">{{ option.label }}</span>

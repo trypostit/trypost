@@ -185,7 +185,8 @@ const thumbnailFor = (post: TopPost): string | null => {
                         <template v-else>
                             <PlatformBrandIcon
                                 :platform="post.platform"
-                                class="size-3.5 shrink-0"
+                                :size="14"
+                                class="shrink-0"
                             />
                             <span
                                 v-if="post.platform !== Platform.X"

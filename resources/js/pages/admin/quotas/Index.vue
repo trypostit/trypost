@@ -97,7 +97,7 @@ const chargeDays = computed((): AdminXChargeDay[] => {
                 loads-tab-props
             >
                 <template #label="{ tab: value }">
-                    <PlatformBrandIcon :platform="value" colored class="size-4" />
+                    <PlatformBrandIcon :platform="value" :size="16" />
                     {{ getPlatformLabel(value) }}
                 </template>
 

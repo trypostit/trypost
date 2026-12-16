@@ -165,8 +165,8 @@ const chipClass = computed(() => [
                 <PlatformBrandIcon
                     v-if="post.platform"
                     :platform="post.platform"
-                    colored
-                    class="size-4 shrink-0"
+                    :size="16"
+                    class="shrink-0"
                     :data-testid="`calendar-post-platform-${post.id}`"
                 />
                 <span

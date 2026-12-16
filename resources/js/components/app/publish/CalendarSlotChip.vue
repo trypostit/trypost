@@ -55,6 +55,14 @@ const newPost = (): void => {
         queueSlot: props.postingSlot.at,
     });
 };
+
+const slotIconSize = computed((): number => {
+    if (props.compact) {
+        return 14;
+    }
+
+    return 18;
+});
 </script>
 
 <template>
@@ -126,8 +134,8 @@ const newPost = (): void => {
         <PlatformBrandIcon
             v-if="channel"
             :platform="channel.platform"
-            class="opacity-60"
-            :class="compact ? 'size-3.5' : 'shrink-0'"
+            :size="slotIconSize"
+            class="shrink-0"
             :data-testid="`calendar-posting-slot-icon-${testKey}`"
         />
         <template v-if="!compact">

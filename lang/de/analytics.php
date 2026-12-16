@@ -390,6 +390,7 @@ return [
         'export' => [
             'button' => 'Exportieren',
             'youtube_unavailable' => 'Der Export von YouTube-Daten ist nicht verfügbar.',
+            'youtube_left_out' => 'YouTube-Daten sind nicht im Export enthalten.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => 'Zeitraum',

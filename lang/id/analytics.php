@@ -390,6 +390,7 @@ return [
         'export' => [
             'button' => 'Ekspor',
             'youtube_unavailable' => 'Ekspor data YouTube tidak tersedia.',
+            'youtube_left_out' => 'Data YouTube tidak disertakan dalam ekspor.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => 'Rentang',

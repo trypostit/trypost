@@ -11,6 +11,9 @@ const analyticsPath = (key: string): string | null => {
     return key.slice(ANALYTICS_PREFIX.length);
 };
 
+/** Metrics TryPost works out across posts, which YouTube's API does not give; never shown for YouTube alone. */
+export const WORKED_OUT_METRICS: readonly string[] = ['engagement_rate', 'average_watch_time_seconds'];
+
 export const isOnlyYouTube = (platforms: string[]): boolean => {
     if (platforms.length === 0) {
         return false;

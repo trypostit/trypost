@@ -390,6 +390,7 @@ return [
         'export' => [
             'button' => 'Export',
             'youtube_unavailable' => 'YouTube data export is unavailable.',
+            'youtube_left_out' => 'YouTube data isn\'t included in the export.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => 'Range',

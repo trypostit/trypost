@@ -34,6 +34,7 @@ import type {
     WorkspaceAnalyticsReport,
 } from '@/types/analytics';
 import type { PostCardLabel } from '@/types/app/publish';
+import { Platform } from '@/types/platform';
 
 const props = defineProps<{
     report: WorkspaceAnalyticsReport;
@@ -92,6 +93,13 @@ const platformsInView = computed((): string[] => {
 });
 
 const onlyYouTube = computed((): boolean => isOnlyYouTube(platformsInView.value));
+const leavesOutYouTube = computed((): boolean => {
+    if (onlyYouTube.value) {
+        return false;
+    }
+
+    return platformsInView.value.includes(Platform.YouTube);
+});
 
 provideInsightsPlatforms(platformsInView);
 
@@ -213,6 +221,7 @@ const accountColors = computed<Record<string, string>>(() => {
                         <InsightsExportMenu
                             :query="{ ...rangeQuery(), ...filterQuery }"
                             :unavailable="onlyYouTube"
+                            :leaves-out-you-tube="leavesOutYouTube"
                         />
                     </div>
                 </div>

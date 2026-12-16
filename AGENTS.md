@@ -692,6 +692,13 @@ history — a post without a channel is a history that no longer exists.
   has one channel, so every post pointing at the account goes.
 - Analytics publications stay and are only unlinked, never dismissed, so
   reconnecting the same identity re-imports its recent posts once.
+- YouTube is the exception (YouTube API policy, III.D): the disconnect deletes
+  the channel's stored YouTube analytics, its uploads cache and its avatar file
+  (`PurgeYouTubeData`) and queues `RevokeGoogleGrant`, which revokes the Google
+  grant only once no channel on the same OAuth client, in any workspace, uses
+  that `meta.google_user_id` (YouTube and Google Business are separate clients
+  on Cloud, `services.google` and `services.google-business`). Deleting a workspace does the same
+  (`PurgeWorkspace`).
 
 ## Member permissions and post approvals
 
@@ -1355,6 +1362,16 @@ An Instagram feed post or reel (both logins) takes one thread reply, published a
 - Without `meta.title`, the title is the first non-empty line of the post's plain text, with `<` and `>` removed, cut to 100 code points, and no ` #Shorts` (`YouTubeMetadata::title()`); `YouTubeSettings.vue` fills the Title field with the same rule.
 - YouTube rejects an upload without a title (`invalidTitle`). A post with neither `meta.title` nor any text cannot be scheduled or published there: `PostPlatformMetaRules::contentMetaViolation()` (through `YouTubeMetadata::missingTitleViolation()`) reports it on `meta.title` in `PostCompositionValidator` (web, API, MCP, repurpose) and `PostPlatformMetaRules::assertStoredMetaPublishable()`, and the publisher checks it again. Drafts may lack both.
 - Categories are a fixed list, `App\Enums\YouTube\Category`; the composer reads it from `Platform::publishConfig()` (`categoryOptions`, `defaultCategoryId`). Do not copy it into TypeScript.
+
+### YouTube token and stored data lifecycle
+
+YouTube's API policy (III.D, III.E.4a-g) allows a token only for an active user and stored YouTube data for 30 days without a refresh (owner decision December 2026):
+
+- **Active user only.** The token refresh (every 15 minutes) and the daily connection check leave a YouTube channel out when its account has no app access (`SocialAccount::scopeUsableByItsAccount()`, through `Account::scopeWithAppAccess()`, the exact query twin of `hasAppAccess()`; self-hosted keeps all). Analytics already stop there. Publishing does not check access yet (scheduled posts still go out, and `VerifyUpcomingPostConnections` checks their channel first): an open decision for every network.
+- **29 days.** `social_accounts.youtube_data_expires_at` is pushed `YouTubeDataLifetime::DAYS` (29) ahead on connect and by every successful YouTube follower or metrics read (`YouTubeDataLifetime::renew()`, without moving `updated_at`). `analytics:expire-youtube-data` (daily, 04:00 UTC) purges a channel past it (`PurgeYouTubeData`, which also clears the avatar path on the channel and its posts, and its imported posts; posts written in TryPost stay). An account without app access is also revoked (`RevokeGoogleGrant`), its tokens and `google_user_id` cleared and the channel marked `token_expired`; one with access gets 29 more days.
+- **Every stored video every 20 days.** `analytics:verify-youtube-data` (daily, 04:30 UTC) queues `VerifyYouTubeChannel` for connected YouTube channels of accounts with access not verified for `VerifyYouTubeChannel::VERIFY_AFTER_DAYS` (20; never verified counts as due, so every channel is read right after the deploy). It reads every stored video of the channel, 50 per `videos.list`, and refreshes its excerpt and thumbnail; an imported post gets the new text (`updated_at` untouched) and its copied cover is deleted and imported again (`ImportExternalPostMedia`), and a video marked deleted comes back with its post. Statistics are not read again: confirming the video still exists is what lets them stay. A video a successful answer leaves out is read once alone; still missing, under the row lock and unless a sync saw it after the read started, its publication is deleted (snapshots cascade), an imported post deleted and a post written in TryPost marked deleted on the network. Only a run where every request succeeded stamps `youtube_verified_at` and renews the 29 days; a channel without the post history permission is skipped and left to expire.
+- **No number worked out from YouTube data, on any surface.** The server leaves them out, so the web, the API and MCP get the same payload: a YouTube row loses its changes, engagement rate, average watch time, rank, growth and net (`BuildWorkspaceAnalyticsReport::*AsGiven()`), a summary whose channels in view are all YouTube loses every change and those two metrics (`summaryAsGiven()`: the selected channels, or every channel included in analytics, as `platformsInView` on the Insights page), a YouTube channel's insights lose the growth series (`BuildChannelInsights::growth()`) and its posts their rank, engagement rate and average watch time (`ListChannelPublicationPerformance::asGiven()`). A selection mixing YouTube with another network keeps its totals. `Platform::showsDerivedMetrics()` is the rule.
+- **Leaving.** Disconnecting a YouTube channel or deleting its workspace purges and revokes at once (see "Disconnecting a channel deletes its posts").
 
 ## Instagram reels, music, collaborators and tags
 

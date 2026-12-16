@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import type { VerifiedBadge as VerifiedBadgeType } from '@/types/app/social-account';
+import { Platform } from '@/types/platform';
 import { isConnectionLost, type SocialAccountStatusValue } from '@/types/social-account-status';
 
 type ChannelAvatarSize = 20 | 24 | 28 | 32 | 40 | 44 | 64;
@@ -132,6 +133,34 @@ const props = withDefaults(
 
 const spec = computed(() => SIZES[props.size]);
 
+/**
+ * YouTube's branding rules keep its logo whole, on a plain background and clear of anything
+ * around it, so a YouTube channel shows the logo in place of its photo, never as a badge on it.
+ */
+const showsLogoInPlaceOfPhoto = computed((): boolean => {
+    if (props.platform === Platform.YouTube) {
+        return true;
+    }
+
+    return false;
+});
+
+const showsBadge = computed((): boolean => {
+    if (showsLogoInPlaceOfPhoto.value) {
+        return false;
+    }
+
+    return props.badge;
+});
+
+const reserveClass = computed((): string => {
+    if (props.reserveSpace && showsBadge.value) {
+        return spec.value.reserve;
+    }
+
+    return '';
+});
+
 const ringClasses: Record<ChannelAvatarRing, string> = {
     background: 'ring-background',
     card: 'ring-card',
@@ -144,19 +173,23 @@ const disconnected = computed(() => isConnectionLost(props.status));
 
 <template>
     <span
-        :class="[
-            'relative inline-flex shrink-0',
-            reserveSpace && badge ? spec.reserve : '',
-        ]"
+        :class="['relative inline-flex shrink-0', reserveClass]"
     >
+        <span
+            v-if="showsLogoInPlaceOfPhoto"
+            :class="['inline-flex items-center justify-center', spec.avatar]"
+        >
+            <PlatformLogo :platform="platform" :size="size" :title="null" />
+        </span>
         <Avatar
+            v-else
             :src="src"
             :name="name"
             :class="cn(spec.avatar, shape === 'round' && 'rounded-full', avatarClass)"
             :fallback-class="['bg-secondary font-bold', spec.fallback]"
         />
         <PlatformLogo
-            v-if="badge"
+            v-if="showsBadge"
             :platform="platform"
             :size="spec.badge"
             :ring="ring"

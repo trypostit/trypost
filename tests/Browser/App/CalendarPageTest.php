@@ -321,7 +321,7 @@ test('show posting times renders empty slots in the week and month views', funct
     $page->refresh();
     waitFor($page, "@calendar-posting-slot-{$slotKey}");
 
-    expect($page->script("(() => { const chip = document.querySelector('[data-testid=\"calendar-posting-slot-{$slotKey}\"]'); return [chip.querySelector('svg[data-testid=\"calendar-posting-slot-icon-{$slotKey}\"]') !== null, chip.querySelector('img') === null]; })()"))
+    expect($page->script("(() => { const chip = document.querySelector('[data-testid=\"calendar-posting-slot-{$slotKey}\"]'); return [chip.querySelector('[data-testid=\"calendar-posting-slot-icon-{$slotKey}\"] svg[role=\"img\"]') !== null, chip.querySelector('img') === null]; })()"))
         ->toBe([true, true]);
 
     $page->hover("@calendar-posting-slot-{$slotKey}");
@@ -480,8 +480,8 @@ test('in the month a post shows its network in color and a status icon with a to
             const style = (id) => getComputedStyle(chip(id));
 
             return {
-                postIcon: getComputedStyle(chip('calendar-post-platform-{$scheduled->id}')).color,
-                draftIcon: getComputedStyle(chip('calendar-post-platform-{$draft->id}')).color,
+                postIcon: chip('calendar-post-platform-{$scheduled->id}').querySelector('svg[role="img"]').getAttribute('aria-label'),
+                draftIcon: chip('calendar-post-platform-{$draft->id}').querySelector('svg[role="img"]').getAttribute('aria-label'),
                 draftBorder: style('calendar-post-{$draft->id}').borderStyle,
                 slotBorder: style('calendar-posting-slot-{$slotKey}').borderStyle,
                 slotHatched: style('calendar-posting-slot-{$slotKey}').backgroundImage.startsWith('linear-gradient'),
@@ -494,12 +494,12 @@ test('in the month a post shows its network in color and a status icon with a to
     JS);
 
     expect($styles)->toMatchArray([
-        'postIcon' => 'rgb(10, 102, 194)',
+        'postIcon' => 'LinkedIn',
         'draftBorder' => 'solid',
         'slotBorder' => 'dashed',
         'slotHatched' => true,
         'slotIcons' => 1,
-        'draftIcon' => 'rgb(10, 102, 194)',
+        'draftIcon' => 'LinkedIn',
         'failedChipLooksScheduled' => true,
         'failedIconColored' => true,
         'pendingIconMuted' => true,

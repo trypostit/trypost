@@ -16,6 +16,7 @@ import {
 } from '@/lib/app/channelMetrics';
 import { summaryShareOption } from '@/lib/app/insightsShare';
 import type { ShareMetricOption } from '@/lib/app/shareCard';
+import { WORKED_OUT_METRICS } from '@/lib/app/youtubeNames';
 import { formatNumberCompact, formatPercent } from '@/lib/utils';
 import type {
     AnalyticsReport,
@@ -110,7 +111,7 @@ const isShown = (card: SummaryCard): boolean => {
         return true;
     }
 
-    return card.key !== 'engagement_rate';
+    return !WORKED_OUT_METRICS.includes(card.key);
 };
 
 const cards = computed(() =>

@@ -6,9 +6,10 @@ import {
     getPlatformLogo,
     getPlatformLogoAspect,
     getPlatformLogoTile,
+    type PlatformLogoTile,
     WHITE_MARK_CLASSES,
 } from '@/composables/usePlatformLogo';
-import { scopeSvgIds } from '@/lib/svgIds';
+import { scopeSvgIds, scopeSvgStyles } from '@/lib/svgIds';
 
 type PlatformLogoRing = 'background' | 'card' | 'popover' | 'sidebar';
 
@@ -36,14 +37,15 @@ const RING_CLASSES: Record<PlatformLogoRing, string> = {
     sidebar: 'border border-sidebar bg-sidebar',
 };
 
-const RING_WIDTH = 1;
-
 const CORNER = 0.22;
 
 const root = useTemplateRef<HTMLElement>('root');
 const idPrefix = `platform-logo-${useId()}`;
 
-const pixels = computed((): number => {
+/** YouTube's brand rules: its logo is never shown under 12px high. */
+const MIN_LOGO_HEIGHT = 12;
+
+const requestedPixels = computed((): number => {
     if (typeof props.size === 'number') {
         return props.size;
     }
@@ -51,7 +53,25 @@ const pixels = computed((): number => {
     return NAMED_SIZES[props.size];
 });
 
-const tile = computed(() => getPlatformLogoTile(props.platform));
+const pixels = computed((): number => {
+    const aspect = getPlatformLogoAspect(props.platform);
+
+    if (aspect === 1) {
+        return requestedPixels.value;
+    }
+
+    return Math.max(requestedPixels.value, Math.ceil(MIN_LOGO_HEIGHT * aspect));
+});
+
+const tile = computed((): PlatformLogoTile => {
+    const ownTile = getPlatformLogoTile(props.platform);
+
+    if (props.ring && ownTile.badge) {
+        return ownTile.badge;
+    }
+
+    return ownTile;
+});
 
 const tileHeight = computed((): number =>
     Math.round(pixels.value / getPlatformLogoAspect(props.platform)),
@@ -69,18 +89,26 @@ const ringClass = computed((): string => {
     return RING_CLASSES[props.ring];
 });
 
+const boxRadius = computed((): string => {
+    if (isRound.value) {
+        return '50%';
+    }
+
+    return `${tileRadius.value}px`;
+});
+
 const boxStyle = computed(() => ({
     width: `${pixels.value}px`,
     height: `${tileHeight.value}px`,
-    borderRadius: `${tileRadius.value}px`,
+    borderRadius: boxRadius.value,
 }));
 
-const innerRadius = computed((): number => {
-    if (!props.ring) {
-        return tileRadius.value;
+const isRound = computed((): boolean => {
+    if (props.ring) {
+        return true;
     }
 
-    return Math.max(1, tileRadius.value - RING_WIDTH);
+    return tile.value.round === true;
 });
 
 const logoClass = computed((): string => {
@@ -110,7 +138,7 @@ const tileStyle = computed(() => {
 
     return {
         padding,
-        borderRadius: `${innerRadius.value}px`,
+        borderRadius: boxRadius.value,
         backgroundColor: ground ?? undefined,
     };
 });
@@ -136,6 +164,7 @@ const nativeTitle = computed((): string | undefined => {
 const scopeLogoIds = (): void => {
     if (root.value) {
         scopeSvgIds(root.value, idPrefix);
+        scopeSvgStyles(root.value, idPrefix);
     }
 };
 

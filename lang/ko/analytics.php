@@ -390,6 +390,7 @@ return [
         'export' => [
             'button' => '내보내기',
             'youtube_unavailable' => 'YouTube 데이터 내보내기는 사용할 수 없습니다.',
+            'youtube_left_out' => '내보내기에는 YouTube 데이터가 포함되지 않습니다.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => '기간',

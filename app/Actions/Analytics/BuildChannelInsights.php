@@ -40,11 +40,22 @@ class BuildChannelInsights
             'summary' => $this->analytics->execute($channel->workspace, $current, $bounds, $channel, data_get($context, 'key'), $user->week_starts_on, data_get($context, 'filter')),
             'metric_series' => [
                 ...$this->series->handle($channel, data_get($context, 'key'), $current, $user->week_starts_on, data_get($context, 'filter'), data_get($context, 'availability')),
-                'growth' => data_get($context, 'availability.net_followers')
-                    ? $this->growthRate->handle($channel->workspace_id, data_get($context, 'key'), now($user->timezone))
-                    : null,
+                'growth' => $this->growth($channel, $user, $context),
             ],
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     * @return array<string, mixed>|null
+     */
+    private function growth(SocialAccount $channel, User $user, array $context): ?array
+    {
+        if (! data_get($context, 'availability.net_followers') || ! $channel->platform->showsDerivedMetrics()) {
+            return null;
+        }
+
+        return $this->growthRate->handle($channel->workspace_id, data_get($context, 'key'), now($user->timezone));
     }
 
     /**

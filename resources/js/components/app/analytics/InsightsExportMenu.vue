@@ -12,6 +12,7 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -27,6 +28,7 @@ const props = defineProps<{
     query: Record<string, string | string[]>;
     channelId?: string;
     unavailable?: boolean;
+    leavesOutYouTube?: boolean;
 }>();
 
 const hrefFor = (format: string): string =>
@@ -101,7 +103,7 @@ const formats = computed(() => [
                 />
             </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="w-40">
+        <DropdownMenuContent align="end" class="w-56">
             <DropdownMenuItem
                 v-for="item in formats"
                 :key="item.format"
@@ -116,6 +118,15 @@ const formats = computed(() => [
                     {{ $t(item.label) }}
                 </a>
             </DropdownMenuItem>
+            <template v-if="leavesOutYouTube">
+                <DropdownMenuSeparator />
+                <p
+                    class="px-2 py-1.5 text-xs text-muted-foreground"
+                    data-testid="insights-export-youtube-left-out"
+                >
+                    {{ $t('analytics.insights.export.youtube_left_out') }}
+                </p>
+            </template>
         </DropdownMenuContent>
     </DropdownMenu>
 </template>

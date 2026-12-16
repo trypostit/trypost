@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { IconArrowsLeftRight, IconX } from '@tabler/icons-vue';
+import { IconX } from '@tabler/icons-vue';
 import { onMounted, onUnmounted } from 'vue';
 
 import AppLogo from '@/components/app/AppLogo.vue';
@@ -13,6 +13,8 @@ defineProps<{
     platform: string;
     closeUrl: string;
 }>();
+
+const TILE_CLASS = 'inline-flex size-11 shrink-0 items-center justify-center rounded-xl border bg-background';
 
 const clearOAuthFragment = () => {
     if (!window.location.hash.startsWith('#_')) {
@@ -60,9 +62,13 @@ onUnmounted(stopClearingOnNavigate);
                         aria-hidden="true"
                         data-testid="connect-header-logos"
                     >
-                        <AppLogo variant="mark" class="text-[32px]" />
-                        <IconArrowsLeftRight class="size-5 text-muted-foreground" />
-                        <PlatformLogo :platform="platform" :size="32" />
+                        <span :class="TILE_CLASS" data-testid="connect-header-tile">
+                            <AppLogo variant="mark" class="text-[22px]" />
+                        </span>
+                        <span class="w-6 border-t-2 border-dashed border-border" />
+                        <span :class="TILE_CLASS" data-testid="connect-header-tile">
+                            <PlatformLogo :platform="platform" :size="24" :title="null" />
+                        </span>
                     </div>
                     <div class="col-start-3 flex justify-end">
                         <Button

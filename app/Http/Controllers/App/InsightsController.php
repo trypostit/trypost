@@ -122,7 +122,8 @@ class InsightsController extends Controller
         $timezone = $request->user()->timezone;
         ['selection' => $selection, 'clamped' => $clamped] = $presets->selection($request->validated(), $timezone);
         ['channels' => $channels, 'selected' => $selected, 'keys' => $channelKeys] = $channelFilter->execute($workspace, $request->collect('channels'));
-        abort_unless($this->allowsExport($channels, $selected), HttpResponse::HTTP_FORBIDDEN);
+        $channelKeys = $this->exportableKeys($channels, $selected, $channelKeys);
+        abort_if($channelKeys === [] && filled($channels), HttpResponse::HTTP_FORBIDDEN);
         $accountKeys = $analytics->keys($channelKeys);
         ['bounds' => $bounds, 'range' => $current] = $analytics->resolveRange($workspace, $selection, $accountKeys, $clamped);
         $report = $analytics->forRange($workspace, $current, $bounds, $channelKeys, $request->user()->week_starts_on, PublicationFilter::labelsFrom($request->safe()));
@@ -137,22 +138,28 @@ class InsightsController extends Controller
     }
 
     /**
-     * @param  list<array{platform: string}>  $channels
+     * The channels an export may carry: the ones in view, without those whose network forbids exporting its data (YouTube).
+     *
+     * @param  list<array{id: string, platform: string, analytics_key: string}>  $channels
      * @param  EloquentCollection<int, SocialAccount>  $selected
+     * @param  array<string, string>|null  $keys
+     * @return array<string, string>|null
      */
-    private function allowsExport(array $channels, EloquentCollection $selected): bool
+    private function exportableKeys(array $channels, EloquentCollection $selected, ?array $keys): ?array
     {
-        $platforms = $selected->pluck('platform');
+        $inView = collect($channels);
 
-        if ($selected->isEmpty()) {
-            $platforms = collect($channels)->map(fn (array $channel): Platform => Platform::from(data_get($channel, 'platform')));
+        if ($selected->isNotEmpty()) {
+            $inView = $inView->whereIn('id', $selected->modelKeys());
         }
 
-        if ($platforms->isEmpty()) {
-            return true;
+        $exportable = $inView->filter(fn (array $channel): bool => Platform::from(data_get($channel, 'platform'))->allowsInsightsExport());
+
+        if ($exportable->count() === $inView->count()) {
+            return $keys;
         }
 
-        return $platforms->contains(fn (Platform $platform): bool => $platform->allowsInsightsExport());
+        return $exportable->pluck('analytics_key', 'id')->all();
     }
 
     public function publication(Request $request, string $publication, ReadPublicationAnalytics $analytics): PublicationDetailResource
