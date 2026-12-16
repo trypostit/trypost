@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Analytics\PurgeYouTubeData;
 use App\Actions\Post\DeleteChannelPosts;
 use App\Actions\Post\Queue\ReflowChannelQueue;
 use App\Enums\Repurpose\Status as RepurposeStatus;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\FinishSocialConnectionRequest;
 use App\Jobs\PostHog\TrackSocialAccountConnected;
 use App\Jobs\PostHog\TrackSocialAccountRemoved;
+use App\Jobs\RevokeGoogleGrant;
 use App\Models\Repurpose;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
@@ -71,6 +73,8 @@ class SocialController extends Controller
         try {
             ReflowChannelQueue::withLock([$account->id], fn () => DB::transaction(function () use ($account): void {
                 DeleteChannelPosts::forAccount($account);
+                PurgeYouTubeData::forChannel($account);
+                RevokeGoogleGrant::queueFor($account);
 
                 $account->delete();
             }));

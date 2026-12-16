@@ -6,7 +6,9 @@ use App\Console\Commands\Admin\SyncPlatformQuotas;
 use App\Console\Commands\Analytics\DispatchAccountDailyAnalytics;
 use App\Console\Commands\Analytics\DispatchPublicationDiscovery;
 use App\Console\Commands\Analytics\DispatchPublicationMetrics;
+use App\Console\Commands\Analytics\ExpireYouTubeData;
 use App\Console\Commands\Analytics\RankPostingStreaks;
+use App\Console\Commands\Analytics\VerifyYouTubeData;
 use App\Console\Commands\CheckSocialConnections;
 use App\Console\Commands\CheckUpcomingPostConnections;
 use App\Console\Commands\ProcessScheduledPosts;
@@ -67,6 +69,16 @@ Schedule::command(DispatchPublicationDiscovery::class, ['--platform' => Platform
     ->onOneServer();
 Schedule::command(DispatchPublicationMetrics::class)
     ->dailyAt('03:00')
+    ->timezone('UTC')
+    ->withoutOverlapping()
+    ->onOneServer();
+Schedule::command(ExpireYouTubeData::class)
+    ->dailyAt('04:00')
+    ->timezone('UTC')
+    ->withoutOverlapping()
+    ->onOneServer();
+Schedule::command(VerifyYouTubeData::class)
+    ->dailyAt('04:30')
     ->timezone('UTC')
     ->withoutOverlapping()
     ->onOneServer();

@@ -12,6 +12,7 @@ use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\SocialAccount;
 use App\Support\ChannelPermissions;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 class YouTubePublicationCollector extends AbstractPublicationHistoryCollector
@@ -75,25 +76,7 @@ class YouTubePublicationCollector extends AbstractPublicationHistoryCollector
                 break;
             }
 
-            $thumbnail = data_get($row, 'snippet.thumbnails.maxres.url')
-                ?: data_get($row, 'snippet.thumbnails.high.url')
-                ?: data_get($row, 'snippet.thumbnails.medium.url')
-                ?: data_get($row, 'snippet.thumbnails.default.url');
-
-            $publications[] = new DiscoveredPublication(
-                providerPostId: (string) $videoId,
-                publishedAt: $publishedAt,
-                contentType: PublicationContentType::Video,
-                contentTypeReported: false,
-                providerContentType: 'video',
-                permalink: "https://www.youtube.com/watch?v={$videoId}",
-                excerpt: data_get($row, 'snippet.description') ?: data_get($row, 'snippet.title'),
-                previewMetadata: filled($thumbnail) ? ['thumbnail_url' => $thumbnail] : null,
-                providerMetadata: [
-                    'duration' => data_get($row, 'contentDetails.duration'),
-                    'short_classification' => 'unknown',
-                ],
-            );
+            $publications[] = $this->discovered($row, $publishedAt);
         }
 
         $nextCursor = data_get($playlist->json(), 'nextPageToken');
@@ -102,10 +85,58 @@ class YouTubePublicationCollector extends AbstractPublicationHistoryCollector
         return new PublicationPage($publications, $hasNext ? $nextCursor : null, ! $hasNext, $providerLimited);
     }
 
+    /**
+     * @param  Collection<int, string>  $ids  at most 50, the most `videos.list` takes
+     * @return Collection<string, array<string, mixed>>
+     */
+    public function videos(SocialAccount $account, Collection $ids): Collection
+    {
+        $response = $this->get($account, config('trypost.platforms.youtube.data_api').'/videos', [
+            'part' => 'snippet,contentDetails',
+            'id' => $ids->implode(','),
+        ]);
+
+        return collect((array) $response->json('items', []))
+            ->filter(fn (mixed $row): bool => is_array($row) && filled(data_get($row, 'id')))
+            ->keyBy('id');
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    public function discovered(array $row, CarbonImmutable $publishedAt): DiscoveredPublication
+    {
+        $videoId = (string) data_get($row, 'id');
+        $thumbnail = data_get($row, 'snippet.thumbnails.maxres.url')
+            ?: data_get($row, 'snippet.thumbnails.high.url')
+            ?: data_get($row, 'snippet.thumbnails.medium.url')
+            ?: data_get($row, 'snippet.thumbnails.default.url');
+
+        return new DiscoveredPublication(
+            providerPostId: $videoId,
+            publishedAt: $publishedAt,
+            contentType: PublicationContentType::Video,
+            contentTypeReported: false,
+            providerContentType: 'video',
+            permalink: "https://www.youtube.com/watch?v={$videoId}",
+            excerpt: data_get($row, 'snippet.description') ?: data_get($row, 'snippet.title'),
+            previewMetadata: filled($thumbnail) ? ['thumbnail_url' => $thumbnail] : null,
+            providerMetadata: [
+                'duration' => data_get($row, 'contentDetails.duration'),
+                'short_classification' => 'unknown',
+            ],
+        );
+    }
+
+    public static function uploadsPlaylistCacheKey(SocialAccount $account): string
+    {
+        return "analytics:youtube-uploads:{$account->id}:{$account->platform_user_id}";
+    }
+
     private function uploadsPlaylist(SocialAccount $account, string $api): string
     {
         return Cache::remember(
-            "analytics:youtube-uploads:{$account->id}:{$account->platform_user_id}",
+            self::uploadsPlaylistCacheKey($account),
             now()->addDays(self::UPLOADS_PLAYLIST_CACHE_DAYS),
             function () use ($account, $api): string {
                 $channel = $this->get($account, "{$api}/channels", [

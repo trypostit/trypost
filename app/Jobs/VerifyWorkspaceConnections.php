@@ -38,6 +38,7 @@ class VerifyWorkspaceConnections implements ShouldQueue
         $accounts = $this->workspace->socialAccounts()
             ->with('workspace.owner')
             ->whereIn('status', [Status::Connected, Status::TokenExpired])
+            ->usableByItsAccount()
             ->get();
 
         if ($accounts->isEmpty()) {

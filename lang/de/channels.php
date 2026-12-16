@@ -167,6 +167,7 @@ return [
         'refresh_before' => 'Probleme mit der Verbindung? Versuche zuerst',
         'refresh_after' => '.',
         'irreversible' => 'Das kann nicht rückgängig gemacht werden.',
+        'youtube_data' => 'TryPost löscht außerdem die gespeicherten YouTube-Statistiken dieses Kanals und entfernt seinen Zugriff auf dein Google-Konto, sobald kein anderer Kanal es nutzt.',
         'description' => 'Dadurch werden alle Beiträge dieses Kanals in TryPost gelöscht, einschließlich Entwürfen, geplanten Beiträgen und dem Veröffentlichungsverlauf. Beiträge, die bereits im Netzwerk sind, bleiben dort.',
         'keyword' => 'trennen',
         'cancel' => 'Abbrechen',

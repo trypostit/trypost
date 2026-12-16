@@ -1,0 +1,145 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Actions\Workspace\PurgeWorkspace;
+use App\Enums\SocialAccount\Platform;
+use App\Jobs\RevokeGoogleGrant;
+use App\Models\AnalyticsAccountDailySnapshot;
+use App\Models\AnalyticsPublication;
+use App\Models\AnalyticsSyncState;
+use App\Models\SocialAccount;
+use App\Models\User;
+use App\Models\Workspace;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+
+beforeEach(function () {
+    Queue::fake([RevokeGoogleGrant::class]);
+
+    $this->user = User::factory()->create();
+    $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
+    $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
+    $this->user->update(['current_workspace_id' => $this->workspace->id]);
+});
+
+function youtubeChannelIn(Workspace $workspace, array $attributes = []): SocialAccount
+{
+    return SocialAccount::factory()->youtube()->create([
+        'workspace_id' => $workspace->id,
+        'platform_user_id' => 'UC-channel',
+        'refresh_token' => 'refresh-secret',
+        'meta' => ['google_user_id' => 'google-user'],
+        ...$attributes,
+    ]);
+}
+
+/**
+ * @return array{publication: AnalyticsPublication, snapshot: AnalyticsAccountDailySnapshot, state: AnalyticsSyncState}
+ */
+function storedAnalyticsOf(Workspace $workspace, Platform $platform, string $platformUserId, ?SocialAccount $account = null): array
+{
+    $identity = [
+        'workspace_id' => $workspace->id,
+        'social_account_id' => $account?->id,
+        'network' => $platform->network(),
+        'platform_user_id' => $platformUserId,
+    ];
+
+    return [
+        'publication' => AnalyticsPublication::factory()->create([...$identity, 'platform' => $platform]),
+        'snapshot' => AnalyticsAccountDailySnapshot::factory()->create([...$identity, 'platform' => $platform]),
+        'state' => AnalyticsSyncState::factory()->create([...$identity, 'social_account_id' => $account?->id ?? SocialAccount::factory()]),
+    ];
+}
+
+test('disconnecting a youtube channel deletes its stored youtube data', function () {
+    $channel = youtubeChannelIn($this->workspace);
+    $stored = storedAnalyticsOf($this->workspace, Platform::YouTube, 'UC-channel', $channel);
+
+    $this->actingAs($this->user)->delete(route('app.channels.disconnect', $channel))->assertRedirect();
+
+    $this->assertDatabaseMissing('analytics_publications', ['id' => $stored['publication']->id]);
+    $this->assertDatabaseMissing('analytics_account_daily_snapshots', ['id' => $stored['snapshot']->id]);
+    $this->assertDatabaseMissing('analytics_sync_states', ['id' => $stored['state']->id]);
+});
+
+test('disconnecting a youtube channel keeps the stored data of another network and of the same channel in another workspace', function () {
+    $channel = youtubeChannelIn($this->workspace);
+    $otherNetwork = storedAnalyticsOf($this->workspace, Platform::Instagram, 'UC-channel');
+    $otherWorkspace = storedAnalyticsOf(Workspace::factory()->create(), Platform::YouTube, 'UC-channel');
+
+    $this->actingAs($this->user)->delete(route('app.channels.disconnect', $channel))->assertRedirect();
+
+    foreach ([$otherNetwork, $otherWorkspace] as $stored) {
+        $this->assertDatabaseHas('analytics_publications', ['id' => $stored['publication']->id]);
+        $this->assertDatabaseHas('analytics_account_daily_snapshots', ['id' => $stored['snapshot']->id]);
+        $this->assertDatabaseHas('analytics_sync_states', ['id' => $stored['state']->id]);
+    }
+});
+
+test('disconnecting a youtube channel deletes its avatar file and its uploads playlist', function () {
+    Storage::fake();
+    Storage::put('avatars/channel.jpg', 'image');
+    $channel = youtubeChannelIn($this->workspace, ['avatar_url' => 'avatars/channel.jpg']);
+    Cache::put("analytics:youtube-uploads:{$channel->id}:UC-channel", 'UU-channel');
+
+    $this->actingAs($this->user)->delete(route('app.channels.disconnect', $channel))->assertRedirect();
+
+    Storage::assertMissing('avatars/channel.jpg');
+    expect(Cache::has("analytics:youtube-uploads:{$channel->id}:UC-channel"))->toBeFalse();
+});
+
+test('disconnecting a youtube channel keeps an avatar file another channel stores', function () {
+    Storage::fake();
+    Storage::put('avatars/channel.jpg', 'image');
+    $channel = youtubeChannelIn($this->workspace, ['avatar_url' => 'avatars/channel.jpg']);
+    youtubeChannelIn(Workspace::factory()->create(), ['avatar_url' => 'avatars/channel.jpg']);
+
+    $this->actingAs($this->user)->delete(route('app.channels.disconnect', $channel))->assertRedirect();
+
+    Storage::assertExists('avatars/channel.jpg');
+});
+
+test('disconnecting a youtube channel queues the revocation of its google grant', function () {
+    $channel = youtubeChannelIn($this->workspace);
+
+    $this->actingAs($this->user)->delete(route('app.channels.disconnect', $channel))->assertRedirect();
+
+    Queue::assertPushed(RevokeGoogleGrant::class, fn (RevokeGoogleGrant $job): bool => $job->platform === Platform::YouTube
+        && $job->googleUserId === 'google-user'
+        && $job->token === 'refresh-secret');
+    expect(new RevokeGoogleGrant(Platform::YouTube, 'google-user', 'refresh-secret'))->toBeInstanceOf(ShouldBeEncrypted::class);
+});
+
+test('disconnecting a channel of another network revokes nothing', function () {
+    $channel = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram]);
+
+    $this->actingAs($this->user)->delete(route('app.channels.disconnect', $channel))->assertRedirect();
+
+    Queue::assertNotPushed(RevokeGoogleGrant::class);
+});
+
+test('deleting a workspace deletes its youtube data and revokes its youtube and google business grants', function () {
+    Storage::fake();
+    Storage::put('avatars/channel.jpg', 'image');
+    $channel = youtubeChannelIn($this->workspace, ['avatar_url' => 'avatars/channel.jpg']);
+    $stored = storedAnalyticsOf($this->workspace, Platform::YouTube, 'UC-channel', $channel);
+    SocialAccount::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'platform' => Platform::GoogleBusiness,
+        'refresh_token' => 'business-secret',
+        'meta' => ['google_user_id' => 'business-user'],
+    ]);
+
+    DB::transaction(fn () => PurgeWorkspace::execute($this->workspace));
+
+    $this->assertDatabaseMissing('analytics_publications', ['id' => $stored['publication']->id]);
+    Storage::assertMissing('avatars/channel.jpg');
+    Queue::assertPushed(RevokeGoogleGrant::class, fn (RevokeGoogleGrant $job): bool => $job->googleUserId === 'google-user');
+    Queue::assertPushed(RevokeGoogleGrant::class, fn (RevokeGoogleGrant $job): bool => $job->platform === Platform::GoogleBusiness
+        && $job->googleUserId === 'business-user');
+});

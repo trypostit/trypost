@@ -167,6 +167,7 @@ return [
         'refresh_before' => 'Problemen met de verbinding? Probeer eerst',
         'refresh_after' => '.',
         'irreversible' => 'Dit kan niet ongedaan worden gemaakt.',
+        'youtube_data' => 'TryPost verwijdert ook de opgeslagen YouTube-statistieken van dit kanaal en trekt zijn toegang tot je Google-account in zodra geen ander kanaal het gebruikt.',
         'description' => 'Hiermee worden alle berichten van dit kanaal in TryPost verwijderd, inclusief concepten, ingeplande berichten en de publicatiegeschiedenis. Berichten die al op het netwerk staan, blijven daar.',
         'keyword' => 'ontkoppelen',
         'cancel' => 'Annuleren',

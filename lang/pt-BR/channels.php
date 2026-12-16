@@ -167,6 +167,7 @@ return [
         'refresh_before' => 'Problemas com a conexão? Tente',
         'refresh_after' => 'primeiro.',
         'irreversible' => 'Isso não pode ser desfeito.',
+        'youtube_data' => 'O TryPost também apaga as estatísticas do YouTube que guardou deste canal e remove o acesso à sua conta Google quando nenhum outro canal a usar.',
         'description' => 'Isso apaga todos os posts deste canal no TryPost, incluindo rascunhos, agendados e o histórico de publicados. Os posts que já estão na rede continuam lá.',
         'keyword' => 'desconectar',
         'cancel' => 'Cancelar',

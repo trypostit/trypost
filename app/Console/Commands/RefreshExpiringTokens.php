@@ -28,6 +28,7 @@ class RefreshExpiringTokens extends Command
 
         SocialAccount::query()
             ->where('status', Status::Connected)
+            ->usableByItsAccount()
             ->whereNotNull('token_expires_at')
             ->where(function (Builder $query) {
                 $query->where(function (Builder $extension) {

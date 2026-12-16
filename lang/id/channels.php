@@ -167,6 +167,7 @@ return [
         'refresh_before' => 'Ada masalah dengan koneksimu? Coba',
         'refresh_after' => 'dulu.',
         'irreversible' => 'Tindakan ini tidak bisa dibatalkan.',
+        'youtube_data' => 'TryPost juga menghapus statistik YouTube yang disimpannya untuk kanal ini dan mencabut aksesnya ke akun Google Anda jika tidak ada kanal lain yang menggunakannya.',
         'description' => 'Ini akan menghapus semua postingan channel ini di TryPost, termasuk draf, postingan terjadwal, dan riwayat yang sudah terbit. Postingan yang sudah ada di platform tetap ada di sana.',
         'keyword' => 'putuskan',
         'cancel' => 'Batal',

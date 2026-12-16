@@ -167,6 +167,7 @@ return [
         'refresh_before' => 'Un problème de connexion ? Essayez',
         'refresh_after' => 'd\'abord.',
         'irreversible' => 'Cette action est irréversible.',
+        'youtube_data' => 'TryPost supprime aussi les statistiques YouTube enregistrées pour cette chaîne et retire son accès à votre compte Google dès qu’aucune autre chaîne ne l’utilise.',
         'description' => 'Cela supprime toutes les publications de ce canal dans TryPost, y compris les brouillons, les publications programmées et l’historique des publications. Les publications déjà en ligne sur le réseau y restent.',
         'keyword' => 'déconnecter',
         'cancel' => 'Annuler',
