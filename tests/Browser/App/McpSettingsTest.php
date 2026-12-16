@@ -43,11 +43,17 @@ test('disconnecting an MCP app asks for the translated disconnect keyword, not t
         ->fill('@confirm-delete-input', mb_strtoupper($keyword))
         ->assertAttribute('@confirm-delete-action', 'disabled', '')
         ->fill('@confirm-delete-input', $keyword)
-        ->click('@confirm-delete-action')
-        ->assertMissing('@confirm-delete-modal')
-        ->assertNoJavaScriptErrors();
+        ->click('@confirm-delete-action');
+    waitForGone($page, '@confirm-delete-modal');
+    waitFor($page, '@mcp-connected-empty');
 
     expect(AccessToken::query()->where('client_id', $clientId)->where('revoked', false)->exists())->toBeFalse();
+
+    $page->assertVisible('@settings-centered')
+        ->click('@mcp-connected-empty-connect');
+    waitForPath($page, route('app.integrations.show', Integration::Mcp, absolute: false));
+
+    $page->assertNoJavaScriptErrors();
 });
 
 test('a connected app shows its brand logo, and one without a logo shows the MCP mark', function () {
@@ -75,7 +81,8 @@ test('a connected app shows its brand logo, and one without a logo shows the MCP
         ->assertNoJavaScriptErrors();
 });
 
-test('connecting an app opens the MCP setup page, from the empty state and from the header', function () {
+test('connecting an app opens the MCP setup page, from the empty state and from the header', function (bool $selfHosted) {
+    config(['trypost.self_hosted' => $selfHosted]);
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -97,6 +104,7 @@ test('connecting an app opens the MCP setup page, from the empty state and from 
         ->assertNotPresent('@mcp-connect-app')
         ->click('@mcp-connected-empty-connect');
     waitForPath($page, $setupPath);
+    waitFor($page, '@integration-connector-url');
 
     connectAiTo($user->fresh());
     $page->navigate(route('app.mcp.index'));
@@ -107,7 +115,7 @@ test('connecting an app opens the MCP setup page, from the empty state and from 
     waitForPath($page, $setupPath);
 
     $page->assertNoJavaScriptErrors();
-});
+})->with(['Cloud' => false, 'self-hosted' => true]);
 
 test('an app connected while the page is open appears in the list', function () {
     $user = User::factory()->create();

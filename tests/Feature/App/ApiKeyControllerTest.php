@@ -10,6 +10,7 @@ use App\Models\Workspace;
 use Database\Seeders\PassportSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Inertia\Support\SessionKey;
 use Laravel\Passport\ClientRepository;
 
 beforeEach(function () {
@@ -83,6 +84,23 @@ it('creates an api key', function () {
     expect($tokens->first()->name)->toBe('My API Key');
     expect($tokens->first()->revoked)->toBeFalse();
     expect($tokens->first()->expires_at)->toBeNull();
+});
+
+it('hands over a key that works', function () {
+    $this->actingAs($this->user)->post(route('app.api-keys.store'), ['name' => 'My API Key']);
+
+    $this->withToken(data_get(session(SessionKey::FLASH_DATA), 'plainToken'))
+        ->getJson(route('api.posts.index'))
+        ->assertOk();
+});
+
+it('hands over a key that works when it is regenerated', function () {
+    $token = makeWorkspaceToken($this->user, $this->workspace);
+    $this->actingAs($this->user)->post(route('app.api-keys.regenerate', $token->id));
+
+    $this->withToken(data_get(session(SessionKey::FLASH_DATA), 'plainToken'))
+        ->getJson(route('api.posts.index'))
+        ->assertOk();
 });
 
 it('bootstraps the personal access client idempotently', function () {

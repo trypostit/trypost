@@ -25,7 +25,6 @@ const CHATGPT_APP_URL =
 const CLAUDE_ADD_CONNECTOR_URL =
     'https://claude.ai/new?modal=add-custom-connector#customize/connectors/yours';
 
-/** TryPost's page in Claude's directory. */
 const CLAUDE_DIRECTORY_URL = 'https://claude.ai/directory/trypost';
 
 /** Opens ChatGPT straight on the dialog that creates a connector. */

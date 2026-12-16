@@ -14,7 +14,7 @@ return [
     'key_admin_only' => 'Чтобы подключить :name, админ workspace должен сгенерировать этот ключ.',
     'connected' => 'Подключено к этому workspace.',
     'see_connected' => 'Подключённые приложения',
-    'show_config' => 'Показать config',
+    'show_config' => 'Показать конфигурацию',
     'package' => 'Имя пакета',
     'ai' => [
         'tagline' => 'Планируйте и публикуйте посты через :name.',
@@ -28,14 +28,6 @@ return [
         'listed' => [
             'title' => 'Откройте TryPost в :name',
             'description' => 'На странице TryPost нажмите «Подключить».',
-        ],
-        'manual_chatgpt' => [
-            'title' => 'Добавьте TryPost как коннектор',
-            'description' => 'Включите Developer mode в ChatGPT, создайте коннектор и вставьте эти значения. Адрес вашего TryPost должен быть доступен для ChatGPT по публичному HTTPS.',
-        ],
-        'manual_claude' => [
-            'title' => 'Добавьте TryPost как коннектор',
-            'description' => 'Добавьте свой коннектор в Claude и вставьте эти значения. Адрес вашего TryPost должен быть доступен для Claude по публичному HTTPS.',
         ],
         'manual_mcp' => [
             'title' => 'Добавьте TryPost в приложение',
@@ -60,10 +52,6 @@ return [
         'n8n_credential' => [
             'title' => 'Добавьте учётные данные',
             'description' => 'Создайте учётные данные TryPost API и вставьте ключ.',
-        ],
-        'n8n_credential_self_hosted' => [
-            'title' => 'Добавьте учётные данные',
-            'description' => 'Создайте учётные данные TryPost API, вставьте ключ и укажите этот адрес в поле Base URL.',
         ],
         'n8n_build' => [
             'title' => 'Соберите сценарий',
@@ -107,7 +95,6 @@ return [
         'tagline' => 'Подключите любое приложение с поддержкой MCP.',
         'intro' => 'Используйте TryPost в Cursor, Codex, Grok и любом другом приложении с поддержкой MCP.',
     ],
-    'base_url' => 'Base URL',
 
     'media_source_popup' => [
         'title_success' => 'Дизайн получен',

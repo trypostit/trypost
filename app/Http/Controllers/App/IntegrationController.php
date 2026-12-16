@@ -11,7 +11,6 @@ use App\Http\Middleware\App\HandleInertiaRequests;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -35,27 +34,27 @@ class IntegrationController extends Controller
 
         abort_unless($integration->isAvailable(), HttpResponse::HTTP_NOT_FOUND);
 
-        $connected = $this->isConnected($user, $integration->mcpClient());
+        $connections = $this->countConnections($user, $integration);
 
-        if ($connected === true) {
+        if ($connections > 0) {
             Cache::forget(HandleInertiaRequests::mcpPromptCacheKey($user, $user->currentWorkspace));
         }
 
         return Inertia::render('app/settings/workspace/integrations/Show', [
             'integration' => $integration,
             'mcpUrl' => route('mcp.trypost'),
-            'baseUrl' => Str::rtrim(config('app.url'), '/'),
-            'connected' => $connected,
+            'connections' => $connections,
         ]);
     }
 
-    private function isConnected(User $user, ?McpClient $client): ?bool
+    private function countConnections(User $user, Integration $integration): ?int
     {
-        if ($client === null) {
+        if ($integration->usesApiKey()) {
             return null;
         }
 
         return collect(ListConnectedMcpClients::forUser($user, $user->currentWorkspace))
-            ->contains(fn (array $connected): bool => McpClient::fromClientName(data_get($connected, 'name')) === $client);
+            ->filter(fn (array $client): bool => $integration->follows(McpClient::fromClientName(data_get($client, 'name'))))
+            ->count();
     }
 }

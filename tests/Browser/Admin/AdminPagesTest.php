@@ -194,6 +194,17 @@ test('an unknown profile tab opens the overview', function () {
         ->assertNoJavaScriptErrors();
 });
 
+test('the billing tab of a user shows their card with its brand', function () {
+    fakeStripeBilling($this->owner->account, cardBrand: 'visa');
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.users.show', ['user' => $this->owner, 'tab' => 'billing']));
+    waitForText($page, '@admin-user-billing-cards', 'Visa •••• 4242');
+    waitForState($page, '@admin-user-billing-cards svg[fill="#1A1F71"]', 'true');
+
+    $page->assertNoJavaScriptErrors();
+});
+
 test('billing distinguishes an ended subscription from an upcoming cancellation', function (string $status, int $days, string $label) {
     $this->owner->account->subscription(Account::SUBSCRIPTION_NAME)->update([
         'stripe_status' => $status,

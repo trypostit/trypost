@@ -52,6 +52,8 @@ return [
         'steps' => [
             'open' => ':client에서 TryPost를 열고 연결 클릭',
             'login' => 'TryPost에 로그인하고 워크스페이스 선택',
+            'add_chatgpt' => 'ChatGPT에서 Developer mode를 켜고 커넥터를 만든 뒤 아래 값을 붙여넣으세요. ChatGPT가 공개 HTTPS로 TryPost 주소에 접근할 수 있어야 합니다.',
+            'add_claude' => 'Claude에서 사용자 지정 커넥터를 추가하고 아래 값을 붙여넣으세요. Claude가 공개 HTTPS로 TryPost 주소에 접근할 수 있어야 합니다.',
         ],
         'waiting' => 'AI 연결을 기다리는 중…',
     ],

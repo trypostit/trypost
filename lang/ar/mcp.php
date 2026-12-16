@@ -52,6 +52,8 @@ return [
         'steps' => [
             'open' => 'افتح TryPost في :client واضغط «اتصال»',
             'login' => 'سجّل الدخول إلى TryPost واختر مساحة العمل',
+            'add_chatgpt' => 'فعّل Developer mode في ChatGPT، وأنشئ موصلًا والصق هذه القيم. يجب أن يتمكن ChatGPT من الوصول إلى عنوان TryPost لديك عبر HTTPS عام.',
+            'add_claude' => 'أضف موصلًا مخصصًا في Claude والصق هذه القيم. يجب أن يتمكن Claude من الوصول إلى عنوان TryPost لديك عبر HTTPS عام.',
         ],
         'waiting' => 'بانتظار اتصال الذكاء الاصطناعي…',
     ],

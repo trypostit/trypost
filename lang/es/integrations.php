@@ -29,14 +29,6 @@ return [
             'title' => 'Abre TryPost en :name',
             'description' => 'En la página de TryPost, haz clic en Conectar.',
         ],
-        'manual_chatgpt' => [
-            'title' => 'Añade TryPost como conector',
-            'description' => 'Activa Developer mode en ChatGPT, crea un conector y pega estos valores. ChatGPT tiene que poder acceder a la dirección de tu TryPost por HTTPS público.',
-        ],
-        'manual_claude' => [
-            'title' => 'Añade TryPost como conector',
-            'description' => 'Añade un conector personalizado en Claude y pega estos valores. Claude tiene que poder acceder a la dirección de tu TryPost por HTTPS público.',
-        ],
         'manual_mcp' => [
             'title' => 'Añade TryPost a tu app',
             'description' => 'Añade un servidor MCP en tu app y pega el nombre y la URL, o la configuración.',
@@ -60,10 +52,6 @@ return [
         'n8n_credential' => [
             'title' => 'Añade tu credencial',
             'description' => 'Crea una credencial TryPost API y pega tu clave.',
-        ],
-        'n8n_credential_self_hosted' => [
-            'title' => 'Añade tu credencial',
-            'description' => 'Crea una credencial TryPost API, pega tu clave y usa esta dirección en Base URL.',
         ],
         'n8n_build' => [
             'title' => 'Crea tu flujo',
@@ -107,7 +95,6 @@ return [
         'tagline' => 'Conecta cualquier app compatible con MCP.',
         'intro' => 'Usa TryPost desde Cursor, Codex, Grok y cualquier otra app compatible con MCP.',
     ],
-    'base_url' => 'Base URL',
 
     'media_source_popup' => [
         'title_success' => 'Diseño recibido',

@@ -29,14 +29,6 @@ return [
             'title' => ':nameでTryPostを開く',
             'description' => 'TryPostのページで「接続する」をクリックします。',
         ],
-        'manual_chatgpt' => [
-            'title' => 'TryPostをコネクタとして追加',
-            'description' => 'ChatGPTでDeveloper modeをオンにし、コネクタを作成して以下の値を貼り付けます。ChatGPTが公開HTTPSでTryPostのアドレスにアクセスできる必要があります。',
-        ],
-        'manual_claude' => [
-            'title' => 'TryPostをコネクタとして追加',
-            'description' => 'Claudeでカスタムコネクタを追加し、以下の値を貼り付けます。Claudeが公開HTTPSでTryPostのアドレスにアクセスできる必要があります。',
-        ],
         'manual_mcp' => [
             'title' => 'アプリにTryPostを追加',
             'description' => 'アプリにMCPサーバーを追加し、名前とURL、または設定を貼り付けます。',
@@ -50,7 +42,7 @@ return [
             'description' => '必要なことを自分の言葉で頼みましょう。',
         ],
         'api_key' => [
-            'title' => 'APIキーを生成',
+            'title' => 'API キーを生成',
             'description' => ':nameがこのワークスペースにアクセスするために使います。1つのキーは1つのワークスペースで使えます。',
         ],
         'n8n_node' => [
@@ -60,10 +52,6 @@ return [
         'n8n_credential' => [
             'title' => '認証情報を追加',
             'description' => 'TryPost APIの認証情報を作成し、キーを貼り付けます。',
-        ],
-        'n8n_credential_self_hosted' => [
-            'title' => '認証情報を追加',
-            'description' => 'TryPost APIの認証情報を作成し、キーを貼り付けて、Base URLにこのアドレスを設定します。',
         ],
         'n8n_build' => [
             'title' => 'ワークフローを作成',
@@ -107,7 +95,6 @@ return [
         'tagline' => 'MCP対応のアプリを接続できます。',
         'intro' => 'Cursor、Codex、Grokなど、MCP対応のアプリからTryPostを使えます。',
     ],
-    'base_url' => 'Base URL',
 
     'media_source_popup' => [
         'title_success' => 'デザインを受け取りました',

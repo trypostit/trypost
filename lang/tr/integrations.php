@@ -29,14 +29,6 @@ return [
             'title' => 'TryPost’u :name içinde aç',
             'description' => 'TryPost sayfasında Bağlan’a tıkla.',
         ],
-        'manual_chatgpt' => [
-            'title' => 'TryPost’u bağlayıcı olarak ekle',
-            'description' => 'ChatGPT’de Developer mode’u aç, bir bağlayıcı oluştur ve bu değerleri yapıştır. ChatGPT’nin TryPost adresine herkese açık HTTPS üzerinden erişebilmesi gerekir.',
-        ],
-        'manual_claude' => [
-            'title' => 'TryPost’u bağlayıcı olarak ekle',
-            'description' => 'Claude’da özel bir bağlayıcı ekle ve bu değerleri yapıştır. Claude’un TryPost adresine herkese açık HTTPS üzerinden erişebilmesi gerekir.',
-        ],
         'manual_mcp' => [
             'title' => 'TryPost’u uygulamana ekle',
             'description' => 'Uygulamana bir MCP sunucusu ekle ve adı ve URL’yi ya da yapılandırmayı yapıştır.',
@@ -60,10 +52,6 @@ return [
         'n8n_credential' => [
             'title' => 'Kimlik bilgini ekle',
             'description' => 'Bir TryPost API kimlik bilgisi oluştur ve anahtarını yapıştır.',
-        ],
-        'n8n_credential_self_hosted' => [
-            'title' => 'Kimlik bilgini ekle',
-            'description' => 'Bir TryPost API kimlik bilgisi oluştur, anahtarını yapıştır ve Base URL alanına bu adresi gir.',
         ],
         'n8n_build' => [
             'title' => 'İş akışını oluştur',
@@ -107,7 +95,6 @@ return [
         'tagline' => 'MCP destekleyen herhangi bir uygulamayı bağla.',
         'intro' => 'TryPost’u Cursor, Codex, Grok ve MCP destekleyen diğer tüm uygulamalarda kullan.',
     ],
-    'base_url' => 'Base URL',
 
     'media_source_popup' => [
         'title_success' => 'Tasarım alındı',

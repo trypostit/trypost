@@ -5,7 +5,6 @@ export type IntegrationId = 'chatgpt' | 'claude' | 'n8n' | 'zapier' | 'mcp';
 
 /** What a step gives the user to click or copy. */
 export type IntegrationStepAction =
-    | 'base_url'
     | 'config'
     | 'connector'
     | 'key_access'
@@ -27,20 +26,16 @@ export interface IntegrationExample {
 }
 
 export interface Integration extends BrandLogo {
-    id: IntegrationId;
     /** The brand name; without one the name is translated, `integrations.<copyGroup>.name`. */
     brandName?: string;
     /** Where its tagline and intro are, `integrations.<copyGroup>`. */
     copyGroup: 'ai' | 'mcp' | 'n8n' | 'zapier';
     /** Shown on its page's cover instead of its own logo. */
     heroLogos?: BrandLogo[];
-    /** The page's one main button. */
     mainAction?: 'api_key' | 'open';
     openUrl?: string;
-    selfHostedOpenUrl?: string;
     guideUrl?: string;
     steps: IntegrationStep[];
-    selfHostedSteps?: IntegrationStep[];
     examples: IntegrationExample[];
     /** Its examples are prompts to paste in the app, not ideas of what to build. */
     hasPrompts: boolean;

@@ -29,14 +29,6 @@ return [
             'title' => 'افتح TryPost في :name',
             'description' => 'في صفحة TryPost، اضغط «اتصال».',
         ],
-        'manual_chatgpt' => [
-            'title' => 'أضف TryPost كموصل',
-            'description' => 'فعّل Developer mode في ChatGPT، وأنشئ موصلًا والصق هذه القيم. يجب أن يتمكن ChatGPT من الوصول إلى عنوان TryPost لديك عبر HTTPS عام.',
-        ],
-        'manual_claude' => [
-            'title' => 'أضف TryPost كموصل',
-            'description' => 'أضف موصلًا مخصصًا في Claude والصق هذه القيم. يجب أن يتمكن Claude من الوصول إلى عنوان TryPost لديك عبر HTTPS عام.',
-        ],
         'manual_mcp' => [
             'title' => 'أضف TryPost إلى تطبيقك',
             'description' => 'أضف خادم MCP في تطبيقك والصق الاسم والرابط، أو الإعدادات.',
@@ -60,10 +52,6 @@ return [
         'n8n_credential' => [
             'title' => 'أضف بيانات الاعتماد',
             'description' => 'أنشئ بيانات اعتماد TryPost API والصق مفتاحك.',
-        ],
-        'n8n_credential_self_hosted' => [
-            'title' => 'أضف بيانات الاعتماد',
-            'description' => 'أنشئ بيانات اعتماد TryPost API، والصق مفتاحك، وضع هذا العنوان في Base URL.',
         ],
         'n8n_build' => [
             'title' => 'أنشئ مسار العمل',
@@ -107,7 +95,6 @@ return [
         'tagline' => 'اربط أي تطبيق يدعم MCP.',
         'intro' => 'استخدم TryPost من Cursor وCodex وGrok وأي تطبيق آخر يدعم MCP.',
     ],
-    'base_url' => 'Base URL',
 
     'media_source_popup' => [
         'title_success' => 'تم استلام التصميم',

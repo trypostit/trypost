@@ -7,7 +7,7 @@ return [
     'description' => 'Verbinde TryPost mit deinen KI-Tools und Automationen.',
     'setup' => 'Einrichtung',
     'examples' => 'Probier es aus',
-    'examples_prompts' => 'Kopier einen dieser Prompts und leg los.',
+    'examples_prompts' => 'Kopiere einen dieser Prompts und leg los.',
     'examples_workflows' => 'Ein paar Workflows, die du bauen kannst.',
     'setup_guide' => 'Anleitung lesen',
     'manage_keys' => 'Keys verwalten',
@@ -27,23 +27,15 @@ return [
     'steps' => [
         'listed' => [
             'title' => 'Öffne TryPost in :name',
-            'description' => 'Klick auf der TryPost-Seite auf „Verbinden“.',
-        ],
-        'manual_chatgpt' => [
-            'title' => 'Füge TryPost als Connector hinzu',
-            'description' => 'Aktiviere den Developer mode in ChatGPT, erstell einen Connector und füge diese Werte ein. ChatGPT muss deine TryPost-Adresse über öffentliches HTTPS erreichen können.',
-        ],
-        'manual_claude' => [
-            'title' => 'Füge TryPost als Connector hinzu',
-            'description' => 'Füge in Claude einen eigenen Connector hinzu und trag diese Werte ein. Claude muss deine TryPost-Adresse über öffentliches HTTPS erreichen können.',
+            'description' => 'Klicke auf der TryPost-Seite auf „Verbinden“.',
         ],
         'manual_mcp' => [
             'title' => 'Füge TryPost zu deiner App hinzu',
-            'description' => 'Füge in deiner App einen MCP-Server hinzu und trag Name und URL oder die Konfiguration ein.',
+            'description' => 'Füge in deiner App einen MCP-Server hinzu und trage Name und URL oder die Konfiguration ein.',
         ],
         'login' => [
             'title' => 'Melde dich bei TryPost an',
-            'description' => 'Wähl den gewünschten Workspace und klick auf „Autorisieren“.',
+            'description' => 'Wähle den gewünschten Workspace und klicke auf „Autorisieren“.',
         ],
         'ask' => [
             'title' => 'Starte einen Chat',
@@ -55,19 +47,15 @@ return [
         ],
         'n8n_node' => [
             'title' => 'Finde den TryPost-Node',
-            'description' => 'Such im Node-Panel von n8n nach TryPost. Wenn du n8n selbst hostest, installier dieses Paket unter Settings > Community Nodes.',
+            'description' => 'Suche im Node-Panel von n8n nach TryPost. Wenn du n8n selbst hostest, installiere dieses Paket unter Settings > Community Nodes.',
         ],
         'n8n_credential' => [
             'title' => 'Füge deine Zugangsdaten hinzu',
-            'description' => 'Erstell Zugangsdaten vom Typ TryPost API und füge deinen Key ein.',
-        ],
-        'n8n_credential_self_hosted' => [
-            'title' => 'Füge deine Zugangsdaten hinzu',
-            'description' => 'Erstell Zugangsdaten vom Typ TryPost API, füge deinen Key ein und trag diese Adresse als Base URL ein.',
+            'description' => 'Erstelle Zugangsdaten vom Typ TryPost API und füge deinen Key ein.',
         ],
         'n8n_build' => [
-            'title' => 'Bau deinen Workflow',
-            'description' => 'Füge den TryPost-Node hinzu, wähl Post > Create und such einen Kanal aus.',
+            'title' => 'Baue deinen Workflow',
+            'description' => 'Füge den TryPost-Node hinzu, wähle Post > Create und suche einen Kanal aus.',
         ],
         'zapier_open' => [
             'title' => 'Öffne TryPost in Zapier',
@@ -78,8 +66,8 @@ return [
             'description' => 'Füge deinen Key ein, wenn Zapier danach fragt.',
         ],
         'zapier_build' => [
-            'title' => 'Bau deinen Zap',
-            'description' => 'Wähl einen Trigger oder eine Aktion von TryPost.',
+            'title' => 'Baue deinen Zap',
+            'description' => 'Wähle einen Trigger oder eine Aktion von TryPost.',
         ],
     ],
     'n8n' => [
@@ -107,7 +95,6 @@ return [
         'tagline' => 'Verbinde jede App mit MCP-Unterstützung.',
         'intro' => 'Nutze TryPost in Cursor, Codex, Grok und jeder anderen App mit MCP-Unterstützung.',
     ],
-    'base_url' => 'Base URL',
 
     'media_source_popup' => [
         'title_success' => 'Design empfangen',

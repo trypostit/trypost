@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
-import { IconArrowUpRight } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
-import McpCopyField from '@/components/app/mcp/McpCopyField.vue';
-import { Button } from '@/components/ui/button';
+import IntegrationOpenButton from '@/components/app/integrations/IntegrationOpenButton.vue';
+import McpConnectorFields from '@/components/app/mcp/McpConnectorFields.vue';
 import {
     Dialog,
     DialogContent,
@@ -24,29 +23,32 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { default: false });
 
 const page = usePage();
+const selfHosted = computed(() => page.props.selfHosted);
 
 /** Claude and ChatGPT list TryPost Cloud in their directories; a self-hosted server is added by hand. */
 const DIRECTORY_STEPS = ['open', 'login'];
 const MANUAL_STEPS = ['add', 'login'];
 
 const steps = computed((): string[] => {
-    if (page.props.selfHosted) {
+    if (selfHosted.value) {
         return MANUAL_STEPS;
     }
 
     return DIRECTORY_STEPS;
 });
 
+const stepNumber = (position: number): number => position + 1;
+
 const stepKey = (step: string): string => {
     if (step === 'add') {
-        return `integrations.steps.manual_${props.client.id}.description`;
+        return `mcp.dialog.steps.add_${props.client.id}`;
     }
 
     return `mcp.dialog.steps.${step}`;
 };
 
 const openUrl = computed((): string => {
-    if (page.props.selfHosted) {
+    if (selfHosted.value) {
         return props.client.connectorUrl;
     }
 
@@ -97,14 +99,14 @@ const focusDialogFrame = (event: Event): void => {
                         class="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold tabular-nums"
                         aria-hidden="true"
                     >
-                        {{ index + 1 }}
+                        {{ stepNumber(index) }}
                     </span>
                     {{ $t(stepKey(step), { client: client.label }) }}
                 </li>
             </ol>
 
             <div
-                v-if="page.props.selfHosted"
+                v-if="selfHosted"
                 class="overflow-hidden rounded-xl border border-border-strong bg-card"
             >
                 <div
@@ -125,19 +127,11 @@ const focusDialogFrame = (event: Event): void => {
                         {{ client.label }}
                     </span>
                 </div>
-                <div class="flex flex-col gap-3 p-4">
-                    <McpCopyField
-                        :label="$t('mcp.name_label')"
-                        :value="$t('mcp.connector_name')"
-                        testid="mcp-dialog-name"
-                    />
-                    <McpCopyField
-                        :label="$t('mcp.url_label')"
-                        :value="mcpUrl"
-                        testid="mcp-dialog-url"
-                        ltr
-                    />
-                </div>
+                <McpConnectorFields
+                    :mcp-url="mcpUrl"
+                    testid="mcp-dialog"
+                    class="p-4"
+                />
             </div>
 
             <DialogFooter>
@@ -149,16 +143,11 @@ const focusDialogFrame = (event: Event): void => {
                     <Spinner class="size-3.5 shrink-0 text-primary-text" />
                     {{ $t('mcp.dialog.waiting') }}
                 </p>
-                <Button
-                    as="a"
+                <IntegrationOpenButton
+                    :name="client.label"
                     :href="openUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
                     data-testid="mcp-dialog-open"
-                >
-                    {{ $t('mcp.dialog.open', { client: client.label }) }}
-                    <IconArrowUpRight class="size-4 rtl:-scale-x-100" />
-                </Button>
+                />
             </DialogFooter>
         </DialogContent>
     </Dialog>

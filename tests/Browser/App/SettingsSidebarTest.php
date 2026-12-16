@@ -93,7 +93,7 @@ test('settings pages swap the app sidebar for the settings sidebar', function ()
 
     $grouped = ['settings-nav-api-keys', 'settings-nav-mcp', 'settings-nav-webhooks', 'settings-nav-labels', 'settings-nav-members', 'settings-nav-integrations', 'settings-nav-billing'];
 
-    expect(array_values(array_intersect(settingsSidebarNavTestIds($page), $grouped)))->toBe(['settings-nav-members', 'settings-nav-integrations', 'settings-nav-billing', 'settings-nav-labels', 'settings-nav-api-keys', 'settings-nav-mcp', 'settings-nav-webhooks']);
+    expect(collect(settingsSidebarNavTestIds($page))->intersect($grouped)->values()->all())->toBe(['settings-nav-members', 'settings-nav-integrations', 'settings-nav-billing', 'settings-nav-labels', 'settings-nav-api-keys', 'settings-nav-mcp', 'settings-nav-webhooks']);
 });
 
 test('members only see the settings they may use', function () {

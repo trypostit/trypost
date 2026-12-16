@@ -52,6 +52,8 @@ return [
         'steps' => [
             'open' => 'Open TryPost in :client and click Connect',
             'login' => 'Log in to TryPost and pick your workspace',
+            'add_chatgpt' => 'Turn on Developer mode in ChatGPT, create a connector and paste these values. ChatGPT needs to reach your TryPost address over public HTTPS.',
+            'add_claude' => 'Add a custom connector in Claude and paste these values. Claude needs to reach your TryPost address over public HTTPS.',
         ],
         'waiting' => 'Waiting for your AI to connect…',
     ],

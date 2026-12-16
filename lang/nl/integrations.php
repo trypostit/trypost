@@ -14,7 +14,7 @@ return [
     'key_admin_only' => 'Om :name te koppelen, moet een workspace-admin deze sleutel genereren.',
     'connected' => 'Gekoppeld aan deze workspace.',
     'see_connected' => 'Bekijk gekoppelde apps',
-    'show_config' => 'Config tonen',
+    'show_config' => 'Configuratie tonen',
     'package' => 'Pakketnaam',
     'ai' => [
         'tagline' => 'Plan en publiceer posts vanuit :name.',
@@ -28,14 +28,6 @@ return [
         'listed' => [
             'title' => 'Open TryPost in :name',
             'description' => 'Klik op de TryPost-pagina op Verbinden.',
-        ],
-        'manual_chatgpt' => [
-            'title' => 'Voeg TryPost toe als connector',
-            'description' => 'Zet Developer mode aan in ChatGPT, maak een connector en plak deze waarden. ChatGPT moet het adres van je TryPost via openbare HTTPS kunnen bereiken.',
-        ],
-        'manual_claude' => [
-            'title' => 'Voeg TryPost toe als connector',
-            'description' => 'Voeg een eigen connector toe in Claude en plak deze waarden. Claude moet het adres van je TryPost via openbare HTTPS kunnen bereiken.',
         ],
         'manual_mcp' => [
             'title' => 'Voeg TryPost toe aan je app',
@@ -60,10 +52,6 @@ return [
         'n8n_credential' => [
             'title' => 'Voeg je inloggegevens toe',
             'description' => 'Maak TryPost API-inloggegevens aan en plak je sleutel.',
-        ],
-        'n8n_credential_self_hosted' => [
-            'title' => 'Voeg je inloggegevens toe',
-            'description' => 'Maak TryPost API-inloggegevens aan, plak je sleutel en vul dit adres in bij Base URL.',
         ],
         'n8n_build' => [
             'title' => 'Bouw je workflow',
@@ -107,7 +95,6 @@ return [
         'tagline' => 'Koppel elke app die MCP ondersteunt.',
         'intro' => 'Gebruik TryPost vanuit Cursor, Codex, Grok en elke andere app die MCP ondersteunt.',
     ],
-    'base_url' => 'Base URL',
 
     'media_source_popup' => [
         'title_success' => 'Ontwerp ontvangen',

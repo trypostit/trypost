@@ -52,6 +52,8 @@ return [
         'steps' => [
             'open' => 'Откройте TryPost в :client и нажмите «Подключить»',
             'login' => 'Войдите в TryPost и выберите workspace',
+            'add_chatgpt' => 'Включите Developer mode в ChatGPT, создайте коннектор и вставьте эти значения. Адрес вашего TryPost должен быть доступен для ChatGPT по публичному HTTPS.',
+            'add_claude' => 'Добавьте свой коннектор в Claude и вставьте эти значения. Адрес вашего TryPost должен быть доступен для Claude по публичному HTTPS.',
         ],
         'waiting' => 'Ждём подключения вашего ИИ…',
     ],

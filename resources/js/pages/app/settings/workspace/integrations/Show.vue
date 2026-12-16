@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { IconChevronLeft, IconExternalLink } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
@@ -14,8 +14,6 @@ import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import {
     integrationFor,
     integrationName,
-    integrationOpenUrl,
-    integrationSteps,
 } from '@/lib/app/integrations';
 import { filled } from '@/lib/helpers';
 import { index } from '@/routes/app/integrations';
@@ -24,21 +22,35 @@ import type { IntegrationId } from '@/types/app/integration';
 const props = defineProps<{
     integration: IntegrationId;
     mcpUrl: string;
-    baseUrl: string;
-    /** Whether this app is connected to the workspace; null when it uses an API key. */
-    connected: boolean | null;
+    /** How many of the user's connected apps count for this page; null when it uses an API key. */
+    connections: number | null;
 }>();
 
-const page = usePage();
-
 const details = computed(() => integrationFor(props.integration));
-const steps = computed(() =>
-    integrationSteps(details.value, page.props.selfHosted),
-);
-const isConnected = computed(() => props.connected === true);
-const openUrl = computed(() =>
-    integrationOpenUrl(details.value, page.props.selfHosted),
-);
+
+const isConnected = computed((): boolean => {
+    if (filled(props.connections)) {
+        return props.connections > 0;
+    }
+
+    return false;
+});
+
+const usesApiKey = computed((): boolean => {
+    if (details.value.mainAction === 'api_key') {
+        return true;
+    }
+
+    return false;
+});
+
+const opensInApp = computed((): boolean => {
+    if (details.value.mainAction === 'open') {
+        return true;
+    }
+
+    return false;
+});
 </script>
 
 <template>
@@ -67,13 +79,11 @@ const openUrl = computed(() =>
                     data-testid="integration-header"
                 >
                     <HeaderTitle :title="integrationName(details, $t)" />
-                    <IntegrationApiKeyButton
-                        v-if="details.mainAction === 'api_key'"
-                    />
+                    <IntegrationApiKeyButton v-if="usesApiKey" />
                     <IntegrationOpenButton
-                        v-else-if="details.mainAction === 'open'"
+                        v-else-if="opensInApp"
                         :name="integrationName(details, $t)"
-                        :href="openUrl"
+                        :href="details.openUrl"
                     />
                 </div>
                 <p class="-mt-2 text-sm leading-6 text-muted-foreground">
@@ -84,8 +94,8 @@ const openUrl = computed(() =>
                     }}
                 </p>
                 <IntegrationConnectionStatus
-                    v-if="connected !== null"
-                    :connected="connected"
+                    v-if="filled(connections)"
+                    :connections="connections"
                 />
             </header>
 
@@ -107,11 +117,10 @@ const openUrl = computed(() =>
                     </a>
                 </div>
                 <IntegrationSteps
-                    :steps="steps"
+                    :steps="details.steps"
                     :name="integrationName(details, $t)"
                     :mcp-url="mcpUrl"
-                    :base-url="baseUrl"
-                    :open-url="openUrl"
+                    :open-url="details.openUrl"
                 />
             </section>
 

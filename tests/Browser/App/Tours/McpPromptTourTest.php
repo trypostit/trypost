@@ -202,8 +202,6 @@ test('the Claude button opens its steps on the page, which close once the AI con
     waitFor($page, '@mcp-dialog');
 
     $page->assertSeeIn('@mcp-dialog', __('mcp.dialog.title', ['client' => 'Claude']))
-        ->assertAttribute('@mcp-dialog-open', 'href', 'https://claude.ai/directory/trypost')
-        ->assertNotPresent('@mcp-dialog-url')
         ->assertPathIs($calendarPath);
 
     mcpAccessToken($user, mcpOauthClient('Claude'), $user->currentWorkspace);
@@ -215,7 +213,26 @@ test('the Claude button opens its steps on the page, which close once the AI con
         ->assertNoJavaScriptErrors();
 });
 
-test('on a self-hosted install the steps add the server by hand, with its address to copy', function (string $client, string $url) {
+test('on Cloud the steps open TryPost in the app directory, with nothing to paste', function (string $client, string $name, string $url) {
+    $this->actingAs(mcpPromptUser());
+
+    $page = visit(route('app.calendar'))->resize(1280, 900);
+    waitFor($page, "@mcp-prompt-connect-{$client}");
+    $page->click("@mcp-prompt-connect-{$client}");
+    waitFor($page, '@mcp-dialog');
+
+    $page->assertAttribute('@mcp-dialog-open', 'href', $url)
+        ->assertSeeIn('@mcp-dialog-step-open', "Open TryPost in {$name} and click Connect")
+        ->assertVisible('@mcp-dialog-step-login')
+        ->assertNotPresent('@mcp-dialog-step-add')
+        ->assertNotPresent('@mcp-dialog-url')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'Claude' => ['claude', 'Claude', 'https://claude.ai/directory/trypost'],
+    'ChatGPT' => ['chatgpt', 'ChatGPT', 'https://chatgpt.com/plugins/plugin_asdk_app_6ad0fbec07f4819191139b8a00f5f129'],
+]);
+
+test('on a self-hosted install the steps add the server by hand, with its address to copy', function (string $client, string $url, string $step) {
     $user = mcpPromptUser();
     config(['trypost.self_hosted' => true]);
     $this->actingAs($user);
@@ -228,15 +245,16 @@ test('on a self-hosted install the steps add the server by hand, with its addres
 
     $page->assertAttribute('@mcp-dialog-open', 'href', $url)
         ->assertSeeIn('@mcp-dialog-url', route('mcp.trypost'))
-        ->assertSeeIn('@mcp-dialog-step-add', __("integrations.steps.manual_{$client}.description"))
+        ->assertSeeIn('@mcp-dialog-name', 'TryPost')
+        ->assertSeeIn('@mcp-dialog-step-add', $step)
         ->click('@mcp-dialog-url-copy');
     waitForText($page, '@mcp-dialog-url-copy', __('mcp.copied'));
 
     expect($page->script('window.__copied'))->toBe([route('mcp.trypost')]);
     $page->assertNoJavaScriptErrors();
 })->with([
-    'Claude' => ['claude', 'https://claude.ai/new?modal=add-custom-connector#customize/connectors/yours'],
-    'ChatGPT' => ['chatgpt', 'https://chatgpt.com/plugins#settings/Connectors?create-connector=true&redirectAfter=%2Fplugins'],
+    'Claude' => ['claude', 'https://claude.ai/new?modal=add-custom-connector#customize/connectors/yours', 'Add a custom connector in Claude'],
+    'ChatGPT' => ['chatgpt', 'https://chatgpt.com/plugins#settings/Connectors?create-connector=true&redirectAfter=%2Fplugins', 'Turn on Developer mode in ChatGPT'],
 ]);
 
 test('the pages where an AI is connected do not carry the invitation', function (string $route, array $parameters) {

@@ -52,6 +52,8 @@ return [
         'steps' => [
             'open' => 'Buka TryPost di :client dan klik Connect',
             'login' => 'Masuk ke TryPost dan pilih workspace kamu',
+            'add_chatgpt' => 'Aktifkan Developer mode di ChatGPT, buat connector, lalu tempel nilai berikut. ChatGPT harus bisa mengakses alamat TryPost kamu lewat HTTPS publik.',
+            'add_claude' => 'Tambahkan connector kustom di Claude, lalu tempel nilai berikut. Claude harus bisa mengakses alamat TryPost kamu lewat HTTPS publik.',
         ],
         'waiting' => 'Menunggu AI kamu terhubung…',
     ],

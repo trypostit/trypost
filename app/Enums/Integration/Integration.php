@@ -26,24 +26,32 @@ enum Integration: string
     }
 
     /**
-     * The published Zapier app only talks to TryPost Cloud.
+     * The official apps only talk to TryPost Cloud; a self-hosted install connects through its own MCP server.
      */
     public function isAvailable(): bool
     {
-        if ($this === self::Zapier) {
-            return ! config('trypost.self_hosted');
+        if ($this === self::Mcp) {
+            return true;
         }
 
-        return true;
+        return ! config('trypost.self_hosted');
     }
 
-    public function mcpClient(): ?McpClient
+    public function usesApiKey(): bool
     {
         return match ($this) {
-            self::ChatGpt => McpClient::ChatGpt,
-            self::Claude => McpClient::Claude,
-            self::Mcp => McpClient::Other,
-            self::N8n, self::Zapier => null,
+            self::N8n, self::Zapier => true,
+            self::ChatGpt, self::Claude, self::Mcp => false,
+        };
+    }
+
+    public function follows(McpClient $client): bool
+    {
+        return match ($this) {
+            self::ChatGpt => $client === McpClient::ChatGpt,
+            self::Claude => $client === McpClient::Claude,
+            self::Mcp => true,
+            self::N8n, self::Zapier => false,
         };
     }
 }

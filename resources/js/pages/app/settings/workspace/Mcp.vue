@@ -6,7 +6,7 @@ import {
     IconPlus,
     IconTrash,
 } from '@tabler/icons-vue';
-import { computed, ref } from 'vue';
+import { computed, ref, type Component } from 'vue';
 
 import EmptyState from '@/components/app/EmptyState.vue';
 import McpEmptyIllustration from '@/components/app/mcp/McpEmptyIllustration.vue';
@@ -26,6 +26,7 @@ import { filled } from '@/lib/helpers';
 import { mcpAppLogoFor } from '@/lib/mcpClients';
 import { show as showIntegration } from '@/routes/app/integrations';
 import { disconnect as mcpDisconnect } from '@/routes/app/mcp';
+import type { McpAppLogo } from '@/types/app/mcp';
 
 interface ConnectedClient {
     client_id: string;
@@ -51,6 +52,22 @@ const deleteModal = ref<InstanceType<typeof ConfirmDeleteModal> | null>(null);
 usePoll(1000, {
     only: ['connectedClients'],
 });
+
+const rowIcon = (brand: McpAppLogo | null): Component | undefined => {
+    if (filled(brand)) {
+        return undefined;
+    }
+
+    return IconMcp;
+};
+
+const lastUsed = (client: ConnectedClient, translate: (key: string) => string): string => {
+    if (filled(client.last_used_at)) {
+        return date.diffForHumans(client.last_used_at);
+    }
+
+    return translate('mcp.never');
+};
 
 const confirmDisconnect = (client: ConnectedClient, keyword: string): void => {
     deleteModal.value?.open({
@@ -92,7 +109,7 @@ const confirmDisconnect = (client: ConnectedClient, keyword: string): void => {
                 <SettingsListRow
                     v-for="client in connectedRows"
                     :key="client.client_id"
-                    :icon="client.brand ? undefined : IconMcp"
+                    :icon="rowIcon(client.brand)"
                     :data-testid="`mcp-connected-client-${client.client_id}`"
                 >
                     <template v-if="client.brand" #media>
@@ -114,11 +131,7 @@ const confirmDisconnect = (client: ConnectedClient, keyword: string): void => {
                     </p>
                     <p class="text-sm text-muted-foreground">
                         {{ $t('mcp.last_used') }}:
-                        {{
-                            client.last_used_at
-                                ? date.diffForHumans(client.last_used_at)
-                                : $t('mcp.never')
-                        }}
+                        {{ lastUsed(client, $t) }}
                     </p>
                     <template v-if="client.can_disconnect" #actions>
                         <DropdownMenu>

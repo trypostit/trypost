@@ -8,6 +8,8 @@ import StripeLink from '@thesvg/vue/stripe-link';
 import Visa from '@thesvg/vue/visa';
 import type { Component } from 'vue';
 
+import { filled } from '@/lib/helpers';
+
 interface CardBrand {
     name: string;
     logo: Component;
@@ -28,8 +30,15 @@ const CARD_BRANDS: Record<string, CardBrand> = {
     visa: { name: 'Visa', logo: Visa },
 };
 
-export const cardBrand = (brand: string): CardBrand =>
-    CARD_BRANDS[brand] ?? {
+export const cardBrand = (brand: string): CardBrand => {
+    const known = CARD_BRANDS[brand];
+
+    if (filled(known)) {
+        return known;
+    }
+
+    return {
         name: brand.charAt(0).toUpperCase() + brand.slice(1),
         logo: IconCreditCard,
     };
+};

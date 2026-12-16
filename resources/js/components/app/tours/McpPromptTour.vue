@@ -45,7 +45,6 @@ const tourOnScreen = useTourOnScreen();
 const connected = ref(false);
 const prompt = computed(() => page.props.mcpPrompt ?? null);
 
-/** The pages where the user is already connecting an app. */
 const CONNECT_PAGES = [
     'app/settings/workspace/Mcp',
     'app/settings/workspace/integrations/Index',

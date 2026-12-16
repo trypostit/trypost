@@ -29,14 +29,6 @@ return [
             'title' => 'Otwórz TryPost w :name',
             'description' => 'Na stronie TryPost kliknij Połącz.',
         ],
-        'manual_chatgpt' => [
-            'title' => 'Dodaj TryPost jako konektor',
-            'description' => 'Włącz Developer mode w ChatGPT, utwórz konektor i wklej te wartości. ChatGPT musi mieć dostęp do adresu Twojego TryPost przez publiczne HTTPS.',
-        ],
-        'manual_claude' => [
-            'title' => 'Dodaj TryPost jako konektor',
-            'description' => 'Dodaj własny konektor w Claude i wklej te wartości. Claude musi mieć dostęp do adresu Twojego TryPost przez publiczne HTTPS.',
-        ],
         'manual_mcp' => [
             'title' => 'Dodaj TryPost do swojej aplikacji',
             'description' => 'Dodaj serwer MCP w swojej aplikacji i wklej nazwę i adres URL albo konfigurację.',
@@ -60,10 +52,6 @@ return [
         'n8n_credential' => [
             'title' => 'Dodaj dane logowania',
             'description' => 'Utwórz dane logowania TryPost API i wklej swój klucz.',
-        ],
-        'n8n_credential_self_hosted' => [
-            'title' => 'Dodaj dane logowania',
-            'description' => 'Utwórz dane logowania TryPost API, wklej swój klucz i wpisz ten adres w polu Base URL.',
         ],
         'n8n_build' => [
             'title' => 'Zbuduj swój proces',
@@ -107,7 +95,6 @@ return [
         'tagline' => 'Połącz dowolną aplikację obsługującą MCP.',
         'intro' => 'Używaj TryPost w Cursor, Codex, Grok i każdej innej aplikacji obsługującej MCP.',
     ],
-    'base_url' => 'Base URL',
 
     'media_source_popup' => [
         'title_success' => 'Projekt odebrany',

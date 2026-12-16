@@ -29,14 +29,6 @@ return [
             'title' => 'Відкрийте TryPost у :name',
             'description' => 'На сторінці TryPost натисніть «Підключити».',
         ],
-        'manual_chatgpt' => [
-            'title' => 'Додайте TryPost як конектор',
-            'description' => 'Увімкніть Developer mode у ChatGPT, створіть конектор і вставте ці значення. Адреса вашого TryPost має бути доступна для ChatGPT через публічний HTTPS.',
-        ],
-        'manual_claude' => [
-            'title' => 'Додайте TryPost як конектор',
-            'description' => 'Додайте власний конектор у Claude і вставте ці значення. Адреса вашого TryPost має бути доступна для Claude через публічний HTTPS.',
-        ],
         'manual_mcp' => [
             'title' => 'Додайте TryPost у застосунок',
             'description' => 'Додайте MCP-сервер у застосунку та вставте назву й URL або конфігурацію.',
@@ -60,10 +52,6 @@ return [
         'n8n_credential' => [
             'title' => 'Додайте облікові дані',
             'description' => 'Створіть облікові дані TryPost API і вставте ключ.',
-        ],
-        'n8n_credential_self_hosted' => [
-            'title' => 'Додайте облікові дані',
-            'description' => 'Створіть облікові дані TryPost API, вставте ключ і вкажіть цю адресу в полі Base URL.',
         ],
         'n8n_build' => [
             'title' => 'Створіть сценарій',
@@ -107,7 +95,6 @@ return [
         'tagline' => 'Підключіть будь-який застосунок із підтримкою MCP.',
         'intro' => 'Користуйтеся TryPost у Cursor, Codex, Grok та будь-якому іншому застосунку з підтримкою MCP.',
     ],
-    'base_url' => 'Base URL',
 
     'media_source_popup' => [
         'title_success' => 'Дизайн отримано',

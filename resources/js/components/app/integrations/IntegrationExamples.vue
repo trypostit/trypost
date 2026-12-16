@@ -44,9 +44,14 @@ defineProps<{ integration: Integration }>();
                     class="mt-auto h-7 self-start"
                     :data-testid="`integration-example-${example.key}-copy`"
                 >
-                    <IconCheck v-if="copied" class="size-3.5 text-green-500" />
-                    <IconCopy v-else class="size-3.5" />
-                    {{ $t('mcp.copy') }}
+                    <template v-if="copied">
+                        <IconCheck class="size-3.5 text-green-500" />
+                        {{ $t('mcp.copied') }}
+                    </template>
+                    <template v-else>
+                        <IconCopy class="size-3.5" />
+                        {{ $t('mcp.copy') }}
+                    </template>
                 </Button>
             </li>
         </ul>

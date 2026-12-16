@@ -6,9 +6,10 @@ defineProps<{
     steps: IntegrationStep[];
     name: string;
     mcpUrl: string;
-    baseUrl: string;
     openUrl?: string;
 }>();
+
+const stepNumber = (position: number): number => position + 1;
 </script>
 
 <template>
@@ -23,7 +24,7 @@ defineProps<{
                 <span
                     class="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-xs font-semibold text-primary-text tabular-nums"
                 >
-                    {{ position + 1 }}
+                    {{ stepNumber(position) }}
                 </span>
                 <span
                     class="my-1.5 w-px flex-1 bg-border group-last/step:hidden"
@@ -50,7 +51,6 @@ defineProps<{
                     :action="action"
                     :name="name"
                     :mcp-url="mcpUrl"
-                    :base-url="baseUrl"
                     :open-url="openUrl"
                 />
             </div>

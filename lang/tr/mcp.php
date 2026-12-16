@@ -52,6 +52,8 @@ return [
         'steps' => [
             'open' => 'TryPost’u :client içinde aç ve Bağlan’a tıkla',
             'login' => 'TryPost’a giriş yap ve workspace’i seç',
+            'add_chatgpt' => 'ChatGPT’de Developer mode’u aç, bir bağlayıcı oluştur ve bu değerleri yapıştır. ChatGPT’nin TryPost adresine herkese açık HTTPS üzerinden erişebilmesi gerekir.',
+            'add_claude' => 'Claude’da özel bir bağlayıcı ekle ve bu değerleri yapıştır. Claude’un TryPost adresine herkese açık HTTPS üzerinden erişebilmesi gerekir.',
         ],
         'waiting' => 'Yapay zekânın bağlanması bekleniyor…',
     ],

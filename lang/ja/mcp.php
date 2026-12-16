@@ -52,6 +52,8 @@ return [
         'steps' => [
             'open' => ':clientでTryPostを開き、「接続する」をクリック',
             'login' => 'TryPostにログインしてワークスペースを選択',
+            'add_chatgpt' => 'ChatGPTでDeveloper modeをオンにし、コネクタを作成して以下の値を貼り付けます。ChatGPTが公開HTTPSでTryPostのアドレスにアクセスできる必要があります。',
+            'add_claude' => 'Claudeでカスタムコネクタを追加し、以下の値を貼り付けます。Claudeが公開HTTPSでTryPostのアドレスにアクセスできる必要があります。',
         ],
         'waiting' => 'AIの接続を待っています…',
     ],

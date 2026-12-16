@@ -29,14 +29,6 @@ return [
             'title' => '在 :name 中打开 TryPost',
             'description' => '在 TryPost 页面上点击“连接”。',
         ],
-        'manual_chatgpt' => [
-            'title' => '将 TryPost 添加为连接器',
-            'description' => '在 ChatGPT 中开启 Developer mode，创建连接器并粘贴以下内容。ChatGPT 需要能通过公网 HTTPS 访问你的 TryPost 地址。',
-        ],
-        'manual_claude' => [
-            'title' => '将 TryPost 添加为连接器',
-            'description' => '在 Claude 中添加自定义连接器并粘贴以下内容。Claude 需要能通过公网 HTTPS 访问你的 TryPost 地址。',
-        ],
         'manual_mcp' => [
             'title' => '将 TryPost 添加到你的应用',
             'description' => '在你的应用中添加 MCP 服务器，然后粘贴名称和 URL，或粘贴配置。',
@@ -60,10 +52,6 @@ return [
         'n8n_credential' => [
             'title' => '添加凭据',
             'description' => '创建 TryPost API 凭据并粘贴你的密钥。',
-        ],
-        'n8n_credential_self_hosted' => [
-            'title' => '添加凭据',
-            'description' => '创建 TryPost API 凭据，粘贴你的密钥，并将 Base URL 设为此地址。',
         ],
         'n8n_build' => [
             'title' => '创建工作流',
@@ -107,7 +95,6 @@ return [
         'tagline' => '连接任何支持 MCP 的应用。',
         'intro' => '在 Cursor、Codex、Grok 以及任何其他支持 MCP 的应用中使用 TryPost。',
     ],
-    'base_url' => 'Base URL',
 
     'media_source_popup' => [
         'title_success' => '已收到设计',

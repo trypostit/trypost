@@ -29,14 +29,6 @@ return [
             'title' => 'Buka TryPost di :name',
             'description' => 'Di halaman TryPost, klik Connect.',
         ],
-        'manual_chatgpt' => [
-            'title' => 'Tambahkan TryPost sebagai connector',
-            'description' => 'Aktifkan Developer mode di ChatGPT, buat connector, lalu tempel nilai berikut. ChatGPT harus bisa mengakses alamat TryPost kamu lewat HTTPS publik.',
-        ],
-        'manual_claude' => [
-            'title' => 'Tambahkan TryPost sebagai connector',
-            'description' => 'Tambahkan connector kustom di Claude, lalu tempel nilai berikut. Claude harus bisa mengakses alamat TryPost kamu lewat HTTPS publik.',
-        ],
         'manual_mcp' => [
             'title' => 'Tambahkan TryPost ke aplikasi kamu',
             'description' => 'Tambahkan server MCP di aplikasi kamu, lalu tempel nama dan URL, atau konfigurasinya.',
@@ -60,10 +52,6 @@ return [
         'n8n_credential' => [
             'title' => 'Tambahkan kredensial kamu',
             'description' => 'Buat kredensial TryPost API, lalu tempel key kamu.',
-        ],
-        'n8n_credential_self_hosted' => [
-            'title' => 'Tambahkan kredensial kamu',
-            'description' => 'Buat kredensial TryPost API, tempel key kamu, lalu isi Base URL dengan alamat ini.',
         ],
         'n8n_build' => [
             'title' => 'Buat alur kerja kamu',
@@ -107,7 +95,6 @@ return [
         'tagline' => 'Hubungkan aplikasi apa pun yang mendukung MCP.',
         'intro' => 'Gunakan TryPost dari Cursor, Codex, Grok, dan aplikasi lain apa pun yang mendukung MCP.',
     ],
-    'base_url' => 'Base URL',
 
     'media_source_popup' => [
         'title_success' => 'Desain diterima',

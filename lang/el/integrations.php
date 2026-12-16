@@ -11,10 +11,10 @@ return [
     'examples_workflows' => 'Μερικές ροές που μπορείτε να φτιάξετε.',
     'setup_guide' => 'Διαβάστε τον οδηγό',
     'manage_keys' => 'Διαχείριση κλειδιών',
-    'key_admin_only' => 'Για να συνδεθεί το :name, ένας admin του workspace πρέπει να δημιουργήσει αυτό το κλειδί.',
+    'key_admin_only' => 'Για να συνδεθεί το :name, ένας admin του workspace πρέπει να παραγάγει αυτό το κλειδί.',
     'connected' => 'Συνδεδεμένο με αυτό το workspace.',
     'see_connected' => 'Συνδεδεμένες εφαρμογές',
-    'show_config' => 'Εμφάνιση config',
+    'show_config' => 'Εμφάνιση ρυθμίσεων',
     'package' => 'Όνομα πακέτου',
     'ai' => [
         'tagline' => 'Προγραμματίστε και δημοσιεύστε από το :name.',
@@ -29,14 +29,6 @@ return [
             'title' => 'Ανοίξτε το TryPost στο :name',
             'description' => 'Στη σελίδα του TryPost, πατήστε «Σύνδεση».',
         ],
-        'manual_chatgpt' => [
-            'title' => 'Προσθέστε το TryPost ως connector',
-            'description' => 'Ενεργοποιήστε το Developer mode στο ChatGPT, δημιουργήστε έναν connector και επικολλήστε αυτές τις τιμές. Το ChatGPT πρέπει να έχει πρόσβαση στη διεύθυνση του TryPost σας μέσω δημόσιου HTTPS.',
-        ],
-        'manual_claude' => [
-            'title' => 'Προσθέστε το TryPost ως connector',
-            'description' => 'Προσθέστε έναν προσαρμοσμένο connector στο Claude και επικολλήστε αυτές τις τιμές. Το Claude πρέπει να έχει πρόσβαση στη διεύθυνση του TryPost σας μέσω δημόσιου HTTPS.',
-        ],
         'manual_mcp' => [
             'title' => 'Προσθέστε το TryPost στην εφαρμογή σας',
             'description' => 'Προσθέστε έναν διακομιστή MCP στην εφαρμογή σας και επικολλήστε το όνομα και το URL ή τις ρυθμίσεις.',
@@ -50,7 +42,7 @@ return [
             'description' => 'Ζητήστε ό,τι χρειάζεστε με δικά σας λόγια.',
         ],
         'api_key' => [
-            'title' => 'Δημιουργήστε ένα κλειδί API',
+            'title' => 'Παραγάγετε ένα κλειδί API',
             'description' => 'Το :name το χρησιμοποιεί για πρόσβαση σε αυτό το workspace. Κάθε κλειδί λειτουργεί με ένα workspace.',
         ],
         'n8n_node' => [
@@ -60,10 +52,6 @@ return [
         'n8n_credential' => [
             'title' => 'Προσθέστε τα διαπιστευτήριά σας',
             'description' => 'Δημιουργήστε διαπιστευτήρια TryPost API και επικολλήστε το κλειδί σας.',
-        ],
-        'n8n_credential_self_hosted' => [
-            'title' => 'Προσθέστε τα διαπιστευτήριά σας',
-            'description' => 'Δημιουργήστε διαπιστευτήρια TryPost API, επικολλήστε το κλειδί σας και βάλτε αυτή τη διεύθυνση στο Base URL.',
         ],
         'n8n_build' => [
             'title' => 'Φτιάξτε τη ροή σας',
@@ -107,7 +95,6 @@ return [
         'tagline' => 'Συνδέστε οποιαδήποτε εφαρμογή υποστηρίζει MCP.',
         'intro' => 'Χρησιμοποιήστε το TryPost από το Cursor, το Codex, το Grok και κάθε άλλη εφαρμογή που υποστηρίζει MCP.',
     ],
-    'base_url' => 'Base URL',
 
     'media_source_popup' => [
         'title_success' => 'Το σχέδιο ελήφθη',

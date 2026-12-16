@@ -45,43 +45,28 @@ const N8N_LOGO: BrandLogo = { logo: N8n, logoClass: '[&_path]:fill-current' };
 
 const INTEGRATIONS: Record<IntegrationId, Integration> = {
     chatgpt: {
-        id: 'chatgpt',
         brandName: chatGptMcpClient.label,
         copyGroup: 'ai',
         logo: chatGptMcpClient.logo,
         mainAction: 'open',
         openUrl: chatGptMcpClient.directoryUrl,
-        selfHostedOpenUrl: chatGptMcpClient.connectorUrl,
         guideUrl: `${DOCS_URL}/ai/chatgpt`,
         steps: AI_STEPS,
-        selfHostedSteps: [
-            { key: 'manual_chatgpt', actions: ['connector'] },
-            { key: 'login', actions: [] },
-            { key: 'ask', actions: [] },
-        ],
         examples: PROMPTS,
         hasPrompts: true,
     },
     claude: {
-        id: 'claude',
         brandName: claudeMcpClient.label,
         copyGroup: 'ai',
         logo: claudeMcpClient.logo,
         mainAction: 'open',
         openUrl: claudeMcpClient.directoryUrl,
-        selfHostedOpenUrl: claudeMcpClient.connectorUrl,
         guideUrl: `${DOCS_URL}/ai/claude`,
         steps: AI_STEPS,
-        selfHostedSteps: [
-            { key: 'manual_claude', actions: ['connector'] },
-            { key: 'login', actions: [] },
-            { key: 'ask', actions: [] },
-        ],
         examples: PROMPTS,
         hasPrompts: true,
     },
     n8n: {
-        id: 'n8n',
         brandName: 'n8n',
         copyGroup: 'n8n',
         ...N8N_LOGO,
@@ -93,12 +78,6 @@ const INTEGRATIONS: Record<IntegrationId, Integration> = {
             { key: 'n8n_credential', actions: [] },
             { key: 'n8n_build', actions: [] },
         ],
-        selfHostedSteps: [
-            { key: 'api_key', actions: ['key_access'] },
-            { key: 'n8n_node', actions: ['package', 'open'] },
-            { key: 'n8n_credential_self_hosted', actions: ['base_url'] },
-            { key: 'n8n_build', actions: [] },
-        ],
         examples: [
             { key: 'sheet', app: { logo: GoogleSheets } },
             { key: 'rss', app: { logo: Rss } },
@@ -108,7 +87,6 @@ const INTEGRATIONS: Record<IntegrationId, Integration> = {
         hasPrompts: false,
     },
     zapier: {
-        id: 'zapier',
         brandName: 'Zapier',
         copyGroup: 'zapier',
         logo: Zapier,
@@ -129,7 +107,6 @@ const INTEGRATIONS: Record<IntegrationId, Integration> = {
         hasPrompts: false,
     },
     mcp: {
-        id: 'mcp',
         copyGroup: 'mcp',
         logo: McpModelContextProtocol,
         heroLogos: [
@@ -150,28 +127,6 @@ const INTEGRATIONS: Record<IntegrationId, Integration> = {
 
 export const integrationFor = (id: IntegrationId): Integration =>
     INTEGRATIONS[id];
-
-export const integrationSteps = (
-    integration: Integration,
-    selfHosted: boolean,
-): IntegrationStep[] => {
-    if (selfHosted && filled(integration.selfHostedSteps)) {
-        return integration.selfHostedSteps;
-    }
-
-    return integration.steps;
-};
-
-export const integrationOpenUrl = (
-    integration: Integration,
-    selfHosted: boolean,
-): string | undefined => {
-    if (selfHosted && filled(integration.selfHostedOpenUrl)) {
-        return integration.selfHostedOpenUrl;
-    }
-
-    return integration.openUrl;
-};
 
 export const integrationName = (
     integration: Integration,

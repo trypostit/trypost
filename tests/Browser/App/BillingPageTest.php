@@ -117,9 +117,31 @@ test('the billing page explains a discount and lists every card, the default fir
     waitForState($page, '@billing-card-logo-pm_fake svg', "element.getAttribute('fill') === '#1A1F71'");
     waitForState($page, '@billing-card-logo-pm_fake_second svg', "element.getAttribute('fill') === '#EB001B'");
 
-    expect($page->script("[...document.querySelectorAll('[data-testid=\"billing-payment-methods\"] > [data-testid^=\"billing-card-\"]')].map((item) => item.dataset.testid)"))
+    expect(elementsMap($page, '@billing-payment-methods > [data-testid^="billing-card-"]', 'element.dataset.testid'))
         ->toBe(['billing-card-pm_fake', 'billing-card-pm_fake_second']);
 });
+
+test('a card shows the brand name people know, and a new brand shows its own name with the generic card', function (string $brand, string $name, string $attribute, string $value) {
+    config(['trypost.self_hosted' => false]);
+
+    $user = billingPageOwner(subscribed: false);
+    fakeStripeBilling($user->account, cardBrand: $brand);
+    $this->actingAs($user->fresh());
+
+    $page = visit(route('app.billing.index'));
+    waitForText($page, '@billing-card-label', $name);
+    waitForState($page, '@billing-card-logo-pm_fake svg', "element.getAttribute('{$attribute}') === '{$value}'");
+
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'American Express' => ['amex', 'American Express', 'fill', '#2E77BC'],
+    'Diners Club' => ['diners', 'Diners Club', 'fill', '#004C97'],
+    'Discover' => ['discover', 'Discover', 'fill', '#FF6000'],
+    'JCB' => ['jcb', 'JCB', 'fill', '#0B4EA2'],
+    'Link' => ['link', 'Link', 'viewBox', '0 0 26 26'],
+    'UnionPay' => ['unionpay', 'UnionPay', 'stroke', 'currentColor'],
+    'a new brand' => ['newbrand', 'Newbrand', 'stroke', 'currentColor'],
+]);
 
 test('the billing page shows the generic card for a brand without its own logo', function () {
     config(['trypost.self_hosted' => false]);

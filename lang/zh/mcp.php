@@ -52,6 +52,8 @@ return [
         'steps' => [
             'open' => '在 :client 中打开 TryPost 并点击“连接”',
             'login' => '登录 TryPost 并选择工作区',
+            'add_chatgpt' => '在 ChatGPT 中开启 Developer mode，创建连接器并粘贴以下内容。ChatGPT 需要能通过公网 HTTPS 访问你的 TryPost 地址。',
+            'add_claude' => '在 Claude 中添加自定义连接器并粘贴以下内容。Claude 需要能通过公网 HTTPS 访问你的 TryPost 地址。',
         ],
         'waiting' => '正在等待你的 AI 连接…',
     ],

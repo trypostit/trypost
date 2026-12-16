@@ -31,16 +31,53 @@ it('lists every integration on Cloud, in order', function (): void {
             ->where('integrations', ['chatgpt', 'claude', 'n8n', 'zapier', 'mcp']));
 });
 
-it('leaves Zapier out on a self-hosted install', function (): void {
+it('offers only other MCP apps on a self-hosted install, since the rest are official Cloud apps', function (): void {
     config(['trypost.self_hosted' => true]);
 
     $this->actingAs($this->user)
         ->get(route('app.integrations.index'))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->where('integrations', ['chatgpt', 'claude', 'n8n', 'mcp']));
-
-    $this->get(route('app.integrations.show', Integration::Zapier))->assertNotFound();
+        ->assertInertia(fn ($page) => $page->where('integrations', ['mcp']));
 });
+
+it('answers an official app with a 404 on a self-hosted install', function (Integration $integration): void {
+    config(['trypost.self_hosted' => true]);
+
+    $this->actingAs($this->user)
+        ->get(route('app.integrations.show', $integration))
+        ->assertNotFound();
+})->with([Integration::ChatGpt, Integration::Claude, Integration::N8n, Integration::Zapier]);
+
+it('opens other MCP apps on a self-hosted install without a subscription', function (): void {
+    config(['trypost.self_hosted' => true]);
+    $this->user->account->subscriptions()->delete();
+
+    $this->actingAs($this->user->fresh())
+        ->get(route('app.integrations.show', Integration::Mcp))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('integration', 'mcp')
+            ->where('mcpUrl', route('mcp.trypost'))
+            ->where('connections', 0));
+});
+
+it('sends a guest to the login page', function (string $route, array $parameters): void {
+    $this->get(route($route, $parameters))->assertRedirect(route('login'));
+})->with([
+    'the list' => ['app.integrations.index', []],
+    'an integration' => ['app.integrations.show', ['claude']],
+]);
+
+it('sends an owner without a subscription to the plan step', function (string $route, array $parameters): void {
+    $this->user->account->subscriptions()->delete();
+
+    $this->actingAs($this->user->fresh())
+        ->get(route($route, $parameters))
+        ->assertRedirect(route('app.welcome.plan'));
+})->with([
+    'the list' => ['app.integrations.index', []],
+    'an integration' => ['app.integrations.show', ['claude']],
+]);
 
 it('shows each integration', function (Integration $integration): void {
     $this->actingAs($this->user)
@@ -79,22 +116,32 @@ it('forbids users without workspace access', function (): void {
 it('has no connection state for the integrations that use an API key', function (Integration $integration): void {
     $this->actingAs($this->user)
         ->get(route('app.integrations.show', $integration))
-        ->assertInertia(fn ($page) => $page->where('connected', null));
+        ->assertInertia(fn ($page) => $page->where('connections', null));
 })->with([Integration::N8n, Integration::Zapier]);
 
-it('follows only its own app', function (string $clientName, Integration $connected): void {
+it('counts its own app, and other MCP apps count any of them', function (string $clientName, array $connections): void {
     mcpAccessToken($this->user, mcpOauthClient($clientName), $this->workspace);
     $this->actingAs($this->user);
 
-    foreach ([Integration::ChatGpt, Integration::Claude, Integration::Mcp] as $integration) {
+    foreach ($connections as $integration => $count) {
         $this->get(route('app.integrations.show', $integration))
-            ->assertInertia(fn ($page) => $page->where('connected', $integration === $connected));
+            ->assertInertia(fn ($page) => $page->where('connections', $count));
     }
 })->with([
-    'Claude Code' => ['Claude Code', Integration::Claude],
-    'ChatGPT' => ['ChatGPT', Integration::ChatGpt],
-    'Cursor' => ['Cursor', Integration::Mcp],
+    'Claude Code' => ['Claude Code', ['chatgpt' => 0, 'claude' => 1, 'mcp' => 1]],
+    'ChatGPT' => ['ChatGPT', ['chatgpt' => 1, 'claude' => 0, 'mcp' => 1]],
+    'Cursor' => ['Cursor', ['chatgpt' => 0, 'claude' => 0, 'mcp' => 1]],
 ]);
+
+it('counts every app connected to the workspace', function (): void {
+    foreach (['Claude', 'Cursor', 'Codex'] as $clientName) {
+        mcpAccessToken($this->user, mcpOauthClient($clientName), $this->workspace);
+    }
+
+    $this->actingAs($this->user)
+        ->get(route('app.integrations.show', Integration::Mcp))
+        ->assertInertia(fn ($page) => $page->where('connections', 3));
+});
 
 it('stops inviting the user to connect an AI as soon as one connects', function (): void {
     $this->actingAs($this->user)
@@ -115,7 +162,7 @@ it('does not count a connection to another workspace', function (): void {
 
     $this->actingAs($this->user)
         ->get(route('app.integrations.show', Integration::Claude))
-        ->assertInertia(fn ($page) => $page->where('connected', false));
+        ->assertInertia(fn ($page) => $page->where('connections', 0));
 });
 
 it('does not count a teammate connection', function (): void {
@@ -125,7 +172,7 @@ it('does not count a teammate connection', function (): void {
 
     $this->actingAs($this->user)
         ->get(route('app.integrations.show', Integration::Claude))
-        ->assertInertia(fn ($page) => $page->where('connected', false));
+        ->assertInertia(fn ($page) => $page->where('connections', 0));
 });
 
 it('does not count an expired connection', function (): void {
@@ -140,13 +187,5 @@ it('does not count an expired connection', function (): void {
 
     $this->actingAs($this->user)
         ->get(route('app.integrations.show', Integration::Claude))
-        ->assertInertia(fn ($page) => $page->where('connected', false));
-});
-
-it('gives the address of this install without a trailing slash', function (): void {
-    config(['app.url' => 'https://social.example.com/']);
-
-    $this->actingAs($this->user)
-        ->get(route('app.integrations.show', Integration::N8n))
-        ->assertInertia(fn ($page) => $page->where('baseUrl', 'https://social.example.com'));
+        ->assertInertia(fn ($page) => $page->where('connections', 0));
 });

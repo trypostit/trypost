@@ -5,46 +5,46 @@ declare(strict_types=1);
 use App\Enums\Integration\Integration;
 use App\Models\AccessToken;
 use App\Models\User;
-use App\Models\Workspace;
-use Illuminate\Support\Str;
 
 const CLAUDE_DIRECTORY_URL = 'https://claude.ai/directory/trypost';
 const CHATGPT_DIRECTORY_URL = 'https://chatgpt.com/plugins/plugin_asdk_app_6ad0fbec07f4819191139b8a00f5f129';
-const CLAUDE_CONNECTOR_URL = 'https://claude.ai/new?modal=add-custom-connector#customize/connectors/yours';
-const CHATGPT_CONNECTOR_URL = 'https://chatgpt.com/plugins#settings/Connectors?create-connector=true&redirectAfter=%2Fplugins';
+const ZAPIER_INVITE_URL = 'https://zapier.com/developer/public-invite/252364/7e8817477860447eadb77bb30ee35fb6/';
 
-function integrationsUser(string $access = 'admin', bool $selfHosted = false): User
+function integrationsUser(string $access = 'owner', bool $selfHosted = false): User
 {
     config(['trypost.self_hosted' => $selfHosted]);
 
-    $owner = User::factory()->create();
-    $workspace = Workspace::factory()->create([
-        'account_id' => $owner->account_id,
-        'user_id' => $owner->id,
-    ]);
-    $workspace->members()->attach($owner->id, membershipPivot('admin'));
-    $owner->update(['current_workspace_id' => $workspace->id]);
+    $owner = workspaceOwner();
     subscribeAccount($owner->account);
 
-    if ($access === 'admin') {
+    if ($access === 'owner') {
         return $owner->fresh();
     }
 
-    $member = User::factory()->create([
-        'account_id' => $owner->account_id,
-        'current_workspace_id' => $workspace->id,
-    ]);
-    $workspace->members()->attach($member->id, membershipPivot($access));
-
-    return $member->fresh();
+    return workspaceMember($owner->currentWorkspace, $access);
 }
 
-test('every card opens its integration, and the back link returns to the list', function (string $integration) {
+function generateIntegrationKey(mixed $page, string $name): string
+{
+    waitFor($page, '@integration-create-key');
+    $page->click('@integration-create-key');
+    waitFor($page, '@token-name');
+    $page->fill('@token-name', $name)
+        ->click('@create-api-key-submit');
+    waitForOpen($page, '@api-key-generated-dialog');
+    $page->script('window.__copied = []; navigator.clipboard.writeText = async (text) => { window.__copied.push(text); }; true;');
+    $page->click('@api-key-generated-copy');
+    waitForCondition($page, 'window.__copied.length === 1');
+
+    return $page->script('window.__copied[0]');
+}
+
+test('every card opens its integration, and the back link returns to the list', function (Integration $integration) {
     $this->actingAs(integrationsUser());
 
     $page = visit(route('app.integrations.index'));
-    waitFor($page, "@integration-card-{$integration}");
-    $page->click("@integration-card-{$integration}");
+    waitFor($page, "@integration-card-{$integration->value}");
+    $page->click("@integration-card-{$integration->value}");
     waitForPath($page, route('app.integrations.show', $integration, absolute: false));
     waitFor($page, '@integration-back');
 
@@ -53,13 +53,15 @@ test('every card opens its integration, and the back link returns to the list', 
     waitForPath($page, route('app.integrations.index', absolute: false));
 
     $page->assertNoJavaScriptErrors();
-})->with(array_column(Integration::cases(), 'value'));
+})->with(Integration::cases());
 
 test('every page has one main action, next to its name', function (string $integration, string $action) {
     $this->actingAs(integrationsUser());
 
     $page = visit(route('app.integrations.show', $integration));
     waitFor($page, "@integration-header {$action}");
+
+    waitForCount($page, '@integration-header :is(a, button)', 1);
 
     $page->assertVisible('@integration-hero')
         ->assertNoJavaScriptErrors();
@@ -70,15 +72,71 @@ test('every page has one main action, next to its name', function (string $integ
     'Zapier' => ['zapier', '@integration-create-key'],
 ]);
 
-test('a self-hosted install lists no Zapier card', function () {
+test('a self-hosted install lists only other MCP apps, and their page opens', function () {
     $this->actingAs(integrationsUser(selfHosted: true));
 
     $page = visit(route('app.integrations.index'));
-    waitFor($page, '@integration-card-n8n');
+    waitFor($page, '@integration-card-mcp');
+    expect(elementsMap($page, '[data-testid^="integration-card-"]', 'element.dataset.testid'))->toBe(['integration-card-mcp']);
 
-    $page->assertNotPresent('@integration-card-zapier')
-        ->assertNoJavaScriptErrors();
+    $page->click('@integration-card-mcp');
+    waitForPath($page, route('app.integrations.show', Integration::Mcp, absolute: false));
+    waitForText($page, '@integration-connector-url', route('mcp.trypost'));
+
+    $page->assertNoJavaScriptErrors();
 });
+
+test('every page shows its steps and examples in order, with no missing copy', function (string $integration, array $steps, array $examples) {
+    $this->actingAs(integrationsUser());
+
+    $page = visit(route('app.integrations.show', $integration));
+    waitFor($page, '@integration-page');
+
+    expect(elementsMap($page, '[data-testid^="integration-step-"]', 'element.dataset.testid'))
+        ->toBe(collect($steps)->map(fn (string $step): string => "integration-step-{$step}")->all())
+        ->and(elementsMap($page, 'li[data-testid^="integration-example-"]', 'element.dataset.testid'))
+        ->toBe(collect($examples)->map(fn (string $example): string => "integration-example-{$example}")->all());
+
+    $page->assertDontSeeIn('@integration-page', 'integrations.')
+        ->assertDontSeeIn('@integration-page', 'mcp.')
+        ->assertDontSeeIn('@integration-page', ':name')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'ChatGPT' => ['chatgpt', ['listed', 'login', 'ask'], ['week', 'draft']],
+    'Claude' => ['claude', ['listed', 'login', 'ask'], ['week', 'draft']],
+    'n8n' => ['n8n', ['api_key', 'n8n_node', 'n8n_credential', 'n8n_build'], ['sheet', 'rss', 'notion', 'agent']],
+    'Zapier' => ['zapier', ['api_key', 'zapier_open', 'zapier_connection', 'zapier_build'], ['sheet', 'wordpress', 'slack', 'trello']],
+]);
+
+test('each AI links to its setup guide', function (string $integration, string $url) {
+    $this->actingAs(integrationsUser());
+
+    $page = visit(route('app.integrations.show', $integration));
+    waitFor($page, '@integration-guide');
+
+    $page->assertAttribute('@integration-guide', 'href', $url)
+        ->assertNoJavaScriptErrors();
+})->with([
+    'ChatGPT' => ['chatgpt', 'https://docs.trypost.it/ai/chatgpt'],
+    'Claude' => ['claude', 'https://docs.trypost.it/ai/claude'],
+    'other MCP apps' => ['mcp', 'https://docs.trypost.it/ai/introduction'],
+]);
+
+test('an automation opens from its step and never waits for an AI to connect', function (string $integration, string $step, string $url) {
+    $this->actingAs(integrationsUser());
+
+    $page = visit(route('app.integrations.show', $integration));
+    waitFor($page, "@integration-step-{$step} @integration-open");
+
+    $page->assertAttribute('@integration-open', 'href', $url)
+        ->assertNotPresent('@integration-waiting')
+        ->assertNotPresent('@integration-connected')
+        ->assertNotPresent('@integration-guide')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'n8n' => ['n8n', 'n8n_node', 'https://n8n.io/integrations/trypost/'],
+    'Zapier' => ['zapier', 'zapier_open', ZAPIER_INVITE_URL],
+]);
 
 test('on Cloud an AI opens from its directory page, with nothing to paste', function (string $integration, string $url) {
     $this->actingAs(integrationsUser());
@@ -94,55 +152,42 @@ test('on Cloud an AI opens from its directory page, with nothing to paste', func
     'ChatGPT' => ['chatgpt', CHATGPT_DIRECTORY_URL],
 ]);
 
-test('on a self-hosted install an AI is added by hand with this install\'s address', function (string $integration, string $url) {
-    $this->actingAs(integrationsUser(selfHosted: true));
-
-    $page = visit(route('app.integrations.show', $integration));
-    waitFor($page, '@integration-connector-url');
-
-    $page->assertAttribute('@integration-open', 'href', $url)
-        ->assertSeeIn('@integration-connector-name', 'TryPost')
-        ->assertSeeIn('@integration-connector-url', route('mcp.trypost'))
-        ->assertNoJavaScriptErrors();
-})->with([
-    'Claude' => ['claude', CLAUDE_CONNECTOR_URL],
-    'ChatGPT' => ['chatgpt', CHATGPT_CONNECTOR_URL],
-]);
-
-test('an admin generates the API key without leaving the page, and it is shown once', function (string $integration) {
-    $user = integrationsUser();
-    $this->actingAs($user);
+test('an admin generates a working API key without leaving the page', function (string $access, string $integration) {
+    $this->actingAs(integrationsUser($access));
     $path = route('app.integrations.show', $integration, absolute: false);
 
     $page = visit(route('app.integrations.show', $integration));
-    waitFor($page, '@integration-create-key');
-    $page->assertVisible('@integration-manage-keys')
-        ->click('@integration-create-key');
-    waitFor($page, '@token-name');
-    $page->fill('@token-name', 'Automation key')
-        ->click('@create-api-key-submit');
-    waitFor($page, '@api-key-generated-dialog');
+    waitFor($page, '@integration-manage-keys');
+    $page->assertNotPresent('@integration-key-admin-only');
+    $key = generateIntegrationKey($page, 'Automation key');
 
-    $page->assertPathIs($path);
-    expect(AccessToken::query()->where('user_id', $user->id)->where('name', 'Automation key')->exists())->toBeTrue();
-
-    $page->navigate(route('app.integrations.show', $integration));
-    waitFor($page, '@integration-create-key');
-
-    $page->assertNotPresent('@api-key-generated-dialog')
+    $page->assertPathIs($path)
         ->assertNoJavaScriptErrors();
-})->with(['n8n', 'zapier']);
+    expect(AccessToken::query()->where('name', 'Automation key')->exists())->toBeTrue();
+    $this->withToken($key)->getJson(route('api.posts.index'))->assertOk();
+})->with([
+    'the owner, on n8n' => ['owner', 'n8n'],
+    'another admin, on Zapier' => ['admin', 'zapier'],
+]);
+
+test('a second key generated on the same page shows its own value', function () {
+    $this->actingAs(integrationsUser());
+
+    $page = visit(route('app.integrations.show', Integration::N8n));
+    $first = generateIntegrationKey($page, 'First key');
+    $page->click('@api-key-generated-done');
+    waitForGone($page, '@api-key-generated-dialog');
+    $second = generateIntegrationKey($page, 'Second key');
+
+    expect($second)->not->toBe($first);
+    $page->assertNoJavaScriptErrors();
+});
 
 test('a key already shown does not come back with the browser Back button', function () {
     $this->actingAs(integrationsUser());
 
     $page = visit(route('app.integrations.show', Integration::N8n));
-    waitFor($page, '@integration-create-key');
-    $page->click('@integration-create-key');
-    waitFor($page, '@token-name');
-    $page->fill('@token-name', 'Automation key')
-        ->click('@create-api-key-submit');
-    waitForOpen($page, '@api-key-generated-dialog');
+    generateIntegrationKey($page, 'Automation key');
     $page->click('@api-key-generated-done');
     waitForGone($page, '@api-key-generated-dialog');
     $page->click('@integration-manage-keys');
@@ -157,31 +202,28 @@ test('a key already shown does not come back with the browser Back button', func
         ->assertNoJavaScriptErrors();
 });
 
-test('a member is told who can generate the key, without a button to do it', function (string $integration) {
-    $this->actingAs(integrationsUser('member'));
+test('a member is told who can generate the key, without a button to do it', function (string $access, string $integration, string $name) {
+    $this->actingAs(integrationsUser($access));
 
     $page = visit(route('app.integrations.show', $integration));
     waitFor($page, '@integration-key-admin-only');
 
-    $page->assertNotPresent('@integration-create-key')
+    $page->assertSeeIn('@integration-key-admin-only', "To connect {$name}, a workspace admin needs to generate this key.")
+        ->assertNotPresent('@integration-create-key')
         ->assertNotPresent('@integration-manage-keys')
         ->assertNoJavaScriptErrors();
-})->with(['n8n', 'zapier']);
+})->with([
+    'a member, on n8n' => ['member', 'n8n', 'n8n'],
+    'a member who needs approval, on Zapier' => ['approval', 'zapier', 'Zapier'],
+]);
 
-test('n8n shows the Base URL only on a self-hosted install', function () {
+test('n8n gives the name of its package to install', function () {
     $this->actingAs(integrationsUser());
 
     $page = visit(route('app.integrations.show', Integration::N8n));
-    waitFor($page, '@integration-package');
-    $page->assertSeeIn('@integration-package', '@trypost/n8n-nodes-trypost')
-        ->assertNotPresent('@integration-base-url');
+    waitForText($page, '@integration-package', '@trypost/n8n-nodes-trypost');
 
-    config(['trypost.self_hosted' => true]);
-    $page->navigate(route('app.integrations.show', Integration::N8n));
-    waitFor($page, '@integration-base-url');
-
-    $page->assertSeeIn('@integration-base-url', Str::rtrim(config('app.url'), '/'))
-        ->assertNoJavaScriptErrors();
+    $page->assertNoJavaScriptErrors();
 });
 
 test('the page celebrates when its own app connects, and ignores another one', function () {
@@ -203,6 +245,24 @@ test('the page celebrates when its own app connects, and ignores another one', f
     $page->assertNotPresent('@integration-waiting')
         ->assertNoJavaScriptErrors();
 });
+
+test('other MCP apps notice Claude Code, and celebrate again when a second app connects', function (bool $selfHosted) {
+    $user = integrationsUser(selfHosted: $selfHosted);
+    $this->actingAs($user);
+
+    $page = visit(route('app.integrations.show', Integration::Mcp));
+    waitFor($page, '@integration-waiting');
+
+    mcpAccessToken($user, mcpOauthClient('Claude Code'), $user->currentWorkspace);
+    waitFor($page, '@confetti-canvas');
+    waitFor($page, '@integration-connected');
+    waitForGone($page, '@confetti-canvas');
+
+    mcpAccessToken($user, mcpOauthClient('Cursor'), $user->currentWorkspace);
+    waitFor($page, '@confetti-canvas');
+
+    $page->assertNoJavaScriptErrors();
+})->with(['Cloud' => false, 'self-hosted' => true]);
 
 test('an app already connected says so without confetti and keeps its steps', function () {
     $user = integrationsUser();
@@ -242,18 +302,23 @@ test('coming back after disconnecting the app shows it waiting again', function 
     $page->assertNoJavaScriptErrors();
 });
 
-test('any other MCP app gets the config to paste', function () {
+test('any other MCP app gets a name, a URL and a working config to paste', function () {
     $this->actingAs(integrationsUser());
 
     $page = visit(route('app.integrations.show', Integration::Mcp));
     waitFor($page, '@integration-config-toggle');
-    $page->assertMissing('@integration-config')
+    $page->assertSeeIn('@integration-connector-name', 'TryPost')
+        ->assertSeeIn('@integration-connector-url', route('mcp.trypost'))
+        ->assertMissing('@integration-config')
         ->click('@integration-config-toggle');
     waitFor($page, '@integration-config');
+    $page->script('window.__copied = []; navigator.clipboard.writeText = async (text) => { window.__copied.push(text); }; true;');
+    $page->click('@integration-config-copy');
+    waitForCondition($page, 'window.__copied.length === 1');
 
-    $page->assertSeeIn('@integration-config', '"mcpServers"')
-        ->assertSeeIn('@integration-config', route('mcp.trypost'))
-        ->assertNotPresent('@integration-open')
+    expect(json_decode($page->script('window.__copied[0]'), true))
+        ->toBe(['mcpServers' => ['TryPost' => ['url' => route('mcp.trypost')]]]);
+    $page->assertNotPresent('@integration-open')
         ->assertNoJavaScriptErrors();
 });
 
@@ -264,7 +329,7 @@ test('a prompt is copied as it reads, and a workflow idea has nothing to copy', 
     waitFor($page, '@integration-example-week-copy');
     $page->script('window.__copied = []; navigator.clipboard.writeText = async (text) => { window.__copied.push(text); }; true;');
     $page->click('@integration-example-week-copy');
-    waitForCondition($page, 'window.__copied.length === 1');
+    waitForText($page, '@integration-example-week-copy', __('mcp.copied'));
 
     expect($page->script('window.__copied'))->toBe([__('integrations.prompts.week')]);
 

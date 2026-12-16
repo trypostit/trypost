@@ -29,14 +29,6 @@ return [
             'title' => ':name에서 TryPost 열기',
             'description' => 'TryPost 페이지에서 연결을 클릭하세요.',
         ],
-        'manual_chatgpt' => [
-            'title' => 'TryPost를 커넥터로 추가',
-            'description' => 'ChatGPT에서 Developer mode를 켜고 커넥터를 만든 뒤 아래 값을 붙여넣으세요. ChatGPT가 공개 HTTPS로 TryPost 주소에 접근할 수 있어야 합니다.',
-        ],
-        'manual_claude' => [
-            'title' => 'TryPost를 커넥터로 추가',
-            'description' => 'Claude에서 사용자 지정 커넥터를 추가하고 아래 값을 붙여넣으세요. Claude가 공개 HTTPS로 TryPost 주소에 접근할 수 있어야 합니다.',
-        ],
         'manual_mcp' => [
             'title' => '앱에 TryPost 추가',
             'description' => '앱에 MCP 서버를 추가하고 이름과 URL 또는 설정을 붙여넣으세요.',
@@ -60,10 +52,6 @@ return [
         'n8n_credential' => [
             'title' => '자격 증명 추가',
             'description' => 'TryPost API 자격 증명을 만들고 키를 붙여넣으세요.',
-        ],
-        'n8n_credential_self_hosted' => [
-            'title' => '자격 증명 추가',
-            'description' => 'TryPost API 자격 증명을 만들고 키를 붙여넣은 뒤 Base URL에 이 주소를 입력하세요.',
         ],
         'n8n_build' => [
             'title' => '워크플로 만들기',
@@ -107,7 +95,6 @@ return [
         'tagline' => 'MCP를 지원하는 앱을 연결하세요.',
         'intro' => 'Cursor, Codex, Grok 등 MCP를 지원하는 모든 앱에서 TryPost를 사용하세요.',
     ],
-    'base_url' => 'Base URL',
 
     'media_source_popup' => [
         'title_success' => '디자인을 받았습니다',
