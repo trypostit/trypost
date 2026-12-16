@@ -64,6 +64,7 @@ function savedRepliesOutboundCount(): int
 
 test('the settings page starts empty and creates, searches, edits and deletes saved replies', function (int $width, int $height) {
     [$user] = savedRepliesOwner();
+    connectAiTo($user);
     $this->actingAs($user);
 
     $page = visit(route('app.saved-replies.index'))->resize($width, $height);
@@ -150,6 +151,7 @@ test('the settings page starts empty and creates, searches, edits and deletes sa
 
 test('the settings sidebar lists saved replies only for members who can reply in the inbox', function () {
     [$user, $workspace] = savedRepliesOwner();
+    connectAiTo($user);
     $this->actingAs($user);
 
     $page = visit(route('app.saved-replies.index'))->resize(1280, 800);
@@ -159,6 +161,7 @@ test('the settings sidebar lists saved replies only for members who can reply in
     $page->assertNoJavaScriptErrors();
 
     $member = workspaceMember($workspace, 'approval');
+    connectAiTo($member);
     $this->actingAs($member);
 
     $page = visit(route('app.signatures.index'))->resize(1280, 800);
@@ -170,6 +173,7 @@ test('the comment reply box inserts a saved reply at the caret with the commente
     [$user, $conversation] = savedRepliesCommentInbox();
     $thanks = WorkspaceSavedReply::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Thanks', 'content' => 'Thanks {first_name} ({name}, @{username})!', 'created_at' => now()]);
     $refunds = WorkspaceSavedReply::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Refunds', 'content' => 'Refunds take a week.', 'created_at' => now()->subMinute()]);
+    connectAiTo($user);
     $this->actingAs($user);
 
     $page = visit(route('app.inbox.index'))->resize($width, $height);
@@ -215,6 +219,7 @@ test('the comment reply box inserts a saved reply at the caret with the commente
 test('Enter on a saved reply inserts it without sending, and Escape closes the picker', function () {
     [$user, $conversation] = savedRepliesCommentInbox();
     $thanks = WorkspaceSavedReply::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Thanks', 'content' => 'Thanks {first_name}!']);
+    connectAiTo($user);
     $this->actingAs($user);
 
     $page = visit(route('app.inbox.index'))->resize(1280, 800);
@@ -239,6 +244,7 @@ test('Enter on a saved reply inserts it without sending, and Escape closes the p
 
 test('the picker starts empty, creates a saved reply inline and links to settings', function (int $width, int $height) {
     [$user] = savedRepliesCommentInbox();
+    connectAiTo($user);
     $this->actingAs($user);
 
     $page = visit(route('app.inbox.index'))->resize($width, $height);
@@ -292,6 +298,7 @@ test('the direct message composer inserts a saved reply with the participant fil
     $thanks = WorkspaceSavedReply::factory()->create(['workspace_id' => $account->workspace_id, 'name' => 'Thanks', 'content' => 'Hi {first_name}, thanks for writing!']);
     $user = $account->workspace->owner;
     $user->update(['current_workspace_id' => $account->workspace_id]);
+    connectAiTo($user->fresh());
     $this->actingAs($user->fresh());
 
     $dm = InboxConversation::query()->sole();
@@ -328,6 +335,7 @@ test('the direct message composer inserts a saved reply with the participant fil
 test('a member who needs approval sees no saved replies page', function () {
     [, $workspace] = savedRepliesOwner();
     $member = workspaceMember($workspace, 'approval');
+    connectAiTo($member);
     $this->actingAs($member);
 
     $page = visit(route('app.saved-replies.index'));

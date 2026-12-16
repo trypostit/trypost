@@ -27,6 +27,7 @@ beforeEach(function () {
     $this->dm = InboxConversation::query()->sole();
     $this->user = $this->account->workspace->owner;
     $this->user->update(['current_workspace_id' => $this->account->workspace_id]);
+    connectAiTo($this->user->fresh());
     $this->actingAs($this->user->fresh());
 });
 

@@ -21,6 +21,7 @@ beforeEach(function () {
     RecountInboxConversation::execute($this->conversation);
     $this->user = $this->conversation->workspace->owner;
     $this->user->update(['current_workspace_id' => $this->conversation->workspace_id]);
+    connectAiTo($this->user->fresh());
     $this->actingAs($this->user->fresh());
 });
 

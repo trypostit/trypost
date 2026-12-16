@@ -21,6 +21,7 @@ beforeEach(function () {
     RecountInboxConversation::execute($this->conversation);
     $this->user = $this->conversation->workspace->owner;
     $this->user->update(['current_workspace_id' => $this->conversation->workspace_id]);
+    connectAiTo($this->user->fresh());
     $this->actingAs($this->user->fresh());
 });
 
@@ -245,6 +246,7 @@ test('a facebook page that must be reconnected is named without an at sign', fun
 test('a member who needs approval reads the inbox without reply, resolve or bulk controls', function () {
     $member = workspaceMember($this->conversation->workspace, 'approval');
     $member->update(['current_workspace_id' => $this->conversation->workspace_id]);
+    connectAiTo($member->fresh());
     $this->actingAs($member->fresh());
 
     $page = visit(route('app.inbox.index'));

@@ -28,6 +28,7 @@ beforeEach(function () {
     RecountInboxConversation::execute($post);
     $this->user = $this->account->workspace->owner;
     $this->user->update(['current_workspace_id' => $this->account->workspace_id]);
+    connectAiTo($this->user->fresh());
     $this->actingAs($this->user->fresh());
 });
 
@@ -104,6 +105,7 @@ test('a channel that lost a permission offers to reconnect it', function () {
 test('a member who cannot fix it sees who can and no action button', function () {
     inboxSyncState($this->account, ConversationKind::DirectMessage, ['error_category' => SyncError::MessagesUnavailable]);
     $member = workspaceMember($this->account->workspace);
+    connectAiTo($member->fresh());
     $this->actingAs($member->fresh());
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
