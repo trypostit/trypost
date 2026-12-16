@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { IconArrowUpRight } from '@tabler/icons-vue';
+import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-import McpCopyField from '@/components/app/mcp/McpCopyField.vue';
-import { Button } from '@/components/ui/button';
+import IntegrationOpenButton from '@/components/app/integrations/IntegrationOpenButton.vue';
+import McpConnectorFields from '@/components/app/mcp/McpConnectorFields.vue';
 import {
     Dialog,
     DialogContent,
@@ -13,7 +13,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
-import type { McpClient, McpClientId } from '@/types/app/mcp';
+import type { McpClient, McpConnectStep } from '@/types/app/mcp';
 
 const props = defineProps<{
     client: McpClient;
@@ -22,24 +22,38 @@ const props = defineProps<{
 
 const open = defineModel<boolean>('open', { default: false });
 
-/**
- * What to do in each client once its connector page is open. ChatGPT lists
- * TryPost in its app store, so there is nothing to paste there.
- */
-const STEPS: Record<McpClientId, string[]> = {
-    claude: ['paste', 'add', 'login'],
-    chatgpt: ['open', 'login'],
-    other: ['add', 'paste', 'login'],
+const page = usePage();
+const selfHosted = computed(() => page.props.selfHosted);
+
+/** Claude and ChatGPT list TryPost Cloud in their directories; a self-hosted server is added by hand. */
+const DIRECTORY_STEPS: McpConnectStep[] = ['open', 'login'];
+const MANUAL_STEPS: McpConnectStep[] = ['add', 'login'];
+
+const steps = computed((): McpConnectStep[] => {
+    if (selfHosted.value) {
+        return MANUAL_STEPS;
+    }
+
+    return DIRECTORY_STEPS;
+});
+
+const stepNumber = (position: number): number => position + 1;
+
+const stepKey = (step: McpConnectStep): string => {
+    if (step === 'add') {
+        return `mcp.dialog.steps.add_${props.client.id}`;
+    }
+
+    return `mcp.dialog.steps.${step}`;
 };
 
-const steps = computed((): string[] => STEPS[props.client.id]);
+const openUrl = computed((): string => {
+    if (selfHosted.value) {
+        return props.client.connectorUrl;
+    }
 
-const configSnippet = (connectorName: string): string =>
-    JSON.stringify(
-        { mcpServers: { [connectorName]: { url: props.mcpUrl } } },
-        null,
-        2,
-    );
+    return props.client.directoryUrl;
+});
 
 const focusDialogFrame = (event: Event): void => {
     event.preventDefault();
@@ -66,13 +80,7 @@ const focusDialogFrame = (event: Event): void => {
                 </span>
                 <div class="flex min-w-0 flex-col gap-1">
                     <DialogTitle>
-                        {{
-                            client.labelKey
-                                ? $t('mcp.other_dialog_title')
-                                : $t('mcp.dialog.title', {
-                                      client: client.label,
-                                  })
-                        }}
+                        {{ $t('mcp.dialog.title', { client: client.label }) }}
                     </DialogTitle>
                     <DialogDescription>
                         {{ $t('mcp.dialog.description') }}
@@ -91,14 +99,14 @@ const focusDialogFrame = (event: Event): void => {
                         class="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold tabular-nums"
                         aria-hidden="true"
                     >
-                        {{ index + 1 }}
+                        {{ stepNumber(index) }}
                     </span>
-                    {{ $t(`mcp.dialog.steps.${client.id}.${step}`) }}
+                    {{ $t(stepKey(step), { client: client.label }) }}
                 </li>
             </ol>
 
             <div
-                v-if="!client.listed"
+                v-if="selfHosted"
                 class="overflow-hidden rounded-xl border border-border-strong bg-card"
             >
                 <div
@@ -116,29 +124,14 @@ const focusDialogFrame = (event: Event): void => {
                             aria-hidden="true"
                             class="size-3.5 text-foreground"
                         />
-                        {{ client.labelKey ? $t(client.label) : client.label }}
+                        {{ client.label }}
                     </span>
                 </div>
-                <div class="flex flex-col gap-3 p-4">
-                    <McpCopyField
-                        :label="$t('mcp.name_label')"
-                        :value="$t('mcp.connector_name')"
-                        testid="mcp-dialog-name"
-                    />
-                    <McpCopyField
-                        :label="$t('mcp.url_label')"
-                        :value="mcpUrl"
-                        testid="mcp-dialog-url"
-                        ltr
-                    />
-                    <McpCopyField
-                        v-if="!client.settingsUrl"
-                        :label="$t('mcp.config_label')"
-                        :value="configSnippet($t('mcp.connector_name'))"
-                        testid="mcp-dialog-config"
-                        multiline
-                    />
-                </div>
+                <McpConnectorFields
+                    :mcp-url="mcpUrl"
+                    testid="mcp-dialog"
+                    class="p-4"
+                />
             </div>
 
             <DialogFooter>
@@ -150,17 +143,11 @@ const focusDialogFrame = (event: Event): void => {
                     <Spinner class="size-3.5 shrink-0 text-primary-text" />
                     {{ $t('mcp.dialog.waiting') }}
                 </p>
-                <Button
-                    v-if="client.settingsUrl"
-                    as="a"
-                    :href="client.settingsUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                <IntegrationOpenButton
+                    :name="client.label"
+                    :href="openUrl"
                     data-testid="mcp-dialog-open"
-                >
-                    {{ $t('mcp.dialog.open', { client: client.label }) }}
-                    <IconArrowUpRight class="size-4 rtl:-scale-x-100" />
-                </Button>
+                />
             </DialogFooter>
         </DialogContent>
     </Dialog>

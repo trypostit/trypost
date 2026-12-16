@@ -13,7 +13,7 @@ return [
             'personal' => '개인',
             'workspace' => '워크스페이스',
             'content' => '콘텐츠',
-            'integrations' => '연동',
+            'developers' => '개발자',
         ],
         'items' => [
             'profile' => '프로필',
@@ -27,6 +27,7 @@ return [
             'webhooks' => '웹훅',
             'api_keys' => 'API',
             'mcp' => 'MCP',
+            'integrations' => '연동',
             'billing' => '결제',
         ],
     ],

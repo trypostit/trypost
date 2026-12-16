@@ -45,6 +45,12 @@ const tourOnScreen = useTourOnScreen();
 const connected = ref(false);
 const prompt = computed(() => page.props.mcpPrompt ?? null);
 
+const CONNECT_PAGES = [
+    'app/settings/workspace/Mcp',
+    'app/settings/workspace/integrations/Index',
+    'app/settings/workspace/integrations/Show',
+];
+
 /**
  * Invites the user to connect an AI until they connect one or say not now.
  * Connecting is a desktop task, and the "How did you find us?" survey and an
@@ -75,7 +81,7 @@ const visible = computed((): boolean => {
         return false;
     }
 
-    return page.component !== 'app/settings/workspace/Mcp';
+    return !CONNECT_PAGES.includes(page.component);
 });
 
 /** How long the card waits before it shows, in milliseconds. */
@@ -132,7 +138,7 @@ const connect = (client: McpClient): void => {
 
 let stopConfetti = (): void => {};
 
-/** An AI connected: hide the card, close the steps and celebrate, as the MCP settings do. */
+/** An AI connected: hide the card, close the steps and celebrate, as the integration pages do. */
 const celebrateConnection = (): void => {
     connected.value = true;
     dialogOpen.value = false;

@@ -6,17 +6,10 @@ return [
     'title' => 'MCP',
     'subtitle' => '将 AI 助手连接到你的工作区。',
     'copy' => '复制',
-    'connect' => '连接 :client',
     'name_label' => '名称',
     'url_label' => '服务器 URL',
     'config_label' => '配置',
-    'tabs' => [
-        'connected' => '已连接的应用',
-        'connect' => '连接应用',
-    ],
-    'connect_other' => '连接',
-    'other_hint' => '任何支持 MCP 的应用。',
-    'other_dialog_title' => '将 TryPost 连接到其他应用',
+    'connect_app' => '连接应用',
     'connected_description' => '你已登录的助手。可以断开不再使用的连接。',
     'connected_empty_title' => '暂无已连接的应用',
     'connected_empty' => '连接 Claude、ChatGPT 或其他应用后会显示在这里。',
@@ -52,27 +45,15 @@ return [
         'error_code' => '错误: :error',
     ],
 
-    'other_clients_title' => '其他应用',
-
     'dialog' => [
         'title' => '将 TryPost 连接到 :client',
         'description' => '大约一分钟即可完成。连接成功后此页面会自动更新。',
         'open' => '打开 :client',
         'steps' => [
-            'claude' => [
-                'paste' => '将 URL 粘贴到连接器的 URL 字段',
-                'add' => '点击“添加”，然后点击“连接”',
-                'login' => '登录 TryPost 并选择工作区',
-            ],
-            'chatgpt' => [
-                'open' => '在 ChatGPT 中打开 TryPost 并点击“连接”',
-                'login' => '登录 TryPost 并选择工作区',
-            ],
-            'other' => [
-                'add' => '在你的应用中添加自定义 MCP 服务器',
-                'paste' => '粘贴名称和 URL，或粘贴配置',
-                'login' => '登录 TryPost 并选择工作区',
-            ],
+            'open' => '在 :client 中打开 TryPost 并点击“连接”',
+            'login' => '登录 TryPost 并选择工作区',
+            'add_chatgpt' => '在 ChatGPT 中开启 Developer mode，创建连接器并粘贴以下内容。ChatGPT 需要能通过公网 HTTPS 访问你的 TryPost 地址。',
+            'add_claude' => '在 Claude 中添加自定义连接器并粘贴以下内容。Claude 需要能通过公网 HTTPS 访问你的 TryPost 地址。',
         ],
         'waiting' => '正在等待你的 AI 连接…',
     ],

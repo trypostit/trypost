@@ -6,17 +6,10 @@ return [
     'title' => 'MCP',
     'subtitle' => 'Yapay zekâ asistanlarını bağlayın.',
     'copy' => 'Kopyala',
-    'connect' => ':client bağla',
     'name_label' => 'Ad',
     'url_label' => 'Sunucu URL’si',
     'config_label' => 'Config',
-    'tabs' => [
-        'connected' => 'Bağlı uygulamalar',
-        'connect' => 'Uygulama bağla',
-    ],
-    'connect_other' => 'Bağla',
-    'other_hint' => 'MCP destekleyen her uygulama.',
-    'other_dialog_title' => 'TryPost\'u başka bir uygulamaya bağla',
+    'connect_app' => 'Uygulama bağla',
     'connected_description' => 'Giriş yaptığınız asistanlar. Artık kullanmadıklarınızın bağlantısını kesebilirsiniz.',
     'connected_empty_title' => 'Bağlı uygulama yok',
     'connected_empty' => 'Burada görmek için Claude, ChatGPT veya başka bir uygulama bağla.',
@@ -52,27 +45,15 @@ return [
         'error_code' => 'Hata: :error',
     ],
 
-    'other_clients_title' => 'Diğer uygulamalar',
-
     'dialog' => [
         'title' => ':client ile TryPost’u bağla',
         'description' => 'Yaklaşık bir dakika sürer. Bağlandığınız anda bu sayfa güncellenir.',
         'open' => ':client uygulamasını aç',
         'steps' => [
-            'claude' => [
-                'paste' => 'URL’yi bağlayıcının URL alanına yapıştır',
-                'add' => 'Ekle’ye, ardından Bağlan’a tıkla',
-                'login' => 'TryPost’a giriş yap ve workspace’i seç',
-            ],
-            'chatgpt' => [
-                'open' => 'ChatGPT’de TryPost’u aç ve Bağlan’a tıkla',
-                'login' => 'TryPost’a giriş yap ve workspace’i seç',
-            ],
-            'other' => [
-                'add' => 'Uygulamana özel bir MCP sunucusu ekle',
-                'paste' => 'Adı ve URL’yi ya da yapılandırmayı yapıştır',
-                'login' => 'TryPost’a giriş yap ve workspace’i seç',
-            ],
+            'open' => 'TryPost’u :client içinde aç ve Bağlan’a tıkla',
+            'login' => 'TryPost’a giriş yap ve workspace’i seç',
+            'add_chatgpt' => 'ChatGPT’de Developer mode’u aç, bir bağlayıcı oluştur ve bu değerleri yapıştır. ChatGPT’nin TryPost adresine herkese açık HTTPS üzerinden erişebilmesi gerekir.',
+            'add_claude' => 'Claude’da özel bir bağlayıcı ekle ve bu değerleri yapıştır. Claude’un TryPost adresine herkese açık HTTPS üzerinden erişebilmesi gerekir.',
         ],
         'waiting' => 'Yapay zekânın bağlanması bekleniyor…',
     ],

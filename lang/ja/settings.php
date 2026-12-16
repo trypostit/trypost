@@ -13,7 +13,7 @@ return [
             'personal' => '個人',
             'workspace' => 'ワークスペース',
             'content' => 'コンテンツ',
-            'integrations' => '連携',
+            'developers' => '開発者',
         ],
         'items' => [
             'profile' => 'プロフィール',
@@ -27,6 +27,7 @@ return [
             'webhooks' => 'ウェブフック',
             'api_keys' => 'API',
             'mcp' => 'MCP',
+            'integrations' => '連携',
             'billing' => 'お支払い',
         ],
     ],
