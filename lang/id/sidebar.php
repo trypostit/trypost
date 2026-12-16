@@ -40,6 +40,7 @@ return [
     'mobile_title' => 'Navigasi',
     'mobile_description' => 'Navigasi utama aplikasi.',
     'repurposes' => 'Repurpose',
+    'inbox' => 'Inbox',
     'posts' => [
         'all' => 'Semua',
     ],

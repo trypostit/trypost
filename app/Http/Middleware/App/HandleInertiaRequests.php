@@ -7,6 +7,7 @@ namespace App\Http\Middleware\App;
 use App\Actions\AccessToken\HasConnectedMcpClient;
 use App\Actions\Analytics\ShowPostingStreak;
 use App\Actions\Changelog\BuildChangelogProps;
+use App\Actions\Inbox\CountOpenInboxMessages;
 use App\Actions\Wallet\ShowWalletStatus;
 use App\Enums\Auth\SocialAuthProvider;
 use App\Enums\Media\CropPreset;
@@ -84,6 +85,9 @@ class HandleInertiaRequests extends Middleware
             'tracking' => Inertia::always(! $impersonating && ! $request->routeIs('admin.*')),
             'usage' => fn (): ?array => $account && ! $isSelfHosted ? $account->usage() : null,
             'features' => fn (): ?array => $account && ! $isSelfHosted ? $account->featureLimits() : null,
+            ...($user?->currentWorkspace && SocialPlatform::inboxModuleEnabled() ? [
+                'inbox' => fn (): array => CountOpenInboxMessages::execute($user->currentWorkspace),
+            ] : []),
             'walletStatus' => fn (): ?array => ShowWalletStatus::forPage($user),
             ...($user ? BuildChangelogProps::execute($user) : []),
             'flash' => Inertia::always(fn (): array => $request->session()->get('flash', [])),

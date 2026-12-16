@@ -56,7 +56,8 @@ class ThreadsPublisher
 
     private string $baseUrl;
 
-    private Post $post;
+    /** Null for an inbox reply, which has no post to keep a checkpoint on. */
+    private ?Post $post = null;
 
     private SocialAccount $account;
 
@@ -93,6 +94,31 @@ class ThreadsPublisher
             fn (): array => $this->publishSegment($content, $post->mediaItems, $this->containerOptions($post, $content), $rootHash),
             $this->publishReply(...),
         );
+    }
+
+    /**
+     * Publishes a text reply to a post or to a reply.
+     *
+     * @see https://developers.facebook.com/documentation/threads/retrieve-and-manage-replies/create-replies.md
+     *
+     * @return array{id: string, url: ?string}
+     */
+    public function replyTo(SocialAccount $account, string $replyToId, string $text): array
+    {
+        $this->account = $account;
+
+        if ($account->needsProactiveTokenRefresh()) {
+            app(ConnectionVerifier::class)->refreshToken($account);
+        }
+
+        $options = ['reply_to_id' => $replyToId];
+        $segmentKey = PublishCheckpoint::threadsSegment(ThreadProgress::hash($text, collect()), $options);
+
+        return $this->publishMediaWithRetry(function () use ($text, $options, $segmentKey): array {
+            $containerId = $this->createContainer([...$this->segmentSource(collect()), 'text' => $text, ...$options]);
+
+            return $this->finishContainer($containerId, $segmentKey, self::MEDIA_PROCESSING_POLLS);
+        });
     }
 
     /**
@@ -556,6 +582,10 @@ class ThreadsPublisher
      */
     private function rememberWorkflow(array $workflow): void
     {
+        if (blank($this->post)) {
+            return;
+        }
+
         $this->post->writePublication([
             'error_context' => [...($this->post->error_context ?? []), PublishCheckpoint::THREADS_WORKFLOW => $workflow],
         ]);
@@ -563,6 +593,10 @@ class ThreadsPublisher
 
     private function forgetWorkflow(): void
     {
+        if (blank($this->post)) {
+            return;
+        }
+
         $context = $this->post->error_context ?? [];
 
         if (! Arr::has($context, PublishCheckpoint::THREADS_WORKFLOW)) {

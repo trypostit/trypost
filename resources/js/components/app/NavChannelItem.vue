@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import {
     IconCalendarEvent,
     IconChevronDown,
     IconGripVertical,
+    IconMessages,
     IconPlus,
     IconTrendingUp,
 } from '@tabler/icons-vue';
@@ -36,8 +37,9 @@ import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
 import { usePublishView } from '@/composables/app/usePublishView';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { useActiveUrl } from '@/composables/useActiveUrl';
-import { insights } from '@/routes/app/channels';
+import { inbox, insights } from '@/routes/app/channels';
 import { channelName, type SidebarChannel } from '@/types/app/channel';
+import type { InboxCounts } from '@/types/app/inbox';
 import { isConnectionLost } from '@/types/social-account-status';
 
 const props = defineProps<{
@@ -55,6 +57,7 @@ const channelActionClass =
 const channelCardItemClass =
     'flex min-h-8 items-center gap-2 rounded-md py-2 ps-2 pe-3 text-sm leading-4 font-medium outline-hidden transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-muted-foreground';
 
+const page = usePage();
 const { canManageAccounts, canCreatePost } = useWorkspaceAbilities();
 const { urlIsActive } = useActiveUrl();
 const { isActiveChannel } = useActiveChannel();
@@ -74,6 +77,11 @@ const hoverCardOpen = computed((): false | undefined => {
 
 const isCurrent = computed(() => isActiveChannel(props.channel.id));
 const hasScheduledPosts = computed(() => props.channel.scheduled_posts_count > 0);
+const inboxCounts = computed(() => page.props.inbox as InboxCounts | undefined);
+const openInboxCount = computed(
+    (): number => inboxCounts.value?.channels[props.channel.id] ?? 0,
+);
+const hasOpenInbox = computed(() => openInboxCount.value > 0);
 const lostConnection = computed(() => isConnectionLost(props.channel.status));
 
 const avatarStatus = computed((): SidebarChannel['status'] | null => {
@@ -201,6 +209,15 @@ const composePost = (): void => {
                     {{ $t('channels.publish') }}
                 </Link>
                 <Link
+                    v-if="channel.has_inbox"
+                    :href="inbox.url(channel.id)"
+                    :class="channelCardItemClass"
+                    :data-testid="`sidebar-channel-${channel.id}-card-inbox`"
+                >
+                    <IconMessages />
+                    {{ $t('sidebar.inbox') }}
+                </Link>
+                <Link
                     :href="insights.url(channel.id)"
                     :class="channelCardItemClass"
                     :data-testid="`sidebar-channel-${channel.id}-card-insights`"
@@ -290,6 +307,25 @@ const composePost = (): void => {
                                     class="flex w-6 shrink-0 justify-center tabular-nums"
                                     :data-testid="`sidebar-channel-${channel.id}-publish-count`"
                                 >{{ channel.scheduled_posts_count }}</span>
+                            </Link>
+                        </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                    <SidebarMenuSubItem v-if="channel.has_inbox">
+                        <SidebarMenuSubButton
+                            as-child
+                            :is-active="urlIsActive(inbox.url(channel.id))"
+                        >
+                            <Link
+                                :href="inbox.url(channel.id)"
+                                :data-testid="`sidebar-channel-${channel.id}-inbox`"
+                            >
+                                <IconMessages />
+                                <span class="min-w-0 flex-1 truncate">{{ $t('sidebar.inbox') }}</span>
+                                <span
+                                    v-if="hasOpenInbox"
+                                    class="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary-subtle px-1.5 text-xs font-medium text-primary-text tabular-nums"
+                                    :data-testid="`sidebar-channel-${channel.id}-inbox-count`"
+                                >{{ openInboxCount }}</span>
                             </Link>
                         </SidebarMenuSubButton>
                     </SidebarMenuSubItem>

@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDialog';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
+import { filled } from '@/lib/helpers';
 import { settings } from '@/routes/app/channels';
 import type { MultiSelectOption } from '@/types/multi-select';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
@@ -22,6 +23,7 @@ interface Channel {
     avatar_url: string | null;
     status?: SocialAccountStatusValue | null;
     insights_off?: boolean;
+    disabled_reason?: string | null;
 }
 
 const props = withDefaults(
@@ -31,10 +33,24 @@ const props = withDefaults(
         /** Opens as a bottom sheet on phones instead of a popover. */
         sheetBelowSm?: boolean;
         canTurnOnInsights?: boolean;
+        bareOnMobile?: boolean;
     }>(),
-    { testId: 'posts-channel', sheetBelowSm: false, canTurnOnInsights: false },
+    {
+        testId: 'posts-channel',
+        sheetBelowSm: false,
+        canTurnOnInsights: false,
+        bareOnMobile: false,
+    },
 );
 const selectedIds = defineModel<string[]>({ required: true });
+
+const isUnavailable = (channel: Channel): boolean => {
+    if (channel.insights_off === true) {
+        return true;
+    }
+
+    return filled(channel.disabled_reason);
+};
 
 const options = computed((): MultiSelectOption[] =>
     props.channels.map((channel) => ({
@@ -42,7 +58,8 @@ const options = computed((): MultiSelectOption[] =>
         label: channel.display_label,
         searchText: `${channel.display_label} ${channel.username ?? ''} ${getPlatformLabel(channel.platform)}`,
         ariaLabel: `${channel.display_label} (${getPlatformLabel(channel.platform)})`,
-        disabled: channel.insights_off === true,
+        disabled: isUnavailable(channel),
+        disabledReason: channel.disabled_reason ?? undefined,
     })),
 );
 
@@ -80,6 +97,7 @@ const { open: openConnectDialog } = useConnectChannelDialog();
         content-class="w-96"
         icon-only-on-mobile
         :sheet-below-sm="sheetBelowSm"
+        :bare-on-mobile="bareOnMobile"
     >
         <template #icon>
             <IconLayoutGrid class="size-4" />

@@ -54,3 +54,29 @@ test('two switches toggled quickly both persist', function () {
         ->and($preference->collaboration)->toBeFalse();
     $page->assertNoJavaScriptErrors();
 });
+
+test('the comments and reviews switch shows with the inbox on and saves on its own', function () {
+    switchInbox(true);
+    $user = notificationPreferencesUser();
+    $this->actingAs($user);
+
+    $page = visit(route('app.notifications.preferences'));
+    waitFor($page, '@notifications-inbox_activity');
+    $page->assertAttribute('@notifications-inbox_activity', 'data-state', 'checked');
+
+    $page->click('@notifications-inbox_activity');
+    waitFor($page, '@notifications-saved-inbox_activity');
+
+    expect(NotificationPreference::query()->where('user_id', $user->id)->sole()->inbox_activity)->toBeFalse();
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the comments and reviews switch is hidden while the inbox is off', function () {
+    $user = notificationPreferencesUser();
+    $this->actingAs($user);
+
+    $page = visit(route('app.notifications.preferences'));
+    waitFor($page, '@notifications-collaboration');
+    $page->assertMissing('@notifications-inbox_activity')
+        ->assertNoJavaScriptErrors();
+});

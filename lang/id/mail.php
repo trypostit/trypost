@@ -34,6 +34,25 @@ return [
         'ignore' => 'Kalau kamu tidak merasa membuat akun, abaikan saja email ini.',
     ],
 
+    'inbox_activity' => [
+        'subject' => '{1} :count orang mengomentari postingan :network kamu|[0,*] :count orang mengomentari postingan :network kamu',
+        'title' => 'Komentar baru di postinganmu',
+        'heading' => '{1} :count orang mengomentari postinganmu|[0,*] :count orang mengomentari postinganmu',
+        'subtitle' => 'Balas selagi masih hangat agar obrolannya berlanjut.',
+        'published_at' => 'Diterbitkan :time (:timezone)',
+        'post_without_text' => 'Postingan tanpa teks',
+        'button' => 'Lihat komentar',
+        'review_subject_rated' => 'Ulasan :stars baru di :channel',
+        'review_subject' => 'Ulasan baru di :channel',
+        'review_title' => 'Ulasan baru',
+        'review_heading_rated' => 'Ulasan baru :stars',
+        'review_heading' => 'Ulasan baru',
+        'review_subtitle' => 'Ucapkan terima kasih atau balas selagi ulasannya masih baru.',
+        'reviewed_at' => 'Diulas :time (:timezone)',
+        'review_without_text' => 'Rating tanpa ulasan tertulis',
+        'review_button' => 'Lihat ulasan',
+    ],
+
     'password_reset' => [
         'subject' => 'Reset kata sandi kamu',
         'preview' => 'Reset kata sandi kamu.',

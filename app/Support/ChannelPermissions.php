@@ -50,7 +50,8 @@ class ChannelPermissions
      * publishing need (the publish scopes and `required_scopes`), so a list
      * that leaves one out turns an optional feature off and never breaks a
      * connect or a publish. A requirement any granted alternative meets adds
-     * nothing; else its first alternative is asked for.
+     * nothing; else its first alternative is asked for. The inbox's scopes are
+     * added while the inbox is on.
      *
      * @return list<string>
      */
@@ -65,6 +66,7 @@ class ChannelPermissions
 
         return collect($configured)
             ->merge(self::unmetRequirements($configured, $required))
+            ->merge($platform->inboxConnectScopes())
             ->unique()
             ->values()
             ->all();
@@ -130,6 +132,20 @@ class ChannelPermissions
     public static function lacks(SocialAccount $account, GatedFeature $feature): bool
     {
         return filled(self::missingScope($account, $feature));
+    }
+
+    /**
+     * Whether the account's stored grant holds every requirement (an unknown grant lacks none).
+     *
+     * @param  list<string|list<string>>  $requirements
+     */
+    public static function grants(SocialAccount $account, array $requirements): bool
+    {
+        if (blank($account->scopes)) {
+            return true;
+        }
+
+        return blank(self::unmetRequirements($account->scopes, $requirements));
     }
 
     /**

@@ -11,6 +11,7 @@ return [
         'app_password' => 'App Password',
         'app_password_placeholder' => 'xxxx-xxxx-xxxx-xxxx',
         'app_password_hint' => 'Untuk keamanan, gunakan <strong>App Password</strong>. Buat satu di <a href="https://bsky.app/settings/app-passwords" target="_blank" class="underline">bsky.app/settings</a>.',
+        'message_access_hint' => 'Untuk membalas pesan dari TryPost, aktifkan “Allow access to your direct messages” saat membuat app password.',
         'submit' => 'Hubungkan Bluesky',
         'submitting' => 'Menghubungkan...',
         'invalid_credentials' => 'Kredensial tidak valid.',

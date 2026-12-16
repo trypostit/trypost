@@ -12,6 +12,8 @@ use Throwable;
 
 trait HasSocialHttpClient
 {
+    private const int SOCIAL_HTTP_TIMEOUT_SECONDS = 120;
+
     private bool $interactiveHttp = false;
 
     /**
@@ -38,7 +40,12 @@ trait HasSocialHttpClient
             sleepMilliseconds: 5000,
             when: fn (Throwable $exception): bool => $exception instanceof RequestException && $exception->response->tooManyRequests(),
             throw: false,
-        )->timeout(120);
+        )->timeout($this->socialHttpTimeout());
+    }
+
+    protected function socialHttpTimeout(): int
+    {
+        return self::SOCIAL_HTTP_TIMEOUT_SECONDS;
     }
 
     protected function redactResponseBody(string $body): string

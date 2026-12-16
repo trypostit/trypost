@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Inbox\DeleteChannelInbox;
 use App\Actions\Post\DeleteChannelPosts;
 use App\Actions\Post\Queue\ReflowChannelQueue;
 use App\Enums\Repurpose\Status as RepurposeStatus;
@@ -71,6 +72,7 @@ class SocialController extends Controller
         try {
             ReflowChannelQueue::withLock([$account->id], fn () => DB::transaction(function () use ($account): void {
                 DeleteChannelPosts::forAccount($account);
+                DeleteChannelInbox::forAccount($account);
 
                 $account->delete();
             }));

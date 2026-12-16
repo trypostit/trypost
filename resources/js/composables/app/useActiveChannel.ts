@@ -3,12 +3,13 @@ import {
     board,
     calendar,
     grid,
+    inbox,
     insights,
     publish,
     settings,
 } from '@/routes/app/channels';
 
-const CHANNEL_PAGES = [board, calendar, grid, insights, publish, settings];
+const CHANNEL_PAGES = [board, calendar, grid, inbox, insights, publish, settings];
 
 export const useActiveChannel = () => {
     const { urlIsActive } = useActiveUrl();

@@ -2,8 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Actions\Inbox\RecountInboxConversation;
+use App\Actions\Inbox\StoreInboxMedia;
 use App\Actions\Wallet\RecordWalletEntry;
 use App\Actions\Wallet\VerifyWalletLedger;
+use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingSubject;
+use App\Dto\Inbox\MessageLimit;
+use App\Dto\Inbox\PollResult;
+use App\Dto\Inbox\SentReply;
+use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\MessageDirection;
+use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\Plan\Slug;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
@@ -13,11 +23,15 @@ use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\TransactionType;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
+use App\Jobs\Inbox\StoreInboxMediaJob;
+use App\Jobs\Media\ImportRemoteMedia;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Post\UpdatePostTool;
 use App\Models\AccessToken;
 use App\Models\Account;
 use App\Models\AnalyticsPublication;
+use App\Models\InboxConversation;
+use App\Models\InboxMessage;
 use App\Models\Plan;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -27,10 +41,14 @@ use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Models\Workspace;
 use App\Services\Http\HostResolver;
+use App\Services\Inbox\Contracts\DirectMessageDriver;
+use App\Services\Inbox\Contracts\InboxDriver;
+use App\Services\Inbox\InboxDrivers;
 use App\Support\ChannelPermissions;
 use App\Support\Social\PendingConnection;
 use App\Support\Social\Poll;
 use App\Support\Wallet\WalletLock;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -77,7 +95,7 @@ pest()->extend(TestCase::class)
         ApiRequestor::setHttpClient(null);
         fakePwnedPasswords();
         fakeChatGptEgressRanges();
-        Queue::fake([BootstrapAccountAnalytics::class]);
+        Queue::fake([BootstrapAccountAnalytics::class, StoreInboxMediaJob::class]);
     })
     ->in('Feature', 'Unit');
 
@@ -883,6 +901,20 @@ function mcpAccessToken(
     return $token->refresh();
 }
 
+function switchInbox(bool $on): void
+{
+    config()->set('trypost.inbox.networks', array_map(fn (): bool => $on, config()->array('trypost.inbox.networks')));
+}
+
+function switchInboxOnlyOn(Platform ...$platforms): void
+{
+    switchInbox(false);
+
+    foreach ($platforms as $platform) {
+        config()->set("trypost.inbox.networks.{$platform->value}", true);
+    }
+}
+
 /**
  * Connects an AI to the user's current workspace, as connecting one through
  * MCP does, so the in-app invitation to connect one (`McpPromptTour`) is not
@@ -1644,4 +1676,228 @@ function gateFeature(Platform $platform, GatedFeature $feature, array $scopes, a
         "trypost.platforms.{$platform->value}.permissions.{$feature->value}" => ['scopes' => $scopes, ...$copy],
         "trypost.platforms.{$platform->value}.scopes" => [...ChannelPermissions::requestedScopes($platform), ...$scopes],
     ]);
+}
+
+/**
+ * Runs the copy of every inbox file still waiting, as the queued
+ * StoreInboxMediaJob would (it is faked in every feature test).
+ */
+function storeAllInboxMedia(): void
+{
+    InboxMessage::query()->get()->each(fn (InboxMessage $message): bool => StoreInboxMedia::execute($message, true, ImportRemoteMedia::timeoutSeconds()));
+    InboxConversation::query()->get()->each(fn (InboxConversation $conversation): bool => StoreInboxMedia::execute($conversation, true, ImportRemoteMedia::timeoutSeconds()));
+}
+
+function inboxIncoming(string $id, ?string $parent = null, MessageDirection $direction = MessageDirection::Inbound, string $at = '2026-10-16 10:00:00'): IncomingMessage
+{
+    return new IncomingMessage(
+        kind: ConversationKind::Comment,
+        subject: new IncomingSubject('at://did:plc:me/app.bsky.feed.post/root1', 'My post', [], 'https://bsky.app/profile/me/post/root1', CarbonImmutable::parse('2026-10-15'), 'root1'),
+        platformMessageId: $id,
+        platformParentId: $parent,
+        direction: $direction,
+        authorPlatformId: $direction === MessageDirection::Outbound ? 'did:plc:me' : 'did:plc:fan',
+        authorName: 'Fan',
+        authorUsername: 'fan.bsky.social',
+        authorAvatarUrl: null,
+        body: 'Nice post',
+        media: [],
+        platformUrl: null,
+        platformCreatedAt: CarbonImmutable::parse($at),
+    );
+}
+
+function inboxMention(string $id, ?string $parent = null, MessageDirection $direction = MessageDirection::Inbound, string $subjectId = 'at://did:plc:fan/app.bsky.feed.post/m1', string $at = '2026-10-16 10:00:00'): IncomingMessage
+{
+    return new IncomingMessage(
+        kind: ConversationKind::Mention,
+        subject: new IncomingSubject($subjectId, 'Hey @me look', [], 'https://bsky.app/profile/fan/post/m1', CarbonImmutable::parse('2026-10-16'), null, [], 'Fan', 'fan.bsky.social', null),
+        platformMessageId: $id,
+        platformParentId: $parent,
+        direction: $direction,
+        authorPlatformId: $direction === MessageDirection::Outbound ? 'did:plc:me' : 'did:plc:fan',
+        authorName: 'Fan',
+        authorUsername: 'fan.bsky.social',
+        authorAvatarUrl: null,
+        body: 'Hey @me look',
+        media: [],
+        platformUrl: null,
+        platformCreatedAt: CarbonImmutable::parse($at),
+    );
+}
+
+function inboxBlueskyJwt(string $scope): string
+{
+    $encode = fn (array $part): string => rtrim(strtr(base64_encode((string) json_encode($part)), '+/', '-_'), '=');
+
+    return "{$encode(['alg' => 'ES256K', 'typ' => 'at+jwt'])}.{$encode(['scope' => $scope, 'sub' => 'did:plc:me'])}.signature";
+}
+
+function fakeInboxDriver(InboxDriver $driver): void
+{
+    app()->instance(InboxDrivers::class, new class($driver) extends InboxDrivers
+    {
+        public function __construct(private InboxDriver $driver) {}
+
+        public function for(Platform $platform): ?InboxDriver
+        {
+            return $this->driver;
+        }
+    });
+}
+
+function fakeDirectMessageDriver(?int $windowHours = 24, int $max = 1000, ReplyLengthUnit $unit = ReplyLengthUnit::Bytes): InboxDriver&DirectMessageDriver
+{
+    $driver = new class($windowHours, $max, $unit) implements DirectMessageDriver, InboxDriver
+    {
+        /** @var list<array{conversation: string, text: string}> */
+        public array $sent = [];
+
+        public function __construct(private ?int $windowHours, private int $max, private ReplyLengthUnit $unit) {}
+
+        public function kinds(): array
+        {
+            return [ConversationKind::Comment, ConversationKind::DirectMessage];
+        }
+
+        public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): PollResult
+        {
+            return new PollResult([], $cursor);
+        }
+
+        public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentReply
+        {
+            return new SentReply('reply-'.Str::random(6), null, CarbonImmutable::now());
+        }
+
+        public function replyLength(SocialAccount $account): int
+        {
+            return 1000;
+        }
+
+        public function replyLengthUnit(): ReplyLengthUnit
+        {
+            return ReplyLengthUnit::Characters;
+        }
+
+        public function prefillsMention(): bool
+        {
+            return false;
+        }
+
+        public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentReply
+        {
+            $this->sent[] = ['conversation' => $conversation->id, 'text' => $text];
+
+            return new SentReply('mid-'.count($this->sent), null, CarbonImmutable::now());
+        }
+
+        public function directMessageText(InboxConversation $conversation, string $text): string
+        {
+            return $text;
+        }
+
+        public function directMessageLimit(SocialAccount $account): MessageLimit
+        {
+            return new MessageLimit($this->max, $this->unit);
+        }
+
+        public function hasReplyWindow(): bool
+        {
+            return $this->windowHours !== null;
+        }
+
+        public function replyWindowEndsAt(?CarbonImmutable $lastInboundAt): ?CarbonImmutable
+        {
+            return $this->windowHours === null ? null : $lastInboundAt?->addHours($this->windowHours);
+        }
+    };
+
+    fakeInboxDriver($driver);
+
+    return $driver;
+}
+
+function inboxDirectIncoming(string $id, MessageDirection $direction = MessageDirection::Inbound, string $at = '2026-10-16 10:00:00', string $participant = 'igsid-1', bool $removed = false): IncomingMessage
+{
+    $isOutbound = $direction === MessageDirection::Outbound;
+
+    return new IncomingMessage(
+        kind: ConversationKind::DirectMessage,
+        subject: new IncomingSubject($participant, null, [], null, null, null, [], 'Ana Fan', 'ana.fan', 'https://cdn.example/ana.jpg'),
+        platformMessageId: $id,
+        platformParentId: null,
+        direction: $direction,
+        authorPlatformId: $isOutbound ? 'ig-me' : $participant,
+        authorName: $isOutbound ? 'Me' : 'Ana Fan',
+        authorUsername: $isOutbound ? 'me' : 'ana.fan',
+        authorAvatarUrl: null,
+        body: 'Hi there',
+        media: [],
+        platformUrl: null,
+        platformCreatedAt: CarbonImmutable::parse($at),
+        removed: $removed,
+    );
+}
+
+/**
+ * A JavaScript expression, about `element`, true once the element is laid out
+ * and fully inside the viewport. Pass it to waitForState().
+ */
+function inViewport(): string
+{
+    return '(r => r.width > 0 && r.height > 0 && r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth)(element.getBoundingClientRect())';
+}
+
+/**
+ * Wait until both elements exist and the expression, written about their
+ * boxes `a` and `b` (DOMRect), is true: "a.bottom <= b.top".
+ */
+function waitForLayout(mixed $page, string $first, string $second, string $expression): void
+{
+    $first = jsSelector($first);
+    $second = jsSelector($second);
+
+    waitForCondition($page, "((x, y) => Boolean(x && y && ((a, b) => {$expression})(x.getBoundingClientRect(), y.getBoundingClientRect())))(document.querySelector({$first}), document.querySelector({$second}))");
+}
+
+/**
+ * A second post with one open comment in the same workspace, with the
+ * reorder hint already seen so it does not cover the post list.
+ */
+function inboxSecondConversation(InboxConversation $conversation, string $subject = 'Second post'): InboxConversation
+{
+    $second = InboxConversation::factory()->create([
+        'social_account_id' => $conversation->social_account_id,
+        'workspace_id' => $conversation->workspace_id,
+        'subject_text' => $subject,
+    ]);
+    InboxMessage::factory()->for($second, 'conversation')->create(['body' => 'Nice one']);
+    RecountInboxConversation::execute($second);
+    test()->user->forceFill(['inbox_reorder_hint_seen_at' => now()])->saveQuietly();
+    test()->actingAs(test()->user->fresh());
+
+    return $second;
+}
+
+/**
+ * A mention conversation of the channel with one open mention.
+ */
+function inboxMentionThread(InboxConversation $comments): InboxMessage
+{
+    $conversation = InboxConversation::factory()->create([
+        'social_account_id' => $comments->social_account_id,
+        'kind' => ConversationKind::Mention,
+        'subject_text' => 'Shoutout to @me',
+        'participant_username' => 'fan.bsky.social',
+    ]);
+    $mention = InboxMessage::factory()->for($conversation, 'conversation')->create([
+        'platform_message_id' => $conversation->platform_conversation_id,
+        'platform_message_hash' => $conversation->platform_conversation_hash,
+        'body' => 'Shoutout to @me',
+        'author_username' => 'fan.bsky.social',
+    ]);
+    RecountInboxConversation::execute($conversation);
+
+    return $mention;
 }

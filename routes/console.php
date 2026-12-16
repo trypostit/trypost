@@ -9,6 +9,8 @@ use App\Console\Commands\Analytics\DispatchPublicationMetrics;
 use App\Console\Commands\Analytics\RankPostingStreaks;
 use App\Console\Commands\CheckSocialConnections;
 use App\Console\Commands\CheckUpcomingPostConnections;
+use App\Console\Commands\Inbox\DispatchInboxSync;
+use App\Console\Commands\Inbox\PruneInbox;
 use App\Console\Commands\ProcessScheduledPosts;
 use App\Console\Commands\PruneExpiredPostHistoryCommand;
 use App\Console\Commands\PruneTemporaryUploadsCommand;
@@ -25,6 +27,7 @@ use App\Console\Commands\Wallet\ReconcileWallets;
 use App\Console\Commands\Wallet\WarnXPostsAtRisk;
 use App\Enums\SocialAccount\Platform;
 use App\Jobs\Analytics\FinalizeAccountDailySnapshots;
+use App\Jobs\Inbox\SendInboxActivityEmails;
 use App\Services\PostHogService;
 use App\Support\Analytics\DiscoverySchedule;
 use App\Support\Wallet\WalletBilling;
@@ -49,6 +52,13 @@ Schedule::command(WarnXPostsAtRisk::class)->hourly()->when(WalletBilling::isEnab
 Schedule::command(CheckStaleWalletAutoTopUps::class)->hourly()->when(WalletBilling::isEnabled(...))->withoutOverlapping()->onOneServer();
 Schedule::command(PollRepurposes::class)->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command(PollRssFeeds::class)->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command(DispatchInboxSync::class)->everyMinute()->withoutOverlapping()->onOneServer();
+Schedule::command(PruneInbox::class)->dailyAt('03:30')->timezone('UTC')->withoutOverlapping()->onOneServer();
+Schedule::job(new SendInboxActivityEmails)
+    ->name('inbox:send-activity-emails')
+    ->hourly()
+    ->withoutOverlapping()
+    ->onOneServer();
 Schedule::command(SyncPostHogLifecycleStages::class)->hourly()->when(PostHogService::isEnabled(...))->withoutOverlapping()->onOneServer();
 Schedule::command(DispatchAccountDailyAnalytics::class)
     ->dailyAt('02:00')
