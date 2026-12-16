@@ -1,4 +1,4 @@
-import { getPlatformLogo } from '@/composables/usePlatformLogo';
+import { platformLogoUrl } from '@/lib/app/shareCard/logos';
 import { heading, sans } from '@/lib/app/shareCard/theme';
 import type { ShareCardOptions, ShareChannel, ShareImages, ShareMetricOption } from '@/lib/app/shareCard/types';
 
@@ -83,7 +83,7 @@ const loadImage = (url: string): Promise<HTMLImageElement | null> => {
 
 /** A channel's network logo and, when it has one, its avatar. */
 const channelImageUrls = (channel: ShareChannel): string[] => {
-    const logo = getPlatformLogo(channel.platform);
+    const logo = platformLogoUrl(channel.platform);
 
     if (!channel.avatar) {
         return [logo];

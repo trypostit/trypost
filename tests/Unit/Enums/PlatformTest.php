@@ -374,7 +374,7 @@ test('instagram connectable option lists only enabled connect methods', function
 });
 
 test('google business has correct label and color', function () {
-    expect(Platform::GoogleBusiness->label())->toBe('Google Business Profile');
+    expect(Platform::GoogleBusiness->label())->toBe('Google Business');
     expect(Platform::GoogleBusiness->color())->toBe('#4285F4');
 });
 

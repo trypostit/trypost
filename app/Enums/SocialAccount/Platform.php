@@ -61,6 +61,11 @@ enum Platform: string
         return $this !== self::YouTube;
     }
 
+    public function showsDerivedMetrics(): bool
+    {
+        return $this !== self::YouTube;
+    }
+
     public function reportsPublicationFollows(): bool
     {
         return match ($this) {
@@ -106,7 +111,7 @@ enum Platform: string
             self::Mastodon => 'Mastodon',
             self::Telegram => 'Telegram',
             self::Discord => 'Discord',
-            self::GoogleBusiness => 'Google Business Profile',
+            self::GoogleBusiness => 'Google Business',
         };
     }
 

@@ -12,12 +12,12 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
-import { useYouTubeNames } from '@/composables/app/insights/useYouTubeNames';
+import { useYouTubeInsights } from '@/composables/app/insights/useYouTubeInsights';
 import date from '@/date';
 import dayjs from '@/dayjs';
 import type { CoverageRow, InsightsSyncCadence } from '@/types/analytics';
 
-const { nameKey } = useYouTubeNames();
+const { nameKey } = useYouTubeInsights();
 
 const props = defineProps<{
     cadence: InsightsSyncCadence;

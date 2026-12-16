@@ -16,6 +16,7 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useYouTubeInsights } from '@/composables/app/insights/useYouTubeInsights';
 import {
     PERFORMANCE_METRICS,
     type PerformanceMetric,
@@ -37,7 +38,27 @@ defineProps<{
     previousRange: WorkspaceAnalyticsReport['previous_range'];
     filtered?: boolean;
 }>();
-const { columns, toggleColumn } = usePerformanceColumns();
+const { columns: pickedColumns, toggleColumn } = usePerformanceColumns();
+const { showsDerivedMetrics } = useYouTubeInsights();
+
+const isShown = (metric: PerformanceMetric): boolean => {
+    if (showsDerivedMetrics.value) {
+        return true;
+    }
+
+    return metric !== 'engagement_rate';
+};
+
+const columns = computed((): PerformanceMetric[] => pickedColumns.value.filter(isShown));
+const choosableMetrics = computed((): PerformanceMetric[] => PERFORMANCE_METRICS.filter(isShown));
+
+const shownChange = (row: PerformanceRow, key: PerformanceMetric): number | null => {
+    if (!showsDerivedMetrics.value) {
+        return null;
+    }
+
+    return row[key].change;
+};
 
 const PAGE_SIZE = 10;
 
@@ -78,7 +99,7 @@ const display = (row: PerformanceRow, key: PerformanceMetric): string => {
 
 const metricCell = (row: PerformanceRow, key: PerformanceMetric): { value: string; change: number | null; changeLabel: string } => ({
     value: display(row, key),
-    change: row[key].change,
+    change: shownChange(row, key),
     changeLabel: formatPercentChange(row[key].change),
 });
 </script>
@@ -118,7 +139,7 @@ const metricCell = (row: PerformanceRow, key: PerformanceMetric): { value: strin
                     {{ $t('analytics.insights.columns') }}
                 </DropdownMenuLabel>
                 <DropdownMenuItem
-                    v-for="metric in PERFORMANCE_METRICS"
+                    v-for="metric in choosableMetrics"
                     :key="metric"
                     class="gap-2.5"
                     :disabled="

@@ -2,10 +2,8 @@
 import { computed } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
-import {
-    getPlatformLabel,
-    getPlatformLogo,
-} from '@/composables/usePlatformLogo';
+import PlatformLogo from '@/components/PlatformLogo.vue';
+import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { accountLabel } from '@/lib/app/analyticsAccounts';
 import type { AccountIdentityData } from '@/types/analytics';
 
@@ -47,11 +45,11 @@ const handle = computed(() =>
             :account-id="account.social_account_key"
             :verified="account.verified_badge"
         />
-        <img
+        <PlatformLogo
             v-else
-            :src="getPlatformLogo(account.platform)"
-            :alt="getPlatformLabel(account.platform)"
-            class="size-4 shrink-0 rounded-sm object-contain"
+            :platform="account.platform"
+            :size="16"
+            :title="null"
         />
         <span v-if="withName" class="flex min-w-0 flex-col">
             <span class="truncate text-xs font-emphasis text-foreground">{{

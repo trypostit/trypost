@@ -7,7 +7,7 @@ import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.
 import InsightsMetricName from '@/components/app/analytics/InsightsMetricName.vue';
 import ShareChartButton from '@/components/app/analytics/ShareChartButton.vue';
 import InfoTip from '@/components/app/analytics/workspace/InfoTip.vue';
-import { useYouTubeNames } from '@/composables/app/insights/useYouTubeNames';
+import { useYouTubeInsights } from '@/composables/app/insights/useYouTubeInsights';
 import date from '@/date';
 import {
     countDelta,
@@ -24,7 +24,7 @@ import type {
 } from '@/types/analytics';
 
 
-const { nameKey } = useYouTubeNames();
+const { nameKey, showsDerivedMetrics } = useYouTubeInsights();
 
 const props = defineProps<{
     report: AnalyticsReport;
@@ -77,6 +77,10 @@ const defaultCards = computed((): SummaryCard[] => [
 
 /** A card's change as the page and the share card label it: followers as a count, the rest as a percentage. */
 const cardChange = (key: SummaryMetric, change: number | null): MetricDelta | null => {
+    if (!showsDerivedMetrics.value) {
+        return null;
+    }
+
     if (change === null) {
         return null;
     }
@@ -101,8 +105,16 @@ const listedCards = computed((): SummaryCard[] => {
     }));
 });
 
+const isShown = (card: SummaryCard): boolean => {
+    if (showsDerivedMetrics.value) {
+        return true;
+    }
+
+    return card.key !== 'engagement_rate';
+};
+
 const cards = computed(() =>
-    listedCards.value.map((card) => ({
+    listedCards.value.filter(isShown).map((card) => ({
         ...card,
         change: cardChange(card.key, card.metric.change),
     })),

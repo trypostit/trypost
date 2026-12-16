@@ -24,7 +24,7 @@ import {
     numericTick,
 } from '@/components/ui/chart';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
-import { useYouTubeNames } from '@/composables/app/insights/useYouTubeNames';
+import { useYouTubeInsights } from '@/composables/app/insights/useYouTubeInsights';
 import { useCanHover } from '@/composables/app/useCanHover';
 import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import date from '@/date';
@@ -43,7 +43,7 @@ type ChartPoint = {
     [key: string]: string | number | undefined;
 };
 
-const { nameKey } = useYouTubeNames();
+const { nameKey } = useYouTubeInsights();
 
 const props = defineProps<{
     accounts: FollowerAccount[];

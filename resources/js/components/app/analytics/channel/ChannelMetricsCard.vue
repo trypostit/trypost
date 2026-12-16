@@ -40,7 +40,7 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { useYouTubeNames } from '@/composables/app/insights/useYouTubeNames';
+import { useYouTubeInsights } from '@/composables/app/insights/useYouTubeInsights';
 import date from '@/date';
 import {
     availablePresets,
@@ -65,6 +65,7 @@ import {
 } from '@/lib/app/channelMetrics';
 import {
     channelChartShareOption,
+    withoutChanges,
 } from '@/lib/app/insightsShare';
 import type { ShareMetricOption } from '@/lib/app/shareCard';
 import type {
@@ -118,7 +119,7 @@ const modes = [
 const SELECTED = 'border-transparent bg-primary-selected text-primary-text hover:bg-primary-selected hover:text-primary-text';
 
 /** Every series metric's name, kept up to date as the locale loads (see `.ai/rules/js.md`); `reactive` reads each through. */
-const { nameKey } = useYouTubeNames();
+const { nameKey, showsDerivedMetrics } = useYouTubeInsights();
 
 const seriesLabels: Record<SeriesMetric, string> = reactive({
     posts: wTrans('analytics.channel.series.posts'),
@@ -261,15 +262,22 @@ const share = computed(
 
         return {
             range,
-            build: () =>
-                channelChartShareOption(
+            build: () => {
+                const option = channelChartShareOption(
                     series,
                     specs.value,
                     chartMode.value,
                     seriesLabels,
                     props.channel,
                     range,
-                ),
+                );
+
+                if (showsDerivedMetrics.value) {
+                    return option;
+                }
+
+                return withoutChanges(option);
+            },
         };
     },
 );
@@ -281,6 +289,10 @@ const deltaOf = (metric: SeriesMetric): MetricDelta | null => {
     const series = props.series;
 
     if (!series || chartMode.value === 'previous') {
+        return null;
+    }
+
+    if (!showsDerivedMetrics.value) {
         return null;
     }
 

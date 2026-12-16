@@ -19,9 +19,14 @@ export const provideInsightsPlatforms = (
     );
 };
 
-export const useYouTubeNames = (): {
+/**
+ * What Insights shows while only YouTube channels are in view: YouTube's own names, and no number
+ * TryPost works out from YouTube data (a change between periods, a rank), which YouTube's API policies forbid.
+ */
+export const useYouTubeInsights = (): {
     nameKey: (key: string) => string;
     isLikes: (key: string) => boolean;
+    showsDerivedMetrics: ComputedRef<boolean>;
 } => {
     const onlyYouTube = inject(onlyYouTubeKey, null);
 
@@ -30,5 +35,6 @@ export const useYouTubeNames = (): {
     return {
         nameKey: (key: string): string => youtubeNameKey(key, isOn()),
         isLikes: (key: string): boolean => isYouTubeLikes(key, isOn()),
+        showsDerivedMetrics: computed((): boolean => !isOn()),
     };
 };

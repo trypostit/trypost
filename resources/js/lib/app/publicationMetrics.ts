@@ -151,7 +151,6 @@ const NETWORK_METRICS: Record<
         metrics: [
             'reactions',
             'comments',
-            'engagement_rate',
             'views',
             'shares',
             'saves',

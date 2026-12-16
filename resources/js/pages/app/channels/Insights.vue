@@ -20,7 +20,7 @@ import EmptyState from '@/components/app/EmptyState.vue';
 import LabelFilter from '@/components/app/labels/LabelFilter.vue';
 import PublishHeader from '@/components/app/publish/PublishHeader.vue';
 import { useUnfundedXReads } from '@/composables/app/channels/useUnfundedXReads';
-import { provideInsightsPlatforms } from '@/composables/app/insights/useYouTubeNames';
+import { provideInsightsPlatforms } from '@/composables/app/insights/useYouTubeInsights';
 import { useAnalyticsCoveragePoll } from '@/composables/app/useAnalyticsCoveragePoll';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import AppLayout from '@/layouts/AppLayout.vue';

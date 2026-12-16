@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, onUpdated, useId, useTemplateRef } from 'vue';
 
 import {
     getPlatformLabel,
     getPlatformLogo,
+    getPlatformLogoAspect,
+    getPlatformLogoTile,
+    WHITE_MARK_CLASSES,
 } from '@/composables/usePlatformLogo';
+import { scopeSvgIds } from '@/lib/svgIds';
 
 type PlatformLogoRing = 'background' | 'card' | 'popover' | 'sidebar';
 
@@ -13,10 +17,9 @@ const props = withDefaults(
         platform: string;
         size?: 'xs' | 'sm' | 'md' | 'lg' | number;
         ring?: PlatformLogoRing | null;
-        plain?: boolean;
         title?: string | null;
     }>(),
-    { size: 'md', ring: null, plain: false, title: undefined },
+    { size: 'md', ring: null, title: undefined },
 );
 
 const NAMED_SIZES: Record<'xs' | 'sm' | 'md' | 'lg', number> = {
@@ -27,55 +30,137 @@ const NAMED_SIZES: Record<'xs' | 'sm' | 'md' | 'lg', number> = {
 };
 
 const RING_CLASSES: Record<PlatformLogoRing, string> = {
-    background: 'border-background bg-background',
-    card: 'border-card bg-card',
-    popover: 'border-popover bg-popover',
-    sidebar: 'border-sidebar bg-sidebar',
+    background: 'border border-background bg-background',
+    card: 'border border-card bg-card',
+    popover: 'border border-popover bg-popover',
+    sidebar: 'border border-sidebar bg-sidebar',
 };
 
-const pixels = computed(() =>
-    typeof props.size === 'number' ? props.size : NAMED_SIZES[props.size],
-);
+const RING_WIDTH = 1;
 
-const radiusClass = computed(() => {
-    if (props.plain || props.ring) {
-        return 'rounded-full';
+const CORNER = 0.22;
+
+const root = useTemplateRef<HTMLElement>('root');
+const idPrefix = `platform-logo-${useId()}`;
+
+const pixels = computed((): number => {
+    if (typeof props.size === 'number') {
+        return props.size;
     }
 
-    if (pixels.value >= 24) {
-        return 'rounded-lg';
-    }
-
-    return pixels.value >= 16 ? 'rounded-md' : 'rounded-sm';
+    return NAMED_SIZES[props.size];
 });
 
-const nativeTitle = computed(() =>
-    props.title === undefined
-        ? getPlatformLabel(props.platform)
-        : (props.title ?? undefined),
+const tile = computed(() => getPlatformLogoTile(props.platform));
+
+const tileHeight = computed((): number =>
+    Math.round(pixels.value / getPlatformLogoAspect(props.platform)),
 );
+
+const tileRadius = computed((): number =>
+    Math.max(2, Math.round(tileHeight.value * CORNER)),
+);
+
+const ringClass = computed((): string => {
+    if (!props.ring) {
+        return '';
+    }
+
+    return RING_CLASSES[props.ring];
+});
 
 const boxStyle = computed(() => ({
     width: `${pixels.value}px`,
-    height: `${pixels.value}px`,
+    height: `${tileHeight.value}px`,
+    borderRadius: `${tileRadius.value}px`,
 }));
+
+const innerRadius = computed((): number => {
+    if (!props.ring) {
+        return tileRadius.value;
+    }
+
+    return Math.max(1, tileRadius.value - RING_WIDTH);
+});
+
+const logoClass = computed((): string => {
+    const mark = tile.value.whiteMark;
+
+    if (mark === null) {
+        return '';
+    }
+
+    return WHITE_MARK_CLASSES[mark];
+});
+
+/** Pinterest's white sits just inside its red circle, so no white shows on the circle's smoothed edge. */
+const ROUND_GROUND_REACH = '92%';
+
+const tileStyle = computed(() => {
+    const padding = `${Math.round(pixels.value * tile.value.inset)}px`;
+    const ground = tile.value.ground;
+
+    if (tile.value.round && ground !== null) {
+        return {
+            padding,
+            borderRadius: '50%',
+            backgroundImage: `radial-gradient(circle closest-side, ${ground} ${ROUND_GROUND_REACH}, transparent ${ROUND_GROUND_REACH})`,
+        };
+    }
+
+    return {
+        padding,
+        borderRadius: `${innerRadius.value}px`,
+        backgroundColor: ground ?? undefined,
+    };
+});
+
+const artwork = computed((): Record<string, string> => {
+    const viewBox = tile.value.viewBox;
+
+    if (viewBox === undefined) {
+        return {};
+    }
+
+    return { viewBox };
+});
+
+const nativeTitle = computed((): string | undefined => {
+    if (props.title === undefined) {
+        return getPlatformLabel(props.platform);
+    }
+
+    return props.title ?? undefined;
+});
+
+const scopeLogoIds = (): void => {
+    if (root.value) {
+        scopeSvgIds(root.value, idPrefix);
+    }
+};
+
+onMounted(scopeLogoIds);
+onUpdated(scopeLogoIds);
 </script>
 
 <template>
     <span
-        :class="[
-            'inline-flex shrink-0 overflow-hidden',
-            radiusClass,
-            ring ? ['border', RING_CLASSES[ring]] : '',
-        ]"
+        ref="root"
+        :class="['inline-flex shrink-0', ringClass]"
         :style="boxStyle"
         :title="nativeTitle"
     >
-        <img
-            :src="getPlatformLogo(platform)"
-            :alt="getPlatformLabel(platform)"
-            :class="['size-full object-cover', radiusClass]"
-            loading="lazy"
-        />
+        <span
+            class="flex size-full items-center justify-center overflow-hidden"
+            :style="tileStyle"
+        >
+            <component
+                :is="getPlatformLogo(platform)"
+                role="img"
+                :aria-label="getPlatformLabel(platform)"
+                v-bind="artwork"
+                :class="['size-full', logoClass]"
+            />
+        </span>
     </span>
 </template>

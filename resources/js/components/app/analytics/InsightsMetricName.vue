@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { IconThumbUp } from '@tabler/icons-vue';
 
-import { useYouTubeNames } from '@/composables/app/insights/useYouTubeNames';
+import { useYouTubeInsights } from '@/composables/app/insights/useYouTubeInsights';
 
 defineProps<{
     label: string;
 }>();
 
-const { nameKey, isLikes } = useYouTubeNames();
+const { nameKey, isLikes } = useYouTubeInsights();
 </script>
 
 <template>

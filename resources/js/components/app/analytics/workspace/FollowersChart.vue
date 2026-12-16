@@ -10,13 +10,14 @@ import AnalyticsModeToggle from '@/components/app/analytics/workspace/AnalyticsM
 import FollowerHistoryLineChart from '@/components/app/analytics/workspace/charts/FollowerHistoryLineChart.vue';
 import SocialAccountMetricBarChart from '@/components/app/analytics/workspace/charts/SocialAccountMetricBarChart.vue';
 import type { ChartTooltipDetail } from '@/components/ui/chart';
-import { useYouTubeNames } from '@/composables/app/insights/useYouTubeNames';
+import { useYouTubeInsights } from '@/composables/app/insights/useYouTubeInsights';
 import date from '@/date';
 import {
     FOLLOWERS_ROWS,
     followersNet,
     followersShareOption,
     shareRangeLabel,
+    withoutChanges,
 } from '@/lib/app/insightsShare';
 import type { ShareMetricOption } from '@/lib/app/shareCard';
 import {
@@ -33,7 +34,7 @@ import type {
 } from '@/types/analytics';
 
 
-const { nameKey } = useYouTubeNames();
+const { nameKey, showsDerivedMetrics } = useYouTubeInsights();
 
 const props = defineProps<{
     followers: WorkspaceAnalyticsReport['followers'];
@@ -108,6 +109,10 @@ const barDetail = (index: number): ChartTooltipDetail[] => {
         return [];
     }
 
+    if (!showsDerivedMetrics.value) {
+        return [];
+    }
+
     const start = account.value - change;
 
     return [
@@ -145,7 +150,13 @@ const canShare = computed(
         props.followers.accounts.length > 0 && props.followers.total !== null,
 );
 /** What the period added or took away across every channel, as the share card shows it. */
-const net = computed(() => followersNet(props.followers));
+const net = computed((): number | null => {
+    if (!showsDerivedMetrics.value) {
+        return null;
+    }
+
+    return followersNet(props.followers);
+});
 const shownChannels = computed(() =>
     props.channelFiltered &&
     props.totalChannels &&
@@ -157,14 +168,21 @@ const rangeLabel = computed(() => date.formatDayMonthYearRange(props.range));
 /** The period the share card names, with the channels it counts when filtered. */
 const shareRange = (): string =>
     shareRangeLabel(rangeLabel.value, shownChannels.value, props.totalChannels);
-const buildShareOption = (): ShareMetricOption =>
-    followersShareOption(
+const buildShareOption = (): ShareMetricOption => {
+    const option = followersShareOption(
         trans(nameKey('analytics.dashboard.followers')),
         props.followers,
         shareRange(),
         mode.value,
         props.colors,
     );
+
+    if (showsDerivedMetrics.value) {
+        return option;
+    }
+
+    return withoutChanges(option);
+};
 </script>
 
 <template>

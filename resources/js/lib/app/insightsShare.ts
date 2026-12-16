@@ -340,6 +340,14 @@ export const channelChartShareOption = (
     });
 };
 
+/** The option without any change between periods, for YouTube data. */
+export const withoutChanges = (option: ShareMetricOption): ShareMetricOption => ({
+    ...option,
+    change: null,
+    tiles: option.tiles.map((tile) => ({ ...tile, change: null })),
+    series: option.series.map((metric) => ({ ...metric, change: null })),
+});
+
 /** Every number of the Summary in one card, as the cards print them. */
 export const summaryShareOption = (
     tiles: ShareTile[],

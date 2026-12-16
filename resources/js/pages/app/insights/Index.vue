@@ -19,7 +19,7 @@ import LabelFilter from '@/components/app/labels/LabelFilter.vue';
 import PostChannelFilter from '@/components/app/posts/PostChannelFilter.vue';
 import TourStep from '@/components/app/tours/TourStep.vue';
 import HeaderTitle from '@/components/HeaderTitle.vue';
-import { provideInsightsPlatforms } from '@/composables/app/insights/useYouTubeNames';
+import { provideInsightsPlatforms } from '@/composables/app/insights/useYouTubeInsights';
 import { useAnalyticsCoveragePoll } from '@/composables/app/useAnalyticsCoveragePoll';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { accountColor } from '@/lib/analyticsColors';

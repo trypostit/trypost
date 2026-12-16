@@ -278,7 +278,7 @@ test('google business rejects an image under 250 px on its short edge', function
 
 test('the destination names the network and the post type', function () {
     expect(ContentType::InstagramFeed->destinationLabel())->toBe('Instagram · Feed Post')
-        ->and(ContentType::GoogleBusinessPost->destinationLabel())->toBe('Google Business Profile · Post');
+        ->and(ContentType::GoogleBusinessPost->destinationLabel())->toBe('Google Business · Post');
 });
 
 test('a legacy aspect ratio no longer lets a too-wide instagram feed image through on web, api and mcp', function (string $legacyRatio) {

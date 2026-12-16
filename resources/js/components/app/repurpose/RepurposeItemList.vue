@@ -11,7 +11,8 @@ import {
 } from '@tabler/icons-vue';
 import type { Component } from 'vue';
 
-import { getPlatformLabel, getPlatformLogo } from '@/composables/usePlatformLogo';
+import PlatformLogo from '@/components/PlatformLogo.vue';
+import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import { transform } from '@/lib/helpers';
 import { edit } from '@/routes/app/posts';
@@ -118,11 +119,11 @@ const postStateLabelKey = (post: RepurposeItemPost): string =>
                         :href="edit.url(post.id)"
                         class="group/post inline-flex h-6 items-center gap-1.5 rounded-md bg-secondary pr-1.5 pl-2 text-xs font-medium text-foreground transition-control hover:bg-border-strong"
                     >
-                        <img
+                        <PlatformLogo
                             v-if="post.platform"
-                            :src="getPlatformLogo(post.platform)"
-                            :alt="getPlatformLabel(post.platform)"
-                            class="size-4 rounded-sm"
+                            :platform="post.platform"
+                            :size="16"
+                            :title="null"
                             :class="{ 'opacity-40': postState(post) === PublishStatus.Failed }"
                         />
 

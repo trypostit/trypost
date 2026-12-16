@@ -10,7 +10,7 @@ import AppLogo from '@/components/app/AppLogo.vue';
 import PostDetailsDialog from '@/components/app/publish/PostDetailsDialog.vue';
 import PublicationDetailsDialog from '@/components/app/publish/PublicationDetailsDialog.vue';
 import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
-import { useYouTubeNames } from '@/composables/app/insights/useYouTubeNames';
+import { useYouTubeInsights } from '@/composables/app/insights/useYouTubeInsights';
 import { usePostDetails } from '@/composables/app/usePostDetails';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
@@ -21,7 +21,7 @@ import type { TopPost, WorkspaceAnalyticsReport } from '@/types/analytics';
 import { Platform } from '@/types/platform';
 
 
-const { nameKey } = useYouTubeNames();
+const { nameKey, showsDerivedMetrics } = useYouTubeInsights();
 
 const props = defineProps<{
     topPosts: WorkspaceAnalyticsReport['top_posts'];
@@ -127,6 +127,7 @@ const thumbnailFor = (post: TopPost): string | null => {
                     </div>
                     <div class="flex shrink-0 flex-col items-end justify-between gap-1">
                         <RankBadge
+                            v-if="showsDerivedMetrics"
                             :rank="post.rank"
                             :data-testid="`analytics-top-post-rank-${post.id}`"
                         />

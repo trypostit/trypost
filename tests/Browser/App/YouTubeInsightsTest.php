@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\AnalyticsPublication;
 use App\Models\AnalyticsPublicationDailySnapshot;
+use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
@@ -53,6 +55,37 @@ function youtubeNamesBrowserChannel(User $user, Platform $platform): SocialAccou
     ]);
 
     return $account;
+}
+
+function youtubeNamesPreviousPeriod(SocialAccount $account): void
+{
+    AnalyticsAccountDailySnapshot::factory()->create([
+        'workspace_id' => $account->workspace_id,
+        'social_account_id' => $account->id,
+        'social_account_key' => $account->id,
+        'platform' => $account->platform,
+        'network' => $account->platform->network(),
+        'platform_user_id' => $account->platform_user_id,
+        'date' => now()->subDays(40)->toDateString(),
+        'followers_count' => 450,
+    ]);
+
+    $publication = AnalyticsPublication::factory()->create([
+        'workspace_id' => $account->workspace_id,
+        'social_account_id' => $account->id,
+        'social_account_key' => $account->id,
+        'platform' => $account->platform,
+        'network' => $account->platform->network(),
+        'platform_user_id' => $account->platform_user_id,
+        'provider_published_at' => now()->subDays(40)->setTime(10, 0),
+    ]);
+    AnalyticsPublicationDailySnapshot::factory()->create([
+        'publication_id' => $publication->id,
+        'date' => now()->subDays(40)->toDateString(),
+        'reactions_count' => 10,
+        'comments_count' => 1,
+        'views_count' => 100,
+    ]);
 }
 
 beforeEach(function () {
@@ -203,4 +236,93 @@ test('workspace insights with youtube and another network keep export on', funct
 
     $page->assertAttributeMissing('@insights-export', 'disabled')
         ->assertNoJavaScriptErrors();
+});
+
+test('a youtube channel insights page shows no engagement rate, change or rank', function () {
+    $channel = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
+    youtubeNamesPreviousPeriod($channel);
+
+    $this->actingAs($this->user);
+    $page = visit(route('app.channels.insights', $channel));
+    waitFor($page, '@insights-card-reactions');
+
+    waitFor($page, '[data-testid^="insights-posts-link-"]');
+    waitFor($page, '@insights-metrics-legend-posts');
+
+    $page->assertMissing('@insights-card-engagement_rate')
+        ->assertMissing('[data-testid="analytics-summary"] [data-testid$="-change"]')
+        ->assertMissing('@insights-sort-engagement_rate')
+        ->assertMissing('[data-testid^="insights-posts-rank-"]')
+        ->assertMissing('[data-testid^="insights-metrics-legend-"][data-testid$="-change"]')
+        ->assertMissing('@insights-preset-follower_growth_rate')
+        ->assertNoJavaScriptErrors();
+});
+
+test('workspace insights filtered to youtube show no engagement rate, change or rank', function () {
+    $youtube = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
+    youtubeNamesPreviousPeriod($youtube);
+    youtubeNamesBrowserChannel($this->user, Platform::Instagram);
+
+    $this->actingAs($this->user);
+    $page = visit(route('app.insights', ['channels' => [$youtube->id]]));
+    waitFor($page, '@analytics-top-post');
+
+    $page->assertMissing('@insights-card-engagement_rate')
+        ->assertMissing('[data-testid="analytics-summary"] [data-testid$="-change"]')
+        ->assertMissing('[data-testid^="analytics-top-post-rank-"]')
+        ->assertMissing('@analytics-followers-change')
+        ->assertMissing('@analytics-performance-header-engagement_rate')
+        ->assertMissing(YOUTUBE_NAMES_PERFORMANCE.' [data-testid="metric-change"]')
+        ->assertNoJavaScriptErrors();
+});
+
+test('workspace insights of youtube and another network keep engagement rate, changes and ranks', function () {
+    $youtube = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
+    youtubeNamesPreviousPeriod($youtube);
+    youtubeNamesBrowserChannel($this->user, Platform::Instagram);
+
+    $this->actingAs($this->user);
+    $page = visit(route('app.insights'));
+    waitFor($page, '@analytics-top-post');
+
+    $page->assertPresent('@analytics-summary-engagement_rate')
+        ->assertPresent('[data-testid="analytics-summary"] [data-testid$="-change"]')
+        ->assertPresent('[data-testid^="analytics-top-post-rank-"]')
+        ->assertPresent('@analytics-performance-header-engagement_rate')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a youtube sent card shows likes but no engagement rate', function () {
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->user->current_workspace_id]);
+    $post = Post::factory()->forAccount($account, ContentType::YouTubeShort)->published()->create([
+        'user_id' => $this->user->id,
+        'scheduled_at' => now()->subHour(),
+        'published_at' => now()->subHour(),
+    ]);
+    $publication = AnalyticsPublication::factory()->create([
+        'workspace_id' => $account->workspace_id,
+        'social_account_id' => $account->id,
+        'social_account_key' => $account->id,
+        'post_id' => $post->id,
+        'platform' => Platform::YouTube,
+        'network' => Platform::YouTube->network(),
+        'remote_id' => $post->platform_post_id,
+    ]);
+    $metric = fn (float $value, string $unit = 'count'): array => ['value' => $value, 'unit' => $unit, 'availability' => 'available'];
+    AnalyticsPublicationDailySnapshot::factory()->create([
+        'publication_id' => $publication->id,
+        'metrics' => [
+            'reactions' => $metric(40),
+            'engagement_rate' => $metric(5.5, 'percent'),
+            'comments' => $metric(7),
+            'views' => $metric(900),
+        ],
+    ]);
+
+    $this->actingAs($this->user);
+    $page = visit(route('app.posts.index', ['tab' => 'sent']));
+    waitFor($page, "@post-metrics-{$post->id}");
+
+    expect(elementsMap($page, "@post-metrics-{$post->id} dd", 'element.textContent.trim()'))->not->toContain('5.5%');
+    $page->assertSeeIn("@post-metrics-{$post->id}", 'Likes')->assertNoJavaScriptErrors();
 });

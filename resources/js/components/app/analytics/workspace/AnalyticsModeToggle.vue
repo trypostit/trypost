@@ -3,9 +3,9 @@ import { trans } from 'laravel-vue-i18n';
 import type { Component } from 'vue';
 
 import InsightsMetricName from '@/components/app/analytics/InsightsMetricName.vue';
-import { useYouTubeNames } from '@/composables/app/insights/useYouTubeNames';
+import { useYouTubeInsights } from '@/composables/app/insights/useYouTubeInsights';
 
-const { nameKey } = useYouTubeNames();
+const { nameKey } = useYouTubeInsights();
 
 defineProps<{
     modelValue: string;
