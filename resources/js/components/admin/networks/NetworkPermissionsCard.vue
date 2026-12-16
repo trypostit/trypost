@@ -1,0 +1,142 @@
+<script setup lang="ts">
+import { IconCircleCheckFilled, IconCircleX } from '@tabler/icons-vue';
+import { computed } from 'vue';
+
+import CardSubheading from '@/components/admin/networks/CardSubheading.vue';
+import PlatformLogo from '@/components/PlatformLogo.vue';
+import { Badge, type BadgeVariant } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { countLabel } from '@/lib/admin/format';
+import { featureLabel } from '@/lib/admin/permissions';
+import { blank, filled } from '@/lib/helpers';
+import type { AdminFeaturePermission, AdminNetworkPermissions, AdminScopePermission } from '@/types/admin/networks';
+
+const props = defineProps<{
+    network: AdminNetworkPermissions;
+}>();
+
+const enabledCount = computed(
+    () => props.network.features.filter((feature) => feature.enabled).length,
+);
+
+const featuresVariant = computed((): BadgeVariant => {
+    if (enabledCount.value === props.network.features.length) {
+        return 'success';
+    }
+
+    return 'warning';
+});
+
+const featuresSummary = computed(
+    (): string => `${enabledCount.value} of ${props.network.features.length} on`,
+);
+
+const scopesSummary = computed((): string =>
+    countLabel(props.network.scopes.length, 'scope requested', 'scopes requested'),
+);
+
+const scopePurpose = (scope: AdminScopePermission): string => {
+    const purposes = scope.features.map(featureLabel);
+
+    if (scope.needed_to_connect) {
+        purposes.unshift('Needed to connect');
+    }
+
+    if (filled(purposes)) {
+        return purposes.join(' · ');
+    }
+
+    return 'Not used by a feature';
+};
+
+const isUnused = (scope: AdminScopePermission): boolean => {
+    if (scope.needed_to_connect) {
+        return false;
+    }
+
+    return blank(scope.features);
+};
+
+const scopeClass = (scope: AdminScopePermission): string => {
+    if (isUnused(scope)) {
+        return 'text-muted-foreground';
+    }
+
+    return 'text-foreground';
+};
+
+const featureClass = (feature: AdminFeaturePermission): string => {
+    if (feature.enabled) {
+        return 'text-foreground';
+    }
+
+    return 'text-muted-foreground';
+};
+
+const featureTooltip = (feature: AdminFeaturePermission): string => {
+    if (feature.enabled) {
+        return 'On: the connect asks for every scope it needs.';
+    }
+
+    return `Off: the connect does not ask for ${feature.missing.join(', ')}.`;
+};
+</script>
+
+<template>
+    <article
+        class="mb-4 flex break-inside-avoid flex-col overflow-hidden rounded-xl border border-border bg-card"
+        :data-testid="`admin-permissions-${network.platform}`"
+    >
+        <header class="flex items-center gap-3 px-4 py-4 sm:px-5">
+            <PlatformLogo :platform="network.platform" :size="32" />
+            <div class="grid min-w-0 flex-1">
+                <h3 class="truncate text-sm font-emphasis text-foreground">
+                    {{ network.label }}
+                </h3>
+                <p class="truncate text-xs text-muted-foreground">{{ scopesSummary }}</p>
+            </div>
+            <Badge :variant="featuresVariant">{{ featuresSummary }}</Badge>
+        </header>
+
+        <CardSubheading>Features</CardSubheading>
+        <ul class="flex flex-wrap gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
+            <li v-for="feature in network.features" :key="feature.feature">
+                <Tooltip>
+                    <TooltipTrigger as-child>
+                        <button
+                            type="button"
+                            class="inline-flex cursor-default items-center gap-1.5 rounded-sm text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                            :class="featureClass(feature)"
+                            :data-testid="`admin-permissions-${network.platform}-${feature.feature}`"
+                        >
+                            <IconCircleCheckFilled
+                                v-if="feature.enabled"
+                                class="size-4 text-success-text"
+                                aria-hidden="true"
+                            />
+                            <IconCircleX v-else class="size-4" aria-hidden="true" />
+                            {{ featureLabel(feature.feature) }}
+                        </button>
+                    </TooltipTrigger>
+                    <TooltipContent class="max-w-xs">
+                        {{ featureTooltip(feature) }}
+                    </TooltipContent>
+                </Tooltip>
+            </li>
+        </ul>
+
+        <CardSubheading>Scopes</CardSubheading>
+        <ul class="divide-y divide-border">
+            <li
+                v-for="scope in network.scopes"
+                :key="scope.scope"
+                class="grid gap-0.5 px-4 py-2.5 sm:px-5"
+            >
+                <code class="font-mono text-xs break-all" :class="scopeClass(scope)">{{
+                    scope.scope
+                }}</code>
+                <span class="text-xs text-muted-foreground">{{ scopePurpose(scope) }}</span>
+            </li>
+        </ul>
+    </article>
+</template>

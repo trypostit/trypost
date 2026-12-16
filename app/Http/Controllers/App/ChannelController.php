@@ -7,26 +7,37 @@ namespace App\Http\Controllers\App;
 use App\Actions\Analytics\BuildChannelMetricSeries;
 use App\Actions\Analytics\BuildFollowerGrowthRateSeries;
 use App\Actions\Analytics\BuildInsightsExport;
+use App\Actions\Analytics\BuildPostingActivity;
 use App\Actions\Analytics\BuildWorkspaceAnalyticsReport;
+use App\Actions\Analytics\HasPendingXHistory;
+use App\Actions\Analytics\HasStoredXReads;
 use App\Actions\Analytics\ListAvailableChannelMetrics;
 use App\Actions\Analytics\ListChannelPublicationPerformance;
 use App\Actions\Analytics\ResolveAnalyticsAccountKey;
 use App\Actions\Analytics\ResolveAnalyticsRangePreset;
+use App\Actions\Post\BuildBoardPageProps;
 use App\Actions\Post\BuildCalendarPageProps;
 use App\Actions\Post\BuildPublishPageProps;
 use App\Actions\SocialAccount\ListInstagramGridPosts;
+use App\Actions\SocialAccount\ListWorkspaceChannels;
 use App\Actions\SocialAccount\ReorderSocialAccounts;
 use App\Enums\Analytics\ExportFormat;
 use App\Enums\PostPlatform\ContentType;
+use App\Enums\Wallet\Operation;
 use App\Http\Controllers\App\Concerns\EnsuresChannelInCurrentWorkspace;
 use App\Http\Controllers\App\Concerns\RendersPublishPage;
+use App\Http\Controllers\Concerns\FlashesToast;
 use App\Http\Requests\App\Channel\ChannelInsightsRequest;
 use App\Http\Requests\App\Channel\DownloadChannelInsightsRequest;
+use App\Http\Requests\App\Channel\ListChannelsRequest;
 use App\Http\Requests\App\Channel\ReorderChannelsRequest;
+use App\Http\Resources\App\ChannelListRowResource;
 use App\Http\Resources\App\ChannelPostingScheduleResource;
 use App\Http\Resources\App\InstagramGridTileResource;
 use App\Http\Resources\App\SocialAccountResource;
+use App\Http\Resources\App\XAnalyticsEstimateResource;
 use App\Models\SocialAccount;
+use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
 use App\Support\Analytics\ChannelMetrics;
 use App\Support\Analytics\InsightsExportWriter;
 use App\Support\Analytics\SyncCadence;
@@ -41,18 +52,25 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ChannelController extends Controller
 {
-    use EnsuresChannelInCurrentWorkspace, RendersPublishPage;
+    use EnsuresChannelInCurrentWorkspace, FlashesToast, RendersPublishPage;
 
-    public function index(Request $request): Response
+    public function index(ListChannelsRequest $request): Response
     {
         $workspace = $request->user()->currentWorkspace;
+        $weekStart = $request->user()->week_starts_on;
+        $search = $request->search();
+        $networks = $request->networks();
 
-        $this->authorize('manageAccounts', $workspace);
-
-        return Inertia::render('settings/workspace/Channels', [
-            'connectedChannels' => SocialAccountResource::collection(
-                $workspace->socialAccounts()->get(),
-            )->resolve(),
+        return Inertia::render('app/settings/workspace/Channels', [
+            'connectedChannels' => Inertia::scroll(fn () => ChannelListRowResource::collection(
+                ListWorkspaceChannels::page($workspace, $search, $networks, $weekStart),
+            ))->matchOn('data.id'),
+            'total' => fn (): int => $workspace->socialAccounts()->count(),
+            'networks' => fn (): array => $request->availableNetworks(),
+            'filters' => [
+                'search' => $search,
+                'networks' => $networks,
+            ],
         ]);
     }
 
@@ -94,9 +112,9 @@ class ChannelController extends Controller
         $this->authorize('view', $request->user()->currentWorkspace);
         abort_unless($account->platform->hasProfileGrid(), HttpResponse::HTTP_NOT_FOUND);
 
-        return Inertia::render('channels/Grid', [
+        return Inertia::render('app/channels/Grid', [
             'channel' => BuildPublishPageProps::channelHeader($account, $request->user()->week_starts_on),
-            'posts' => Inertia::scroll(fn () => InstagramGridTileResource::collection(ListInstagramGridPosts::execute($account))),
+            'posts' => Inertia::scroll(fn () => InstagramGridTileResource::collection(ListInstagramGridPosts::execute($account)))->matchOn('data.id'),
         ]);
     }
 
@@ -122,7 +140,28 @@ class ChannelController extends Controller
             ]);
         }
 
-        return Inertia::render('posts/Calendar', BuildCalendarPageProps::handle($request, $workspace, $account, $view));
+        return Inertia::render('app/posts/Calendar', BuildCalendarPageProps::handle($request, $workspace, $account, $view));
+    }
+
+    public function board(Request $request, SocialAccount $account): Response|RedirectResponse
+    {
+        $this->ensureCurrentWorkspace($request, $account);
+        $workspace = $request->user()->currentWorkspace;
+        $this->authorize('view', $workspace);
+
+        if ($request->boolean('compose')) {
+            $this->authorize('createPost', $workspace);
+
+            return $this->redirectToComposer($request, 'app.channels.board', [
+                'account' => $account->id,
+                'group' => $request->query('group'),
+                'labels' => $request->query('labels'),
+                'untagged' => $request->query('untagged'),
+                'tz' => $request->query('tz'),
+            ]);
+        }
+
+        return Inertia::render(BuildBoardPageProps::COMPONENT, BuildBoardPageProps::handle($request, $workspace, $account));
     }
 
     public function insights(
@@ -131,10 +170,13 @@ class ChannelController extends Controller
         ResolveAnalyticsRangePreset $presets,
         ResolveAnalyticsAccountKey $accountKeys,
         BuildWorkspaceAnalyticsReport $analytics,
+        HasStoredXReads $hasStoredXReads,
+        HasPendingXHistory $hasPendingXHistory,
         ListAvailableChannelMetrics $availableMetrics,
         ListChannelPublicationPerformance $performance,
         BuildChannelMetricSeries $series,
         BuildFollowerGrowthRateSeries $growthRate,
+        BuildPostingActivity $postingActivity,
     ): Response {
         $workspace = $request->user()->currentWorkspace;
         $this->authorize('view', $workspace);
@@ -143,10 +185,13 @@ class ChannelController extends Controller
         $props = [
             'channel' => fn (): array => BuildPublishPageProps::channelHeader($account, $request->user()->week_starts_on),
             'supported' => $supported,
+            'xAnalyticsEstimate' => fn (): ?array => $this->xAnalyticsEstimate($account, $hasPendingXHistory),
+            'xReadsUnfunded' => fn (): bool => $this->xReadsUnfunded($account, $hasPendingXHistory),
+            'hasStoredXReads' => fn (): bool => ! $account->isAnalyticsEnabled() && $hasStoredXReads->execute($account),
         ];
 
         if (! $supported) {
-            return Inertia::render('channels/Insights', $props);
+            return Inertia::render('app/channels/Insights', $props);
         }
 
         ['range' => $range, 'selection' => $selection, 'clamped' => $clamped] = $presets->selection(
@@ -167,7 +212,7 @@ class ChannelController extends Controller
         $metrics = fn (): array => $availableMetrics->handle($account, $accountKey, $resolveAvailability());
         $sort = fn (): string => ChannelMetrics::sortFor($request->validated('sort'), $metrics());
 
-        return Inertia::render('channels/Insights', [
+        return Inertia::render('app/channels/Insights', [
             ...$props,
             'sortableMetrics' => ChannelMetrics::sortable(),
             'sync' => SyncCadence::toArray(),
@@ -206,6 +251,7 @@ class ChannelController extends Controller
                         : null,
                 ];
             }),
+            'postingActivity' => Inertia::defer(fn (): array => $postingActivity->execute($workspace, [$accountKey], $request->user()->timezone, $filter), 'activity'),
             'publications' => function () use ($resolve, $performance, $account, $accountKey, $period, $sort, $filter, $request): LengthAwarePaginator {
                 $current = data_get($resolve(), 'range');
 
@@ -244,14 +290,16 @@ class ChannelController extends Controller
         }, $filename, ['Content-Type' => $format->contentType()]);
     }
 
-    public function settings(Request $request, SocialAccount $account): Response
+    public function settings(Request $request, SocialAccount $account, HasPendingXHistory $hasPendingXHistory): Response
     {
         $this->ensureCurrentWorkspace($request, $account);
         $workspace = $request->user()->currentWorkspace;
         $this->authorize('manageAccounts', $workspace);
 
-        return Inertia::render('channels/Settings', [
+        return Inertia::render('app/channels/Settings', [
             'channel' => SocialAccountResource::make($account)->resolve(),
+            'xAnalyticsEstimate' => fn (): ?array => $this->xAnalyticsEstimate($account, $hasPendingXHistory),
+            'xReadsUnfunded' => fn (): bool => $this->xReadsUnfunded($account, $hasPendingXHistory),
             'schedule' => ChannelPostingScheduleResource::make($account)->resolve(),
             'timezones' => Timezone::options(),
             'otherChannels' => $workspace->socialAccounts()
@@ -269,5 +317,32 @@ class ChannelController extends Controller
                 ->values()
                 ->all(),
         ]);
+    }
+
+    /**
+     * @return array{per_post: string, followers_per_month: string, history: array{count: int, cost: string}|null}|null
+     */
+    private function xAnalyticsEstimate(SocialAccount $account, HasPendingXHistory $hasPendingXHistory): ?array
+    {
+        if (! $account->billsXReads()) {
+            return null;
+        }
+
+        return XAnalyticsEstimateResource::make($account, $hasPendingXHistory->execute($account))->resolve();
+    }
+
+    private function xReadsUnfunded(SocialAccount $account, HasPendingXHistory $hasPendingXHistory): bool
+    {
+        if (! $account->billsXReads()) {
+            return false;
+        }
+
+        $wallet = $account->workspace->account->wallet;
+
+        if ($hasPendingXHistory->execute($account)) {
+            return ! $wallet->covers(Operation::XPostRead, XPublicationCollector::MIN_PAGE_SIZE);
+        }
+
+        return ! $wallet->covers(Operation::XUserRead);
     }
 }

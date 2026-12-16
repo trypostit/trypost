@@ -1,16 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'الإعدادات',
     'description' => 'إدارة ملفك الشخصي وإعدادات حسابك',
 
     'sidebar' => [
         'back' => 'الإعدادات',
+        'version' => 'الإصدار: :version',
         'groups' => [
             'personal' => 'شخصي',
             'workspace' => 'مساحة العمل',
             'content' => 'المحتوى',
-            'integrations' => 'التكاملات',
+            'developers' => 'المطورون',
         ],
         'items' => [
             'profile' => 'الملف الشخصي',
@@ -25,6 +28,7 @@ return [
             'webhooks' => 'Webhooks',
             'api_keys' => 'API',
             'mcp' => 'MCP',
+            'integrations' => 'التكاملات',
             'billing' => 'الفوترة',
         ],
     ],
@@ -40,7 +44,7 @@ return [
         'account_disconnected' => 'تم فصل الحساب',
         'account_disconnected_description' => 'استلم بريدًا إلكترونيًا عند فصل حساب اجتماعي',
         'post_note_added' => 'ملاحظة جديدة على منشور',
-        'post_note_added_description' => 'تلقَّ بريدًا إلكترونيًا عندما يضيف أحد أعضاء الفريق ملاحظة إلى منشور',
+        'post_note_added_description' => 'تلقَّ بريدًا إلكترونيًا عندما يشير إليك أحد أعضاء الفريق في ملاحظة أو يضيف ملاحظة إلى منشور أنشأته أو علّقت عليه',
         'collaboration' => 'التعاون',
         'collaboration_description' => 'تلقَّ رسائل حول طلبات الموافقة والمنشورات المقبولة أو المرفوضة',
         'inbox_activity' => 'التعليقات والتقييمات',

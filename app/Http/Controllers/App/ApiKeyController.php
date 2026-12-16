@@ -17,13 +17,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ApiKeyController extends Controller
 {
-    public function index(Request $request): InertiaResponse|RedirectResponse
+    public function index(Request $request): InertiaResponse
     {
         $workspace = $request->user()->currentWorkspace;
-
-        if (! $workspace) {
-            return redirect()->route('app.workspaces.create');
-        }
 
         $this->authorize('manageTeam', $workspace);
 
@@ -42,7 +38,7 @@ class ApiKeyController extends Controller
                 'status' => ExpiryStatus::for($token->expires_at)->value,
             ]);
 
-        return Inertia::render('settings/workspace/ApiKeys', [
+        return Inertia::render('app/settings/workspace/ApiKeys', [
             'workspace' => $workspace,
             'apiTokens' => $tokens,
         ]);
@@ -52,10 +48,6 @@ class ApiKeyController extends Controller
     {
         $workspace = $request->user()->currentWorkspace;
 
-        if (! $workspace) {
-            return redirect()->route('app.workspaces.create');
-        }
-
         $this->authorize('manageTeam', $workspace);
 
         $created = CreateApiKey::execute(
@@ -64,16 +56,12 @@ class ApiKeyController extends Controller
             $request->validated(),
         );
 
-        return back()->with('flash.plainToken', $created['plain_token']);
+        return Inertia::flash('plainToken', $created['plain_token'])->back();
     }
 
     public function regenerate(Request $request, string $tokenId): RedirectResponse
     {
         $workspace = $request->user()->currentWorkspace;
-
-        if (! $workspace) {
-            return redirect()->route('app.workspaces.create');
-        }
 
         $this->authorize('manageTeam', $workspace);
 
@@ -83,16 +71,12 @@ class ApiKeyController extends Controller
             $this->findToken($request, $workspace->id, $tokenId),
         );
 
-        return back()->with('flash.plainToken', $regenerated['plain_token']);
+        return Inertia::flash('plainToken', $regenerated['plain_token'])->back();
     }
 
     public function destroy(Request $request, string $tokenId): RedirectResponse
     {
         $workspace = $request->user()->currentWorkspace;
-
-        if (! $workspace) {
-            return redirect()->route('app.workspaces.create');
-        }
 
         $this->authorize('manageTeam', $workspace);
 

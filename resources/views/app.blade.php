@@ -6,7 +6,8 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        @include('partials.gtm')
+        @includeWhen(data_get($page, 'props.tracking'), 'partials.gtm')
+        @include('partials.affonso')
 
         {{-- Resolves the "system" theme before the first paint and follows the
              OS setting while the page is open. Explicit themes are rendered by
@@ -50,11 +51,11 @@
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Outfit:wght@400;500;600;700&family=Roboto+Slab:wght@700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 
-        @vite(['resources/js/app.ts'])
+        @vite(['resources/css/app.css', 'resources/js/app.ts'])
         @inertiaHead
     </head>
     <body class="font-sans antialiased">
-        @include('partials.gtm-noscript')
+        @includeWhen(data_get($page, 'props.tracking'), 'partials.gtm-noscript')
         @inertia
     </body>
 </html>

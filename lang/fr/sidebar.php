@@ -7,6 +7,7 @@ return [
     'select_workspace' => 'Sélectionner un espace de travail',
     'create_workspace' => 'Créer un espace',
     'new' => 'Nouveau',
+    'unfinished_post' => 'Vous avez une publication inachevée',
     'create' => 'Créer',
     'new_menu' => [
         'post' => 'Publication',
@@ -17,6 +18,7 @@ return [
         'member' => 'Inviter un membre de l\'équipe',
     ],
     'settings' => 'Paramètres',
+    'admin' => 'Admin',
     'plans_billing' => 'Offres et facturation',
     'log_out' => 'Se déconnecter',
     'help' => 'Aide',

@@ -6,6 +6,7 @@ namespace App\Actions\Auth;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 
 class LogoutAndInvalidateSession
 {
@@ -23,6 +24,7 @@ class LogoutAndInvalidateSession
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        Inertia::clearHistory();
 
         $banner = data_get($reflash, 'banner');
 

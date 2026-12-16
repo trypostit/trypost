@@ -5,18 +5,23 @@ declare(strict_types=1);
 namespace App\Http\Controllers\App;
 
 use App\Actions\Analytics\BuildInsightsExport;
+use App\Actions\Analytics\BuildPostingActivity;
 use App\Actions\Analytics\BuildWorkspaceAnalyticsReport;
 use App\Actions\Analytics\ListAvailableChannelMetrics;
 use App\Actions\Analytics\ReadPublicationAnalytics;
 use App\Actions\Analytics\ResolveAnalyticsChannelFilter;
 use App\Actions\Analytics\ResolveAnalyticsRangePreset;
+use App\Dto\Analytics\PublicationFilter;
 use App\Enums\Analytics\ExportFormat;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\AnalyticsReportRequest;
+use App\Http\Requests\App\Insights\AnalyticsReportRequest;
 use App\Http\Requests\App\Insights\DownloadInsightsRequest;
 use App\Http\Resources\App\PublicationDetailResource;
+use App\Models\SocialAccount;
+use App\Models\User;
 use App\Support\Analytics\InsightsExportWriter;
 use App\Support\Analytics\SyncCadence;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,29 +35,74 @@ class InsightsController extends Controller
         ResolveAnalyticsRangePreset $presets,
         ResolveAnalyticsChannelFilter $channelFilter,
         ListAvailableChannelMetrics $availableMetrics,
+        BuildPostingActivity $postingActivity,
     ): Response {
         $workspace = $request->user()->currentWorkspace;
         $this->authorize('view', $workspace);
 
-        ['range' => $range, 'selection' => $selection, 'clamped' => $clamped] = $presets->selection($request->validated(), $request->user()->timezone);
-        ['channels' => $channels, 'selected' => $selectedChannels, 'keys' => $channelKeys] = $channelFilter->execute($workspace, $request->collect('channels'));
-        $report = $analytics->forSelection($workspace, $selection, $channelKeys, $clamped, weekStart: $request->user()->week_starts_on);
+        $period = $presets->selection($request->validated(), $request->user()->timezone);
+        $channelSelection = $channelFilter->execute($workspace, $request->collect('channels'));
+        ['channels' => $channels, 'selected' => $selectedChannels, 'keys' => $channelKeys] = $channelSelection;
+        $filter = PublicationFilter::labelsFrom($request->safe());
         $single = $selectedChannels->count() === 1 ? $selectedChannels->first() : null;
 
-        return Inertia::render('insights/Index', [
+        return Inertia::render('app/insights/Index', [
             'channelOptions' => $channels,
+            'canTurnOnInsights' => fn (): bool => $this->canTurnOnInsights($request->user(), $channels),
+            'labels' => fn () => $workspace->labels()->orderBy('name')->get(['id', 'name', 'color']),
             'availableMetrics' => $single === null ? null : $availableMetrics->handle($single, data_get($channelKeys, $single->id)),
             'sync' => SyncCadence::toArray(),
-            'report' => [
-                ...$report,
-                'filters' => [
-                    'range' => $range,
-                    'start' => data_get($report, 'range.start'),
-                    'end' => data_get($report, 'range.end'),
-                    'channels' => $selectedChannels->pluck('id')->all(),
-                ],
-            ],
+            'postingActivity' => Inertia::defer(fn (): array => $postingActivity->execute(
+                $workspace,
+                $analytics->keys($channelKeys),
+                $request->user()->timezone,
+                $filter,
+            ), 'activity'),
+            'report' => fn (): array => $this->report($analytics, $request, $period, $channelSelection, $filter),
         ]);
+    }
+
+    /**
+     * @param  list<array{id: string, insights_off: bool}>  $channels
+     */
+    private function canTurnOnInsights(User $user, array $channels): bool
+    {
+        $channelId = data_get(collect($channels)->firstWhere('insights_off', true), 'id');
+
+        if (blank($channelId)) {
+            return false;
+        }
+
+        return $user->can('toggleXAnalytics', $user->currentWorkspace->socialAccounts()->findOrFail($channelId));
+    }
+
+    /**
+     * @param  array{range: string, selection: array{start?: string, end?: string, observed_through?: string, timezone: string}, clamped: bool}  $period
+     * @param  array{selected: EloquentCollection<int, SocialAccount>, keys: array<string, string>|null}  $channelSelection
+     * @return array<string, mixed>
+     */
+    private function report(BuildWorkspaceAnalyticsReport $analytics, AnalyticsReportRequest $request, array $period, array $channelSelection, PublicationFilter $filter): array
+    {
+        $report = $analytics->forSelection(
+            $request->user()->currentWorkspace,
+            data_get($period, 'selection'),
+            data_get($channelSelection, 'keys'),
+            data_get($period, 'clamped'),
+            weekStart: $request->user()->week_starts_on,
+            filter: $filter,
+        );
+
+        return [
+            ...$report,
+            'filters' => [
+                'range' => data_get($period, 'range'),
+                'start' => data_get($report, 'range.start'),
+                'end' => data_get($report, 'range.end'),
+                'channels' => data_get($channelSelection, 'selected')->pluck('id')->all(),
+                'labels' => $filter->labelIds,
+                'untagged' => $filter->untagged,
+            ],
+        ];
     }
 
     public function download(
@@ -72,7 +122,7 @@ class InsightsController extends Controller
         ['keys' => $channelKeys] = $channelFilter->execute($workspace, $request->collect('channels'));
         $accountKeys = $analytics->keys($channelKeys);
         ['bounds' => $bounds, 'range' => $current] = $analytics->resolveRange($workspace, $selection, $accountKeys, $clamped);
-        $report = $analytics->forRange($workspace, $current, $bounds, $channelKeys, $request->user()->week_starts_on);
+        $report = $analytics->forRange($workspace, $current, $bounds, $channelKeys, $request->user()->week_starts_on, PublicationFilter::labelsFrom($request->safe()));
         $sections = $export->execute($workspace, $report, $current, $accountKeys, $timezone);
         $filename = 'trypost-insights-'.now($timezone)->toDateString().".{$format->value}";
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Facturation',
 
@@ -12,7 +14,6 @@ return [
     'subscribe' => [
         'billed_monthly' => 'Facturé mensuellement',
         'prices' => [
-            'first_month' => '1 $',
             'socials' => ['monthly' => '19 $', 'yearly_per_month' => '15,83 $', 'yearly' => '190 $'],
             'workspaces' => ['monthly' => '99 $', 'yearly_per_month' => '82,50 $', 'yearly' => '990 $'],
         ],
@@ -24,6 +25,7 @@ return [
         'yearly' => 'Annuel',
         'save_two_months' => '2 mois offerts',
         'per_month' => '/mois',
+        'per_year' => '/an',
         'workspaces_one' => 'Un espace de travail',
         'workspaces_unlimited' => 'Espaces de travail illimités',
         'workspaces_tooltip' => 'Un espace de travail correspond à une marque ou un client, séparé des autres : ses propres réseaux sociaux, signatures, libellés, statistiques, permissions des membres et connexion MCP.',
@@ -33,7 +35,6 @@ return [
         'select' => 'Choisir :plan',
         'upgrade' => 'Passer à :plan',
         'downgrade' => 'Revenir à :plan',
-        'start_first_month' => 'Activer pour :price',
         'billed_yearly_total' => 'Facturé annuellement · :price (2 mois offerts)',
         'socials_tagline' => 'Idéal pour les créateurs et petites marques.',
         'workspaces_tagline' => 'Idéal pour les agences et grandes entreprises.',
@@ -61,28 +62,52 @@ return [
     ],
 
     'current_plan' => [
+        'statuses' => [
+            'active' => 'Active',
+            'trial' => 'Essai gratuit',
+            'cancelling' => 'Annulée',
+            'past_due' => 'En retard',
+        ],
         'change' => 'Changer d\'offre',
-        'price_monthly' => ':price/mois',
-        'price_yearly' => ':price/an',
+        'subscribe' => 'S\'abonner',
         'trial_until' => 'Essai jusqu\'au :date',
-        'renews' => 'Renouvellement automatique',
         'cancelled' => 'Annulé, se termine le :date',
-        'workspaces_usage' => 'Workspaces : :count sur :limit',
+        'discount_until' => ':discount de réduction jusqu\'au :date',
+        'discount_forever' => ':discount de réduction sur chaque paiement',
+        'discount_once' => ':discount de réduction sur votre prochain paiement',
     ],
 
     'subscription' => [
-        'title' => 'Moyen de paiement',
+        'title' => 'Moyens de paiement',
+        'default' => 'Par défaut',
         'description' => 'Mettez à jour votre carte ou vos informations de facturation sur Stripe.',
         'no_payment_method' => 'Aucun moyen de paiement enregistré pour le moment.',
-        'expires_on' => 'Expire le :month/:year',
+        'expires_on' => 'Expire le :date',
         'manage_stripe' => 'Gérer sur Stripe',
     ],
 
-    'invoices' => [
-        'title' => 'Factures',
-        'description' => 'Téléchargez vos factures passées.',
+    'tabs' => [
+        'plan' => 'Offre',
+        'payments' => 'Paiements',
+        'balance' => 'Solde',
+    ],
+
+    'payments' => [
+        'columns' => [
+            'date' => 'Date',
+            'type' => 'Type',
+            'amount' => 'Montant',
+            'status' => 'Statut',
+        ],
+        'kinds' => [
+            'subscription' => 'Abonnement',
+            'wallet' => 'Recharge du solde',
+        ],
+        'empty_title' => 'Aucun paiement pour l\'instant',
+        'empty_description' => 'Vos paiements apparaîtront ici après le premier.',
         'paid' => 'Payée',
-        'download' => 'Télécharger la facture',
+        'view' => 'Voir la facture',
+        'invoice_unavailable' => 'Impossible d\'ouvrir cette facture. Réessayez.',
     ],
 
     'flash' => [
@@ -96,5 +121,43 @@ return [
         'page_title' => 'Traitement...',
         'title' => 'Traitement de votre abonnement',
         'description' => 'Veuillez patienter pendant que nous configurons votre compte. Cela ne prendra qu\'un instant.',
+    ],
+    'wallet' => [
+        'subscription_required' => 'Vous n\'avez pas encore de forfait. Pour ajouter des fonds, abonnez-vous d\'abord.',
+        'subscribe' => 'S\'abonner',
+        'checkout_item' => 'Solde TryPost : :amount $ US',
+        'balance' => [
+            'title' => 'Solde actuel',
+            'description' => 'Paie vos posts et vos Insights sur X.',
+        ],
+        'add_funds' => [
+            'button' => 'Ajouter des fonds',
+            'description' => 'Choisissez un montant de :min à :max.',
+            'custom' => 'Autre montant',
+            'submit' => 'Ajouter :amount',
+            'rate_unavailable' => 'Impossible de charger le prix dans votre devise. Réessayez.',
+        ],
+        'validation' => [
+            'amount' => 'Choisissez un montant de :min à :max.',
+            'threshold_required' => 'Indiquez le solde auquel recharger.',
+            'threshold' => 'Indiquez un solde de :min à :max.',
+            'monthly_limit' => 'Indiquez une limite mensuelle de :max maximum.',
+            'monthly_limit_below_amount' => 'La limite mensuelle doit être au moins égale au montant ajouté.',
+        ],
+        'auto_top_up' => [
+            'needs_card' => 'Vous n\'avez pas encore enregistré de carte. Pour activer la recharge automatique, ajoutez des fonds une fois avec votre carte.',
+            'title' => 'Recharge automatique',
+            'description' => 'Nous débitons votre carte quand votre solde baisse, pour que vos posts sur X continuent de partir.',
+            'enabled' => 'Recharger automatiquement',
+            'threshold' => 'Quand le solde est sous',
+            'amount' => 'Ajouter',
+            'monthly_limit' => 'Limite mensuelle',
+            'monthly_limit_help' => 'Laissez vide pour aucune limite.',
+            'save' => 'Enregistrer',
+            'off' => 'La recharge automatique est désactivée.',
+            'rule' => 'Quand votre solde passe sous :threshold, nous ajoutons :amount depuis votre carte.',
+            'rule_limit' => 'Jusqu\'à :limit par mois.',
+            'failed' => 'Votre dernière recharge automatique n\'a pas abouti, nous l\'avons donc désactivée. Vérifiez votre carte ou ajoutez des fonds avec une autre, puis enregistrez pour la réactiver.',
+        ],
     ],
 ];

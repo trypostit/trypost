@@ -7,6 +7,8 @@ return [
     'description' => 'Gérez les canaux de cet espace.',
     'connect' => 'Connecter un canal',
     'settings' => 'Paramètres du canal',
+    'manage' => 'Gérer les canaux',
+    'set_goal' => 'Définir un objectif de publication',
     'publish' => 'Publier',
     'insights' => 'Insights',
     'new_post' => 'Nouvelle publication dans ce canal',
@@ -170,6 +172,26 @@ return [
         'cancel' => 'Annuler',
     ],
 
+    'list' => [
+        'search' => 'Rechercher par nom, @identifiant ou réseau',
+        'networks' => 'Réseaux',
+        'networks_search' => 'Rechercher des réseaux',
+        'no_networks' => 'Aucun réseau trouvé',
+        'columns' => [
+            'channel' => 'Canal',
+            'timezone' => 'Fuseau horaire',
+            'posting_times' => 'Horaires',
+            'this_week' => 'Cette semaine',
+        ],
+        'posting_times_per_week' => ':count par semaine',
+        'no_posting_times' => 'Aucun horaire',
+        'no_results' => 'Aucun canal ne correspond à votre recherche.',
+        'connection_lost' => 'Ce canal a perdu sa connexion',
+        'permissions_missing' => 'Ce canal a besoin de nouvelles autorisations',
+        'settings' => 'Paramètres',
+        'more_actions' => 'Plus d\'actions',
+    ],
+
     'settings_page' => [
         'subtitle' => 'Paramètres du canal',
         'back' => 'Retour aux canaux',
@@ -211,7 +233,7 @@ return [
         'generate_confirm_description' => 'Vos horaires de publication actuels seront remplacés.',
         'confirm' => 'Remplacer',
         'cancel' => 'Annuler',
-        'empty' => 'Aucun créneau de publication pour l\'instant. Générez-les à partir de votre objectif ou ajoutez des horaires ci-dessous.',
+        'empty' => 'Aucun créneau de publication pour l\'instant. Générez-les à partir de votre objectif ou ajoutez des horaires ci-dessus.',
         'saved' => 'Calendrier de publication enregistré',
         'save_failed' => 'Impossible d\'enregistrer le calendrier de publication. Veuillez réessayer.',
     ],
@@ -268,5 +290,44 @@ return [
         'blue' => 'Vérifié',
         'business' => 'Organisation vérifiée',
         'government' => 'Compte gouvernemental',
+    ],
+
+    'permissions' => [
+        'on_channel' => ':channel : :message',
+        'publish' => [
+            'message' => 'TryPost ne peut pas encore publier sur :network avec ce canal. Reconnectez-le et autorisez TryPost à publier.',
+            'member_message' => 'TryPost ne peut pas encore publier sur :network avec ce canal. Un administrateur de l\'espace de travail doit le reconnecter.',
+        ],
+        'insights' => [
+            'message' => 'Pour afficher les statistiques de ce canal, reconnectez-le et autorisez TryPost à lire les statistiques sur :network.',
+            'member_message' => 'Pour afficher les statistiques de ce canal, un administrateur de l\'espace de travail doit le reconnecter.',
+        ],
+        'thread_replies' => [
+            'message' => 'Pour publier des réponses sur :network, reconnectez ce canal et autorisez TryPost à les publier.',
+            'member_message' => 'Pour publier des réponses sur :network, un administrateur de l\'espace de travail doit reconnecter ce canal.',
+        ],
+        'facebook_reel_cover' => [
+            'message' => 'Pour ajouter une couverture aux Reels sur :network, reconnectez ce canal et autorisez TryPost à l\'appliquer.',
+            'member_message' => 'Pour ajouter une couverture aux Reels sur :network, un administrateur de l\'espace de travail doit reconnecter ce canal.',
+        ],
+    ],
+
+    'x_analytics' => [
+        'title' => 'Insights',
+        'enable' => 'Activer les Insights',
+        'description' => 'Suivez la croissance de votre profil et les performances de vos publications. Coût estimé : :followers_per_month par mois pour la croissance des abonnés, plus :per_post par publication.',
+        'history_cost' => 'La première fois, vos :count dernières publications sont importées pour :cost maximum.',
+        'empty_title' => 'Les Insights sont désactivés pour ce canal',
+        'empty_description' => 'Activez-les pour suivre la croissance de votre profil et les performances de vos publications. Coût estimé : :followers_per_month par mois pour la croissance des abonnés, plus :per_post par publication.',
+        'notice' => 'Les Insights sont désactivés pour ce canal : ces chiffres s\'arrêtent à la dernière mise à jour.',
+        'owner_only' => 'Seul le propriétaire du compte peut activer les Insights de ce canal.',
+        'save_failed' => 'Impossible de mettre à jour les Insights. Réessayez.',
+        'unfunded' => [
+            'owner' => 'Votre solde de :balance ne couvre pas les Insights de ce canal : ils ne sont pas mis à jour. Pour les mettre à jour, ajoutez des fonds.',
+            'member' => 'Le solde de :balance ne couvre pas les Insights de ce canal : ils ne sont pas mis à jour. Pour les mettre à jour, :owner doit ajouter des fonds.',
+            'owner_unsubscribed' => 'Votre solde de :balance ne couvre pas les Insights de ce canal : ils ne sont pas mis à jour. Pour les mettre à jour, abonnez-vous et ajoutez des fonds.',
+            'add_funds' => 'Ajouter des fonds',
+            'subscribe' => 'S\'abonner',
+        ],
     ],
 ];

@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Observers;
 
 use App\Actions\Analytics\ResolveAnalyticsAccountKey;
+use App\Actions\Analytics\ShowPostingStreak;
 use App\Actions\Inbox\LinkInboxConversationPost;
 use App\Dto\Analytics\TryPostPublicationIdentity;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status as PostStatus;
+use App\Enums\Webhook\EventType;
 use App\Events\PostCreated;
+use App\Events\PostNetworkPresenceChanged;
 use App\Events\PostStatusChanged;
+use App\Events\PostStatusUpdated;
 use App\Jobs\Analytics\SyncTryPostPublication;
 use App\Jobs\PostHog\SyncAccountPublishingActivity;
 use App\Models\Post;
@@ -45,21 +49,40 @@ class PostObserver
         }
     }
 
+    /**
+     * The network side of the post moved: the network deleted it or listed it
+     * again, or it just went live.
+     */
     public function updated(Post $post): void
     {
-        if (! $this->wasJustPublished($post)) {
+        if (! $post->wasChanged('publish_status')) {
             return;
         }
 
-        $this->syncPublicationAnalytics($post);
-        $this->syncPublishingActivity($post);
+        if ($this->movesPostingStreak($post)) {
+            ShowPostingStreak::forget($post->workspace_id);
+        }
+
+        $networkEvent = EventType::fromPublishStatus($post->publish_status, $post->getOriginal('publish_status'));
+
+        if (filled($networkEvent)) {
+            $this->announceNetworkPresence($post, $networkEvent);
+
+            return;
+        }
+
+        if ($post->publish_status === PublishStatus::Published && filled($post->platform_post_id)) {
+            $this->syncPublicationAnalytics($post);
+            $this->syncPublishingActivity($post);
+        }
     }
 
-    private function wasJustPublished(Post $post): bool
+    private function announceNetworkPresence(Post $post, EventType $event): void
     {
-        return $post->wasChanged('publish_status')
-            && $post->publish_status === PublishStatus::Published
-            && filled($post->platform_post_id);
+        DB::afterCommit(function () use ($post, $event): void {
+            PostNetworkPresenceChanged::dispatch($post, $event);
+            PostStatusUpdated::dispatch($post);
+        });
     }
 
     /**
@@ -96,5 +119,11 @@ class PostObserver
         SyncAccountPublishingActivity::dispatch((string) $accountId)
             ->delay(now()->addSeconds(SyncAccountPublishingActivity::DEBOUNCE_SECONDS))
             ->afterCommit();
+    }
+
+    /** Whether the post started or stopped counting as sent, the only change the posting streak sees. */
+    private function movesPostingStreak(Post $post): bool
+    {
+        return $post->publish_status->wentOut() !== $post->getOriginal('publish_status')->wentOut();
     }
 }

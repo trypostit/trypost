@@ -7,6 +7,8 @@ return [
     'description' => 'أدر قنوات مساحة العمل هذه.',
     'connect' => 'ربط قناة',
     'settings' => 'إعدادات القناة',
+    'manage' => 'إدارة القنوات',
+    'set_goal' => 'حدّد هدف النشر',
     'publish' => 'نشر',
     'insights' => 'Insights',
     'new_post' => 'منشور جديد في هذه القناة',
@@ -170,6 +172,26 @@ return [
         'cancel' => 'إلغاء',
     ],
 
+    'list' => [
+        'search' => 'ابحث بالاسم أو @اسم المستخدم أو الشبكة',
+        'networks' => 'الشبكات',
+        'networks_search' => 'ابحث في الشبكات',
+        'no_networks' => 'لم يتم العثور على شبكات',
+        'columns' => [
+            'channel' => 'القناة',
+            'timezone' => 'المنطقة الزمنية',
+            'posting_times' => 'أوقات النشر',
+            'this_week' => 'هذا الأسبوع',
+        ],
+        'posting_times_per_week' => ':count في الأسبوع',
+        'no_posting_times' => 'لا توجد أوقات نشر',
+        'no_results' => 'لا توجد قنوات تطابق بحثك.',
+        'connection_lost' => 'فقدت هذه القناة الاتصال',
+        'permissions_missing' => 'تحتاج هذه القناة إلى أذونات جديدة',
+        'settings' => 'الإعدادات',
+        'more_actions' => 'إجراءات أخرى',
+    ],
+
     'settings_page' => [
         'subtitle' => 'إعدادات القناة',
         'back' => 'العودة إلى القنوات',
@@ -211,7 +233,7 @@ return [
         'generate_confirm_description' => 'سيتم استبدال أوقات النشر الحالية.',
         'confirm' => 'استبدال',
         'cancel' => 'إلغاء',
-        'empty' => 'لا توجد أوقات نشر بعد. أنشئها من هدفك أو أضف أوقاتًا أدناه.',
+        'empty' => 'لا توجد أوقات نشر بعد. أنشئها من هدفك أو أضف أوقاتًا أعلاه.',
         'saved' => 'تم حفظ جدول النشر',
         'save_failed' => 'تعذّر حفظ جدول النشر. حاول مرة أخرى.',
     ],
@@ -268,5 +290,44 @@ return [
         'blue' => 'موثّق',
         'business' => 'مؤسسة موثّقة',
         'government' => 'حساب حكومي',
+    ],
+
+    'permissions' => [
+        'on_channel' => ':channel: :message',
+        'publish' => [
+            'message' => 'لا يستطيع TryPost النشر على :network عبر هذه القناة بعد. أعد ربطها واسمح لـ TryPost بالنشر.',
+            'member_message' => 'لا يستطيع TryPost النشر على :network عبر هذه القناة بعد. يجب أن يعيد مسؤول مساحة العمل ربطها.',
+        ],
+        'insights' => [
+            'message' => 'لعرض إحصاءات هذه القناة، أعد ربطها واسمح لـ TryPost بقراءة الإحصاءات على :network.',
+            'member_message' => 'لعرض إحصاءات هذه القناة، يجب أن يعيد مسؤول مساحة العمل ربطها.',
+        ],
+        'thread_replies' => [
+            'message' => 'لنشر الردود على :network، أعد ربط هذه القناة واسمح لـ TryPost بنشرها.',
+            'member_message' => 'لنشر الردود على :network، يجب أن يعيد مسؤول مساحة العمل ربط هذه القناة.',
+        ],
+        'facebook_reel_cover' => [
+            'message' => 'لإضافة غلاف إلى مقاطع Reels على :network، أعد ربط هذه القناة واسمح لـ TryPost بتعيينه.',
+            'member_message' => 'لإضافة غلاف إلى مقاطع Reels على :network، يجب أن يعيد مسؤول مساحة العمل ربط هذه القناة.',
+        ],
+    ],
+
+    'x_analytics' => [
+        'title' => 'Insights',
+        'enable' => 'تفعيل Insights',
+        'description' => 'تابع نمو ملفك الشخصي وأداء منشوراتك. التكلفة التقديرية: :followers_per_month شهريًا لنمو المتابعين، بالإضافة إلى :per_post لكل منشور.',
+        'history_cost' => 'في المرة الأولى، تُستورد آخر :count من منشوراتك بتكلفة لا تتجاوز :cost.',
+        'empty_title' => 'Insights متوقفة لهذه القناة',
+        'empty_description' => 'فعّلها لتتابع نمو ملفك الشخصي وأداء منشوراتك. التكلفة التقديرية: :followers_per_month شهريًا لنمو المتابعين، بالإضافة إلى :per_post لكل منشور.',
+        'notice' => 'Insights متوقفة لهذه القناة، لذا تتوقف هذه الأرقام عند آخر تحديث.',
+        'owner_only' => 'يمكن لمالك الحساب فقط تفعيل Insights لهذه القناة.',
+        'save_failed' => 'تعذّر تحديث Insights. حاول مرة أخرى.',
+        'unfunded' => [
+            'owner' => 'رصيدك :balance لا يغطي Insights لهذه القناة، لذا لا يتم تحديثها. لتحديثها، أضف رصيدًا.',
+            'member' => 'الرصيد :balance لا يغطي Insights لهذه القناة، لذا لا يتم تحديثها. لتحديثها، يجب أن يضيف :owner رصيدًا.',
+            'owner_unsubscribed' => 'رصيدك :balance لا يغطي Insights لهذه القناة، لذا لا يتم تحديثها. لتحديثها، اشترك وأضف رصيدًا.',
+            'add_funds' => 'إضافة رصيد',
+            'subscribe' => 'اشترك الآن',
+        ],
     ],
 ];

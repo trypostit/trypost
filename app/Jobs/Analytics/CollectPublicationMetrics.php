@@ -25,6 +25,7 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Illuminate\Support\Facades\DB;
 
 class CollectPublicationMetrics implements ShouldQueue
 {
@@ -90,6 +91,10 @@ class CollectPublicationMetrics implements ShouldQueue
         $today = CarbonImmutable::now('UTC')->startOfDay();
 
         if ($date->lessThan($today)) {
+            if ($this->isAlreadyMeasured()) {
+                return;
+            }
+
             self::dispatch($this->publicationId, $today->toDateString(), $this->baseline);
 
             return;
@@ -97,7 +102,7 @@ class CollectPublicationMetrics implements ShouldQueue
 
         $publication = AnalyticsPublication::query()->available()->find($this->publicationId);
         $channel = $publication ? SocialAccount::query()
-            ->connected()
+            ->collectingAnalytics()
             ->includedInAnalytics()
             ->find($publication->social_account_id) : null;
 
@@ -108,6 +113,7 @@ class CollectPublicationMetrics implements ShouldQueue
         }
 
         $publication->setRelation('socialAccount', $channel);
+        $readStartedAt = CarbonImmutable::now('UTC')->startOfSecond();
 
         try {
             $collector = $collectors->for($publication->platform);
@@ -127,8 +133,12 @@ class CollectPublicationMetrics implements ShouldQueue
                 $publication->forceFill(['metric_failures' => 0])->save();
             }
         } catch (AnalyticsCollectionException $exception) {
+            if ($exception->skipped) {
+                return;
+            }
+
             $log->record($channel, 'publication_metrics', $this->observationDate, $this->attempts(), $exception->category);
-            $this->recordTerminalFailure($publication, $exception);
+            $this->recordTerminalFailure($publication, $exception, $readStartedAt);
             $this->retry($publication, $date, $exception->category, $exception->retryAt, $log);
         } catch (ConnectionException) {
             $log->record($channel, 'publication_metrics', $this->observationDate, $this->attempts(), 'transient');
@@ -136,10 +146,10 @@ class CollectPublicationMetrics implements ShouldQueue
         }
     }
 
-    private function recordTerminalFailure(AnalyticsPublication $publication, AnalyticsCollectionException $exception): void
+    private function recordTerminalFailure(AnalyticsPublication $publication, AnalyticsCollectionException $exception, CarbonImmutable $readStartedAt): void
     {
         if ($exception->gone) {
-            $publication->forceFill(['availability' => PublicationAvailability::Deleted])->save();
+            $this->recordGone($publication, $exception, $readStartedAt);
 
             return;
         }
@@ -156,6 +166,28 @@ class CollectPublicationMetrics implements ShouldQueue
                 ? PublicationAvailability::Unavailable
                 : $publication->availability,
         ])->save();
+    }
+
+    /**
+     * Under the row lock discovery writes with, so a sync that saw the post since
+     * the second this read started wins over the deletion. A sync earlier in that
+     * same second wins too: the deletion then waits for the next read.
+     */
+    private function recordGone(AnalyticsPublication $publication, AnalyticsCollectionException $exception, CarbonImmutable $readStartedAt): void
+    {
+        DB::transaction(function () use ($publication, $exception, $readStartedAt): void {
+            $current = AnalyticsPublication::query()->lockForUpdate()->find($publication->id);
+
+            if (blank($current) || $current->last_seen_at?->greaterThanOrEqualTo($readStartedAt)) {
+                return;
+            }
+
+            $current->forceFill(['availability' => PublicationAvailability::Deleted])->save();
+
+            if ($exception->deletedOnNetwork) {
+                $current->post?->markPublicationDeleted();
+            }
+        });
     }
 
     private function eligible(AnalyticsPublication $publication, SocialAccount $account, CarbonImmutable $date): bool
@@ -178,8 +210,17 @@ class CollectPublicationMetrics implements ShouldQueue
             return false;
         }
 
-        return $this->refreshSameDay || ! AnalyticsPublicationDailySnapshot::query()
-            ->where('publication_id', $publication->id)
+        return ! $this->isAlreadyMeasured();
+    }
+
+    private function isAlreadyMeasured(): bool
+    {
+        if ($this->refreshSameDay) {
+            return false;
+        }
+
+        return AnalyticsPublicationDailySnapshot::query()
+            ->where('publication_id', $this->publicationId)
             ->where('date', $this->observationDate)
             ->exists();
     }

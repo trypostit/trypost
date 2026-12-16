@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Actions\Inbox\RecountInboxConversation;
 use App\Actions\Inbox\StoreInboxMedia;
+use App\Actions\Wallet\RecordWalletEntry;
+use App\Actions\Wallet\VerifyWalletLedger;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\MessageLimit;
@@ -13,34 +15,66 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\Plan\Slug;
+use App\Enums\Post\Status as PostStatus;
+use App\Enums\PostPlatform\ContentType;
+use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\Wallet\ChargeOutcome;
+use App\Enums\Wallet\TransactionType;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Jobs\Inbox\StoreInboxMediaJob;
 use App\Jobs\Media\ImportRemoteMedia;
+use App\Mcp\Servers\TryPostServer;
+use App\Mcp\Tools\Post\UpdatePostTool;
 use App\Models\AccessToken;
 use App\Models\Account;
+use App\Models\AnalyticsPublication;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Plan;
+use App\Models\Post;
 use App\Models\SocialAccount;
+use App\Models\Subscription;
 use App\Models\User;
+use App\Models\Wallet;
+use App\Models\WalletTransaction;
 use App\Models\Workspace;
 use App\Services\Http\HostResolver;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\InboxDrivers;
+use App\Support\ChannelPermissions;
 use App\Support\Social\PendingConnection;
+use App\Support\Social\Poll;
+use App\Support\Wallet\WalletLock;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpClientRequest;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
-use PHPUnit\Framework\Assert;
+use Laravel\Cashier\Events\WebhookReceived;
+use Laravel\Mcp\Server\Testing\TestResponse as McpTestResponse;
+use Stripe\ApiRequestor;
+use Stripe\HttpClient\ClientInterface;
+use Stripe\HttpClient\CurlClient;
+use Stripe\Invoice as StripeInvoice;
+use Stripe\Subscription as StripeSubscription;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
 use Tests\BrowserTestCase;
+use Tests\FakeStripeFxQuoteClient;
+use Tests\FakeStripeReadClient;
 use Tests\TestCase;
 
 /*
@@ -58,6 +92,7 @@ pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->beforeEach(function (): void {
         Http::preventStrayRequests();
+        ApiRequestor::setHttpClient(null);
         fakePwnedPasswords();
         fakeChatGptEgressRanges();
         Queue::fake([BootstrapAccountAnalytics::class, StoreInboxMediaJob::class]);
@@ -66,10 +101,19 @@ pest()->extend(TestCase::class)
 
 pest()->extend(BrowserTestCase::class)
     ->use(RefreshDatabase::class)
-    ->beforeEach(fn () => fakePwnedPasswords())
+    ->beforeEach(function (): void {
+        fakePwnedPasswords();
+        config(['trypost.tours.enabled' => false]);
+    })
     ->in('Browser');
 
-pest()->in('Feature/Social')
+pest()->in('Feature/Admin', 'Browser/Admin')
+    ->beforeEach(fn () => config()->set('trypost.self_hosted', false));
+
+pest()->in('Feature/App/Wallet', 'Browser/App/Wallet')
+    ->beforeEach(fn () => config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]));
+
+pest()->in('Feature/App/Social')
     ->beforeEach(fn () => Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]));
 
 /*
@@ -100,6 +144,22 @@ pest()->browser()->timeout(15000);
 
 /*
 |--------------------------------------------------------------------------
+| Browser Traces
+|--------------------------------------------------------------------------
+|
+| On CI each browser test records a Playwright trace, kept only when the test
+| fails, in tests/Browser/Traces (uploaded with the screenshots). Open one
+| with `npx playwright show-trace <file>.zip`. Set here and not with --trace,
+| which does not reach the parallel workers.
+|
+*/
+
+if (filled(getenv('CI'))) {
+    pest()->browser()->trace(open: false);
+}
+
+/*
+|--------------------------------------------------------------------------
 | Expectations
 |--------------------------------------------------------------------------
 |
@@ -123,168 +183,6 @@ expect()->extend('toBeOne', function () {
 | global functions to help you to reduce the number of lines of code in your test files.
 |
 */
-
-/**
- * Runs the copy of every inbox file still waiting, as the queued
- * StoreInboxMediaJob would (it is faked in every feature test).
- */
-function storeAllInboxMedia(): void
-{
-    InboxMessage::query()->get()->each(fn (InboxMessage $message): bool => StoreInboxMedia::execute($message, true, ImportRemoteMedia::timeoutSeconds()));
-    InboxConversation::query()->get()->each(fn (InboxConversation $conversation): bool => StoreInboxMedia::execute($conversation, true, ImportRemoteMedia::timeoutSeconds()));
-}
-
-function inboxIncoming(string $id, ?string $parent = null, MessageDirection $direction = MessageDirection::Inbound, string $at = '2026-10-16 10:00:00'): IncomingMessage
-{
-    return new IncomingMessage(
-        kind: ConversationKind::Comment,
-        subject: new IncomingSubject('at://did:plc:me/app.bsky.feed.post/root1', 'My post', [], 'https://bsky.app/profile/me/post/root1', CarbonImmutable::parse('2026-10-15'), 'root1'),
-        platformMessageId: $id,
-        platformParentId: $parent,
-        direction: $direction,
-        authorPlatformId: $direction === MessageDirection::Outbound ? 'did:plc:me' : 'did:plc:fan',
-        authorName: 'Fan',
-        authorUsername: 'fan.bsky.social',
-        authorAvatarUrl: null,
-        body: 'Nice post',
-        media: [],
-        platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse($at),
-    );
-}
-
-function inboxMention(string $id, ?string $parent = null, MessageDirection $direction = MessageDirection::Inbound, string $subjectId = 'at://did:plc:fan/app.bsky.feed.post/m1', string $at = '2026-10-16 10:00:00'): IncomingMessage
-{
-    return new IncomingMessage(
-        kind: ConversationKind::Mention,
-        subject: new IncomingSubject($subjectId, 'Hey @me look', [], 'https://bsky.app/profile/fan/post/m1', CarbonImmutable::parse('2026-10-16'), null, [], 'Fan', 'fan.bsky.social', null),
-        platformMessageId: $id,
-        platformParentId: $parent,
-        direction: $direction,
-        authorPlatformId: $direction === MessageDirection::Outbound ? 'did:plc:me' : 'did:plc:fan',
-        authorName: 'Fan',
-        authorUsername: 'fan.bsky.social',
-        authorAvatarUrl: null,
-        body: 'Hey @me look',
-        media: [],
-        platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse($at),
-    );
-}
-
-function inboxBlueskyJwt(string $scope): string
-{
-    $encode = fn (array $part): string => rtrim(strtr(base64_encode((string) json_encode($part)), '+/', '-_'), '=');
-
-    return "{$encode(['alg' => 'ES256K', 'typ' => 'at+jwt'])}.{$encode(['scope' => $scope, 'sub' => 'did:plc:me'])}.signature";
-}
-
-function fakeInboxDriver(InboxDriver $driver): void
-{
-    app()->instance(InboxDrivers::class, new class($driver) extends InboxDrivers
-    {
-        public function __construct(private InboxDriver $driver) {}
-
-        public function for(Platform $platform): ?InboxDriver
-        {
-            return $this->driver;
-        }
-    });
-}
-
-function fakeDirectMessageDriver(?int $windowHours = 24, int $max = 1000, ReplyLengthUnit $unit = ReplyLengthUnit::Bytes): InboxDriver&DirectMessageDriver
-{
-    $driver = new class($windowHours, $max, $unit) implements DirectMessageDriver, InboxDriver
-    {
-        /** @var list<array{conversation: string, text: string}> */
-        public array $sent = [];
-
-        public function __construct(private ?int $windowHours, private int $max, private ReplyLengthUnit $unit) {}
-
-        public function kinds(): array
-        {
-            return [ConversationKind::Comment, ConversationKind::DirectMessage];
-        }
-
-        public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): PollResult
-        {
-            return new PollResult([], $cursor);
-        }
-
-        public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentReply
-        {
-            return new SentReply('reply-'.Str::random(6), null, CarbonImmutable::now());
-        }
-
-        public function replyLength(SocialAccount $account): int
-        {
-            return 1000;
-        }
-
-        public function replyLengthUnit(): ReplyLengthUnit
-        {
-            return ReplyLengthUnit::Characters;
-        }
-
-        public function prefillsMention(): bool
-        {
-            return false;
-        }
-
-        public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentReply
-        {
-            $this->sent[] = ['conversation' => $conversation->id, 'text' => $text];
-
-            return new SentReply('mid-'.count($this->sent), null, CarbonImmutable::now());
-        }
-
-        public function directMessageText(InboxConversation $conversation, string $text): string
-        {
-            return $text;
-        }
-
-        public function directMessageLimit(SocialAccount $account): MessageLimit
-        {
-            return new MessageLimit($this->max, $this->unit);
-        }
-
-        public function hasReplyWindow(): bool
-        {
-            return $this->windowHours !== null;
-        }
-
-        public function replyWindowEndsAt(?CarbonImmutable $lastInboundAt): ?CarbonImmutable
-        {
-            return $this->windowHours === null ? null : $lastInboundAt?->addHours($this->windowHours);
-        }
-    };
-
-    fakeInboxDriver($driver);
-
-    return $driver;
-}
-
-function inboxDirectIncoming(string $id, MessageDirection $direction = MessageDirection::Inbound, string $at = '2026-10-16 10:00:00', string $participant = 'igsid-1', bool $removed = false): IncomingMessage
-{
-    $isOutbound = $direction === MessageDirection::Outbound;
-
-    return new IncomingMessage(
-        kind: ConversationKind::DirectMessage,
-        subject: new IncomingSubject($participant, null, [], null, null, null, [], 'Ana Fan', 'ana.fan', 'https://cdn.example/ana.jpg'),
-        platformMessageId: $id,
-        platformParentId: null,
-        direction: $direction,
-        authorPlatformId: $isOutbound ? 'ig-me' : $participant,
-        authorName: $isOutbound ? 'Me' : 'Ana Fan',
-        authorUsername: $isOutbound ? 'me' : 'ana.fan',
-        authorAvatarUrl: null,
-        body: 'Hi there',
-        media: [],
-        platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse($at),
-        removed: $removed,
-    );
-}
 
 /**
  * Issue a real Passport personal access token bound to a workspace and return
@@ -517,17 +415,419 @@ function fakePublicDns(string $address = '93.184.216.34'): void
     test()->mock(HostResolver::class)->shouldReceive('addresses')->andReturn([$address]);
 }
 
-/**
- * Attach an active default subscription to the given account.
- */
-function subscribeAccount(Account $account): void
+/** @param  array<string, mixed>  $attributes */
+function subscribeAccount(Account $account, array $attributes = []): Subscription
 {
-    $account->subscriptions()->create([
+    return $account->subscriptions()->create([
         'type' => Account::SUBSCRIPTION_NAME,
         'stripe_id' => 'sub_'.fake()->uuid(),
-        'stripe_status' => 'active',
+        'stripe_status' => StripeSubscription::STATUS_ACTIVE,
         'stripe_price' => 'price_123',
+        ...$attributes,
     ]);
+}
+
+function creditWallet(Wallet $wallet, int $amountMicros): void
+{
+    WalletLock::run($wallet->id, fn (Wallet $locked): WalletTransaction => app(RecordWalletEntry::class)->execute($locked, TransactionType::TopUp, $amountMicros));
+}
+
+function refundWalletCharge(WalletTransaction $charge, int $amountMicros, ChargeOutcome $outcome): WalletTransaction
+{
+    return WalletLock::run($charge->wallet_id, fn (Wallet $wallet): WalletTransaction => app(RecordWalletEntry::class)->execute($wallet, TransactionType::Refund, $amountMicros, [
+        'workspace_id' => $charge->workspace_id,
+        'operation' => $charge->operation,
+        'unit_price_micros' => $charge->unit_price_micros,
+        'chargeable_type' => $charge->chargeable_type,
+        'chargeable_id' => $charge->chargeable_id,
+        'refunded_transaction_id' => $charge->id,
+        'meta' => ['reason' => $outcome->value],
+    ]));
+}
+
+function fundWalletThroughLedger(Wallet $wallet, int $amountMicros): Wallet
+{
+    creditWallet($wallet, $amountMicros);
+
+    return $wallet->refresh();
+}
+
+function setWalletBalanceThroughLedger(Wallet $wallet, int $balanceMicros): Wallet
+{
+    WalletLock::run($wallet->id, function (Wallet $locked) use ($balanceMicros): void {
+        if ($locked->balance_micros === $balanceMicros) {
+            return;
+        }
+
+        app(RecordWalletEntry::class)->withoutBalanceCheck($locked, TransactionType::Adjustment, $balanceMicros - $locked->balance_micros);
+    });
+
+    return $wallet->refresh();
+}
+
+function setSignedInWalletBalance(int $balanceMicros): Wallet
+{
+    return setWalletBalanceThroughLedger(auth()->user()->account->wallet, $balanceMicros);
+}
+
+/**
+ * @return list<string>
+ */
+function walletLedgerFailedChecks(Wallet $wallet): array
+{
+    return app(VerifyWalletLedger::class)->failedChecks($wallet->fresh());
+}
+
+function putOnGenericTrial(Account $account): void
+{
+    $account->subscriptions()->delete();
+    $account->forceFill(['trial_ends_at' => now()->addDays(7)])->save();
+}
+
+function microsCorpusPath(): string
+{
+    $testsPath = __DIR__;
+
+    return "{$testsPath}/fixtures/micros-corpus.json";
+}
+
+function microsCorpus(): Collection
+{
+    return collect((new Filesystem)->json(microsCorpusPath()));
+}
+
+/**
+ * @param  list<list<mixed>>  $calls
+ * @return list<mixed>
+ */
+function callTypeScript(string $module, string $function, array $calls): array
+{
+    $node = (new ExecutableFinder)->find('node');
+
+    if (blank($node)) {
+        test()->markTestSkipped('node is unavailable');
+    }
+
+    $process = new Process([$node, base_path('tests/fixtures/typescript-harness.ts'), resource_path('js')]);
+    $process->setInput(collect(['module' => $module, 'function' => $function, 'calls' => $calls])->toJson(JSON_THROW_ON_ERROR))->mustRun();
+
+    return json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+}
+
+function cancelStripeSubscription(Account $account): void
+{
+    $account->subscriptions()->update(['stripe_status' => StripeSubscription::STATUS_CANCELED, 'ends_at' => now()->subDay()]);
+}
+
+/**
+ * @param  array<string, mixed>  $attributes
+ * @param  array<string, mixed>  $workspaceAttributes
+ */
+function workspaceOwner(array $attributes = [], array $workspaceAttributes = []): User
+{
+    $user = User::factory()->create($attributes);
+    $workspace = Workspace::factory()->for($user, 'owner')->create([
+        'account_id' => $user->account_id,
+        ...$workspaceAttributes,
+    ]);
+    $workspace->members()->attach($user, membershipPivot('admin'));
+    $user->switchWorkspace($workspace);
+
+    return $user->fresh();
+}
+
+/** @param  array<string, mixed>  $attributes */
+function admin(array $attributes = []): User
+{
+    $admin = User::factory()->create($attributes);
+    config()->set('admin.emails', [$admin->email]);
+
+    return $admin;
+}
+
+/** @param  array<string, mixed>  $attributes */
+function channelPostAt(SocialAccount $channel, CarbonInterface $at, string $state = 'published', array $attributes = []): Post
+{
+    return Post::factory()->forAccount($channel)->{$state}()->create([
+        'published_at' => $at,
+        'publication_updated_at' => $at,
+        ...$attributes,
+    ]);
+}
+
+/**
+ * Answers Stripe from memory for an account billed as `cus_fake` on
+ * `sub_fake`: the subscription with an optional coupon, the customer with an
+ * optional card, and no invoices. Reset with ApiRequestor::setHttpClient(null).
+ *
+ * @param  array<string, mixed>|null  $coupon
+ */
+function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discountEndsAt = null, ?string $cardBrand = null, int $paidInvoices = 0, ?string $secondCardBrand = null, bool $customerHasDefault = true, ?string $subscriptionCard = null, bool $customerDefaultIsLink = false): void
+{
+    config(['cashier.secret' => 'sk_test_fake']);
+    $account->forceFill(['stripe_id' => 'cus_fake'])->save();
+    subscribeAccount($account, ['stripe_id' => 'sub_fake']);
+
+    ApiRequestor::setHttpClient(new class($coupon, $discountEndsAt, $cardBrand, $paidInvoices, $secondCardBrand, $customerHasDefault, $subscriptionCard, $customerDefaultIsLink) implements ClientInterface
+    {
+        public function __construct(private ?array $coupon, private ?int $discountEndsAt, private ?string $cardBrand, private int $paidInvoices, private ?string $secondCardBrand, private bool $customerHasDefault, private ?string $subscriptionCard, private bool $customerDefaultIsLink) {}
+
+        public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
+        {
+            $card = blank($this->cardBrand) ? null : [
+                'id' => 'pm_fake',
+                'object' => 'payment_method',
+                'customer' => 'cus_fake',
+                'type' => 'card',
+                'card' => ['brand' => $this->cardBrand, 'last4' => '4242', 'exp_month' => 4, 'exp_year' => 2044],
+            ];
+            $secondCard = blank($this->secondCardBrand) ? null : [
+                'id' => 'pm_fake_second',
+                'object' => 'payment_method',
+                'customer' => 'cus_fake',
+                'type' => 'card',
+                'card' => ['brand' => $this->secondCardBrand, 'last4' => '5454', 'exp_month' => 5, 'exp_year' => 2055],
+            ];
+
+            $body = match (true) {
+                str_contains($absUrl, '/v1/subscriptions/') => [
+                    'id' => 'sub_fake',
+                    'object' => 'subscription',
+                    'default_payment_method' => $this->subscriptionCard,
+                    'discounts' => blank($this->coupon) ? [] : [[
+                        'id' => 'di_fake',
+                        'object' => 'discount',
+                        'coupon' => ['object' => 'coupon', 'id' => 'FAKE', 'amount_off' => null, ...$this->coupon],
+                        'promotion_code' => null,
+                        'start' => now()->subDay()->timestamp,
+                        'end' => $this->discountEndsAt,
+                    ]],
+                ],
+                str_contains($absUrl, '/v1/customers/cus_fake/payment_methods'), str_contains($absUrl, '/v1/payment_methods') => ['object' => 'list', 'data' => array_values(array_filter([$secondCard, $card])), 'has_more' => false, 'url' => '/v1/payment_methods'],
+                str_contains($absUrl, '/v1/customers/') => [
+                    'id' => 'cus_fake',
+                    'object' => 'customer',
+                    'invoice_settings' => ['default_payment_method' => match (true) {
+                        $this->customerDefaultIsLink => ['id' => 'pm_link', 'object' => 'payment_method', 'customer' => 'cus_fake', 'type' => 'link'],
+                        $this->customerHasDefault => $card,
+                        default => null,
+                    }],
+                ],
+                str_contains($absUrl, '/v1/invoices') => $this->invoices($params),
+                default => ['object' => 'list', 'data' => [], 'has_more' => false, 'url' => '/v1/invoices'],
+            };
+
+            return [json_encode($body), 200, []];
+        }
+
+        /**
+         * @param  array<string, mixed>  $params
+         * @return array<string, mixed>
+         */
+        private function invoices(array $params): array
+        {
+            $status = data_get($params, 'status') ?? StripeInvoice::STATUS_PAID;
+            $numbers = [];
+
+            if ($status === StripeInvoice::STATUS_PAID && $this->paidInvoices > 0) {
+                $numbers = range($this->paidInvoices, 1);
+            }
+
+            $invoices = collect($numbers)
+                ->map(fn (int $number): array => [
+                    'id' => sprintf('in_fake_%03d', $number),
+                    'object' => 'invoice',
+                    'customer' => 'cus_fake',
+                    'status' => StripeInvoice::STATUS_PAID,
+                    'currency' => 'usd',
+                    'total' => 1900,
+                    'created' => now()->subMonths($this->paidInvoices - $number)->timestamp,
+                    'invoice_pdf' => "https://pay.stripe.com/invoice/in_fake_{$number}/pdf",
+                    ...$this->invoiceDiscount($number),
+                ]);
+
+            $after = data_get($params, 'starting_after');
+            $start = blank($after) ? 0 : $invoices->search(fn (array $invoice): bool => $invoice['id'] === $after) + 1;
+            $limit = (int) data_get($params, 'limit', 10);
+
+            return [
+                'object' => 'list',
+                'data' => $invoices->slice($start, $limit)->values()->all(),
+                'has_more' => $invoices->count() > $start + $limit,
+                'url' => '/v1/invoices',
+            ];
+        }
+
+        /**
+         * @return array{discounts: list<array<string, mixed>>, total_discount_amounts: list<array{amount: int, discount: string}>}
+         */
+        private function invoiceDiscount(int $number): array
+        {
+            if ($number !== 1 || blank($this->coupon)) {
+                return ['discounts' => [], 'total_discount_amounts' => []];
+            }
+
+            return [
+                'discounts' => [[
+                    'id' => 'di_fake',
+                    'object' => 'discount',
+                    'coupon' => ['id' => 'coupon_fake', 'object' => 'coupon', ...$this->coupon],
+                ]],
+                'total_discount_amounts' => [['amount' => 1800, 'discount' => 'di_fake']],
+            ];
+        }
+    });
+}
+
+/**
+ * @param  array<string, array{0: int, 1: string, 2?: int}>  $prices
+ * @param  list<array<string, mixed>>  $subscriptions
+ */
+function fakeStripeReads(array $prices = [], array $subscriptions = [], bool $down = false): FakeStripeReadClient
+{
+    config(['cashier.secret' => 'sk_test_fake']);
+
+    $client = new FakeStripeReadClient($prices, $subscriptions, $down);
+    ApiRequestor::setHttpClient($client);
+
+    return $client;
+}
+
+function fakeStripeFxQuote(?float $exchangeRate = 5.4321): FakeStripeFxQuoteClient
+{
+    config(['cashier.secret' => 'sk_test_fake']);
+
+    $quote = new FakeStripeFxQuoteClient($exchangeRate, fakeStripeClientSetBefore());
+    ApiRequestor::setHttpClient($quote);
+
+    return $quote;
+}
+
+function fakeStripeClientSetBefore(): ?ClientInterface
+{
+    $client = ApiRequestor::httpClient();
+
+    if ($client instanceof CurlClient) {
+        return null;
+    }
+
+    return $client;
+}
+
+/**
+ * @return Collection<int, array{method: string, params: array<string, mixed>, headers: array<string, string>}>
+ */
+function stripeFxQuoteRequests(): Collection
+{
+    $client = ApiRequestor::httpClient();
+
+    if (! $client instanceof FakeStripeFxQuoteClient) {
+        return collect();
+    }
+
+    return collect($client->requests);
+}
+
+/**
+ * @return Collection<int, string>
+ */
+function lockingSelectsOn(string $table): Collection
+{
+    $lockingSelects = collect();
+
+    DB::listen(function (QueryExecuted $query) use ($table, $lockingSelects): void {
+        $sql = Str::lower($query->sql);
+
+        if (Str::startsWith($sql, 'select') && Str::contains($sql, $table) && Str::contains($sql, 'for update')) {
+            $lockingSelects->push($sql);
+        }
+    });
+
+    return $lockingSelects;
+}
+
+function scheduledEvent(string $command): ?Event
+{
+    return scheduledEvents($command)->first();
+}
+
+/**
+ * @return Collection<int, Event>
+ */
+function scheduledEvents(string $command): Collection
+{
+    return collect(app(Schedule::class)->events())
+        ->filter(fn (Event $event): bool => Str::contains((string) $event->command, $command))
+        ->values();
+}
+
+function sendStripeWebhook(string $type, array $object): void
+{
+    $eventId = fake()->uuid();
+
+    event(new WebhookReceived(['id' => "evt_{$eventId}", 'type' => $type, 'data' => ['object' => $object]]));
+}
+
+function analyticsPublicationFor(SocialAccount $channel, array $attributes = []): AnalyticsPublication
+{
+    return AnalyticsPublication::factory()->create([
+        'workspace_id' => $channel->workspace_id,
+        'social_account_id' => $channel->id,
+        'social_account_key' => $channel->id,
+        'platform' => $channel->platform,
+        'network' => $channel->platform->network(),
+        'platform_user_id' => $channel->platform_user_id,
+        'provider_published_at' => now('UTC')->subHours(3),
+        ...$attributes,
+    ]);
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function imageMedia(string $id, ?string $altText = null): array
+{
+    $image = [
+        'id' => $id,
+        'path' => "media/photos/{$id}.jpg",
+        'url' => "https://example.com/media/photos/{$id}.jpg",
+        'mime_type' => 'image/jpeg',
+        'original_filename' => "{$id}.jpg",
+    ];
+
+    if (filled($altText)) {
+        $image['meta'] = ['alt_text' => $altText];
+    }
+
+    return $image;
+}
+
+/**
+ * Turns PostHog on for the test, as on an install with an API key.
+ */
+function enablePostHog(): void
+{
+    config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
+}
+
+/**
+ * Make dispatching the given job throw, as when the queue is down, while every
+ * other job dispatches as usual. `$when` narrows the failure to the jobs it
+ * accepts.
+ *
+ * @param  class-string  $jobClass
+ * @param  (Closure(object): bool)|null  $when
+ */
+function failDispatchOf(string $jobClass, ?Closure $when = null): void
+{
+    $dispatcher = Bus::getFacadeRoot();
+    $bus = Mockery::mock($dispatcher);
+    $bus->shouldReceive('dispatch')
+        ->with(Mockery::on(fn (mixed $job): bool => $job instanceof $jobClass && ($when === null || $when($job))))
+        ->andThrow(new RuntimeException('Queue is down.'));
+    $bus->shouldReceive('dispatch')->andReturnUsing(fn (mixed $job, mixed $handler = null): mixed => $dispatcher->dispatch($job, $handler));
+
+    Bus::swap($bus);
 }
 
 /**
@@ -602,13 +902,23 @@ function mcpAccessToken(
 }
 
 /**
+ * Connects an AI to the user's current workspace, as connecting one through
+ * MCP does, so the in-app invitation to connect one (`McpPromptTour`) is not
+ * shown. A browser test whose page should not carry the card calls it.
+ */
+function connectAiTo(User $user): void
+{
+    mcpAccessToken($user, mcpOauthClient('Claude'), $user->currentWorkspace);
+}
+
+/**
  * Issue a Passport token, attach it to a dedicated MCP OAuth client, and bind
  * it to a workspace — the post-#222 shape used by middleware / MCP endpoint tests.
  *
  * @param  list<string>  $scopes
  * @return array{token: AccessToken, plain_token: string}
  */
-function mcpBearerToken(User $user, Workspace $workspace, array $scopes = ['mcp:use']): array
+function mcpBearerToken(User $user, Workspace $workspace, array $scopes = ['mcp:use'], string $clientName = 'My Agent'): array
 {
     $result = $user->createToken('MCP', $scopes);
     $token = AccessToken::query()->findOrFail($result->token->id);
@@ -616,7 +926,7 @@ function mcpBearerToken(User $user, Workspace $workspace, array $scopes = ['mcp:
     // Reassign to a dedicated MCP client so we never mutate Passport's shared
     // personal-access client (which would poison PAT fixtures in the same run).
     $token->forceFill([
-        'client_id' => mcpOauthClient(),
+        'client_id' => mcpOauthClient($clientName),
         'workspace_id' => $workspace->id,
     ])->saveQuietly();
 
@@ -703,6 +1013,98 @@ function parityContext(): array
 }
 
 /**
+ * A post on a channel of a poll's network (X, Mastodon or Threads), owned by a
+ * signed-in member, for the composer's browser tests. Every request to a
+ * network answers empty.
+ *
+ * @param  array<string, mixed>  $attributes
+ * @param  array<string, mixed>  $accountAttributes
+ * @param  array<string, mixed>  $userAttributes
+ */
+function seedPollComposerPost(ContentType $type, array $attributes = [], array $accountAttributes = [], array $userAttributes = []): Post
+{
+    Http::fake(['*' => Http::response([], 200)]);
+
+    $user = User::factory()->create($userAttributes);
+    $workspace = Workspace::factory()->create(['user_id' => $user->id]);
+    $workspace->members()->attach($user->id, membershipPivot('member'));
+    $user->update(['current_workspace_id' => $workspace->id]);
+    connectAiTo($user);
+
+    $account = SocialAccount::factory()->{$type->platform()->value}()->create([
+        'workspace_id' => $workspace->id,
+        'username' => 'trypostit',
+        'token_expires_at' => now()->addDays(20),
+        ...$accountAttributes,
+    ]);
+
+    $post = Post::factory()->forAccount($account, $type)->create([
+        'user_id' => $user->id,
+        'content' => 'Which network brings you the most customers?',
+        ...$attributes,
+    ]);
+
+    test()->actingAs($user);
+
+    return $post;
+}
+
+/**
+ * Opens a post in the composer, once its network's Poll type can be picked.
+ */
+function openPollComposer(Post $post): mixed
+{
+    $pollType = Poll::for($post->platform)::contentType()->value;
+    $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
+    waitFor($page, "@composer-type-{$post->social_account_id}-{$pollType}");
+
+    return $page;
+}
+
+/**
+ * A draft of a poll's network (X, Mastodon or Threads) in the parity
+ * context's workspace, asking 'Tabs or spaces?'.
+ *
+ * @param  array<string, mixed>  $meta
+ * @param  array<string, mixed>  $accountMeta
+ */
+function pollParityPost(ContentType $type, array $meta = [], array $accountMeta = []): Post
+{
+    $account = SocialAccount::factory()->{$type->platform()->value}()->create(['workspace_id' => test()->workspace->id, 'meta' => $accountMeta]);
+
+    return Post::factory()->forAccount($account, $type)->create([
+        'user_id' => test()->user->id,
+        'content' => 'Tabs or spaces?',
+        'status' => PostStatus::Draft,
+        'media' => [],
+        'meta' => $meta,
+    ]);
+}
+
+/**
+ * Sends the same post update through one surface: the web composer, the REST
+ * API or the MCP tool, and returns that surface's own response, which is why
+ * the return type is a union.
+ *
+ * @param  array<string, mixed>  $changes
+ */
+function pollParityUpdate(string $surface, Post $post, array $changes): TestResponse|McpTestResponse
+{
+    $payload = [
+        'content' => $post->content,
+        'content_type' => $post->content_type->value,
+        'status' => PostStatus::Draft->value,
+        ...$changes,
+    ];
+
+    return match ($surface) {
+        'web' => test()->actingAs(test()->user)->putJson(route('app.posts.update', $post), ['media' => [], ...$payload]),
+        'api' => test()->withHeaders(parityApi(test()->token))->putJson(route('api.posts.update', $post), $payload),
+        'mcp' => TryPostServer::actingAs(test()->user)->tool(UpdatePostTool::class, ['post_id' => $post->id, ...$payload]),
+    };
+}
+
+/**
  * @return array<string, string>
  */
 function parityApi(string $token): array
@@ -745,51 +1147,53 @@ function waitForWebFonts(mixed $page): void
 }
 
 /**
- * Wait until a JavaScript expression is true in the page, for up to 15
- * seconds, and fail the test when it never is. Assertions do not wait for
- * the SPA to paint, and a blocking sleep() would starve the server that
- * serves the page, so the page polls and reports whether it got there. A
- * full page load during the wait restarts the poll on the new page.
+ * Wait until a JavaScript expression is true in the page, for up to 30
+ * seconds (longer for a slow import or a fallback that polls the server),
+ * and fail the test when it never is: every wait is also an assertion.
+ * Assertions do not wait for the SPA to paint, and a blocking sleep() would
+ * starve the server that serves the page, so the page polls.
  */
-function waitForCondition(mixed $page, string $condition, ?string $description = null): void
+function waitForCondition(mixed $page, string $condition, int $seconds = 30): void
 {
-    $deadline = microtime(true) + 15;
+    $attempts = $seconds * 20;
 
-    do {
-        $remaining = max(0, (int) (($deadline - microtime(true)) * 1000));
-
-        try {
-            $met = $page->script(<<<JS
-                (async () => {
-                    const deadline = Date.now() + {$remaining};
-                    while (Date.now() < deadline) {
-                        if ({$condition}) return true;
-                        await new Promise((resolve) => setTimeout(resolve, 50));
-                    }
-                    return Boolean({$condition});
-                })();
-            JS);
-        } catch (Throwable $exception) {
-            if (! str_contains($exception->getMessage(), 'Execution context was destroyed') || microtime(true) >= $deadline) {
-                throw $exception;
+    $met = $page->script(<<<JS
+        (async () => {
+            for (let i = 0; i < {$attempts}; i++) {
+                if ({$condition}) return true;
+                await new Promise((resolve) => setTimeout(resolve, 50));
             }
 
-            $met = null;
-        }
-    } while ($met === null);
+            return false;
+        })();
+    JS);
 
-    if ($met !== true) {
-        $description ??= $condition;
-        $caller = collect(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS))
-            ->first(fn (array $frame): bool => str_contains($frame['file'] ?? '', '/tests/Browser/'));
+    expect($met)->toBeTrue("Waited {$seconds}s for: {$condition}");
+}
 
-        if ($caller) {
-            $file = Str::after($caller['file'], base_path('/'));
-            $description .= " ({$file}:{$caller['line']})";
-        }
-
-        Assert::fail("Timed out after 15s waiting for: {$description}");
+/**
+ * Wait until a condition the test reads on the server (a row in the database)
+ * holds, letting the page's own requests land between tries, and fail the
+ * test when it never does.
+ */
+function waitForDatabase(mixed $page, Closure $condition): void
+{
+    for ($attempt = 0; $attempt < 50 && ! $condition(); $attempt++) {
+        $page->script('new Promise((resolve) => setTimeout(resolve, 100))');
     }
+
+    expect($condition())->toBeTrue('Waited 5s for a condition on the server.');
+}
+
+/**
+ * Wait until the page's URL carries this query parameter value.
+ */
+function waitForQueryParameter(mixed $page, string $name, string $value): void
+{
+    $name = json_encode($name);
+    $value = json_encode($value);
+
+    waitForCondition($page, "new URLSearchParams(location.search).get({$name}) === {$value}");
 }
 
 /**
@@ -803,37 +1207,105 @@ function jsSelector(string $selector): string
 }
 
 /**
+ * Wait until the note editor matching the selector shows that text, trimmed.
+ * The editor is a contenteditable, so it has no value to assert. When it never
+ * does, the failure says what the editor shows instead and where the focus is.
+ */
+function waitForEditorText(mixed $page, string $selector, string $text): void
+{
+    $expected = json_encode($text, JSON_THROW_ON_ERROR);
+    $element = 'document.querySelector('.jsSelector($selector).')';
+
+    $result = $page->script(<<<JS
+        (async () => {
+            const read = () => {$element}?.innerText.trim() ?? null;
+
+            for (let i = 0; i < 600; i++) {
+                if (read() === {$expected}) return { met: true };
+                await new Promise((resolve) => setTimeout(resolve, 50));
+            }
+
+            const focused = document.activeElement;
+
+            return { met: false, shown: read(), focus: focused?.dataset?.testid ?? focused?.tagName ?? null };
+        })();
+    JS);
+
+    $shown = json_encode(data_get($result, 'shown'), JSON_UNESCAPED_UNICODE);
+    $focus = json_encode(data_get($result, 'focus'));
+
+    expect(data_get($result, 'met'))->toBeTrue("Waited 30s for {$selector} to show {$expected}; it shows {$shown}, with the focus on {$focus}.");
+}
+
+/**
  * Wait until an element matching the selector exists and the expression,
  * written about `element`, is true: "element.getAttribute('aria-checked') === 'true'".
  */
-function waitForState(mixed $page, string $selector, string $expression): void
+function waitForState(mixed $page, string $selector, string $expression, int $seconds = 30): void
 {
-    $description = $selector;
     $selector = jsSelector($selector);
 
-    waitForCondition($page, "((element) => Boolean(element && ({$expression})))(document.querySelector({$selector}))", "{$description} to match {$expression}");
+    waitForCondition($page, "((element) => element && ({$expression}))(document.querySelector({$selector}))", $seconds);
+}
+
+/**
+ * Keeps the element matching the selector as `window.__remembered[$name]`, so
+ * a later wait can tell whether the page still shows that same element
+ * (`element === window.__remembered.<name>`) or replaced it.
+ */
+function rememberElement(mixed $page, string $selector, string $name): void
+{
+    waitFor($page, $selector);
+
+    $selector = jsSelector($selector);
+    $name = json_encode($name);
+
+    $page->script("(() => { window.__remembered = { ...window.__remembered, [{$name}]: document.querySelector({$selector}) }; })()");
+}
+
+/**
+ * Presses the pointer down on the element matching the selector, the start of
+ * a click: an open modal layer takes the pointer events of the page around
+ * it, so a real click cannot reach that element, while the layer still hears
+ * the press as one outside it.
+ */
+function pointerDownOn(mixed $page, string $selector): void
+{
+    waitFor($page, $selector);
+
+    $selector = jsSelector($selector);
+
+    $page->script("document.querySelector({$selector}).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))");
 }
 
 /**
  * Wait until an element matching the selector is mounted and laid out.
  */
-function waitFor(mixed $page, string $selector): void
+function waitFor(mixed $page, string $selector, int $seconds = 30): void
 {
-    $description = $selector;
-    $selector = jsSelector($selector);
+    waitForState($page, $selector, 'element.getBoundingClientRect().height > 0', $seconds);
+}
 
-    waitForCondition($page, "((element) => Boolean(element && element.getBoundingClientRect().height > 0))(document.querySelector({$selector}))", "{$description} to be shown");
+/**
+ * Wait until the element matching the selector is open (its `data-state`,
+ * `open` by default) and has finished animating in, so a click or a
+ * measurement lands where the user would see it.
+ */
+function waitForOpen(mixed $page, string $selector, string $state = 'open'): void
+{
+    $state = json_encode($state);
+
+    waitForState($page, $selector, "element.getAttribute('data-state') === {$state} && element.getAnimations().every((animation) => animation.playState !== 'running')");
 }
 
 /**
  * Wait until no element matches the selector.
  */
-function waitForGone(mixed $page, string $selector): void
+function waitForGone(mixed $page, string $selector, int $seconds = 30): void
 {
-    $description = $selector;
     $selector = jsSelector($selector);
 
-    waitForCondition($page, "!document.querySelector({$selector})", "{$description} to be gone");
+    waitForCondition($page, "!document.querySelector({$selector})", $seconds);
 }
 
 /**
@@ -841,11 +1313,21 @@ function waitForGone(mixed $page, string $selector): void
  */
 function waitForText(mixed $page, string $selector, string $text): void
 {
-    $description = "{$selector} to contain \"{$text}\"";
     $selector = jsSelector($selector);
     $text = json_encode($text);
 
-    waitForCondition($page, "[...document.querySelectorAll({$selector})].some((element) => element.textContent.includes({$text}))", $description);
+    waitForCondition($page, "[...document.querySelectorAll({$selector})].some((element) => element.textContent.includes({$text}))");
+}
+
+/**
+ * Wait until the number of elements matching the selector compares to the
+ * count: exactly (`===`, the default) or with another operator (`>=`, `>`).
+ */
+function waitForCount(mixed $page, string $selector, int $count, string $operator = '==='): void
+{
+    $selector = jsSelector($selector);
+
+    waitForCondition($page, "document.querySelectorAll({$selector}).length {$operator} {$count}");
 }
 
 /**
@@ -855,11 +1337,10 @@ function waitForText(mixed $page, string $selector, string $text): void
  */
 function waitForGoneOrShown(mixed $page, string $gone, string $shown): void
 {
-    $description = "{$gone} to be gone or {$shown} to be shown";
     $gone = jsSelector($gone);
     $shown = jsSelector($shown);
 
-    waitForCondition($page, "!document.querySelector({$gone}) || Boolean(document.querySelector({$shown}))", $description);
+    waitForCondition($page, "!document.querySelector({$gone}) || document.querySelector({$shown})");
 }
 
 /**
@@ -867,10 +1348,482 @@ function waitForGoneOrShown(mixed $page, string $gone, string $shown): void
  */
 function waitForPath(mixed $page, string $path): void
 {
-    $description = "the page to be at {$path}";
     $path = json_encode($path);
 
-    waitForCondition($page, "location.pathname === {$path}", $description);
+    waitForCondition($page, "location.pathname === {$path}");
+}
+
+/**
+ * The JS expression that reads one item of a user's browser storage
+ * (`trypost:<user id>`, see `resources/js/lib/app/browserStorage.ts`): from `user`,
+ * or from one workspace's block when `$workspaceId` is given.
+ */
+function browserStorageItemJs(User $user, string $item, ?string $workspaceId = null): string
+{
+    $scope = filled($workspaceId) ? "workspaces?.['{$workspaceId}']" : 'user';
+
+    return "JSON.parse(localStorage.getItem('trypost:{$user->id}') ?? 'null')?.{$scope}?.['{$item}'] ?? null";
+}
+
+function browserStorageItem(mixed $page, User $user, string $item, ?string $workspaceId = null): mixed
+{
+    return $page->script(browserStorageItemJs($user, $item, $workspaceId));
+}
+
+/**
+ * The whole value of a user's browser storage key (`trypost:<user id>`), as
+ * the page keeps it, or null when it holds none or no JSON.
+ */
+function browserStorage(mixed $page, User $user): mixed
+{
+    $key = json_encode("trypost:{$user->id}");
+
+    return $page->script("(() => { try { return JSON.parse(localStorage.getItem({$key})); } catch { return null; } })()");
+}
+
+/**
+ * Every key the page keeps in its localStorage.
+ *
+ * @return list<string>
+ */
+function localStorageKeys(mixed $page): array
+{
+    return $page->script('Object.keys(localStorage)');
+}
+
+/**
+ * Writes a raw text as a user's browser storage value, for the values the app
+ * must read past (not JSON, another version, a wrong shape); a well-formed
+ * item goes through `setBrowserStorageItem()`.
+ */
+function setRawBrowserStorage(mixed $page, User $user, string $raw): void
+{
+    $key = json_encode("trypost:{$user->id}");
+    $raw = json_encode($raw);
+
+    $page->script("localStorage.setItem({$key}, {$raw})");
+}
+
+/**
+ * Makes the page's browser refuse its storage from now on, as a private
+ * window or blocked site data does, and fails when it still allows it.
+ */
+function refuseBrowserStorage(mixed $page): void
+{
+    $page->script(<<<'JS'
+        (() => {
+            const refuse = () => { throw new DOMException('denied', 'SecurityError'); };
+            Storage.prototype.getItem = refuse;
+            Storage.prototype.setItem = refuse;
+        })()
+    JS);
+
+    expect($page->script("(() => { try { localStorage.getItem('x'); return 'allowed'; } catch { return 'refused'; } })()"))->toBe('refused');
+}
+
+/**
+ * The value of an expression about `element` for every element matching the
+ * selector, in page order.
+ *
+ * @return list<mixed>
+ */
+function elementsMap(mixed $page, string $selector, string $expression): array
+{
+    $selector = jsSelector($selector);
+
+    return $page->script("[...document.querySelectorAll({$selector})].map((element) => ({$expression}))");
+}
+
+/**
+ * Picks a channel in the composer's channel menu, opening the menu first
+ * unless it is already open (it stays open after a pick).
+ */
+function pickComposerAccount(mixed $page, SocialAccount $account): void
+{
+    waitFor($page, '@composer-add-account');
+
+    if (elementsMap($page, '@composer-add-account', "element.getAttribute('data-state')") !== ['open']) {
+        $page->click('@composer-add-account');
+    }
+
+    waitFor($page, "@composer-account-option-{$account->id}");
+    $page->click("@composer-account-option-{$account->id}");
+}
+
+/**
+ * Changes the element the selector matches the way the browser or the user
+ * would (scrolling it, resizing what holds it), with `element` in scope.
+ */
+function onElement(mixed $page, string $selector, string $statement): void
+{
+    $selector = jsSelector($selector);
+
+    $page->script("((element) => { {$statement}; })(document.querySelector({$selector}))");
+}
+
+/**
+ * Lets the page run for a while without waiting on anything, to show that
+ * something stays as it is (a dialog left open across polls). Never a
+ * PHP `sleep()`, which would stop the page's own requests.
+ */
+function letPageRun(mixed $page, int $milliseconds): void
+{
+    $page->script("new Promise((resolve) => setTimeout(resolve, {$milliseconds}))");
+}
+
+/**
+ * Fires a click on the element matching the selector without moving the
+ * pointer there, for an element an open modal layer keeps out of the
+ * pointer's reach (a click through `$page->click()` would never land).
+ */
+function clickWithoutPointer(mixed $page, string $selector): void
+{
+    waitFor($page, $selector);
+
+    $selector = jsSelector($selector);
+
+    $page->script("document.querySelector({$selector}).click()");
+}
+
+/**
+ * Plays a broadcast on the page as if Reverb delivered it: the event reaches
+ * the `useEcho` listeners of that private channel through the Pusher client
+ * Echo connects with (pusher-js keeps every client in `Pusher.instances`).
+ * Browser tests broadcast with the null driver, so a server event never
+ * arrives on its own. `$channel` is the name the app listens on
+ * (`workspace.{id}`), `$event` the event's `broadcastAs()` name.
+ *
+ * @param  array<string, mixed>  $payload
+ */
+function broadcastToPage(mixed $page, string $channel, string $event, array $payload): void
+{
+    $name = json_encode("private-{$channel}");
+    $eventName = json_encode($event);
+    $data = json_encode($payload);
+
+    waitForCondition($page, "Boolean(window.Pusher.instances[0]?.channel({$name}))");
+    $page->script("window.Pusher.instances[0].channel({$name}).emit({$eventName}, {$data})");
+}
+
+/**
+ * Plays the page's socket dropping and connecting again on the Pusher client
+ * Echo connects with, which Echo reports to `useConnectionStatus()`
+ * listeners. Each change is its own script, so the page sees the drop
+ * before the reconnection.
+ */
+function reconnectPageSocket(mixed $page): void
+{
+    foreach (['disconnected', 'connected'] as $state) {
+        $page->script("const connection = window.Pusher.instances[0].connection; connection.state = '{$state}'; connection.emit('state_change', { current: '{$state}' });");
+        waitForCondition($page, "window.Pusher.instances[0].connection.state === '{$state}'");
+    }
+}
+
+/**
+ * Tells the page that the user's browser storage changed in another tab, as
+ * the browser does with a `storage` event: seed the change with
+ * `setBrowserStorageItem()` first.
+ */
+function announceBrowserStorageFromAnotherTab(mixed $page, User $user): void
+{
+    $key = json_encode("trypost:{$user->id}");
+
+    $page->script("window.dispatchEvent(new StorageEvent('storage', { key: {$key}, newValue: localStorage.getItem({$key}) }))");
+}
+
+/**
+ * Saves one item of a user's browser storage the way the app does, keeping
+ * every other item.
+ */
+function setBrowserStorageItem(mixed $page, User $user, string $item, mixed $value, ?string $workspaceId = null): void
+{
+    $key = json_encode("trypost:{$user->id}");
+    $name = json_encode($item);
+    $json = json_encode($value);
+    $workspace = json_encode(filled($workspaceId) ? $workspaceId : null);
+
+    $page->script(<<<JS
+        (() => {
+            const storage = JSON.parse(localStorage.getItem({$key}) ?? 'null') ?? { version: 1, user: {}, workspaces: {} };
+            const workspaceId = {$workspace};
+
+            if (workspaceId === null) {
+                storage.user[{$name}] = {$json};
+            } else {
+                storage.workspaces[workspaceId] = { ...storage.workspaces[workspaceId], [{$name}]: {$json} };
+            }
+
+            localStorage.setItem({$key}, JSON.stringify(storage));
+        })()
+    JS);
+}
+
+/**
+ * Records what every canvas on the page draws from now on: each text with
+ * its direction, place, width, alignment and font (`window.__drawn`), each image's address
+ * (`window.__images`) and how many patterns it fills with (`window.__patterns`,
+ * the share card's hatch for a previous period). A canvas cannot be read back
+ * as text, so a test of a painted card reads these instead.
+ */
+function recordCanvasDrawing(mixed $page): void
+{
+    $page->script(<<<'JS'
+        (() => {
+            if (window.__drawn) {
+                return;
+            }
+
+            window.__drawn = [];
+            window.__images = [];
+            window.__patterns = 0;
+            window.__paths = [];
+            const NativePath2D = window.Path2D;
+            window.Path2D = class extends NativePath2D {
+                constructor(path) {
+                    super(path);
+
+                    if (typeof path === 'string') {
+                        window.__paths.push(path);
+                    }
+                }
+            };
+            const createPattern = CanvasRenderingContext2D.prototype.createPattern;
+            const fillText = CanvasRenderingContext2D.prototype.fillText;
+            const drawImage = CanvasRenderingContext2D.prototype.drawImage;
+            CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+                window.__drawn.push({ text: String(text), direction: this.direction, x: rest[0], y: rest[1], width: this.measureText(String(text)).width, align: this.textAlign, font: this.font });
+
+                return fillText.call(this, text, ...rest);
+            };
+            CanvasRenderingContext2D.prototype.createPattern = function (...args) {
+                window.__patterns += 1;
+
+                return createPattern.apply(this, args);
+            };
+            CanvasRenderingContext2D.prototype.drawImage = function (image, ...rest) {
+                window.__images.push(image.src ?? '');
+
+                return drawImage.call(this, image, ...rest);
+            };
+        })();
+    JS);
+}
+
+/**
+ * Loads a config file again with the given environment, the way the framework
+ * reads it at boot and when it builds the config cache, then puts every
+ * variable back as it was.
+ *
+ * @param  array<string, string>  $environment
+ * @return array<string, mixed>
+ */
+function configWith(string $file, array $environment): array
+{
+    $previous = collect($environment)->map(fn (string $value, string $key): array => [getenv($key), $_ENV[$key] ?? null, $_SERVER[$key] ?? null]);
+
+    foreach ($environment as $key => $value) {
+        putenv("{$key}={$value}");
+        $_ENV[$key] = $_SERVER[$key] = $value;
+    }
+
+    try {
+        return require config_path("{$file}.php");
+    } finally {
+        foreach ($previous as $key => [$env, $envArray, $server]) {
+            putenv($env === false ? $key : "{$key}={$env}");
+
+            if ($envArray === null) {
+                unset($_ENV[$key]);
+            } else {
+                $_ENV[$key] = $envArray;
+            }
+
+            if ($server === null) {
+                unset($_SERVER[$key]);
+            } else {
+                $_SERVER[$key] = $server;
+            }
+        }
+    }
+}
+
+/**
+ * Puts a feature behind scopes on a network for a test: its `permissions`
+ * entry (with optional copy keys), and those scopes added to the scopes the
+ * network's connect asks for, so the feature is on and only the channel's
+ * grant decides (`ChannelPermissions`).
+ *
+ * @param  list<string>  $scopes
+ * @param  array{message?: string, member_message?: string}  $copy
+ */
+function gateFeature(Platform $platform, GatedFeature $feature, array $scopes, array $copy = []): void
+{
+    config([
+        "trypost.platforms.{$platform->value}.permissions.{$feature->value}" => ['scopes' => $scopes, ...$copy],
+        "trypost.platforms.{$platform->value}.scopes" => [...ChannelPermissions::requestedScopes($platform), ...$scopes],
+    ]);
+}
+
+/**
+ * Runs the copy of every inbox file still waiting, as the queued
+ * StoreInboxMediaJob would (it is faked in every feature test).
+ */
+function storeAllInboxMedia(): void
+{
+    InboxMessage::query()->get()->each(fn (InboxMessage $message): bool => StoreInboxMedia::execute($message, true, ImportRemoteMedia::timeoutSeconds()));
+    InboxConversation::query()->get()->each(fn (InboxConversation $conversation): bool => StoreInboxMedia::execute($conversation, true, ImportRemoteMedia::timeoutSeconds()));
+}
+
+function inboxIncoming(string $id, ?string $parent = null, MessageDirection $direction = MessageDirection::Inbound, string $at = '2026-10-16 10:00:00'): IncomingMessage
+{
+    return new IncomingMessage(
+        kind: ConversationKind::Comment,
+        subject: new IncomingSubject('at://did:plc:me/app.bsky.feed.post/root1', 'My post', [], 'https://bsky.app/profile/me/post/root1', CarbonImmutable::parse('2026-10-15'), 'root1'),
+        platformMessageId: $id,
+        platformParentId: $parent,
+        direction: $direction,
+        authorPlatformId: $direction === MessageDirection::Outbound ? 'did:plc:me' : 'did:plc:fan',
+        authorName: 'Fan',
+        authorUsername: 'fan.bsky.social',
+        authorAvatarUrl: null,
+        body: 'Nice post',
+        media: [],
+        platformUrl: null,
+        platformCreatedAt: CarbonImmutable::parse($at),
+    );
+}
+
+function inboxMention(string $id, ?string $parent = null, MessageDirection $direction = MessageDirection::Inbound, string $subjectId = 'at://did:plc:fan/app.bsky.feed.post/m1', string $at = '2026-10-16 10:00:00'): IncomingMessage
+{
+    return new IncomingMessage(
+        kind: ConversationKind::Mention,
+        subject: new IncomingSubject($subjectId, 'Hey @me look', [], 'https://bsky.app/profile/fan/post/m1', CarbonImmutable::parse('2026-10-16'), null, [], 'Fan', 'fan.bsky.social', null),
+        platformMessageId: $id,
+        platformParentId: $parent,
+        direction: $direction,
+        authorPlatformId: $direction === MessageDirection::Outbound ? 'did:plc:me' : 'did:plc:fan',
+        authorName: 'Fan',
+        authorUsername: 'fan.bsky.social',
+        authorAvatarUrl: null,
+        body: 'Hey @me look',
+        media: [],
+        platformUrl: null,
+        platformCreatedAt: CarbonImmutable::parse($at),
+    );
+}
+
+function inboxBlueskyJwt(string $scope): string
+{
+    $encode = fn (array $part): string => rtrim(strtr(base64_encode((string) json_encode($part)), '+/', '-_'), '=');
+
+    return "{$encode(['alg' => 'ES256K', 'typ' => 'at+jwt'])}.{$encode(['scope' => $scope, 'sub' => 'did:plc:me'])}.signature";
+}
+
+function fakeInboxDriver(InboxDriver $driver): void
+{
+    app()->instance(InboxDrivers::class, new class($driver) extends InboxDrivers
+    {
+        public function __construct(private InboxDriver $driver) {}
+
+        public function for(Platform $platform): ?InboxDriver
+        {
+            return $this->driver;
+        }
+    });
+}
+
+function fakeDirectMessageDriver(?int $windowHours = 24, int $max = 1000, ReplyLengthUnit $unit = ReplyLengthUnit::Bytes): InboxDriver&DirectMessageDriver
+{
+    $driver = new class($windowHours, $max, $unit) implements DirectMessageDriver, InboxDriver
+    {
+        /** @var list<array{conversation: string, text: string}> */
+        public array $sent = [];
+
+        public function __construct(private ?int $windowHours, private int $max, private ReplyLengthUnit $unit) {}
+
+        public function kinds(): array
+        {
+            return [ConversationKind::Comment, ConversationKind::DirectMessage];
+        }
+
+        public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): PollResult
+        {
+            return new PollResult([], $cursor);
+        }
+
+        public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentReply
+        {
+            return new SentReply('reply-'.Str::random(6), null, CarbonImmutable::now());
+        }
+
+        public function replyLength(SocialAccount $account): int
+        {
+            return 1000;
+        }
+
+        public function replyLengthUnit(): ReplyLengthUnit
+        {
+            return ReplyLengthUnit::Characters;
+        }
+
+        public function prefillsMention(): bool
+        {
+            return false;
+        }
+
+        public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentReply
+        {
+            $this->sent[] = ['conversation' => $conversation->id, 'text' => $text];
+
+            return new SentReply('mid-'.count($this->sent), null, CarbonImmutable::now());
+        }
+
+        public function directMessageText(InboxConversation $conversation, string $text): string
+        {
+            return $text;
+        }
+
+        public function directMessageLimit(SocialAccount $account): MessageLimit
+        {
+            return new MessageLimit($this->max, $this->unit);
+        }
+
+        public function hasReplyWindow(): bool
+        {
+            return $this->windowHours !== null;
+        }
+
+        public function replyWindowEndsAt(?CarbonImmutable $lastInboundAt): ?CarbonImmutable
+        {
+            return $this->windowHours === null ? null : $lastInboundAt?->addHours($this->windowHours);
+        }
+    };
+
+    fakeInboxDriver($driver);
+
+    return $driver;
+}
+
+function inboxDirectIncoming(string $id, MessageDirection $direction = MessageDirection::Inbound, string $at = '2026-10-16 10:00:00', string $participant = 'igsid-1', bool $removed = false): IncomingMessage
+{
+    $isOutbound = $direction === MessageDirection::Outbound;
+
+    return new IncomingMessage(
+        kind: ConversationKind::DirectMessage,
+        subject: new IncomingSubject($participant, null, [], null, null, null, [], 'Ana Fan', 'ana.fan', 'https://cdn.example/ana.jpg'),
+        platformMessageId: $id,
+        platformParentId: null,
+        direction: $direction,
+        authorPlatformId: $isOutbound ? 'ig-me' : $participant,
+        authorName: $isOutbound ? 'Me' : 'Ana Fan',
+        authorUsername: $isOutbound ? 'me' : 'ana.fan',
+        authorAvatarUrl: null,
+        body: 'Hi there',
+        media: [],
+        platformUrl: null,
+        platformCreatedAt: CarbonImmutable::parse($at),
+        removed: $removed,
+    );
 }
 
 /**
@@ -888,27 +1841,10 @@ function inViewport(): string
  */
 function waitForLayout(mixed $page, string $first, string $second, string $expression): void
 {
-    $description = "{$first} and {$second} to match {$expression}";
     $first = jsSelector($first);
     $second = jsSelector($second);
 
-    waitForCondition($page, "((x, y) => Boolean(x && y && ((a, b) => {$expression})(x.getBoundingClientRect(), y.getBoundingClientRect())))(document.querySelector({$first}), document.querySelector({$second}))", $description);
-}
-
-/**
- * Deliver a broadcast to the page as if it came over the workspace channel,
- * once the page listens on it (tests run with the null broadcaster).
- *
- * @param  array<string, mixed>  $payload
- */
-function emitWorkspaceEvent(mixed $page, string $workspaceId, string $event, array $payload): void
-{
-    $channel = json_encode("private-workspace.{$workspaceId}");
-    $event = json_encode($event);
-    $payload = json_encode($payload);
-
-    waitForCondition($page, "Boolean(window.Pusher?.instances?.[0]?.channel({$channel}))");
-    $page->script("window.Pusher.instances[0].channel({$channel}).emit({$event}, {$payload}); true;");
+    waitForCondition($page, "((x, y) => Boolean(x && y && ((a, b) => {$expression})(x.getBoundingClientRect(), y.getBoundingClientRect())))(document.querySelector({$first}), document.querySelector({$second}))");
 }
 
 /**

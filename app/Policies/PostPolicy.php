@@ -87,6 +87,19 @@ class PostPolicy
         return $user->can('approvePosts', $user->currentWorkspace);
     }
 
+    public function retry(User $user, Post $post): Response
+    {
+        if ($post->workspace_id !== $user->current_workspace_id) {
+            return Response::denyAsNotFound();
+        }
+
+        if (! $user->can('publishDirectly', $user->currentWorkspace)) {
+            return Response::deny();
+        }
+
+        return Response::allow();
+    }
+
     /**
      * A post outside the user's current workspace, or another member's pending
      * request seen by someone who cannot approve it, is hidden as not found.

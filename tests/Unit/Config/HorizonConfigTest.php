@@ -3,10 +3,16 @@
 declare(strict_types=1);
 
 use App\Dto\RemoteFile;
+use App\Enums\Media\Type as MediaType;
+use App\Enums\Wallet\ChargeOutcome;
 use App\Jobs\Media\AdoptWorkspaceLibraryJob;
 use App\Jobs\Media\ImportRemoteMedia;
 use App\Jobs\RssFeed\FetchRssFeed;
 use App\Jobs\RssFeed\FetchRssFeedItemImage;
+use App\Jobs\Wallet\ProcessWalletStripeEvent;
+use App\Jobs\Wallet\SettleWalletCharge;
+use App\Jobs\Wallet\TopUpWalletAutomatically;
+use App\Models\WalletTransaction;
 
 test('no horizon supervisor works the ai queue', function () {
     $queues = collect(config('horizon.defaults'))
@@ -50,7 +56,7 @@ test('media imports are worked only by their own supervisor', function () {
 
 test('the media-imports supervisor outlives the import and redis never reserves it twice', function () {
     config()->set('queue.default', 'redis');
-    $job = new ImportRemoteMedia('import', 'workspace', 'user', new RemoteFile('https://example.com/a.png', 'a.png'));
+    $job = new ImportRemoteMedia('import', 'workspace', 'user', new RemoteFile('https://example.com/a.png', 'a.png'), MediaType::cases());
 
     expect($job->queue)->toBe(ImportRemoteMedia::QUEUE)
         ->and($job->timeout)->toBe((int) config('trypost.media_sources.import_timeout_seconds'))
@@ -61,7 +67,7 @@ test('the media-imports supervisor outlives the import and redis never reserves 
 test('the import timeout stays below a short retry_after so the database queue never reserves it twice', function () {
     config()->set(['queue.default' => 'database', 'queue.connections.database.retry_after' => 90]);
 
-    $job = new ImportRemoteMedia('import', 'workspace', 'user', new RemoteFile('https://example.com/a.png', 'a.png'));
+    $job = new ImportRemoteMedia('import', 'workspace', 'user', new RemoteFile('https://example.com/a.png', 'a.png'), MediaType::cases());
 
     expect($job->timeout)->toBe(60)
         ->and($job->timeout)->toBeLessThan(config('queue.connections.database.retry_after'));
@@ -78,4 +84,39 @@ test('the library adoption is worked only by its own supervisor, which outlives 
         ->and(config('horizon.defaults.media-adoption.timeout'))->toBeGreaterThan((new ReflectionClass(AdoptWorkspaceLibraryJob::class))->getProperty('timeout')->getDefaultValue())
         ->and(config('horizon.environments.production.media-adoption.maxProcesses'))->toBe(20)
         ->and(config('horizon.environments.local.media-adoption'))->toBeArray();
+});
+
+test('a supervisor works the wallet queue in production and local', function () {
+    $supervisors = collect(config('horizon.defaults'))
+        ->filter(fn (array $supervisor): bool => collect(data_get($supervisor, 'queue', []))->contains('wallet'))
+        ->keys();
+
+    expect($supervisors->all())->toBe(['wallet'])
+        ->and(config('horizon.environments.production.wallet'))->toBeArray()
+        ->and(config('horizon.environments.local.wallet'))->toBeArray();
+});
+
+test('the wallet supervisor outlives the wallet jobs it runs', function () {
+    $timeout = config('horizon.defaults.wallet.timeout');
+
+    expect($timeout)->toBeGreaterThan((new ReflectionClass(TopUpWalletAutomatically::class))->getProperty('timeout')->getDefaultValue());
+});
+
+test('the wallet supervisor tries each job once and leaves retries to the jobs that declare them', function () {
+    expect(config('horizon.defaults.wallet.tries'))->toBe(1);
+});
+
+test('the stripe event job runs on the wallet queue', function () {
+    $job = new ProcessWalletStripeEvent('charge.refunded', []);
+
+    expect($job->queue)->toBe('wallet')
+        ->and(config('horizon.defaults.wallet.timeout'))->toBeGreaterThan($job->timeout);
+});
+
+test('the settle job runs on the wallet queue and retries on its own', function () {
+    $job = new SettleWalletCharge(WalletTransaction::factory()->make(), ChargeOutcome::Succeeded);
+
+    expect($job->queue)->toBe('wallet')
+        ->and($job->tries)->toBe(10)
+        ->and($job->backoff())->toBe([10, 30, 60, 120, 300]);
 });

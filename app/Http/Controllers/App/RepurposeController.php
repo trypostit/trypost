@@ -42,8 +42,8 @@ class RepurposeController extends Controller
         $workspace = $request->user()->currentWorkspace;
         $accounts = $this->connectedAccounts($request);
 
-        return Inertia::render('repurposes/Index', [
-            'repurposes' => Inertia::scroll(fn () => RepurposeResource::collection(ListRepurposes::execute($workspace))),
+        return Inertia::render('app/repurposes/Index', [
+            'repurposes' => Inertia::scroll(fn () => RepurposeResource::collection(ListRepurposes::execute($workspace)))->matchOn('data.id'),
             'sourceAccounts' => SocialAccountResource::collection($this->sourceAccounts($accounts)),
             'destinationAccounts' => SocialAccountResource::collection($this->destinationAccounts($accounts)),
         ]);
@@ -55,11 +55,11 @@ class RepurposeController extends Controller
 
         $accounts = $this->connectedAccounts($request);
 
-        return Inertia::render('repurposes/Show', [
+        return Inertia::render('app/repurposes/Show', [
             'repurpose' => new RepurposeResource($repurpose->load('sourceAccount')),
             'sourceAccounts' => SocialAccountResource::collection($this->sourceAccounts($accounts)),
             'destinationAccounts' => SocialAccountResource::collection($this->destinationAccounts($accounts)),
-            'items' => Inertia::scroll(fn () => RepurposeItemResource::collection(ListRepurposeItems::execute($repurpose))),
+            'items' => Inertia::scroll(fn () => RepurposeItemResource::collection(ListRepurposeItems::execute($repurpose)))->matchOn('data.id'),
             'sourceFormats' => $this->sourceFormats($repurpose),
             'publishModes' => array_map(
                 fn (PublishMode $mode): array => [

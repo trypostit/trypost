@@ -70,7 +70,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
         $this->refreshSession($account);
 
         $stopAt = filled($cursor) ? CarbonImmutable::parse($cursor) : $since;
-        $service = data_get($account->meta, 'service') ?? config('trypost.platforms.bluesky.default_service');
+        $service = $account->bluesky_service;
         [$notifications, $newestNotification] = $this->notifications($account, $service, $stopAt, ['reply', 'mention']);
         $ownReplies = $this->ownPosts($account, $service, $stopAt)
             ->filter(fn (array $record): bool => $this->isOnOwnThread($account, (string) data_get($record, 'value.reply.root.uri'))
@@ -201,7 +201,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
         $this->refreshSession($account);
 
         $stopAt = filled($cursor) ? CarbonImmutable::parse($cursor) : $since;
-        $service = data_get($account->meta, 'service') ?? config('trypost.platforms.bluesky.default_service');
+        $service = $account->bluesky_service;
         [$notifications, $newestNotification] = $this->notifications($account, $service, $stopAt, ['mention', 'reply']);
         $records = $this->ownPosts($account, $service, $stopAt);
 
@@ -448,7 +448,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
      */
     private function chatService(SocialAccount $account): string
     {
-        $service = data_get($account->meta, 'service') ?? config('trypost.platforms.bluesky.default_service');
+        $service = $account->bluesky_service;
 
         return app(BlueskyPdsResolver::class)->cached($account, (string) $service, $this->socialHttp());
     }

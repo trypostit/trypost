@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Оплата',
 
@@ -12,7 +14,6 @@ return [
     'subscribe' => [
         'billed_monthly' => 'Ежемесячная оплата',
         'prices' => [
-            'first_month' => '$1',
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -24,6 +25,7 @@ return [
         'yearly' => 'Ежегодно',
         'save_two_months' => '2 месяца бесплатно',
         'per_month' => '/месяц',
+        'per_year' => '/год',
         'workspaces_one' => 'Один workspace',
         'workspaces_unlimited' => 'Неограниченное число workspace',
         'workspaces_tooltip' => 'Workspace — это один бренд или клиент, отделённый от остальных: свои соцсети, подписи, метки, аналитика, права участников и подключение MCP.',
@@ -33,7 +35,6 @@ return [
         'select' => 'Выбрать :plan',
         'upgrade' => 'Перейти на :plan',
         'downgrade' => 'Понизить до :plan',
-        'start_first_month' => 'Активировать за :price',
         'billed_yearly_total' => 'Оплата раз в год · :price (2 месяца бесплатно)',
         'socials_tagline' => 'Для авторов и небольших брендов.',
         'workspaces_tagline' => 'Для агентств и крупного бизнеса.',
@@ -61,28 +62,52 @@ return [
     ],
 
     'current_plan' => [
+        'statuses' => [
+            'active' => 'Активен',
+            'trial' => 'Пробный период',
+            'cancelling' => 'Отменён',
+            'past_due' => 'Просрочен',
+        ],
         'change' => 'Сменить план',
-        'price_monthly' => ':price/месяц',
-        'price_yearly' => ':price/год',
+        'subscribe' => 'Оформить подписку',
         'trial_until' => 'Пробный период до :date',
-        'renews' => 'Продлевается автоматически',
         'cancelled' => 'Отменён, действует до :date',
-        'workspaces_usage' => 'Рабочие пространства: :count из :limit',
+        'discount_until' => 'Скидка :discount до :date',
+        'discount_forever' => 'Скидка :discount на каждый платёж',
+        'discount_once' => 'Скидка :discount на следующий платёж',
     ],
 
     'subscription' => [
-        'title' => 'Способ оплаты',
+        'title' => 'Способы оплаты',
+        'default' => 'Основная',
         'description' => 'Обновите карту или платёжные данные в Stripe.',
         'no_payment_method' => 'Способ оплаты пока не добавлен.',
-        'expires_on' => 'Истекает :month/:year',
+        'expires_on' => 'Истекает :date',
         'manage_stripe' => 'Управлять в Stripe',
     ],
 
-    'invoices' => [
-        'title' => 'Счета',
-        'description' => 'Скачивайте прошлые счета.',
+    'tabs' => [
+        'plan' => 'План',
+        'payments' => 'Платежи',
+        'balance' => 'Баланс',
+    ],
+
+    'payments' => [
+        'columns' => [
+            'date' => 'Дата',
+            'type' => 'Тип',
+            'amount' => 'Сумма',
+            'status' => 'Статус',
+        ],
+        'kinds' => [
+            'subscription' => 'Подписка',
+            'wallet' => 'Пополнение баланса',
+        ],
+        'empty_title' => 'Платежей пока нет',
+        'empty_description' => 'Платежи появятся здесь после первой оплаты.',
         'paid' => 'Оплачено',
-        'download' => 'Скачать счёт',
+        'view' => 'Открыть счёт',
+        'invoice_unavailable' => 'Не удалось открыть этот счёт. Попробуйте ещё раз.',
     ],
 
     'flash' => [
@@ -96,5 +121,43 @@ return [
         'page_title' => 'Обработка...',
         'title' => 'Обрабатываем вашу подписку',
         'description' => 'Подождите, пока мы настраиваем ваш аккаунт. Это займёт всего мгновение.',
+    ],
+    'wallet' => [
+        'subscription_required' => 'У вас пока нет тарифа. Чтобы пополнить баланс, сначала оформите подписку.',
+        'subscribe' => 'Оформить подписку',
+        'checkout_item' => 'Баланс TryPost: US$ :amount',
+        'balance' => [
+            'title' => 'Текущий баланс',
+            'description' => 'Оплачивает ваши посты и Insights в X.',
+        ],
+        'add_funds' => [
+            'button' => 'Пополнить',
+            'description' => 'Выберите сумму от :min до :max.',
+            'custom' => 'Другая сумма',
+            'submit' => 'Пополнить на :amount',
+            'rate_unavailable' => 'Не удалось загрузить цену в вашей валюте. Попробуйте ещё раз.',
+        ],
+        'validation' => [
+            'amount' => 'Выберите сумму от :min до :max.',
+            'threshold_required' => 'Укажите баланс, при котором будет пополнение.',
+            'threshold' => 'Укажите баланс от :min до :max.',
+            'monthly_limit' => 'Укажите месячный лимит до :max.',
+            'monthly_limit_below_amount' => 'Месячный лимит должен быть не меньше суммы пополнения.',
+        ],
+        'auto_top_up' => [
+            'needs_card' => 'Вы ещё не сохранили карту. Чтобы включить автопополнение, один раз пополните баланс своей картой.',
+            'title' => 'Автопополнение',
+            'description' => 'Мы списываем деньги с вашей карты, когда баланс на исходе, чтобы ваши посты в X продолжали выходить.',
+            'enabled' => 'Пополнять автоматически',
+            'threshold' => 'Когда баланс ниже',
+            'amount' => 'Пополнять на',
+            'monthly_limit' => 'Месячный лимит',
+            'monthly_limit_help' => 'Оставьте пустым, чтобы не ограничивать.',
+            'save' => 'Сохранить',
+            'off' => 'Автопополнение выключено.',
+            'rule' => 'Когда баланс опускается ниже :threshold, мы пополняем его на :amount с вашей карты.',
+            'rule_limit' => 'До :limit в месяц.',
+            'failed' => 'Последнее автопополнение не прошло, поэтому мы его отключили. Проверьте карту или пополните баланс другой, затем сохраните, чтобы включить снова.',
+        ],
     ],
 ];

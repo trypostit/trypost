@@ -1,16 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Settings',
     'description' => 'Manage your profile and account settings',
 
     'sidebar' => [
         'back' => 'Settings',
+        'version' => 'Version: :version',
         'groups' => [
             'personal' => 'Personal',
             'workspace' => 'Workspace',
             'content' => 'Content',
-            'integrations' => 'Integrations',
+            'developers' => 'Developers',
         ],
         'items' => [
             'profile' => 'Profile',
@@ -25,6 +28,7 @@ return [
             'webhooks' => 'Webhooks',
             'api_keys' => 'API',
             'mcp' => 'MCP',
+            'integrations' => 'Integrations',
             'billing' => 'Billing',
         ],
     ],
@@ -40,7 +44,7 @@ return [
         'account_disconnected' => 'Account disconnected',
         'account_disconnected_description' => 'Receive an email when a social account is disconnected',
         'post_note_added' => 'New note on a post',
-        'post_note_added_description' => 'Receive an email when a team member adds a note to a post',
+        'post_note_added_description' => 'Receive an email when a teammate mentions you in a note, or adds one to a post you created or commented on',
         'collaboration' => 'Collaboration',
         'collaboration_description' => 'Get emails about approval requests and approved or rejected posts',
         'inbox_activity' => 'Comments and reviews',

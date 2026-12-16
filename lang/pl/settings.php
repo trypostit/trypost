@@ -1,16 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Ustawienia',
     'description' => 'Zarządzaj swoim profilem i ustawieniami konta',
 
     'sidebar' => [
         'back' => 'Ustawienia',
+        'version' => 'Wersja: :version',
         'groups' => [
             'personal' => 'Osobiste',
             'workspace' => 'Przestrzeń robocza',
             'content' => 'Treści',
-            'integrations' => 'Integracje',
+            'developers' => 'Dla programistów',
         ],
         'items' => [
             'profile' => 'Profil',
@@ -25,6 +28,7 @@ return [
             'webhooks' => 'Webhooki',
             'api_keys' => 'API',
             'mcp' => 'MCP',
+            'integrations' => 'Integracje',
             'billing' => 'Rozliczenia',
         ],
     ],
@@ -40,7 +44,7 @@ return [
         'account_disconnected' => 'Konto rozłączone',
         'account_disconnected_description' => 'Otrzymuj e-mail, gdy konto społecznościowe zostanie rozłączone',
         'post_note_added' => 'Nowa notatka do posta',
-        'post_note_added_description' => 'Otrzymuj e-mail, gdy członek zespołu doda notatkę do posta',
+        'post_note_added_description' => 'Otrzymuj e-mail, gdy członek zespołu wspomni o Tobie w notatce lub doda notatkę do posta, który utworzono lub skomentowano z Twojego konta',
         'collaboration' => 'Współpraca',
         'collaboration_description' => 'Otrzymuj e-maile o prośbach o zatwierdzenie oraz zatwierdzonych lub odrzuconych postach',
         'inbox_activity' => 'Komentarze i opinie',

@@ -6,8 +6,11 @@ namespace App\Services\Analytics\Collectors\Publications;
 
 use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Analytics\PublicationPage;
+use App\Enums\Analytics\FacebookMediaKey;
 use App\Enums\Analytics\PublicationContentType;
+use App\Enums\SocialAccount\GatedFeature;
 use App\Models\SocialAccount;
+use App\Support\ChannelPermissions;
 use Carbon\CarbonImmutable;
 use Throwable;
 
@@ -22,7 +25,7 @@ class FacebookPublicationCollector extends AbstractMetaPublicationCollector impl
         ?string $cursor,
         CarbonImmutable $cutoff,
     ): PublicationPage {
-        if ($account->missingScope('pages_read_engagement') !== null) {
+        if (! ChannelPermissions::permits($account, GatedFeature::PostHistory)) {
             return PublicationPage::scopeMissing();
         }
 
@@ -96,8 +99,8 @@ class FacebookPublicationCollector extends AbstractMetaPublicationCollector impl
             excerpt: data_get($row, 'message'),
             previewMetadata: $this->preview($previewUrl),
             providerMetadata: match (true) {
-                filled($videoId) => ['video_id' => (string) $videoId],
-                filled($photoId) => ['photo_id' => (string) $photoId],
+                filled($videoId) => [FacebookMediaKey::Video->value => (string) $videoId],
+                filled($photoId) => [FacebookMediaKey::Photo->value => (string) $photoId],
                 default => null,
             },
         );

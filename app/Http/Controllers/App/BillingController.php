@@ -4,25 +4,34 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\App;
 
+use App\Actions\Billing\ChangePlan;
+use App\Actions\Billing\Invoice\ListAccountPayments;
+use App\Actions\Billing\ListAccountCards;
+use App\Actions\Billing\ShowSubscriptionDiscount;
+use App\Enums\Billing\CheckoutOrigin;
 use App\Enums\Billing\Interval;
+use App\Http\Controllers\Concerns\LoadsTabProps;
 use App\Http\Requests\App\Billing\ChangePlanRequest;
+use App\Http\Resources\App\PaymentResource;
 use App\Http\Resources\App\PlanResource;
+use App\Http\Resources\App\WalletResource;
 use App\Models\Account;
 use App\Models\Plan;
-use App\Support\Billing\SubscriptionPlanSync;
+use App\Support\Wallet\WalletBilling;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Inertia\Inertia;
 use Inertia\Response;
-use Laravel\Cashier\Exceptions\IncompletePayment;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class BillingController extends Controller
 {
+    use LoadsTabProps;
+
     public function subscribe(): RedirectResponse
     {
-        return redirect()->route('app.welcome.persona');
+        return redirect()->route('app.welcome.plan');
     }
 
     public function processing(Request $request): Response|RedirectResponse
@@ -32,9 +41,11 @@ class BillingController extends Controller
         }
 
         $account = $request->user()->accountOrFail();
+        $returnsToBilling = $request->query('from') === CheckoutOrigin::Billing->value;
 
-        return Inertia::render('billing/Processing', [
-            'subscriptionActive' => $account->subscribed(Account::SUBSCRIPTION_NAME),
+        return Inertia::render('app/billing/Processing', [
+            'ready' => $returnsToBilling ? $account->planMatchesSubscription() : $account->hasAppAccess(),
+            'returnsToBilling' => $returnsToBilling,
         ]);
     }
 
@@ -48,75 +59,58 @@ class BillingController extends Controller
 
         abort_unless($request->user()->isAccountOwner(), SymfonyResponse::HTTP_FORBIDDEN);
 
-        $subscription = $account->subscription(Account::SUBSCRIPTION_NAME);
+        $subscription = $account->validSubscription();
 
-        return Inertia::render('settings/account/Billing', [
-            'hasSubscription' => $account->subscribed(Account::SUBSCRIPTION_NAME),
+        return Inertia::render('app/settings/account/Billing', [
+            'tab' => $request->string('tab')->toString(),
+            'hasSubscription' => filled($subscription),
             'onTrial' => $account->isOnTrial(),
             'trialEndsAt' => $account->activeTrialEndsAt(),
-            'subscription' => $subscription?->only([
-                'stripe_status',
-                'ends_at',
-            ]),
-            'plan' => $account->plan ? PlanResource::make($account->plan)->resolve() : null,
+            'subscription' => $subscription?->only(['stripe_status', 'ends_at']),
+            'plan' => transform($account->plan, fn (Plan $plan): array => PlanResource::make($plan)->resolve()),
             'workspaceCount' => $account->workspaces()->count(),
-            'workspaceLimit' => $account->workspaceLimit(),
-            'invoices' => $account->invoices()->map(fn ($invoice) => [
-                'id' => $invoice->id,
-                'date' => $invoice->date(),
-                'total' => $invoice->total(),
-                'status' => $invoice->status,
-                'invoice_pdf' => $invoice->invoice_pdf,
+            'paymentMethods' => fn (): array => ListAccountCards::execute($account, $subscription),
+            'discount' => fn (): ?array => ShowSubscriptionDiscount::execute($account, $subscription),
+            'wallet' => fn (): ?array => $this->wallet($account),
+            'returnedFromTopUp' => $request->boolean('topped_up'),
+            ...$this->tabScrollProps($request, [
+                'payments' => fn (): AnonymousResourceCollection => PaymentResource::collection(ListAccountPayments::execute($account)),
             ]),
-            'defaultPaymentMethod' => $account->displayablePaymentMethod(),
         ]);
     }
 
-    public function changePlan(ChangePlanRequest $request): RedirectResponse
+    public function changePlan(ChangePlanRequest $request, ChangePlan $changePlan): SymfonyResponse
     {
         if (config('trypost.self_hosted')) {
             return redirect()->route('app.calendar');
         }
 
-        $account = $request->user()->account;
-        $plan = Plan::active()->findOrFail($request->validated('plan_id'));
-        $interval = Interval::from($request->validated('interval'));
+        return $changePlan->execute(
+            $request->user()->account,
+            Plan::active()->findOrFail($request->validated('plan_id')),
+            Interval::from($request->validated('interval')),
+        );
+    }
 
-        $authorization = Gate::inspect('swapPlan', [$account, $plan]);
-
-        if ($authorization->denied()) {
-            return back()->with('flash.error', $authorization->message());
+    /**
+     * Subscribe now on billing: a generic trial subscribes to its plan's
+     * monthly price.
+     */
+    public function checkout(Request $request, ChangePlan $changePlan): SymfonyResponse
+    {
+        if (config('trypost.self_hosted')) {
+            return redirect()->route('app.calendar');
         }
 
-        $priceId = $interval->priceIdFor($plan);
+        $account = $request->user()->accountOrFail();
 
-        abort_if($priceId === null, SymfonyResponse::HTTP_UNPROCESSABLE_ENTITY, 'No price configured for this interval');
+        $plan = Plan::active()->find($account->plan_id);
 
-        $subscription = $account->subscription(Account::SUBSCRIPTION_NAME);
-
-        abort_if($subscription === null, SymfonyResponse::HTTP_UNPROCESSABLE_ENTITY, 'No active subscription');
-
-        try {
-            if ($subscription->stripe_price !== $priceId) {
-                $subscription->swap($priceId);
-            }
-        } catch (IncompletePayment $exception) {
-            return redirect()->route('cashier.payment', [
-                $exception->payment->id,
-                'redirect' => route('app.billing.index'),
-            ]);
-        }
-
-        $subscription->refresh();
-
-        if (! SubscriptionPlanSync::allows($subscription->stripe_status)) {
+        if ($account->subscribed(Account::SUBSCRIPTION_NAME) || blank($plan)) {
             return redirect()->route('app.billing.index');
         }
 
-        $account->update(['plan_id' => $plan->id]);
-
-        return redirect()->route('app.billing.index')
-            ->with('flash.success', __('billing.flash.plan_changed', ['plan' => $plan->name]));
+        return $changePlan->execute($account, $plan, Interval::Monthly);
     }
 
     public function portal(Request $request): RedirectResponse
@@ -132,5 +126,17 @@ class BillingController extends Controller
         return $account->redirectToBillingPortal(
             route('app.billing.index')
         );
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function wallet(Account $account): ?array
+    {
+        if (! WalletBilling::isEnabled()) {
+            return null;
+        }
+
+        return WalletResource::make($account->wallet)->resolve();
     }
 }

@@ -6,9 +6,9 @@ namespace App\Http\Requests\App\Channel;
 
 use App\Actions\Analytics\ResolveAnalyticsRangePreset;
 use App\Dto\Analytics\PublicationFilter;
+use App\Enums\Analytics\DateRangePreset;
 use App\Http\Controllers\App\Concerns\EnsuresChannelInCurrentWorkspace;
 use App\Models\SocialAccount;
-use App\Models\WorkspaceLabel;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -32,13 +32,11 @@ class DownloadChannelInsightsRequest extends FormRequest
         $exclude = Rule::excludeIf(ResolveAnalyticsRangePreset::ignoresDates($this->input('range')));
 
         return [
-            'range' => ['sometimes', Rule::in(ResolveAnalyticsRangePreset::PRESETS)],
+            'range' => ['sometimes', Rule::enum(DateRangePreset::class)->only(DateRangePreset::app())],
             'start' => [$exclude, 'required_if:range,custom', 'date_format:Y-m-d'],
             'end' => [$exclude, 'required_if:range,custom', 'date_format:Y-m-d', 'after_or_equal:start'],
             'labels' => ['sometimes', 'array'],
-            'labels.*' => ['bail', 'uuid', Rule::exists(WorkspaceLabel::class, 'id')
-                ->where('workspace_id', $this->user()->current_workspace_id)
-                ->withoutTrashed()],
+            'labels.*' => ['uuid'],
             'untagged' => ['sometimes', 'boolean'],
             'types' => ['sometimes', 'array'],
             'types.*' => [Rule::in(PublicationFilter::typesFor($this->channel()->platform))],

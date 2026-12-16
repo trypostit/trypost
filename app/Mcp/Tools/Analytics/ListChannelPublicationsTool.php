@@ -7,13 +7,14 @@ namespace App\Mcp\Tools\Analytics;
 use App\Actions\Analytics\BuildChannelInsights;
 use App\Actions\Analytics\ResolveAnalyticsRangePreset;
 use App\Dto\Analytics\PublicationFilter;
+use App\Enums\Analytics\DateRangePreset;
 use App\Http\Resources\Api\ChannelPublicationPerformanceResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
-use App\Models\WorkspaceLabel;
 use App\Support\Analytics\ChannelMetrics;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -27,7 +28,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(true)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
-#[Description('List the best posts of one channel in a date range, ranked by a metric (sort; defaults to the first metric the channel reports), for the current range or the previous range of the same length (period), optionally narrowed by labels, untagged posts and post types. Range preset 7d, 30d, mtd or custom with start and end; defaults to the last 30 days in your time zone. Same order as the channel Insights page; the ranking stops at the top 50 posts. Paginated: pass page to read the next page.')]
+#[Description('List the best posts of one channel in a date range, ranked by a metric (sort; defaults to the first metric the channel reports), for the current range or the previous range of the same length (period), optionally narrowed by labels, untagged posts and post types. Range preset 7d, 30d, mtd or custom with start and end; defaults to the last 30 days in your time zone. Same order as the channel Insights page; the ranking stops at the top 50 posts. Paginated: pass page to read the next page. On an X channel with analytics_enabled false (list-social-accounts-tool), the posts and their metrics stay as of their last update until the account owner turns X analytics on in the TryPost app (turning it on fetches no earlier history); with it on, they also stop updating while the balance cannot pay for X reads.')]
 class ListChannelPublicationsTool extends Tool
 {
     use AuthorizesMcpTool;
@@ -55,15 +56,13 @@ class ListChannelPublicationsTool extends Tool
 
         $exclude = Rule::excludeIf(ResolveAnalyticsRangePreset::ignoresDates($request->get('range')));
         $validated = $request->validate([
-            'range' => ['sometimes', Rule::in(ResolveAnalyticsRangePreset::PRESETS)],
+            'range' => ['sometimes', Rule::enum(DateRangePreset::class)->only(DateRangePreset::app())],
             'start' => [$exclude, 'required_if:range,custom', 'date_format:Y-m-d'],
             'end' => [$exclude, 'required_if:range,custom', 'date_format:Y-m-d', 'after_or_equal:start'],
             'period' => ['sometimes', Rule::in(['current', 'previous'])],
             'sort' => ['sometimes', Rule::in(ChannelMetrics::sortable())],
             'labels' => ['sometimes', 'array'],
-            'labels.*' => ['bail', 'uuid', Rule::exists(WorkspaceLabel::class, 'id')
-                ->where('workspace_id', $workspace->id)
-                ->withoutTrashed()],
+            'labels.*' => ['uuid'],
             'untagged' => ['sometimes', 'boolean'],
             'types' => ['sometimes', 'array'],
             'types.*' => [Rule::in(PublicationFilter::typesFor($account->platform))],
@@ -89,12 +88,12 @@ class ListChannelPublicationsTool extends Tool
     {
         return [
             'account_id' => $schema->string()->required()->description('The UUID of the connected social account.'),
-            'range' => $schema->string()->enum(ResolveAnalyticsRangePreset::PRESETS)->description('Optional range preset: 7d, 30d, mtd or custom. Defaults to 30d; custom requires start and end, other presets ignore them.'),
+            'range' => $schema->string()->enum(Arr::pluck(DateRangePreset::app(), 'value'))->description('Optional range preset: 7d, 30d, mtd or custom. Defaults to 30d; custom requires start and end, other presets ignore them.'),
             'start' => $schema->string()->description('Optional start date in YYYY-MM-DD format.'),
             'end' => $schema->string()->description('Optional end date in YYYY-MM-DD format.'),
             'period' => $schema->string()->enum(['current', 'previous'])->description('Optional: rank the posts of the current range (default) or of the previous range of the same length.'),
             'sort' => $schema->string()->enum(ChannelMetrics::sortable())->description('Optional metric to rank by; a metric the channel does not report falls back to the first one it does (see filters.sort).'),
-            'labels' => $schema->array()->items($schema->string())->description('Optional workspace label UUIDs; only posts with one of them count.'),
+            'labels' => $schema->array()->items($schema->string())->description('Optional workspace label UUIDs; only posts with one of them count. A deleted or unknown label matches nothing.'),
             'untagged' => $schema->boolean()->description('Optional: include posts without labels (and posts published outside TryPost).'),
             'types' => $schema->array()->items($schema->string())->description('Optional post types of this channel\'s platform (see list-content-types-tool); only those posts count.'),
             'page' => $schema->integer()->description('Page number.'),

@@ -7,6 +7,8 @@ return [
     'description' => 'Bu çalışma alanının kanallarını yönetin.',
     'connect' => 'Kanal bağla',
     'settings' => 'Kanal ayarları',
+    'manage' => 'Kanalları yönet',
+    'set_goal' => 'Paylaşım hedefi belirle',
     'publish' => 'Yayınla',
     'insights' => 'Insights',
     'new_post' => 'Bu kanalda yeni gönderi',
@@ -170,6 +172,26 @@ return [
         'cancel' => 'İptal',
     ],
 
+    'list' => [
+        'search' => 'Ada, @kullanıcı adına veya ağa göre ara',
+        'networks' => 'Ağlar',
+        'networks_search' => 'Ağ ara',
+        'no_networks' => 'Ağ bulunamadı',
+        'columns' => [
+            'channel' => 'Kanal',
+            'timezone' => 'Saat dilimi',
+            'posting_times' => 'Saatler',
+            'this_week' => 'Bu hafta',
+        ],
+        'posting_times_per_week' => 'Haftada :count',
+        'no_posting_times' => 'Saat yok',
+        'no_results' => 'Aramanızla eşleşen kanal yok.',
+        'connection_lost' => 'Bu kanalın bağlantısı koptu',
+        'permissions_missing' => 'Bu kanalın yeni izinlere ihtiyacı var',
+        'settings' => 'Ayarlar',
+        'more_actions' => 'Diğer işlemler',
+    ],
+
     'settings_page' => [
         'subtitle' => 'Kanal ayarları',
         'back' => 'Kanallara dön',
@@ -211,7 +233,7 @@ return [
         'generate_confirm_description' => 'Mevcut paylaşım saatlerin değiştirilecek.',
         'confirm' => 'Değiştir',
         'cancel' => 'İptal',
-        'empty' => 'Henüz paylaşım saati yok. Hedefinizden oluşturun veya aşağıdan saat ekleyin.',
+        'empty' => 'Henüz paylaşım saati yok. Hedefinizden oluşturun veya yukarıdan saat ekleyin.',
         'saved' => 'Paylaşım takvimi kaydedildi',
         'save_failed' => 'Paylaşım takvimi kaydedilemedi. Lütfen tekrar deneyin.',
     ],
@@ -268,5 +290,44 @@ return [
         'blue' => 'Doğrulanmış',
         'business' => 'Doğrulanmış kuruluş',
         'government' => 'Devlet hesabı',
+    ],
+
+    'permissions' => [
+        'on_channel' => ':channel: :message',
+        'publish' => [
+            'message' => 'TryPost bu kanal üzerinden henüz :network\'te yayın yapamıyor. Kanalı yeniden bağlayın ve TryPost\'un yayınlamasına izin verin.',
+            'member_message' => 'TryPost bu kanal üzerinden henüz :network\'te yayın yapamıyor. Bir çalışma alanı yöneticisinin kanalı yeniden bağlaması gerekir.',
+        ],
+        'insights' => [
+            'message' => 'Bu kanalın istatistiklerini göstermek için kanalı yeniden bağlayın ve TryPost\'un :network istatistiklerini okumasına izin verin.',
+            'member_message' => 'Bu kanalın istatistiklerini göstermek için bir çalışma alanı yöneticisinin kanalı yeniden bağlaması gerekir.',
+        ],
+        'thread_replies' => [
+            'message' => ':network\'te yanıt yayınlamak için bu kanalı yeniden bağlayın ve TryPost\'un yanıtları paylaşmasına izin verin.',
+            'member_message' => ':network\'te yanıt yayınlamak için bir çalışma alanı yöneticisinin bu kanalı yeniden bağlaması gerekir.',
+        ],
+        'facebook_reel_cover' => [
+            'message' => ':network\'te Reels\'e kapak eklemek için bu kanalı yeniden bağlayın ve TryPost\'un kapağı ayarlamasına izin verin.',
+            'member_message' => ':network\'te Reels\'e kapak eklemek için bir çalışma alanı yöneticisinin bu kanalı yeniden bağlaması gerekir.',
+        ],
+    ],
+
+    'x_analytics' => [
+        'title' => 'Insights',
+        'enable' => 'Insights\'ı aç',
+        'description' => 'Profilinizin büyümesini ve gönderilerinizin performansını takip edin. Tahmini maliyet: takipçi büyümesi için ayda :followers_per_month, artı gönderi başına :per_post.',
+        'history_cost' => 'İlk seferde son :count gönderiniz en fazla :cost karşılığında içe aktarılır.',
+        'empty_title' => 'Bu kanal için Insights kapalı',
+        'empty_description' => 'Profilinizin büyümesini ve gönderilerinizin performansını takip etmek için açın. Tahmini maliyet: takipçi büyümesi için ayda :followers_per_month, artı gönderi başına :per_post.',
+        'notice' => 'Bu kanal için Insights kapalı, bu yüzden bu rakamlar son güncellemede kalır.',
+        'owner_only' => 'Insights\'ı bu kanal için yalnızca hesap sahibi açabilir.',
+        'save_failed' => 'Insights güncellenemedi. Tekrar deneyin.',
+        'unfunded' => [
+            'owner' => 'Bakiyeniz (:balance) bu kanalın Insights verilerini karşılamıyor, bu yüzden güncellenmiyorlar. Güncellemek için bakiye yükleyin.',
+            'member' => 'Bakiye (:balance) bu kanalın Insights verilerini karşılamıyor, bu yüzden güncellenmiyorlar. Güncellemek için :owner bakiye yüklemeli.',
+            'owner_unsubscribed' => 'Bakiyeniz (:balance) bu kanalın Insights verilerini karşılamıyor, bu yüzden güncellenmiyorlar. Güncellemek için abone olun ve bakiye yükleyin.',
+            'add_funds' => 'Bakiye yükle',
+            'subscribe' => 'Şimdi abone ol',
+        ],
     ],
 ];

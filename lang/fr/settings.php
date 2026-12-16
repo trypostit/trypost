@@ -1,16 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Paramètres',
     'description' => 'Gérez votre profil et les paramètres de votre compte',
 
     'sidebar' => [
         'back' => 'Paramètres',
+        'version' => 'Version: :version',
         'groups' => [
             'personal' => 'Personnel',
             'workspace' => 'Espace de travail',
             'content' => 'Contenu',
-            'integrations' => 'Intégrations',
+            'developers' => 'Développeurs',
         ],
         'items' => [
             'profile' => 'Profil',
@@ -25,6 +28,7 @@ return [
             'webhooks' => 'Webhooks',
             'api_keys' => 'API',
             'mcp' => 'MCP',
+            'integrations' => 'Intégrations',
             'billing' => 'Facturation',
         ],
     ],
@@ -40,7 +44,7 @@ return [
         'account_disconnected' => 'Compte déconnecté',
         'account_disconnected_description' => 'Recevez un e-mail lorsqu\'un compte social est déconnecté',
         'post_note_added' => 'Nouvelle note sur une publication',
-        'post_note_added_description' => 'Recevoir un e-mail quand un membre de l\'équipe ajoute une note à une publication',
+        'post_note_added_description' => 'Recevoir un e-mail quand un membre de l\'équipe vous mentionne dans une note ou ajoute une note à une publication que vous avez créée ou commentée',
         'collaboration' => 'Collaboration',
         'collaboration_description' => 'Recevez des e-mails sur les demandes d\'approbation et les publications approuvées ou refusées',
         'inbox_activity' => 'Commentaires et avis',

@@ -7,9 +7,11 @@ namespace App\Services\Analytics\Collectors\Publications;
 use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Analytics\PublicationPage;
 use App\Enums\Analytics\PublicationContentType;
+use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\SocialAccount;
+use App\Support\ChannelPermissions;
 use Carbon\CarbonImmutable;
 
 /**
@@ -30,13 +32,13 @@ class InstagramPublicationCollector extends AbstractMetaPublicationCollector imp
         ?string $cursor,
         CarbonImmutable $cutoff,
     ): PublicationPage {
-        if ($account->missingScope($account->platform === Platform::InstagramFacebook ? 'instagram_basic' : 'instagram_business_basic') !== null) {
+        if (! ChannelPermissions::permits($account, GatedFeature::PostHistory)) {
             return PublicationPage::scopeMissing();
         }
 
         $response = $this->get(
             $account,
-            "{$account->platform->instagramGraphBaseUrl()}/{$account->platform_user_id}/media",
+            "{$account->platform->graphApiUrl()}/{$account->platform_user_id}/media",
             ['fields' => $this->fields($account), 'limit' => self::PAGE_SIZE, 'after' => $cursor],
         );
         $publications = $cursor === null ? $this->liveStories($account) : [];
@@ -71,7 +73,7 @@ class InstagramPublicationCollector extends AbstractMetaPublicationCollector imp
     {
         $row = (array) $this->get(
             $account,
-            "{$account->platform->instagramGraphBaseUrl()}/{$remoteId}",
+            "{$account->platform->graphApiUrl()}/{$remoteId}",
             ['fields' => $this->fields($account)],
         )->json();
         $publishedAt = $this->publishedAt(data_get($row, 'timestamp'));
@@ -93,7 +95,7 @@ class InstagramPublicationCollector extends AbstractMetaPublicationCollector imp
         try {
             $response = $this->get(
                 $account,
-                "{$account->platform->instagramGraphBaseUrl()}/{$account->platform_user_id}/stories",
+                "{$account->platform->graphApiUrl()}/{$account->platform_user_id}/stories",
                 ['fields' => $this->fields($account), 'limit' => self::STORIES_LIMIT],
             );
         } catch (AnalyticsCollectionException $exception) {

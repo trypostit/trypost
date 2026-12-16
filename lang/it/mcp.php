@@ -6,17 +6,10 @@ return [
     'title' => 'MCP',
     'subtitle' => 'Collega assistenti IA al tuo workspace.',
     'copy' => 'Copia',
-    'connect' => 'Collega :client',
     'name_label' => 'Nome',
     'url_label' => 'URL del server',
     'config_label' => 'Config',
-    'tabs' => [
-        'connected' => 'App collegate',
-        'connect' => 'Collega un\'app',
-    ],
-    'connect_other' => 'Collega',
-    'other_hint' => 'Qualsiasi app compatibile con MCP.',
-    'other_dialog_title' => 'Collega TryPost a un\'altra app',
+    'connect_app' => 'Collega un\'app',
     'connected_description' => 'Assistenti a cui hai effettuato l’accesso. Puoi disconnettere quelli che non usi più.',
     'connected_empty_title' => 'Nessuna app connessa',
     'connected_empty' => 'Collega Claude, ChatGPT o un\'altra app per vederla qui.',
@@ -52,30 +45,16 @@ return [
         'error_code' => 'Errore: :error',
     ],
 
-    'other_clients_title' => 'Altre app',
-
     'dialog' => [
         'title' => 'Collega TryPost a :client',
         'description' => 'Ci vuole un minuto. Questa pagina si aggiorna appena ti colleghi.',
         'open' => 'Apri :client',
         'steps' => [
-            'claude' => [
-                'paste' => 'Incolla l’URL nel campo URL del connettore',
-                'add' => 'Clicca su Aggiungi e poi su Connetti',
-                'login' => 'Accedi a TryPost e scegli il workspace',
-            ],
-            'chatgpt' => [
-                'developer' => 'Attiva la modalità sviluppatore nelle impostazioni di ChatGPT',
-                'create' => 'Crea un’app chiamata TryPost e incolla l’URL',
-                'login' => 'Accedi a TryPost e scegli il workspace',
-            ],
-            'other' => [
-                'add' => 'Aggiungi un server MCP personalizzato nella tua app',
-                'paste' => 'Incolla il nome e l’URL, oppure la configurazione',
-                'login' => 'Accedi a TryPost e scegli il workspace',
-            ],
+            'open' => 'Apri TryPost in :client e fai clic su Connetti',
+            'login' => 'Accedi a TryPost e scegli il workspace',
+            'add_chatgpt' => 'Attiva Developer mode in ChatGPT, crea un connettore e incolla questi valori. ChatGPT deve poter raggiungere l\'indirizzo del tuo TryPost via HTTPS pubblico.',
+            'add_claude' => 'Aggiungi un connettore personalizzato in Claude e incolla questi valori. Claude deve poter raggiungere l\'indirizzo del tuo TryPost via HTTPS pubblico.',
         ],
         'waiting' => 'In attesa che la tua IA si colleghi…',
     ],
-
 ];

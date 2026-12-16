@@ -80,6 +80,19 @@ return [
         'post_title' => 'Gönderi',
         'post_without_text' => 'Bu gönderinin henüz metni yok.',
         'button' => 'Notu görüntüle',
+        'mention_everyone' => 'herkes',
+        'mention_unknown' => 'bilinmeyen',
+    ],
+    'post_note_mentioned' => [
+        'subject' => ':author bir notta senden bahsetti',
+        'title' => ':author senden bahsetti',
+        'heading' => 'Bir notta senden bahsedildi',
+        'body' => ':author, :workspace çalışma alanındaki bir gönderinin notunda senden bahsetti.',
+        'post_title' => 'Gönderi',
+        'post_without_text' => 'Bu gönderinin henüz metni yok.',
+        'button' => 'Notu görüntüle',
+        'mention_everyone' => 'herkes',
+        'mention_unknown' => 'bilinmeyen',
     ],
     'post_approval_requested' => [
         'subject' => ':name bir gönderi için onayınızı istedi',
@@ -175,6 +188,74 @@ return [
         'roles' => ['admin' => 'Yönetici', 'member' => 'Üye', 'needs_approval' => 'Üye (gönderileri onay gerektirir)'],
         'button' => 'Daveti kabul et',
         'expiry' => 'Bu davet 7 gün içinde sona erer.',
+    ],
+
+    'wallet_topped_up' => [
+        'subject' => 'Bakiyenize :amount ekledik',
+        'title' => 'Bakiye eklendi',
+        'heading' => 'Bakiye eklendi',
+        'intro' => 'Bakiyenize :amount ekledik. Bakiyeniz şimdi :balance.',
+        'usage' => 'X\'teki gönderileriniz ve Insights bu bakiyeden ödenir. Her kesinti bakiye geçmişinde görünür.',
+        'button' => 'Bakiyeyi gör',
+    ],
+
+    'wallet_auto_topped_up' => [
+        'subject' => 'Bakiyenize otomatik olarak :amount ekledik',
+        'title' => 'Bakiye otomatik yüklendi',
+        'heading' => 'Bakiye otomatik yüklendi',
+        'intro' => 'Bakiyeniz azaldığı için :card kartınızdan ödeme alıp :amount ekledik. Bakiyeniz şimdi :balance.',
+        'month_total_with_limit' => 'Bu ay otomatik yüklemeler: :total / :limit.',
+        'month_total' => 'Bu ay otomatik yüklemeler: :total.',
+        'manage' => 'Otomatik yüklemeyi istediğiniz zaman değiştirebilir veya kapatabilirsiniz.',
+        'button' => 'Otomatik yüklemeyi değiştir',
+    ],
+
+    'wallet_auto_top_up_failed' => [
+        'subject' => 'Otomatik yükleme başarısız: bakiye ekleyin',
+        'title' => 'Otomatik yükleme başarısız',
+        'heading' => 'Otomatik yükleme başarısız',
+        'intro' => 'Bakiyenizi yüklemek için kartınızdan ödeme alamadık, bu yüzden otomatik yükleme kapatıldı.',
+        'balance' => 'Bakiyeniz :balance. Bittiğinde X\'teki gönderileriniz ve Insights durur.',
+        'cta' => 'Çalışmaya devam etmeleri için bakiye ekleyin, sonra otomatik yüklemeyi yeniden açın.',
+        'button' => 'Bakiye ekle',
+    ],
+
+    'wallet_auto_top_up_limit_reached' => [
+        'subject' => 'Otomatik yükleme duraklatıldı: aylık sınıra ulaşıldı',
+        'title' => 'Aylık otomatik yükleme sınırına ulaşıldı',
+        'heading' => 'Aylık otomatik yükleme sınırına ulaşıldı',
+        'intro' => 'Bu ayki otomatik yüklemeler :limit sınırının :total kadarına ulaştı; bir sonraki :amount yükleme sınırı aşardı. Kartınızdan gelecek aya kadar yeniden ödeme almayacağız.',
+        'balance' => 'Bakiyeniz :balance. Bittiğinde X\'teki gönderileriniz ve Insights durur.',
+        'cta' => 'Şimdi bakiye ekleyin veya faturalandırma ayarlarından aylık sınırı yükseltin.',
+        'button' => 'Bakiye ekle',
+    ],
+
+    'wallet_low_balance' => [
+        'subject' => 'Bakiyeniz düşük: :balance',
+        'title' => 'Bakiye düşük',
+        'heading' => 'Bakiye düşük',
+        'intro' => 'Bakiyeniz :balance. X\'teki gönderileriniz ve Insights bundan ödenir.',
+        'cta' => 'X\'teki gönderilerinizin ve Insights\'ın devam etmesi için bakiye bitmeden önce ekleyin.',
+        'button' => 'Bakiye ekle',
+    ],
+
+    'wallet_posts_at_risk' => [
+        'subject' => '{1} :count planlı X gönderisi yayınlanmayabilir|[0,*] :count planlı X gönderisi yayınlanmayabilir',
+        'title' => 'Planlı X gönderileri yayınlanmayabilir',
+        'heading' => 'Planlı X gönderileri yayınlanmayabilir',
+        'intro' => 'Önümüzdeki 24 saat için planladığınız X gönderilerini yayınlamak :cost tutarında ve bakiyeniz :balance.',
+        'posts_label' => '{1} :count gönderi planlı: :times (:timezone)|[0,*] :count gönderi planlı: :times (:timezone)',
+        'cta' => 'Zamanında yayınlanmaları için bakiye ekleyin.',
+        'button' => 'Bakiye ekle',
+    ],
+
+    'wallet_posts_blocked' => [
+        'subject' => '{1} :count X gönderisi yayınlanmadı: bakiye yetersiz|[0,*] :count X gönderisi yayınlanmadı: bakiye yetersiz',
+        'title' => 'X gönderileri yayınlanmadı',
+        'heading' => 'X gönderileri yayınlanmadı',
+        'intro' => '{1} Bakiyeniz :balance ve bu X gönderisini yayınlamak :cost tutarında; bu yüzden yayınlanmadı.|[0,*] Bakiyeniz :balance ve bu X gönderilerini yayınlamak :cost tutarında; bu yüzden yayınlanmadı.',
+        'cta' => 'Bakiye ekleyin, sonra her gönderiyi açıp Yeniden dene\'yi seçin.',
+        'button' => 'Bakiye ekle',
     ],
 
 ];

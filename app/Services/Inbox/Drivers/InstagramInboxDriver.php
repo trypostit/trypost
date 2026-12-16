@@ -81,7 +81,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
             return new PollResult([], $cursor);
         }
 
-        $base = $account->platform->instagramGraphBaseUrl();
+        $base = $account->platform->graphApiUrl();
         $fields = self::COMMENT_FIELDS;
         $pageSize = self::PAGE_SIZE;
 
@@ -137,7 +137,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
         $after = $place->after;
 
         for ($page = 0; $page < self::MAX_TAG_PAGES; $page++) {
-            $body = $this->graphGet($account, "{$account->platform->instagramGraphBaseUrl()}/{$account->platform_user_id}/tags", [
+            $body = $this->graphGet($account, "{$account->platform->graphApiUrl()}/{$account->platform_user_id}/tags", [
                 'fields' => self::TAG_FIELDS,
                 'limit' => self::PAGE_SIZE,
                 'after' => $after,
@@ -295,7 +295,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
             return new InboxWebhookEvents;
         }
 
-        $url = "{$account->platform->instagramGraphBaseUrl()}/{$account->instagramAccountId()}";
+        $url = "{$account->platform->graphApiUrl()}/{$account->instagramAccountId()}";
 
         try {
             $body = $commentId !== ''
@@ -345,7 +345,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
         $root = filled($parent->root_id) ? InboxMessage::query()->findOrFail($parent->root_id) : $parent;
 
         if ($parent->conversation?->kind === ConversationKind::Mention) {
-            $body = $this->graphPost($account, "{$account->platform->instagramGraphBaseUrl()}/{$account->instagramAccountId()}/mentions", [
+            $body = $this->graphPost($account, "{$account->platform->graphApiUrl()}/{$account->instagramAccountId()}/mentions", [
                 'media_id' => (string) (data_get($root->meta, 'media_id') ?: $parent->conversation->platform_conversation_id),
                 'comment_id' => data_get($root->meta, 'comment_id'),
                 'message' => $text,
@@ -358,7 +358,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
             );
         }
 
-        $body = $this->graphPost($account, "{$account->platform->instagramGraphBaseUrl()}/{$root->platform_message_id}/replies", ['message' => $text]);
+        $body = $this->graphPost($account, "{$account->platform->graphApiUrl()}/{$root->platform_message_id}/replies", ['message' => $text]);
 
         return new SentReply(
             platformMessageId: (string) data_get($body, 'id'),
@@ -433,7 +433,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
         }
 
         try {
-            $media = $this->graphGet($account, "{$account->platform->instagramGraphBaseUrl()}/{$mediaId}", ['fields' => 'id,owner{id}']);
+            $media = $this->graphGet($account, "{$account->platform->graphApiUrl()}/{$mediaId}", ['fields' => 'id,owner{id}']);
         } catch (InstagramPublishException $exception) {
             if (self::isNotTheChannels($exception)) {
                 return false;
@@ -569,7 +569,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
         }
 
         try {
-            $body = $this->graphGet($account, "{$account->platform->instagramGraphBaseUrl()}/{$account->instagramAccountId()}", [
+            $body = $this->graphGet($account, "{$account->platform->graphApiUrl()}/{$account->instagramAccountId()}", [
                 'fields' => "business_discovery.username({$username}){profile_picture_url}",
             ]);
         } catch (InstagramPublishException) {

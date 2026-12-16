@@ -45,7 +45,7 @@ class InboxConversationController extends Controller
             return $this->inboxRedirect('app.inbox.messages.index', Arr::except($request->query(), ['thread_conversation', 'thread_around', ListConversationThreads::PAGE_NAME]), $account);
         }
 
-        return Inertia::render('inbox/Index', BuildInboxPageProps::execute(
+        return Inertia::render('app/inbox/Index', BuildInboxPageProps::execute(
             $request->user(),
             $workspace,
             $filters,
@@ -107,7 +107,7 @@ class InboxConversationController extends Controller
         $workspace = $user->currentWorkspace;
         $filters = $this->scopedFilters($request, InboxFilters::fromArray([...$request->validated(), 'tab' => InboxTab::forKind($conversation->kind)->value]), $account);
 
-        return Inertia::render('inbox/Index', BuildInboxPageProps::execute(
+        return Inertia::render('app/inbox/Index', BuildInboxPageProps::execute(
             $user,
             $workspace,
             $filters,

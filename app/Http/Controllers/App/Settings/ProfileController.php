@@ -27,7 +27,8 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        return Inertia::render('settings/profile/Profile', [
+        return Inertia::render('app/settings/profile/Profile', [
+            'tab' => $request->string('tab')->toString(),
             'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'hasPassword' => (bool) $user->password,
             'passwordRequirements' => PasswordRequirements::checklist(),
@@ -97,6 +98,6 @@ class ProfileController extends Controller
             return to_route('app.profile.edit');
         }
 
-        return redirect('/');
+        return redirect()->route('login');
     }
 }

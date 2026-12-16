@@ -4,56 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services\Social\Concerns;
 
-use App\Exceptions\Social\ContentLimitException;
-use App\Models\Post;
-use App\Services\Social\ContentSanitizer;
 use App\Services\Social\TokenRedactor;
-use App\Support\ThreadReplies;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Throwable;
 
 trait HasSocialHttpClient
 {
     private const int SOCIAL_HTTP_TIMEOUT_SECONDS = 120;
-
-    /**
-     * Measures the sanitized content — the exact string the publisher sends —
-     * rather than the stored draft. The two differ by more than markup: X
-     * defusing rewrites URLs, Telegram escapes entities, and every platform
-     * strips HTML the editor stored. Checking the raw draft both rejected
-     * posts that would have fit and let through posts the network rejects.
-     * A captionless content type sends no text and is not measured. The
-     * hashtag cap is a save-time rule only, so a post stored before it still
-     * publishes.
-     */
-    protected function validateContentLength(Post $post): void
-    {
-        if ($post->content_type?->isCaptionless()) {
-            return;
-        }
-
-        $raw = $post->content ?? '';
-        $content = app(ContentSanitizer::class)->displayText($raw, $post->platform);
-
-        $threadViolation = ThreadReplies::violation($post->socialAccount ?? $post->platform, $post->meta);
-
-        if ($threadViolation !== null) {
-            throw new ContentLimitException($post->platform, $threadViolation[1]);
-        }
-
-        $reserved = $post->platform->reservedLength($post->meta);
-        $overflow = $post->socialAccount?->contentOverflow($content, $reserved) ?? $post->platform->contentOverflow($content, $reserved);
-
-        if ($overflow === 0) {
-            return;
-        }
-
-        $maxLength = $post->socialAccount?->maxContentLength() ?? $post->platform->maxContentLength();
-
-        $contentLength = mb_strlen($content) + $reserved;
-
-        throw ContentLimitException::exceeds($post->platform, $maxLength, $contentLength);
-    }
 
     private bool $interactiveHttp = false;
 
@@ -79,7 +38,7 @@ trait HasSocialHttpClient
         return Http::retry(
             times: 3,
             sleepMilliseconds: 5000,
-            when: fn ($exception, $request) => ($exception->response ?? null)?->status() === 429,
+            when: fn (Throwable $exception): bool => $exception instanceof RequestException && $exception->response->tooManyRequests(),
             throw: false,
         )->timeout($this->socialHttpTimeout());
     }

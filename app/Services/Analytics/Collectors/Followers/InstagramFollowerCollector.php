@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Analytics\Collectors\Followers;
 
 use App\Dto\Analytics\AccountDailyObservation;
-use App\Enums\SocialAccount\Platform;
+use App\Enums\SocialAccount\GatedFeature;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\SocialAccount;
 use Carbon\CarbonImmutable;
@@ -14,13 +14,11 @@ class InstagramFollowerCollector extends AbstractFollowerCollector
 {
     public function collect(SocialAccount $account, CarbonImmutable $date): AccountDailyObservation
     {
-        AnalyticsCollectionException::unlessGranted($account, ...$account->platform === Platform::InstagramFacebook
-            ? ['instagram_basic', 'pages_read_engagement']
-            : ['instagram_business_basic']);
+        AnalyticsCollectionException::unlessPermitted($account, GatedFeature::Followers);
 
         $response = $this->get(
             $account,
-            "{$account->platform->instagramGraphBaseUrl()}/{$account->platform_user_id}",
+            "{$account->platform->graphApiUrl()}/{$account->platform_user_id}",
             ['fields' => 'followers_count'],
             meta: true,
         );

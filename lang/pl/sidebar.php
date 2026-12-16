@@ -7,6 +7,7 @@ return [
     'select_workspace' => 'Wybierz przestrzeń roboczą',
     'create_workspace' => 'Nowa przestrzeń',
     'new' => 'Nowy',
+    'unfinished_post' => 'Masz niedokończony post',
     'create' => 'Twórz',
     'new_menu' => [
         'post' => 'Post',
@@ -17,6 +18,7 @@ return [
         'member' => 'Zaproś członka zespołu',
     ],
     'settings' => 'Ustawienia',
+    'admin' => 'Admin',
     'plans_billing' => 'Plany i płatności',
     'log_out' => 'Wyloguj się',
     'help' => 'Pomoc',

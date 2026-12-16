@@ -1,7 +1,34 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'list_view' => 'リスト',
+    'board' => [
+        'view' => 'ボード',
+        'group_by' => 'グループ化',
+        'group_by_value' => 'グループ化：:group',
+        'groups' => [
+            'status' => 'ステータス',
+            'tag' => 'ラベル',
+            'channel' => 'チャンネル',
+        ],
+        'columns' => [
+            'draft' => '下書き',
+            'approvals' => '承認',
+            'scheduled' => '予約済み',
+            'published' => '公開済み',
+            'failed' => '失敗',
+            'untagged' => 'ラベルなし',
+            'no_channel' => 'チャンネルなし',
+        ],
+        'empty_column' => '何もありません',
+        'no_columns' => [
+            'title' => 'このフィルターに一致するものはありません',
+            'description' => 'すべての列を表示するには、ラベルまたはチャンネルのフィルターを解除してください。',
+        ],
+        'column_aria' => '{1} :name、:count件の投稿|[0,*] :name、:count件の投稿',
+    ],
     'view_switcher' => 'スケジュール表示',
     'all_posts' => 'すべての投稿',
     'composer' => [
@@ -26,6 +53,13 @@ return [
         'upload_cancel' => 'アップロードをキャンセル',
         'upload_remove' => '削除',
         'dropzone_select' => 'ファイルを選択',
+        'giphy' => [
+            'title' => 'GIPHY',
+            'search_placeholder' => 'GIFを検索',
+            'empty' => 'GIFが見つかりません。別のキーワードで検索してください。',
+            'load_more' => 'さらに読み込む',
+            'error' => '現在 GIPHY を利用できません。数分後にもう一度お試しください。',
+        ],
         'unsplash' => [
             'title' => 'Unsplash',
             'search_placeholder' => '高解像度の無料写真を検索',
@@ -155,6 +189,7 @@ return [
             'save' => '保存',
             'photo' => '写真',
             'ghost_expires' => '残り24時間',
+            'poll_summary' => '0票 · 残り:time',
         ],
         'preview_empty' => '投稿のプレビューがここに表示されます',
         'select_all' => 'すべて選択',
@@ -176,7 +211,8 @@ return [
             'top_description' => 'この投稿をキューの先頭に置きます。',
             'add' => 'キューに追加',
             'add_many' => ':count件をキューに追加',
-            'added' => 'キューに追加しました|:count件の投稿をキューに追加しました',
+            'added' => '{1} 投稿をキューに追加しました。|[0,*] :count件の投稿をキューに追加しました。',
+            'moved_to_top' => '投稿をキューの先頭に移動しました。',
             'no_slots_hint' => 'キューを使うには投稿時間を追加してください。',
             'no_slots_channels' => '投稿時間なし：:channels',
             'no_slots_tooltip' => ':channels には投稿時間がありません。キューを使うには投稿時間を追加してください。',
@@ -246,8 +282,15 @@ return [
             'tags_invalid' => '有効なInstagramのユーザーネームを入力してください。',
             'thumbnail_tab' => 'サムネイル',
             'thumbnail_heading' => 'サムネイルを選択',
-            'thumbnail_hint' => 'スライダーをドラッグして、動画のカバーとして表示するフレームを選んでください。',
+            'thumbnail_hint' => '動画のフレームに沿ってドラッグして、カバーにするフレームを選んでください。',
             'thumbnail_value' => ':seconds 秒',
+            'thumbnail_source_frame' => '動画のフレーム',
+            'thumbnail_source_image' => '画像',
+            'thumbnail_image_hint' => 'この画像が動画のカバーになります。切れないように9:16の画像を使ってください。',
+            'thumbnail_image_hint_own_ratio' => 'この画像が動画のカバーになります。切れないように動画と同じ形の画像を使ってください。',
+            'thumbnail_capture_failed' => 'このフレームを取得できませんでした。代わりにカバー画像をアップロードしてください。',
+            'thumbnail_image_upload' => '画像をアップロード',
+            'thumbnail_image_replace' => '画像を変更',
             'video_thumbnail' => '動画 :number',
             'thumbnail' => '画像 :number',
             'cancel' => 'キャンセル',
@@ -287,9 +330,25 @@ return [
 
     'actions' => [
         'view' => '投稿を表示',
+        'retry' => '再試行',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => '今すぐ申し込む',
+            'blocked' => '残高が X のこの投稿の料金に足りません',
+            'warning' => [
+                'owner' => '残高 :balance では X でのこの投稿に足りません。今すぐ公開するには、先に残高を追加してください。',
+                'member' => '残高 :balance では X でのこの投稿に足りません。今すぐ公開するには、:owner が残高を追加する必要があります。',
+                'owner_unsubscribed' => '残高 :balance では X でのこの投稿に足りません。今すぐ公開するには、プランに申し込んで残高を追加してください。',
+            ],
+            'warning_scheduled' => [
+                'owner' => '残高 :balance では X でのこの投稿に足りません。予約時刻までに残高を追加しないと、投稿は公開されません。',
+                'member' => '残高 :balance では X でのこの投稿に足りません。予約時刻までに :owner が残高を追加しないと、投稿は公開されません。',
+                'owner_unsubscribed' => '残高 :balance では X でのこの投稿に足りません。予約時刻までにプランに申し込んで残高を追加しないと、投稿は公開されません。',
+            ],
+            'add_funds' => '残高を追加',
+        ],
         'post_type' => '投稿タイプ',
         'board' => 'ボード',
         'select_board' => 'ボードを選択',
@@ -405,6 +464,33 @@ return [
             'topic_invalid' => 'トピックは . と & を含まない1〜50文字にしてください。',
             'ghost_post_attachments' => 'ゴースト投稿は添付ファイルに対応していません',
         ],
+        'poll' => [
+            'options_required' => '投票に選択肢を:minつ以上追加してください。',
+            'options_distinct' => '投票の選択肢はそれぞれ異なる内容にしてください。重複しているものを変更してください。',
+            'duration_required' => '投票を受け付ける期間を選んでください。',
+            'question_required' => '投稿のテキストに投票の質問を書いてください。',
+            'options_max' => '投票の選択肢は最大:max個までです。余分な選択肢を削除してください。',
+            'poll_object' => '投票は選択肢（options）と、X と Mastodon では期間（duration_minutes）も含めて送信してください。',
+            'options_list' => '投票の選択肢はテキストのリストで送信してください。',
+            'choice_text' => '投票の選択肢はテキストで入力してください。',
+            'choice_max' => '投票の選択肢はそれぞれ最大:max文字までです。長い選択肢を短くしてください。',
+            'duration_range' => '投票の期間は:min分から:max日までです。この範囲で期間を選んでください。',
+            'choices' => '選択肢',
+            'choice' => '選択肢:number',
+            'choice_optional' => '選択肢:number（任意）',
+            'add_choice' => '選択肢を追加',
+            'remove_choice' => '選択肢:numberを削除',
+            'length' => '期間',
+            'days' => '日',
+            'hours' => '時間',
+            'minutes' => '分',
+            'remove' => '投票を削除',
+            'attachments' => '投票はメディアに対応していません',
+            'add' => '投票を追加',
+            'duration_whole' => '投票期間は分単位の整数で送ってください。',
+            'multiple' => '複数選択を許可',
+            'hide_totals' => '投票が終わるまで結果を非表示',
+        ],
         'linkedin' => [
             'document_title' => 'ドキュメントタイトル',
             'document_title_placeholder' => 'PDF ドキュメント投稿に表示されます',
@@ -461,8 +547,26 @@ return [
             'reply_placeholder' => '続きを書く',
             'reply_label' => 'スレッドの投稿 :number',
             'unsupported' => 'このネットワークでは投稿のスレッドを利用できません。',
+            'comment_unsupported' => 'このネットワークではコメントを利用できません。',
+            'ghost_post' => 'ゴースト投稿には返信を付けられません。返信を削除するか、種類を「スレッド」に変更してください。',
+            'instagram_story' => 'ストーリーズには最初のコメントを追加できません。コメントを削除するか、投稿タイプを変更してください。',
             'reply_empty' => 'スレッド内の返信が空です。',
             'reply_too_long' => '返信が:limit文字の上限を:over文字超えています。',
+            'too_many' => '{1} この投稿に追加できるコメントは1件だけです。|[0,*] この投稿には返信を:max件まで追加できます。',
+            'add_comment' => 'コメントを追加',
+            'first_comment' => '最初のコメントを追加',
+            'comment_placeholder' => 'リンクや補足を追加',
+            'comment_label' => 'あなたのコメント',
+            'remove_comment' => 'コメントを削除',
+            'comment_too_long' => 'コメントが:limit文字の上限を:over文字超えています。',
+            'comment_empty' => 'コメントが空です。',
+            'comment_attachments' => 'LinkedInのコメントにはメディアを添付できません。',
+        ],
+
+        'reconnect' => [
+            'save' => '下書きを保存して再接続',
+            'blocked' => 'この投稿はまだ保存できません。アップロードが終わるのを待ち、強調表示された箇所を修正してから、もう一度お試しください。',
+            'pending_approval' => 'この投稿は承認待ちです。チャンネルを再接続する前に、承認リクエストを確認してください。',
         ],
 
         'pinterest' => [
@@ -585,6 +689,8 @@ return [
         'retrying' => '再試行中',
         'published' => '公開済み',
         'failed' => '失敗',
+        'pending_review' => 'Google が審査中',
+        'deleted_on_network' => '削除済み',
     ],
 
     'descriptions' => [
@@ -784,6 +890,18 @@ return [
             'label' => '投稿',
             'description' => 'テキストとメディア付きのツイート',
         ],
+        'x_poll' => [
+            'label' => '投票',
+            'description' => ':min〜:max個の選択肢がある質問',
+        ],
+        'mastodon_poll' => [
+            'label' => '投票',
+            'description' => ':min〜:max個の選択肢がある質問',
+        ],
+        'threads_poll' => [
+            'label' => '投票',
+            'description' => ':min〜:max個の選択肢がある質問',
+        ],
         'threads_post' => [
             'label' => 'スレッド',
             'description' => 'メディア（任意）付きのテキスト投稿',
@@ -851,9 +969,12 @@ return [
         'media_expired' => 'このアップロードは期限切れです。ファイルをもう一度追加してください。',
         'cover_offset_min' => '動画カバーの時間は 0 ms 以上にしてください。',
         'cover_offset_max' => '動画カバーの時間は :max ms 以下にしてください。',
+        'cover_invalid' => '動画のカバーにする画像を選んでください。',
+        'cover_not_image' => '動画のカバーはJPEG、PNG、WebPの画像にしてください。',
         'media_item_shape' => '各メディア項目には、upload_token、url、id のいずれか1つだけを指定してください。',
         'media_url_unreachable' => ':url からメディアを取得できませんでした。',
         'media_type_unsupported' => 'このファイル形式は、投稿のチャンネルでサポートされていません。',
+        'media_not_accepted' => 'この投稿タイプにはメディアを含められません。メディアを追加するには投稿タイプを変更してください。',
         'media_file_unsupported' => 'このファイル形式はサポートされていません。',
         'media_file_too_large' => 'このファイルは、その形式で許可されている :size MB を超えています。',
         'queue_requires_schedule' => 'このチャンネルにはまだ投稿時間がありません。キューを使うには、チャンネル設定で投稿時間を追加してください。',
@@ -871,6 +992,15 @@ return [
         'review_unconfirmed' => 'Google からこの投稿の結果が返りませんでした。ビジネス プロフィールを確認して、もう一度お試しください。',
         'instagram' => [
             'processing_failed' => 'Instagram でこのメディアを処理できませんでした。別のファイルをお試しください。',
+            'comment_unconfirmed' => 'Instagram でコメントを確認できませんでした。再試行する前に Instagram で投稿を確認してください。',
+        ],
+        'x' => [
+            'post_unconfirmed' => 'X でこの投稿を確認できませんでした。X のプロフィールを確認し、投稿がない場合はサポートに連絡して再公開してください。',
+            'insufficient_balance' => '残高が足りないため、この投稿を X に公開できません。残高を追加してから、「再試行」を選んでください。',
+        ],
+        'retry_unavailable' => 'この投稿は今は再試行できません。ページを再読み込みして状態を確認してください。',
+        'pinterest' => [
+            'pin_unconfirmed' => 'Pinterest でピンを確認できませんでした。再試行する前に Pinterest でボードを確認してください。',
         ],
         'content_too_long' => 'この投稿は :provided 文字ですが、:platform の上限は :max 文字です。',
         'unrecognized_error' => ':platform で特定できないエラーが発生しました。もう一度お試しください。',
@@ -918,10 +1048,21 @@ return [
             'media_title' => 'メディアオプション',
         ],
     ],
+    'poll_results' => [
+        'votes' => '{1} :count票|[0,*] :count票',
+        'voters' => '{1} :count 人|[0,*] :count 人',
+        'final' => '最終結果',
+        'ended' => '投票は終了しました',
+        'ends' => '終了:time',
+        'thread_post' => 'スレッドの投稿 :number',
+        'hidden' => '投票が終わるまで結果は非表示',
+    ],
+
     'publish' => [
         'title' => '公開',
-        'all_channels' => 'すべてのチャンネル',
+        'all_channels' => '全チャンネル',
         'tabs' => [
+            'label' => 'ステータス',
             'queue' => 'キュー',
             'approvals' => '承認',
             'drafts' => '下書き',
@@ -950,9 +1091,31 @@ return [
         'published_directly_from' => ':network から直接公開されました',
         'slot_aria' => ':network の :channel に :time の投稿を追加',
         'no_time' => '時間なし',
+        'pending_slot' => [
+            'next' => '次の枠',
+            'top' => '先頭',
+        ],
         'new_in_slot' => '新規',
         'add_post_in_slot' => '投稿を追加',
         'more_times' => 'その他の時間',
+        'instagram_comment_warning' => [
+            'badge' => '注意',
+            'title' => '最初のコメントは追加されませんでした',
+            'description' => 'Instagram がこの投稿の ID を返さなかったため、TryPost は最初のコメントを追加できませんでした。Instagram で追加してください。',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => '注意',
+            'title' => 'カバーが適用されませんでした',
+            'description' => 'この動画にカバー画像は適用されませんでした。Facebook で設定できます。',
+        ],
+        'youtube_thumbnail_warning' => [
+            'badge' => '注意',
+            'title' => 'カバーが適用されませんでした',
+            'forbidden' => 'YouTubeチャンネルがまだ確認されていません。独自のカバーで投稿するには、:url でチャンネルを確認してください。',
+            'daily_limit' => 'チャンネルがYouTubeのカスタムカバーの1日の上限に達しました。明日からは投稿にカバーが再び適用されます。この投稿のカバーはYouTube Studioで設定できます。',
+            'invalid_image' => 'YouTubeがカバー画像を読み込めませんでした。YouTube Studioで別の画像を設定できます。',
+            'failed' => 'YouTubeでカバー画像が適用されませんでした。YouTube Studioで設定できます。',
+        ],
         'failure' => [
             'title' => '失敗した理由',
             'generic' => 'この投稿を公開できませんでした。',
@@ -967,6 +1130,7 @@ return [
                 'timeout' => 'SNSの応答に時間がかかりすぎました。',
                 'token_expired' => 'チャンネルの接続が切れました。再接続すると再び公開できます。',
                 'job_failed' => 'SNSが投稿を確認する前に公開が停止しました。',
+                'refused' => 'SNSがこの投稿をすべての試行で拒否しました。公開するには「投稿を複製」を使って、もう一度予約してください。',
             ],
         ],
         'goal' => ':sent/:goal 件の投稿を今週送信済み',
@@ -1012,6 +1176,11 @@ return [
             'edit_labels' => 'ラベルを編集',
             'edit_labels_failed' => 'ラベルを更新できませんでした。もう一度お試しください。',
         ],
+        'deleted_on_network' => [
+            'badge' => '削除済み',
+            'title' => ':network で削除済み',
+            'hint' => '公開後に削除されたため、リンクと Insights は利用できなくなりました。',
+        ],
         'created_by' => '作成者: :name :when',
         'welcome' => [
             'title' => 'TryPostへようこそ 👋',
@@ -1042,13 +1211,18 @@ return [
         'channels' => 'チャンネル (:count)',
     ],
     'approvals' => [
-        'badge' => '承認',
         'time_passed' => '時刻を過ぎています',
         'approve' => '承認する',
         'schedule' => '予約',
         'reject' => '却下',
         'revert' => '承認リクエストを取り消す',
         'requested' => '承認をリクエストしました',
+        'toasts' => [
+            'scheduled' => '投稿を承認して予約しました',
+            'queued' => '投稿を承認してキューに追加しました',
+            'publishing' => '投稿を承認しました。公開しています',
+            'rejected' => '投稿を却下して下書きに戻しました',
+        ],
         'errors' => [
             'not_pending' => 'この投稿はすでに承認待ちではありません。',
             'time_passed' => '希望時刻を過ぎています。新しい時刻を選択してください。',

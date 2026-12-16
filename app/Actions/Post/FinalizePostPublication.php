@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace App\Actions\Post;
 
 use App\Enums\Notification\Type;
-use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status as PostStatus;
+use App\Jobs\PostHog\TrackPostFailed;
+use App\Jobs\PostHog\TrackPostPublished;
 use App\Jobs\SendNotification;
+use App\Jobs\Wallet\SendWalletPostsBlockedDigest;
 use App\Mail\PostPublished;
 use App\Mail\PostPublishFailed;
 use App\Models\Post;
 use App\Models\User;
+use App\Services\PostHogService;
+use App\Support\Wallet\BalanceBlock;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -50,7 +54,7 @@ class FinalizePostPublication
                 return null;
             }
 
-            $successful = $post->publish_status === PublishStatus::Published;
+            $successful = $post->publish_status->wentOut();
 
             if ($successful) {
                 $post->markAsPublished();
@@ -67,7 +71,17 @@ class FinalizePostPublication
             return;
         }
 
-        $this->notify($outcome['post'], $outcome['successful']);
+        $settled = data_get($outcome, 'post');
+        $successful = data_get($outcome, 'successful');
+
+        $this->notify($settled, $successful);
+
+        rescue(function () use ($settled, $successful): void {
+            ($successful ? TrackPostPublished::class : TrackPostFailed::class)::dispatchIf(
+                PostHogService::isEnabled(),
+                (string) $settled->id,
+            );
+        });
     }
 
     /**
@@ -76,11 +90,38 @@ class FinalizePostPublication
      */
     private function notify(Post $post, bool $successful): void
     {
+        if ($this->goesToBlockedDigest($post, $successful)) {
+            $this->queueBlockedDigest($post);
+
+            return;
+        }
+
         $post->workspace->members()->get()
             ->each(fn (User $member) => SendNotification::dispatch(
                 user: $member,
                 type: $successful ? Type::PostPublished : Type::PostFailed,
                 mailable: $successful ? new PostPublished($post) : new PostPublishFailed($post),
             ));
+    }
+
+    /** The digest asks the owner to add funds, which needs a subscription; without one the members get the usual failure email. */
+    private function goesToBlockedDigest(Post $post, bool $successful): bool
+    {
+        if ($successful) {
+            return false;
+        }
+
+        if (! BalanceBlock::stoppedBeforeSending($post)) {
+            return false;
+        }
+
+        return $post->workspace->account->hasActiveSubscription();
+    }
+
+    private function queueBlockedDigest(Post $post): void
+    {
+        $hour = ($post->publication_updated_at ?? now())->startOfHour();
+
+        SendWalletPostsBlockedDigest::dispatch($post->workspace->account, $hour)->delay($hour->addHour());
     }
 }

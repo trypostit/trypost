@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Admin\User\Profile;
+
+use App\Actions\Admin\RecordAction;
+use App\Actions\Auth\ListActiveSessions;
+use App\Enums\Changelog\Reaction;
+use App\Http\Resources\Admin\ActivityResource;
+use App\Http\Resources\Admin\ChangelogViewResource;
+use App\Models\Activity;
+use App\Models\ChangelogEntryView;
+use App\Models\User;
+
+class BuildActivity
+{
+    public const int HISTORY_LIMIT = 50;
+
+    /** @return array<string, mixed> */
+    public static function execute(User $user): array
+    {
+        $history = Activity::query()
+            ->inLog(RecordAction::LOG)
+            ->forSubject($user)
+            ->with('causer')
+            ->latest()
+            ->limit(self::HISTORY_LIMIT)
+            ->get();
+
+        $views = ChangelogEntryView::query()
+            ->where('user_id', $user->id)
+            ->with('entry:id,slug,title')
+            ->latest()
+            ->get();
+
+        return [
+            'history' => ActivityResource::collection($history)->resolve(),
+            'sessions' => ListActiveSessions::execute($user),
+            'changelog' => [
+                'opened' => $views->count(),
+                'liked' => $views->where('reaction', Reaction::Like)->count(),
+                'disliked' => $views->where('reaction', Reaction::Dislike)->count(),
+                'entries' => ChangelogViewResource::collection($views)->resolve(),
+            ],
+        ];
+    }
+}

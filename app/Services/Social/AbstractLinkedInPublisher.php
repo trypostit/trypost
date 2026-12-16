@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Social;
 
+use App\Dto\Post\ThreadSegmentToPublish;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
@@ -15,8 +16,12 @@ use App\Models\SocialAccount;
 use App\Services\Http\SafeHttpFetcher;
 use App\Services\Media\MediaOptimizer;
 use App\Services\Social\Concerns\HasSocialHttpClient;
+use App\Services\Social\Concerns\PublishesThreads;
 use App\Services\Social\LinkCard\LinkCardFetcher;
 use App\Services\Social\LinkCard\LinkCardMetadata;
+use App\Support\Social\MediaDownload;
+use App\Support\Social\PublishContentValidator;
+use App\Support\Social\ThreadProgress;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\File;
@@ -36,6 +41,7 @@ use Throwable;
 abstract class AbstractLinkedInPublisher
 {
     use HasSocialHttpClient;
+    use PublishesThreads;
 
     /** Article title must be under 400 characters, description under 4,086. */
     private const int ARTICLE_TITLE_MAX = 399;
@@ -44,7 +50,32 @@ abstract class AbstractLinkedInPublisher
 
     private const int ARTICLE_THUMB_TIMEOUT_SECONDS = 10;
 
-    private string $apiVersion = '202601';
+    /**
+     * LinkedIn answers 404 to a comment on a post it has not finished making
+     * available, so the comment is retried from the queue for up to five minutes.
+     */
+    private const int COMMENT_RETRY_DELAY_SECONDS = 30;
+
+    private const int COMMENT_MAX_RETRIES = 10;
+
+    /**
+     * Characters `little` reserves for mentions, hashtags and templates. Any of
+     * them left unescaped ends the plain text there, so LinkedIn publishes the
+     * commentary cut at that character without an error.
+     *
+     * @see https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/little-text-format
+     */
+    private const string LITTLE_RESERVED = '[\\\\|{}@\[\]()<>#*_~]';
+
+    private const string LITTLE_RESERVED_PATTERN = '/'.self::LITTLE_RESERVED.'/';
+
+    /**
+     * What {@see self::toLittleText()} escapes: a whole URL, so its `#`
+     * fragment stays text, or one reserved character. A `#` that opens a
+     * hashtag (`#php`, not after a letter, digit, `/`, `=` or `&`, and with a letter in
+     * the tag so `#1` stays text) is skipped and still becomes a hashtag.
+     */
+    private const string LITTLE_TEXT_PATTERN = '/(?:https?:\/\/|www\.)\S+|(?<![\p{L}\p{N}_\/=&])#(?=\p{N}*\p{L})(*SKIP)(*FAIL)|'.self::LITTLE_RESERVED.'/iu';
 
     private string $accessToken;
 
@@ -75,7 +106,7 @@ abstract class AbstractLinkedInPublisher
 
     public function publish(Post $post): array
     {
-        $this->validateContentLength($post);
+        PublishContentValidator::validate($post);
 
         $content = app(ContentSanitizer::class)->forPost($post);
 
@@ -87,12 +118,28 @@ abstract class AbstractLinkedInPublisher
         }
 
         $this->accessToken = $this->account->access_token;
+        $rootHash = ThreadProgress::hash((string) $content, $post->mediaItems);
 
         try {
-            return $this->dispatchByMedia($content, $post);
+            return $this->publishWithComment($post, $content, $rootHash);
         } catch (TokenExpiredException $e) {
-            return $this->retryWithRefresh($post, $content, $e);
+            return $this->retryWithRefresh($post, $content, $rootHash, $e);
         }
+    }
+
+    /**
+     * @return array{id: string, url: ?string, thread_reply_ids?: list<string>}
+     */
+    private function publishWithComment(Post $post, ?string $content, string $rootHash): array
+    {
+        return $this->publishThread(
+            $post,
+            $rootHash,
+            fn (): array => $this->dispatchByMedia($content, $post),
+            fn (ThreadSegmentToPublish $reply, array $previous, array $root): array => [
+                'id' => $this->createComment((string) data_get($root, 'id'), $reply->text),
+            ],
+        );
     }
 
     private function dispatchByMedia(?string $content, Post $post): array
@@ -110,7 +157,7 @@ abstract class AbstractLinkedInPublisher
         return $this->publishPost($content, $media, $post->attachesLinkPreview());
     }
 
-    private function retryWithRefresh(Post $post, ?string $content, TokenExpiredException $originalException): array
+    private function retryWithRefresh(Post $post, ?string $content, string $rootHash, TokenExpiredException $originalException): array
     {
         if ($this->hasRetried) {
             throw $originalException;
@@ -121,8 +168,6 @@ abstract class AbstractLinkedInPublisher
         try {
             app(ConnectionVerifier::class)->refreshToken($this->account);
             $this->accessToken = $this->account->access_token;
-
-            return $this->dispatchByMedia($content, $post);
         } catch (Throwable $e) {
             Log::error("{$this->label()} refresh failed during retry", [
                 'account_id' => $this->account->id,
@@ -130,6 +175,8 @@ abstract class AbstractLinkedInPublisher
             ]);
             throw $originalException;
         }
+
+        return $this->publishWithComment($post, $content, $rootHash);
     }
 
     private function publishPost(?string $content, $media, bool $attachArticle): array
@@ -218,7 +265,7 @@ abstract class AbstractLinkedInPublisher
 
             return null;
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
     }
 
@@ -241,9 +288,9 @@ abstract class AbstractLinkedInPublisher
             throw new RuntimeException("og:image responded with HTTP {$response->status()}");
         }
 
-        $size = filesize($tempFile);
+        $size = File::size($tempFile);
 
-        if ($size === false || $size === 0) {
+        if ($size === 0) {
             throw new RuntimeException('og:image is empty');
         }
 
@@ -316,7 +363,7 @@ abstract class AbstractLinkedInPublisher
     {
         return [
             'author' => $this->authorUrn(),
-            'commentary' => $content ?? '',
+            'commentary' => $this->toLittleText($content ?? ''),
             'visibility' => 'PUBLIC',
             'distribution' => [
                 'feedDistribution' => 'MAIN_FEED',
@@ -325,6 +372,29 @@ abstract class AbstractLinkedInPublisher
             ],
             'lifecycleState' => 'PUBLISHED',
         ];
+    }
+
+    /**
+     * The commentary as plain `little` text: every reserved character escaped
+     * with a backslash, hashtags excepted. TryPost sends no mentions or
+     * templates, so an `@` or `{` the person typed is always text.
+     */
+    private function toLittleText(string $content): string
+    {
+        return preg_replace_callback(
+            self::LITTLE_TEXT_PATTERN,
+            fn (array $matches): string => $this->escapeLittleReserved($matches[0]),
+            $content,
+        ) ?? $this->escapeLittleReserved($content);
+    }
+
+    /**
+     * Every reserved character escaped, hashtags included. Byte-wise, so it
+     * also covers text the Unicode pattern cannot read.
+     */
+    private function escapeLittleReserved(string $text): string
+    {
+        return preg_replace(self::LITTLE_RESERVED_PATTERN, '\\\\$0', $text) ?? $text;
     }
 
     /**
@@ -354,6 +424,44 @@ abstract class AbstractLinkedInPublisher
     }
 
     /**
+     * `/v2/` because the versioned `/rest/socialActions` needs the Community
+     * Management API. Text only: LinkedIn drops the whole comment when it
+     * cannot fetch an image URL.
+     *
+     * @see https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/comments-api
+     */
+    private function createComment(string $postUrn, string $text): string
+    {
+        $response = $this->getHttpClient()->post(
+            "{$this->baseUrl()}/v2/socialActions/".rawurlencode($postUrn).'/comments',
+            [
+                'actor' => $this->authorUrn(),
+                'object' => $postUrn,
+                'message' => ['text' => $text],
+            ],
+        );
+
+        if ($response->notFound()) {
+            throw new PlatformUnavailableException(
+                "{$this->label()} post is not ready for its comment yet",
+                $response->status(),
+                retryDelaySeconds: self::COMMENT_RETRY_DELAY_SECONDS,
+                maxRetries: self::COMMENT_MAX_RETRIES,
+            );
+        }
+
+        if ($response->failed()) {
+            Log::error("{$this->label()} comment creation failed", [
+                'status' => $response->status(),
+                'body' => $this->redactResponseBody($response->body()),
+            ]);
+            $this->handleApiError($response);
+        }
+
+        return (string) $response->header('x-restli-id');
+    }
+
+    /**
      * The title shown on a LinkedIn document (PDF carousel) post. Falls back to
      * the uploaded file name, then a generic label, so it's never empty.
      */
@@ -379,21 +487,12 @@ abstract class AbstractLinkedInPublisher
 
     private function uploadImage($mediaItem): ?string
     {
-        $tempFile = tempnam(sys_get_temp_dir(), 'li_image_');
-
-        if ($tempFile === false) {
-            throw new LinkedInPublishException(
-                userMessage: "Could not prepare the image for {$this->label()}. Please try again.",
-                category: ErrorCategory::ServerError,
-            );
-        }
+        $tempFile = $this->downloadToTempFile($mediaItem->url, 'li_image_');
 
         try {
-            $this->downloadToTempFile($mediaItem->url, $tempFile);
-
             return $this->uploadLocalImage($tempFile);
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
     }
 
@@ -415,7 +514,7 @@ abstract class AbstractLinkedInPublisher
         try {
             return $this->uploadImageFile($optimized);
         } finally {
-            @unlink($optimized);
+            File::delete($optimized);
         }
     }
 
@@ -473,20 +572,18 @@ abstract class AbstractLinkedInPublisher
 
     private function uploadVideo($mediaItem): ?string
     {
-        $tempFile = tempnam(sys_get_temp_dir(), 'li_video_');
+        $tempFile = $this->downloadToTempFile($mediaItem->url, 'li_video_');
 
         try {
             return $this->doUploadVideo($tempFile, $mediaItem);
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
     }
 
     private function doUploadVideo(string $tempFile, $mediaItem): ?string
     {
-        $this->downloadToTempFile($mediaItem->url, $tempFile);
-
-        $fileSize = (int) filesize($tempFile);
+        $fileSize = File::size($tempFile);
 
         $initResponse = $this->getHttpClient()
             ->post("{$this->baseUrl()}/rest/videos?action=initializeUpload", [
@@ -596,11 +693,9 @@ abstract class AbstractLinkedInPublisher
         }
 
         // The Documents API is not chunked — upload the PDF in a single request.
-        $tempFile = tempnam(sys_get_temp_dir(), 'li_document_');
+        $tempFile = $this->downloadToTempFile($mediaItem->url, 'li_document_');
 
         try {
-            $this->downloadToTempFile($mediaItem->url, $tempFile);
-
             $stream = fopen($tempFile, 'r');
 
             $uploadResponse = Http::withToken($this->accessToken)
@@ -618,7 +713,7 @@ abstract class AbstractLinkedInPublisher
                 $this->handleMediaApiError($uploadResponse);
             }
         } finally {
-            @unlink($tempFile);
+            File::delete($tempFile);
         }
 
         $this->waitForProcessing('documents', $documentUrn, 'document');
@@ -684,16 +779,18 @@ abstract class AbstractLinkedInPublisher
         return 5;
     }
 
-    private function downloadToTempFile(string $url, string $tempFile): void
+    private function downloadToTempFile(string $url, string $prefix): string
     {
-        $response = Http::withOptions(['sink' => $tempFile])->timeout(600)->get($url);
+        $tempFile = MediaDownload::toTempFile($url, $prefix);
 
-        if ($response->failed()) {
+        if (blank($tempFile)) {
             throw new LinkedInPublishException(
-                userMessage: "Could not fetch the media to upload to {$this->label()}. Please try again.",
+                userMessage: __('posts.errors.media_unavailable', ['platform' => $this->label()]),
                 category: ErrorCategory::ServerError,
             );
         }
+
+        return $tempFile;
     }
 
     private function getHttpClient(): PendingRequest
@@ -701,7 +798,7 @@ abstract class AbstractLinkedInPublisher
         return $this->socialHttp()->withToken($this->accessToken)
             ->withHeaders([
                 'X-Restli-Protocol-Version' => '2.0.0',
-                'LinkedIn-Version' => $this->apiVersion,
+                'LinkedIn-Version' => config("trypost.platforms.{$this->platform()->value}.api_version"),
                 'Content-Type' => 'application/json',
             ]);
     }

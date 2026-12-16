@@ -16,9 +16,9 @@ use InvalidArgumentException;
  */
 final class PostingSchedule
 {
-    public const MAX_TIMES_PER_DAY = 4;
+    public const MAX_TIMES_PER_DAY = 20;
 
-    public const MAX_GOAL = 28;
+    public const MAX_GOAL = self::MAX_TIMES_PER_DAY * 7;
 
     public const MAX_INSTANT = '2037-12-31 23:59:59';
 

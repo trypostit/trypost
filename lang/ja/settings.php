@@ -1,16 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => '設定',
     'description' => 'プロフィールとアカウントの設定を管理します',
 
     'sidebar' => [
         'back' => '設定',
+        'version' => 'バージョン: :version',
         'groups' => [
             'personal' => '個人',
             'workspace' => 'ワークスペース',
             'content' => 'コンテンツ',
-            'integrations' => '連携',
+            'developers' => '開発者',
         ],
         'items' => [
             'profile' => 'プロフィール',
@@ -25,6 +28,7 @@ return [
             'webhooks' => 'ウェブフック',
             'api_keys' => 'API',
             'mcp' => 'MCP',
+            'integrations' => '連携',
             'billing' => 'お支払い',
         ],
     ],
@@ -40,7 +44,7 @@ return [
         'account_disconnected' => 'アカウントの接続が解除されたとき',
         'account_disconnected_description' => 'ソーシャルアカウントの接続が解除されたときにメールを受け取ります',
         'post_note_added' => '投稿への新しいメモ',
-        'post_note_added_description' => 'チームメンバーが投稿にメモを追加したときにメールを受け取ります',
+        'post_note_added_description' => 'チームメンバーがメモであなたをメンションしたとき、またはあなたが作成・メモした投稿にメモを追加したときにメールを受け取ります',
         'collaboration' => 'コラボレーション',
         'collaboration_description' => '承認リクエストや、承認・却下された投稿についてメールを受け取る',
         'inbox_activity' => 'コメントとレビュー',

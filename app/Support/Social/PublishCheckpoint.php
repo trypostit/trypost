@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support\Social;
 
+use Carbon\CarbonImmutable;
+
 /**
  * Shared keys and readers for in-flight publish checkpoints on
  * posts.error_context. Used by the publishers, the TikTok
- * derivative cleaner, and posts:retry.
+ * derivative cleaner, and RetryFailedPost.
  */
 final class PublishCheckpoint
 {
@@ -15,22 +17,47 @@ final class PublishCheckpoint
 
     public const string TIKTOK_STATUS = 'tiktok_status';
 
+    public const string TIKTOK_INIT_AT = 'tiktok_init_at';
+
     public const string TIKTOK_DERIVATIVE_PATHS = 'tiktok_derivative_paths';
 
     public const string INSTAGRAM_WORKFLOW = 'instagram_workflow';
 
     public const string INSTAGRAM_STATUS = 'instagram_status';
 
+    public const string INSTAGRAM_COMMENT_PENDING = 'instagram_comment_pending';
+
     public const string X_MEDIA = 'x_media';
+
+    public const string X_ALT_TEXT = 'x_alt_text';
+
+    public const string X_CREATE_PENDING = 'x_create_pending';
+
+    public const string THREADS_WORKFLOW = 'threads_workflow';
+
+    public const string PINTEREST_WORKFLOW = 'pinterest_workflow';
+
+    public const string PINTEREST_PIN_PENDING = 'pinterest_pin_pending';
 
     /**
      * @param  array<string, mixed>|null  $context
      */
     public static function tiktokPublishId(?array $context): ?string
     {
-        $value = data_get($context, self::TIKTOK_PUBLISH_ID);
+        return self::string($context, self::TIKTOK_PUBLISH_ID);
+    }
 
-        return is_string($value) && $value !== '' ? $value : null;
+    /**
+     * When TikTok accepted the publish, which the status checks are timed from.
+     *
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function tiktokInitAt(?array $context): ?CarbonImmutable
+    {
+        return transform(
+            self::string($context, self::TIKTOK_INIT_AT),
+            fn (string $value): ?CarbonImmutable => rescue(fn (): CarbonImmutable => CarbonImmutable::parse($value), null, report: false),
+        );
     }
 
     /**
@@ -49,9 +76,7 @@ final class PublishCheckpoint
      */
     public static function tiktokStatus(?array $context): ?string
     {
-        $value = data_get($context, self::TIKTOK_STATUS);
-
-        return is_string($value) && $value !== '' ? $value : null;
+        return self::string($context, self::TIKTOK_STATUS);
     }
 
     /**
@@ -60,9 +85,97 @@ final class PublishCheckpoint
      */
     public static function instagramWorkflow(?array $context): ?array
     {
-        $workflow = data_get($context, self::INSTAGRAM_WORKFLOW);
+        return self::workflow($context, self::INSTAGRAM_WORKFLOW);
+    }
 
-        return is_array($workflow) && $workflow !== [] ? $workflow : null;
+    /**
+     * A first comment was sent and Instagram never confirmed it: it is still
+     * pending and no comment id was checkpointed after the post.
+     *
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function instagramCommentIsUnconfirmed(?array $context): bool
+    {
+        if (data_get($context, self::INSTAGRAM_COMMENT_PENDING) !== true) {
+            return false;
+        }
+
+        return blank(data_get($context, [ThreadProgress::KEY, 1, 'id']));
+    }
+
+    /**
+     * A segment's create was sent and X never answered: it may be live, so
+     * nothing may send it again until an operator confirms it is missing.
+     *
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function xPostIsUnconfirmed(?array $context): bool
+    {
+        $segment = data_get($context, [self::X_CREATE_PENDING, 'segment']);
+
+        if (! is_int($segment) || self::xPostIsConfirmedMissing($context)) {
+            return false;
+        }
+
+        return blank(self::xCheckpointedId($context, $segment));
+    }
+
+    /**
+     * The X id checkpointed for a segment. A segment whose text changed is
+     * created again while its old entry stays checkpointed until the new one
+     * goes live, so that entry never answers a create sent with another hash.
+     *
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function xCheckpointedId(?array $context, int $segment): ?string
+    {
+        $checkpointed = data_get($context, [ThreadProgress::KEY, $segment]);
+
+        if (blank(data_get($checkpointed, 'id'))) {
+            return null;
+        }
+
+        if (self::xCreatePendingOtherThan($context, $segment, (string) data_get($checkpointed, 'hash'))) {
+            return null;
+        }
+
+        return (string) data_get($checkpointed, 'id');
+    }
+
+    /**
+     * The charge key of an X create someone confirmed is missing on X: the
+     * only charge the next attempt may reuse, since X never got its request.
+     *
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function xConfirmedMissingCreateKey(?array $context): ?string
+    {
+        $key = data_get($context, [self::X_CREATE_PENDING, 'key']);
+
+        if (! self::xPostIsConfirmedMissing($context) || blank($key)) {
+            return null;
+        }
+
+        return $key;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>|null
+     */
+    public static function xPostConfirmedMissingMarker(?array $context): ?array
+    {
+        $pending = data_get($context, self::X_CREATE_PENDING);
+
+        if (! is_array($pending)) {
+            return null;
+        }
+
+        if (self::xPostIsConfirmedMissing($context) || self::xPostIsUnconfirmed($context)) {
+            return [...$pending, 'confirmed_missing' => true];
+        }
+
+        return null;
     }
 
     /**
@@ -70,9 +183,55 @@ final class PublishCheckpoint
      */
     public static function instagramStatus(?array $context): ?string
     {
-        $value = data_get($context, self::INSTAGRAM_STATUS);
+        return self::string($context, self::INSTAGRAM_STATUS);
+    }
 
-        return is_string($value) && $value !== '' ? $value : null;
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>|null
+     */
+    public static function threadsWorkflow(?array $context): ?array
+    {
+        return self::workflow($context, self::THREADS_WORKFLOW);
+    }
+
+    /**
+     * The key of one post of a Threads thread: its text and media, and the
+     * options of its container (topic, poll, ghost post, the post it replies
+     * to), so an edit between two attempts starts a new container.
+     *
+     * @param  array<string, mixed>  $options
+     */
+    public static function threadsSegment(string $segmentHash, array $options): string
+    {
+        return sha1((string) json_encode([$segmentHash, $options]));
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>|null
+     */
+    public static function pinterestWorkflow(?array $context): ?array
+    {
+        return self::workflow($context, self::PINTEREST_WORKFLOW);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function pinterestPinIsUnconfirmed(?array $context): bool
+    {
+        return data_get($context, self::PINTEREST_PIN_PENDING) === true;
+    }
+
+    /**
+     * The key of the video a Pinterest upload was made from. The Pin's text,
+     * link, board and cover frame go with the Pin, not with the upload, so
+     * they are left out: editing them never uploads the video again.
+     */
+    public static function pinterestMediaKey(string $mediaItemId, string $url): string
+    {
+        return sha1((string) json_encode([$mediaItemId, $url]));
     }
 
     /**
@@ -89,9 +248,78 @@ final class PublishCheckpoint
             return [];
         }
 
-        return array_filter(
-            array_map(fn (mixed $id): ?string => is_scalar($id) && (string) $id !== '' ? (string) $id : null, $media),
-            fn (?string $id): bool => $id !== null,
-        );
+        return collect($media)
+            ->filter(fn (mixed $id): bool => is_scalar($id) && filled((string) $id))
+            ->map(fn (mixed $id): string => (string) $id)
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return list<string>
+     */
+    public static function xAltTextMediaIds(?array $context): array
+    {
+        $mediaIds = data_get($context, self::X_ALT_TEXT);
+
+        if (! is_array($mediaIds)) {
+            return [];
+        }
+
+        return collect($mediaIds)
+            ->filter(fn (mixed $id): bool => is_string($id) && filled($id))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>|null
+     */
+    private static function workflow(?array $context, string $key): ?array
+    {
+        $workflow = data_get($context, $key);
+
+        if (! is_array($workflow)) {
+            return null;
+        }
+
+        return filled($workflow) ? $workflow : null;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     */
+    private static function string(?array $context, string $key): ?string
+    {
+        $value = data_get($context, $key);
+
+        if (! is_string($value)) {
+            return null;
+        }
+
+        return filled($value) ? $value : null;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     */
+    private static function xCreatePendingOtherThan(?array $context, int $segment, string $hash): bool
+    {
+        $pending = data_get($context, self::X_CREATE_PENDING);
+
+        if (data_get($pending, 'segment') !== $segment) {
+            return false;
+        }
+
+        return (string) data_get($pending, 'hash') !== $hash;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     */
+    private static function xPostIsConfirmedMissing(?array $context): bool
+    {
+        return data_get($context, [self::X_CREATE_PENDING, 'confirmed_missing']) === true;
     }
 }

@@ -55,18 +55,6 @@ class PinterestPublishException extends SocialPublishException
             );
         }
 
-        // Pinterest's own JSON error code 1 ("Sorry! This site doesn't allow
-        // you to save Pins.") is a content-policy rejection reused from their
-        // legacy "nopin" crawler-block message, not an HTTP/technical error.
-        if ($status === 400 && (int) data_get($body, 'code') === 1) {
-            return new static(
-                userMessage: "Pinterest rejected this pin. This usually means the content violates Pinterest's content policies (e.g. adult or sexual content).",
-                category: ErrorCategory::ContentPolicy,
-                platformErrorCode: (string) $status,
-                rawResponse: $rawResponse,
-            );
-        }
-
         if ($status === 400 && str_contains(strtolower($rawResponse), 'board')) {
             return new static(
                 userMessage: 'Invalid board. Please select a valid board.',
@@ -90,6 +78,44 @@ class PinterestPublishException extends SocialPublishException
             category: ErrorCategory::Unknown,
             platformErrorCode: (string) $status,
             rawResponse: $rawResponse,
+        );
+    }
+
+    /**
+     * A pin Pinterest kept refusing with code 1 once the retries are spent.
+     * The user sees Pinterest's own message, or its whole answer without one.
+     */
+    public static function refused(Response $response): static
+    {
+        return new static(
+            userMessage: transform($response->json('message'), fn (mixed $message): string => (string) $message, $response->body()),
+            category: ErrorCategory::Refused,
+            platformErrorCode: (string) $response->status(),
+            rawResponse: $response->body(),
+        );
+    }
+
+    /**
+     * Pinterest takes no idempotency key on Pin create and returns no media id
+     * on a Pin, so a Pin whose answer was lost may exist: it is never sent
+     * again on its own.
+     */
+    public static function unconfirmedPin(?string $rawResponse = null): static
+    {
+        return new static(
+            userMessage: __('posts.errors.pinterest.pin_unconfirmed'),
+            category: ErrorCategory::ServerError,
+            rawResponse: $rawResponse,
+        );
+    }
+
+    public static function mediaStatusRefused(Response $response): static
+    {
+        return new static(
+            userMessage: 'Pinterest refused to check the uploaded video. Try again.',
+            category: ErrorCategory::Refused,
+            platformErrorCode: (string) $response->status(),
+            rawResponse: $response->body(),
         );
     }
 

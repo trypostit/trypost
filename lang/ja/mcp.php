@@ -6,17 +6,10 @@ return [
     'title' => 'MCP',
     'subtitle' => 'AI アシスタントを接続します。',
     'copy' => 'コピー',
-    'connect' => ':clientを接続',
     'name_label' => '名前',
     'url_label' => 'サーバーURL',
     'config_label' => '設定',
-    'tabs' => [
-        'connected' => '接続済みアプリ',
-        'connect' => 'アプリを接続',
-    ],
-    'connect_other' => '接続',
-    'other_hint' => 'MCP対応のあらゆるアプリ。',
-    'other_dialog_title' => 'TryPostを他のアプリに接続',
+    'connect_app' => 'アプリを接続',
     'connected_description' => 'サインインしたアシスタントです。不要な接続は切断できます。',
     'connected_empty_title' => '接続済みのアプリはありません',
     'connected_empty' => 'Claude、ChatGPTなどのアプリを接続すると、ここに表示されます。',
@@ -52,30 +45,16 @@ return [
         'error_code' => 'エラー: :error',
     ],
 
-    'other_clients_title' => 'その他のアプリ',
-
     'dialog' => [
         'title' => 'TryPostを:clientに接続',
         'description' => '1分ほどで完了します。接続するとこのページが自動で更新されます。',
         'open' => ':clientを開く',
         'steps' => [
-            'claude' => [
-                'paste' => 'コネクタのURL欄にURLを貼り付け',
-                'add' => '「追加」→「接続」をクリック',
-                'login' => 'TryPostにログインしてワークスペースを選択',
-            ],
-            'chatgpt' => [
-                'developer' => 'ChatGPTの設定で開発者モードをオン',
-                'create' => '「TryPost」という名前でアプリを作成し、URLを貼り付け',
-                'login' => 'TryPostにログインしてワークスペースを選択',
-            ],
-            'other' => [
-                'add' => 'アプリにカスタムMCPサーバーを追加',
-                'paste' => '名前とURL、または設定を貼り付け',
-                'login' => 'TryPostにログインしてワークスペースを選択',
-            ],
+            'open' => ':clientでTryPostを開き、「接続する」をクリック',
+            'login' => 'TryPostにログインしてワークスペースを選択',
+            'add_chatgpt' => 'ChatGPTでDeveloper modeをオンにし、コネクタを作成して以下の値を貼り付けます。ChatGPTが公開HTTPSでTryPostのアドレスにアクセスできる必要があります。',
+            'add_claude' => 'Claudeでカスタムコネクタを追加し、以下の値を貼り付けます。Claudeが公開HTTPSでTryPostのアドレスにアクセスできる必要があります。',
         ],
         'waiting' => 'AIの接続を待っています…',
     ],
-
 ];

@@ -29,4 +29,16 @@ final class ThreadsMediaContainerNotFoundException extends ThreadsPublishExcepti
             rawResponse: $response->body(),
         );
     }
+
+    /**
+     * Threads keeps a container 24 hours; an expired one is gone like a
+     * missing one, so the post starts over on a new container.
+     */
+    public static function expired(): self
+    {
+        return new self(
+            userMessage: 'Threads media container expired. Please try again.',
+            category: ErrorCategory::ServerError,
+        );
+    }
 }

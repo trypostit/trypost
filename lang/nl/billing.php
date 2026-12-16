@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Facturatie',
 
@@ -12,7 +14,6 @@ return [
     'subscribe' => [
         'billed_monthly' => 'Maandelijks gefactureerd',
         'prices' => [
-            'first_month' => '$1',
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -24,6 +25,7 @@ return [
         'yearly' => 'Jaarlijks',
         'save_two_months' => '2 maanden gratis',
         'per_month' => '/maand',
+        'per_year' => '/jaar',
         'workspaces_one' => 'Eén workspace',
         'workspaces_unlimited' => 'Onbeperkte workspaces',
         'workspaces_tooltip' => 'Een workspace is één merk of klant, gescheiden van de rest: met eigen social-media-accounts, handtekeningen, labels, analytics, ledenrechten en MCP-verbinding.',
@@ -33,7 +35,6 @@ return [
         'select' => 'Kies :plan',
         'upgrade' => 'Upgrade naar :plan',
         'downgrade' => 'Downgrade naar :plan',
-        'start_first_month' => 'Activeer voor :price',
         'billed_yearly_total' => 'Jaarlijks gefactureerd · :price (2 maanden gratis)',
         'socials_tagline' => 'Ideaal voor creators en kleine merken.',
         'workspaces_tagline' => 'Ideaal voor bureaus en grotere bedrijven.',
@@ -61,28 +62,52 @@ return [
     ],
 
     'current_plan' => [
+        'statuses' => [
+            'active' => 'Actief',
+            'trial' => 'Gratis proefperiode',
+            'cancelling' => 'Opgezegd',
+            'past_due' => 'Achterstallig',
+        ],
         'change' => 'Plan wijzigen',
-        'price_monthly' => ':price/maand',
-        'price_yearly' => ':price/jaar',
+        'subscribe' => 'Nu abonneren',
         'trial_until' => 'Proefperiode tot :date',
-        'renews' => 'Wordt automatisch verlengd',
         'cancelled' => 'Opgezegd, eindigt op :date',
-        'workspaces_usage' => 'Workspaces: :count van :limit',
+        'discount_until' => ':discount korting tot :date',
+        'discount_forever' => ':discount korting op elke betaling',
+        'discount_once' => ':discount korting op je volgende betaling',
     ],
 
     'subscription' => [
-        'title' => 'Betaalmethode',
+        'title' => 'Betaalmethoden',
+        'default' => 'Standaard',
         'description' => 'Werk je kaart of factuurgegevens bij in Stripe.',
         'no_payment_method' => 'Nog geen betaalmethode geregistreerd.',
-        'expires_on' => 'Verloopt :month/:year',
+        'expires_on' => 'Verloopt :date',
         'manage_stripe' => 'Beheren op Stripe',
     ],
 
-    'invoices' => [
-        'title' => 'Facturen',
-        'description' => 'Download je eerdere facturen.',
+    'tabs' => [
+        'plan' => 'Plan',
+        'payments' => 'Betalingen',
+        'balance' => 'Tegoed',
+    ],
+
+    'payments' => [
+        'columns' => [
+            'date' => 'Datum',
+            'type' => 'Type',
+            'amount' => 'Bedrag',
+            'status' => 'Status',
+        ],
+        'kinds' => [
+            'subscription' => 'Abonnement',
+            'wallet' => 'Opwaardering',
+        ],
+        'empty_title' => 'Nog geen betalingen',
+        'empty_description' => 'Je betalingen verschijnen hier na de eerste.',
         'paid' => 'Betaald',
-        'download' => 'Factuur downloaden',
+        'view' => 'Factuur bekijken',
+        'invoice_unavailable' => 'Deze factuur kon niet worden geopend. Probeer het opnieuw.',
     ],
 
     'flash' => [
@@ -96,5 +121,43 @@ return [
         'page_title' => 'Verwerken...',
         'title' => 'Je abonnement wordt verwerkt',
         'description' => 'Wacht even terwijl we je account instellen. Dit duurt maar een moment.',
+    ],
+    'wallet' => [
+        'subscription_required' => 'Je hebt nog geen abonnement. Om tegoed toe te voegen, neem je eerst een abonnement.',
+        'subscribe' => 'Nu abonneren',
+        'checkout_item' => 'TryPost-tegoed: US$ :amount',
+        'balance' => [
+            'title' => 'Huidig tegoed',
+            'description' => 'Betaalt je posts en insights op X.',
+        ],
+        'add_funds' => [
+            'button' => 'Opwaarderen',
+            'description' => 'Kies een bedrag van :min tot :max.',
+            'custom' => 'Ander bedrag',
+            'submit' => ':amount opwaarderen',
+            'rate_unavailable' => 'Kon de prijs in je valuta niet laden. Probeer het opnieuw.',
+        ],
+        'validation' => [
+            'amount' => 'Kies een bedrag van :min tot :max.',
+            'threshold_required' => 'Vul het tegoed in waarbij wordt opgewaardeerd.',
+            'threshold' => 'Vul een tegoed in van :min tot :max.',
+            'monthly_limit' => 'Vul een maandlimiet in van maximaal :max.',
+            'monthly_limit_below_amount' => 'De maandlimiet moet minstens zo hoog zijn als het bedrag waarmee je opwaardeert.',
+        ],
+        'auto_top_up' => [
+            'needs_card' => 'Je hebt nog geen kaart opgeslagen. Om automatisch opwaarderen aan te zetten, waardeer je één keer op met je kaart.',
+            'title' => 'Automatisch opwaarderen',
+            'description' => 'We belasten je kaart als je tegoed laag is, zodat je posts op X blijven verschijnen.',
+            'enabled' => 'Automatisch opwaarderen',
+            'threshold' => 'Als tegoed lager is dan',
+            'amount' => 'Opwaarderen met',
+            'monthly_limit' => 'Maandlimiet',
+            'monthly_limit_help' => 'Laat leeg voor geen limiet.',
+            'save' => 'Opslaan',
+            'off' => 'Automatisch opwaarderen staat uit.',
+            'rule' => 'Als je tegoed onder :threshold komt, waarderen we :amount op vanaf je kaart.',
+            'rule_limit' => 'Tot :limit per maand.',
+            'failed' => 'Je laatste automatische opwaardering is niet gelukt, dus we hebben automatisch opwaarderen uitgezet. Controleer je kaart of waardeer op met een andere en sla op om het weer aan te zetten.',
+        ],
     ],
 ];

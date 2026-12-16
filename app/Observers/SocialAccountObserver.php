@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Observers;
 
+use App\Actions\Analytics\AdvanceAnalyticsSyncState;
 use App\Actions\Analytics\DispatchAccountAnalytics;
 use App\Actions\Inbox\DispatchInboxBackfill;
 use App\Actions\SocialAccount\ListPinterestBoards;
@@ -11,10 +12,12 @@ use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
 use App\Jobs\PostHog\IdentifyConnectedPlatforms;
 use App\Jobs\PostHog\SyncAccountUsage;
+use App\Jobs\PostHog\TrackSocialAccountConnectionLost;
 use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
 use App\Services\PostHogService;
 use App\Services\Repurpose\RepurposeAccountSync;
+use Illuminate\Support\Facades\DB;
 
 class SocialAccountObserver
 {
@@ -46,12 +49,17 @@ class SocialAccountObserver
 
     public function deleting(SocialAccount $socialAccount): void
     {
+        app(AdvanceAnalyticsSyncState::class)->rememberDisconnectedHistoryGrant($socialAccount);
         app(RepurposeAccountSync::class)->accountRemoved($socialAccount);
     }
 
     public function updated(SocialAccount $socialAccount): void
     {
         app(RepurposeAccountSync::class)->accountChanged($socialAccount);
+
+        if ($socialAccount->wasChanged('scopes')) {
+            app(AdvanceAnalyticsSyncState::class)->historyGrantChanged($socialAccount, $socialAccount->getOriginal('scopes') ?? []);
+        }
 
         if ($socialAccount->wasChanged('access_token')) {
             $this->forgetPinterestBoards($socialAccount);
@@ -70,6 +78,16 @@ class SocialAccountObserver
             app(DispatchInboxBackfill::class)->handle($socialAccount);
         } elseif ($socialAccount->wasChanged('scopes')) {
             InboxSyncState::clearWaits($socialAccount->id);
+        }
+
+        if ($connectionChanged && $wasConnected) {
+            $status = $socialAccount->status;
+
+            DB::afterCommit(function () use ($socialAccount, $status): void {
+                rescue(function () use ($socialAccount, $status): void {
+                    TrackSocialAccountConnectionLost::dispatchIf(PostHogService::isEnabled(), (string) $socialAccount->id, $status);
+                });
+            });
         }
     }
 

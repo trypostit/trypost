@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\ApiKeyController;
+use App\Http\Controllers\Api\BalanceController;
 use App\Http\Controllers\Api\ChannelInsightsController;
 use App\Http\Controllers\Api\ChannelPostingScheduleController;
 use App\Http\Controllers\Api\ChannelQueueController;
@@ -24,6 +25,8 @@ use App\Http\Controllers\Api\PlatformController;
 use App\Http\Controllers\Api\PostApprovalController;
 use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\PostNoteController;
+use App\Http\Controllers\Api\PostNoteMentionableController;
+use App\Http\Controllers\Api\PostNoteReactionController;
 use App\Http\Controllers\Api\PostRecurrenceController;
 use App\Http\Controllers\Api\RepurposeController;
 use App\Http\Controllers\Api\SavedReplyController;
@@ -33,6 +36,7 @@ use App\Http\Controllers\Api\TikTokCreatorInfoController;
 use App\Http\Controllers\Api\UploadController;
 use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Api\WorkspaceController;
+use App\Http\Middleware\EnsureWalletEnabled;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/uploads/{token}', [UploadController::class, 'store'])
@@ -61,16 +65,21 @@ Route::middleware(['auth:api', 'workspace.token', 'throttle:api'])->group(functi
     Route::post('/posts/{post}/media/from-url', [PostController::class, 'attachMediaFromUrl'])->name('api.posts.attach-media-from-url');
     Route::get('/posts/{post}/metrics', [PostController::class, 'metrics'])->name('api.posts.metrics');
     Route::get('/posts/{post}/preview', [PostController::class, 'preview'])->name('api.posts.preview');
+    Route::get('/posts/{post}/notes/mentionables', [PostNoteMentionableController::class, 'index'])->name('api.posts.notes.mentionables.index');
     Route::get('/posts/{post}/notes', [PostNoteController::class, 'index'])->name('api.posts.notes.index');
     Route::post('/posts/{post}/notes', [PostNoteController::class, 'store'])->name('api.posts.notes.store');
+    Route::get('/posts/{post}/notes/{note}', [PostNoteController::class, 'show'])->name('api.posts.notes.show');
     Route::put('/posts/{post}/notes/{note}', [PostNoteController::class, 'update'])->name('api.posts.notes.update');
     Route::delete('/posts/{post}/notes/{note}', [PostNoteController::class, 'destroy'])->name('api.posts.notes.destroy');
+    Route::put('/posts/{post}/notes/{note}/reactions', [PostNoteReactionController::class, 'update'])->name('api.posts.notes.reactions.update');
+    Route::delete('/posts/{post}/notes/{note}/reactions', [PostNoteReactionController::class, 'destroy'])->name('api.posts.notes.reactions.destroy');
     Route::post('/posts/{post}/approve', [PostApprovalController::class, 'approve'])->name('api.posts.approve');
     Route::post('/posts/{post}/reject', [PostApprovalController::class, 'reject'])->name('api.posts.reject');
 
     Route::get('/content-types', [PlatformController::class, 'contentTypes'])->name('api.content-types');
 
     Route::get('/workspace', [WorkspaceController::class, 'show'])->name('api.workspace.show');
+    Route::get('/balance', [BalanceController::class, 'show'])->middleware(EnsureWalletEnabled::class)->name('api.balance.show');
 
     Route::get('/signatures', [SignatureController::class, 'index'])->name('api.signatures.index');
     Route::post('/signatures', [SignatureController::class, 'store'])->name('api.signatures.store');

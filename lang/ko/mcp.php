@@ -6,17 +6,10 @@ return [
     'title' => 'MCP',
     'subtitle' => 'AI 어시스턴트를 연결하세요.',
     'copy' => '복사',
-    'connect' => ':client 연결',
     'name_label' => '이름',
     'url_label' => '서버 URL',
     'config_label' => '설정',
-    'tabs' => [
-        'connected' => '연결된 앱',
-        'connect' => '앱 연결',
-    ],
-    'connect_other' => '연결',
-    'other_hint' => 'MCP를 지원하는 모든 앱.',
-    'other_dialog_title' => 'TryPost를 다른 앱에 연결',
+    'connect_app' => '앱 연결',
     'connected_description' => '로그인한 어시스턴트입니다. 더 이상 쓰지 않는 연결은 해제할 수 있습니다.',
     'connected_empty_title' => '연결된 앱이 없습니다',
     'connected_empty' => 'Claude, ChatGPT 또는 다른 앱을 연결하면 여기에 표시돼요.',
@@ -52,30 +45,16 @@ return [
         'error_code' => '오류: :error',
     ],
 
-    'other_clients_title' => '다른 앱',
-
     'dialog' => [
         'title' => 'TryPost를 :client에 연결',
         'description' => '1분 정도 걸려요. 연결되면 이 페이지가 바로 업데이트돼요.',
         'open' => ':client 열기',
         'steps' => [
-            'claude' => [
-                'paste' => '커넥터의 URL 필드에 URL을 붙여넣기',
-                'add' => '추가를 누른 뒤 연결을 누르기',
-                'login' => 'TryPost에 로그인하고 워크스페이스 선택',
-            ],
-            'chatgpt' => [
-                'developer' => 'ChatGPT 설정에서 개발자 모드 켜기',
-                'create' => 'TryPost라는 앱을 만들고 URL 붙여넣기',
-                'login' => 'TryPost에 로그인하고 워크스페이스 선택',
-            ],
-            'other' => [
-                'add' => '앱에 사용자 지정 MCP 서버 추가',
-                'paste' => '이름과 URL 또는 설정을 붙여넣기',
-                'login' => 'TryPost에 로그인하고 워크스페이스 선택',
-            ],
+            'open' => ':client에서 TryPost를 열고 연결 클릭',
+            'login' => 'TryPost에 로그인하고 워크스페이스 선택',
+            'add_chatgpt' => 'ChatGPT에서 Developer mode를 켜고 커넥터를 만든 뒤 아래 값을 붙여넣으세요. ChatGPT가 공개 HTTPS로 TryPost 주소에 접근할 수 있어야 합니다.',
+            'add_claude' => 'Claude에서 사용자 지정 커넥터를 추가하고 아래 값을 붙여넣으세요. Claude가 공개 HTTPS로 TryPost 주소에 접근할 수 있어야 합니다.',
         ],
         'waiting' => 'AI 연결을 기다리는 중…',
     ],
-
 ];

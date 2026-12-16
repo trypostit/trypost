@@ -8,7 +8,7 @@ use App\Dto\Analytics\PublicationMetricObservation;
 use App\Enums\Analytics\MetricKey;
 use App\Enums\Analytics\MetricUnit;
 use App\Enums\Analytics\PublicationContentType;
-use App\Enums\SocialAccount\Platform;
+use App\Enums\SocialAccount\GatedFeature;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\AnalyticsPublication;
 use App\Models\SocialAccount;
@@ -23,19 +23,21 @@ class InstagramPublicationMetricsCollector extends AbstractMetaPublicationMetric
         'SWIPE_FORWARD' => 'swipes_forward',
     ];
 
-    public function collect(AnalyticsPublication $publication, CarbonImmutable $date): PublicationMetricObservation
+    protected function postsEdge(): string
     {
-        $this->refusals = [];
+        return 'media';
+    }
+
+    protected function read(AnalyticsPublication $publication, CarbonImmutable $date): PublicationMetricObservation
+    {
         $account = $this->account($publication);
-        AnalyticsCollectionException::unlessGranted($account, ...$account->platform === Platform::InstagramFacebook
-            ? ['instagram_basic', 'instagram_manage_insights', 'pages_read_engagement']
-            : ['instagram_business_basic', 'instagram_business_manage_insights']);
+        AnalyticsCollectionException::unlessPermitted($account, GatedFeature::PostInsights);
         $isStory = $publication->content_type === PublicationContentType::Story;
         $isReel = $publication->content_type === PublicationContentType::Reel;
         $fields = $isStory
             ? ['reach', 'views', 'replies']
             : ['reach', 'views', 'likes', 'comments', 'shares', 'saved'];
-        $url = $account->platform->instagramGraphBaseUrl()."/{$publication->remote_id}/insights";
+        $url = "{$account->platform->graphApiUrl()}/{$publication->remote_id}/insights";
         $response = $this->get($account, $url, ['metric' => implode(',', $fields)]);
         $items = $response->json('data');
 

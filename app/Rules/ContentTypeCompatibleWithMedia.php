@@ -65,7 +65,7 @@ class ContentTypeCompatibleWithMedia implements DataAwareRule, ValidationRule
      * Validate every enabled platform's stored content_type against the post's
      * stored media. Used by publish flows that don't resubmit media (e.g. the
      * MCP publish tool) — the media-side mirror of
-     * PostPlatformMetaRules::assertStoredPostPublishable().
+     * PostPlatformMetaRules::assertStoredMetaPublishable().
      *
      * @throws ValidationException
      */
@@ -143,6 +143,14 @@ class ContentTypeCompatibleWithMedia implements DataAwareRule, ValidationRule
         }
 
         $media = $this->media();
+
+        if ($contentType->isPoll()) {
+            if ($media !== []) {
+                $fail(trans('posts.errors.media_not_accepted'));
+            }
+
+            return;
+        }
 
         if ($contentType->maxMediaCount() === 0) {
             if ($media !== []) {

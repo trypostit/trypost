@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => '결제',
 
@@ -12,7 +14,6 @@ return [
     'subscribe' => [
         'billed_monthly' => '월간 결제',
         'prices' => [
-            'first_month' => '$1',
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -24,6 +25,7 @@ return [
         'yearly' => '연간',
         'save_two_months' => '2개월 무료',
         'per_month' => '/월',
+        'per_year' => '/년',
         'workspaces_one' => '워크스페이스 하나',
         'workspaces_unlimited' => '무제한 워크스페이스',
         'workspaces_tooltip' => '워크스페이스는 브랜드나 고객 하나를 나머지와 분리한 공간입니다. 소셜 계정, 서명, 라벨, 분석, 멤버 권한, MCP 연결을 각각 따로 가집니다.',
@@ -33,7 +35,6 @@ return [
         'select' => ':plan 선택',
         'upgrade' => ':plan(으)로 업그레이드',
         'downgrade' => ':plan(으)로 다운그레이드',
-        'start_first_month' => ':price에 활성화',
         'billed_yearly_total' => '연간 결제 · :price (2개월 무료)',
         'socials_tagline' => '크리에이터와 소규모 브랜드에 적합.',
         'workspaces_tagline' => '에이전시와 대규모 비즈니스에 적합.',
@@ -61,28 +62,52 @@ return [
     ],
 
     'current_plan' => [
+        'statuses' => [
+            'active' => '활성',
+            'trial' => '무료 체험',
+            'cancelling' => '취소됨',
+            'past_due' => '연체',
+        ],
         'change' => '요금제 변경',
-        'price_monthly' => ':price/월',
-        'price_yearly' => ':price/년',
+        'subscribe' => '지금 구독하기',
         'trial_until' => ':date까지 체험',
-        'renews' => '자동 갱신',
         'cancelled' => '취소됨, :date에 종료',
-        'workspaces_usage' => '워크스페이스: :count / :limit',
+        'discount_until' => ':date까지 :discount 할인',
+        'discount_forever' => '매 결제 시 :discount 할인',
+        'discount_once' => '다음 결제 시 :discount 할인',
     ],
 
     'subscription' => [
         'title' => '결제 수단',
+        'default' => '기본',
         'description' => '카드나 청구 정보는 Stripe에서 업데이트하세요.',
         'no_payment_method' => '아직 등록된 결제 수단이 없습니다.',
-        'expires_on' => ':month/:year 만료',
+        'expires_on' => ':date 만료',
         'manage_stripe' => 'Stripe에서 관리',
     ],
 
-    'invoices' => [
-        'title' => '청구서',
-        'description' => '지난 청구서를 다운로드하세요.',
+    'tabs' => [
+        'plan' => '요금제',
+        'payments' => '결제',
+        'balance' => '잔액',
+    ],
+
+    'payments' => [
+        'columns' => [
+            'date' => '날짜',
+            'type' => '유형',
+            'amount' => '금액',
+            'status' => '상태',
+        ],
+        'kinds' => [
+            'subscription' => '구독',
+            'wallet' => '잔액 충전',
+        ],
+        'empty_title' => '아직 결제 내역이 없습니다',
+        'empty_description' => '첫 결제 후 결제 내역이 여기에 표시됩니다.',
         'paid' => '결제 완료',
-        'download' => '인보이스 다운로드',
+        'view' => '청구서 보기',
+        'invoice_unavailable' => '이 청구서를 열 수 없습니다. 다시 시도하세요.',
     ],
 
     'flash' => [
@@ -96,5 +121,43 @@ return [
         'page_title' => '처리 중...',
         'title' => '구독을 처리하는 중',
         'description' => '계정을 설정하는 동안 잠시 기다려 주세요. 잠깐이면 됩니다.',
+    ],
+    'wallet' => [
+        'subscription_required' => '아직 플랜이 없습니다. 잔액을 추가하려면 먼저 구독하세요.',
+        'subscribe' => '지금 구독하기',
+        'checkout_item' => 'TryPost 잔액: US$ :amount',
+        'balance' => [
+            'title' => '현재 잔액',
+            'description' => 'X의 게시물과 Insights 비용에 사용됩니다.',
+        ],
+        'add_funds' => [
+            'button' => '잔액 추가',
+            'description' => ':min부터 :max까지 금액을 선택하세요.',
+            'custom' => '다른 금액',
+            'submit' => ':amount 추가',
+            'rate_unavailable' => '사용 중인 통화로 가격을 불러오지 못했습니다. 다시 시도하세요.',
+        ],
+        'validation' => [
+            'amount' => ':min부터 :max까지 금액을 선택하세요.',
+            'threshold_required' => '충전할 잔액 기준을 입력하세요.',
+            'threshold' => ':min부터 :max까지 잔액을 입력하세요.',
+            'monthly_limit' => '월 한도는 :max 이하로 입력하세요.',
+            'monthly_limit_below_amount' => '월 한도는 추가할 금액 이상으로 설정하세요.',
+        ],
+        'auto_top_up' => [
+            'needs_card' => '아직 저장된 카드가 없습니다. 자동 충전을 켜려면 카드로 한 번 잔액을 추가하세요.',
+            'title' => '자동 충전',
+            'description' => '잔액이 부족해지면 카드로 결제해 X 게시물이 계속 게시되도록 합니다.',
+            'enabled' => '자동으로 충전',
+            'threshold' => '잔액이 다음보다 적을 때',
+            'amount' => '추가할 금액',
+            'monthly_limit' => '월 한도',
+            'monthly_limit_help' => '한도 없이 사용하려면 비워 두세요.',
+            'save' => '저장',
+            'off' => '자동 충전이 꺼져 있습니다.',
+            'rule' => '잔액이 :threshold 미만이 되면 카드에서 :amount을(를) 추가합니다.',
+            'rule_limit' => '월 최대 :limit.',
+            'failed' => '마지막 자동 충전이 완료되지 않아 꺼졌습니다. 카드를 확인하거나 다른 카드로 잔액을 추가한 뒤 저장하면 다시 켜집니다.',
+        ],
     ],
 ];

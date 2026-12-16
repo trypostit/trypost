@@ -7,6 +7,8 @@ return [
     'description' => '管理此工作区的频道。',
     'connect' => '连接频道',
     'settings' => '频道设置',
+    'manage' => '管理频道',
+    'set_goal' => '设置发布目标',
     'publish' => '发布',
     'insights' => 'Insights',
     'new_post' => '在此频道发布新帖子',
@@ -170,6 +172,26 @@ return [
         'cancel' => '取消',
     ],
 
+    'list' => [
+        'search' => '按名称、@用户名或平台搜索',
+        'networks' => '网络',
+        'networks_search' => '搜索网络',
+        'no_networks' => '未找到网络',
+        'columns' => [
+            'channel' => '频道',
+            'timezone' => '时区',
+            'posting_times' => '发布时间',
+            'this_week' => '本周',
+        ],
+        'posting_times_per_week' => '每周 :count 次',
+        'no_posting_times' => '没有发布时间',
+        'no_results' => '没有符合搜索的频道。',
+        'connection_lost' => '此频道已断开连接',
+        'permissions_missing' => '此频道需要新的权限',
+        'settings' => '设置',
+        'more_actions' => '更多操作',
+    ],
+
     'settings_page' => [
         'subtitle' => '频道设置',
         'back' => '返回频道',
@@ -211,7 +233,7 @@ return [
         'generate_confirm_description' => '你当前的发布时间将被替换。',
         'confirm' => '替换',
         'cancel' => '取消',
-        'empty' => '还没有发布时段。请根据目标生成，或在下方添加时间。',
+        'empty' => '还没有发布时段。请根据目标生成，或在上方添加时间。',
         'saved' => '发布计划已保存',
         'save_failed' => '无法保存发布计划，请重试。',
     ],
@@ -268,5 +290,44 @@ return [
         'blue' => '已认证',
         'business' => '已认证机构',
         'government' => '政府账号',
+    ],
+
+    'permissions' => [
+        'on_channel' => ':channel：:message',
+        'publish' => [
+            'message' => 'TryPost 暂时无法通过此频道发布到 :network。请重新连接并允许 TryPost 发布。',
+            'member_message' => 'TryPost 暂时无法通过此频道发布到 :network。需要工作区管理员重新连接。',
+        ],
+        'insights' => [
+            'message' => '要显示此频道的数据，请重新连接并允许 TryPost 读取 :network 上的数据。',
+            'member_message' => '要显示此频道的数据，需要工作区管理员重新连接。',
+        ],
+        'thread_replies' => [
+            'message' => '要在 :network 上发布回复，请重新连接此频道并允许 TryPost 发布。',
+            'member_message' => '要在 :network 上发布回复，需要工作区管理员重新连接此频道。',
+        ],
+        'facebook_reel_cover' => [
+            'message' => '要为 :network 上的 Reels 添加封面，请重新连接此频道并允许 TryPost 设置封面。',
+            'member_message' => '要为 :network 上的 Reels 添加封面，需要工作区管理员重新连接此频道。',
+        ],
+    ],
+
+    'x_analytics' => [
+        'title' => 'Insights',
+        'enable' => '开启 Insights',
+        'description' => '跟踪你的主页增长和帖子表现。预计费用：粉丝增长每月 :followers_per_month，另加每条帖子 :per_post。',
+        'history_cost' => '首次开启时会导入你最近的 :count 条帖子，费用最多 :cost。',
+        'empty_title' => '此频道的 Insights 已关闭',
+        'empty_description' => '开启后即可跟踪你的主页增长和帖子表现。预计费用：粉丝增长每月 :followers_per_month，另加每条帖子 :per_post。',
+        'notice' => '此频道的 Insights 已关闭，所以这些数据停留在上一次更新。',
+        'owner_only' => '只有账户所有者可以为此频道开启 Insights。',
+        'save_failed' => '无法更新 Insights。请重试。',
+        'unfunded' => [
+            'owner' => '你的余额 :balance 不足以支付此频道的 Insights 费用，所以数据没有更新。要更新，请充值。',
+            'member' => '余额 :balance 不足以支付此频道的 Insights 费用，所以数据没有更新。要更新，需要 :owner 充值。',
+            'owner_unsubscribed' => '你的余额 :balance 不足以支付此频道的 Insights 费用，所以数据没有更新。要更新，请订阅并充值。',
+            'add_funds' => '充值',
+            'subscribe' => '立即订阅',
+        ],
     ],
 ];

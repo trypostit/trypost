@@ -7,6 +7,8 @@ return [
     'description' => 'Gestiona los canales de este workspace.',
     'connect' => 'Conectar canal',
     'settings' => 'Configuración del canal',
+    'manage' => 'Gestionar canales',
+    'set_goal' => 'Definir un objetivo de publicación',
     'publish' => 'Publicar',
     'insights' => 'Insights',
     'new_post' => 'Nueva publicación en este canal',
@@ -170,6 +172,26 @@ return [
         'cancel' => 'Cancelar',
     ],
 
+    'list' => [
+        'search' => 'Buscar por nombre, @usuario o red',
+        'networks' => 'Redes',
+        'networks_search' => 'Buscar redes',
+        'no_networks' => 'No se encontraron redes',
+        'columns' => [
+            'channel' => 'Canal',
+            'timezone' => 'Zona horaria',
+            'posting_times' => 'Horarios',
+            'this_week' => 'Esta semana',
+        ],
+        'posting_times_per_week' => ':count por semana',
+        'no_posting_times' => 'Sin horarios',
+        'no_results' => 'Ningún canal coincide con tu búsqueda.',
+        'connection_lost' => 'Este canal perdió la conexión',
+        'permissions_missing' => 'Este canal necesita nuevos permisos',
+        'settings' => 'Configuración',
+        'more_actions' => 'Más acciones',
+    ],
+
     'settings_page' => [
         'subtitle' => 'Configuración del canal',
         'back' => 'Volver a los canales',
@@ -211,7 +233,7 @@ return [
         'generate_confirm_description' => 'Tus horarios de publicación actuales serán reemplazados.',
         'confirm' => 'Reemplazar',
         'cancel' => 'Cancelar',
-        'empty' => 'Aún no hay horarios de publicación. Genéralos a partir de tu objetivo o añade horarios abajo.',
+        'empty' => 'Aún no hay horarios de publicación. Genéralos a partir de tu objetivo o añade horarios arriba.',
         'saved' => 'Calendario de publicación guardado',
         'save_failed' => 'No se pudo guardar el calendario de publicación. Inténtalo de nuevo.',
     ],
@@ -268,5 +290,44 @@ return [
         'blue' => 'Verificado',
         'business' => 'Organización verificada',
         'government' => 'Cuenta gubernamental',
+    ],
+
+    'permissions' => [
+        'on_channel' => ':channel: :message',
+        'publish' => [
+            'message' => 'TryPost aún no puede publicar en :network desde este canal. Vuelve a conectarlo y permite que TryPost publique.',
+            'member_message' => 'TryPost aún no puede publicar en :network desde este canal. Un administrador del workspace debe volver a conectarlo.',
+        ],
+        'insights' => [
+            'message' => 'Para mostrar las estadísticas de este canal, vuelve a conectarlo y permite que TryPost lea las estadísticas de :network.',
+            'member_message' => 'Para mostrar las estadísticas de este canal, un administrador del workspace debe volver a conectarlo.',
+        ],
+        'thread_replies' => [
+            'message' => 'Para publicar respuestas en :network, vuelve a conectar este canal y permite que TryPost las publique.',
+            'member_message' => 'Para publicar respuestas en :network, un administrador del workspace debe volver a conectar este canal.',
+        ],
+        'facebook_reel_cover' => [
+            'message' => 'Para añadir una portada a los Reels en :network, vuelve a conectar este canal y permite que TryPost la aplique.',
+            'member_message' => 'Para añadir una portada a los Reels en :network, un administrador del workspace debe volver a conectar este canal.',
+        ],
+    ],
+
+    'x_analytics' => [
+        'title' => 'Insights',
+        'enable' => 'Activar Insights',
+        'description' => 'Sigue el crecimiento de tu perfil y el rendimiento de tus publicaciones. Coste estimado: :followers_per_month al mes por el crecimiento de seguidores, más :per_post por publicación.',
+        'history_cost' => 'La primera vez, se importan tus últimas :count publicaciones por un máximo de :cost.',
+        'empty_title' => 'Los Insights están desactivados en este canal',
+        'empty_description' => 'Actívalos para seguir el crecimiento de tu perfil y el rendimiento de tus publicaciones. Coste estimado: :followers_per_month al mes por el crecimiento de seguidores, más :per_post por publicación.',
+        'notice' => 'Los Insights están desactivados en este canal, así que estas cifras se quedan en la última actualización.',
+        'owner_only' => 'Solo el propietario de la cuenta puede activar los Insights de este canal.',
+        'save_failed' => 'No se pudieron actualizar los Insights. Inténtalo de nuevo.',
+        'unfunded' => [
+            'owner' => 'Tu saldo de :balance no cubre los Insights de este canal, así que no se están actualizando. Para actualizarlos, añade saldo.',
+            'member' => 'El saldo de :balance no cubre los Insights de este canal, así que no se están actualizando. Para actualizarlos, :owner tiene que añadir saldo.',
+            'owner_unsubscribed' => 'Tu saldo de :balance no cubre los Insights de este canal, así que no se están actualizando. Para actualizarlos, suscríbete y añade saldo.',
+            'add_funds' => 'Añadir saldo',
+            'subscribe' => 'Suscribirse ahora',
+        ],
     ],
 ];

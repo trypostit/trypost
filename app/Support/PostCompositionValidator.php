@@ -11,10 +11,12 @@ use App\Enums\Post\QueuePosition;
 use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
 use App\Models\SocialAccount;
+use App\Models\User;
 use App\Models\Workspace;
 use App\Rules\ContentFitsPlatformLimits;
 use App\Rules\ContentTypeCompatibleWithMedia;
 use App\Rules\PostContentFitsMaxLength;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -49,7 +51,7 @@ class PostCompositionValidator
      * @param  array<string, mixed>  $composition
      * @return array<string, mixed>
      */
-    public static function validate(Workspace $workspace, array $composition, array $existingMedia = []): array
+    public static function validate(Workspace $workspace, User $actor, array $composition, array $existingMedia = []): array
     {
         Validator::make($composition, [
             'status' => ['required', Rule::in([Status::Draft->value, Status::Scheduled->value, Status::Publishing->value])],
@@ -117,7 +119,7 @@ class PostCompositionValidator
                 }
 
                 $canonical = MediaItem::fromMedia($asset)->toArray();
-                $edits = array_intersect_key((array) data_get($media, 'meta', []), array_flip(SyncOwnedMedia::EDITABLE_META));
+                $edits = Arr::only((array) data_get($media, 'meta', []), SyncOwnedMedia::OWNER_META);
                 if ($edits !== []) {
                     $canonical['meta'] = [...($asset->meta ?? []), ...$edits];
                 }
@@ -150,8 +152,9 @@ class PostCompositionValidator
             PostPlatformMetaRules::messages('destinations.*.meta'),
             PostPlatformMetaRules::attributes('destinations.*.meta'),
         );
-        $validator->after(function (LaravelValidator $validator) use ($composition, $accounts, $assets, $existingMedia, $workspace): void {
+        $validator->after(function (LaravelValidator $validator) use ($composition, $accounts, $assets, $existingMedia, $workspace, $actor): void {
             $seen = [];
+            $canManageAccounts = null;
 
             foreach ($composition['destinations'] as $index => $destination) {
                 $accountId = $destination['social_account_id'];
@@ -173,8 +176,8 @@ class PostCompositionValidator
                     $validator->errors()->add("{$key}.social_account_id", __('posts.errors.queue_requires_schedule'));
                 }
 
-                $contentType = ContentType::tryFrom((string) $destination['content_type']);
-                if ($contentType && ! in_array($account->platform, $contentType->compatiblePlatforms(), true)) {
+                $contentType = ContentType::from($destination['content_type']);
+                if (! $contentType->isCompatibleWith($account->platform)) {
                     $validator->errors()->add("{$key}.content_type", trans('validation.in', ['attribute' => 'content type']));
                 }
 
@@ -197,9 +200,17 @@ class PostCompositionValidator
                     }
                 }
 
-                $formatViolation = PostPlatformMetaRules::formatViolation($account->platform, $destination['meta'] ?? []);
-                if ($formatViolation !== null) {
-                    [$field, $message] = $formatViolation;
+                foreach (PostPlatformMetaRules::formatErrors($account->platform, data_get($destination, 'meta', []), $contentType) as $field => $message) {
+                    $validator->errors()->add("{$key}.meta.{$field}", $message);
+                }
+
+                $pollWithMedia = $contentType->isPoll() && filled(data_get($destination, 'media'));
+
+                if ($pollWithMedia) {
+                    $validator->errors()->add("{$key}.media", trans('posts.errors.media_not_accepted'));
+                }
+
+                foreach (ThreadReplies::pollMediaErrors($account->platform, data_get($destination, 'meta', [])) as $field => $message) {
                     $validator->errors()->add("{$key}.meta.{$field}", $message);
                 }
 
@@ -215,22 +226,36 @@ class PostCompositionValidator
                     $validator->errors()->add("{$key}.content", $contentValidator->errors()->first('content'));
                 }
 
-                if (blank($destination['content']) && $destination['media'] === []) {
+                $questionViolation = transform($contentType->poll(), fn (string $poll): ?string => $poll::questionViolation(data_get($destination, 'content')));
+                if (filled($questionViolation)) {
+                    $validator->errors()->add("{$key}.content", $questionViolation);
+                } elseif (blank(data_get($destination, 'content')) && blank(data_get($destination, 'media'))) {
                     $validator->errors()->add("{$key}.content", trans('posts.edit.compliance.requires_content_or_media'));
                 }
 
-                $metaViolation = PostPlatformMetaRules::requiredMetaViolation($account, $destination['meta'] ?? [], $destination['content_type'] ?? null)
+                $blockedFeature = ChannelPermissions::featureBlockingPost($account, data_get($destination, 'meta', []), $contentType, data_get($destination, 'media', []));
+                if (filled($blockedFeature)) {
+                    $canManageAccounts ??= $actor->can('manageAccounts', $workspace);
+                    $validator->errors()->add(
+                        "{$key}.{$blockedFeature->postValidationField()}",
+                        ChannelPermissions::reconnectMessage($account->platform, $blockedFeature, $canManageAccounts),
+                    );
+                }
+
+                $metaViolation = PostPlatformMetaRules::requiredMetaViolation($account, $destination['meta'] ?? [], $contentType)
                     ?? PostPlatformMetaRules::contentMetaViolation($account->platform, $destination['meta'] ?? [], (string) $destination['content']);
-                if ($metaViolation !== null && $metaViolation !== $formatViolation) {
+                if (filled($metaViolation) && ! $validator->errors()->has("{$key}.meta.{$metaViolation[0]}")) {
                     [$field, $message] = $metaViolation;
                     $validator->errors()->add("{$key}.meta.{$field}", $message);
                 }
 
-                foreach (ContentTypeCompatibleWithMedia::errorsFor([[
-                    'key' => "{$key}.content_type",
-                    'content_type' => $destination['content_type'],
-                ]], $destination['media'], $workspace) as $field => $message) {
-                    $validator->errors()->add($field, $message);
+                if (! $pollWithMedia) {
+                    foreach (ContentTypeCompatibleWithMedia::errorsFor([[
+                        'key' => "{$key}.content_type",
+                        'content_type' => $destination['content_type'],
+                    ]], $destination['media'], $workspace) as $field => $message) {
+                        $validator->errors()->add($field, $message);
+                    }
                 }
 
                 foreach (ThreadReplies::mediaErrors($account->platform, $destination['meta'] ?? [], $workspace) as $field => $message) {
@@ -276,8 +301,8 @@ class PostCompositionValidator
     }
 
     /**
-     * Alt text, people tags and the video cover offset (`SyncOwnedMedia::EDITABLE_META`)
-     * are the per-post edits the composer may make to a media item it did not
+     * Alt text, people tags, the video cover offset and the cover image
+     * (`SyncOwnedMedia::OWNER_META`) are the per-post edits the composer may make to a media item it did not
      * upload, so they are ignored when matching it to the post's stored media.
      * Keys are sorted because neither the browser nor MySQL's JSON column keeps
      * the stored key order.
@@ -288,7 +313,7 @@ class PostCompositionValidator
     private static function comparableMedia(array $media): array
     {
         if (is_array(data_get($media, 'meta'))) {
-            $media['meta'] = array_diff_key($media['meta'], array_flip(SyncOwnedMedia::EDITABLE_META));
+            $media['meta'] = Arr::except($media['meta'], SyncOwnedMedia::OWNER_META);
         }
 
         $media = array_filter($media, fn (mixed $value): bool => $value !== null && $value !== []);

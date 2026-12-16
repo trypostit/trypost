@@ -1,0 +1,273 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\Plan\Slug;
+use App\Models\Account;
+use App\Models\Invoice;
+use App\Models\Plan;
+use App\Models\User;
+use App\Models\Workspace;
+use Stripe\ApiRequestor;
+
+afterEach(function () {
+    ApiRequestor::setHttpClient(null);
+});
+
+function billingPageOwner(bool $subscribed = true): User
+{
+    $user = User::factory()->create();
+    $user->account->update([
+        'plan_id' => Plan::query()->where('slug', Slug::Socials)->value('id'),
+    ]);
+
+    $workspace = Workspace::factory()->create([
+        'account_id' => $user->account_id,
+        'user_id' => $user->id,
+    ]);
+    $workspace->members()->attach($user->id, membershipPivot('admin'));
+    $user->update(['current_workspace_id' => $workspace->id]);
+
+    if ($subscribed) {
+        subscribeAccount($user->account);
+    }
+
+    return $user->fresh();
+}
+
+test('the billing page shows the current plan and changes plans in a dialog', function () {
+    config(['trypost.self_hosted' => false]);
+
+    $this->actingAs(billingPageOwner());
+
+    $page = visit(route('app.billing.index'));
+    waitFor($page, '@billing-current-plan');
+
+    $page->assertSeeIn('@billing-current-plan-name', 'Socials')
+        ->assertSeeIn('@billing-current-plan-price', '$19')
+        ->assertSeeIn('@billing-current-plan-price', '/month')
+        ->assertSeeIn('@billing-current-plan-badge', 'Active')
+        ->assertMissing('@billing-current-plan-status')
+        ->assertMissing('@billing-current-plan-usage')
+        ->assertVisible('@settings-nav-billing')
+        ->assertMissing('@settings-nav-account')
+        ->assertMissing('@billing-details-form')
+        ->assertMissing('@plan-card-socials');
+
+    $page->click('@billing-change-plan');
+    waitFor($page, '@plan-card-workspaces');
+
+    $page->assertVisible('@billing-plan-dialog')
+        ->assertVisible('@plan-card-socials')
+        ->assertVisible('@plan-card-workspaces')
+        ->assertSeeIn('@plan-select-socials', 'Current plan')
+        ->assertSeeIn('@plan-select-workspaces', 'Upgrade to Workspaces')
+        ->assertSeeIn('@plan-price-socials', '$19');
+
+    $page->click('@plan-interval-yearly');
+    waitFor($page, '@plan-save-two-months');
+
+    $page->assertSeeIn('@plan-price-socials', '$15.83')
+        ->assertSeeIn('@plan-select-socials', 'Switch to yearly')
+        ->assertVisible('@billing-plan-dialog')
+        ->assertRoute('app.billing.index')
+        ->assertNoJavaScriptErrors();
+});
+
+test('self-hosted settings show neither an account nor a billing item', function () {
+    config(['trypost.self_hosted' => true]);
+
+    $this->actingAs(billingPageOwner());
+
+    $page = visit(route('app.profile.edit'));
+    waitFor($page, '@settings-nav-profile');
+
+    $page->assertMissing('@settings-nav-account')
+        ->assertMissing('@settings-nav-billing')
+        ->assertNoJavaScriptErrors();
+});
+
+test('the billing page explains a discount and lists every card, the default first', function () {
+    config(['trypost.self_hosted' => false]);
+
+    $user = billingPageOwner(subscribed: false);
+    fakeStripeBilling(
+        $user->account,
+        ['percent_off' => 50, 'amount_off' => null, 'currency' => null, 'duration' => 'repeating', 'duration_in_months' => 3],
+        now()->addMonths(3)->timestamp,
+        'visa',
+        secondCardBrand: 'mastercard',
+    );
+    $this->actingAs($user->fresh());
+
+    $page = visit(route('app.billing.index'));
+    waitFor($page, '@billing-card-pm_fake_second');
+
+    $page->assertSeeIn('@billing-current-plan-price', '$19')
+        ->assertSeeIn('@billing-current-plan-discount', '50% off until')
+        ->assertSeeIn('@billing-card-pm_fake', '•••• 4242')
+        ->assertSeeIn('@billing-card-pm_fake', 'Default')
+        ->assertSeeIn('@billing-card-pm_fake_second', '•••• 5454')
+        ->assertDontSeeIn('@billing-card-pm_fake_second', 'Default')
+        ->assertVisible('@billing-manage-stripe')
+        ->assertNoJavaScriptErrors();
+
+    waitForText($page, '@billing-card-pm_fake @billing-card-label', 'Visa');
+    waitForText($page, '@billing-card-pm_fake_second @billing-card-label', 'Mastercard');
+    waitForState($page, '@billing-card-logo-pm_fake svg', "element.getAttribute('fill') === '#1A1F71'");
+    waitForState($page, '@billing-card-logo-pm_fake_second svg', "element.getAttribute('fill') === '#EB001B'");
+
+    expect(elementsMap($page, '@billing-payment-methods > [data-testid^="billing-card-"]', 'element.dataset.testid'))
+        ->toBe(['billing-card-pm_fake', 'billing-card-pm_fake_second']);
+});
+
+test('a card shows the brand name people know, and a new brand shows its own name with the generic card', function (string $brand, string $name, string $attribute, string $value) {
+    config(['trypost.self_hosted' => false]);
+
+    $user = billingPageOwner(subscribed: false);
+    fakeStripeBilling($user->account, cardBrand: $brand);
+    $this->actingAs($user->fresh());
+
+    $page = visit(route('app.billing.index'));
+    waitForText($page, '@billing-card-label', $name);
+    waitForState($page, '@billing-card-logo-pm_fake svg', "element.getAttribute('{$attribute}') === '{$value}'");
+
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'American Express' => ['amex', 'American Express', 'fill', '#2E77BC'],
+    'Diners Club' => ['diners', 'Diners Club', 'fill', '#004C97'],
+    'Discover' => ['discover', 'Discover', 'fill', '#FF6000'],
+    'JCB' => ['jcb', 'JCB', 'fill', '#0B4EA2'],
+    'Link' => ['link', 'Link', 'viewBox', '0 0 26 26'],
+    'UnionPay' => ['unionpay', 'UnionPay', 'stroke', 'currentColor'],
+    'a new brand' => ['newbrand', 'Newbrand', 'stroke', 'currentColor'],
+]);
+
+test('the billing page shows the generic card for a brand without its own logo', function () {
+    config(['trypost.self_hosted' => false]);
+
+    $user = billingPageOwner(subscribed: false);
+    fakeStripeBilling($user->account, cardBrand: 'eftpos_au');
+    $this->actingAs($user->fresh());
+
+    $page = visit(route('app.billing.index'));
+    waitForState($page, '@billing-card-logo-pm_fake svg', "element.getAttribute('stroke') === 'currentColor'");
+
+    $page->assertSeeIn('@billing-card-label', 'eftpos')
+        ->assertMissing('@billing-current-plan-discount')
+        ->assertNoJavaScriptErrors();
+});
+
+test('the payments tab lists plan and balance payments and loads more on scroll', function () {
+    config(['trypost.self_hosted' => false, 'app.pagination.default' => 10]);
+
+    $user = billingPageOwner(subscribed: false);
+    fakeStripeBilling($user->account);
+    $oldest = Invoice::factory()->for($user->account)->create(['paid_at' => now()->subYear()]);
+    Invoice::factory()->count(10)->for($user->account)->sequence(fn ($sequence): array => ['paid_at' => now()->subDays($sequence->index + 2)])->create();
+    $topUp = Invoice::factory()->for($user->account)->wallet()->create(['paid_at' => now()->subDay()]);
+    $this->actingAs($user->fresh());
+
+    $page = visit(route('app.billing.index'));
+    waitFor($page, '@billing-tab-payments');
+
+    $page->assertMissing('@billing-payments')
+        ->click('@billing-tab-payments');
+    waitFor($page, "@billing-payment-{$topUp->id}");
+    waitForCondition($page, "new URLSearchParams(location.search).get('tab') === 'payments'");
+
+    $page->assertSeeIn("@billing-payment-{$topUp->id}", '$25.00')
+        ->assertSeeIn("@billing-payment-kind-{$topUp->id}", 'Balance top-up')
+        ->assertSeeIn("@billing-payment-{$topUp->id}", 'Paid')
+        ->assertAttribute("@billing-payment-invoice-{$topUp->id}", 'href', route('app.billing.invoices.show', $topUp));
+
+    $page->script('window.scrollTo(0, document.body.scrollHeight)');
+    waitFor($page, "@billing-payment-{$oldest->id}");
+
+    $page->assertSeeIn("@billing-payment-kind-{$oldest->id}", 'Subscription')
+        ->assertMissing('@billing-current-plan')
+        ->assertNoJavaScriptErrors();
+});
+
+test('the payments tab opens from the link and says when there are none yet', function () {
+    config(['trypost.self_hosted' => false]);
+
+    $user = billingPageOwner(subscribed: false);
+    fakeStripeBilling($user->account);
+    $this->actingAs($user->fresh());
+
+    $page = visit(route('app.billing.index', ['tab' => 'payments']));
+    waitFor($page, '@billing-payments-empty');
+
+    $page->assertSeeIn('@billing-payments-empty', 'No payments yet')
+        ->assertMissing('@billing-payments')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a trial shows when it ends, with the time in the user\'s time zone', function () {
+    config(['trypost.self_hosted' => false]);
+
+    $user = billingPageOwner(subscribed: false);
+    $user->update(['timezone' => 'America/Sao_Paulo']);
+    $endsAt = now()->addDays(7)->setTime(15, 30)->utc();
+    $user->account->subscriptions()->create([
+        'type' => Account::SUBSCRIPTION_NAME,
+        'stripe_id' => 'sub_trial',
+        'stripe_status' => 'trialing',
+        'stripe_price' => 'price_123',
+        'trial_ends_at' => $endsAt,
+    ]);
+    $this->actingAs($user->fresh());
+
+    $page = visit(route('app.billing.index'));
+    waitFor($page, '@billing-current-plan-status');
+
+    $page->assertSeeIn('@billing-current-plan-badge', 'Trial')
+        ->assertSeeIn('@billing-current-plan-status', 'Trial until '.$endsAt->setTimezone('America/Sao_Paulo')->format('F j, Y g:i A'))
+        ->assertNoJavaScriptErrors();
+});
+
+test('a trial without a card shows when it ends and offers to subscribe', function () {
+    config(['trypost.self_hosted' => false]);
+
+    $user = billingPageOwner(subscribed: false);
+    $user->update(['timezone' => 'America/Sao_Paulo']);
+    $endsAt = now()->addDays(7)->setTime(15, 30)->utc();
+    $user->account->update(['trial_ends_at' => $endsAt]);
+    $this->actingAs($user->fresh());
+
+    $page = visit(route('app.billing.index'));
+    waitFor($page, '@billing-subscribe');
+
+    $page->assertSeeIn('@billing-current-plan-name', 'Socials')
+        ->assertSeeIn('@billing-current-plan-badge', 'Trial')
+        ->assertSeeIn('@billing-current-plan-status', 'Trial until '.$endsAt->setTimezone('America/Sao_Paulo')->format('F j, Y g:i A'))
+        ->assertVisible('@billing-current-plan-trial-icon')
+        ->assertSeeIn('@billing-subscribe', 'Subscribe now')
+        ->assertMissing('@billing-change-plan')
+        ->assertMissing('@billing-manage-stripe')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a trial cancelled in Stripe shows when it ends instead of the trial', function () {
+    config(['trypost.self_hosted' => false]);
+
+    $user = billingPageOwner(subscribed: false);
+    $endsAt = now()->addDays(5);
+    $user->account->subscriptions()->create([
+        'type' => Account::SUBSCRIPTION_NAME,
+        'stripe_id' => 'sub_trial_cancelled',
+        'stripe_status' => 'trialing',
+        'stripe_price' => 'price_123',
+        'trial_ends_at' => $endsAt,
+        'ends_at' => $endsAt,
+    ]);
+    $this->actingAs($user->fresh());
+
+    $page = visit(route('app.billing.index'));
+    waitFor($page, '@billing-current-plan-status');
+
+    $page->assertSeeIn('@billing-current-plan-badge', 'Cancelled')
+        ->assertDontSeeIn('@billing-current-plan-status', 'Trial until')
+        ->assertNoJavaScriptErrors();
+});

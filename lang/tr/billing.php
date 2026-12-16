@@ -14,7 +14,6 @@ return [
     'subscribe' => [
         'billed_monthly' => 'Aylık faturalandırılır',
         'prices' => [
-            'first_month' => '$1',
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -26,6 +25,7 @@ return [
         'yearly' => 'Yıllık',
         'save_two_months' => '2 ay ücretsiz',
         'per_month' => '/ay',
+        'per_year' => '/yıl',
         'workspaces_one' => 'Bir workspace',
         'workspaces_unlimited' => 'Sınırsız workspace',
         'workspaces_tooltip' => 'Workspace, diğerlerinden ayrı tutulan tek bir marka veya müşteridir: kendi sosyal medya hesapları, imzaları, etiketleri, analizleri, üye izinleri ve MCP bağlantısı vardır.',
@@ -35,7 +35,6 @@ return [
         'select' => ':plan seç',
         'upgrade' => ':plan’e yükselt',
         'downgrade' => ':plan’e düşür',
-        'start_first_month' => ':price ile etkinleştir',
         'billed_yearly_total' => 'Yıllık faturalandırılır · :price (2 ay bedava)',
         'socials_tagline' => 'İçerik üreticileri ve küçük markalar için.',
         'workspaces_tagline' => 'Ajanslar ve büyük işletmeler için.',
@@ -63,28 +62,52 @@ return [
     ],
 
     'current_plan' => [
+        'statuses' => [
+            'active' => 'Aktif',
+            'trial' => 'Ücretsiz deneme',
+            'cancelling' => 'İptal edildi',
+            'past_due' => 'Gecikmiş',
+        ],
         'change' => 'Planı değiştir',
-        'price_monthly' => ':price/ay',
-        'price_yearly' => ':price/yıl',
+        'subscribe' => 'Şimdi abone ol',
         'trial_until' => ':date tarihine kadar deneme',
-        'renews' => 'Otomatik olarak yenilenir',
         'cancelled' => 'İptal edildi, :date tarihinde sona erer',
-        'workspaces_usage' => 'Çalışma alanları: :count / :limit',
+        'discount_until' => ':date tarihine kadar :discount indirim',
+        'discount_forever' => 'Her ödemede :discount indirim',
+        'discount_once' => 'Sonraki ödemenizde :discount indirim',
     ],
 
     'subscription' => [
-        'title' => 'Ödeme yöntemi',
+        'title' => 'Ödeme yöntemleri',
+        'default' => 'Varsayılan',
         'description' => 'Kartınızı veya fatura bilgilerinizi Stripe’da güncelleyin.',
         'no_payment_method' => 'Henüz kayıtlı ödeme yöntemi yok.',
-        'expires_on' => 'Son kullanma: :month/:year',
+        'expires_on' => 'Son kullanma: :date',
         'manage_stripe' => 'Stripe\'ta yönet',
     ],
 
-    'invoices' => [
-        'title' => 'Faturalar',
-        'description' => 'Geçmiş faturalarınızı indirin.',
+    'tabs' => [
+        'plan' => 'Plan',
+        'payments' => 'Ödemeler',
+        'balance' => 'Bakiye',
+    ],
+
+    'payments' => [
+        'columns' => [
+            'date' => 'Tarih',
+            'type' => 'Tür',
+            'amount' => 'Tutar',
+            'status' => 'Durum',
+        ],
+        'kinds' => [
+            'subscription' => 'Abonelik',
+            'wallet' => 'Bakiye yükleme',
+        ],
+        'empty_title' => 'Henüz ödeme yok',
+        'empty_description' => 'Ödemeleriniz ilk ödemenizden sonra burada görünür.',
         'paid' => 'Ödendi',
-        'download' => 'Faturayı indir',
+        'view' => 'Faturayı görüntüle',
+        'invoice_unavailable' => 'Bu fatura açılamadı. Tekrar deneyin.',
     ],
 
     'flash' => [
@@ -98,5 +121,43 @@ return [
         'page_title' => 'İşleniyor...',
         'title' => 'Aboneliğiniz işleniyor',
         'description' => 'Hesabınızı ayarlarken lütfen bekleyin. Bu yalnızca bir an sürecek.',
+    ],
+    'wallet' => [
+        'subscription_required' => 'Henüz bir planınız yok. Bakiye yüklemek için önce abone olun.',
+        'subscribe' => 'Şimdi abone ol',
+        'checkout_item' => 'TryPost bakiyesi: :amount ABD$',
+        'balance' => [
+            'title' => 'Güncel bakiye',
+            'description' => 'X\'teki gönderilerinizin ve Insights\'ın ücretini öder.',
+        ],
+        'add_funds' => [
+            'button' => 'Bakiye yükle',
+            'description' => ':min ile :max arasında bir tutar seçin.',
+            'custom' => 'Başka tutar',
+            'submit' => ':amount yükle',
+            'rate_unavailable' => 'Fiyat para biriminizde yüklenemedi. Tekrar deneyin.',
+        ],
+        'validation' => [
+            'amount' => ':min ile :max arasında bir tutar seçin.',
+            'threshold_required' => 'Yüklemenin yapılacağı bakiyeyi girin.',
+            'threshold' => ':min ile :max arasında bir bakiye girin.',
+            'monthly_limit' => 'En fazla :max olan bir aylık limit girin.',
+            'monthly_limit_below_amount' => 'Aylık limit, yüklenecek tutardan az olamaz.',
+        ],
+        'auto_top_up' => [
+            'needs_card' => 'Henüz bir kart kaydetmediniz. Otomatik yüklemeyi açmak için kartınızla bir kez bakiye yükleyin.',
+            'title' => 'Otomatik yükleme',
+            'description' => 'Bakiyeniz azaldığında kartınızdan ödeme alırız, böylece X gönderileriniz yayınlanmaya devam eder.',
+            'enabled' => 'Otomatik yükle',
+            'threshold' => 'Bakiye şunun altındaysa',
+            'amount' => 'Yüklenecek tutar',
+            'monthly_limit' => 'Aylık limit',
+            'monthly_limit_help' => 'Limit istemiyorsanız boş bırakın.',
+            'save' => 'Kaydet',
+            'off' => 'Otomatik yükleme kapalı.',
+            'rule' => 'Bakiyeniz :threshold altına düştüğünde kartınızdan :amount yükleriz.',
+            'rule_limit' => 'Ayda en fazla :limit.',
+            'failed' => 'Son otomatik yüklemeniz gerçekleşmedi, bu yüzden kapattık. Kartınızı kontrol edin ya da başka bir kartla bakiye yükleyin, sonra tekrar açmak için kaydedin.',
+        ],
     ],
 ];

@@ -2,7 +2,7 @@
 paths:
   - 'app/Services/Inbox/**'
   - app/Services/Inbox/Drivers/GoogleBusinessInboxDriver.php
-  - 'resources/js/components/inbox/**'
+  - 'resources/js/components/app/inbox/**'
   - app/Services/Inbox/Drivers/MastodonInboxDriver.php
 ---
 

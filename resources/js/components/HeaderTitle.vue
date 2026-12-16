@@ -1,11 +1,23 @@
 <script setup lang="ts">
-import type { Component } from 'vue';
+import { computed, type Component } from 'vue';
 
-defineProps<{
+import { filled } from '@/lib/helpers';
+
+const props = defineProps<{
     title?: string;
     total?: number | null;
     icon?: Component;
+    description?: string;
 }>();
+
+/** The count shows after the title once there is something to count. */
+const hasTotal = computed((): boolean => {
+    if (!filled(props.total)) {
+        return false;
+    }
+
+    return props.total > 0;
+});
 </script>
 
 <template>
@@ -28,13 +40,21 @@ defineProps<{
                 >
                     {{ title }}
                     <span
-                        v-if="total != null && total > 0"
+                        v-if="hasTotal"
                         class="text-muted-foreground"
+                        data-testid="header-title-total"
                     >
                         ({{ total }})
                     </span>
                 </h1>
             </slot>
+            <p
+                v-if="filled(description)"
+                class="mt-1 text-sm text-muted-foreground"
+                data-testid="header-description"
+            >
+                {{ description }}
+            </p>
         </div>
     </div>
 </template>

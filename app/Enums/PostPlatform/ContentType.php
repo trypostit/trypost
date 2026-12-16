@@ -6,9 +6,20 @@ namespace App\Enums\PostPlatform;
 
 use App\Dto\MediaItem;
 use App\Enums\Analytics\PublicationContentType;
+use App\Enums\Media\CropPreset;
 use App\Enums\Media\Type as MediaType;
+use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
+use App\Models\Post;
+use App\Models\SocialAccount;
+use App\Support\ChannelPermissions;
+use App\Support\Social\MastodonPoll;
+use App\Support\Social\Poll;
+use App\Support\Social\ThreadsPoll;
+use App\Support\Social\XPoll;
 use App\Support\ThreadReplies;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 
 enum ContentType: string
 {
@@ -16,6 +27,7 @@ enum ContentType: string
     case InstagramFeed = 'instagram_feed';
     case InstagramReel = 'instagram_reel';
     case InstagramStory = 'instagram_story';
+    case InstagramComment = 'instagram_comment';
 
     // LinkedIn — one type per account kind; the publish format (single image,
     // multi-image, video, or PDF document) is inferred from the attached media.
@@ -23,6 +35,8 @@ enum ContentType: string
 
     // LinkedIn Page
     case LinkedInPagePost = 'linkedin_page_post';
+
+    case LinkedInComment = 'linkedin_comment';
 
     // Facebook
     case FacebookPost = 'facebook_post';
@@ -38,10 +52,12 @@ enum ContentType: string
 
     // X (Twitter)
     case XPost = 'x_post';
+    case XPoll = 'x_poll';
 
     // Threads
     case ThreadsPost = 'threads_post';
     case ThreadsGhostPost = 'threads_ghost_post';
+    case ThreadsPoll = 'threads_poll';
 
     // Pinterest
     case PinterestPin = 'pinterest_pin';
@@ -53,6 +69,7 @@ enum ContentType: string
 
     // Mastodon
     case MastodonPost = 'mastodon_post';
+    case MastodonPoll = 'mastodon_poll';
 
     // Telegram
     case TelegramPost = 'telegram_post';
@@ -71,59 +88,91 @@ enum ContentType: string
 
     /**
      * Published without a caption, so the text is neither counted nor sent.
-     * Mirrored by `CAPTIONLESS_CONTENT_TYPES` in `resources/js/types/content-type.ts`.
+     * Mirrored by `CAPTIONLESS_CONTENT_TYPES` in `resources/js/types/app/content-type.ts`.
      */
     public function isCaptionless(): bool
     {
-        return in_array($this, [self::FacebookStory, self::InstagramStory], true);
+        return collect([self::FacebookStory, self::InstagramStory])->containsStrict($this);
+    }
+
+    /**
+     * The rules of a network's poll (its question is the post text and it
+     * takes no media), or null for any other type.
+     *
+     * @return class-string<Poll>|null
+     */
+    public function poll(): ?string
+    {
+        return match ($this) {
+            self::XPoll => XPoll::class,
+            self::MastodonPoll => MastodonPoll::class,
+            self::ThreadsPoll => ThreadsPoll::class,
+            self::InstagramFeed, self::InstagramReel, self::InstagramStory, self::InstagramComment,
+            self::LinkedInPost, self::LinkedInPagePost, self::LinkedInComment,
+            self::FacebookPost, self::FacebookReel, self::FacebookStory,
+            self::TikTokVideo, self::TikTokPhoto, self::YouTubeShort, self::XPost,
+            self::ThreadsPost, self::ThreadsGhostPost,
+            self::PinterestPin, self::PinterestVideoPin, self::PinterestCarousel,
+            self::BlueskyPost, self::MastodonPost, self::TelegramPost, self::DiscordMessage,
+            self::GoogleBusinessPost => null,
+        };
+    }
+
+    public function isPoll(): bool
+    {
+        return filled($this->poll());
+    }
+
+    public function isComment(): bool
+    {
+        return collect([self::InstagramComment, self::LinkedInComment])->containsStrict($this);
     }
 
     public function label(): string
     {
         return match ($this) {
             self::InstagramFeed => 'Feed Post',
-            self::InstagramReel => 'Reel',
-            self::InstagramStory => 'Story',
-            self::LinkedInPost, self::LinkedInPagePost => 'Post',
-            self::FacebookPost => 'Post',
-            self::FacebookReel => 'Reel',
-            self::FacebookStory => 'Story',
+            self::InstagramReel, self::FacebookReel => 'Reel',
+            self::InstagramStory, self::FacebookStory => 'Story',
+            self::LinkedInPost, self::LinkedInPagePost, self::FacebookPost, self::XPost,
+            self::BlueskyPost, self::MastodonPost, self::TelegramPost, self::GoogleBusinessPost => 'Post',
+            self::InstagramComment, self::LinkedInComment => 'Comment',
             self::TikTokVideo => 'Video',
             self::TikTokPhoto => 'Photo carousel',
             self::YouTubeShort => 'Short',
-            self::XPost => 'Post',
+            self::XPoll, self::ThreadsPoll, self::MastodonPoll => 'Poll',
             self::ThreadsPost => 'Thread',
             self::ThreadsGhostPost => 'Ghost post',
             self::PinterestPin => 'Pin',
             self::PinterestVideoPin => 'Video Pin',
             self::PinterestCarousel => 'Carousel',
-            self::BlueskyPost => 'Post',
-            self::MastodonPost => 'Post',
-            self::TelegramPost => 'Post',
             self::DiscordMessage => 'Message',
-            self::GoogleBusinessPost => 'Post',
         };
     }
 
+    /**
+     * The type's description; a poll's names how many choices it takes, and
+     * every other description has no placeholder to fill.
+     */
     public function description(): string
     {
-        return (string) trans("posts.content_types.{$this->value}.description");
+        return (string) trans("posts.content_types.{$this->value}.description", ['min' => Poll::MIN_OPTIONS, 'max' => Poll::MAX_OPTIONS]);
     }
 
     public function platform(): SocialPlatform
     {
         return match ($this) {
-            self::InstagramFeed, self::InstagramReel, self::InstagramStory => SocialPlatform::Instagram,
-            self::LinkedInPost => SocialPlatform::LinkedIn,
+            self::InstagramFeed, self::InstagramReel, self::InstagramStory, self::InstagramComment => SocialPlatform::Instagram,
+            self::LinkedInPost, self::LinkedInComment => SocialPlatform::LinkedIn,
             self::LinkedInPagePost => SocialPlatform::LinkedInPage,
             self::FacebookPost, self::FacebookReel, self::FacebookStory => SocialPlatform::Facebook,
             self::TikTokVideo, self::TikTokPhoto => SocialPlatform::TikTok,
             self::YouTubeShort => SocialPlatform::YouTube,
-            self::XPost => SocialPlatform::X,
-            self::ThreadsPost, self::ThreadsGhostPost => SocialPlatform::Threads,
+            self::XPost, self::XPoll => SocialPlatform::X,
+            self::ThreadsPost, self::ThreadsGhostPost, self::ThreadsPoll => SocialPlatform::Threads,
             self::PinterestPin, self::PinterestVideoPin, self::PinterestCarousel => SocialPlatform::Pinterest,
             self::BlueskyPost => SocialPlatform::Bluesky,
-            self::MastodonPost => SocialPlatform::Mastodon,
+            self::MastodonPost, self::MastodonPoll => SocialPlatform::Mastodon,
             self::TelegramPost => SocialPlatform::Telegram,
             self::DiscordMessage => SocialPlatform::Discord,
             self::GoogleBusinessPost => SocialPlatform::GoogleBusiness,
@@ -176,24 +225,46 @@ enum ContentType: string
         };
     }
 
+    /**
+     * The character cap of a post: the account's own limit
+     * (`SocialAccount::maxContentLength()`, an X account with long posts), else
+     * the platform's, capped by the post type when the type belongs to that
+     * platform (an X poll's question stays at the poll's cap even on an account
+     * with long posts). The one formula save, publish, preview and the AI
+     * assistant measure against.
+     */
+    public static function maxContentLengthFor(?SocialAccount $account, SocialPlatform $platform, ?self $type = null): int
+    {
+        $limit = $account?->maxContentLength() ?? $platform->maxContentLength();
+
+        if ($type === self::XPoll && $type->isCompatibleWith($platform)) {
+            return min($limit, XPoll::QUESTION_MAX_LENGTH);
+        }
+
+        return $limit;
+    }
+
     public function maxMediaCount(): int
     {
         return match ($this) {
             self::InstagramFeed => 10,
             self::InstagramReel, self::InstagramStory => 1,
             self::LinkedInPost, self::LinkedInPagePost => 10,
+            self::InstagramComment, self::LinkedInComment => 0,
             self::FacebookPost => 10,
             self::FacebookReel, self::FacebookStory => 1,
             self::TikTokVideo => 1,
             self::TikTokPhoto => 35,
             self::YouTubeShort => 1,
             self::XPost => 4,
+            self::XPoll => 0,
             self::ThreadsPost => 10,
-            self::ThreadsGhostPost => 0,
+            self::ThreadsGhostPost, self::ThreadsPoll => 0,
             self::PinterestPin, self::PinterestVideoPin => 1,
             self::PinterestCarousel => 5,
             self::BlueskyPost => 4,
             self::MastodonPost => 4,
+            self::MastodonPoll => 0,
             self::TelegramPost => 10,
             self::DiscordMessage => 10,
             self::GoogleBusinessPost => 1,
@@ -248,19 +319,21 @@ enum ContentType: string
     {
         return match ($this) {
             self::XPost, self::BlueskyPost, self::MastodonPost,
-            self::DiscordMessage, self::TelegramPost => true,
+            self::DiscordMessage, self::TelegramPost,
+            self::LinkedInPost, self::LinkedInPagePost => true,
             default => false,
         };
     }
 
     /**
-     * Every network we publish to accepts QuickTime/MOV. Bluesky's stored
-     * embed lexicon is `video/mp4`, but its video service accepts MOV
-     * (`video/quicktime`) and transcodes it — same list as the official app.
+     * Every type that takes video accepts QuickTime/MOV: every network we
+     * publish to does. Bluesky's stored embed lexicon is `video/mp4`, but its
+     * video service accepts MOV (`video/quicktime`) and transcodes it — same
+     * list as the official app.
      */
     public function acceptsMov(): bool
     {
-        return true;
+        return $this->supportsVideo();
     }
 
     /**
@@ -438,42 +511,50 @@ enum ContentType: string
      * in display order for this content type. Every ratio must
      * sit inside the image aspectRatioBounds() (CropPresetBoundsTest).
      *
-     * @return list<string>
+     * @return list<CropPreset>
      */
     public function cropPresets(): array
     {
         return match ($this) {
-            self::InstagramFeed => ['3:4', '4:5', '1:1', '1.91:1'],
+            self::InstagramFeed => [CropPreset::Portrait3x4, CropPreset::Portrait4x5, CropPreset::Square, CropPreset::Landscape191x100],
             self::InstagramStory, self::InstagramReel, self::FacebookStory, self::FacebookReel,
-            self::TikTokVideo, self::YouTubeShort => ['9:16'],
-            self::XPost => ['1:1', '4:3', '16:9', '2:1'],
-            self::TikTokPhoto => ['4:3', '16:9', '9:16', '1:1'],
-            self::FacebookPost, self::LinkedInPost, self::LinkedInPagePost => ['1:1', '1.91:1'],
-            self::PinterestPin, self::PinterestCarousel => ['2:3', '1:1'],
-            self::PinterestVideoPin => ['2:3'],
-            self::ThreadsPost, self::ThreadsGhostPost => ['1:1', '4:5', '1.91:1'],
-            self::BlueskyPost, self::MastodonPost => ['1:1', '16:9'],
-            self::GoogleBusinessPost => ['4:3', '1:1'],
-            self::TelegramPost, self::DiscordMessage => self::defaultCropPresets(),
+            self::TikTokVideo, self::YouTubeShort => [CropPreset::Portrait9x16],
+            self::XPost, self::XPoll => [CropPreset::Square, CropPreset::Landscape4x3, CropPreset::Landscape16x9, CropPreset::Landscape2x1],
+            self::TikTokPhoto => [CropPreset::Landscape4x3, CropPreset::Landscape16x9, CropPreset::Portrait9x16, CropPreset::Square],
+            self::FacebookPost, self::LinkedInPost, self::LinkedInPagePost => [CropPreset::Square, CropPreset::Landscape191x100],
+            self::PinterestPin, self::PinterestCarousel => [CropPreset::Portrait2x3, CropPreset::Square],
+            self::PinterestVideoPin => [CropPreset::Portrait2x3],
+            self::ThreadsPost, self::ThreadsGhostPost, self::ThreadsPoll => [CropPreset::Square, CropPreset::Portrait4x5, CropPreset::Landscape191x100],
+            self::BlueskyPost, self::MastodonPost, self::MastodonPoll => [CropPreset::Square, CropPreset::Landscape16x9],
+            self::GoogleBusinessPost => [CropPreset::Landscape4x3, CropPreset::Square],
+            self::TelegramPost, self::DiscordMessage, self::InstagramComment, self::LinkedInComment => self::defaultCropPresets(),
         };
     }
 
     /**
      * Crop presets when no channel is selected.
      *
-     * @return list<string>
+     * @return list<CropPreset>
      */
     public static function defaultCropPresets(): array
     {
-        return ['1:1', '9:16'];
+        return [CropPreset::Square, CropPreset::Portrait9x16];
     }
 
     /**
      * Whether the editor offers the Alt Text tab for images of this type.
      */
-    public function supportsAltText(): bool
+    public function supportsImageAltText(): bool
     {
-        return $this->platform()->supportsAltText();
+        return $this->supportsImage() && $this->platform()->supportsImageAltText();
+    }
+
+    /**
+     * Whether the editor offers the Alt Text tab for videos of this type.
+     */
+    public function supportsVideoAltText(): bool
+    {
+        return $this->supportsVideo() && $this->platform()->supportsVideoAltText();
     }
 
     /**
@@ -489,7 +570,39 @@ enum ContentType: string
      */
     public function supportsVideoCover(): bool
     {
-        return in_array($this, [self::InstagramFeed, self::InstagramReel, self::TikTokVideo, self::PinterestVideoPin], true);
+        return collect([self::InstagramFeed, self::InstagramReel, self::TikTokVideo, self::PinterestVideoPin])
+            ->containsStrict($this);
+    }
+
+    /**
+     * Whether a video of this type may take an image as its cover
+     * (`media.*.meta.cover`): Instagram takes `cover_url` on Reels only,
+     * YouTube sets a Short's thumbnail once the video is processed, Facebook
+     * takes a feed video's `thumb` on upload and a Reel's cover once it is up,
+     * while the Reel cover's permission is on (`GatedFeature::FacebookReelCover`).
+     * A type here that takes no frame time gets the picked frame as an image.
+     */
+    public function supportsCustomVideoCover(): bool
+    {
+        if ($this === self::FacebookReel) {
+            return ChannelPermissions::enabled($this->platform(), GatedFeature::FacebookReelCover);
+        }
+
+        return collect([self::InstagramReel, self::YouTubeShort, self::FacebookPost])->containsStrict($this);
+    }
+
+    /**
+     * How the media editor frames an uploaded cover image: Reels and Shorts
+     * show it at 9:16, while a Facebook feed video takes it at its own ratio
+     * (Meta recommends the video's), so the editor keeps the image's.
+     */
+    public function coverCropPreset(): CropPreset
+    {
+        if ($this === self::FacebookPost) {
+            return CropPreset::Original;
+        }
+
+        return CropPreset::Portrait9x16;
     }
 
     /**
@@ -497,7 +610,7 @@ enum ContentType: string
      */
     public function autoFitsImage(): bool
     {
-        return in_array($this, [self::InstagramStory, self::FacebookStory], true);
+        return collect([self::InstagramStory, self::FacebookStory])->containsStrict($this);
     }
 
     /**
@@ -525,8 +638,11 @@ enum ContentType: string
      *     auto_fits_image: bool,
      *     crop_presets: list<string>,
      *     supports_alt_text: bool,
+     *     supports_video_alt_text: bool,
      *     supports_user_tags: bool,
      *     supports_video_cover: bool,
+     *     supports_custom_video_cover: bool,
+     *     cover_crop_preset: string,
      *     platform_label: string,
      *     image_min_width: int|null,
      *     image_min_height: int|null,
@@ -560,10 +676,13 @@ enum ContentType: string
             'video_aspect_ratio_min' => $videoBounds['min'] ?? null,
             'video_aspect_ratio_max' => $videoBounds['max'] ?? null,
             'auto_fits_image' => $this->autoFitsImage(),
-            'crop_presets' => $this->cropPresets(),
-            'supports_alt_text' => $this->supportsAltText(),
+            'crop_presets' => CropPreset::valuesOf($this->cropPresets()),
+            'supports_alt_text' => $this->supportsImageAltText(),
+            'supports_video_alt_text' => $this->supportsVideoAltText(),
             'supports_user_tags' => $this->supportsUserTags(),
             'supports_video_cover' => $this->supportsVideoCover(),
+            'supports_custom_video_cover' => $this->supportsCustomVideoCover(),
+            'cover_crop_preset' => $this->coverCropPreset()->value,
             'platform_label' => $this->platform()->label(),
             'image_min_width' => $dimensions['min_width'] ?? null,
             'image_min_height' => $dimensions['min_height'] ?? null,
@@ -573,8 +692,7 @@ enum ContentType: string
     }
 
     /**
-     * Content-type row for REST / MCP listings (agents + API clients).
-     * Keep in sync with mediaRules() capability fields — do not omit mins.
+     * Content-type row for REST and MCP, using the editor's media rules.
      *
      * @return array{
      *     value: string,
@@ -603,36 +721,41 @@ enum ContentType: string
      *     image_max_width: int|null,
      *     image_max_height: int|null,
      *     supports_alt_text: bool,
+     *     supports_video_alt_text: bool,
      *     supports_user_tags: bool,
      *     supports_video_cover: bool,
+     *     supports_custom_video_cover: bool,
      *     captionless: bool,
      *     document_must_be_alone: bool,
      *     supports_thread_replies: bool,
      *     max_thread_replies: int|null
      * }
      */
-    public function toListingArray(): array
+    public function toListingArray(SocialPlatform $platform): array
     {
-        $rules = $this->mediaRules();
+        $mediaRules = $this->mediaRules();
+        $takesThreadReplies = $this->takesThreadReplies($platform);
 
         return [
             'value' => $this->value,
             'label' => $this->label(),
             'description' => $this->description(),
-            'max_media_count' => $this->maxMediaCount(),
-            'min_media_count' => $this->minMediaCount(),
-            'requires_media' => $this->requiresMedia(),
-            'accept_images' => $this->supportsImage(),
-            'accept_videos' => $this->supportsVideo(),
-            'accept_documents' => $this->supportsDocument(),
-            'accepts_gif' => $this->acceptsGif(),
-            'accepts_mov' => $this->acceptsMov(),
-            'forbids_mixed_media' => ! $this->supportsMixedMedia(),
-            'max_video_duration_sec' => $this->maxVideoDurationSec(),
-            'max_image_bytes' => $this->maxImageBytes(),
-            'max_video_bytes' => $this->maxVideoBytes(),
-            'max_document_bytes' => $this->maxDocumentBytes(),
-            ...array_intersect_key($rules, array_flip([
+            'max_media_count' => $mediaRules['max_files'],
+            'min_media_count' => $mediaRules['min_files'] ?? 0,
+            'requires_media' => $mediaRules['requires_media'],
+            ...Arr::only($mediaRules, [
+                'accept_images',
+                'accept_videos',
+                'accept_documents',
+                'accepts_gif',
+                'accepts_mov',
+                'forbids_mixed_media',
+            ]),
+            'max_video_duration_sec' => $mediaRules['max_video_duration_sec'],
+            ...Arr::only($mediaRules, [
+                'max_image_bytes',
+                'max_video_bytes',
+                'max_document_bytes',
                 'aspect_ratio_min',
                 'aspect_ratio_max',
                 'video_aspect_ratio_min',
@@ -643,13 +766,15 @@ enum ContentType: string
                 'image_max_width',
                 'image_max_height',
                 'supports_alt_text',
+                'supports_video_alt_text',
                 'supports_user_tags',
                 'supports_video_cover',
-            ])),
+                'supports_custom_video_cover',
+            ]),
             'captionless' => $this->isCaptionless(),
-            'document_must_be_alone' => $this->supportsDocument(),
-            'supports_thread_replies' => ThreadReplies::supports($this->platform()),
-            'max_thread_replies' => ThreadReplies::supports($this->platform()) ? ThreadReplies::MAX_REPLIES : null,
+            'document_must_be_alone' => $mediaRules['accept_documents'],
+            'supports_thread_replies' => $takesThreadReplies,
+            'max_thread_replies' => $takesThreadReplies ? ThreadReplies::maxReplies($platform) : null,
         ];
     }
 
@@ -659,7 +784,7 @@ enum ContentType: string
     public static function mediaRulesForFrontend(): array
     {
         return collect(self::cases())
-            ->mapWithKeys(fn (self $type) => [$type->value => $type->mediaRules()])
+            ->mapWithKeys(fn (self $type): array => [$type->value => $type->mediaRules()])
             ->all();
     }
 
@@ -687,11 +812,7 @@ enum ContentType: string
      */
     private static function capToHardLimit(?int $platformBytes, MediaType $type): ?int
     {
-        if ($platformBytes === null) {
-            return null;
-        }
-
-        return min($platformBytes, $type->maxSizeInBytes());
+        return transform($platformBytes, fn (int $bytes): int => min($bytes, $type->maxSizeInBytes()));
     }
 
     public function supportsVideo(): bool
@@ -699,17 +820,20 @@ enum ContentType: string
         return match ($this) {
             self::InstagramFeed, self::InstagramReel, self::InstagramStory => true,
             self::LinkedInPost, self::LinkedInPagePost => true,
+            self::InstagramComment, self::LinkedInComment => false,
             self::FacebookPost, self::FacebookReel, self::FacebookStory => true,
             self::TikTokVideo => true,
             self::TikTokPhoto => false,
             self::YouTubeShort => true,
             self::XPost => true,
+            self::XPoll => false,
             self::ThreadsPost => true,
-            self::ThreadsGhostPost => false,
+            self::ThreadsGhostPost, self::ThreadsPoll => false,
             self::PinterestVideoPin => true,
             self::PinterestPin, self::PinterestCarousel => false,
             self::BlueskyPost => true,
             self::MastodonPost => true,
+            self::MastodonPoll => false,
             self::TelegramPost => true,
             self::DiscordMessage => true,
             self::GoogleBusinessPost => false,
@@ -725,7 +849,9 @@ enum ContentType: string
             self::TikTokPhoto => true,
             self::YouTubeShort => false,
             self::ThreadsGhostPost => false,
+            self::XPoll, self::MastodonPoll, self::ThreadsPoll => false,
             self::PinterestVideoPin => false,
+            self::InstagramComment, self::LinkedInComment => false,
             default => true,
         };
     }
@@ -767,20 +893,17 @@ enum ContentType: string
      */
     public function supportsCaption(): bool
     {
-        return match ($this) {
-            self::InstagramStory, self::FacebookStory => false,
-            default => true,
-        };
+        return ! $this->isCaptionless();
     }
 
     public function requiresMedia(): bool
     {
         return match ($this) {
-            self::LinkedInPost, self::LinkedInPagePost => false,
-            self::XPost => false,
-            self::ThreadsPost, self::ThreadsGhostPost => false,
+            self::LinkedInPost, self::LinkedInPagePost, self::InstagramComment, self::LinkedInComment => false,
+            self::XPost, self::XPoll => false,
+            self::ThreadsPost, self::ThreadsGhostPost, self::ThreadsPoll => false,
             self::BlueskyPost => false,
-            self::MastodonPost => false,
+            self::MastodonPost, self::MastodonPoll => false,
             self::TelegramPost => false,
             self::FacebookPost => false,
             self::DiscordMessage => false,
@@ -791,20 +914,41 @@ enum ContentType: string
 
     /**
      * Platforms this content_type can be assigned to. Most content types are
-     * tied to a single platform; Instagram-family types (feed/carousel/reel/
-     * story) work for both `Instagram` (Basic Display) and `InstagramFacebook`
-     * (Business via Facebook Page) accounts.
+     * tied to a single platform. Instagram feed, reel and story work for
+     * both login variants. Comment types are used only for replies.
      *
      * @return array<SocialPlatform>
      */
     public function compatiblePlatforms(): array
     {
-        $primary = $this->platform();
+        if ($this->isComment()) {
+            return [];
+        }
 
-        return match ($primary) {
-            SocialPlatform::Instagram => [SocialPlatform::Instagram, SocialPlatform::InstagramFacebook],
-            default => [$primary],
-        };
+        $platform = $this->platform();
+
+        if ($platform === SocialPlatform::Instagram) {
+            return [SocialPlatform::Instagram, SocialPlatform::InstagramFacebook];
+        }
+
+        return [$platform];
+    }
+
+    /**
+     * How many characters `$text`, plus what the network adds to it
+     * (`$reserved`), goes over `maxContentLengthFor()`; 0 when it fits.
+     */
+    public static function overflowFor(?SocialAccount $account, SocialPlatform $platform, ?self $type, string $text, int $reserved = 0): int
+    {
+        return max(0, Str::length($text) + $reserved - self::maxContentLengthFor($account, $platform, $type));
+    }
+
+    /**
+     * Whether a post of this type can go to `$platform` (`compatiblePlatforms()`).
+     */
+    public function isCompatibleWith(SocialPlatform $platform): bool
+    {
+        return collect($this->compatiblePlatforms())->containsStrict($platform);
     }
 
     /**
@@ -815,15 +959,7 @@ enum ContentType: string
      */
     public static function forPlatform(SocialPlatform $platform): array
     {
-        $effective = match ($platform) {
-            SocialPlatform::InstagramFacebook => SocialPlatform::Instagram,
-            default => $platform,
-        };
-
-        return array_filter(
-            self::cases(),
-            fn (self $type) => $type->platform() === $effective
-        );
+        return Arr::where(self::cases(), fn (self $type): bool => $type->isCompatibleWith($platform));
     }
 
     /**
@@ -855,7 +991,15 @@ enum ContentType: string
      */
     public static function derivesFromMedia(SocialPlatform $platform): bool
     {
-        return in_array($platform, [SocialPlatform::Pinterest, SocialPlatform::TikTok], true);
+        return collect([SocialPlatform::Pinterest, SocialPlatform::TikTok])->containsStrict($platform);
+    }
+
+    /**
+     * The post's type on the network, or the one its media implies when it has none.
+     */
+    public static function forPost(Post $post, SocialPlatform $platform): self
+    {
+        return $post->content_type ?? self::forMedia($platform, $post->media ?? []);
     }
 
     /**
@@ -868,10 +1012,14 @@ enum ContentType: string
      */
     public static function forMedia(SocialPlatform $platform, array $media): self
     {
+        if (! self::derivesFromMedia($platform)) {
+            return self::defaultFor($platform);
+        }
+
         $items = collect($media)
             ->filter(fn (mixed $item): bool => is_array($item))
-            ->map(fn (array $item): MediaItem => MediaItem::fromArray($item));
-        $hasVideo = $items->contains(fn (MediaItem $item): bool => $item->isVideo());
+            ->map(MediaItem::fromArray(...));
+        $hasVideo = $items->contains->isVideo();
 
         return match ($platform) {
             SocialPlatform::Pinterest => match (true) {
@@ -879,8 +1027,23 @@ enum ContentType: string
                 $items->count() > 1 => self::PinterestCarousel,
                 default => self::PinterestPin,
             },
-            SocialPlatform::TikTok => $items->isNotEmpty() && ! $hasVideo ? self::TikTokPhoto : self::TikTokVideo,
+            SocialPlatform::TikTok => match (true) {
+                $items->isEmpty(), $hasVideo => self::TikTokVideo,
+                default => self::TikTokPhoto,
+            },
             default => self::defaultFor($platform),
+        };
+    }
+
+    /**
+     * A content type given as the enum or its value; anything else is null.
+     */
+    public static function resolve(mixed $contentType): ?self
+    {
+        return match (true) {
+            $contentType instanceof self => $contentType,
+            is_string($contentType) => self::tryFrom($contentType),
+            default => null,
         };
     }
 
@@ -910,7 +1073,28 @@ enum ContentType: string
                 PublicationContentType::Carousel => self::PinterestCarousel,
                 default => self::PinterestPin,
             },
+            SocialPlatform::X => match ($type) {
+                PublicationContentType::Poll => self::XPoll,
+                default => self::XPost,
+            },
+            SocialPlatform::Mastodon => match ($type) {
+                PublicationContentType::Poll => self::MastodonPoll,
+                default => self::MastodonPost,
+            },
+            SocialPlatform::Threads => match ($type) {
+                PublicationContentType::Poll => self::ThreadsPoll,
+                default => self::ThreadsPost,
+            },
             default => self::defaultFor($platform),
         };
+    }
+
+    /**
+     * Whether a post of this type takes thread replies: its network chains
+     * them and the type does not stand alone (`replies.standalone_types`).
+     */
+    public function takesThreadReplies(SocialPlatform $platform): bool
+    {
+        return $this->isCompatibleWith($platform) && ThreadReplies::supportsPostType($platform, $this);
     }
 }

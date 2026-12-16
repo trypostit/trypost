@@ -6,10 +6,14 @@ namespace App\Actions\Analytics;
 
 use App\Dto\Analytics\DateRange;
 use App\Dto\Analytics\PublicationFilter;
+use App\Enums\Analytics\SyncCollector;
+use App\Enums\Analytics\SyncStatus;
 use App\Enums\User\WeekStart;
+use App\Enums\Wallet\Operation;
 use App\Models\AnalyticsSyncState;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
+use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
 use App\Support\Analytics\MetricComparison;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
@@ -27,13 +31,14 @@ class BuildWorkspaceAnalyticsReport
     /**
      * @param  array{start?: string, end?: string, observed_through?: string, timezone?: string}  $selected
      * @param  array<string, string>|null  $channelKeys  Analytics key of each selected social account (already resolved for tenancy), keyed by account id; null means every channel.
+     * @param  PublicationFilter|null  $filter  Narrows post metrics only; followers stay account-wide.
      * @return array<string, mixed>
      */
-    public function forSelection(Workspace $workspace, array $selected = [], ?array $channelKeys = null, bool $clampToBounds = true, WeekStart $weekStart = WeekStart::DEFAULT): array
+    public function forSelection(Workspace $workspace, array $selected = [], ?array $channelKeys = null, bool $clampToBounds = true, WeekStart $weekStart = WeekStart::DEFAULT, ?PublicationFilter $filter = null): array
     {
         ['bounds' => $bounds, 'range' => $range] = $this->resolveRange($workspace, $selected, $this->keys($channelKeys), $clampToBounds);
 
-        return $this->forRange($workspace, $range, $bounds, $channelKeys, $weekStart);
+        return $this->forRange($workspace, $range, $bounds, $channelKeys, $weekStart, $filter);
     }
 
     /**
@@ -138,13 +143,13 @@ class BuildWorkspaceAnalyticsReport
     }
 
     /**
-     * The live connection status and current avatar of each key that is still a
-     * social account of the workspace. A key whose account is gone is absent, so
-     * its row keeps no status, and a row without a live avatar keeps the one its
-     * analytics rows stored.
+     * The live connection status, current avatar and verified badge of each key
+     * that is still a social account of the workspace. A key whose account is
+     * gone is absent, so its row keeps no status and no badge, and a row without
+     * a live avatar keeps the one its analytics rows stored.
      *
      * @param  list<string>  $keys
-     * @return array<string, array{status: string, avatar_url: string|null}>
+     * @return array<string, array{status: string, avatar_url: string|null, verified_badge: string|null}>
      */
     private function liveAccountsByKey(Workspace $workspace, array $keys): array
     {
@@ -153,17 +158,18 @@ class BuildWorkspaceAnalyticsReport
         return SocialAccount::query()
             ->whereBelongsTo($workspace)
             ->whereIn('id', $ids)
-            ->get(['id', 'status', 'avatar_url'])
+            ->get(['id', 'platform', 'status', 'avatar_url', 'meta'])
             ->mapWithKeys(fn (SocialAccount $account): array => [$account->id => [
                 'status' => $account->status->value,
                 'avatar_url' => $account->avatar_url,
+                'verified_badge' => $account->verified_badge,
             ]])
             ->all();
     }
 
     /**
      * @param  list<array<string, mixed>>  $rows
-     * @param  array<string, array{status: string, avatar_url: string|null}>  $liveAccounts
+     * @param  array<string, array{status: string, avatar_url: string|null, verified_badge: string|null}>  $liveAccounts
      * @return list<array<string, mixed>>
      */
     private function withLiveAccount(array $rows, array $liveAccounts): array
@@ -175,6 +181,7 @@ class BuildWorkspaceAnalyticsReport
                 ...$row,
                 'avatar_url' => data_get($live, 'avatar_url') ?? data_get($row, 'avatar_url'),
                 'status' => data_get($live, 'status'),
+                'verified_badge' => data_get($live, 'verified_badge'),
             ];
         }, $rows);
     }
@@ -205,7 +212,31 @@ class BuildWorkspaceAnalyticsReport
                 'target_since', 'oldest_reached_at', 'high_watermark_at',
                 'last_success_at', 'last_error_category',
             ])
+            ->with('socialAccount')
             ->get()
+            ->each(function (AnalyticsSyncState $state) use ($workspace): void {
+                if ($this->isImportOnHold($state, $workspace)) {
+                    $state->status = SyncStatus::Paused;
+                }
+            })
+            ->makeHidden('socialAccount')
             ->toArray();
+    }
+
+    private function isImportOnHold(AnalyticsSyncState $state, Workspace $workspace): bool
+    {
+        if ($state->collector !== SyncCollector::PublicationBackfill || $state->isTerminal()) {
+            return false;
+        }
+
+        if (! $state->socialAccount->billsXReads()) {
+            return false;
+        }
+
+        if (! $state->socialAccount->isAnalyticsEnabled()) {
+            return true;
+        }
+
+        return ! $workspace->account->wallet->covers(Operation::XPostRead, XPublicationCollector::MIN_PAGE_SIZE);
     }
 }

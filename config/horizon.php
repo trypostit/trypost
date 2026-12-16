@@ -35,18 +35,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Horizon Allowed Emails
-    |--------------------------------------------------------------------------
-    |
-    | This is a comma-separated list of email addresses that are allowed to
-    | access Horizon in non-local environments. Leave empty to deny all.
-    |
-    */
-
-    'allowed_emails' => env('HORIZON_ALLOWED_EMAILS', ''),
-
-    /*
-    |--------------------------------------------------------------------------
     | Horizon Path
     |--------------------------------------------------------------------------
     |
@@ -301,6 +289,21 @@ return [
             'nice' => 0,
         ],
 
+        'wallet' => [
+            'connection' => 'redis',
+            'queue' => ['wallet'],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'minProcesses' => 1,
+            'maxProcesses' => 2,
+            'timeout' => 60,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 128,
+            'tries' => 1,
+            'nice' => 0,
+        ],
+
         'rss-feeds' => [
             'connection' => 'redis',
             'queue' => ['rss-feeds'],
@@ -370,6 +373,12 @@ return [
                 'balanceCooldown' => 1,
             ],
 
+            'wallet' => [
+                'maxProcesses' => 3,
+                'balanceMaxShift' => 1,
+                'balanceCooldown' => 3,
+            ],
+
             'rss-feeds' => [
                 'maxProcesses' => 3,
                 'balanceMaxShift' => 1,
@@ -406,6 +415,10 @@ return [
 
             'media-adoption' => [
                 'maxProcesses' => 2,
+            ],
+
+            'wallet' => [
+                'maxProcesses' => 1,
             ],
 
             'rss-feeds' => [

@@ -1,16 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Налаштування',
     'description' => 'Керуйте профілем та налаштуваннями облікового запису',
 
     'sidebar' => [
         'back' => 'Налаштування',
+        'version' => 'Версія: :version',
         'groups' => [
             'personal' => 'Особисте',
             'workspace' => 'Робочий простір',
             'content' => 'Контент',
-            'integrations' => 'Інтеграції',
+            'developers' => 'Розробникам',
         ],
         'items' => [
             'profile' => 'Профіль',
@@ -25,6 +28,7 @@ return [
             'webhooks' => 'Вебхуки',
             'api_keys' => 'API',
             'mcp' => 'MCP',
+            'integrations' => 'Інтеграції',
             'billing' => 'Оплата',
         ],
     ],
@@ -40,7 +44,7 @@ return [
         'account_disconnected' => 'Акаунт від’єднано',
         'account_disconnected_description' => 'Отримуйте email, коли соціальний акаунт від’єднано',
         'post_note_added' => 'Нова нотатка до публікації',
-        'post_note_added_description' => 'Отримувати лист, коли учасник команди додає нотатку до публікації',
+        'post_note_added_description' => 'Отримувати лист, коли учасник команди згадує вас у нотатці або додає нотатку до публікації, яку ви створили чи прокоментували',
         'collaboration' => 'Співпраця',
         'collaboration_description' => 'Отримувати листи про запити на схвалення та схвалені або відхилені публікації',
         'inbox_activity' => 'Коментарі та відгуки',

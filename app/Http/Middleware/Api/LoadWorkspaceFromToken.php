@@ -18,6 +18,10 @@ class LoadWorkspaceFromToken
         $user = $request->user();
         $authenticatedToken = $user?->token();
 
+        if ($user?->isBlocked() === true) {
+            return response()->json(['message' => __('auth.blocked')], Response::HTTP_FORBIDDEN);
+        }
+
         if (! $authenticatedToken instanceof PassportAccessToken) {
             return response()->json(['message' => 'Token not found.'], Response::HTTP_UNAUTHORIZED);
         }
@@ -62,8 +66,7 @@ class LoadWorkspaceFromToken
             }
         }
 
-        // Match web access (EnsureAccountReady): Stripe subscription OR generic
-        // no-card trial when REQUIRE_CARD_FOR_TRIAL is disabled.
+        // Match web access (EnsureAccountReady).
         if (! config('trypost.self_hosted') && ! $workspace->account?->hasAppAccess()) {
             return response()->json(['message' => 'Active subscription required.'], Response::HTTP_PAYMENT_REQUIRED);
         }

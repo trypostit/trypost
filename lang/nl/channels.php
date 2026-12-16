@@ -7,6 +7,8 @@ return [
     'description' => 'Beheer de kanalen van deze workspace.',
     'connect' => 'Kanaal koppelen',
     'settings' => 'Kanaalinstellingen',
+    'manage' => 'Kanalen beheren',
+    'set_goal' => 'Publicatiedoel instellen',
     'publish' => 'Publiceren',
     'insights' => 'Insights',
     'new_post' => 'Nieuw bericht in dit kanaal',
@@ -170,6 +172,26 @@ return [
         'cancel' => 'Annuleren',
     ],
 
+    'list' => [
+        'search' => 'Zoeken op naam, @gebruikersnaam of netwerk',
+        'networks' => 'Netwerken',
+        'networks_search' => 'Netwerken zoeken',
+        'no_networks' => 'Geen netwerken gevonden',
+        'columns' => [
+            'channel' => 'Kanaal',
+            'timezone' => 'Tijdzone',
+            'posting_times' => 'Tijden',
+            'this_week' => 'Deze week',
+        ],
+        'posting_times_per_week' => ':count per week',
+        'no_posting_times' => 'Geen tijden',
+        'no_results' => 'Geen kanalen gevonden voor je zoekopdracht.',
+        'connection_lost' => 'Dit kanaal heeft de verbinding verloren',
+        'permissions_missing' => 'Dit kanaal heeft nieuwe rechten nodig',
+        'settings' => 'Instellingen',
+        'more_actions' => 'Meer acties',
+    ],
+
     'settings_page' => [
         'subtitle' => 'Kanaalinstellingen',
         'back' => 'Terug naar kanalen',
@@ -211,7 +233,7 @@ return [
         'generate_confirm_description' => 'Je huidige publicatietijden worden vervangen.',
         'confirm' => 'Vervangen',
         'cancel' => 'Annuleren',
-        'empty' => 'Nog geen publicatietijden. Genereer ze op basis van je doel of voeg hieronder tijden toe.',
+        'empty' => 'Nog geen publicatietijden. Genereer ze op basis van je doel of voeg hierboven tijden toe.',
         'saved' => 'Publicatieschema opgeslagen',
         'save_failed' => 'Het publicatieschema kon niet worden opgeslagen. Probeer het opnieuw.',
     ],
@@ -268,5 +290,44 @@ return [
         'blue' => 'Geverifieerd',
         'business' => 'Geverifieerde organisatie',
         'government' => 'Overheidsaccount',
+    ],
+
+    'permissions' => [
+        'on_channel' => ':channel: :message',
+        'publish' => [
+            'message' => 'TryPost kan via dit kanaal nog niet op :network publiceren. Koppel het opnieuw en sta TryPost toe te publiceren.',
+            'member_message' => 'TryPost kan via dit kanaal nog niet op :network publiceren. Een workspacebeheerder moet het opnieuw koppelen.',
+        ],
+        'insights' => [
+            'message' => 'Om de statistieken van dit kanaal te tonen, koppel je het opnieuw en sta je TryPost toe de statistieken op :network te lezen.',
+            'member_message' => 'Om de statistieken van dit kanaal te tonen, moet een workspacebeheerder het opnieuw koppelen.',
+        ],
+        'thread_replies' => [
+            'message' => 'Om reacties op :network te publiceren, koppel je dit kanaal opnieuw en sta je TryPost toe ze te plaatsen.',
+            'member_message' => 'Om reacties op :network te publiceren, moet een workspacebeheerder dit kanaal opnieuw koppelen.',
+        ],
+        'facebook_reel_cover' => [
+            'message' => 'Om een omslag aan Reels op :network toe te voegen, koppel je dit kanaal opnieuw en sta je TryPost toe die in te stellen.',
+            'member_message' => 'Om een omslag aan Reels op :network toe te voegen, moet een workspacebeheerder dit kanaal opnieuw koppelen.',
+        ],
+    ],
+
+    'x_analytics' => [
+        'title' => 'Insights',
+        'enable' => 'Insights inschakelen',
+        'description' => 'Volg de groei van je profiel en hoe je berichten presteren. Geschatte kosten: :followers_per_month per maand voor de groei van je volgers, plus :per_post per bericht.',
+        'history_cost' => 'De eerste keer worden je laatste :count berichten geïmporteerd voor maximaal :cost.',
+        'empty_title' => 'Insights staan uit voor dit kanaal',
+        'empty_description' => 'Zet ze aan om de groei van je profiel en de prestaties van je berichten te volgen. Geschatte kosten: :followers_per_month per maand voor de groei van je volgers, plus :per_post per bericht.',
+        'notice' => 'Insights staan uit voor dit kanaal, dus deze cijfers stoppen bij de laatste update.',
+        'owner_only' => 'Alleen de accounteigenaar kan Insights voor dit kanaal inschakelen.',
+        'save_failed' => 'Insights konden niet worden bijgewerkt. Probeer het opnieuw.',
+        'unfunded' => [
+            'owner' => 'Je tegoed van :balance dekt de Insights van dit kanaal niet, dus ze worden niet bijgewerkt. Waardeer op om ze bij te werken.',
+            'member' => 'Het tegoed van :balance dekt de Insights van dit kanaal niet, dus ze worden niet bijgewerkt. Om ze bij te werken, moet :owner opwaarderen.',
+            'owner_unsubscribed' => 'Je tegoed van :balance dekt de Insights van dit kanaal niet, dus ze worden niet bijgewerkt. Neem een abonnement en waardeer op om ze bij te werken.',
+            'add_funds' => 'Opwaarderen',
+            'subscribe' => 'Nu abonneren',
+        ],
     ],
 ];

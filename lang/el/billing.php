@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Χρέωση',
 
@@ -12,7 +14,6 @@ return [
     'subscribe' => [
         'billed_monthly' => 'Μηνιαία χρέωση',
         'prices' => [
-            'first_month' => '$1',
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -24,6 +25,7 @@ return [
         'yearly' => 'Ετήσια',
         'save_two_months' => '2 μήνες δωρεάν',
         'per_month' => '/μήνα',
+        'per_year' => '/έτος',
         'workspaces_one' => 'Ένα workspace',
         'workspaces_unlimited' => 'Απεριόριστα workspaces',
         'workspaces_tooltip' => 'Ένα workspace είναι ένα brand ή ένας πελάτης, ξεχωριστά από τα υπόλοιπα: με δικούς του λογαριασμούς social, υπογραφές, ετικέτες, analytics, δικαιώματα μελών και σύνδεση MCP.',
@@ -33,7 +35,6 @@ return [
         'select' => 'Επιλέξτε :plan',
         'upgrade' => 'Αναβάθμιση σε :plan',
         'downgrade' => 'Υποβάθμιση σε :plan',
-        'start_first_month' => 'Ενεργοποίηση με :price',
         'billed_yearly_total' => 'Ετήσια χρέωση · :price (2 μήνες δωρεάν)',
         'socials_tagline' => 'Ιδανικό για creators και μικρά brands.',
         'workspaces_tagline' => 'Ιδανικό για agencies και μεγαλύτερες επιχειρήσεις.',
@@ -61,28 +62,52 @@ return [
     ],
 
     'current_plan' => [
+        'statuses' => [
+            'active' => 'Ενεργό',
+            'trial' => 'Δωρεάν δοκιμή',
+            'cancelling' => 'Ακυρώθηκε',
+            'past_due' => 'Ληξιπρόθεσμο',
+        ],
         'change' => 'Αλλαγή πλάνου',
-        'price_monthly' => ':price/μήνα',
-        'price_yearly' => ':price/έτος',
+        'subscribe' => 'Εγγραφή τώρα',
         'trial_until' => 'Δοκιμαστική περίοδος έως :date',
-        'renews' => 'Ανανεώνεται αυτόματα',
         'cancelled' => 'Ακυρώθηκε, λήγει στις :date',
-        'workspaces_usage' => 'Workspaces: :count από :limit',
+        'discount_until' => 'Έκπτωση :discount έως :date',
+        'discount_forever' => 'Έκπτωση :discount σε κάθε πληρωμή',
+        'discount_once' => 'Έκπτωση :discount στην επόμενη πληρωμή',
     ],
 
     'subscription' => [
-        'title' => 'Μέθοδος πληρωμής',
+        'title' => 'Μέθοδοι πληρωμής',
+        'default' => 'Προεπιλογή',
         'description' => 'Ενημερώστε την κάρτα ή τα στοιχεία χρέωσης στο Stripe.',
         'no_payment_method' => 'Δεν υπάρχει καταχωρημένη μέθοδος πληρωμής ακόμη.',
-        'expires_on' => 'Λήγει :month/:year',
+        'expires_on' => 'Λήγει :date',
         'manage_stripe' => 'Διαχείριση στο Stripe',
     ],
 
-    'invoices' => [
-        'title' => 'Τιμολόγια',
-        'description' => 'Κατεβάστε τα προηγούμενα τιμολόγιά σας.',
+    'tabs' => [
+        'plan' => 'Πλάνο',
+        'payments' => 'Πληρωμές',
+        'balance' => 'Υπόλοιπο',
+    ],
+
+    'payments' => [
+        'columns' => [
+            'date' => 'Ημερομηνία',
+            'type' => 'Τύπος',
+            'amount' => 'Ποσό',
+            'status' => 'Κατάσταση',
+        ],
+        'kinds' => [
+            'subscription' => 'Συνδρομή',
+            'wallet' => 'Προσθήκη υπολοίπου',
+        ],
+        'empty_title' => 'Δεν υπάρχουν ακόμη πληρωμές',
+        'empty_description' => 'Οι πληρωμές σας θα εμφανίζονται εδώ μετά την πρώτη.',
         'paid' => 'Πληρωμένο',
-        'download' => 'Λήψη τιμολογίου',
+        'view' => 'Προβολή τιμολογίου',
+        'invoice_unavailable' => 'Δεν ήταν δυνατό να ανοίξει αυτό το τιμολόγιο. Δοκιμάστε ξανά.',
     ],
 
     'flash' => [
@@ -96,5 +121,43 @@ return [
         'page_title' => 'Επεξεργασία...',
         'title' => 'Επεξεργασία της συνδρομής σας',
         'description' => 'Παρακαλούμε περιμένετε όσο ρυθμίζουμε τον λογαριασμό σας. Θα πάρει μόνο μια στιγμή.',
+    ],
+    'wallet' => [
+        'subscription_required' => 'Δεν έχετε ακόμη πρόγραμμα. Για να προσθέσετε υπόλοιπο, εγγραφείτε πρώτα.',
+        'subscribe' => 'Εγγραφή τώρα',
+        'checkout_item' => 'Υπόλοιπο TryPost: US$ :amount',
+        'balance' => [
+            'title' => 'Τρέχον υπόλοιπο',
+            'description' => 'Πληρώνει τις αναρτήσεις και τα Insights σας στο X.',
+        ],
+        'add_funds' => [
+            'button' => 'Προσθήκη υπολοίπου',
+            'description' => 'Επιλέξτε ποσό από :min έως :max.',
+            'custom' => 'Άλλο ποσό',
+            'submit' => 'Προσθήκη :amount',
+            'rate_unavailable' => 'Δεν ήταν δυνατή η φόρτωση της τιμής στο νόμισμά σας. Δοκιμάστε ξανά.',
+        ],
+        'validation' => [
+            'amount' => 'Επιλέξτε ποσό από :min έως :max.',
+            'threshold_required' => 'Εισαγάγετε το υπόλοιπο στο οποίο γίνεται φόρτιση.',
+            'threshold' => 'Εισαγάγετε υπόλοιπο από :min έως :max.',
+            'monthly_limit' => 'Εισαγάγετε μηνιαίο όριο έως :max.',
+            'monthly_limit_below_amount' => 'Ορίστε μηνιαίο όριο τουλάχιστον ίσο με το ποσό που προσθέτετε.',
+        ],
+        'auto_top_up' => [
+            'needs_card' => 'Δεν έχετε αποθηκεύσει ακόμη κάρτα. Για να ενεργοποιήσετε την αυτόματη φόρτιση, προσθέστε υπόλοιπο μία φορά με την κάρτα σας.',
+            'title' => 'Αυτόματη φόρτιση',
+            'description' => 'Χρεώνουμε την κάρτα σας όταν το υπόλοιπό σας τελειώνει, ώστε οι αναρτήσεις σας στο X να συνεχίζουν να δημοσιεύονται.',
+            'enabled' => 'Αυτόματη φόρτιση',
+            'threshold' => 'Υπόλοιπο κάτω από',
+            'amount' => 'Προσθήκη',
+            'monthly_limit' => 'Μηνιαίο όριο',
+            'monthly_limit_help' => 'Αφήστε κενό για χωρίς όριο.',
+            'save' => 'Αποθήκευση',
+            'off' => 'Η αυτόματη φόρτιση είναι απενεργοποιημένη.',
+            'rule' => 'Όταν το υπόλοιπό σας πέσει κάτω από :threshold, προσθέτουμε :amount από την κάρτα σας.',
+            'rule_limit' => 'Έως :limit τον μήνα.',
+            'failed' => 'Η τελευταία αυτόματη φόρτιση δεν ολοκληρώθηκε, οπότε την απενεργοποιήσαμε. Ελέγξτε την κάρτα σας ή προσθέστε υπόλοιπο με άλλη και αποθηκεύστε για να την ενεργοποιήσετε ξανά.',
+        ],
     ],
 ];

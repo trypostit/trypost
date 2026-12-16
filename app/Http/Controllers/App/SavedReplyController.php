@@ -32,7 +32,7 @@ class SavedReplyController extends Controller
 
         $search = $request->string('search')->trim()->toString();
 
-        return Inertia::render('saved-replies/Index', [
+        return Inertia::render('app/saved-replies/Index', [
             'savedReplies' => Inertia::scroll(fn () => SavedReplyResource::collection(
                 ListSavedReplies::execute($workspace, $search)->paginate((int) config('app.pagination.default'))
             )),

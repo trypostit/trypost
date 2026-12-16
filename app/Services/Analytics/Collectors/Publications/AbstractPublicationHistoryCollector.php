@@ -15,4 +15,14 @@ abstract class AbstractPublicationHistoryCollector extends AbstractApiPublicatio
         ?string $cursor,
         CarbonImmutable $cutoff,
     ): PublicationPage;
+
+    public function pageOfSize(
+        SocialAccount $account,
+        ?string $cursor,
+        CarbonImmutable $cutoff,
+        int $pageSize,
+        ?CarbonImmutable $publishedBefore = null,
+    ): PublicationPage {
+        return $this->page($account, $cursor, $cutoff);
+    }
 }

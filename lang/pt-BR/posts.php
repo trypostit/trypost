@@ -1,7 +1,34 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'list_view' => 'Lista',
+    'board' => [
+        'view' => 'Quadro',
+        'group_by' => 'Agrupar por',
+        'group_by_value' => 'Agrupar por: :group',
+        'groups' => [
+            'status' => 'Status',
+            'tag' => 'Etiqueta',
+            'channel' => 'Canal',
+        ],
+        'columns' => [
+            'draft' => 'Rascunho',
+            'approvals' => 'Aprovações',
+            'scheduled' => 'Agendado',
+            'published' => 'Publicado',
+            'failed' => 'Falhou',
+            'untagged' => 'Sem etiqueta',
+            'no_channel' => 'Sem canal',
+        ],
+        'empty_column' => 'Nada por aqui',
+        'no_columns' => [
+            'title' => 'Nada corresponde a esses filtros',
+            'description' => 'Limpe o filtro de etiqueta ou de canal para ver todas as colunas.',
+        ],
+        'column_aria' => '{1} :name, :count post|[0,*] :name, :count posts',
+    ],
     'view_switcher' => 'Visualização do agendamento',
     'all_posts' => 'Todos os Posts',
     'composer' => [
@@ -26,6 +53,13 @@ return [
         'upload_cancel' => 'Cancelar envio',
         'upload_remove' => 'Remover',
         'dropzone_select' => 'selecione um arquivo',
+        'giphy' => [
+            'title' => 'GIPHY',
+            'search_placeholder' => 'Pesquise GIFs',
+            'empty' => 'Nenhum GIF encontrado. Tente outra pesquisa.',
+            'load_more' => 'Carregar mais',
+            'error' => 'O GIPHY não está disponível agora. Tente novamente em alguns minutos.',
+        ],
         'unsplash' => [
             'title' => 'Unsplash',
             'search_placeholder' => 'Pesquise fotos gratuitas em alta resolução',
@@ -155,6 +189,7 @@ return [
             'save' => 'Salvar',
             'photo' => 'Foto',
             'ghost_expires' => '24h restantes',
+            'poll_summary' => '0 votos · termina em :time',
         ],
         'preview_empty' => 'A prévia da publicação aparecerá aqui',
         'select_all' => 'Selecionar todos',
@@ -176,7 +211,8 @@ return [
             'top_description' => 'Coloca este post no topo da fila.',
             'add' => 'Adicionar à fila',
             'add_many' => 'Adicionar :count à fila',
-            'added' => 'Adicionado à fila|:count posts adicionados à fila',
+            'added' => '{1} Seu post foi adicionado à fila.|[0,*] Seus :count posts foram adicionados à fila.',
+            'moved_to_top' => 'Seu post foi para o topo da fila.',
             'no_slots_hint' => 'Adicione horários de postagem para usar a fila.',
             'no_slots_channels' => 'Sem horários: :channels',
             'no_slots_tooltip' => 'Sem horários de publicação para :channels. Adicione horários para usar a fila.',
@@ -246,8 +282,15 @@ return [
             'tags_invalid' => 'Digite um usuário válido do Instagram.',
             'thumbnail_tab' => 'Miniatura',
             'thumbnail_heading' => 'Escolha uma miniatura',
-            'thumbnail_hint' => 'Arraste o controle para escolher o quadro exibido como capa do vídeo.',
+            'thumbnail_hint' => 'Arraste pelos quadros do vídeo para escolher o que aparece como capa.',
             'thumbnail_value' => ':seconds segundos',
+            'thumbnail_source_frame' => 'Quadro do vídeo',
+            'thumbnail_source_image' => 'Imagem',
+            'thumbnail_image_hint' => 'Seu vídeo mostra essa imagem como capa. Use uma imagem 9:16 para nada ser cortado.',
+            'thumbnail_image_hint_own_ratio' => 'Seu vídeo mostra essa imagem como capa. Use uma imagem no formato do vídeo para nada ser cortado.',
+            'thumbnail_capture_failed' => 'Não foi possível capturar esse quadro. Envie uma imagem como capa.',
+            'thumbnail_image_upload' => 'Enviar imagem',
+            'thumbnail_image_replace' => 'Trocar imagem',
             'video_thumbnail' => 'Vídeo :number',
             'thumbnail' => 'Imagem :number',
             'cancel' => 'Cancelar',
@@ -287,9 +330,25 @@ return [
 
     'actions' => [
         'view' => 'Ver post',
+        'retry' => 'Tentar de novo',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => 'Assinar agora',
+            'blocked' => 'Seu saldo não cobre este post no X',
+            'warning' => [
+                'owner' => 'Seu saldo de :balance não cobre este post no X. Para publicar agora, adicione saldo antes.',
+                'member' => 'O saldo de :balance não cobre este post no X. Para publicar agora, :owner precisa adicionar saldo.',
+                'owner_unsubscribed' => 'Seu saldo de :balance não cobre este post no X. Para publicar agora, assine e adicione saldo.',
+            ],
+            'warning_scheduled' => [
+                'owner' => 'Seu saldo de :balance não cobre este post no X. Adicione saldo antes do horário agendado, senão ele não sai.',
+                'member' => 'O saldo de :balance não cobre este post no X. :owner precisa adicionar saldo antes do horário agendado, senão ele não sai.',
+                'owner_unsubscribed' => 'Seu saldo de :balance não cobre este post no X. Assine e adicione saldo antes do horário agendado, senão ele não sai.',
+            ],
+            'add_funds' => 'Adicionar saldo',
+        ],
         'post_type' => 'Tipo de Post',
         'board' => 'Pasta',
         'select_board' => 'Selecione uma pasta',
@@ -403,7 +462,34 @@ return [
             'topic' => 'Tópico',
             'topic_placeholder' => 'Digite o tópico',
             'topic_invalid' => 'O tópico deve ter de 1 a 50 caracteres, sem . ou &.',
-            'ghost_post_attachments' => 'Posts fantasma não aceitam anexos',
+            'ghost_post_attachments' => 'Posts temporários não aceitam anexos',
+        ],
+        'poll' => [
+            'options_required' => 'Adicione pelo menos :min opções à sua enquete.',
+            'options_distinct' => 'Cada opção da enquete precisa ser diferente. Altere a repetida.',
+            'duration_required' => 'Escolha por quanto tempo sua enquete fica aberta.',
+            'question_required' => 'Escreva a pergunta da sua enquete no texto do post.',
+            'options_max' => 'Uma enquete pode ter até :max opções. Remova as que sobram.',
+            'poll_object' => 'Envie a enquete com as opções (options) e, no X e no Mastodon, a duração (duration_minutes).',
+            'options_list' => 'Envie as opções da enquete como uma lista de textos.',
+            'choice_text' => 'Cada opção da enquete precisa ser um texto.',
+            'choice_max' => 'Cada opção da enquete pode ter até :max caracteres. Encurte a mais longa.',
+            'duration_range' => 'Uma enquete pode ficar aberta de :min minutos a :max dias. Escolha uma duração nesse intervalo.',
+            'choices' => 'Opções',
+            'choice' => 'Opção :number',
+            'choice_optional' => 'Opção :number (opcional)',
+            'add_choice' => 'Adicionar opção',
+            'remove_choice' => 'Remover opção :number',
+            'length' => 'Duração',
+            'days' => 'Dias',
+            'hours' => 'Horas',
+            'minutes' => 'Minutos',
+            'remove' => 'Remover enquete',
+            'attachments' => 'Enquetes não aceitam mídia',
+            'add' => 'Adicionar enquete',
+            'duration_whole' => 'Informe a duração da enquete em minutos inteiros.',
+            'multiple' => 'Permitir várias escolhas',
+            'hide_totals' => 'Ocultar votos até o fim',
         ],
         'linkedin' => [
             'document_title' => 'Título do documento',
@@ -461,8 +547,26 @@ return [
             'reply_placeholder' => 'Diga mais',
             'reply_label' => 'Post :number da sequência',
             'unsupported' => 'Sequências de posts não estão disponíveis nesta rede.',
+            'comment_unsupported' => 'Comentários não estão disponíveis nesta rede.',
+            'ghost_post' => 'Um post temporário não pode ter respostas. Remova as respostas ou mude o tipo para Thread.',
+            'instagram_story' => 'Stories não aceitam primeiro comentário. Remova o comentário ou mude o tipo de post.',
             'reply_empty' => 'Uma resposta da sequência está vazia.',
             'reply_too_long' => 'Uma resposta passa do limite de :limit caracteres em :over.',
+            'too_many' => '{1} Este post aceita só um comentário.|[0,*] Este post aceita até :max respostas.',
+            'add_comment' => 'Comentar',
+            'first_comment' => 'Adicionar primeiro comentário',
+            'comment_placeholder' => 'Adicione um link ou mais contexto',
+            'comment_label' => 'Seu comentário',
+            'remove_comment' => 'Remover comentário',
+            'comment_too_long' => 'Seu comentário passa do limite de :limit caracteres em :over.',
+            'comment_empty' => 'Seu comentário está vazio.',
+            'comment_attachments' => 'Comentários no LinkedIn não aceitam mídia.',
+        ],
+
+        'reconnect' => [
+            'save' => 'Salvar rascunho e reconectar',
+            'blocked' => 'Este post ainda não pode ser salvo. Aguarde os uploads terminarem e corrija o que está destacado, depois tente de novo.',
+            'pending_approval' => 'Este post está aguardando aprovação. Revise a solicitação antes de reconectar o canal.',
         ],
 
         'pinterest' => [
@@ -579,12 +683,14 @@ return [
     'status' => [
         'pending' => 'Pendente',
         'draft' => 'Rascunho',
-        'pending_approval' => 'Aguardando aprovação',
+        'pending_approval' => 'Pendente',
         'scheduled' => 'Agendado',
         'publishing' => 'Publicando',
         'retrying' => 'Tentando novamente',
         'published' => 'Publicado',
         'failed' => 'Falhou',
+        'pending_review' => 'Em revisão pelo Google',
+        'deleted_on_network' => 'Excluído',
     ],
 
     'descriptions' => [
@@ -784,12 +890,24 @@ return [
             'label' => 'Post',
             'description' => 'Tweet com texto e mídia',
         ],
+        'x_poll' => [
+            'label' => 'Enquete',
+            'description' => 'Pergunta com :min a :max opções',
+        ],
+        'mastodon_poll' => [
+            'label' => 'Enquete',
+            'description' => 'Pergunta com :min a :max opções',
+        ],
+        'threads_poll' => [
+            'label' => 'Enquete',
+            'description' => 'Pergunta com :min a :max opções',
+        ],
         'threads_post' => [
             'label' => 'Thread',
             'description' => 'Post de texto com mídia opcional',
         ],
         'threads_ghost_post' => [
-            'label' => 'Post fantasma',
+            'label' => 'Post temporário',
             'description' => 'Post só de texto, arquivado após 24 horas',
         ],
         'pinterest_pin' => [
@@ -851,9 +969,12 @@ return [
         'media_expired' => 'Este envio expirou. Adicione o arquivo novamente.',
         'cover_offset_min' => 'O tempo da capa do vídeo deve ser de 0 ms ou mais.',
         'cover_offset_max' => 'O tempo da capa do vídeo deve ser de :max ms ou menos.',
+        'cover_invalid' => 'Escolha uma imagem para a capa do vídeo.',
+        'cover_not_image' => 'A capa do vídeo precisa ser uma imagem JPEG, PNG ou WebP.',
         'media_item_shape' => 'Cada item de mídia precisa de exatamente um entre upload_token, url ou id.',
-        'media_url_unreachable' => 'Não foi possível buscar a mídia em :url.',
+        'media_url_unreachable' => 'Não foi possível buscar a mídia em :url',
         'media_type_unsupported' => 'Este tipo de arquivo não é compatível com o canal do post.',
+        'media_not_accepted' => 'Este tipo de post não aceita mídia. Mude o tipo de post para adicionar mídia.',
         'media_file_unsupported' => 'Este tipo de arquivo não é compatível.',
         'media_file_too_large' => 'Este arquivo é maior que os :size MB permitidos para o tipo dele.',
         'queue_requires_schedule' => 'Este canal ainda não tem horários de postagem. Adicione horários nas configurações do canal para usar a fila.',
@@ -871,6 +992,15 @@ return [
         'review_unconfirmed' => 'O Google nunca confirmou este post. Confira seu Perfil da Empresa e tente novamente.',
         'instagram' => [
             'processing_failed' => 'O Instagram não conseguiu processar esta mídia. Tente outro arquivo.',
+            'comment_unconfirmed' => 'O Instagram não confirmou o comentário. Confira o post no Instagram antes de tentar de novo.',
+        ],
+        'x' => [
+            'post_unconfirmed' => 'O X não confirmou este post. Confira seu perfil no X e, se ele não estiver lá, fale com o suporte para publicá-lo de novo.',
+            'insufficient_balance' => 'Seu saldo não é suficiente para publicar este post no X. Adicione saldo e escolha Tentar de novo.',
+        ],
+        'retry_unavailable' => 'Não dá para tentar este post de novo agora. Recarregue a página e confira o status dele.',
+        'pinterest' => [
+            'pin_unconfirmed' => 'O Pinterest não confirmou o Pin. Confira seu quadro no Pinterest antes de tentar de novo.',
         ],
         'content_too_long' => 'Este post tem :provided caracteres, mas o :platform permite :max.',
         'unrecognized_error' => 'O :platform retornou um erro que não conseguimos identificar. Tente novamente.',
@@ -918,10 +1048,21 @@ return [
             'media_title' => 'Opções de mídia',
         ],
     ],
+    'poll_results' => [
+        'votes' => '{1} :count voto|[0,*] :count votos',
+        'voters' => '{1} :count pessoa|[0,*] :count pessoas',
+        'final' => 'Resultado final',
+        'ended' => 'Votação encerrada',
+        'ends' => 'Termina :time',
+        'thread_post' => 'Post :number da sequência',
+        'hidden' => 'Votos ocultos até a enquete terminar',
+    ],
+
     'publish' => [
         'title' => 'Publicar',
         'all_channels' => 'Todos os canais',
         'tabs' => [
+            'label' => 'Status',
             'queue' => 'Fila',
             'approvals' => 'Aprovações',
             'drafts' => 'Rascunhos',
@@ -950,9 +1091,31 @@ return [
         'published_directly_from' => 'Publicado diretamente pelo :network',
         'slot_aria' => 'Adicionar um post em :channel no :network às :time',
         'no_time' => 'Sem horário',
+        'pending_slot' => [
+            'next' => 'Próxima vaga',
+            'top' => 'Topo da fila',
+        ],
         'new_in_slot' => 'Novo',
         'add_post_in_slot' => 'Adicionar post',
         'more_times' => 'Mais horários',
+        'instagram_comment_warning' => [
+            'badge' => 'Atenção',
+            'title' => 'Primeiro comentário não adicionado',
+            'description' => 'O Instagram não devolveu o ID deste post, então o TryPost não conseguiu adicionar seu primeiro comentário. Adicione no Instagram.',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => 'Atenção',
+            'title' => 'Capa não aplicada',
+            'description' => 'Sua imagem de capa não foi aplicada neste vídeo. Você pode definir a capa no Facebook.',
+        ],
+        'youtube_thumbnail_warning' => [
+            'badge' => 'Atenção',
+            'title' => 'Capa não aplicada',
+            'forbidden' => 'Seu canal do YouTube ainda não está verificado. Para publicar com a sua capa, verifique o canal em :url',
+            'daily_limit' => 'Seu canal atingiu o limite diário de capas personalizadas do YouTube. Amanhã seus posts voltam a sair com a capa, e a deste você pode definir no YouTube Studio.',
+            'invalid_image' => 'O YouTube não conseguiu ler sua imagem de capa. Você pode definir outra no YouTube Studio.',
+            'failed' => 'O YouTube não aplicou sua capa. Você pode definir a capa no YouTube Studio.',
+        ],
         'failure' => [
             'title' => 'Por que falhou',
             'generic' => 'Não conseguimos publicar este post.',
@@ -967,6 +1130,7 @@ return [
                 'timeout' => 'A rede demorou demais para responder.',
                 'token_expired' => 'A conexão do canal expirou. Reconecte para publicar de novo.',
                 'job_failed' => 'A publicação parou antes de a rede confirmar o post.',
+                'refused' => 'A rede recusou este post em todas as tentativas. Para publicar, use Duplicar post e agende de novo.',
             ],
         ],
         'goal' => ':sent/:goal posts enviados nesta semana',
@@ -1012,6 +1176,11 @@ return [
             'edit_labels' => 'Editar labels',
             'edit_labels_failed' => 'Não foi possível atualizar as labels. Tente novamente.',
         ],
+        'deleted_on_network' => [
+            'badge' => 'Excluído',
+            'title' => 'Excluído no :network',
+            'hint' => 'Foi removido depois de publicado, então o link e os insights dele não estão mais disponíveis.',
+        ],
         'created_by' => 'Criado por :name :when',
         'welcome' => [
             'title' => 'Boas-vindas ao TryPost 👋',
@@ -1042,13 +1211,18 @@ return [
         'channels' => 'Canais (:count)',
     ],
     'approvals' => [
-        'badge' => 'Aprovação',
         'time_passed' => 'O horário já passou',
         'approve' => 'Aprovar',
         'schedule' => 'Agendar',
         'reject' => 'Rejeitar',
         'revert' => 'Desfazer pedido de aprovação',
         'requested' => 'Aprovação solicitada',
+        'toasts' => [
+            'scheduled' => 'Post aprovado e agendado',
+            'queued' => 'Post aprovado e adicionado à fila',
+            'publishing' => 'Post aprovado e publicando agora',
+            'rejected' => 'Post rejeitado e movido para rascunhos',
+        ],
         'errors' => [
             'not_pending' => 'Este post não está mais aguardando aprovação.',
             'time_passed' => 'O horário pedido já passou. Escolha um novo horário.',

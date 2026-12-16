@@ -13,6 +13,7 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Notification\Type;
 use App\Enums\Post\PublishStatus;
 use App\Enums\PostPlatform\ContentType;
+use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Enums\SocialAccount\Status;
 use App\Exceptions\SocialAccount\NetworkAlreadyConnectedException;
@@ -21,8 +22,12 @@ use App\Mail\AccountDisconnected;
 use App\Models\Scopes\SocialAccountOrderScope;
 use App\Observers\ComposerVersionObserver;
 use App\Observers\SocialAccountObserver;
+use App\Support\ChannelPermissions;
 use App\Support\GoogleBusinessResourceName;
 use App\Support\Social\BlueskyTokenScope;
+use App\Support\Timezone;
+use App\Support\Wallet\WalletBilling;
+use Carbon\CarbonInterface;
 use Database\Factories\SocialAccountFactory;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -46,6 +51,9 @@ class SocialAccount extends Model
     /** @use HasFactory<SocialAccountFactory> */
     use HasFactory, HasUuids;
 
+    /** A channel in one of these needs reconnecting. */
+    public const array DISCONNECTED_STATUSES = [Status::Disconnected, Status::TokenExpired];
+
     public const int X_LONG_POST_LENGTH = 25000;
 
     /**
@@ -55,6 +63,13 @@ class SocialAccount extends Model
 
     /** The X verification types that show a badge: blue (paid), business (gold) and government (gray). */
     public const array X_VERIFIED_BADGES = ['blue', 'business', 'government'];
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'timezone' => Timezone::DEFAULT,
+    ];
 
     protected $fillable = [
         'workspace_id',
@@ -101,6 +116,7 @@ class SocialAccount extends Model
             'disconnected_at' => 'datetime',
             'last_used_at' => 'datetime',
             'last_verified_at' => 'datetime',
+            'x_analytics_enabled_at' => 'datetime',
             'scopes' => 'array',
             'meta' => 'array',
             'position' => 'integer',
@@ -132,11 +148,6 @@ class SocialAccount extends Model
     public function maxContentLength(): int
     {
         return $this->hasXLongPosts() ? self::X_LONG_POST_LENGTH : $this->platform->maxContentLength();
-    }
-
-    public function contentOverflow(string $content, int $reserved = 0): int
-    {
-        return max(0, mb_strlen($content) + $reserved - $this->maxContentLength());
     }
 
     /**
@@ -369,6 +380,17 @@ class SocialAccount extends Model
             || ($this->platform->extendsAccessTokenOnRefresh() && $this->is_token_expiring_soon);
     }
 
+    /**
+     * The stored zone read as its canonical identifier, so an alias the tz
+     * database renamed after it was saved never reaches Carbon.
+     */
+    protected function timezone(): Attribute
+    {
+        return Attribute::make(
+            get: fn (string $value): string => Timezone::usable($value),
+        );
+    }
+
     protected function avatarUrl(): Attribute
     {
         return Attribute::make(
@@ -438,12 +460,19 @@ class SocialAccount extends Model
     }
 
     /**
-     * Base URL of the Mastodon instance this account lives on, without a
-     * trailing slash.
+     * The Bluesky server (PDS) this account signed in through.
      */
-    public function mastodonInstance(): string
+    protected function blueskyService(): Attribute
     {
-        return rtrim((string) data_get($this->meta, 'instance', config('trypost.platforms.mastodon.default_instance')), '/');
+        return Attribute::get(fn (): string => data_get($this->meta, 'service') ?? config('trypost.platforms.bluesky.default_service'));
+    }
+
+    /**
+     * The Mastodon instance this account lives on.
+     */
+    protected function mastodonInstance(): Attribute
+    {
+        return Attribute::get(fn (): string => data_get($this->meta, 'instance') ?? config('trypost.platforms.mastodon.default_instance'));
     }
 
     /**
@@ -452,32 +481,11 @@ class SocialAccount extends Model
      */
     public function canReadMastodonStatuses(): bool
     {
-        return count(array_intersect(['read', 'read:statuses'], $this->scopes ?? [])) > 0;
-    }
-
-    /**
-     * The first requirement the stored grant does not meet, each requirement
-     * being a scope or a list of alternative scopes. An account with no stored
-     * grant (a network without scopes, or a row stored before grants were
-     * recorded) is not known to lack any.
-     *
-     * @param  string|list<string>  ...$requirements
-     */
-    public function missingScope(string|array ...$requirements): ?string
-    {
-        if (blank($this->scopes)) {
-            return null;
+        if ($this->platform !== SocialPlatform::Mastodon || blank($this->scopes)) {
+            return false;
         }
 
-        foreach ($requirements as $requirement) {
-            $alternatives = (array) $requirement;
-
-            if (array_intersect($alternatives, $this->scopes) === []) {
-                return $alternatives[0];
-            }
-        }
-
-        return null;
+        return ChannelPermissions::permits($this, GatedFeature::PrivatePostRead);
     }
 
     /**
@@ -595,12 +603,27 @@ class SocialAccount extends Model
 
     public function isDisconnected(): bool
     {
-        return $this->status === Status::Disconnected || $this->status === Status::TokenExpired;
+        return collect(self::DISCONNECTED_STATUSES)->contains($this->status);
     }
 
     public function scopeConnected(Builder $query): Builder
     {
         return $query->where('status', Status::Connected);
+    }
+
+    public function scopeDisconnected(Builder $query): Builder
+    {
+        return $query->whereIn('social_accounts.status', self::DISCONNECTED_STATUSES);
+    }
+
+    public function scopeCountChannelsBy(Builder $query, string ...$columns): Builder
+    {
+        return $query->select($columns)->selectRaw('count(*) as total')->groupBy($columns);
+    }
+
+    public function scopeWithFirstConnectedAt(Builder $query): Builder
+    {
+        return $query->selectRaw('min(social_accounts.created_at) as first_connected_at');
     }
 
     public function scopeIncludedInAnalytics(Builder $query): Builder
@@ -625,7 +648,7 @@ class SocialAccount extends Model
             SocialPlatform::Instagram, SocialPlatform::InstagramFacebook, SocialPlatform::Facebook,
             SocialPlatform::Threads, SocialPlatform::YouTube,
             SocialPlatform::GoogleBusiness, SocialPlatform::Mastodon => filled($this->scopes)
-                && $this->missingScope(...$this->platform->inboxScopes()) === null,
+                && ChannelPermissions::grants($this, $this->platform->inboxScopes()),
             default => false,
         };
     }
@@ -637,7 +660,7 @@ class SocialAccount extends Model
             ConversationKind::DirectMessage => $this->hasInboxAccess() && match ($this->platform) {
                 SocialPlatform::Bluesky => BlueskyTokenScope::allowsDirectMessages($this->access_token),
                 SocialPlatform::Instagram, SocialPlatform::InstagramFacebook, SocialPlatform::Facebook,
-                SocialPlatform::Mastodon => $this->missingScope(...$this->platform->inboxDirectMessageScopes()) === null,
+                SocialPlatform::Mastodon => ChannelPermissions::grants($this, $this->platform->inboxDirectMessageScopes()),
                 default => false,
             },
             default => $this->hasInboxAccess(),
@@ -647,6 +670,49 @@ class SocialAccount extends Model
     public function hasInboxMentionAccess(): bool
     {
         return $this->hasInboxAccess()
-            && $this->missingScope(...$this->platform->inboxMentionScopes()) === null;
+            && ChannelPermissions::grants($this, $this->platform->inboxMentionScopes());
+    }
+
+    public function scopeCollectingAnalytics(Builder $query): Builder
+    {
+        return $query->connected()->analyticsEnabled();
+    }
+
+    public function billsXReads(): bool
+    {
+        if ($this->platform !== SocialPlatform::X) {
+            return false;
+        }
+
+        return WalletBilling::isEnabled();
+    }
+
+    public function isAnalyticsEnabled(): bool
+    {
+        if (! $this->billsXReads()) {
+            return true;
+        }
+
+        return filled($this->x_analytics_enabled_at);
+    }
+
+    public function firstAnalyticsReadSince(): ?CarbonInterface
+    {
+        if (! $this->billsXReads()) {
+            return null;
+        }
+
+        return $this->x_analytics_enabled_at;
+    }
+
+    public function scopeAnalyticsEnabled(Builder $query): Builder
+    {
+        if (! WalletBilling::isEnabled()) {
+            return $query;
+        }
+
+        return $query->where(fn (Builder $allowed): Builder => $allowed
+            ->where('platform', '!=', SocialPlatform::X)
+            ->orWhereNotNull('x_analytics_enabled_at'));
     }
 }

@@ -7,6 +7,8 @@ return [
     'description' => '이 워크스페이스의 채널을 관리하세요.',
     'connect' => '채널 연결',
     'settings' => '채널 설정',
+    'manage' => '채널 관리',
+    'set_goal' => '게시 목표 설정',
     'publish' => '게시',
     'insights' => 'Insights',
     'new_post' => '이 채널에 새 게시물 작성',
@@ -170,6 +172,26 @@ return [
         'cancel' => '취소',
     ],
 
+    'list' => [
+        'search' => '이름, @사용자 이름 또는 네트워크로 검색',
+        'networks' => '네트워크',
+        'networks_search' => '네트워크 검색',
+        'no_networks' => '네트워크를 찾을 수 없습니다',
+        'columns' => [
+            'channel' => '채널',
+            'timezone' => '시간대',
+            'posting_times' => '게시 시간',
+            'this_week' => '이번 주',
+        ],
+        'posting_times_per_week' => '주 :count회',
+        'no_posting_times' => '게시 시간 없음',
+        'no_results' => '검색과 일치하는 채널이 없습니다.',
+        'connection_lost' => '이 채널의 연결이 끊어졌습니다',
+        'permissions_missing' => '이 채널에 새 권한이 필요합니다',
+        'settings' => '설정',
+        'more_actions' => '추가 작업',
+    ],
+
     'settings_page' => [
         'subtitle' => '채널 설정',
         'back' => '채널로 돌아가기',
@@ -211,7 +233,7 @@ return [
         'generate_confirm_description' => '현재 게시 시간이 바뀝니다.',
         'confirm' => '바꾸기',
         'cancel' => '취소',
-        'empty' => '아직 게시 시간이 없습니다. 목표로 생성하거나 아래에서 시간을 추가하세요.',
+        'empty' => '아직 게시 시간이 없습니다. 목표로 생성하거나 위에서 시간을 추가하세요.',
         'saved' => '게시 일정이 저장되었습니다',
         'save_failed' => '게시 일정을 저장하지 못했습니다. 다시 시도해 주세요.',
     ],
@@ -268,5 +290,44 @@ return [
         'blue' => '인증됨',
         'business' => '인증된 조직',
         'government' => '정부 계정',
+    ],
+
+    'permissions' => [
+        'on_channel' => ':channel: :message',
+        'publish' => [
+            'message' => 'TryPost는 아직 이 채널에서 :network에 게시할 수 없습니다. 다시 연결하고 TryPost가 게시하도록 허용하세요.',
+            'member_message' => 'TryPost는 아직 이 채널에서 :network에 게시할 수 없습니다. 워크스페이스 관리자가 다시 연결해야 합니다.',
+        ],
+        'insights' => [
+            'message' => '이 채널의 인사이트를 보려면 다시 연결하고 TryPost가 :network의 인사이트를 읽도록 허용하세요.',
+            'member_message' => '이 채널의 인사이트를 보려면 워크스페이스 관리자가 다시 연결해야 합니다.',
+        ],
+        'thread_replies' => [
+            'message' => ':network에 답글을 게시하려면 이 채널을 다시 연결하고 TryPost가 게시하도록 허용하세요.',
+            'member_message' => ':network에 답글을 게시하려면 워크스페이스 관리자가 이 채널을 다시 연결해야 합니다.',
+        ],
+        'facebook_reel_cover' => [
+            'message' => ':network 릴스에 커버를 추가하려면 이 채널을 다시 연결하고 TryPost가 커버를 설정하도록 허용하세요.',
+            'member_message' => ':network 릴스에 커버를 추가하려면 워크스페이스 관리자가 이 채널을 다시 연결해야 합니다.',
+        ],
+    ],
+
+    'x_analytics' => [
+        'title' => 'Insights',
+        'enable' => 'Insights 켜기',
+        'description' => '프로필 성장과 게시물 성과를 확인하세요. 예상 비용: 팔로워 증가 추적에 월 :followers_per_month, 게시물당 :per_post.',
+        'history_cost' => '처음 한 번, 최근 게시물 :count개를 최대 :cost에 가져옵니다.',
+        'empty_title' => '이 채널의 Insights가 꺼져 있습니다',
+        'empty_description' => '켜면 프로필 성장과 게시물 성과를 확인할 수 있습니다. 예상 비용: 팔로워 증가 추적에 월 :followers_per_month, 게시물당 :per_post.',
+        'notice' => '이 채널의 Insights가 꺼져 있어 이 수치는 마지막 업데이트에서 멈춰 있습니다.',
+        'owner_only' => '이 채널의 Insights는 계정 소유자만 켤 수 있습니다.',
+        'save_failed' => 'Insights를 업데이트하지 못했습니다. 다시 시도하세요.',
+        'unfunded' => [
+            'owner' => '잔액 :balance(으)로는 이 채널의 Insights 비용이 부족해 업데이트되지 않습니다. 업데이트하려면 잔액을 추가하세요.',
+            'member' => '잔액 :balance(으)로는 이 채널의 Insights 비용이 부족해 업데이트되지 않습니다. 업데이트하려면 :owner 님이 잔액을 추가해야 합니다.',
+            'owner_unsubscribed' => '잔액 :balance(으)로는 이 채널의 Insights 비용이 부족해 업데이트되지 않습니다. 업데이트하려면 구독하고 잔액을 추가하세요.',
+            'add_funds' => '잔액 추가',
+            'subscribe' => '지금 구독하기',
+        ],
     ],
 ];

@@ -2,9 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Enums\Media\CropPreset;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
+use App\Support\Social\MastodonPoll;
+use App\Support\Social\ThreadsPoll;
+use App\Support\Social\XPoll;
 
 test('content type has correct labels', function () {
     expect(ContentType::InstagramFeed->label())->toBe('Feed Post');
@@ -13,6 +17,7 @@ test('content type has correct labels', function () {
     expect(ContentType::LinkedInPost->label())->toBe('Post');
     expect(ContentType::YouTubeShort->label())->toBe('Short');
     expect(ContentType::XPost->label())->toBe('Post');
+    expect(ContentType::XPoll->label())->toBe('Poll');
     expect(ContentType::TikTokVideo->label())->toBe('Video');
     expect(ContentType::PinterestPin->label())->toBe('Pin');
     expect(ContentType::PinterestVideoPin->label())->toBe('Video Pin');
@@ -72,7 +77,7 @@ test('media rules for frontend expose the full editor rule set keyed by content 
 });
 
 test('listing array mirrors media capability fields for api and mcp', function () {
-    $listing = ContentType::PinterestCarousel->toListingArray();
+    $listing = ContentType::PinterestCarousel->toListingArray(Platform::Pinterest);
 
     expect($listing)->toMatchArray([
         'value' => 'pinterest_carousel',
@@ -83,7 +88,7 @@ test('listing array mirrors media capability fields for api and mcp', function (
         'accept_videos' => false,
     ]);
 
-    expect(ContentType::InstagramReel->toListingArray()['accept_images'])->toBeFalse();
+    expect(ContentType::InstagramReel->toListingArray(Platform::Instagram)['accept_images'])->toBeFalse();
 });
 
 test('media rules reuse enum capability helpers', function () {
@@ -104,6 +109,7 @@ test('content type maps to correct platform', function () {
     expect(ContentType::TikTokVideo->platform())->toBe(Platform::TikTok);
     expect(ContentType::YouTubeShort->platform())->toBe(Platform::YouTube);
     expect(ContentType::XPost->platform())->toBe(Platform::X);
+    expect(ContentType::XPoll->platform())->toBe(Platform::X);
     expect(ContentType::ThreadsPost->platform())->toBe(Platform::Threads);
     expect(ContentType::PinterestPin->platform())->toBe(Platform::Pinterest);
     expect(ContentType::BlueskyPost->platform())->toBe(Platform::Bluesky);
@@ -130,6 +136,7 @@ test('content type has correct max media count', function () {
     expect(ContentType::InstagramReel->maxMediaCount())->toBe(1);
     expect(ContentType::LinkedInPost->maxMediaCount())->toBe(10);
     expect(ContentType::XPost->maxMediaCount())->toBe(4);
+    expect(ContentType::XPoll->maxMediaCount())->toBe(0);
     expect(ContentType::PinterestCarousel->maxMediaCount())->toBe(5);
     expect(ContentType::BlueskyPost->maxMediaCount())->toBe(4);
 });
@@ -141,6 +148,7 @@ test('content type supports video correctly', function () {
     expect(ContentType::YouTubeShort->supportsVideo())->toBeTrue();
     expect(ContentType::LinkedInPost->supportsVideo())->toBeTrue();
     expect(ContentType::PinterestPin->supportsVideo())->toBeFalse();
+    expect(ContentType::XPoll->supportsVideo())->toBeFalse();
 });
 
 test('content type supports image correctly', function () {
@@ -153,6 +161,7 @@ test('content type supports image correctly', function () {
     expect(ContentType::FacebookStory->autoFitsImage())->toBeTrue();
     expect(ContentType::TikTokVideo->supportsImage())->toBeFalse();
     expect(ContentType::YouTubeShort->supportsImage())->toBeFalse();
+    expect(ContentType::XPoll->supportsImage())->toBeFalse();
 });
 
 test('content type supports mixed media correctly', function () {
@@ -179,6 +188,8 @@ test('content type requires media correctly', function () {
 test('media rules keep editor parity for gif and requires_media flags', function () {
     expect(ContentType::DiscordMessage->acceptsGif())->toBeTrue();
     expect(ContentType::TelegramPost->acceptsGif())->toBeTrue();
+    expect(ContentType::LinkedInPost->acceptsGif())->toBeTrue();
+    expect(ContentType::LinkedInPagePost->acceptsGif())->toBeTrue();
     expect(ContentType::InstagramFeed->mediaRules()['requires_media'])->toBeTrue();
     expect(ContentType::DiscordMessage->mediaRules()['accepts_gif'])->toBeTrue();
 });
@@ -235,7 +246,7 @@ test('media rules preserve pre-centralization editor limits for mapped types', f
         ],
         'linkedin_post' => [
             'requires_media' => false,
-            'accepts_gif' => false,
+            'accepts_gif' => true,
             'max_files' => 10,
             'max_document_bytes' => min(100 * $mb, $hardDocument),
             'max_video_bytes' => $hardVideo,
@@ -456,15 +467,14 @@ test('media rules carry crop presets and editor tab availability', function () {
     ]);
 
     expect(ContentType::GoogleBusinessPost->mediaRules()['supports_alt_text'])->toBeFalse();
-    expect(ContentType::defaultCropPresets())->toBe(['1:1', '9:16']);
+    expect(ContentType::defaultCropPresets())->toBe([CropPreset::Square, CropPreset::Portrait9x16]);
 });
 
-test('crop presets are non-empty and only use ratios the frontend editor knows', function (ContentType $type) {
-    $known = ['9:16', '2:3', '3:4', '4:5', '1:1', '4:3', '1.91:1', '16:9', '2:1'];
+test('crop presets are non-empty and never repeat', function (ContentType $type) {
+    $presets = CropPreset::valuesOf($type->cropPresets());
 
-    expect($type->cropPresets())->not->toBeEmpty()
-        ->and(array_diff($type->cropPresets(), $known))->toBe([])
-        ->and($type->cropPresets())->toBe(array_values(array_unique($type->cropPresets())));
+    expect($presets)->not->toBeEmpty()
+        ->and($presets)->toBe(array_values(array_unique($presets)));
 })->with(ContentType::cases());
 
 test('media rules carry the documented pixel limits and the platform label', function () {
@@ -504,3 +514,111 @@ test('video aspect ratio bounds are the ranges each network documents as accepte
     'x' => [ContentType::XPost, null],
     'bluesky' => [ContentType::BlueskyPost, null],
 ]);
+
+test('a post type that takes no media advertises no media capability', function (ContentType $type) {
+    expect($type->maxMediaCount())->toBe(0)
+        ->and($type->acceptsGif())->toBeFalse()
+        ->and($type->maxImageBytes())->toBeNull()
+        ->and($type->maxVideoBytes())->toBeNull()
+        ->and($type->maxDocumentBytes())->toBeNull()
+        ->and($type->maxVideoDurationSec())->toBeNull()
+        ->and($type->preferredImageDimensions())->toBe(ContentType::ThreadsGhostPost->preferredImageDimensions());
+})->with([
+    'x poll' => [ContentType::XPoll],
+    'mastodon poll' => [ContentType::MastodonPoll],
+    'threads poll' => [ContentType::ThreadsPoll],
+    'threads ghost post' => [ContentType::ThreadsGhostPost],
+]);
+
+test('a poll type names its network\'s poll rules', function (ContentType $type, string $poll) {
+    expect($type->poll())->toBe($poll)
+        ->and($type->isPoll())->toBeTrue();
+})->with([
+    'x poll' => [ContentType::XPoll, XPoll::class],
+    'mastodon poll' => [ContentType::MastodonPoll, MastodonPoll::class],
+    'threads poll' => [ContentType::ThreadsPoll, ThreadsPoll::class],
+]);
+
+test('every other type has no poll rules', function () {
+    $withPoll = collect(ContentType::cases())->filter(fn (ContentType $type): bool => filled($type->poll()))->values()->all();
+
+    expect($withPoll)->toEqualCanonicalizing([ContentType::XPoll, ContentType::MastodonPoll, ContentType::ThreadsPoll])
+        ->and(ContentType::MastodonPost->isPoll())->toBeFalse()
+        ->and(ContentType::ThreadsPost->isPoll())->toBeFalse();
+});
+
+test('a post type is compatible with the platforms it can go to', function () {
+    expect(ContentType::InstagramReel->isCompatibleWith(Platform::Instagram))->toBeTrue()
+        ->and(ContentType::InstagramReel->isCompatibleWith(Platform::InstagramFacebook))->toBeTrue()
+        ->and(ContentType::InstagramReel->isCompatibleWith(Platform::Facebook))->toBeFalse()
+        ->and(ContentType::XPoll->isCompatibleWith(Platform::X))->toBeTrue()
+        ->and(ContentType::XPoll->isCompatibleWith(Platform::Bluesky))->toBeFalse();
+});
+
+test('a linkedin comment is a reply type no post can take', function () {
+    expect(ContentType::forPlatform(Platform::LinkedIn))->not->toContain(ContentType::LinkedInComment)
+        ->and(ContentType::forPlatform(Platform::LinkedInPage))->not->toContain(ContentType::LinkedInComment)
+        ->and(ContentType::LinkedInComment->isCompatibleWith(Platform::LinkedIn))->toBeFalse()
+        ->and(ContentType::LinkedInComment->isCompatibleWith(Platform::LinkedInPage))->toBeFalse()
+        ->and(ContentType::LinkedInComment->maxMediaCount())->toBe(0)
+        ->and(ContentType::LinkedInComment->supportsImage())->toBeFalse()
+        ->and(ContentType::LinkedInComment->supportsVideo())->toBeFalse()
+        ->and(ContentType::LinkedInComment->supportsDocument())->toBeFalse()
+        ->and(ContentType::LinkedInComment->requiresMedia())->toBeFalse();
+});
+
+test('an instagram comment is a text-only reply type no post can take', function (Platform $platform) {
+    expect(ContentType::forPlatform($platform))->not->toContain(ContentType::InstagramComment)
+        ->and(ContentType::InstagramComment->isCompatibleWith($platform))->toBeFalse()
+        ->and(ContentType::InstagramComment->isComment())->toBeTrue()
+        ->and(ContentType::InstagramComment->maxMediaCount())->toBe(0)
+        ->and(ContentType::InstagramComment->supportsImage())->toBeFalse()
+        ->and(ContentType::InstagramComment->supportsVideo())->toBeFalse()
+        ->and(ContentType::InstagramComment->supportsDocument())->toBeFalse()
+        ->and(ContentType::InstagramComment->requiresMedia())->toBeFalse();
+})->with([Platform::Instagram, Platform::InstagramFacebook]);
+
+test('an instagram account connected through facebook gets the same post types as instagram', function () {
+    expect(ContentType::forPlatform(Platform::InstagramFacebook))->toBe(ContentType::forPlatform(Platform::Instagram))
+        ->and(array_values(ContentType::forPlatform(Platform::Instagram)))->toBe([ContentType::InstagramFeed, ContentType::InstagramReel, ContentType::InstagramStory]);
+});
+
+test('a type without images lists no alt text and a type without video accepts no mov', function (ContentType $type) {
+    if (! $type->supportsImage()) {
+        expect($type->supportsImageAltText())->toBeFalse();
+    }
+
+    if (! $type->supportsVideo()) {
+        expect($type->acceptsMov())->toBeFalse();
+    }
+
+    expect($type->toListingArray($type->platform()))->toMatchArray([
+        'accepts_mov' => $type->acceptsMov(),
+        'supports_alt_text' => $type->supportsImageAltText(),
+        'supports_video_alt_text' => $type->supportsVideoAltText(),
+    ]);
+})->with(ContentType::cases());
+
+test('only bluesky, mastodon, threads and discord take alt text on a video', function (ContentType $type) {
+    $expected = in_array($type, [ContentType::BlueskyPost, ContentType::MastodonPost, ContentType::ThreadsPost, ContentType::DiscordMessage], true);
+
+    expect($type->supportsVideoAltText())->toBe($expected)
+        ->and($type->mediaRules()['supports_video_alt_text'])->toBe($expected);
+})->with(ContentType::cases());
+
+test('a facebook feed video and reel take a frame or an image as their cover', function () {
+    expect(ContentType::FacebookPost->mediaRules())->toMatchArray([
+        'supports_video_cover' => false,
+        'supports_custom_video_cover' => true,
+    ])->and(ContentType::FacebookReel->mediaRules())->toMatchArray([
+        'supports_video_cover' => false,
+        'supports_custom_video_cover' => true,
+    ])->and(ContentType::FacebookStory->supportsCustomVideoCover())->toBeFalse();
+});
+
+test('a facebook reel takes no cover while the reel cover is off, and the feed video still does', function () {
+    config(['trypost.platforms.facebook.scopes' => ['public_profile', 'pages_show_list', 'pages_read_engagement', 'pages_manage_posts']]);
+
+    expect(ContentType::FacebookReel->supportsCustomVideoCover())->toBeFalse()
+        ->and(ContentType::FacebookPost->supportsCustomVideoCover())->toBeTrue();
+});

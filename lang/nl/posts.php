@@ -1,7 +1,34 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'list_view' => 'Lijst',
+    'board' => [
+        'view' => 'Bord',
+        'group_by' => 'Groeperen op',
+        'group_by_value' => 'Groeperen op: :group',
+        'groups' => [
+            'status' => 'Status',
+            'tag' => 'Label',
+            'channel' => 'Kanaal',
+        ],
+        'columns' => [
+            'draft' => 'Concept',
+            'approvals' => 'Goedkeuringen',
+            'scheduled' => 'Gepland',
+            'published' => 'Gepubliceerd',
+            'failed' => 'Mislukt',
+            'untagged' => 'Zonder label',
+            'no_channel' => 'Geen kanaal',
+        ],
+        'empty_column' => 'Niets hier',
+        'no_columns' => [
+            'title' => 'Niets komt overeen met deze filters',
+            'description' => 'Wis het label- of kanaalfilter om alle kolommen te zien.',
+        ],
+        'column_aria' => '{1} :name, :count post|[0,*] :name, :count posts',
+    ],
     'view_switcher' => 'Planningweergave',
     'all_posts' => 'Alle posts',
     'composer' => [
@@ -26,6 +53,13 @@ return [
         'upload_cancel' => 'Upload annuleren',
         'upload_remove' => 'Verwijderen',
         'dropzone_select' => 'selecteer een bestand',
+        'giphy' => [
+            'title' => 'GIPHY',
+            'search_placeholder' => 'Zoek GIF\'s',
+            'empty' => 'Geen GIF\'s gevonden. Probeer een andere zoekopdracht.',
+            'load_more' => 'Meer laden',
+            'error' => 'GIPHY is nu niet beschikbaar. Probeer het over een paar minuten opnieuw.',
+        ],
         'unsplash' => [
             'title' => 'Unsplash',
             'search_placeholder' => 'Zoek gratis foto\'s in hoge resolutie',
@@ -155,6 +189,7 @@ return [
             'save' => 'Bewaren',
             'photo' => 'Foto',
             'ghost_expires' => 'Nog 24 u',
+            'poll_summary' => '0 stemmen · nog :time',
         ],
         'preview_empty' => 'Je berichtvoorbeeld verschijnt hier',
         'select_all' => 'Alles selecteren',
@@ -176,7 +211,8 @@ return [
             'top_description' => 'Zet dit bericht bovenaan de wachtrij.',
             'add' => 'Toevoegen aan wachtrij',
             'add_many' => ':count toevoegen aan wachtrij',
-            'added' => 'Toegevoegd aan wachtrij|:count berichten toegevoegd aan wachtrij',
+            'added' => '{1} Je bericht is aan de wachtrij toegevoegd.|[0,*] Je :count berichten zijn aan de wachtrij toegevoegd.',
+            'moved_to_top' => 'Je bericht staat nu bovenaan de wachtrij.',
             'no_slots_hint' => 'Voeg publicatietijden toe om de wachtrij te gebruiken.',
             'no_slots_channels' => 'Geen publicatietijden: :channels',
             'no_slots_tooltip' => 'Geen publicatietijden voor :channels. Voeg tijden toe om de wachtrij te gebruiken.',
@@ -246,8 +282,15 @@ return [
             'tags_invalid' => 'Voer een geldige Instagram-gebruikersnaam in.',
             'thumbnail_tab' => 'Miniatuur',
             'thumbnail_heading' => 'Kies een miniatuur',
-            'thumbnail_hint' => 'Sleep de schuifregelaar om het beeld te kiezen dat als omslag van de video wordt getoond.',
+            'thumbnail_hint' => 'Sleep langs de beelden van de video om het beeld te kiezen dat als omslag wordt getoond.',
             'thumbnail_value' => ':seconds seconden',
+            'thumbnail_source_frame' => 'Videoframe',
+            'thumbnail_source_image' => 'Afbeelding',
+            'thumbnail_image_hint' => 'Je video toont deze afbeelding als omslag. Gebruik een afbeelding van 9:16 zodat er niets wordt afgesneden.',
+            'thumbnail_image_hint_own_ratio' => 'Je video toont deze afbeelding als omslag. Gebruik een afbeelding in het formaat van je video zodat er niets wordt afgesneden.',
+            'thumbnail_capture_failed' => 'Dit videoframe kon niet worden vastgelegd. Upload in plaats daarvan een afbeelding als omslag.',
+            'thumbnail_image_upload' => 'Afbeelding uploaden',
+            'thumbnail_image_replace' => 'Vervangen',
             'video_thumbnail' => 'Video :number',
             'thumbnail' => 'Afbeelding :number',
             'cancel' => 'Annuleren',
@@ -287,9 +330,25 @@ return [
 
     'actions' => [
         'view' => 'Post bekijken',
+        'retry' => 'Opnieuw proberen',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => 'Nu abonneren',
+            'blocked' => 'Je tegoed is niet genoeg voor deze post op X',
+            'warning' => [
+                'owner' => 'Je tegoed van :balance dekt deze post op X niet. Waardeer eerst op om hem nu te publiceren.',
+                'member' => 'Het tegoed van :balance dekt deze post op X niet. Om hem nu te publiceren, moet :owner opwaarderen.',
+                'owner_unsubscribed' => 'Je tegoed van :balance dekt deze post op X niet. Neem een abonnement en waardeer op om hem nu te publiceren.',
+            ],
+            'warning_scheduled' => [
+                'owner' => 'Je tegoed van :balance dekt deze post op X niet. Waardeer op vóór het geplande tijdstip, anders wordt hij niet gepubliceerd.',
+                'member' => 'Het tegoed van :balance dekt deze post op X niet. :owner moet vóór het geplande tijdstip opwaarderen, anders wordt hij niet gepubliceerd.',
+                'owner_unsubscribed' => 'Je tegoed van :balance dekt deze post op X niet. Neem een abonnement en waardeer op vóór het geplande tijdstip, anders wordt hij niet gepubliceerd.',
+            ],
+            'add_funds' => 'Opwaarderen',
+        ],
         'post_type' => 'Posttype',
         'board' => 'Bord',
         'select_board' => 'Selecteer een bord',
@@ -405,6 +464,33 @@ return [
             'topic_invalid' => 'Het onderwerp moet 1 tot 50 tekens hebben, zonder . of &.',
             'ghost_post_attachments' => 'Ghost-posts ondersteunen geen bijlagen',
         ],
+        'poll' => [
+            'options_required' => 'Voeg minstens :min keuzes toe aan je poll.',
+            'options_distinct' => 'Elke keuze in de poll moet anders zijn. Pas de dubbele aan.',
+            'duration_required' => 'Kies hoe lang je poll openstaat.',
+            'question_required' => 'Schrijf de vraag van je poll in de tekst van het bericht.',
+            'options_max' => 'Een poll kan maximaal :max keuzes hebben. Verwijder de overige.',
+            'poll_object' => 'Stuur de poll met de keuzes (options) en, op X en Mastodon, de duur (duration_minutes).',
+            'options_list' => 'Stuur de keuzes van de poll als een lijst met tekst.',
+            'choice_text' => 'Elke keuze in de poll moet tekst zijn.',
+            'choice_max' => 'Elke keuze in de poll mag maximaal :max tekens hebben. Maak de langere korter.',
+            'duration_range' => 'Een poll kan van :min minuten tot :max dagen openstaan. Kies een duur binnen dat bereik.',
+            'choices' => 'Keuzes',
+            'choice' => 'Keuze :number',
+            'choice_optional' => 'Keuze :number (optioneel)',
+            'add_choice' => 'Keuze toevoegen',
+            'remove_choice' => 'Keuze :number verwijderen',
+            'length' => 'Duur',
+            'days' => 'Dagen',
+            'hours' => 'Uren',
+            'minutes' => 'Minuten',
+            'remove' => 'Poll verwijderen',
+            'attachments' => 'Een poll ondersteunt geen media',
+            'add' => 'Poll toevoegen',
+            'duration_whole' => 'Geef de duur van de poll op in hele minuten.',
+            'multiple' => 'Meerdere keuzes toestaan',
+            'hide_totals' => 'Stemmen verbergen tot het einde',
+        ],
         'linkedin' => [
             'document_title' => 'Documenttitel',
             'document_title_placeholder' => 'Getoond op je PDF-documentpost',
@@ -461,8 +547,26 @@ return [
             'reply_placeholder' => 'Vertel meer',
             'reply_label' => 'Bericht :number van de thread',
             'unsupported' => 'Threads van berichten zijn niet beschikbaar op dit netwerk.',
+            'comment_unsupported' => 'Reacties zijn niet beschikbaar op dit netwerk.',
+            'ghost_post' => 'Een ghost-post kan geen reacties hebben. Verwijder de reacties of kies het type Thread.',
+            'instagram_story' => 'Stories ondersteunen geen eerste reactie. Verwijder de reactie of wijzig het berichttype.',
             'reply_empty' => 'Een antwoord in de thread is leeg.',
             'reply_too_long' => 'Een antwoord overschrijdt de limiet van :limit tekens met :over.',
+            'too_many' => '{1} Dit bericht neemt maar één reactie.|[0,*] Dit bericht neemt maximaal :max antwoorden.',
+            'add_comment' => 'Reactie toevoegen',
+            'first_comment' => 'Eerste reactie toevoegen',
+            'comment_placeholder' => 'Voeg een link of meer context toe',
+            'comment_label' => 'Je reactie',
+            'remove_comment' => 'Reactie verwijderen',
+            'comment_too_long' => 'Je reactie overschrijdt de limiet van :limit tekens met :over.',
+            'comment_empty' => 'Je reactie is leeg.',
+            'comment_attachments' => 'Reacties op LinkedIn kunnen geen media bevatten.',
+        ],
+
+        'reconnect' => [
+            'save' => 'Concept opslaan en opnieuw koppelen',
+            'blocked' => 'Dit bericht kan nog niet worden opgeslagen. Wacht tot de uploads klaar zijn en los op wat gemarkeerd is, en probeer het opnieuw.',
+            'pending_approval' => 'Deze post wacht op goedkeuring. Beoordeel het verzoek voordat je het kanaal opnieuw verbindt.',
         ],
 
         'pinterest' => [
@@ -579,12 +683,14 @@ return [
     'status' => [
         'pending' => 'In afwachting',
         'draft' => 'Concept',
-        'pending_approval' => 'Wacht op goedkeuring',
+        'pending_approval' => 'In afwachting',
         'scheduled' => 'Gepland',
         'publishing' => 'Publiceren',
         'retrying' => 'Opnieuw proberen',
         'published' => 'Gepubliceerd',
         'failed' => 'Mislukt',
+        'pending_review' => 'In beoordeling bij Google',
+        'deleted_on_network' => 'Verwijderd',
     ],
 
     'descriptions' => [
@@ -784,6 +890,18 @@ return [
             'label' => 'Post',
             'description' => 'Tweet met tekst en media',
         ],
+        'x_poll' => [
+            'label' => 'Poll',
+            'description' => 'Vraag met :min tot :max keuzes',
+        ],
+        'mastodon_poll' => [
+            'label' => 'Poll',
+            'description' => 'Vraag met :min tot :max keuzes',
+        ],
+        'threads_poll' => [
+            'label' => 'Poll',
+            'description' => 'Vraag met :min tot :max keuzes',
+        ],
         'threads_post' => [
             'label' => 'Thread',
             'description' => 'Tekstpost met optionele media',
@@ -851,9 +969,12 @@ return [
         'media_expired' => 'Deze upload is verlopen. Voeg het bestand opnieuw toe.',
         'cover_offset_min' => 'Het tijdstip van de video-omslag moet 0 ms of meer zijn.',
         'cover_offset_max' => 'Het tijdstip van de video-omslag mag maximaal :max ms zijn.',
+        'cover_invalid' => 'Kies een afbeelding als omslag van de video.',
+        'cover_not_image' => 'De omslag van de video moet een JPEG-, PNG- of WebP-afbeelding zijn.',
         'media_item_shape' => 'Elk media-item heeft precies één van upload_token, url of id nodig.',
-        'media_url_unreachable' => 'Media kon niet worden opgehaald van :url.',
+        'media_url_unreachable' => 'Media kon niet worden opgehaald van :url',
         'media_type_unsupported' => 'Dit bestandstype wordt niet ondersteund door het kanaal van de post.',
+        'media_not_accepted' => 'Dit type post kan geen media bevatten. Wijzig het type post om media toe te voegen.',
         'media_file_unsupported' => 'Dit bestandstype wordt niet ondersteund.',
         'media_file_too_large' => 'Dit bestand is groter dan de :size MB die voor dit type is toegestaan.',
         'queue_requires_schedule' => 'Dit kanaal heeft nog geen publicatietijden. Voeg tijden toe in de kanaalinstellingen om de wachtrij te gebruiken.',
@@ -871,6 +992,15 @@ return [
         'review_unconfirmed' => 'Google heeft dit bericht nooit bevestigd. Controleer je bedrijfsprofiel en probeer het opnieuw.',
         'instagram' => [
             'processing_failed' => 'Instagram kon dit bestand niet verwerken. Probeer een ander bestand.',
+            'comment_unconfirmed' => 'Instagram heeft de reactie niet bevestigd. Controleer je bericht op Instagram voordat je het opnieuw probeert.',
+        ],
+        'x' => [
+            'post_unconfirmed' => 'X heeft deze post niet bevestigd. Controleer je X-profiel en neem contact op met support als hij er niet staat, zodat hij opnieuw wordt gepubliceerd.',
+            'insufficient_balance' => 'Je tegoed is niet genoeg om deze post op X te publiceren. Waardeer op en kies Opnieuw proberen.',
+        ],
+        'retry_unavailable' => 'Je kunt deze post nu niet opnieuw proberen. Laad de pagina opnieuw en controleer de status.',
+        'pinterest' => [
+            'pin_unconfirmed' => 'Pinterest heeft de pin niet bevestigd. Controleer je bord op Pinterest voordat je het opnieuw probeert.',
         ],
         'content_too_long' => 'Deze post heeft :provided tekens, maar :platform staat er :max toe.',
         'unrecognized_error' => ':platform gaf een fout die we niet konden herkennen. Probeer het opnieuw.',
@@ -918,10 +1048,21 @@ return [
             'media_title' => 'Media-opties',
         ],
     ],
+    'poll_results' => [
+        'votes' => '{1} :count stem|[0,*] :count stemmen',
+        'voters' => '{1} :count persoon|[0,*] :count personen',
+        'final' => 'Eindresultaat',
+        'ended' => 'Stemmen gesloten',
+        'ends' => 'Eindigt :time',
+        'thread_post' => 'Bericht :number van de thread',
+        'hidden' => 'Stemmen verborgen tot de poll afloopt',
+    ],
+
     'publish' => [
         'title' => 'Publiceren',
         'all_channels' => 'Alle kanalen',
         'tabs' => [
+            'label' => 'Status',
             'queue' => 'Wachtrij',
             'approvals' => 'Goedkeuringen',
             'drafts' => 'Concepten',
@@ -950,9 +1091,31 @@ return [
         'published_directly_from' => 'Rechtstreeks gepubliceerd vanuit :network',
         'slot_aria' => 'Bericht toevoegen aan :channel op :network om :time',
         'no_time' => 'Geen tijd',
+        'pending_slot' => [
+            'next' => 'Volgend slot',
+            'top' => 'Bovenaan',
+        ],
         'new_in_slot' => 'Nieuw',
         'add_post_in_slot' => 'Post toevoegen',
         'more_times' => 'Meer tijden',
+        'instagram_comment_warning' => [
+            'badge' => 'Let op',
+            'title' => 'Eerste reactie niet toegevoegd',
+            'description' => 'Instagram gaf de ID van dit bericht niet terug, dus TryPost kon je eerste reactie niet toevoegen. Voeg die toe op Instagram.',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => 'Let op',
+            'title' => 'Omslag niet toegepast',
+            'description' => 'Je omslagafbeelding is niet op deze video toegepast. Je kunt die instellen op Facebook.',
+        ],
+        'youtube_thumbnail_warning' => [
+            'badge' => 'Let op',
+            'title' => 'Omslag niet toegepast',
+            'forbidden' => 'Je YouTube-kanaal is nog niet geverifieerd. Verifieer het via :url om met je eigen omslag te publiceren.',
+            'daily_limit' => 'Je kanaal heeft de daglimiet voor eigen omslagen op YouTube bereikt. Morgen krijgen je posts weer hun omslag, en die van deze kun je instellen in YouTube Studio.',
+            'invalid_image' => 'YouTube kon je omslagafbeelding niet lezen. Je kunt een andere instellen in YouTube Studio.',
+            'failed' => 'YouTube heeft je omslag niet toegepast. Je kunt hem instellen in YouTube Studio.',
+        ],
         'failure' => [
             'title' => 'Waarom het mislukte',
             'generic' => 'We konden deze post niet publiceren.',
@@ -967,6 +1130,7 @@ return [
                 'timeout' => 'Het netwerk deed er te lang over om te antwoorden.',
                 'token_expired' => 'De verbinding van het kanaal is verlopen. Verbind het opnieuw om weer te publiceren.',
                 'job_failed' => 'Het publiceren stopte voordat het netwerk de post bevestigde.',
+                'refused' => 'Het netwerk heeft deze post bij elke poging geweigerd. Gebruik Post dupliceren en plan hem opnieuw om hem te publiceren.',
             ],
         ],
         'goal' => ':sent/:goal berichten deze week verzonden',
@@ -1012,6 +1176,11 @@ return [
             'edit_labels' => 'Labels bewerken',
             'edit_labels_failed' => 'Labels konden niet worden bijgewerkt. Probeer het opnieuw.',
         ],
+        'deleted_on_network' => [
+            'badge' => 'Verwijderd',
+            'title' => 'Verwijderd op :network',
+            'hint' => 'Hij is na publicatie verwijderd, dus de link en de berichtinzichten zijn niet meer beschikbaar.',
+        ],
         'created_by' => 'Gemaakt door :name :when',
         'welcome' => [
             'title' => 'Welkom bij TryPost 👋',
@@ -1042,13 +1211,18 @@ return [
         'channels' => 'Kanalen (:count)',
     ],
     'approvals' => [
-        'badge' => 'Goedkeuring',
         'time_passed' => 'Tijdstip verstreken',
         'approve' => 'Goedkeuren',
         'schedule' => 'Inplannen',
         'reject' => 'Afwijzen',
         'revert' => 'Goedkeuringsverzoek intrekken',
         'requested' => 'Goedkeuring aangevraagd',
+        'toasts' => [
+            'scheduled' => 'Post goedgekeurd en ingepland',
+            'queued' => 'Post goedgekeurd en aan de wachtrij toegevoegd',
+            'publishing' => 'Post goedgekeurd, wordt nu gepubliceerd',
+            'rejected' => 'Post afgewezen en naar concepten verplaatst',
+        ],
         'errors' => [
             'not_pending' => 'Dit bericht wacht niet meer op goedkeuring.',
             'time_passed' => 'Het gevraagde tijdstip is voorbij. Kies een nieuw tijdstip.',

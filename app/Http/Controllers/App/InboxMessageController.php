@@ -31,7 +31,7 @@ class InboxMessageController extends Controller
         $workspace = $request->user()->currentWorkspace;
         $this->authorize('createPost', $workspace);
 
-        return Inertia::render('inbox/Index', BuildInboxPageProps::execute(
+        return Inertia::render('app/inbox/Index', BuildInboxPageProps::execute(
             $request->user(),
             $workspace,
             $this->scopedFilters($request, InboxFilters::fromArray($request->validated()), $account),

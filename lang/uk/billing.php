@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Оплата',
 
@@ -12,7 +14,6 @@ return [
     'subscribe' => [
         'billed_monthly' => 'Щомісячна оплата',
         'prices' => [
-            'first_month' => '$1',
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -24,6 +25,7 @@ return [
         'yearly' => 'Щороку',
         'save_two_months' => '2 місяці безкоштовно',
         'per_month' => '/місяць',
+        'per_year' => '/рік',
         'workspaces_one' => 'Один workspace',
         'workspaces_unlimited' => 'Необмежена кількість workspace',
         'workspaces_tooltip' => 'Workspace — це один бренд або клієнт, відокремлений від інших: власні соцмережі, підписи, мітки, аналітика, права учасників і підключення MCP.',
@@ -33,7 +35,6 @@ return [
         'select' => 'Обрати :plan',
         'upgrade' => 'Перейти на :plan',
         'downgrade' => 'Понизити до :plan',
-        'start_first_month' => 'Активувати за :price',
         'billed_yearly_total' => 'Оплата раз на рік · :price (2 місяці безкоштовно)',
         'socials_tagline' => 'Для авторів і невеликих брендів.',
         'workspaces_tagline' => 'Для агентств і великого бізнесу.',
@@ -61,28 +62,52 @@ return [
     ],
 
     'current_plan' => [
+        'statuses' => [
+            'active' => 'Активний',
+            'trial' => 'Пробний період',
+            'cancelling' => 'Скасовано',
+            'past_due' => 'Прострочено',
+        ],
         'change' => 'Змінити план',
-        'price_monthly' => ':price/місяць',
-        'price_yearly' => ':price/рік',
+        'subscribe' => 'Оформити підписку',
         'trial_until' => 'Пробний період до :date',
-        'renews' => 'Поновлюється автоматично',
         'cancelled' => 'Скасовано, діє до :date',
-        'workspaces_usage' => 'Робочі простори: :count з :limit',
+        'discount_until' => 'Знижка :discount до :date',
+        'discount_forever' => 'Знижка :discount на кожен платіж',
+        'discount_once' => 'Знижка :discount на наступний платіж',
     ],
 
     'subscription' => [
-        'title' => 'Спосіб оплати',
+        'title' => 'Способи оплати',
+        'default' => 'Основна',
         'description' => 'Оновіть картку або платіжні дані в Stripe.',
         'no_payment_method' => 'Спосіб оплати ще не додано.',
-        'expires_on' => 'Діє до :month/:year',
+        'expires_on' => 'Діє до :date',
         'manage_stripe' => 'Керувати в Stripe',
     ],
 
-    'invoices' => [
-        'title' => 'Рахунки',
-        'description' => 'Завантажуйте минулі рахунки.',
+    'tabs' => [
+        'plan' => 'План',
+        'payments' => 'Платежі',
+        'balance' => 'Баланс',
+    ],
+
+    'payments' => [
+        'columns' => [
+            'date' => 'Дата',
+            'type' => 'Тип',
+            'amount' => 'Сума',
+            'status' => 'Статус',
+        ],
+        'kinds' => [
+            'subscription' => 'Підписка',
+            'wallet' => 'Поповнення балансу',
+        ],
+        'empty_title' => 'Платежів поки немає',
+        'empty_description' => 'Платежі з’являться тут після першої оплати.',
         'paid' => 'Оплачено',
-        'download' => 'Завантажити рахунок',
+        'view' => 'Відкрити рахунок',
+        'invoice_unavailable' => 'Не вдалося відкрити цей рахунок. Спробуйте ще раз.',
     ],
 
     'flash' => [
@@ -96,5 +121,43 @@ return [
         'page_title' => 'Обробка...',
         'title' => 'Обробка вашої підписки',
         'description' => 'Зачекайте, поки ми налаштуємо ваш обліковий запис. Це займе лише мить.',
+    ],
+    'wallet' => [
+        'subscription_required' => 'У вас поки немає тарифу. Щоб поповнити баланс, спершу оформіть підписку.',
+        'subscribe' => 'Оформити підписку',
+        'checkout_item' => 'Баланс TryPost: US$ :amount',
+        'balance' => [
+            'title' => 'Поточний баланс',
+            'description' => 'Оплачує ваші дописи й Insights в X.',
+        ],
+        'add_funds' => [
+            'button' => 'Поповнити',
+            'description' => 'Оберіть суму від :min до :max.',
+            'custom' => 'Інша сума',
+            'submit' => 'Поповнити на :amount',
+            'rate_unavailable' => 'Не вдалося завантажити ціну у вашій валюті. Спробуйте ще раз.',
+        ],
+        'validation' => [
+            'amount' => 'Оберіть суму від :min до :max.',
+            'threshold_required' => 'Вкажіть баланс, за якого буде поповнення.',
+            'threshold' => 'Вкажіть баланс від :min до :max.',
+            'monthly_limit' => 'Вкажіть місячний ліміт до :max.',
+            'monthly_limit_below_amount' => 'Місячний ліміт має бути не меншим за суму поповнення.',
+        ],
+        'auto_top_up' => [
+            'needs_card' => 'Ви ще не зберегли картку. Щоб увімкнути автопоповнення, один раз поповніть баланс своєю карткою.',
+            'title' => 'Автопоповнення',
+            'description' => 'Ми списуємо кошти з вашої картки, коли баланс на межі, щоб ваші дописи в X і далі виходили.',
+            'enabled' => 'Поповнювати автоматично',
+            'threshold' => 'Коли баланс нижче',
+            'amount' => 'Поповнювати на',
+            'monthly_limit' => 'Місячний ліміт',
+            'monthly_limit_help' => 'Залиште порожнім, щоб не обмежувати.',
+            'save' => 'Зберегти',
+            'off' => 'Автопоповнення вимкнено.',
+            'rule' => 'Коли баланс опускається нижче :threshold, ми поповнюємо його на :amount з вашої картки.',
+            'rule_limit' => 'До :limit на місяць.',
+            'failed' => 'Останнє автопоповнення не пройшло, тому ми його вимкнули. Перевірте картку або поповніть баланс іншою, потім збережіть, щоб увімкнути знову.',
+        ],
     ],
 ];

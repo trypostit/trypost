@@ -6,17 +6,10 @@ return [
     'title' => 'MCP',
     'subtitle' => 'Koppel AI-assistenten aan je workspace.',
     'copy' => 'Kopiëren',
-    'connect' => 'Verbind :client',
     'name_label' => 'Naam',
     'url_label' => 'Server-URL',
     'config_label' => 'Config',
-    'tabs' => [
-        'connected' => 'Gekoppelde apps',
-        'connect' => 'App koppelen',
-    ],
-    'connect_other' => 'Koppelen',
-    'other_hint' => 'Elke app die MCP ondersteunt.',
-    'other_dialog_title' => 'Koppel TryPost aan een andere app',
+    'connect_app' => 'App koppelen',
     'connected_description' => 'Assistenten waarmee je bent ingelogd. Koppel apps los die je niet meer gebruikt.',
     'connected_empty_title' => 'Geen gekoppelde apps',
     'connected_empty' => 'Koppel Claude, ChatGPT of een andere app om die hier te zien.',
@@ -52,30 +45,16 @@ return [
         'error_code' => 'Fout: :error',
     ],
 
-    'other_clients_title' => 'Andere apps',
-
     'dialog' => [
         'title' => 'Koppel TryPost aan :client',
         'description' => 'Duurt ongeveer een minuut. Deze pagina werkt bij zodra je gekoppeld bent.',
         'open' => ':client openen',
         'steps' => [
-            'claude' => [
-                'paste' => 'Plak de URL in het URL-veld van de connector',
-                'add' => 'Klik op Toevoegen en daarna op Verbinden',
-                'login' => 'Log in bij TryPost en kies de workspace',
-            ],
-            'chatgpt' => [
-                'developer' => 'Zet de ontwikkelaarsmodus aan in de instellingen van ChatGPT',
-                'create' => 'Maak een app met de naam TryPost en plak de URL',
-                'login' => 'Log in bij TryPost en kies de workspace',
-            ],
-            'other' => [
-                'add' => 'Voeg een eigen MCP-server toe in je app',
-                'paste' => 'Plak de naam en URL, of de configuratie',
-                'login' => 'Log in bij TryPost en kies de workspace',
-            ],
+            'open' => 'Open TryPost in :client en klik op Verbinden',
+            'login' => 'Log in bij TryPost en kies de workspace',
+            'add_chatgpt' => 'Zet Developer mode aan in ChatGPT, maak een connector en plak deze waarden. ChatGPT moet het adres van je TryPost via openbare HTTPS kunnen bereiken.',
+            'add_claude' => 'Voeg een eigen connector toe in Claude en plak deze waarden. Claude moet het adres van je TryPost via openbare HTTPS kunnen bereiken.',
         ],
         'waiting' => 'Wachten tot je AI verbindt…',
     ],
-
 ];

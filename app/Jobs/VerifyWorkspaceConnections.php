@@ -108,7 +108,7 @@ class VerifyWorkspaceConnections implements ShouldQueue
                 $account->update([
                     'status' => Status::Disconnected,
                     'error_message' => $e->getMessage(),
-                    'disconnected_at' => now(),
+                    'disconnected_at' => $account->disconnected_at ?? now(),
                 ]);
             } else {
                 // First failure — mark as TokenExpired (softer state).

@@ -45,6 +45,11 @@ class Invite extends Model
         );
     }
 
+    public function scopePending(Builder $query): void
+    {
+        $query->whereNull('accepted_at');
+    }
+
     public function scopeForEmail(Builder $query, string $email): void
     {
         $query->where('email', Str::lower($email));

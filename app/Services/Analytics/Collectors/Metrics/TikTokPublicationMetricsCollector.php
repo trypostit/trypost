@@ -6,6 +6,7 @@ namespace App\Services\Analytics\Collectors\Metrics;
 
 use App\Dto\Analytics\PublicationMetricObservation;
 use App\Enums\Analytics\MetricKey;
+use App\Enums\SocialAccount\GatedFeature;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\AnalyticsPublication;
 use Carbon\CarbonImmutable;
@@ -15,11 +16,11 @@ class TikTokPublicationMetricsCollector extends AbstractPublicationMetricsCollec
     public function collect(AnalyticsPublication $publication, CarbonImmutable $date): PublicationMetricObservation
     {
         $account = $this->account($publication);
-        AnalyticsCollectionException::unlessGranted($account, 'video.list');
+        AnalyticsCollectionException::unlessPermitted($account, GatedFeature::PostInsights);
         $videoId = $this->publicVideoId($publication);
 
         $response = $this->post($account,
-            rtrim((string) config('trypost.platforms.tiktok.api'), '/').'/video/query/?fields=id,view_count,like_count,comment_count,share_count',
+            config('trypost.platforms.tiktok.api').'/video/query/?fields=id,view_count,like_count,comment_count,share_count',
             ['filters' => ['video_ids' => [$videoId]]],
         );
         $errorCode = $response->json('error.code');
@@ -57,7 +58,7 @@ class TikTokPublicationMetricsCollector extends AbstractPublicationMetricsCollec
 
         if (! ctype_digit($videoId)) {
             $status = $this->post($this->account($publication),
-                rtrim((string) config('trypost.platforms.tiktok.api'), '/').'/post/publish/status/fetch/',
+                config('trypost.platforms.tiktok.api').'/post/publish/status/fetch/',
                 ['publish_id' => $videoId],
             );
             $videoId = (string) $status->json('data.publicaly_available_post_id.0', '');

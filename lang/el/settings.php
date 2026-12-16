@@ -1,16 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Ρυθμίσεις',
     'description' => 'Διαχειριστείτε το προφίλ και τις ρυθμίσεις του λογαριασμού σας',
 
     'sidebar' => [
         'back' => 'Ρυθμίσεις',
+        'version' => 'Έκδοση: :version',
         'groups' => [
             'personal' => 'Προσωπικά',
             'workspace' => 'Workspace',
             'content' => 'Περιεχόμενο',
-            'integrations' => 'Ενσωματώσεις',
+            'developers' => 'Προγραμματιστές',
         ],
         'items' => [
             'profile' => 'Προφίλ',
@@ -25,6 +28,7 @@ return [
             'webhooks' => 'Webhooks',
             'api_keys' => 'API',
             'mcp' => 'MCP',
+            'integrations' => 'Ενσωματώσεις',
             'billing' => 'Χρέωση',
         ],
     ],
@@ -40,7 +44,7 @@ return [
         'account_disconnected' => 'Λογαριασμός αποσυνδέθηκε',
         'account_disconnected_description' => 'Λάβετε email όταν ένας λογαριασμός κοινωνικού δικτύου αποσυνδεθεί',
         'post_note_added' => 'Νέα σημείωση σε δημοσίευση',
-        'post_note_added_description' => 'Λάβετε email όταν ένα μέλος της ομάδας προσθέτει σημείωση σε μια δημοσίευση',
+        'post_note_added_description' => 'Λάβετε email όταν ένα μέλος της ομάδας σας αναφέρει σε μια σημείωση ή προσθέτει σημείωση σε δημοσίευση που δημιουργήσατε ή σχολιάσατε',
         'collaboration' => 'Συνεργασία',
         'collaboration_description' => 'Λάβετε email για αιτήματα έγκρισης και για αναρτήσεις που εγκρίθηκαν ή απορρίφθηκαν',
         'inbox_activity' => 'Σχόλια και κριτικές',

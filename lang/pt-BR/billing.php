@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Faturamento',
 
@@ -12,7 +14,6 @@ return [
     'subscribe' => [
         'billed_monthly' => 'Cobrança mensal',
         'prices' => [
-            'first_month' => 'R$ 1',
             'socials' => ['monthly' => 'R$ 99', 'yearly_per_month' => 'R$ 82,50', 'yearly' => 'R$ 990'],
             'workspaces' => ['monthly' => 'R$ 499', 'yearly_per_month' => 'R$ 415,83', 'yearly' => 'R$ 4.990'],
         ],
@@ -24,6 +25,7 @@ return [
         'yearly' => 'Anual',
         'save_two_months' => '2 meses grátis',
         'per_month' => '/mês',
+        'per_year' => '/ano',
         'workspaces_one' => 'Um workspace',
         'workspaces_unlimited' => 'Workspaces ilimitados',
         'workspaces_tooltip' => 'Um workspace é uma marca ou cliente, separado dos demais: com suas próprias redes sociais, assinaturas, labels, analytics, permissões de membros e conexão MCP.',
@@ -33,7 +35,6 @@ return [
         'select' => 'Escolher :plan',
         'upgrade' => 'Fazer upgrade para :plan',
         'downgrade' => 'Fazer downgrade para :plan',
-        'start_first_month' => 'Ativar por :price',
         'billed_yearly_total' => 'Cobrança anual · :price (2 meses grátis)',
         'socials_tagline' => 'Indicado para criadores e pequenas marcas.',
         'workspaces_tagline' => 'Indicado para agências e grandes negócios.',
@@ -61,28 +62,52 @@ return [
     ],
 
     'current_plan' => [
+        'statuses' => [
+            'active' => 'Ativo',
+            'trial' => 'Teste grátis',
+            'cancelling' => 'Cancelado',
+            'past_due' => 'Em atraso',
+        ],
         'change' => 'Mudar plano',
-        'price_monthly' => ':price/mês',
-        'price_yearly' => ':price/ano',
-        'trial_until' => 'Trial até :date',
-        'renews' => 'Renova automaticamente',
+        'subscribe' => 'Assinar agora',
+        'trial_until' => 'Seu período de teste vai até :date',
         'cancelled' => 'Cancelado, termina em :date',
-        'workspaces_usage' => 'Workspaces: :count de :limit',
+        'discount_until' => ':discount de desconto até :date',
+        'discount_forever' => ':discount de desconto em todos os pagamentos',
+        'discount_once' => ':discount de desconto no próximo pagamento',
     ],
 
     'subscription' => [
-        'title' => 'Método de pagamento',
+        'title' => 'Métodos de pagamento',
+        'default' => 'Padrão',
         'description' => 'Atualize seu cartão ou dados de cobrança no Stripe.',
         'no_payment_method' => 'Nenhum método de pagamento cadastrado.',
-        'expires_on' => 'Expira em :month/:year',
+        'expires_on' => 'Expira em :date',
         'manage_stripe' => 'Gerenciar no Stripe',
     ],
 
-    'invoices' => [
-        'title' => 'Faturas',
-        'description' => 'Baixe suas faturas anteriores.',
+    'tabs' => [
+        'plan' => 'Plano',
+        'payments' => 'Pagamentos',
+        'balance' => 'Saldo',
+    ],
+
+    'payments' => [
+        'columns' => [
+            'date' => 'Data',
+            'type' => 'Tipo',
+            'amount' => 'Valor',
+            'status' => 'Status',
+        ],
+        'kinds' => [
+            'subscription' => 'Assinatura',
+            'wallet' => 'Recarga de saldo',
+        ],
+        'empty_title' => 'Nenhum pagamento ainda',
+        'empty_description' => 'Seus pagamentos aparecem aqui depois do primeiro.',
         'paid' => 'Pago',
-        'download' => 'Baixar fatura',
+        'view' => 'Ver fatura',
+        'invoice_unavailable' => 'Não foi possível abrir esta fatura. Tente novamente.',
     ],
 
     'flash' => [
@@ -96,5 +121,43 @@ return [
         'page_title' => 'Processando...',
         'title' => 'Processando sua assinatura',
         'description' => 'Aguarde enquanto configuramos sua conta. Isso levará apenas um momento.',
+    ],
+    'wallet' => [
+        'subscription_required' => 'Você ainda não tem um plano. Para adicionar saldo, assine primeiro.',
+        'subscribe' => 'Assinar agora',
+        'checkout_item' => 'Saldo TryPost: US$ :amount',
+        'balance' => [
+            'title' => 'Saldo atual',
+            'description' => 'Paga seus posts e Insights no X.',
+        ],
+        'add_funds' => [
+            'button' => 'Adicionar saldo',
+            'description' => 'Escolha um valor de :min a :max.',
+            'custom' => 'Outro valor',
+            'submit' => 'Adicionar :amount',
+            'rate_unavailable' => 'Não conseguimos carregar o preço na sua moeda. Tente de novo.',
+        ],
+        'validation' => [
+            'amount' => 'Escolha um valor de :min a :max.',
+            'threshold_required' => 'Informe o saldo em que a recarga acontece.',
+            'threshold' => 'Informe um saldo de :min a :max.',
+            'monthly_limit' => 'Informe um limite mensal de até :max.',
+            'monthly_limit_below_amount' => 'O limite mensal precisa ser pelo menos igual ao valor que você adiciona.',
+        ],
+        'auto_top_up' => [
+            'needs_card' => 'Você ainda não salvou um cartão. Para ativar a recarga automática, adicione saldo uma vez com seu cartão.',
+            'title' => 'Recarga automática',
+            'description' => 'Cobramos seu cartão quando seu saldo ficar baixo, para seus posts no X continuarem saindo.',
+            'enabled' => 'Recarregar automaticamente',
+            'threshold' => 'Saldo abaixo de',
+            'amount' => 'Adicionar',
+            'monthly_limit' => 'Limite mensal',
+            'monthly_limit_help' => 'Deixe vazio para não ter limite.',
+            'save' => 'Salvar',
+            'off' => 'A recarga automática está desligada.',
+            'rule' => 'Quando seu saldo ficar abaixo de :threshold, adicionamos :amount do seu cartão.',
+            'rule_limit' => 'Até :limit por mês.',
+            'failed' => 'Sua última recarga automática não foi concluída, então a desativamos. Confira seu cartão ou adicione saldo com outro, depois salve para reativá-la.',
+        ],
     ],
 ];

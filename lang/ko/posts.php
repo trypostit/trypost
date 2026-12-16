@@ -1,7 +1,34 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'list_view' => '목록',
+    'board' => [
+        'view' => '보드',
+        'group_by' => '그룹 기준',
+        'group_by_value' => '그룹 기준: :group',
+        'groups' => [
+            'status' => '상태',
+            'tag' => '라벨',
+            'channel' => '채널',
+        ],
+        'columns' => [
+            'draft' => '초안',
+            'approvals' => '승인',
+            'scheduled' => '예약됨',
+            'published' => '게시됨',
+            'failed' => '실패',
+            'untagged' => '라벨 없음',
+            'no_channel' => '채널 없음',
+        ],
+        'empty_column' => '내용 없음',
+        'no_columns' => [
+            'title' => '이 필터와 일치하는 항목이 없습니다',
+            'description' => '모든 열을 보려면 라벨 또는 채널 필터를 지우세요.',
+        ],
+        'column_aria' => '{1} :name, 게시물 :count개|[0,*] :name, 게시물 :count개',
+    ],
     'view_switcher' => '일정 보기',
     'all_posts' => '모든 게시물',
     'composer' => [
@@ -26,6 +53,13 @@ return [
         'upload_cancel' => '업로드 취소',
         'upload_remove' => '제거',
         'dropzone_select' => '파일 선택',
+        'giphy' => [
+            'title' => 'GIPHY',
+            'search_placeholder' => 'GIF 검색',
+            'empty' => 'GIF를 찾을 수 없습니다. 다른 검색어를 입력해 보세요.',
+            'load_more' => '더 불러오기',
+            'error' => '지금은 GIPHY를 사용할 수 없습니다. 몇 분 후에 다시 시도해 주세요.',
+        ],
         'unsplash' => [
             'title' => 'Unsplash',
             'search_placeholder' => '무료 고해상도 사진 검색',
@@ -155,6 +189,7 @@ return [
             'save' => '저장',
             'photo' => '사진',
             'ghost_expires' => '24시간 남음',
+            'poll_summary' => '0표 · :time 남음',
         ],
         'preview_empty' => '게시물 미리보기가 여기에 표시됩니다',
         'select_all' => '모두 선택',
@@ -176,7 +211,8 @@ return [
             'top_description' => '이 게시물을 대기열 맨 앞에 둡니다.',
             'add' => '대기열에 추가',
             'add_many' => '대기열에 :count개 추가',
-            'added' => '대기열에 추가됨|게시물 :count개가 대기열에 추가됨',
+            'added' => '{1} 게시물이 대기열에 추가되었습니다.|[0,*] 게시물 :count개가 대기열에 추가되었습니다.',
+            'moved_to_top' => '게시물이 대기열 맨 위로 이동되었습니다.',
             'no_slots_hint' => '대기열을 사용하려면 게시 시간을 추가하세요.',
             'no_slots_channels' => '게시 시간 없음: :channels',
             'no_slots_tooltip' => ':channels에 게시 시간이 없습니다. 대기열을 사용하려면 게시 시간을 추가하세요.',
@@ -246,8 +282,15 @@ return [
             'tags_invalid' => '유효한 Instagram 사용자 이름을 입력하세요.',
             'thumbnail_tab' => '썸네일',
             'thumbnail_heading' => '썸네일 선택',
-            'thumbnail_hint' => '슬라이더를 끌어 동영상 커버로 표시할 프레임을 선택하세요.',
+            'thumbnail_hint' => '동영상 프레임을 따라 드래그해 커버로 표시할 프레임을 선택하세요.',
             'thumbnail_value' => ':seconds초',
+            'thumbnail_source_frame' => '동영상 프레임',
+            'thumbnail_source_image' => '이미지',
+            'thumbnail_image_hint' => '이 이미지가 동영상 커버로 표시됩니다. 잘리지 않도록 9:16 이미지를 사용하세요.',
+            'thumbnail_image_hint_own_ratio' => '이 이미지가 동영상 커버로 표시됩니다. 잘리지 않도록 동영상과 같은 비율의 이미지를 사용하세요.',
+            'thumbnail_capture_failed' => '이 프레임을 캡처하지 못했습니다. 대신 커버 이미지를 업로드하세요.',
+            'thumbnail_image_upload' => '이미지 업로드',
+            'thumbnail_image_replace' => '이미지 변경',
             'video_thumbnail' => '동영상 :number',
             'thumbnail' => '이미지 :number',
             'cancel' => '취소',
@@ -287,9 +330,25 @@ return [
 
     'actions' => [
         'view' => '게시물 보기',
+        'retry' => '다시 시도',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => '지금 구독하기',
+            'blocked' => '잔액으로 X의 이 게시물 비용을 충당할 수 없습니다',
+            'warning' => [
+                'owner' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 지금 게시하려면 먼저 잔액을 추가하세요.',
+                'member' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 지금 게시하려면 :owner 님이 잔액을 추가해야 합니다.',
+                'owner_unsubscribed' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 지금 게시하려면 구독하고 잔액을 추가하세요.',
+            ],
+            'warning_scheduled' => [
+                'owner' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 예약 시간 전에 잔액을 추가하지 않으면 게시되지 않습니다.',
+                'member' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 예약 시간 전에 :owner 님이 잔액을 추가하지 않으면 게시되지 않습니다.',
+                'owner_unsubscribed' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 예약 시간 전에 구독하고 잔액을 추가하지 않으면 게시되지 않습니다.',
+            ],
+            'add_funds' => '잔액 추가',
+        ],
         'post_type' => '게시물 유형',
         'board' => '보드',
         'select_board' => '보드 선택',
@@ -405,6 +464,33 @@ return [
             'topic_invalid' => '주제는 . 또는 & 없이 1~50자여야 합니다.',
             'ghost_post_attachments' => '고스트 게시물은 첨부 파일을 지원하지 않습니다',
         ],
+        'poll' => [
+            'options_required' => '투표에 선택지를 :min개 이상 추가하세요.',
+            'options_distinct' => '투표 선택지는 서로 달라야 합니다. 중복된 선택지를 바꿔 주세요.',
+            'duration_required' => '투표를 얼마나 열어 둘지 선택하세요.',
+            'question_required' => '게시물 텍스트에 투표 질문을 작성해 주세요.',
+            'options_max' => '투표 선택지는 최대 :max개까지 추가할 수 있습니다. 남는 선택지를 삭제하세요.',
+            'poll_object' => '투표를 선택지(options)와 함께 보내고, X와 Mastodon에서는 기간(duration_minutes)도 함께 보내 주세요.',
+            'options_list' => '투표 선택지를 텍스트 목록으로 보내 주세요.',
+            'choice_text' => '투표 선택지는 텍스트여야 합니다.',
+            'choice_max' => '투표 선택지는 각각 최대 :max자까지 입력할 수 있습니다. 긴 선택지를 줄여 주세요.',
+            'duration_range' => '투표는 :min분에서 :max일까지 열어 둘 수 있습니다. 이 범위 안에서 기간을 선택하세요.',
+            'choices' => '선택지',
+            'choice' => '선택지 :number',
+            'choice_optional' => '선택지 :number (선택 사항)',
+            'add_choice' => '선택지 추가',
+            'remove_choice' => '선택지 :number 삭제',
+            'length' => '기간',
+            'days' => '일',
+            'hours' => '시간',
+            'minutes' => '분',
+            'remove' => '투표 삭제',
+            'attachments' => '투표는 미디어를 지원하지 않습니다',
+            'add' => '투표 추가',
+            'duration_whole' => '투표 기간은 분 단위 정수로 보내세요.',
+            'multiple' => '복수 선택 허용',
+            'hide_totals' => '투표가 끝날 때까지 결과 숨기기',
+        ],
         'linkedin' => [
             'document_title' => '문서 제목',
             'document_title_placeholder' => 'PDF 문서 게시물에 표시됩니다',
@@ -461,8 +547,26 @@ return [
             'reply_placeholder' => '더 말하기',
             'reply_label' => '스레드의 게시물 :number',
             'unsupported' => '이 네트워크에서는 게시물 스레드를 사용할 수 없습니다.',
+            'comment_unsupported' => '이 네트워크에서는 댓글을 사용할 수 없습니다.',
+            'ghost_post' => '고스트 게시물에는 답글을 달 수 없습니다. 답글을 삭제하거나 유형을 스레드로 바꾸세요.',
+            'instagram_story' => '스토리에는 첫 댓글을 추가할 수 없습니다. 댓글을 삭제하거나 게시물 유형을 변경하세요.',
             'reply_empty' => '스레드의 답글이 비어 있습니다.',
             'reply_too_long' => '답글이 :limit자 제한을 :over자 초과합니다.',
+            'too_many' => '{1} 이 게시물에는 댓글을 하나만 달 수 있습니다.|[0,*] 이 게시물에는 답글을 최대 :max개까지 달 수 있습니다.',
+            'add_comment' => '댓글 추가',
+            'first_comment' => '첫 댓글 추가',
+            'comment_placeholder' => '링크나 추가 설명을 입력하세요',
+            'comment_label' => '내 댓글',
+            'remove_comment' => '댓글 삭제',
+            'comment_too_long' => '댓글이 :limit자 제한을 :over자 초과했습니다.',
+            'comment_empty' => '댓글이 비어 있습니다.',
+            'comment_attachments' => 'LinkedIn 댓글에는 미디어를 첨부할 수 없습니다.',
+        ],
+
+        'reconnect' => [
+            'save' => '초안 저장 후 재연결',
+            'blocked' => '이 게시물은 아직 저장할 수 없습니다. 업로드가 끝날 때까지 기다리고 강조 표시된 부분을 수정한 뒤 다시 시도하세요.',
+            'pending_approval' => '이 게시물은 승인을 기다리고 있습니다. 채널을 다시 연결하기 전에 승인 요청을 검토하세요.',
         ],
 
         'pinterest' => [
@@ -579,12 +683,14 @@ return [
     'status' => [
         'pending' => '대기 중',
         'draft' => '초안',
-        'pending_approval' => '승인 대기 중',
+        'pending_approval' => '승인 대기',
         'scheduled' => '예약됨',
         'publishing' => '게시 중',
         'retrying' => '재시도 중',
         'published' => '게시됨',
         'failed' => '실패',
+        'pending_review' => 'Google 검토 중',
+        'deleted_on_network' => '삭제됨',
     ],
 
     'descriptions' => [
@@ -784,6 +890,18 @@ return [
             'label' => '게시물',
             'description' => '텍스트와 미디어가 있는 트윗',
         ],
+        'x_poll' => [
+            'label' => '투표',
+            'description' => '선택지 :min~:max개가 있는 질문',
+        ],
+        'mastodon_poll' => [
+            'label' => '투표',
+            'description' => '선택지 :min~:max개가 있는 질문',
+        ],
+        'threads_poll' => [
+            'label' => '투표',
+            'description' => '선택지 :min~:max개가 있는 질문',
+        ],
         'threads_post' => [
             'label' => '스레드',
             'description' => '선택적 미디어가 있는 텍스트 게시물',
@@ -851,9 +969,12 @@ return [
         'media_expired' => '이 업로드는 만료되었습니다. 파일을 다시 추가하세요.',
         'cover_offset_min' => '동영상 커버 시간은 0ms 이상이어야 합니다.',
         'cover_offset_max' => '동영상 커버 시간은 :max ms 이하여야 합니다.',
+        'cover_invalid' => '동영상 커버로 사용할 이미지를 선택하세요.',
+        'cover_not_image' => '동영상 커버는 JPEG, PNG 또는 WebP 이미지여야 합니다.',
         'media_item_shape' => '각 미디어 항목에는 upload_token, url, id 중 정확히 하나가 필요합니다.',
         'media_url_unreachable' => ':url에서 미디어를 가져올 수 없습니다.',
         'media_type_unsupported' => '이 파일 형식은 게시물의 채널에서 지원되지 않습니다.',
+        'media_not_accepted' => '이 게시물 유형에는 미디어를 포함할 수 없습니다. 미디어를 추가하려면 게시물 유형을 변경하세요.',
         'media_file_unsupported' => '이 파일 형식은 지원되지 않습니다.',
         'media_file_too_large' => '이 파일은 해당 형식에 허용된 :size MB를 초과합니다.',
         'queue_requires_schedule' => '이 채널에는 아직 게시 시간이 없습니다. 대기열을 사용하려면 채널 설정에서 게시 시간을 추가하세요.',
@@ -871,6 +992,15 @@ return [
         'review_unconfirmed' => 'Google가 이 게시물을 확인해 주지 않았습니다. 비즈니스 프로필을 확인한 후 다시 시도하세요.',
         'instagram' => [
             'processing_failed' => 'Instagram에서 이 미디어를 처리하지 못했습니다. 다른 파일을 사용해 보세요.',
+            'comment_unconfirmed' => 'Instagram에서 댓글을 확인하지 못했습니다. 다시 시도하기 전에 Instagram에서 게시물을 확인하세요.',
+        ],
+        'x' => [
+            'post_unconfirmed' => 'X에서 이 게시물을 확인하지 못했습니다. X 프로필을 확인하고, 게시물이 없으면 지원팀에 문의해 다시 게시하세요.',
+            'insufficient_balance' => '잔액이 부족해 이 게시물을 X에 게시할 수 없습니다. 잔액을 추가한 뒤 “다시 시도”를 선택하세요.',
+        ],
+        'retry_unavailable' => '지금은 이 게시물을 다시 시도할 수 없습니다. 페이지를 새로 고치고 상태를 확인하세요.',
+        'pinterest' => [
+            'pin_unconfirmed' => 'Pinterest에서 핀을 확인하지 못했습니다. 다시 시도하기 전에 Pinterest에서 보드를 확인하세요.',
         ],
         'content_too_long' => '이 게시물은 :provided자이지만 :platform에서는 최대 :max자까지 허용됩니다.',
         'unrecognized_error' => ':platform에서 확인할 수 없는 오류가 발생했습니다. 다시 시도하세요.',
@@ -918,10 +1048,21 @@ return [
             'media_title' => '미디어 옵션',
         ],
     ],
+    'poll_results' => [
+        'votes' => '{1} :count표|[0,*] :count표',
+        'voters' => '{1} :count명|[0,*] :count명',
+        'final' => '최종 결과',
+        'ended' => '투표 종료',
+        'ends' => '종료 :time',
+        'thread_post' => '스레드의 게시물 :number',
+        'hidden' => '투표가 끝날 때까지 결과는 숨겨져요',
+    ],
+
     'publish' => [
         'title' => '게시',
         'all_channels' => '모든 채널',
         'tabs' => [
+            'label' => '상태',
             'queue' => '대기열',
             'approvals' => '승인',
             'drafts' => '임시 저장',
@@ -950,9 +1091,31 @@ return [
         'published_directly_from' => ':network에서 직접 게시됨',
         'slot_aria' => ':network의 :channel에 :time 게시물 추가',
         'no_time' => '시간 없음',
+        'pending_slot' => [
+            'next' => '다음 슬롯',
+            'top' => '맨 앞',
+        ],
         'new_in_slot' => '신규',
         'add_post_in_slot' => '게시물 추가',
         'more_times' => '더 많은 시간',
+        'instagram_comment_warning' => [
+            'badge' => '주의',
+            'title' => '첫 댓글이 추가되지 않았습니다',
+            'description' => 'Instagram이 이 게시물의 ID를 반환하지 않아 TryPost가 첫 댓글을 추가하지 못했습니다. Instagram에서 추가하세요.',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => '주의',
+            'title' => '커버가 적용되지 않음',
+            'description' => '이 동영상에 커버 이미지가 적용되지 않았습니다. Facebook에서 설정할 수 있습니다.',
+        ],
+        'youtube_thumbnail_warning' => [
+            'badge' => '주의',
+            'title' => '커버가 적용되지 않음',
+            'forbidden' => 'YouTube 채널이 아직 인증되지 않았습니다. 직접 만든 커버로 게시하려면 :url에서 채널을 인증하세요.',
+            'daily_limit' => '채널이 YouTube의 맞춤 커버 일일 한도에 도달했습니다. 내일부터 게시물에 다시 커버가 적용되며, 이 게시물의 커버는 YouTube 스튜디오에서 설정할 수 있습니다.',
+            'invalid_image' => 'YouTube에서 커버 이미지를 읽지 못했습니다. YouTube 스튜디오에서 다른 이미지를 설정할 수 있습니다.',
+            'failed' => 'YouTube에서 커버 이미지를 적용하지 않았습니다. YouTube 스튜디오에서 설정할 수 있습니다.',
+        ],
         'failure' => [
             'title' => '실패한 이유',
             'generic' => '이 게시물을 게시하지 못했습니다.',
@@ -967,6 +1130,7 @@ return [
                 'timeout' => '네트워크 응답이 너무 오래 걸렸습니다.',
                 'token_expired' => '채널 연결이 만료되었습니다. 다시 연결하면 게시할 수 있습니다.',
                 'job_failed' => '네트워크가 게시물을 확인하기 전에 게시가 중단되었습니다.',
+                'refused' => '네트워크가 모든 시도에서 이 게시물을 거부했습니다. 게시하려면 게시물 복제를 사용해 다시 예약하세요.',
             ],
         ],
         'goal' => '이번 주 게시물 :sent/:goal개 전송됨',
@@ -1012,6 +1176,11 @@ return [
             'edit_labels' => '라벨 편집',
             'edit_labels_failed' => '라벨을 업데이트하지 못했습니다. 다시 시도해 주세요.',
         ],
+        'deleted_on_network' => [
+            'badge' => '삭제됨',
+            'title' => ':network에서 삭제됨',
+            'hint' => '게시 후 삭제되어 링크와 Insights를 더 이상 사용할 수 없습니다.',
+        ],
         'created_by' => '작성자: :name :when',
         'welcome' => [
             'title' => 'TryPost에 오신 것을 환영합니다 👋',
@@ -1042,13 +1211,18 @@ return [
         'channels' => '채널 (:count)',
     ],
     'approvals' => [
-        'badge' => '승인',
         'time_passed' => '시간이 지났습니다',
         'approve' => '승인하기',
         'schedule' => '예약',
         'reject' => '거절',
         'revert' => '승인 요청 취소',
         'requested' => '승인을 요청했습니다',
+        'toasts' => [
+            'scheduled' => '게시물을 승인하고 예약했습니다',
+            'queued' => '게시물을 승인하고 대기열에 추가했습니다',
+            'publishing' => '게시물을 승인했습니다. 지금 게시 중입니다',
+            'rejected' => '게시물을 거부하고 임시 저장으로 옮겼습니다',
+        ],
         'errors' => [
             'not_pending' => '이 게시물은 더 이상 승인 대기 중이 아닙니다.',
             'time_passed' => '요청한 시간이 지났습니다. 새 시간을 선택하세요.',

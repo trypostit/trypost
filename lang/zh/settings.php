@@ -1,16 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => '设置',
     'description' => '管理你的个人资料和账户设置',
 
     'sidebar' => [
         'back' => '设置',
+        'version' => '版本: :version',
         'groups' => [
             'personal' => '个人',
             'workspace' => '工作区',
             'content' => '内容',
-            'integrations' => '集成',
+            'developers' => '开发者',
         ],
         'items' => [
             'profile' => '个人资料',
@@ -25,6 +28,7 @@ return [
             'webhooks' => 'Webhooks',
             'api_keys' => 'API',
             'mcp' => 'MCP',
+            'integrations' => '集成',
             'billing' => '账单',
         ],
     ],
@@ -40,7 +44,7 @@ return [
         'account_disconnected' => '账号已断开连接',
         'account_disconnected_description' => '当某个社交账号断开连接时收到邮件',
         'post_note_added' => '帖子有新备注',
-        'post_note_added_description' => '当团队成员为帖子添加备注时接收邮件',
+        'post_note_added_description' => '当团队成员在备注中提到你，或为你创建或备注过的帖子添加备注时接收邮件',
         'collaboration' => '协作',
         'collaboration_description' => '接收关于审批请求以及已批准或已拒绝帖子的邮件',
         'inbox_activity' => '评论和评价',

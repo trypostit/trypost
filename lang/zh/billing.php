@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => '账单',
 
@@ -12,7 +14,6 @@ return [
     'subscribe' => [
         'billed_monthly' => '按月计费',
         'prices' => [
-            'first_month' => '$1',
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -24,6 +25,7 @@ return [
         'yearly' => '按年',
         'save_two_months' => '免两个月',
         'per_month' => '/月',
+        'per_year' => '/年',
         'workspaces_one' => '一个工作区',
         'workspaces_unlimited' => '无限工作区',
         'workspaces_tooltip' => '一个工作区对应一个品牌或客户，与其他工作区相互隔离：拥有自己的社交账号、签名、标签、数据分析、成员权限和 MCP 连接。',
@@ -33,7 +35,6 @@ return [
         'select' => '选择 :plan',
         'upgrade' => '升级到 :plan',
         'downgrade' => '降级到 :plan',
-        'start_first_month' => '以 :price 激活',
         'billed_yearly_total' => '按年计费 · :price（免两个月）',
         'socials_tagline' => '适合创作者和小品牌。',
         'workspaces_tagline' => '适合代理商和大型业务。',
@@ -61,28 +62,52 @@ return [
     ],
 
     'current_plan' => [
+        'statuses' => [
+            'active' => '生效中',
+            'trial' => '免费试用',
+            'cancelling' => '已取消',
+            'past_due' => '已逾期',
+        ],
         'change' => '更改套餐',
-        'price_monthly' => ':price/月',
-        'price_yearly' => ':price/年',
+        'subscribe' => '立即订阅',
         'trial_until' => '试用至 :date',
-        'renews' => '自动续订',
         'cancelled' => '已取消，将于 :date 结束',
-        'workspaces_usage' => '工作区：:count / :limit',
+        'discount_until' => '优惠 :discount，截至 :date',
+        'discount_forever' => '每次付款优惠 :discount',
+        'discount_once' => '下次付款优惠 :discount',
     ],
 
     'subscription' => [
         'title' => '付款方式',
+        'default' => '默认',
         'description' => '在 Stripe 更新你的卡片或账单信息。',
         'no_payment_method' => '尚未添加付款方式。',
-        'expires_on' => '有效期至 :month/:year',
+        'expires_on' => '有效期至 :date',
         'manage_stripe' => '在 Stripe 上管理',
     ],
 
-    'invoices' => [
-        'title' => '发票',
-        'description' => '下载你过往的发票。',
+    'tabs' => [
+        'plan' => '套餐',
+        'payments' => '付款',
+        'balance' => '余额',
+    ],
+
+    'payments' => [
+        'columns' => [
+            'date' => '日期',
+            'type' => '类型',
+            'amount' => '金额',
+            'status' => '状态',
+        ],
+        'kinds' => [
+            'subscription' => '订阅',
+            'wallet' => '余额充值',
+        ],
+        'empty_title' => '暂无付款',
+        'empty_description' => '首次付款后，你的付款记录会显示在这里。',
         'paid' => '已支付',
-        'download' => '下载发票',
+        'view' => '查看发票',
+        'invoice_unavailable' => '无法打开此发票。请重试。',
     ],
 
     'flash' => [
@@ -96,5 +121,43 @@ return [
         'page_title' => '处理中…',
         'title' => '正在处理你的订阅',
         'description' => '正在为你设置账户，请稍候。这只需片刻。',
+    ],
+    'wallet' => [
+        'subscription_required' => '你还没有套餐。要充值，请先订阅。',
+        'subscribe' => '立即订阅',
+        'checkout_item' => 'TryPost 余额：:amount 美元',
+        'balance' => [
+            'title' => '当前余额',
+            'description' => '用于支付你在 X 上的帖子和 Insights 费用。',
+        ],
+        'add_funds' => [
+            'button' => '充值',
+            'description' => '选择 :min 到 :max 之间的金额。',
+            'custom' => '其他金额',
+            'submit' => '充值 :amount',
+            'rate_unavailable' => '无法加载以您的货币计价的价格。请重试。',
+        ],
+        'validation' => [
+            'amount' => '选择 :min 到 :max 之间的金额。',
+            'threshold_required' => '输入触发充值的余额。',
+            'threshold' => '输入 :min 到 :max 之间的余额。',
+            'monthly_limit' => '输入不超过 :max 的每月上限。',
+            'monthly_limit_below_amount' => '每月上限不能低于充值金额。',
+        ],
+        'auto_top_up' => [
+            'needs_card' => '你还没有保存银行卡。要开启自动充值，请先用你的银行卡充值一次。',
+            'title' => '自动充值',
+            'description' => '余额不足时，我们会从你的银行卡扣款，让你在 X 上的帖子持续发布。',
+            'enabled' => '自动充值',
+            'threshold' => '当余额低于',
+            'amount' => '充值金额',
+            'monthly_limit' => '每月上限',
+            'monthly_limit_help' => '留空表示不设上限。',
+            'save' => '保存',
+            'off' => '自动充值已关闭。',
+            'rule' => '当余额低于 :threshold 时，我们会从你的银行卡充值 :amount。',
+            'rule_limit' => '每月最多 :limit。',
+            'failed' => '上一次自动充值未成功，已为你关闭。检查你的银行卡或用其他银行卡充值，然后保存即可重新开启。',
+        ],
     ],
 ];

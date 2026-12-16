@@ -6,6 +6,11 @@ import { computed, ref, watch } from 'vue';
 import BottomSheet from '@/components/BottomSheet.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+    HoverCard,
+    HoverCardContent,
+    HoverCardTrigger,
+} from '@/components/ui/hover-card';
 import { Input } from '@/components/ui/input';
 import {
     Popover,
@@ -19,20 +24,13 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useBelowBreakpoint } from '@/composables/useBreakpoint';
+import { filled } from '@/lib/helpers';
 import { filterBySearch } from '@/lib/search';
-
-interface FilterOption {
-    id: string;
-    label: string;
-    searchText?: string;
-    ariaLabel?: string;
-    disabled?: boolean;
-    disabledReason?: string;
-}
+import type { MultiSelectOption } from '@/types/multi-select';
 
 const props = withDefaults(
     defineProps<{
-        options: FilterOption[];
+        options: MultiSelectOption[];
         label: string;
         searchPlaceholder: string;
         emptyMessage: string;
@@ -64,7 +62,7 @@ const props = withDefaults(
 
 const [DefinePanel, ReusePanel] = createReusableTemplate();
 const [DefineOption, ReuseOption] = createReusableTemplate<{
-    option: FilterOption;
+    option: MultiSelectOption;
 }>();
 const belowSm = useBelowBreakpoint('sm');
 const asSheet = computed(() => props.sheetBelowSm && belowSm.value);
@@ -88,30 +86,62 @@ const visibleOptions = computed(() =>
     ]),
 );
 
-/** A disabled option says why on hover and focus; a sheet has no hover, so it shows the reason under the label. */
-const showsReasonTooltip = (option: FilterOption): boolean =>
-    Boolean(option.disabled && option.disabledReason) && !asSheet.value;
+const hasDisabledReason = (option: MultiSelectOption): boolean => {
+    if (!option.disabled) {
+        return false;
+    }
 
-const reasonId = (option: FilterOption): string =>
+    return filled(option.disabledReason);
+};
+
+/** A disabled option says why on hover and focus; a sheet has no hover, so it shows the reason under the label. */
+const showsReasonTooltip = (option: MultiSelectOption): boolean => {
+    if (asSheet.value) {
+        return false;
+    }
+
+    return hasDisabledReason(option);
+};
+
+const reasonId = (option: MultiSelectOption): string =>
     `${props.testId}-reason-text-${option.id}`;
 
-const disabledIds = computed(
-    () =>
-        new Set(
-            props.options
-                .filter((option) => option.disabled)
-                .map((option) => option.id),
-        ),
+const hintedOptions = computed(() =>
+    visibleOptions.value.filter(
+        (option) => option.disabled && !hasDisabledReason(option),
+    ),
 );
 
+const listedOptions = computed(() =>
+    visibleOptions.value.filter((option) => !hintedOptions.value.includes(option)),
+);
+
+const optionRowClass = computed((): string => {
+    if (props.compact) {
+        return 'min-h-8 px-2 py-1.5 leading-5';
+    }
+
+    return 'min-h-12 p-2';
+});
+
 const toggle = (id: string): void => {
-    if (disabledIds.value.has(id)) {
+    if (selectedIds.value.includes(id)) {
+        selectedIds.value = selectedIds.value.filter(
+            (selected) => selected !== id,
+        );
+
         return;
     }
 
-    selectedIds.value = selectedIds.value.includes(id)
-        ? selectedIds.value.filter((selected) => selected !== id)
-        : [...selectedIds.value, id];
+    selectedIds.value = [...selectedIds.value, id];
+};
+
+const toggleOption = (option: MultiSelectOption): void => {
+    if (option.disabled) {
+        return;
+    }
+
+    toggle(option.id);
 };
 
 const selectedCount = computed(
@@ -141,7 +171,7 @@ const toggleAll = (): void => {
         <div
             class="flex items-center gap-3 rounded-lg text-sm transition-control"
             :class="[
-                compact ? 'min-h-8 px-2 py-1.5 leading-5' : 'min-h-12 p-2',
+                optionRowClass,
                 option.disabled
                     ? 'cursor-not-allowed opacity-60'
                     : 'cursor-pointer hover:bg-accent',
@@ -149,7 +179,7 @@ const toggleAll = (): void => {
             :aria-disabled="option.disabled ? 'true' : undefined"
             :data-disabled="option.disabled ? '' : undefined"
             :data-testid="`${testId}-option-${option.id}`"
-            @click="toggle(option.id)"
+            @click="toggleOption(option)"
         >
             <Checkbox
                 v-if="checkboxPosition === 'start'"
@@ -193,7 +223,7 @@ const toggleAll = (): void => {
         <slot v-if="$slots.panel" name="panel" />
         <template v-else>
         <slot name="header" :sheet="asSheet" :close="close" />
-        <div class="relative">
+        <div class="relative mb-2">
             <IconSearch
                 class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             />
@@ -209,7 +239,7 @@ const toggleAll = (): void => {
 
         <div
             v-if="showHeader"
-            class="mt-2 flex items-center justify-between p-2 text-sm text-foreground"
+            class="flex items-center justify-between p-2 text-sm text-foreground"
         >
             <span>{{ label }}</span>
             <button
@@ -239,7 +269,7 @@ const toggleAll = (): void => {
                 </slot>
             </template>
             <TooltipProvider :delay-duration="0">
-                <template v-for="option in visibleOptions" :key="option.id">
+                <template v-for="option in listedOptions" :key="option.id">
                     <Tooltip v-if="showsReasonTooltip(option)">
                         <TooltipTrigger
                             as="div"
@@ -259,6 +289,47 @@ const toggleAll = (): void => {
                     <ReuseOption v-else :option="option" />
                 </template>
             </TooltipProvider>
+            <HoverCard
+                v-for="option in hintedOptions"
+                :key="option.id"
+                :open-delay="100"
+                :close-delay="150"
+            >
+                <HoverCardTrigger as-child>
+                    <div
+                        class="flex cursor-default items-center gap-3 rounded-lg text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                        :class="optionRowClass"
+                        tabindex="0"
+                        aria-disabled="true"
+                        :data-testid="`${testId}-option-${option.id}`"
+                    >
+                        <Checkbox
+                            v-if="checkboxPosition === 'start'"
+                            disabled
+                            :aria-label="option.ariaLabel ?? option.label"
+                            :data-testid="`${testId}-checkbox-${option.id}`"
+                        />
+                        <span class="min-w-0 flex-1">
+                            <slot name="option" :option="option">{{
+                                option.label
+                            }}</slot>
+                        </span>
+                        <Checkbox
+                            v-if="checkboxPosition === 'end'"
+                            disabled
+                            :aria-label="option.ariaLabel ?? option.label"
+                            :data-testid="`${testId}-checkbox-${option.id}`"
+                        />
+                    </div>
+                </HoverCardTrigger>
+                <HoverCardContent
+                    v-if="$slots['disabled-hint']"
+                    align="end"
+                    class="w-64 rounded-xl border-0 text-sm dark:border dark:border-border"
+                >
+                    <slot name="disabled-hint" :option="option" />
+                </HoverCardContent>
+            </HoverCard>
         </div>
 
         <slot name="footer" />

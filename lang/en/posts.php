@@ -1,7 +1,34 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'list_view' => 'List',
+    'board' => [
+        'view' => 'Board',
+        'group_by' => 'Group by',
+        'group_by_value' => 'Group by: :group',
+        'groups' => [
+            'status' => 'Status',
+            'tag' => 'Label',
+            'channel' => 'Channel',
+        ],
+        'columns' => [
+            'draft' => 'Draft',
+            'approvals' => 'Approvals',
+            'scheduled' => 'Scheduled',
+            'published' => 'Published',
+            'failed' => 'Failed',
+            'untagged' => 'Untagged',
+            'no_channel' => 'No channel',
+        ],
+        'empty_column' => 'Nothing here',
+        'no_columns' => [
+            'title' => 'Nothing matches these filters',
+            'description' => 'Clear the label or channel filter to see every column.',
+        ],
+        'column_aria' => '{1} :name, :count post|[0,*] :name, :count posts',
+    ],
     'view_switcher' => 'Schedule view',
     'all_posts' => 'All Posts',
     'composer' => [
@@ -26,6 +53,13 @@ return [
         'upload_cancel' => 'Cancel upload',
         'upload_remove' => 'Remove',
         'dropzone_select' => 'select a file',
+        'giphy' => [
+            'title' => 'GIPHY',
+            'search_placeholder' => 'Search GIFs',
+            'empty' => 'No GIFs found. Try another search.',
+            'load_more' => 'Load more',
+            'error' => 'GIPHY isn\'t available right now. Try again in a few minutes.',
+        ],
         'unsplash' => [
             'title' => 'Unsplash',
             'search_placeholder' => 'Search free high-resolution photos',
@@ -155,6 +189,7 @@ return [
             'save' => 'Save',
             'photo' => 'Photo',
             'ghost_expires' => '24h left',
+            'poll_summary' => '0 votes · :time left',
         ],
         'preview_empty' => 'Your post preview will appear here.',
         'select_all' => 'Select all',
@@ -176,7 +211,8 @@ return [
             'top_description' => 'Put this post at the top of the queue.',
             'add' => 'Add to queue',
             'add_many' => 'Add :count to queue',
-            'added' => 'Added to queue|:count posts added to queue',
+            'added' => '{1} Your post was added to the queue.|[0,*] Your :count posts were added to the queue.',
+            'moved_to_top' => 'Your post was moved to the top of the queue.',
             'no_slots_hint' => 'Add posting times to use the queue.',
             'no_slots_channels' => 'No posting times: :channels',
             'no_slots_tooltip' => 'No posting times for :channels. Add posting times to use the queue.',
@@ -246,8 +282,15 @@ return [
             'tags_invalid' => 'Enter a valid Instagram username.',
             'thumbnail_tab' => 'Thumbnail',
             'thumbnail_heading' => 'Choose a thumbnail',
-            'thumbnail_hint' => 'Drag the slider to pick the frame shown as the video\'s cover.',
+            'thumbnail_hint' => 'Drag along the video\'s frames to pick the one shown as its cover.',
             'thumbnail_value' => ':seconds seconds',
+            'thumbnail_source_frame' => 'Video frame',
+            'thumbnail_source_image' => 'Image',
+            'thumbnail_image_hint' => 'Your video shows this image as its cover. Use a 9:16 image so nothing gets cut off.',
+            'thumbnail_image_hint_own_ratio' => 'Your video shows this image as its cover. Use an image the shape of your video so nothing gets cut off.',
+            'thumbnail_capture_failed' => 'Couldn\'t capture this frame. Upload an image as the cover instead.',
+            'thumbnail_image_upload' => 'Upload image',
+            'thumbnail_image_replace' => 'Replace image',
             'video_thumbnail' => 'Video :number',
             'thumbnail' => 'Image :number',
             'cancel' => 'Cancel',
@@ -287,9 +330,25 @@ return [
 
     'actions' => [
         'view' => 'View post',
+        'retry' => 'Retry',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => 'Subscribe now',
+            'blocked' => 'Your balance doesn\'t cover this post on X',
+            'warning' => [
+                'owner' => 'Your balance of :balance doesn\'t cover this post on X. To publish it now, add funds first.',
+                'member' => 'The balance of :balance doesn\'t cover this post on X. To publish it now, :owner needs to add funds.',
+                'owner_unsubscribed' => 'Your balance of :balance doesn\'t cover this post on X. To publish it now, subscribe and add funds.',
+            ],
+            'warning_scheduled' => [
+                'owner' => 'Your balance of :balance doesn\'t cover this post on X. Add funds before its scheduled time, or it won\'t go out.',
+                'member' => 'The balance of :balance doesn\'t cover this post on X. :owner needs to add funds before its scheduled time, or it won\'t go out.',
+                'owner_unsubscribed' => 'Your balance of :balance doesn\'t cover this post on X. Subscribe and add funds before its scheduled time, or it won\'t go out.',
+            ],
+            'add_funds' => 'Add funds',
+        ],
         'post_type' => 'Post Type',
         'board' => 'Board',
         'select_board' => 'Select a board',
@@ -405,6 +464,33 @@ return [
             'topic_invalid' => 'The topic must have 1 to 50 characters, without . or &.',
             'ghost_post_attachments' => 'Ghost Posts don\'t support attachments',
         ],
+        'poll' => [
+            'options_required' => 'Add at least :min choices to your poll.',
+            'options_distinct' => 'Each poll choice must be different. Change the repeated one.',
+            'duration_required' => 'Choose how long your poll stays open.',
+            'question_required' => 'Write your poll question in the post text.',
+            'options_max' => 'A poll can have up to :max choices. Remove the extra ones.',
+            'poll_object' => 'Send the poll with its choices (options) and, on X and Mastodon, its length (duration_minutes).',
+            'options_list' => 'Send the poll choices as a list of text.',
+            'choice_text' => 'Each poll choice must be text.',
+            'choice_max' => 'Each poll choice can have up to :max characters. Shorten the longer one.',
+            'duration_range' => 'A poll can stay open from :min minutes to :max days. Choose a length in that range.',
+            'choices' => 'Choices',
+            'choice' => 'Choice :number',
+            'choice_optional' => 'Choice :number (optional)',
+            'add_choice' => 'Add a choice',
+            'remove_choice' => 'Remove choice :number',
+            'length' => 'Length',
+            'days' => 'Days',
+            'hours' => 'Hours',
+            'minutes' => 'Minutes',
+            'remove' => 'Remove poll',
+            'attachments' => 'Polls can\'t have media',
+            'add' => 'Add a poll',
+            'duration_whole' => 'Send the poll length as a whole number of minutes.',
+            'multiple' => 'Allow multiple choices',
+            'hide_totals' => 'Hide votes until it ends',
+        ],
         'linkedin' => [
             'document_title' => 'Document title',
             'document_title_placeholder' => 'Shown on your PDF document post',
@@ -461,8 +547,26 @@ return [
             'reply_placeholder' => 'Say more',
             'reply_label' => 'Post :number of the thread',
             'unsupported' => 'Threads of posts are not available on this network.',
+            'comment_unsupported' => 'Comments are not available on this network.',
+            'ghost_post' => 'A ghost post can\'t have replies. Remove the replies or switch the post type to Thread.',
+            'instagram_story' => 'Stories don\'t support a first comment. Remove the comment or change the post type.',
             'reply_empty' => 'A reply in the thread is empty.',
             'reply_too_long' => 'A reply exceeds the :limit-character limit by :over.',
+            'too_many' => '{1} Only one comment can follow this post.|[0,*] Up to :max replies can follow this post.',
+            'add_comment' => 'Add comment',
+            'first_comment' => 'Add first comment',
+            'comment_placeholder' => 'Add a link or more context',
+            'comment_label' => 'Your comment',
+            'remove_comment' => 'Remove comment',
+            'comment_too_long' => 'Your comment exceeds the :limit-character limit by :over.',
+            'comment_empty' => 'Your comment is empty.',
+            'comment_attachments' => 'LinkedIn comments can\'t include media.',
+        ],
+
+        'reconnect' => [
+            'save' => 'Save draft & reconnect',
+            'blocked' => 'This post can\'t be saved yet. Wait for uploads to finish and fix what\'s highlighted, then try again.',
+            'pending_approval' => 'This post is waiting for approval. Review the request before reconnecting the channel.',
         ],
 
         'pinterest' => [
@@ -579,12 +683,14 @@ return [
     'status' => [
         'pending' => 'Pending',
         'draft' => 'Draft',
-        'pending_approval' => 'Pending approval',
+        'pending_approval' => 'Pending',
         'scheduled' => 'Scheduled',
         'publishing' => 'Publishing',
         'retrying' => 'Retrying',
         'published' => 'Published',
         'failed' => 'Failed',
+        'pending_review' => 'In review by Google',
+        'deleted_on_network' => 'Deleted',
     ],
 
     'descriptions' => [
@@ -784,6 +890,18 @@ return [
             'label' => 'Post',
             'description' => 'Tweet with text and media',
         ],
+        'x_poll' => [
+            'label' => 'Poll',
+            'description' => 'Question with :min to :max choices',
+        ],
+        'mastodon_poll' => [
+            'label' => 'Poll',
+            'description' => 'Question with :min to :max choices',
+        ],
+        'threads_poll' => [
+            'label' => 'Poll',
+            'description' => 'Question with :min to :max choices',
+        ],
         'threads_post' => [
             'label' => 'Thread',
             'description' => 'Text post with optional media',
@@ -851,9 +969,12 @@ return [
         'media_expired' => 'This upload expired. Add the file again.',
         'cover_offset_min' => 'The video cover time must be 0 ms or more.',
         'cover_offset_max' => 'The video cover time must be :max ms or less.',
+        'cover_invalid' => 'Choose an image for the video cover.',
+        'cover_not_image' => 'The video cover must be a JPEG, PNG or WebP image.',
         'media_item_shape' => 'Each media item needs exactly one of upload_token, url or id.',
-        'media_url_unreachable' => 'Could not fetch media from :url.',
+        'media_url_unreachable' => 'Could not fetch media from :url',
         'media_type_unsupported' => 'This file type is not supported by the post\'s channel.',
+        'media_not_accepted' => 'This post type can\'t include media. Change the post type to add media.',
         'media_file_unsupported' => 'This file type is not supported.',
         'media_file_too_large' => 'This file is larger than the :size MB allowed for its type.',
         'queue_requires_schedule' => 'This channel has no posting times yet. Add posting times in the channel settings to use the queue.',
@@ -871,6 +992,15 @@ return [
         'review_unconfirmed' => 'Google never confirmed this post. Check your Business Profile and try again.',
         'instagram' => [
             'processing_failed' => 'Instagram could not process this media. Try another file.',
+            'comment_unconfirmed' => 'Instagram didn\'t confirm the comment. Check the post on Instagram before trying again.',
+        ],
+        'x' => [
+            'post_unconfirmed' => 'X didn\'t confirm this post. Check your X profile, and if it isn\'t there, contact support to publish it again.',
+            'insufficient_balance' => 'Your balance doesn\'t cover this post on X. Add funds, then choose Retry.',
+        ],
+        'retry_unavailable' => 'This post can\'t be retried right now. Reload the page and check its status.',
+        'pinterest' => [
+            'pin_unconfirmed' => 'Pinterest didn\'t confirm the Pin. Check your board on Pinterest before trying again.',
         ],
         'content_too_long' => 'This post has :provided characters, but :platform allows :max.',
         'unrecognized_error' => ':platform returned an error we could not identify. Please try again.',
@@ -918,10 +1048,21 @@ return [
             'media_title' => 'Media options',
         ],
     ],
+    'poll_results' => [
+        'votes' => '{1} :count vote|[0,*] :count votes',
+        'voters' => '{1} :count person|[0,*] :count people',
+        'final' => 'Final results',
+        'ended' => 'Voting ended',
+        'ends' => 'Ends :time',
+        'thread_post' => 'Post :number of the thread',
+        'hidden' => 'Votes hidden until the poll ends',
+    ],
+
     'publish' => [
         'title' => 'Publish',
         'all_channels' => 'All channels',
         'tabs' => [
+            'label' => 'Status',
             'queue' => 'Queue',
             'approvals' => 'Approvals',
             'drafts' => 'Drafts',
@@ -950,9 +1091,31 @@ return [
         'published_directly_from' => 'This was published directly from :network',
         'slot_aria' => 'Add a post to :channel on :network at :time',
         'no_time' => 'No time',
+        'pending_slot' => [
+            'next' => 'Next slot',
+            'top' => 'Top of queue',
+        ],
         'new_in_slot' => 'New',
         'add_post_in_slot' => 'Add a post',
         'more_times' => 'More times',
+        'instagram_comment_warning' => [
+            'badge' => 'Warning',
+            'title' => 'First comment not added',
+            'description' => 'Instagram didn\'t return this post\'s ID, so TryPost couldn\'t add your first comment. Add it on Instagram.',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => 'Warning',
+            'title' => 'Cover not applied',
+            'description' => 'Your cover image wasn\'t applied to this video. You can set it on Facebook.',
+        ],
+        'youtube_thumbnail_warning' => [
+            'badge' => 'Warning',
+            'title' => 'Cover not applied',
+            'forbidden' => 'Your YouTube channel isn\'t verified yet. To publish with your own cover, verify it at :url',
+            'daily_limit' => 'Your channel reached YouTube\'s daily limit of custom covers. Your posts take their covers again tomorrow, and you can set this one in YouTube Studio.',
+            'invalid_image' => 'YouTube couldn\'t read your cover image. You can set another one in YouTube Studio.',
+            'failed' => 'YouTube didn\'t apply your cover image. You can set it in YouTube Studio.',
+        ],
         'failure' => [
             'title' => 'Why it failed',
             'generic' => 'We couldn\'t publish this post.',
@@ -967,6 +1130,7 @@ return [
                 'timeout' => 'The network took too long to respond.',
                 'token_expired' => 'The channel\'s connection expired. Reconnect it to publish again.',
                 'job_failed' => 'Publishing stopped before the network confirmed the post.',
+                'refused' => 'The network refused this post every time we tried. To publish it, use Duplicate Post and schedule it again.',
             ],
         ],
         'goal' => ':sent/:goal posts sent this week',
@@ -1012,6 +1176,11 @@ return [
             'edit_labels' => 'Edit labels',
             'edit_labels_failed' => 'Couldn\'t update labels. Try again.',
         ],
+        'deleted_on_network' => [
+            'badge' => 'Deleted',
+            'title' => 'Deleted on :network',
+            'hint' => 'It was removed after it was published, so its link and insights are no longer available.',
+        ],
         'created_by' => 'Created by :name :when',
         'welcome' => [
             'title' => 'Welcome to TryPost 👋',
@@ -1042,13 +1211,18 @@ return [
         'channels' => 'Channels (:count)',
     ],
     'approvals' => [
-        'badge' => 'Approval',
         'time_passed' => 'Time has passed',
         'approve' => 'Approve',
         'schedule' => 'Schedule',
         'reject' => 'Reject',
         'revert' => 'Revert approval request',
         'requested' => 'Approval requested',
+        'toasts' => [
+            'scheduled' => 'Post approved and scheduled',
+            'queued' => 'Post approved and added to queue',
+            'publishing' => 'Post approved and publishing now',
+            'rejected' => 'Post rejected and moved to drafts',
+        ],
         'errors' => [
             'not_pending' => 'This post is no longer waiting for approval.',
             'time_passed' => 'The requested time has passed. Choose a new time.',

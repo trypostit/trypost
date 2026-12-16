@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
 
     /*
@@ -16,6 +18,10 @@ return [
     'failed' => 'Te dane logowania nie pasują do naszych rekordów.',
     'password' => 'Podane hasło jest nieprawidłowe.',
     'throttle' => 'Zbyt wiele prób logowania. Spróbuj ponownie za :seconds s.',
+    'blocked' => 'To konto zostało zawieszone. Skontaktuj się z pomocą techniczną, jeśli uważasz, że to pomyłka.',
+    'blocked_title' => 'Twoje konto jest zawieszone',
+    'blocked_help' => 'Skontaktuj się z pomocą techniczną, jeśli uważasz, że to pomyłka.',
+    'blocked_contact' => 'Skontaktuj się z pomocą',
 
     'flash' => [
         'welcome' => 'Witamy w TryPost!',

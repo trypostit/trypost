@@ -1,16 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => '설정',
     'description' => '프로필 및 계정 설정 관리',
 
     'sidebar' => [
         'back' => '설정',
+        'version' => '버전: :version',
         'groups' => [
             'personal' => '개인',
             'workspace' => '워크스페이스',
             'content' => '콘텐츠',
-            'integrations' => '연동',
+            'developers' => '개발자',
         ],
         'items' => [
             'profile' => '프로필',
@@ -25,6 +28,7 @@ return [
             'webhooks' => '웹훅',
             'api_keys' => 'API',
             'mcp' => 'MCP',
+            'integrations' => '연동',
             'billing' => '결제',
         ],
     ],
@@ -40,7 +44,7 @@ return [
         'account_disconnected' => '계정 연결 해제됨',
         'account_disconnected_description' => '소셜 계정 연결이 해제되면 이메일을 받습니다',
         'post_note_added' => '게시물의 새 메모',
-        'post_note_added_description' => '팀원이 게시물에 메모를 추가하면 이메일을 받습니다',
+        'post_note_added_description' => '팀원이 메모에서 회원님을 언급하거나 회원님이 만들었거나 메모를 남긴 게시물에 메모를 추가하면 이메일을 받습니다',
         'collaboration' => '협업',
         'collaboration_description' => '승인 요청과 승인 또는 거절된 게시물에 대한 이메일 받기',
         'inbox_activity' => '댓글 및 리뷰',

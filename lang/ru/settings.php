@@ -1,16 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Настройки',
     'description' => 'Управляйте профилем и настройками аккаунта',
 
     'sidebar' => [
         'back' => 'Настройки',
+        'version' => 'Версия: :version',
         'groups' => [
             'personal' => 'Личное',
             'workspace' => 'Рабочее пространство',
             'content' => 'Контент',
-            'integrations' => 'Интеграции',
+            'developers' => 'Разработчикам',
         ],
         'items' => [
             'profile' => 'Профиль',
@@ -25,6 +28,7 @@ return [
             'webhooks' => 'Вебхуки',
             'api_keys' => 'API',
             'mcp' => 'MCP',
+            'integrations' => 'Интеграции',
             'billing' => 'Оплата',
         ],
     ],
@@ -40,7 +44,7 @@ return [
         'account_disconnected' => 'Аккаунт отключён',
         'account_disconnected_description' => 'Получать письмо, когда социальный аккаунт отключается',
         'post_note_added' => 'Новая заметка к публикации',
-        'post_note_added_description' => 'Получать письмо, когда участник команды добавляет заметку к публикации',
+        'post_note_added_description' => 'Получать письмо, когда участник команды упоминает вас в заметке или добавляет заметку к публикации, которую вы создали или прокомментировали',
         'collaboration' => 'Совместная работа',
         'collaboration_description' => 'Получать письма о запросах на одобрение и об одобренных или отклонённых публикациях',
         'inbox_activity' => 'Комментарии и отзывы',

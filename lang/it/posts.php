@@ -1,7 +1,34 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'list_view' => 'Elenco',
+    'board' => [
+        'view' => 'Bacheca',
+        'group_by' => 'Raggruppa per',
+        'group_by_value' => 'Raggruppa per: :group',
+        'groups' => [
+            'status' => 'Stato',
+            'tag' => 'Etichetta',
+            'channel' => 'Canale',
+        ],
+        'columns' => [
+            'draft' => 'Bozza',
+            'approvals' => 'Approvazioni',
+            'scheduled' => 'Programmato',
+            'published' => 'Pubblicato',
+            'failed' => 'Non riuscito',
+            'untagged' => 'Senza etichetta',
+            'no_channel' => 'Nessun canale',
+        ],
+        'empty_column' => 'Niente qui',
+        'no_columns' => [
+            'title' => 'Nessun risultato per questi filtri',
+            'description' => 'Rimuovi il filtro per etichetta o canale per vedere tutte le colonne.',
+        ],
+        'column_aria' => '{1} :name, :count post|[0,*] :name, :count post',
+    ],
     'view_switcher' => 'Vista programmazione',
     'all_posts' => 'Tutti i post',
     'composer' => [
@@ -26,6 +53,13 @@ return [
         'upload_cancel' => 'Annulla caricamento',
         'upload_remove' => 'Rimuovi',
         'dropzone_select' => 'seleziona un file',
+        'giphy' => [
+            'title' => 'GIPHY',
+            'search_placeholder' => 'Cerca GIF',
+            'empty' => 'Nessuna GIF trovata. Prova un\'altra ricerca.',
+            'load_more' => 'Carica altro',
+            'error' => 'GIPHY non è disponibile al momento. Riprova tra qualche minuto.',
+        ],
         'unsplash' => [
             'title' => 'Unsplash',
             'search_placeholder' => 'Cerca foto gratuite ad alta risoluzione',
@@ -155,6 +189,7 @@ return [
             'save' => 'Salva',
             'photo' => 'Foto',
             'ghost_expires' => '24 h rimaste',
+            'poll_summary' => '0 voti · termina tra :time',
         ],
         'preview_empty' => 'L’anteprima del post apparirà qui',
         'select_all' => 'Seleziona tutti',
@@ -176,7 +211,8 @@ return [
             'top_description' => 'Metti questo post in cima alla coda.',
             'add' => 'Aggiungi alla coda',
             'add_many' => 'Aggiungi :count alla coda',
-            'added' => 'Aggiunto alla coda|:count post aggiunti alla coda',
+            'added' => '{1} Il tuo post è stato aggiunto alla coda.|[0,*] I tuoi :count post sono stati aggiunti alla coda.',
+            'moved_to_top' => 'Il tuo post è stato spostato in cima alla coda.',
             'no_slots_hint' => 'Aggiungi orari di pubblicazione per usare la coda.',
             'no_slots_channels' => 'Nessun orario: :channels',
             'no_slots_tooltip' => 'Nessun orario di pubblicazione per :channels. Aggiungi orari per usare la coda.',
@@ -246,8 +282,15 @@ return [
             'tags_invalid' => 'Inserisci un nome utente Instagram valido.',
             'thumbnail_tab' => 'Miniatura',
             'thumbnail_heading' => 'Scegli una miniatura',
-            'thumbnail_hint' => 'Trascina il cursore per scegliere il fotogramma mostrato come copertina del video.',
+            'thumbnail_hint' => 'Trascina lungo i fotogrammi del video per scegliere quello mostrato come copertina.',
             'thumbnail_value' => ':seconds secondi',
+            'thumbnail_source_frame' => 'Fotogramma',
+            'thumbnail_source_image' => 'Immagine',
+            'thumbnail_image_hint' => 'Il tuo video mostra questa immagine come copertina. Usa un\'immagine 9:16 così non viene tagliato nulla.',
+            'thumbnail_image_hint_own_ratio' => 'Il tuo video mostra questa immagine come copertina. Usa un\'immagine nel formato del video così non viene tagliato nulla.',
+            'thumbnail_capture_failed' => 'Impossibile catturare questo fotogramma. Carica invece un\'immagine come copertina.',
+            'thumbnail_image_upload' => 'Carica immagine',
+            'thumbnail_image_replace' => 'Sostituisci',
             'video_thumbnail' => 'Video :number',
             'thumbnail' => 'Immagine :number',
             'cancel' => 'Annulla',
@@ -287,9 +330,25 @@ return [
 
     'actions' => [
         'view' => 'Visualizza post',
+        'retry' => 'Riprova',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => 'Abbonati ora',
+            'blocked' => 'Il tuo saldo non copre questo post su X',
+            'warning' => [
+                'owner' => 'Il tuo saldo di :balance non copre questo post su X. Per pubblicarlo ora, aggiungi prima credito.',
+                'member' => 'Il saldo di :balance non copre questo post su X. Per pubblicarlo ora, :owner deve aggiungere credito.',
+                'owner_unsubscribed' => 'Il tuo saldo di :balance non copre questo post su X. Per pubblicarlo ora, abbonati e aggiungi credito.',
+            ],
+            'warning_scheduled' => [
+                'owner' => 'Il tuo saldo di :balance non copre questo post su X. Aggiungi credito prima dell\'orario programmato, altrimenti non verrà pubblicato.',
+                'member' => 'Il saldo di :balance non copre questo post su X. :owner deve aggiungere credito prima dell\'orario programmato, altrimenti non verrà pubblicato.',
+                'owner_unsubscribed' => 'Il tuo saldo di :balance non copre questo post su X. Abbonati e aggiungi credito prima dell\'orario programmato, altrimenti non verrà pubblicato.',
+            ],
+            'add_funds' => 'Aggiungi credito',
+        ],
         'post_type' => 'Tipo di post',
         'board' => 'Bacheca',
         'select_board' => 'Seleziona una bacheca',
@@ -405,6 +464,33 @@ return [
             'topic_invalid' => 'L\'argomento deve avere da 1 a 50 caratteri, senza . o &.',
             'ghost_post_attachments' => 'I post fantasma non supportano allegati',
         ],
+        'poll' => [
+            'options_required' => 'Aggiungi almeno :min opzioni al sondaggio.',
+            'options_distinct' => 'Ogni opzione del sondaggio deve essere diversa. Modifica quella ripetuta.',
+            'duration_required' => 'Scegli per quanto tempo resta aperto il sondaggio.',
+            'question_required' => 'Scrivi la domanda del sondaggio nel testo del post.',
+            'options_max' => 'Un sondaggio può avere fino a :max opzioni. Rimuovi quelle in più.',
+            'poll_object' => 'Invia il sondaggio con le sue opzioni (options) e, su X e Mastodon, la sua durata (duration_minutes).',
+            'options_list' => 'Invia le opzioni del sondaggio come elenco di testi.',
+            'choice_text' => 'Ogni opzione del sondaggio deve essere un testo.',
+            'choice_max' => 'Ogni opzione del sondaggio può avere fino a :max caratteri. Accorcia quella più lunga.',
+            'duration_range' => 'Un sondaggio può restare aperto da :min minuti a :max giorni. Scegli una durata in questo intervallo.',
+            'choices' => 'Opzioni',
+            'choice' => 'Opzione :number',
+            'choice_optional' => 'Opzione :number (facoltativa)',
+            'add_choice' => 'Aggiungi opzione',
+            'remove_choice' => 'Rimuovi opzione :number',
+            'length' => 'Durata',
+            'days' => 'Giorni',
+            'hours' => 'Ore',
+            'minutes' => 'Minuti',
+            'remove' => 'Rimuovi sondaggio',
+            'attachments' => 'I sondaggi non supportano i media',
+            'add' => 'Aggiungi sondaggio',
+            'duration_whole' => 'Indica la durata del sondaggio in minuti interi.',
+            'multiple' => 'Consenti più scelte',
+            'hide_totals' => 'Nascondi i voti fino alla fine',
+        ],
         'linkedin' => [
             'document_title' => 'Titolo del documento',
             'document_title_placeholder' => 'Mostrato sul tuo post con documento PDF',
@@ -461,8 +547,26 @@ return [
             'reply_placeholder' => 'Dì di più',
             'reply_label' => 'Post :number del thread',
             'unsupported' => 'I thread di post non sono disponibili su questa rete.',
+            'comment_unsupported' => 'I commenti non sono disponibili su questa rete.',
+            'ghost_post' => 'Un post fantasma non può avere risposte. Rimuovi le risposte o cambia il tipo in Thread.',
+            'instagram_story' => 'Le storie non supportano il primo commento. Rimuovi il commento o cambia il tipo di post.',
             'reply_empty' => 'Una risposta del thread è vuota.',
             'reply_too_long' => 'Una risposta supera il limite di :limit caratteri di :over.',
+            'too_many' => '{1} Questo post accetta un solo commento.|[0,*] Questo post accetta fino a :max risposte.',
+            'add_comment' => 'Aggiungi commento',
+            'first_comment' => 'Aggiungi il primo commento',
+            'comment_placeholder' => 'Aggiungi un link o più contesto',
+            'comment_label' => 'Il tuo commento',
+            'remove_comment' => 'Rimuovi commento',
+            'comment_too_long' => 'Il tuo commento supera il limite di :limit caratteri di :over.',
+            'comment_empty' => 'Il tuo commento è vuoto.',
+            'comment_attachments' => 'I commenti su LinkedIn non possono contenere media.',
+        ],
+
+        'reconnect' => [
+            'save' => 'Salva bozza e ricollega',
+            'blocked' => 'Questo post non può ancora essere salvato. Attendi la fine dei caricamenti e correggi ciò che è evidenziato, poi riprova.',
+            'pending_approval' => 'Questo post è in attesa di approvazione. Esamina la richiesta prima di ricollegare il canale.',
         ],
 
         'pinterest' => [
@@ -579,12 +683,14 @@ return [
     'status' => [
         'pending' => 'In attesa',
         'draft' => 'Bozza',
-        'pending_approval' => 'In attesa di approvazione',
+        'pending_approval' => 'In attesa',
         'scheduled' => 'Programmato',
         'publishing' => 'In pubblicazione',
         'retrying' => 'Nuovo tentativo',
         'published' => 'Pubblicato',
         'failed' => 'Non riuscito',
+        'pending_review' => 'In revisione da Google',
+        'deleted_on_network' => 'Eliminato',
     ],
 
     'descriptions' => [
@@ -784,6 +890,18 @@ return [
             'label' => 'Post',
             'description' => 'Tweet con testo e media',
         ],
+        'x_poll' => [
+            'label' => 'Sondaggio',
+            'description' => 'Domanda con :min-:max opzioni',
+        ],
+        'mastodon_poll' => [
+            'label' => 'Sondaggio',
+            'description' => 'Domanda con :min-:max opzioni',
+        ],
+        'threads_poll' => [
+            'label' => 'Sondaggio',
+            'description' => 'Domanda con :min-:max opzioni',
+        ],
         'threads_post' => [
             'label' => 'Thread',
             'description' => 'Post di testo con media facoltativi',
@@ -851,9 +969,12 @@ return [
         'media_expired' => 'Questo caricamento è scaduto. Aggiungi di nuovo il file.',
         'cover_offset_min' => 'Il tempo della copertina del video deve essere di 0 ms o più.',
         'cover_offset_max' => 'Il tempo della copertina del video deve essere di :max ms o meno.',
+        'cover_invalid' => 'Scegli un\'immagine per la copertina del video.',
+        'cover_not_image' => 'La copertina del video deve essere un\'immagine JPEG, PNG o WebP.',
         'media_item_shape' => 'Ogni elemento multimediale richiede esattamente uno tra upload_token, url o id.',
-        'media_url_unreachable' => 'Impossibile recuperare il contenuto multimediale da :url.',
+        'media_url_unreachable' => 'Impossibile recuperare il contenuto multimediale da :url',
         'media_type_unsupported' => 'Questo tipo di file non è supportato dal canale del post.',
+        'media_not_accepted' => 'Questo tipo di post non può includere media. Cambia il tipo di post per aggiungerli.',
         'media_file_unsupported' => 'Questo tipo di file non è supportato.',
         'media_file_too_large' => 'Questo file supera i :size MB consentiti per il suo tipo.',
         'queue_requires_schedule' => 'Questo canale non ha ancora orari di pubblicazione. Aggiungili nelle impostazioni del canale per usare la coda.',
@@ -871,6 +992,15 @@ return [
         'review_unconfirmed' => 'Google non ha mai confermato questo post. Controlla il tuo profilo aziendale e riprova.',
         'instagram' => [
             'processing_failed' => 'Instagram non è riuscito a elaborare questo file. Prova con un altro.',
+            'comment_unconfirmed' => 'Instagram non ha confermato il commento. Controlla il post su Instagram prima di riprovare.',
+        ],
+        'x' => [
+            'post_unconfirmed' => 'X non ha confermato questo post. Controlla il tuo profilo X e, se non c’è, contatta il supporto per pubblicarlo di nuovo.',
+            'insufficient_balance' => 'Il tuo saldo non basta per pubblicare questo post su X. Aggiungi credito e scegli Riprova.',
+        ],
+        'retry_unavailable' => 'Non puoi riprovare questo post ora. Ricarica la pagina e controlla il suo stato.',
+        'pinterest' => [
+            'pin_unconfirmed' => 'Pinterest non ha confermato il pin. Controlla la tua bacheca su Pinterest prima di riprovare.',
         ],
         'content_too_long' => 'Questo post ha :provided caratteri, ma :platform ne consente :max.',
         'unrecognized_error' => ':platform ha restituito un errore che non siamo riusciti a identificare. Riprova.',
@@ -918,10 +1048,21 @@ return [
             'media_title' => 'Opzioni media',
         ],
     ],
+    'poll_results' => [
+        'votes' => '{1} :count voto|[0,*] :count voti',
+        'voters' => '{1} :count persona|[0,*] :count persone',
+        'final' => 'Risultati finali',
+        'ended' => 'Votazione chiusa',
+        'ends' => 'Termina :time',
+        'thread_post' => 'Post :number del thread',
+        'hidden' => 'Voti nascosti fino alla fine del sondaggio',
+    ],
+
     'publish' => [
         'title' => 'Pubblica',
         'all_channels' => 'Tutti i canali',
         'tabs' => [
+            'label' => 'Stato',
             'queue' => 'Coda',
             'approvals' => 'Approvazioni',
             'drafts' => 'Bozze',
@@ -950,9 +1091,31 @@ return [
         'published_directly_from' => 'Pubblicato direttamente da :network',
         'slot_aria' => 'Aggiungi un post a :channel su :network alle :time',
         'no_time' => 'Nessun orario',
+        'pending_slot' => [
+            'next' => 'Prossimo slot',
+            'top' => 'In cima',
+        ],
         'new_in_slot' => 'Nuovo',
         'add_post_in_slot' => 'Aggiungi post',
         'more_times' => 'Altri orari',
+        'instagram_comment_warning' => [
+            'badge' => 'Avviso',
+            'title' => 'Primo commento non aggiunto',
+            'description' => 'Instagram non ha restituito l\'ID di questo post, quindi TryPost non ha potuto aggiungere il tuo primo commento. Aggiungilo su Instagram.',
+        ],
+        'facebook_cover_warning' => [
+            'badge' => 'Avviso',
+            'title' => 'Copertina non applicata',
+            'description' => 'La tua immagine di copertina non è stata applicata a questo video. Puoi impostarla su Facebook.',
+        ],
+        'youtube_thumbnail_warning' => [
+            'badge' => 'Avviso',
+            'title' => 'Copertina non applicata',
+            'forbidden' => 'Il tuo canale YouTube non è ancora verificato. Per pubblicare con la tua copertina, verificalo su :url',
+            'daily_limit' => 'Il tuo canale ha raggiunto il limite giornaliero di copertine personalizzate di YouTube. Da domani i tuoi post tornano ad avere la copertina, e quella di questo puoi impostarla in YouTube Studio.',
+            'invalid_image' => 'YouTube non è riuscito a leggere l\'immagine di copertina. Puoi impostarne un\'altra in YouTube Studio.',
+            'failed' => 'YouTube non ha applicato la copertina. Puoi impostarla in YouTube Studio.',
+        ],
         'failure' => [
             'title' => 'Perché non è riuscito',
             'generic' => 'Non siamo riusciti a pubblicare questo post.',
@@ -967,6 +1130,7 @@ return [
                 'timeout' => 'Il social ha impiegato troppo tempo a rispondere.',
                 'token_expired' => 'La connessione del canale è scaduta. Ricollegalo per pubblicare di nuovo.',
                 'job_failed' => 'La pubblicazione si è interrotta prima che il social confermasse il post.',
+                'refused' => 'Il social ha rifiutato questo post a ogni tentativo. Per pubblicarlo, usa Duplica post e programmalo di nuovo.',
             ],
         ],
         'goal' => ':sent/:goal post inviati questa settimana',
@@ -1012,6 +1176,11 @@ return [
             'edit_labels' => 'Modifica etichette',
             'edit_labels_failed' => 'Impossibile aggiornare le etichette. Riprova.',
         ],
+        'deleted_on_network' => [
+            'badge' => 'Eliminato',
+            'title' => 'Eliminato su :network',
+            'hint' => 'È stato rimosso dopo la pubblicazione, quindi il link e gli insight non sono più disponibili.',
+        ],
         'created_by' => 'Creato da :name :when',
         'welcome' => [
             'title' => 'Benvenuto su TryPost 👋',
@@ -1042,13 +1211,18 @@ return [
         'channels' => 'Canali (:count)',
     ],
     'approvals' => [
-        'badge' => 'Approvazione',
         'time_passed' => 'Orario superato',
         'approve' => 'Approva',
         'schedule' => 'Programma',
         'reject' => 'Rifiuta',
         'revert' => 'Ritira richiesta di approvazione',
         'requested' => 'Approvazione richiesta',
+        'toasts' => [
+            'scheduled' => 'Post approvato e programmato',
+            'queued' => 'Post approvato e aggiunto alla coda',
+            'publishing' => 'Post approvato, pubblicazione in corso',
+            'rejected' => 'Post rifiutato e spostato nelle bozze',
+        ],
         'errors' => [
             'not_pending' => 'Questo post non è più in attesa di approvazione.',
             'time_passed' => 'L\'orario richiesto è passato. Scegli un nuovo orario.',

@@ -4,16 +4,26 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\Account\LifecycleStage;
 use App\Models\Traits\BillsOwnerAsStripeCustomer;
 use App\Models\Traits\HasUsage;
+use App\Observers\AccountObserver;
+use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Database\Factories\AccountFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Laravel\Cashier\Cashier;
 
+#[ObservedBy([AccountObserver::class])]
 class Account extends Model
 {
     /** @use HasFactory<AccountFactory> */
@@ -38,11 +48,27 @@ class Account extends Model
         'onboarding_completed_at' => 'datetime',
         'onboarding_dismissed_at' => 'datetime',
         'onboarding_skipped_steps' => 'array',
+        'lifecycle_stage' => LifecycleStage::class,
+        'lifecycle_stage_changed_at' => 'datetime',
+        'activated_at' => 'datetime',
+        'first_paid_at' => 'datetime',
     ];
 
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    public function wallet(): HasOne
+    {
+        return $this->hasOne(Wallet::class)->chaperone('account');
+    }
+
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Cashier::$subscriptionModel, $this->getForeignKey())
+            ->orderBy('created_at', 'desc')
+            ->chaperone('owner');
     }
 
     public function plan(): BelongsTo
@@ -65,6 +91,116 @@ class Account extends Model
         return $this->hasMany(Invite::class);
     }
 
+    public function offers(): BelongsToMany
+    {
+        return $this->belongsToMany(Offer::class)->withPivot('claimed_at', 'redeemed_at');
+    }
+
+    /**
+     * The offers this account used: a checkout with them became active or
+     * trialing, or their trial without a card started.
+     */
+    public function redeemedOffers(): BelongsToMany
+    {
+        return $this->offers()->wherePivotNotNull('redeemed_at');
+    }
+
+    /**
+     * The offer a checkout uses: the most recently claimed one the account may
+     * still use. Without one it pays the full price. Subscribing from billing
+     * leaves trials out, since it charges at once.
+     */
+    public function currentOffer(bool $withTrial = true): ?Offer
+    {
+        return $this->offers()
+            ->availableTo($this)
+            ->unless($withTrial, fn (Builder $query): Builder => $query->withoutTrial())
+            ->orderByPivot('claimed_at', 'desc')
+            ->first();
+    }
+
+    public function posts(): HasManyThrough
+    {
+        return $this->hasManyThrough(Post::class, Workspace::class);
+    }
+
+    public function socialAccounts(): HasManyThrough
+    {
+        return $this->hasManyThrough(SocialAccount::class, Workspace::class);
+    }
+
+    /**
+     * The query twin of `hasAppAccess()`, wide on purpose: a live subscription
+     * of any status or a generic trial; `hasAppAccess()` decides per account.
+     */
+    public function scopeSubscribedOrOnTrial(Builder $query): Builder
+    {
+        if (config('trypost.self_hosted')) {
+            return $query;
+        }
+
+        return $query->where(fn (Builder $access): Builder => $access
+            ->whereHas('subscriptions', fn (Builder $subscriptions): Builder => $subscriptions->live())
+            ->orWhere('accounts.trial_ends_at', '>', now()));
+    }
+
+    /**
+     * The aggregates the lifecycle stage is resolved from: whether any channel
+     * exists, whatever its status, and the first and last posts TryPost published.
+     */
+    public function scopeWithLifecycleActivity(Builder $query): Builder
+    {
+        $publishedByTryPost = fn (Builder $posts): Builder => $posts->createdInTryPost()->wentOut();
+
+        return $query
+            ->withExists('socialAccounts as has_social_account')
+            ->withMin(['posts as first_published_at' => $publishedByTryPost], 'published_at')
+            ->withMax(['posts as last_published_at' => $publishedByTryPost], 'published_at')
+            ->withCasts([
+                'has_social_account' => 'boolean',
+                'first_published_at' => 'datetime',
+                'last_published_at' => 'datetime',
+            ]);
+    }
+
+    /**
+     * A subscription created at that moment falls inside a trial without a
+     * card the account redeemed from an offer, whenever its webhook arrives.
+     */
+    public function subscribedDuringTrialWithoutCard(CarbonInterface $subscribedAt): bool
+    {
+        return $this->redeemedOffers()
+            ->where('offers.requires_card', false)
+            ->get()
+            ->contains(fn (Offer $offer): bool => $subscribedAt->lessThan(Carbon::parse($offer->pivot->redeemed_at)->addDays($offer->trial_days)));
+    }
+
+    /**
+     * Never billed and never redeemed an offer: a no-card trial is a redeemed
+     * offer, so it counts as the first subscription and trials do not stack.
+     * Cashier clears `trial_ends_at` on any new subscription, so the
+     * redemption is the record that lasts.
+     */
+    public function isFirstTimeSubscriber(): bool
+    {
+        return ! $this->hasHadBillableSubscription() && $this->redeemedOffers()->doesntExist();
+    }
+
+    public function hasHadBillableSubscription(): bool
+    {
+        return $this->subscriptions->contains(fn (Subscription $subscription): bool => $subscription->becameBillable());
+    }
+
+    /**
+     * Charged at least once. Cashier clears `trial_ends_at` when a subscription
+     * is deleted, so a trial cancelled before its first charge cannot be told
+     * apart from a paid one afterwards; `first_paid_at` keeps that fact.
+     */
+    public function hasPaidSubscription(): bool
+    {
+        return filled($this->first_paid_at);
+    }
+
     public function hasActiveSubscription(): bool
     {
         if (config('trypost.self_hosted')) {
@@ -85,16 +221,42 @@ class Account extends Model
         return $subscription->canceled() ? 'canceled' : $subscription->stripe_status;
     }
 
+    /**
+     * The plan holds the price of the current subscription: what a billing
+     * checkout waits for, so Processing never returns to billing on the
+     * plan the account had before.
+     */
+    public function planMatchesSubscription(): bool
+    {
+        $subscription = $this->validSubscription();
+
+        return filled($subscription)
+            && Plan::forStripePrices([$subscription->stripe_price])->whereKey($this->plan_id)->exists();
+    }
+
+    /**
+     * The subscription while it still gives access (what `subscribed()`
+     * checks): active, trialing or in its grace period.
+     */
+    public function validSubscription(): ?Subscription
+    {
+        $subscription = $this->subscription(self::SUBSCRIPTION_NAME);
+
+        return $subscription?->valid() ? $subscription : null;
+    }
+
+    public function payingSubscription(): ?Subscription
+    {
+        return $this->subscriptions->first(fn (Subscription $subscription): bool => $subscription->isPaying());
+    }
+
     public function hasAppAccess(): bool
     {
         if (config('trypost.self_hosted')) {
             return true;
         }
 
-        $requiresCardForTrial = (bool) config('trypost.billing.require_card_for_trial', true);
-
-        return $this->subscribed(self::SUBSCRIPTION_NAME)
-            || (! $requiresCardForTrial && $this->isOnTrial());
+        return $this->subscribed(self::SUBSCRIPTION_NAME) || $this->onGenericTrial();
     }
 
     public function workspaceLimit(): ?int
@@ -136,49 +298,17 @@ class Account extends Model
 
     public function isOnTrial(): bool
     {
-        if (! (bool) config('trypost.billing.require_card_for_trial', true) && $this->onGenericTrial()) {
-            return true;
-        }
-
-        return (bool) $this->subscription(self::SUBSCRIPTION_NAME)?->onTrial();
+        return $this->onGenericTrial() || (bool) $this->subscription(self::SUBSCRIPTION_NAME)?->onTrial();
     }
 
     public function activeTrialEndsAt(): ?CarbonInterface
     {
         $subscription = $this->subscription(self::SUBSCRIPTION_NAME);
 
-        if (! $subscription?->onTrial()) {
-            if (! (bool) config('trypost.billing.require_card_for_trial', true) && $this->onGenericTrial()) {
-                return $this->trial_ends_at;
-            }
-
-            return null;
+        if ($subscription?->onTrial()) {
+            return $subscription->trial_ends_at;
         }
 
-        return $subscription->trial_ends_at;
-    }
-
-    /**
-     * Returns the displayable card for the billing UI. Falls back to the first
-     * attached payment method when the customer has no `invoice_settings.default_payment_method`
-     * (Stripe Checkout trials anchor the card to the subscription, not the customer).
-     *
-     * @return array{brand: string, last4: string, exp_month: int, exp_year: int}|null
-     */
-    public function displayablePaymentMethod(): ?array
-    {
-        $paymentMethod = $this->defaultPaymentMethod() ?? $this->paymentMethods()->first();
-        $card = $paymentMethod?->card;
-
-        if (! $card) {
-            return null;
-        }
-
-        return [
-            'brand' => $card->brand,
-            'last4' => $card->last4,
-            'exp_month' => $card->exp_month,
-            'exp_year' => $card->exp_year,
-        ];
+        return $this->onGenericTrial() ? $this->trial_ends_at : null;
     }
 }

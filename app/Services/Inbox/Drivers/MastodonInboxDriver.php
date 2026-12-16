@@ -93,7 +93,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
             return new PollResult([], $cursor);
         }
 
-        $instance = $account->mastodonInstance();
+        $instance = $account->mastodon_instance;
         $cursors = (array) json_decode((string) $cursor, true);
 
         [$mentions, $newestNotification] = $this->feed(
@@ -227,7 +227,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
      */
     private function pollMentions(SocialAccount $account, ?string $cursor, CarbonImmutable $since): PollResult
     {
-        $instance = $account->mastodonInstance();
+        $instance = $account->mastodon_instance;
         $cursors = (array) json_decode((string) $cursor, true);
 
         [$notifications, $newestNotification] = $this->feed(
@@ -461,7 +461,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
 
         $response = $this->socialHttp()->withToken($account->access_token)
             ->withHeaders(['Idempotency-Key' => hash('sha256', "{$parent->id}:{$text}")])
-            ->post("{$account->mastodonInstance()}/api/v1/statuses", array_filter([
+            ->post("{$account->mastodon_instance}/api/v1/statuses", array_filter([
                 'status' => $text,
                 'in_reply_to_id' => $parent->platform_message_id,
                 'visibility' => $visibility,
@@ -488,7 +488,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
      */
     private function pollDirectMessages(SocialAccount $account, ?string $cursor, CarbonImmutable $since): PollResult
     {
-        $instance = $account->mastodonInstance();
+        $instance = $account->mastodon_instance;
         $place = json_decode((string) $cursor, true);
         $watermark = is_array($place) ? data_get($place, 'watermark') : $cursor;
         $attempts = is_array($place) ? (array) data_get($place, 'attempts', []) : [];
@@ -673,7 +673,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
         $latest = $conversation->messages()->whereNotNull('platform_message_id')->whereNull('removed_at')->orderByDesc('platform_created_at')->first();
 
         $response = $this->socialHttp()->withToken($account->access_token)
-            ->post("{$account->mastodonInstance()}/api/v1/statuses", array_filter([
+            ->post("{$account->mastodon_instance}/api/v1/statuses", array_filter([
                 'status' => $text,
                 'visibility' => 'direct',
                 'in_reply_to_id' => $latest?->platform_message_id,

@@ -20,22 +20,18 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class WorkspaceSignatureController extends Controller
 {
-    public function index(Request $request): Response|RedirectResponse
+    public function index(Request $request): Response
     {
         $workspace = $request->user()->currentWorkspace;
-
-        if (! $workspace) {
-            return redirect()->route('app.workspaces.create');
-        }
 
         $this->authorize('createPost', $workspace);
 
         $signatures = ListSignatures::execute($workspace, $request->input('search'))
             ->paginate(config('app.pagination.default'));
 
-        return Inertia::render('signatures/Index', [
+        return Inertia::render('app/signatures/Index', [
             'workspace' => $workspace,
-            'signatures' => Inertia::scroll(fn () => $signatures),
+            'signatures' => Inertia::scroll(fn () => $signatures)->matchOn('data.id'),
             'hasData' => $workspace->signatures()->exists(),
             'filters' => [
                 'search' => $request->input('search', ''),
@@ -46,10 +42,6 @@ class WorkspaceSignatureController extends Controller
     public function store(StoreSignatureRequest $request): RedirectResponse|JsonResponse
     {
         $workspace = $request->user()->currentWorkspace;
-
-        if (! $workspace) {
-            return redirect()->route('app.workspaces.create');
-        }
 
         $this->authorize('createPost', $workspace);
 
@@ -65,10 +57,6 @@ class WorkspaceSignatureController extends Controller
     public function update(UpdateSignatureRequest $request, WorkspaceSignature $signature): RedirectResponse|JsonResponse
     {
         $workspace = $request->user()->currentWorkspace;
-
-        if (! $workspace) {
-            return redirect()->route('app.workspaces.create');
-        }
 
         $this->authorize('createPost', $workspace);
 
@@ -88,10 +76,6 @@ class WorkspaceSignatureController extends Controller
     public function destroy(Request $request, WorkspaceSignature $signature): RedirectResponse
     {
         $workspace = $request->user()->currentWorkspace;
-
-        if (! $workspace) {
-            return redirect()->route('app.workspaces.create');
-        }
 
         $this->authorize('createPost', $workspace);
 

@@ -54,23 +54,6 @@ class AccessToken extends Token
     }
 
     /**
-     * Active OAuth grants used by MCP clients (excludes personal access API keys).
-     *
-     * @param  Builder<static>  $query
-     * @return Builder<static>
-     */
-    public function scopeActiveMcpOAuth(Builder $query): Builder
-    {
-        return $query
-            ->mcpOAuth()
-            ->where('revoked', false)
-            ->where(function (Builder $expires): void {
-                $expires->whereNull('expires_at')
-                    ->orWhere('expires_at', '>', now());
-            });
-    }
-
-    /**
      * MCP OAuth grants that still represent a live or recoverable session
      * (unexpired access token, or expired access with a live refresh token).
      *

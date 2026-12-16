@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Rozliczenia',
 
@@ -12,7 +14,6 @@ return [
     'subscribe' => [
         'billed_monthly' => 'Rozliczane miesięcznie',
         'prices' => [
-            'first_month' => '$1',
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -24,6 +25,7 @@ return [
         'yearly' => 'Rocznie',
         'save_two_months' => '2 miesiące gratis',
         'per_month' => '/miesiąc',
+        'per_year' => '/rok',
         'workspaces_one' => 'Jeden workspace',
         'workspaces_unlimited' => 'Nielimitowane workspace’y',
         'workspaces_tooltip' => 'Workspace to jedna marka lub klient, oddzielony od pozostałych: własne konta społecznościowe, podpisy, etykiety, analityka, uprawnienia członków i połączenie MCP.',
@@ -33,7 +35,6 @@ return [
         'select' => 'Wybierz :plan',
         'upgrade' => 'Przejdź na :plan',
         'downgrade' => 'Zmień na :plan',
-        'start_first_month' => 'Aktywuj za :price',
         'billed_yearly_total' => 'Rozliczane rocznie · :price (2 miesiące gratis)',
         'socials_tagline' => 'Dla twórców i małych marek.',
         'workspaces_tagline' => 'Dla agencji i większych firm.',
@@ -61,28 +62,52 @@ return [
     ],
 
     'current_plan' => [
+        'statuses' => [
+            'active' => 'Aktywny',
+            'trial' => 'Okres próbny',
+            'cancelling' => 'Anulowany',
+            'past_due' => 'Zaległy',
+        ],
         'change' => 'Zmień plan',
-        'price_monthly' => ':price/miesiąc',
-        'price_yearly' => ':price/rok',
+        'subscribe' => 'Subskrybuj teraz',
         'trial_until' => 'Okres próbny do :date',
-        'renews' => 'Odnawia się automatycznie',
         'cancelled' => 'Anulowano, kończy się :date',
-        'workspaces_usage' => 'Workspace’y: :count z :limit',
+        'discount_until' => 'Rabat :discount do :date',
+        'discount_forever' => 'Rabat :discount na każdą płatność',
+        'discount_once' => 'Rabat :discount na następną płatność',
     ],
 
     'subscription' => [
-        'title' => 'Metoda płatności',
+        'title' => 'Metody płatności',
+        'default' => 'Domyślna',
         'description' => 'Zaktualizuj kartę lub dane rozliczeniowe w Stripe.',
         'no_payment_method' => 'Brak zapisanej metody płatności.',
-        'expires_on' => 'Wygasa :month/:year',
+        'expires_on' => 'Wygasa :date',
         'manage_stripe' => 'Zarządzaj w Stripe',
     ],
 
-    'invoices' => [
-        'title' => 'Faktury',
-        'description' => 'Pobierz swoje wcześniejsze faktury.',
+    'tabs' => [
+        'plan' => 'Plan',
+        'payments' => 'Płatności',
+        'balance' => 'Saldo',
+    ],
+
+    'payments' => [
+        'columns' => [
+            'date' => 'Data',
+            'type' => 'Typ',
+            'amount' => 'Kwota',
+            'status' => 'Status',
+        ],
+        'kinds' => [
+            'subscription' => 'Subskrypcja',
+            'wallet' => 'Doładowanie',
+        ],
+        'empty_title' => 'Brak płatności',
+        'empty_description' => 'Płatności pojawią się tutaj po pierwszej z nich.',
         'paid' => 'Opłacona',
-        'download' => 'Pobierz fakturę',
+        'view' => 'Zobacz fakturę',
+        'invoice_unavailable' => 'Nie udało się otworzyć tej faktury. Spróbuj ponownie.',
     ],
 
     'flash' => [
@@ -96,5 +121,43 @@ return [
         'page_title' => 'Przetwarzanie...',
         'title' => 'Przetwarzanie Twojej subskrypcji',
         'description' => 'Poczekaj, aż skonfigurujemy Twoje konto. Zajmie to tylko chwilę.',
+    ],
+    'wallet' => [
+        'subscription_required' => 'Nie masz jeszcze planu. Aby doładować saldo, najpierw wykup subskrypcję.',
+        'subscribe' => 'Subskrybuj teraz',
+        'checkout_item' => 'Saldo TryPost: :amount USD',
+        'balance' => [
+            'title' => 'Bieżące saldo',
+            'description' => 'Opłaca Twoje posty na X oraz Insights.',
+        ],
+        'add_funds' => [
+            'button' => 'Doładuj saldo',
+            'description' => 'Wybierz kwotę od :min do :max.',
+            'custom' => 'Inna kwota',
+            'submit' => 'Doładuj :amount',
+            'rate_unavailable' => 'Nie udało się wczytać ceny w Twojej walucie. Spróbuj ponownie.',
+        ],
+        'validation' => [
+            'amount' => 'Wybierz kwotę od :min do :max.',
+            'threshold_required' => 'Wpisz saldo, przy którym następuje doładowanie.',
+            'threshold' => 'Wpisz saldo od :min do :max.',
+            'monthly_limit' => 'Wpisz limit miesięczny do :max.',
+            'monthly_limit_below_amount' => 'Limit miesięczny musi być co najmniej równy kwocie doładowania.',
+        ],
+        'auto_top_up' => [
+            'needs_card' => 'Nie zapisano jeszcze karty. Aby włączyć automatyczne doładowanie, doładuj saldo raz swoją kartą.',
+            'title' => 'Automatyczne doładowanie',
+            'description' => 'Obciążamy Twoją kartę, gdy saldo się kończy, aby Twoje posty na X nadal się publikowały.',
+            'enabled' => 'Doładowuj automatycznie',
+            'threshold' => 'Gdy saldo jest poniżej',
+            'amount' => 'Doładuj o',
+            'monthly_limit' => 'Limit miesięczny',
+            'monthly_limit_help' => 'Zostaw puste, aby nie ustawiać limitu.',
+            'save' => 'Zapisz',
+            'off' => 'Automatyczne doładowanie jest wyłączone.',
+            'rule' => 'Gdy saldo spadnie poniżej :threshold, doładujemy :amount z Twojej karty.',
+            'rule_limit' => 'Do :limit miesięcznie.',
+            'failed' => 'Ostatnie automatyczne doładowanie nie powiodło się, więc je wyłączyliśmy. Sprawdź kartę lub doładuj saldo inną, a potem zapisz, aby włączyć je ponownie.',
+        ],
     ],
 ];
