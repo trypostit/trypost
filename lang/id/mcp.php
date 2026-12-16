@@ -6,17 +6,10 @@ return [
     'title' => 'MCP',
     'subtitle' => 'Hubungkan asisten AI ke workspace kamu.',
     'copy' => 'Salin',
-    'connect' => 'Hubungkan :client',
     'name_label' => 'Nama',
     'url_label' => 'URL server',
     'config_label' => 'Konfigurasi',
-    'tabs' => [
-        'connected' => 'Aplikasi terhubung',
-        'connect' => 'Hubungkan aplikasi',
-    ],
-    'connect_other' => 'Hubungkan',
-    'other_hint' => 'Aplikasi apa pun yang mendukung MCP.',
-    'other_dialog_title' => 'Hubungkan TryPost ke aplikasi lain',
+    'connect_app' => 'Hubungkan aplikasi',
     'connected_description' => 'Asisten yang sudah kamu hubungkan dengan akunmu. Kamu bisa memutus yang tidak lagi kamu pakai.',
     'connected_empty_title' => 'Belum ada aplikasi terhubung',
     'connected_empty' => 'Hubungkan Claude, ChatGPT, atau aplikasi lain untuk melihatnya di sini.',
@@ -52,27 +45,13 @@ return [
         'error_code' => 'Kesalahan: :error',
     ],
 
-    'other_clients_title' => 'Aplikasi lain',
-
     'dialog' => [
         'title' => 'Hubungkan TryPost ke :client',
         'description' => 'Hanya butuh sekitar satu menit. Halaman ini langsung diperbarui begitu kamu terhubung.',
         'open' => 'Buka :client',
         'steps' => [
-            'claude' => [
-                'paste' => 'Tempel URL ke kolom URL di connector',
-                'add' => 'Klik Add, lalu Connect',
-                'login' => 'Masuk ke TryPost dan pilih workspace kamu',
-            ],
-            'chatgpt' => [
-                'open' => 'Buka TryPost di ChatGPT dan klik Connect',
-                'login' => 'Masuk ke TryPost dan pilih workspace kamu',
-            ],
-            'other' => [
-                'add' => 'Tambahkan server MCP kustom di aplikasi kamu',
-                'paste' => 'Tempel nama dan URL, atau konfigurasinya',
-                'login' => 'Masuk ke TryPost dan pilih workspace kamu',
-            ],
+            'open' => 'Buka TryPost di :client dan klik Connect',
+            'login' => 'Masuk ke TryPost dan pilih workspace kamu',
         ],
         'waiting' => 'Menunggu AI kamu terhubung…',
     ],

@@ -7,6 +7,7 @@ import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import StripeCustomerLink from '@/components/admin/users/profile/StripeCustomerLink.vue';
 import WalletAdjustmentDialog from '@/components/admin/users/profile/WalletAdjustmentDialog.vue';
 import UserAlert from '@/components/admin/users/UserAlert.vue';
+import CardBrandLogo from '@/components/CardBrandLogo.vue';
 import SettingsListRow from '@/components/settings/SettingsListRow.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Badge } from '@/components/ui/badge';
@@ -58,7 +59,7 @@ const subscriptionBadge = computed(() => transform(props.data.subscription, (cur
 const cards = computed(() =>
     transform(props.data.stripe, (stripe) => stripe.cards, []).map((card) => ({
         id: card.id,
-        logo: cardBrand(card.brand).logo,
+        brand: card.brand,
         label: `${cardBrand(card.brand).name} •••• ${card.last4}`,
         expiry: `Expires ${date.formatCardExpiry(card.exp_month, card.exp_year)}`,
         isDefault: card.is_default,
@@ -265,7 +266,7 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
                 <ul v-else class="flex flex-col gap-2" data-testid="admin-user-billing-cards">
                     <SettingsListRow v-for="card in cards" :key="card.id">
                         <template #media>
-                            <img :src="card.logo" alt="" class="h-7 w-auto shrink-0 rounded-[5px] shadow-xs" />
+                            <CardBrandLogo :brand="card.brand" />
                         </template>
                         <p class="text-sm font-emphasis text-foreground">
                             {{ card.label }}

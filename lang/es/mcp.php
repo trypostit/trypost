@@ -6,17 +6,10 @@ return [
     'title' => 'MCP',
     'subtitle' => 'Conecta asistentes de IA a tu workspace.',
     'copy' => 'Copiar',
-    'connect' => 'Conectar :client',
     'name_label' => 'Nombre',
     'url_label' => 'URL del servidor',
     'config_label' => 'Config',
-    'tabs' => [
-        'connected' => 'Apps conectadas',
-        'connect' => 'Conectar app',
-    ],
-    'connect_other' => 'Conectar',
-    'other_hint' => 'Cualquier app compatible con MCP.',
-    'other_dialog_title' => 'Conecta TryPost a otra app',
+    'connect_app' => 'Conectar app',
     'connected_description' => 'Asistentes con los que has iniciado sesión. Puedes desconectar los que ya no uses.',
     'connected_empty_title' => 'No hay apps conectadas',
     'connected_empty' => 'Conecta Claude, ChatGPT u otra app para verla aquí.',
@@ -52,27 +45,13 @@ return [
         'error_code' => 'Error: :error',
     ],
 
-    'other_clients_title' => 'Otras apps',
-
     'dialog' => [
         'title' => 'Conecta TryPost a :client',
         'description' => 'Tarda un minuto. Esta página se actualiza en cuanto te conectes.',
         'open' => 'Abrir :client',
         'steps' => [
-            'claude' => [
-                'paste' => 'Pega la URL en el campo de URL del conector',
-                'add' => 'Haz clic en Añadir y luego en Conectar',
-                'login' => 'Inicia sesión en TryPost y elige el workspace',
-            ],
-            'chatgpt' => [
-                'open' => 'Abre TryPost en ChatGPT y haz clic en Conectar',
-                'login' => 'Inicia sesión en TryPost y elige el workspace',
-            ],
-            'other' => [
-                'add' => 'Añade un servidor MCP personalizado en tu app',
-                'paste' => 'Pega el nombre y la URL, o la configuración',
-                'login' => 'Inicia sesión en TryPost y elige el workspace',
-            ],
+            'open' => 'Abre TryPost en :client y haz clic en Conectar',
+            'login' => 'Inicia sesión en TryPost y elige el workspace',
         ],
         'waiting' => 'Esperando a que tu IA se conecte…',
     ],

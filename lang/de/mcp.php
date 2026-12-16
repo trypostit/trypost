@@ -6,17 +6,10 @@ return [
     'title' => 'MCP',
     'subtitle' => 'Verbinde KI-Assistenten mit deinem Workspace.',
     'copy' => 'Kopieren',
-    'connect' => ':client verbinden',
     'name_label' => 'Name',
     'url_label' => 'Server-URL',
     'config_label' => 'Config',
-    'tabs' => [
-        'connected' => 'Verbundene Apps',
-        'connect' => 'App verbinden',
-    ],
-    'connect_other' => 'Verbinden',
-    'other_hint' => 'Jede App mit MCP-Unterstützung.',
-    'other_dialog_title' => 'TryPost mit einer anderen App verbinden',
+    'connect_app' => 'App verbinden',
     'connected_description' => 'Assistenten, mit denen du dich angemeldet hast. Trenne Verbindungen, die du nicht mehr brauchst.',
     'connected_empty_title' => 'Keine verbundenen Apps',
     'connected_empty' => 'Verbinde Claude, ChatGPT oder eine andere App, um sie hier zu sehen.',
@@ -52,27 +45,13 @@ return [
         'error_code' => 'Fehler: :error',
     ],
 
-    'other_clients_title' => 'Andere Apps',
-
     'dialog' => [
         'title' => 'Verbinde TryPost mit :client',
         'description' => 'Dauert etwa eine Minute. Diese Seite aktualisiert sich, sobald du verbunden bist.',
         'open' => ':client öffnen',
         'steps' => [
-            'claude' => [
-                'paste' => 'Füge die URL in das URL-Feld des Connectors ein',
-                'add' => 'Klicke auf Hinzufügen und dann auf Verbinden',
-                'login' => 'Melde dich bei TryPost an und wähle den Workspace',
-            ],
-            'chatgpt' => [
-                'open' => 'Öffne TryPost in ChatGPT und klicke auf „Verbinden“',
-                'login' => 'Melde dich bei TryPost an und wähle den Workspace',
-            ],
-            'other' => [
-                'add' => 'Füge in deiner App einen eigenen MCP-Server hinzu',
-                'paste' => 'Füge Name und URL oder die Konfiguration ein',
-                'login' => 'Melde dich bei TryPost an und wähle den Workspace',
-            ],
+            'open' => 'Öffne TryPost in :client und klicke auf „Verbinden“',
+            'login' => 'Melde dich bei TryPost an und wähle den Workspace',
         ],
         'waiting' => 'Warte auf die Verbindung deiner KI…',
     ],

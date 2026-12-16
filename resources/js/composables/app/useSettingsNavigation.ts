@@ -6,6 +6,7 @@ import {
     IconCode,
     IconSignature,
     IconMcp,
+    IconPlug,
     IconBuilding,
     IconAdjustmentsHorizontal,
     IconTag,
@@ -20,6 +21,7 @@ import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { members } from '@/routes/app';
 import { index as apiKeys } from '@/routes/app/api-keys';
 import { index as billing } from '@/routes/app/billing';
+import { index as integrations } from '@/routes/app/integrations';
 import { index as labels } from '@/routes/app/labels';
 import { index as mcp } from '@/routes/app/mcp';
 import { preferences as notificationPreferences } from '@/routes/app/notifications';
@@ -119,6 +121,12 @@ export const useSettingsNavigation = () => {
                         workspace && canManageWorkspace.value,
                     ),
                     ...item(
+                        'integrations',
+                        integrations.url(),
+                        IconPlug,
+                        workspace,
+                    ),
+                    ...item(
                         'billing',
                         billing.url(),
                         IconCoin,
@@ -145,8 +153,8 @@ export const useSettingsNavigation = () => {
                 ],
             },
             {
-                key: 'integrations',
-                label: trans('settings.sidebar.groups.integrations'),
+                key: 'developers',
+                label: trans('settings.sidebar.groups.developers'),
                 items: [
                     ...item(
                         'api_keys',

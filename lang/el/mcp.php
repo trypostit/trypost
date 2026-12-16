@@ -6,17 +6,10 @@ return [
     'title' => 'MCP',
     'subtitle' => 'Συνδέστε βοηθούς AI στον χώρο σας.',
     'copy' => 'Αντιγραφή',
-    'connect' => 'Σύνδεση :client',
     'name_label' => 'Όνομα',
     'url_label' => 'URL διακομιστή',
     'config_label' => 'Config',
-    'tabs' => [
-        'connected' => 'Συνδεδεμένες εφαρμογές',
-        'connect' => 'Σύνδεση εφαρμογής',
-    ],
-    'connect_other' => 'Σύνδεση',
-    'other_hint' => 'Οποιαδήποτε εφαρμογή υποστηρίζει MCP.',
-    'other_dialog_title' => 'Συνδέστε το TryPost με άλλη εφαρμογή',
+    'connect_app' => 'Σύνδεση εφαρμογής',
     'connected_description' => 'Βοηθοί στους οποίους έχετε συνδεθεί. Μπορείτε να αποσυνδέσετε όσους δεν χρησιμοποιείτε πλέον.',
     'connected_empty_title' => 'Καμία συνδεδεμένη εφαρμογή',
     'connected_empty' => 'Συνδέστε το Claude, το ChatGPT ή άλλη εφαρμογή για να τη δείτε εδώ.',
@@ -52,27 +45,13 @@ return [
         'error_code' => 'Σφάλμα: :error',
     ],
 
-    'other_clients_title' => 'Άλλες εφαρμογές',
-
     'dialog' => [
         'title' => 'Συνδέστε το TryPost με το :client',
         'description' => 'Χρειάζεται περίπου ένα λεπτό. Η σελίδα θα ενημερωθεί μόλις συνδεθείτε.',
         'open' => 'Άνοιγμα του :client',
         'steps' => [
-            'claude' => [
-                'paste' => 'Επικολλήστε το URL στο πεδίο URL του connector',
-                'add' => 'Πατήστε Προσθήκη και μετά Σύνδεση',
-                'login' => 'Συνδεθείτε στο TryPost και επιλέξτε workspace',
-            ],
-            'chatgpt' => [
-                'open' => 'Ανοίξτε το TryPost στο ChatGPT και πατήστε «Σύνδεση»',
-                'login' => 'Συνδεθείτε στο TryPost και επιλέξτε workspace',
-            ],
-            'other' => [
-                'add' => 'Προσθέστε έναν προσαρμοσμένο διακομιστή MCP στην εφαρμογή σας',
-                'paste' => 'Επικολλήστε το όνομα και το URL ή τις ρυθμίσεις',
-                'login' => 'Συνδεθείτε στο TryPost και επιλέξτε workspace',
-            ],
+            'open' => 'Ανοίξτε το TryPost στο :client και πατήστε «Σύνδεση»',
+            'login' => 'Συνδεθείτε στο TryPost και επιλέξτε workspace',
         ],
         'waiting' => 'Αναμονή για σύνδεση του AI σας…',
     ],

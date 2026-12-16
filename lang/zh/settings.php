@@ -13,7 +13,7 @@ return [
             'personal' => '个人',
             'workspace' => '工作区',
             'content' => '内容',
-            'integrations' => '集成',
+            'developers' => '开发者',
         ],
         'items' => [
             'profile' => '个人资料',
@@ -27,6 +27,7 @@ return [
             'webhooks' => 'Webhooks',
             'api_keys' => 'API',
             'mcp' => 'MCP',
+            'integrations' => '集成',
             'billing' => '账单',
         ],
     ],

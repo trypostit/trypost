@@ -6,17 +6,10 @@ return [
     'title' => 'MCP',
     'subtitle' => 'اربط مساعدي الذكاء الاصطناعي بمساحتك.',
     'copy' => 'نسخ',
-    'connect' => 'اتصال :client',
     'name_label' => 'الاسم',
     'url_label' => 'رابط الخادم',
     'config_label' => 'الإعداد',
-    'tabs' => [
-        'connected' => 'التطبيقات المتصلة',
-        'connect' => 'ربط تطبيق',
-    ],
-    'connect_other' => 'ربط',
-    'other_hint' => 'أي تطبيق يدعم MCP.',
-    'other_dialog_title' => 'اربط TryPost بتطبيق آخر',
+    'connect_app' => 'ربط تطبيق',
     'connected_description' => 'المساعدون الذين سجّلت الدخول إليهم. يمكنك قطع اتصال ما لم تعد تستخدمه.',
     'connected_empty_title' => 'لا توجد تطبيقات متصلة',
     'connected_empty' => 'اربط Claude أو ChatGPT أو تطبيقًا آخر لتراه هنا.',
@@ -52,27 +45,13 @@ return [
         'error_code' => 'خطأ: :error',
     ],
 
-    'other_clients_title' => 'تطبيقات أخرى',
-
     'dialog' => [
         'title' => 'اربط TryPost بـ :client',
         'description' => 'يستغرق الأمر دقيقة تقريبًا. ستتحدّث هذه الصفحة فور اتصالك.',
         'open' => 'افتح :client',
         'steps' => [
-            'claude' => [
-                'paste' => 'الصق الرابط في حقل رابط الموصل',
-                'add' => 'انقر على إضافة ثم على اتصال',
-                'login' => 'سجّل الدخول إلى TryPost واختر مساحة العمل',
-            ],
-            'chatgpt' => [
-                'open' => 'افتح TryPost في ChatGPT واضغط «اتصال»',
-                'login' => 'سجّل الدخول إلى TryPost واختر مساحة العمل',
-            ],
-            'other' => [
-                'add' => 'أضف خادم MCP مخصصًا في تطبيقك',
-                'paste' => 'الصق الاسم والرابط، أو الإعدادات',
-                'login' => 'سجّل الدخول إلى TryPost واختر مساحة العمل',
-            ],
+            'open' => 'افتح TryPost في :client واضغط «اتصال»',
+            'login' => 'سجّل الدخول إلى TryPost واختر مساحة العمل',
         ],
         'waiting' => 'بانتظار اتصال الذكاء الاصطناعي…',
     ],

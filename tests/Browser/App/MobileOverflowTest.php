@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Integration\Integration;
 use App\Enums\User\Goal;
 use App\Enums\User\Persona;
 use App\Enums\User\PreviousSoftware;
@@ -66,6 +67,9 @@ test('key pages do not overflow horizontally on a phone', function () {
         'posts index (default)' => route('app.posts.index'),
         'post editor (full-width)' => route('app.posts.edit', $post),
         'settings (tabs)' => route('app.api-keys.index'),
+        'integrations' => route('app.integrations.index'),
+        'integration with an API key' => route('app.integrations.show', Integration::N8n),
+        'integration with a config' => route('app.integrations.show', Integration::Mcp),
     ];
 
     foreach ($pages as $label => $url) {

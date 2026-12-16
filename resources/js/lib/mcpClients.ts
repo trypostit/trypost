@@ -8,7 +8,6 @@ import Cursor from '@thesvg/vue/cursor';
 import GeminiCli from '@thesvg/vue/gemini-cli';
 import Glama from '@thesvg/vue/glama';
 import GrokXai from '@thesvg/vue/grok-xai';
-import McpModelContextProtocol from '@thesvg/vue/mcp-model-context-protocol';
 import N8n from '@thesvg/vue/n8n';
 import NousresearchHermes from '@thesvg/vue/nousresearch-hermes';
 import OpenWebui from '@thesvg/vue/open-webui';
@@ -26,41 +25,36 @@ const CHATGPT_APP_URL =
 const CLAUDE_ADD_CONNECTOR_URL =
     'https://claude.ai/new?modal=add-custom-connector#customize/connectors/yours';
 
+/** TryPost's page in Claude's directory. */
+const CLAUDE_DIRECTORY_URL = 'https://claude.ai/directory/trypost';
+
+/** Opens ChatGPT straight on the dialog that creates a connector. */
+const CHATGPT_ADD_CONNECTOR_URL =
+    'https://chatgpt.com/plugins#settings/Connectors?create-connector=true&redirectAfter=%2Fplugins';
+
 /** Claude: the app whose connect steps open first, before the user picks one. */
 export const claudeMcpClient: McpClient = {
     id: 'claude',
     label: 'Claude',
     logo: Claude,
-    settingsUrl: CLAUDE_ADD_CONNECTOR_URL,
+    directoryUrl: CLAUDE_DIRECTORY_URL,
+    connectorUrl: CLAUDE_ADD_CONNECTOR_URL,
     brandButtonClass:
         'bg-[#d97757] text-white hover:bg-[#c4643f] dark:bg-[#d97757] dark:text-white dark:hover:bg-[#c4643f]',
 };
 
-/**
- * First-class MCP clients surfaced on workspace MCP settings and the in-app
- * card that invites the user to connect an AI (`McpPromptTour`).
- * `settingsUrl` is where the user adds a connector in that client.
- */
-export const mcpClients: McpClient[] = [
-    claudeMcpClient,
-    {
-        id: 'chatgpt',
-        label: 'ChatGPT',
-        logo: OpenaiChatgpt,
-        settingsUrl: CHATGPT_APP_URL,
-        listed: true,
-        brandButtonClass:
-            'bg-black text-white hover:bg-black/80 dark:bg-white dark:text-black dark:hover:bg-white/85',
-    },
-];
-
-/** Any other MCP-capable app: it gets the name, URL and config to paste. */
-export const otherMcpClient: McpClient = {
-    id: 'other',
-    label: 'mcp.other_clients_title',
-    labelKey: true,
-    logo: McpModelContextProtocol,
+export const chatGptMcpClient: McpClient = {
+    id: 'chatgpt',
+    label: 'ChatGPT',
+    logo: OpenaiChatgpt,
+    directoryUrl: CHATGPT_APP_URL,
+    connectorUrl: CHATGPT_ADD_CONNECTOR_URL,
+    brandButtonClass:
+        'bg-black text-white hover:bg-black/80 dark:bg-white dark:text-black dark:hover:bg-white/85',
 };
+
+/** The apps the in-app card that invites the user to connect an AI (`McpPromptTour`) shows as buttons. */
+export const mcpClients: McpClient[] = [claudeMcpClient, chatGptMcpClient];
 
 /**
  * The logos of the MCP apps people connect, most specific name first
@@ -96,3 +90,7 @@ export const mcpAppLogoFor = (name: string | null): McpAppLogo | null => {
 
     return null;
 };
+
+/** The config file entry most MCP apps read. */
+export const mcpConfigSnippet = (connectorName: string, mcpUrl: string): string =>
+    JSON.stringify({ mcpServers: { [connectorName]: { url: mcpUrl } } }, null, 2);

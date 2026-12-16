@@ -6,17 +6,10 @@ return [
     'title' => 'MCP',
     'subtitle' => 'Connectez des assistants IA à votre espace.',
     'copy' => 'Copier',
-    'connect' => 'Connecter :client',
     'name_label' => 'Nom',
     'url_label' => 'URL du serveur',
     'config_label' => 'Config',
-    'tabs' => [
-        'connected' => 'Apps connectées',
-        'connect' => 'Connecter une app',
-    ],
-    'connect_other' => 'Connecter',
-    'other_hint' => 'Toute app compatible MCP.',
-    'other_dialog_title' => 'Connectez TryPost à une autre app',
+    'connect_app' => 'Connecter une app',
     'connected_description' => 'Assistants auxquels vous vous êtes connecté. Déconnectez ceux dont vous n’avez plus besoin.',
     'connected_empty_title' => 'Aucune app connectée',
     'connected_empty' => 'Connectez Claude, ChatGPT ou une autre app pour la voir ici.',
@@ -52,27 +45,13 @@ return [
         'error_code' => 'Erreur : :error',
     ],
 
-    'other_clients_title' => 'Autres apps',
-
     'dialog' => [
         'title' => 'Connectez TryPost à :client',
         'description' => 'Cela prend une minute. Cette page se met à jour dès que vous êtes connecté.',
         'open' => 'Ouvrir :client',
         'steps' => [
-            'claude' => [
-                'paste' => 'Collez l’URL dans le champ URL du connecteur',
-                'add' => 'Cliquez sur Ajouter, puis sur Connecter',
-                'login' => 'Connectez-vous à TryPost et choisissez le workspace',
-            ],
-            'chatgpt' => [
-                'open' => 'Ouvrez TryPost dans ChatGPT et cliquez sur Connecter',
-                'login' => 'Connectez-vous à TryPost et choisissez le workspace',
-            ],
-            'other' => [
-                'add' => 'Ajoutez un serveur MCP personnalisé dans votre app',
-                'paste' => 'Collez le nom et l’URL, ou la configuration',
-                'login' => 'Connectez-vous à TryPost et choisissez le workspace',
-            ],
+            'open' => 'Ouvrez TryPost dans :client et cliquez sur Connecter',
+            'login' => 'Connectez-vous à TryPost et choisissez le workspace',
         ],
         'waiting' => 'En attente de la connexion de votre IA…',
     ],

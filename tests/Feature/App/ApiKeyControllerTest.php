@@ -72,7 +72,7 @@ it('creates an api key', function () {
     $this->actingAs($this->user)
         ->post(route('app.api-keys.store'), ['name' => 'My API Key'])
         ->assertRedirect()
-        ->assertSessionHas('flash.plainToken')
+        ->assertInertiaFlash('plainToken')
         ->assertSessionMissing('flash.success');
 
     $tokens = AccessToken::where('user_id', $this->user->id)
@@ -174,7 +174,7 @@ it('regenerates an api key with the same name and expiry', function () {
     $response = $this->actingAs($this->user)
         ->post(route('app.api-keys.regenerate', $token->id))
         ->assertRedirect()
-        ->assertSessionHas('flash.plainToken')
+        ->assertInertiaFlash('plainToken')
         ->assertSessionMissing('flash.success');
 
     $replacement = AccessToken::where('user_id', $this->user->id)
@@ -357,7 +357,7 @@ it('creating an api key still returns the plain token when tracking it fails', f
     $this->actingAs($this->user)
         ->post(route('app.api-keys.store'), ['name' => 'My API Key'])
         ->assertRedirect()
-        ->assertSessionHas('flash.plainToken');
+        ->assertInertiaFlash('plainToken');
 
     expect(AccessToken::where('user_id', $this->user->id)->where('workspace_id', $this->workspace->id)->where('name', 'My API Key')->exists())->toBeTrue();
 });

@@ -6,17 +6,10 @@ return [
     'title' => 'MCP',
     'subtitle' => 'Connect AI assistants to your workspace.',
     'copy' => 'Copy',
-    'connect' => 'Connect :client',
     'name_label' => 'Name',
     'url_label' => 'Server URL',
     'config_label' => 'Config',
-    'tabs' => [
-        'connected' => 'Connected apps',
-        'connect' => 'Connect an app',
-    ],
-    'connect_other' => 'Connect',
-    'other_hint' => 'Any app that supports MCP.',
-    'other_dialog_title' => 'Connect TryPost to another app',
+    'connect_app' => 'Connect an app',
     'connected_description' => 'Assistants you\'ve signed in with. You can disconnect any you no longer use.',
     'connected_empty_title' => 'No connected apps',
     'connected_empty' => 'Connect Claude, ChatGPT or another app to see it here.',
@@ -52,27 +45,13 @@ return [
         'error_code' => 'Error: :error',
     ],
 
-    'other_clients_title' => 'Other apps',
-
     'dialog' => [
         'title' => 'Connect TryPost to :client',
         'description' => 'Takes about a minute. This page updates as soon as you\'re connected.',
         'open' => 'Open :client',
         'steps' => [
-            'claude' => [
-                'paste' => 'Paste the URL into the connector\'s URL field',
-                'add' => 'Click Add, then Connect',
-                'login' => 'Log in to TryPost and pick your workspace',
-            ],
-            'chatgpt' => [
-                'open' => 'Open TryPost in ChatGPT and click Connect',
-                'login' => 'Log in to TryPost and pick your workspace',
-            ],
-            'other' => [
-                'add' => 'Add a custom MCP server in your app',
-                'paste' => 'Paste the name and URL, or the config',
-                'login' => 'Log in to TryPost and pick your workspace',
-            ],
+            'open' => 'Open TryPost in :client and click Connect',
+            'login' => 'Log in to TryPost and pick your workspace',
         ],
         'waiting' => 'Waiting for your AI to connect…',
     ],

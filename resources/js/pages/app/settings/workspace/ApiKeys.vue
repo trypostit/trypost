@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
 import {
     IconDotsVertical,
     IconKey,
@@ -7,7 +7,7 @@ import {
     IconRefresh,
     IconTrash,
 } from '@tabler/icons-vue';
-import { ref, watch } from 'vue';
+import { ref } from 'vue';
 
 import ApiKeyController from '@/actions/App/Http/Controllers/App/ApiKeyController';
 import ApiKeyGeneratedDialog from '@/components/app/api-keys/ApiKeyGeneratedDialog.vue';
@@ -24,6 +24,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useGeneratedApiKey } from '@/composables/app/useGeneratedApiKey';
 import date from '@/date';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 
@@ -56,30 +57,8 @@ const STATUS_TEXT: Record<ApiTokenStatus, string> = {
     expired: 'text-destructive-text',
 };
 
-const page = usePage();
-const generatedKey = ref('');
-const generatedDialogOpen = ref(false);
-
-watch(
-    () => (page.props.flash as Record<string, unknown>)?.plainToken as
-        | string
-        | undefined,
-    (token) => {
-        if (token) {
-            generatedKey.value = token;
-            generatedDialogOpen.value = true;
-        }
-    },
-    { immediate: true },
-);
-
-const onGeneratedDialogChange = (isOpen: boolean) => {
-    generatedDialogOpen.value = isOpen;
-
-    if (!isOpen) {
-        generatedKey.value = '';
-    }
-};
+const { generatedKey, generatedDialogOpen, onGeneratedDialogChange } =
+    useGeneratedApiKey();
 
 const createDialogOpen = ref(false);
 

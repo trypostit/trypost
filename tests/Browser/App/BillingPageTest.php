@@ -105,23 +105,20 @@ test('the billing page explains a discount and lists every card, the default fir
 
     $page->assertSeeIn('@billing-current-plan-price', '$19')
         ->assertSeeIn('@billing-current-plan-discount', '50% off until')
-        ->assertSeeIn('@billing-card-pm_fake', 'Visa')
         ->assertSeeIn('@billing-card-pm_fake', '•••• 4242')
         ->assertSeeIn('@billing-card-pm_fake', 'Default')
-        ->assertSeeIn('@billing-card-pm_fake_second', 'Mastercard')
         ->assertSeeIn('@billing-card-pm_fake_second', '•••• 5454')
         ->assertDontSeeIn('@billing-card-pm_fake_second', 'Default')
         ->assertVisible('@billing-manage-stripe')
         ->assertNoJavaScriptErrors();
 
-    $page->assertAttribute('@billing-card-logo-pm_fake', 'src', '/images/card-brands/visa.svg')
-        ->assertAttribute('@billing-card-logo-pm_fake_second', 'src', '/images/card-brands/mastercard.svg');
-
-    waitForState($page, '@billing-card-logo-pm_fake_second', 'element.complete && element.naturalWidth > 0');
+    waitForText($page, '@billing-card-pm_fake @billing-card-label', 'Visa');
+    waitForText($page, '@billing-card-pm_fake_second @billing-card-label', 'Mastercard');
+    waitForState($page, '@billing-card-logo-pm_fake svg', "element.getAttribute('fill') === '#1A1F71'");
+    waitForState($page, '@billing-card-logo-pm_fake_second svg', "element.getAttribute('fill') === '#EB001B'");
 
     expect($page->script("[...document.querySelectorAll('[data-testid=\"billing-payment-methods\"] > [data-testid^=\"billing-card-\"]')].map((item) => item.dataset.testid)"))
-        ->toBe(['billing-card-pm_fake', 'billing-card-pm_fake_second'])
-        ->and($page->script("document.querySelector('[data-testid=\"billing-card-logo-pm_fake_second\"]').naturalWidth > 0"))->toBeTrue();
+        ->toBe(['billing-card-pm_fake', 'billing-card-pm_fake_second']);
 });
 
 test('the billing page shows the generic card for a brand without its own logo', function () {
@@ -132,10 +129,9 @@ test('the billing page shows the generic card for a brand without its own logo',
     $this->actingAs($user->fresh());
 
     $page = visit(route('app.billing.index'));
-    waitFor($page, '@billing-card-label');
+    waitForState($page, '@billing-card-logo-pm_fake svg', "element.getAttribute('stroke') === 'currentColor'");
 
     $page->assertSeeIn('@billing-card-label', 'eftpos')
-        ->assertAttribute('@billing-card-logo-pm_fake', 'src', '/images/card-brands/generic.svg')
         ->assertMissing('@billing-current-plan-discount')
         ->assertNoJavaScriptErrors();
 });

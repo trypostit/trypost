@@ -11,6 +11,7 @@ import PaymentsTable from '@/components/app/billing/PaymentsTable.vue';
 import PlanPicker from '@/components/app/billing/PlanPicker.vue';
 import AutoTopUpForm from '@/components/app/billing/wallet/AutoTopUpForm.vue';
 import WalletBalanceCard from '@/components/app/billing/wallet/WalletBalanceCard.vue';
+import CardBrandLogo from '@/components/CardBrandLogo.vue';
 import PageTabs from '@/components/PageTabs.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Badge, type BadgeVariants } from '@/components/ui/badge';
@@ -378,10 +379,8 @@ const selectPlan = (planId: string): void => {
                             class="flex items-center gap-3 px-4 py-3"
                             :data-testid="`billing-card-${paymentMethod.id}`"
                         >
-                            <img
-                                :src="cardBrand(paymentMethod.brand).logo"
-                                alt=""
-                                class="h-7 w-auto shrink-0 rounded-[5px] shadow-xs"
+                            <CardBrandLogo
+                                :brand="paymentMethod.brand"
                                 :data-testid="`billing-card-logo-${paymentMethod.id}`"
                             />
                             <div class="flex min-w-0 flex-1 flex-col">

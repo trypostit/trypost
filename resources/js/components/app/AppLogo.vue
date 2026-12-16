@@ -17,7 +17,7 @@ withDefaults(
     >
         <svg
             viewBox="0 0 410 410"
-            class="size-[1.15em] shrink-0 [clip-path:circle(50%)]"
+            class="size-[1.15em] shrink-0 [clip-path:circle(49%)]"
             aria-hidden="true"
         >
             <rect width="410" height="410" class="fill-white dark:fill-[#040000]" />
