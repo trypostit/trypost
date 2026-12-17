@@ -22,9 +22,11 @@ use App\Models\Workspace;
 use App\Services\Social\FacebookPublisher;
 use App\Services\Social\LinkedInPublisher;
 use App\Services\Social\YouTubePublisher;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Sleep;
 
 beforeEach(function () {
     Mail::fake();
@@ -197,6 +199,45 @@ test('the YouTube app limit fails a post when the app sent 6 in 24 hours', funct
         ->and($post->error_message)->toBe(__('posts.errors.daily_limit.youtube_app'))
         ->and(data_get($post->error_context, 'daily_limit'))->toBe(DailyLimit::YouTubeApp->value)
         ->and(data_get($post->error_context, 'limit'))->toBe(6);
+});
+
+test('two YouTube channels publishing at once with the app one upload below its limit: one goes, one fails', function () {
+    foreach (range(1, 5) as $ignored) {
+        dailyLimitSentPosts(dailyLimitAccount($this, 'youtube'), 1);
+    }
+    $first = dailyLimitDuePost($this, dailyLimitAccount($this, 'youtube'));
+    $second = dailyLimitDuePost($this, dailyLimitAccount($this, 'youtube'));
+    $publisher = Mockery::mock(YouTubePublisher::class);
+    $publisher->shouldReceive('publish')->once()->andReturnUsing(function (Post $publishing) use ($second): array {
+        if ($publishing->is($second)) {
+            return ['id' => 'live-2', 'url' => 'https://example.test/live-2'];
+        }
+
+        (new PublishToSocialPlatform($second))->handle();
+
+        return ['id' => 'live-1', 'url' => 'https://example.test/live-1'];
+    });
+    app()->instance(YouTubePublisher::class, $publisher);
+
+    (new PublishToSocialPlatform($first))->handle();
+
+    expect($first->fresh()->status)->toBe(Status::Published)
+        ->and($second->fresh()->status)->toBe(Status::Failed)
+        ->and(data_get($second->fresh()->error_context, 'daily_limit'))->toBe(DailyLimit::YouTubeApp->value);
+});
+
+test('a YouTube post waits while another YouTube channel holds the daily limit lock', function () {
+    Sleep::fake(syncWithCarbon: true);
+    $post = dailyLimitDuePost($this, dailyLimitAccount($this, 'youtube'));
+    dailyLimitPublisherNeverCalled(YouTubePublisher::class);
+    $appLock = Cache::lock('daily-limit:youtube-app', 60);
+    $appLock->get();
+
+    (new PublishToSocialPlatform($post))->handle();
+
+    $appLock->release();
+    expect($post->fresh()->publish_status)->toBe(PublishStatus::Pending)
+        ->and($post->fresh()->status)->toBe(Status::Publishing);
 });
 
 test('an empty limit never fails', function () {
