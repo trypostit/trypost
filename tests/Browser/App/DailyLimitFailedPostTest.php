@@ -48,6 +48,15 @@ test('a post failed for the daily limit shows its error with Edit and Publish no
         ->assertSeeIn("@post-failure-reason-{$limited->id}", __('posts.publish.failure.categories.daily_limit'))
         ->assertMissing("@post-failure-details-label-{$limited->id}");
 
+    $page->keys("@post-failure-{$limited->id}", 'Escape');
+    waitForGone($page, "@post-failure-{$limited->id}");
+    $page->click("@post-status-{$refused->id}");
+    waitForOpen($page, "@post-failure-{$refused->id}");
+    $page->assertVisible("@post-failure-details-label-{$refused->id}")
+        ->assertSeeIn("@post-failure-details-{$refused->id}", 'Content refused');
+    $page->keys("@post-failure-{$refused->id}", 'Escape');
+    waitForGone($page, "@post-failure-{$refused->id}");
+
     $page->click("@post-edit-{$limited->id}");
     waitForOpen($page, '@post-composer-dialog');
     waitFor($page, "@composer-caption-{$this->channel->id}");
