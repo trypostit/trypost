@@ -12,19 +12,19 @@ beforeEach(function () {
     $this->workspace = Workspace::factory()->create();
 });
 
-function quotaAccount(object $test, string $state): SocialAccount
+function dailyLimitQuotaAccount(object $test, string $state): SocialAccount
 {
     return SocialAccount::factory()->{$state}()->create(['workspace_id' => $test->workspace->id]);
 }
 
-function quotaPayload(int $total, int $usage): array
+function dailyLimitQuotaPayload(int $total, int $usage): array
 {
     return ['data' => [['quota_usage' => $usage, 'config' => ['quota_total' => $total, 'quota_duration' => 86400]]]];
 }
 
 test('remaining reads the Instagram quota', function () {
-    $account = quotaAccount($this, 'instagram');
-    fakePublishingQuota(fn () => Http::response(quotaPayload(100, 98)));
+    $account = dailyLimitQuotaAccount($this, 'instagram');
+    fakePublishingQuota(fn () => Http::response(dailyLimitQuotaPayload(100, 98)));
 
     expect(app(PublishingQuota::class)->remaining($account))->toBe(2);
 
@@ -32,14 +32,14 @@ test('remaining reads the Instagram quota', function () {
 });
 
 test('remaining reads the Threads quota', function () {
-    $account = quotaAccount($this, 'threads');
-    fakePublishingQuota(fn () => Http::response(quotaPayload(250, 250)));
+    $account = dailyLimitQuotaAccount($this, 'threads');
+    fakePublishingQuota(fn () => Http::response(dailyLimitQuotaPayload(250, 250)));
 
     expect(app(PublishingQuota::class)->remaining($account))->toBe(0);
 });
 
 test('a failed read returns null', function (callable $fake) {
-    $account = quotaAccount($this, 'instagram');
+    $account = dailyLimitQuotaAccount($this, 'instagram');
     fakePublishingQuota($fake);
 
     expect(app(PublishingQuota::class)->remaining($account))->toBeNull();
@@ -51,7 +51,7 @@ test('a failed read returns null', function (callable $fake) {
 ]);
 
 test('a network without a quota returns null without a request', function () {
-    $account = quotaAccount($this, 'linkedin');
+    $account = dailyLimitQuotaAccount($this, 'linkedin');
     fakePublishingQuota();
 
     expect(app(PublishingQuota::class)->remaining($account))->toBeNull();

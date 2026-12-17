@@ -63,7 +63,7 @@ function dailyLimitFailedPost(SocialAccount $channel, User $user, string $catego
     ])->refresh();
 }
 
-function expectPublicationReset(Post $post): void
+function dailyLimitExpectPublicationReset(Post $post): void
 {
     expect($post->publish_status)->toBe(PublishStatus::Pending)
         ->and($post->error_message)->toBeNull()
@@ -84,7 +84,7 @@ test('a limit-failed post can be rescheduled', function () {
 
     expect($post->status)->toBe(PostStatus::Scheduled)
         ->and($post->scheduled_at->toIso8601String())->toBe($tomorrow);
-    expectPublicationReset($post);
+    dailyLimitExpectPublicationReset($post);
 });
 
 test('a limit-failed post can be retried with Publish now and publishes', function () {
@@ -98,7 +98,7 @@ test('a limit-failed post can be retried with Publish now and publishes', functi
     $post->refresh();
 
     expect($post->status)->toBe(PostStatus::Publishing);
-    expectPublicationReset($post);
+    dailyLimitExpectPublicationReset($post);
     Queue::assertPushed(PublishPost::class);
 
     $publisher = Mockery::mock(LinkedInPublisher::class);
@@ -124,7 +124,7 @@ test('a limit-failed post can be added to the queue', function () {
     expect($post->status)->toBe(PostStatus::Scheduled)
         ->and($post->schedule_mode)->toBe(ScheduleMode::Queue)
         ->and($post->scheduled_at->isFuture())->toBeTrue();
-    expectPublicationReset($post);
+    dailyLimitExpectPublicationReset($post);
 });
 
 test('a limit-failed post saved as a draft no longer carries the failure', function () {
@@ -137,7 +137,7 @@ test('a limit-failed post saved as a draft no longer carries the failure', funct
     $post->refresh();
 
     expect($post->status)->toBe(PostStatus::Draft);
-    expectPublicationReset($post);
+    dailyLimitExpectPublicationReset($post);
 });
 
 test('a limit-failed post can be edited in the composer and deleted', function () {
@@ -162,7 +162,7 @@ test('a limit-failed post can be edited in the composer and deleted', function (
 
     expect($post->status)->toBe(PostStatus::Scheduled)
         ->and($post->content)->toContain('An edited caption');
-    expectPublicationReset($post);
+    dailyLimitExpectPublicationReset($post);
 
     $failedAgain = dailyLimitFailedPost($this->channel, $this->user);
 
@@ -184,7 +184,7 @@ test('a limit-failed post sent for approval is reset so it publishes once approv
     $post->refresh();
 
     expect($post->status)->toBe(PostStatus::PendingApproval);
-    expectPublicationReset($post);
+    dailyLimitExpectPublicationReset($post);
 });
 
 test('other failed posts stay locked', function () {

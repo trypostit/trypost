@@ -9,7 +9,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use Illuminate\Support\Facades\Queue;
 
-function failedLinkedInPostWithCategory(SocialAccount $channel, string $userId, ErrorCategory $category, string $errorMessage): Post
+function dailyLimitFailedLinkedInPost(SocialAccount $channel, string $userId, ErrorCategory $category, string $errorMessage): Post
 {
     return Post::factory()->forAccount($channel)->failed()->create([
         'user_id' => $userId,
@@ -30,8 +30,8 @@ beforeEach(function (): void {
 });
 
 test('a post failed for the daily limit shows its error with Edit and Publish now, and a content policy failure shows neither', function () {
-    $limited = failedLinkedInPostWithCategory($this->channel, $this->owner->id, ErrorCategory::DailyLimit, $this->limitMessage);
-    $refused = failedLinkedInPostWithCategory($this->channel, $this->owner->id, ErrorCategory::ContentPolicy, 'Content refused');
+    $limited = dailyLimitFailedLinkedInPost($this->channel, $this->owner->id, ErrorCategory::DailyLimit, $this->limitMessage);
+    $refused = dailyLimitFailedLinkedInPost($this->channel, $this->owner->id, ErrorCategory::ContentPolicy, 'Content refused');
 
     $this->actingAs($this->owner);
     $page = visit(route('app.posts.index', ['tab' => 'sent']));
@@ -54,7 +54,7 @@ test('a post failed for the daily limit shows its error with Edit and Publish no
 });
 
 test('Publish now sends a post failed for the daily limit again', function () {
-    $limited = failedLinkedInPostWithCategory($this->channel, $this->owner->id, ErrorCategory::DailyLimit, $this->limitMessage);
+    $limited = dailyLimitFailedLinkedInPost($this->channel, $this->owner->id, ErrorCategory::DailyLimit, $this->limitMessage);
 
     $this->actingAs($this->owner);
     $page = visit(route('app.posts.index', ['tab' => 'sent']));
@@ -69,8 +69,8 @@ test('Publish now sends a post failed for the daily limit again', function () {
 });
 
 test('the post details of a post failed for the daily limit offer Edit and Publish now', function () {
-    $limited = failedLinkedInPostWithCategory($this->channel, $this->owner->id, ErrorCategory::DailyLimit, $this->limitMessage);
-    $refused = failedLinkedInPostWithCategory($this->channel, $this->owner->id, ErrorCategory::ContentPolicy, 'Content refused');
+    $limited = dailyLimitFailedLinkedInPost($this->channel, $this->owner->id, ErrorCategory::DailyLimit, $this->limitMessage);
+    $refused = dailyLimitFailedLinkedInPost($this->channel, $this->owner->id, ErrorCategory::ContentPolicy, 'Content refused');
 
     $this->actingAs($this->owner);
     $page = visit(route('app.posts.board'))->resize(1280, 900);
