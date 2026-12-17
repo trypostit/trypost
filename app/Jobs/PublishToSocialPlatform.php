@@ -373,7 +373,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
      */
     private function failForDailyLimit(): bool
     {
-        if (filled(data_get($this->post->error_context, self::DAILY_LIMIT_PASSED_KEY))) {
+        if ($this->skipsDailyLimit()) {
             $this->post->markPublicationPublishing();
 
             return false;
@@ -405,6 +405,19 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * A post that passed once, or that already reached the network, resumes:
+     * failing it now would strand what is live behind a limit it was sent under.
+     */
+    private function skipsDailyLimit(): bool
+    {
+        if (filled(data_get($this->post->error_context, self::DAILY_LIMIT_PASSED_KEY))) {
+            return true;
+        }
+
+        return PublishCheckpoint::reachedNetwork($this->post->error_context);
     }
 
     /**

@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Actions\Post\RetryFailedPost;
 use App\Enums\Post\DailyLimit;
 use App\Enums\Post\PublishStatus;
+use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\ScheduleMode;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
@@ -18,6 +20,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Social\InstagramPublisher;
 use App\Services\Social\LinkedInPublisher;
+use App\Services\Social\TikTokPublisher;
 use App\Services\Social\XPublisher;
 use App\Support\PostingSchedule;
 use App\Support\Social\PublishCheckpoint;
@@ -225,8 +228,10 @@ function dailyLimitFailedXThread(object $test): Post
     ])->refresh();
 }
 
-test('a limit-failed X thread sent again with Publish now resumes after its live root', function () {
+test('a retried X thread with a live root publishes the rest on a channel at its daily limit', function () {
     $post = dailyLimitFailedXThread($this);
+    config()->set('trypost.platforms.x.daily_post_limit', 1);
+    Post::factory()->forAccount($post->socialAccount)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::sequence()
         ->push(['data' => ['id' => '100']], 201)
         ->push(['title' => 'Forbidden', 'detail' => 'Not allowed', 'status' => 403], 403)
@@ -235,21 +240,12 @@ test('a limit-failed X thread sent again with Publish now resumes after its live
     $threadProgress = data_get($post->fresh()->error_context, ThreadProgress::KEY);
     $post->writePublication([
         'publish_status' => PublishStatus::Failed,
-        'error_context' => [
-            ThreadProgress::KEY => $threadProgress,
-            'category' => ErrorCategory::DailyLimit->value,
-            'daily_limit' => DailyLimit::Channel->value,
-            'limit' => 50,
-            'failed_at' => now()->toIso8601String(),
-        ],
+        'error_context' => [ThreadProgress::KEY => $threadProgress, 'category' => ErrorCategory::InsufficientBalance->value],
     ]);
 
     $this->actingAs($this->user)
-        ->put(route('app.posts.schedule.update', $post), ['action' => 'publish_now'])
-        ->assertSessionHasNoErrors()
-        ->assertSessionMissing('flash.banner');
-
-    expect($post->fresh()->error_context)->toEqual([ThreadProgress::KEY => $threadProgress]);
+        ->post(route('app.posts.retry.store', $post))
+        ->assertSessionHasNoErrors();
 
     (new PublishToSocialPlatform($post->fresh()))->handle();
 
@@ -259,29 +255,55 @@ test('a limit-failed X thread sent again with Publish now resumes after its live
     Http::assertSent(fn (Request $request): bool => $request->data() === ['text' => 'Second', 'reply' => ['in_reply_to_tweet_id' => '100']]);
 });
 
-test('an unanswered X create survives the reset of a limit-failed post', function () {
-    $post = dailyLimitFailedXThread($this);
-    $pending = ['segment' => 0, 'hash' => ThreadProgress::hash('Hello from X!'), 'key' => "x-post:{$post->id}:0"];
-    $post->writePublication(['error_context' => [
-        PublishCheckpoint::X_CREATE_PENDING => $pending,
-        'category' => ErrorCategory::DailyLimit->value,
-        'daily_limit' => DailyLimit::Channel->value,
-        'limit' => 50,
-        'failed_at' => now()->toIso8601String(),
-        PublishToSocialPlatform::DAILY_LIMIT_PASSED_KEY => now()->subDay()->toIso8601String(),
-    ]]);
+test('a retried TikTok post TikTok already accepted resumes on a channel at its daily limit', function () {
+    config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
+    $channel = SocialAccount::factory()->tiktok()->create(['workspace_id' => $this->workspace->id]);
+    Post::factory()->forAccount($channel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
+    $post = Post::factory()->forAccount($channel)->failed()->create([
+        'user_id' => $this->user->id,
+        'error_context' => [PublishCheckpoint::TIKTOK_PUBLISH_ID => 'publish-1', 'category' => ErrorCategory::Timeout->value],
+    ]);
+    $publisher = Mockery::mock(TikTokPublisher::class);
+    $publisher->shouldReceive('publish')->once()->andReturn(['id' => 'live-1', 'url' => 'https://example.test/live-1']);
+    app()->instance(TikTokPublisher::class, $publisher);
 
-    $this->actingAs($this->user)
-        ->put(route('app.posts.schedule.update', $post), ['action' => 'reschedule', 'scheduled_at' => now()->addDay()->toIso8601String()])
-        ->assertSessionHasNoErrors();
+    expect(app(RetryFailedPost::class)->execute($post))->toBe(RetryOutcome::Queued);
 
+    (new PublishToSocialPlatform($post->fresh()))->handle();
+
+    expect($post->fresh()->status)->toBe(PostStatus::Published);
+});
+
+test('a daily limit failure on a post that already reached the network stays locked', function (array $checkpoint) {
+    $post = dailyLimitFailedPost($this->channel, $this->user);
+    $post->writePublication(['error_context' => [...$post->error_context, ...$checkpoint]]);
     $post->refresh();
 
-    expect($post->status)->toBe(PostStatus::Scheduled)
-        ->and($post->publish_status)->toBe(PublishStatus::Pending)
-        ->and($post->error_context)->toEqual([PublishCheckpoint::X_CREATE_PENDING => $pending])
-        ->and(PublishCheckpoint::xPostIsUnconfirmed($post->error_context))->toBeTrue();
-});
+    expect($post->failedForDailyLimit())->toBeFalse();
+
+    $this->actingAs($this->user)
+        ->put(route('app.posts.update', $post), [
+            'status' => PostStatus::Scheduled->value,
+            'scheduled_at' => now()->addDay()->toIso8601String(),
+            'content' => 'An edited caption',
+            'content_type' => ContentType::LinkedInPost->value,
+        ])
+        ->assertSessionHas('flash.banner', __('posts.flash.cannot_edit_finalized'));
+
+    $this->actingAs($this->user)
+        ->delete(route('app.posts.destroy', $post))
+        ->assertSessionHas('flash.bannerStyle', 'danger');
+
+    expect($post->fresh()->status)->toBe(PostStatus::Failed)
+        ->and($post->fresh()->content)->toBe('A caption');
+})->with([
+    'a live thread root' => [[ThreadProgress::KEY => [['id' => 'live-root', 'hash' => 'abc']]]],
+    'a TikTok publish id' => [[PublishCheckpoint::TIKTOK_PUBLISH_ID => 'publish-1']],
+    'a published Instagram container' => [[PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => 'final_container', 'container_id' => 'container', 'media_id' => 'published-media']]],
+    'an unanswered X create' => [[PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'abc', 'key' => 'x-post:key:0']]],
+    'an unanswered Instagram comment' => [[PublishCheckpoint::INSTAGRAM_COMMENT_PENDING => true]],
+    'an unanswered Pinterest Pin' => [[PublishCheckpoint::PINTEREST_PIN_PENDING => true]],
+]);
 
 function dailyLimitFailedInstagramPost(object $test, array $workflow): Post
 {
@@ -338,15 +360,4 @@ test('an edited limit-failed Instagram post builds a new container with its new 
     expect((new InstagramPublisher)->publish($post->fresh()))->toMatchArray(['id' => 'published-media']);
     Http::assertSent(fn (Request $request): bool => $request->url() === "{$graph}/ig_123456789/media" && $request['caption'] === 'The new caption');
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'old-container') || data_get($request->data(), 'creation_id') === 'old-container');
-});
-
-test('an Instagram workflow already published survives the reset of a limit-failed post', function () {
-    $workflow = ['stage' => 'final_container', 'container_id' => 'container', 'media_id' => 'published-media'];
-    $post = dailyLimitFailedInstagramPost($this, $workflow);
-
-    $this->actingAs($this->user)
-        ->put(route('app.posts.schedule.update', $post), ['action' => 'reschedule', 'scheduled_at' => now()->addDay()->toIso8601String()])
-        ->assertSessionHasNoErrors();
-
-    expect($post->fresh()->error_context)->toEqual([PublishCheckpoint::INSTAGRAM_WORKFLOW => $workflow]);
 });

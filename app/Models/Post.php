@@ -789,8 +789,11 @@ class Post extends Model
 
     public function failedForDailyLimit(): bool
     {
-        return $this->status === PostStatus::Failed
-            && ErrorCategory::tryFromContext($this->error_context) === ErrorCategory::DailyLimit;
+        if ($this->status !== PostStatus::Failed || PublishCheckpoint::reachedNetwork($this->error_context)) {
+            return false;
+        }
+
+        return ErrorCategory::tryFromContext($this->error_context) === ErrorCategory::DailyLimit;
     }
 
     public function resetPublicationForRetry(): void

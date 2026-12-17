@@ -181,6 +181,37 @@ final class PublishCheckpoint
     }
 
     /**
+     * Something of the post is live on the network, or a request was sent that
+     * the network may have acted on: publishing it again resumes, never starts over.
+     *
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function reachedNetwork(?array $context): bool
+    {
+        if (ThreadProgress::hasPublishedRoot($context)) {
+            return true;
+        }
+
+        if (filled(self::tiktokPublishId($context))) {
+            return true;
+        }
+
+        if (filled(data_get(self::instagramWorkflow($context), 'media_id'))) {
+            return true;
+        }
+
+        if (is_array(data_get($context, self::X_CREATE_PENDING))) {
+            return true;
+        }
+
+        if (data_get($context, self::INSTAGRAM_COMMENT_PENDING) === true) {
+            return true;
+        }
+
+        return self::pinterestPinIsUnconfirmed($context);
+    }
+
+    /**
      * @param  array<string, mixed>|null  $context
      */
     public static function instagramStatus(?array $context): ?string
@@ -427,9 +458,9 @@ final class PublishCheckpoint
     }
 
     /**
-     * What a post failed for the daily posting limit keeps when it is sent again,
-     * possibly edited: only checkpoints of what is live on the network or keyed by
-     * its content, and the unanswered creates an operator must check first.
+     * A post failed for the daily posting limit never reached the network, so when
+     * it is sent again, possibly edited, it keeps only the checkpoints keyed by its
+     * content: the Threads containers, the Pinterest upload and the media X holds.
      *
      * @param  array<string, mixed>|null  $context
      * @return array<string, mixed>|null
@@ -437,34 +468,12 @@ final class PublishCheckpoint
     public static function keptForReschedule(?array $context): ?array
     {
         $kept = Arr::whereNotNull([
-            ThreadProgress::KEY => self::retryThreadProgress($context),
-            ...self::workflowCheckpoints($context),
-            self::INSTAGRAM_WORKFLOW => self::publishedInstagramWorkflow($context),
+            self::THREADS_WORKFLOW => self::threadsWorkflow($context),
+            self::PINTEREST_WORKFLOW => self::pinterestWorkflow($context),
             ...self::xMediaHeld($context),
-            self::X_CREATE_PENDING => data_get($context, self::X_CREATE_PENDING),
-            self::INSTAGRAM_COMMENT_PENDING => data_get($context, self::INSTAGRAM_COMMENT_PENDING),
-            self::PINTEREST_PIN_PENDING => data_get($context, self::PINTEREST_PIN_PENDING),
         ]);
 
         return filled($kept) ? $kept : null;
-    }
-
-    /**
-     * An Instagram container carries the caption and media it was built with, so
-     * only one already published survives an edit.
-     *
-     * @param  array<string, mixed>|null  $context
-     * @return array<string, mixed>|null
-     */
-    private static function publishedInstagramWorkflow(?array $context): ?array
-    {
-        $workflow = self::instagramWorkflow($context);
-
-        if (blank(data_get($workflow, 'media_id'))) {
-            return null;
-        }
-
-        return $workflow;
     }
 
     /**
