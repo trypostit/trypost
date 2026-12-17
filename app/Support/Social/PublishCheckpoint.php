@@ -427,11 +427,9 @@ final class PublishCheckpoint
     }
 
     /**
-     * What survives when a post failed for the daily posting limit is sent again.
-     * The limit stopped the attempt before anything was sent, so every checkpoint
-     * a retry keeps is still true, whatever category the attempt before had (the
-     * limit failure replaced it). An unanswered X create, Instagram comment or Pin
-     * stays exactly as it stands, so its segment still waits for an operator.
+     * What a post failed for the daily posting limit keeps when it is sent again,
+     * possibly edited: only checkpoints of what is live on the network or keyed by
+     * its content, and the unanswered creates an operator must check first.
      *
      * @param  array<string, mixed>|null  $context
      * @return array<string, mixed>|null
@@ -441,6 +439,7 @@ final class PublishCheckpoint
         $kept = Arr::whereNotNull([
             ThreadProgress::KEY => self::retryThreadProgress($context),
             ...self::workflowCheckpoints($context),
+            self::INSTAGRAM_WORKFLOW => self::publishedInstagramWorkflow($context),
             ...self::xMediaHeld($context),
             self::X_CREATE_PENDING => data_get($context, self::X_CREATE_PENDING),
             self::INSTAGRAM_COMMENT_PENDING => data_get($context, self::INSTAGRAM_COMMENT_PENDING),
@@ -448,6 +447,24 @@ final class PublishCheckpoint
         ]);
 
         return filled($kept) ? $kept : null;
+    }
+
+    /**
+     * An Instagram container carries the caption and media it was built with, so
+     * only one already published survives an edit.
+     *
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>|null
+     */
+    private static function publishedInstagramWorkflow(?array $context): ?array
+    {
+        $workflow = self::instagramWorkflow($context);
+
+        if (blank(data_get($workflow, 'media_id'))) {
+            return null;
+        }
+
+        return $workflow;
     }
 
     /**

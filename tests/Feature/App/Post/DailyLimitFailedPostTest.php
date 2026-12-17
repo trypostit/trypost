@@ -7,13 +7,16 @@ use App\Enums\Post\PublishStatus;
 use App\Enums\Post\ScheduleMode;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
+use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\PublishPost;
 use App\Jobs\PublishToSocialPlatform;
+use App\Models\Media;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Social\InstagramPublisher;
 use App\Services\Social\LinkedInPublisher;
 use App\Services\Social\XPublisher;
 use App\Support\PostingSchedule;
@@ -278,4 +281,72 @@ test('an unanswered X create survives the reset of a limit-failed post', functio
         ->and($post->publish_status)->toBe(PublishStatus::Pending)
         ->and($post->error_context)->toEqual([PublishCheckpoint::X_CREATE_PENDING => $pending])
         ->and(PublishCheckpoint::xPostIsUnconfirmed($post->error_context))->toBeTrue();
+});
+
+function dailyLimitFailedInstagramPost(object $test, array $workflow): Post
+{
+    $channel = SocialAccount::factory()->instagram()->create([
+        'workspace_id' => $test->workspace->id,
+        'platform_user_id' => 'ig_123456789',
+        'token_expires_at' => now()->addDays(60),
+    ]);
+
+    $post = Post::factory()->forAccount($channel, ContentType::InstagramFeed)->failed()->create([
+        'user_id' => $test->user->id,
+        'content' => 'The old caption',
+        'scheduled_at' => now()->subHour(),
+        'schedule_mode' => ScheduleMode::Custom,
+    ]);
+    $photo = Media::factory()->ownedByPost($post)->create(['meta' => ['width' => 1080, 'height' => 1080]]);
+    $post->forceFill([
+        'media' => [['id' => $photo->id, 'path' => $photo->path, 'url' => $photo->url, 'type' => 'image', 'mime_type' => 'image/jpeg', 'meta' => ['width' => 1080, 'height' => 1080]]],
+        'error_context' => [
+            PublishCheckpoint::INSTAGRAM_WORKFLOW => $workflow,
+            'category' => ErrorCategory::DailyLimit->value,
+            'daily_limit' => DailyLimit::Channel->value,
+            'limit' => 50,
+            'failed_at' => now()->toIso8601String(),
+        ],
+    ])->save();
+
+    return $post->refresh();
+}
+
+test('an edited limit-failed Instagram post builds a new container with its new caption', function () {
+    $post = dailyLimitFailedInstagramPost($this, ['stage' => 'final_container', 'container_id' => 'old-container']);
+
+    $this->actingAs($this->user)
+        ->put(route('app.posts.update', $post), [
+            'status' => PostStatus::Publishing->value,
+            'content' => 'The new caption',
+            'content_type' => ContentType::InstagramFeed->value,
+            'media' => $post->media,
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertSessionMissing('flash.banner');
+
+    expect($post->fresh()->error_context)->toBeNull();
+
+    $graph = Platform::Instagram->graphApiUrl();
+    Http::fake([
+        "{$graph}/ig_123456789/media" => Http::response(['id' => 'new-container']),
+        "{$graph}/new-container?*" => Http::response(['status_code' => 'FINISHED']),
+        "{$graph}/ig_123456789/media_publish" => Http::response(['id' => 'published-media']),
+        "{$graph}/published-media?*" => Http::response(['permalink' => 'https://www.instagram.com/p/PUBLISHED/']),
+    ]);
+
+    expect((new InstagramPublisher)->publish($post->fresh()))->toMatchArray(['id' => 'published-media']);
+    Http::assertSent(fn (Request $request): bool => $request->url() === "{$graph}/ig_123456789/media" && $request['caption'] === 'The new caption');
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'old-container') || data_get($request->data(), 'creation_id') === 'old-container');
+});
+
+test('an Instagram workflow already published survives the reset of a limit-failed post', function () {
+    $workflow = ['stage' => 'final_container', 'container_id' => 'container', 'media_id' => 'published-media'];
+    $post = dailyLimitFailedInstagramPost($this, $workflow);
+
+    $this->actingAs($this->user)
+        ->put(route('app.posts.schedule.update', $post), ['action' => 'reschedule', 'scheduled_at' => now()->addDay()->toIso8601String()])
+        ->assertSessionHasNoErrors();
+
+    expect($post->fresh()->error_context)->toEqual([PublishCheckpoint::INSTAGRAM_WORKFLOW => $workflow]);
 });
