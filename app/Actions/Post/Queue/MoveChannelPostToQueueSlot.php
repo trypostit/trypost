@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 class MoveChannelPostToQueueSlot
 {
     /**
-     * Moves a scheduled post of the channel onto one of its free posting slots, as a queue post.
+     * Moves a scheduled post of the channel, or one failed for the daily posting limit, onto one of its free posting slots, as a queue post.
      * The write goes through UpdatePost with the acting user, so PostApproval still decides.
      *
      * @return array{post: Post, action: PostAction|null}
@@ -30,10 +30,10 @@ class MoveChannelPostToQueueSlot
 
             $post = Post::query()
                 ->where('workspace_id', $channel->workspace_id)
-                ->scheduledOn($channel->id, now()->addMinute())
+                ->onChannels([$channel->id])
                 ->find($postId);
 
-            if ($post === null || ! self::isFreeSlot($channel, $post, $slotAt)) {
+            if (blank($post) || ! self::canMove($post) || ! self::isFreeSlot($channel, $post, $slotAt)) {
                 throw ValidationException::withMessages(['slot_at' => __('posts.errors.queue_order_stale')]);
             }
 
@@ -50,6 +50,19 @@ class MoveChannelPostToQueueSlot
     public static function withinQueueWindow(CarbonInterface $slotAt): bool
     {
         return $slotAt->lessThanOrEqualTo(now()->addDays(BuildPublishPageProps::MAX_QUEUE_DAYS));
+    }
+
+    private static function canMove(Post $post): bool
+    {
+        if ($post->failedForDailyLimit()) {
+            return true;
+        }
+
+        if ($post->status !== PostStatus::Scheduled) {
+            return false;
+        }
+
+        return $post->scheduled_at?->isAfter(now()->addMinute()) === true;
     }
 
     private static function isFreeSlot(SocialAccount $channel, Post $post, CarbonImmutable $slotAt): bool
