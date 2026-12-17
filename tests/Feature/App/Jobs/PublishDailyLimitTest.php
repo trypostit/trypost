@@ -20,10 +20,13 @@ use App\Models\User;
 use App\Models\Webhook;
 use App\Models\Workspace;
 use App\Services\Social\FacebookPublisher;
+use App\Services\Social\InstagramPublisher;
 use App\Services\Social\LinkedInPublisher;
+use App\Services\Social\ThreadsPublisher;
 use App\Services\Social\YouTubePublisher;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
@@ -271,4 +274,44 @@ test('the failed email and webhook are sent as for any failure', function () {
         fn (DispatchWebhook $job): bool => $job->eventType === EventType::PostFailed->value
             && data_get($job->payload, 'id') === $post->id,
     );
+});
+
+test('an Instagram post fails with the network quota message when none remain', function () {
+    $account = dailyLimitAccount($this, 'instagram');
+    Http::fake([
+        $account->platform->graphApiUrl()."/{$account->platform_user_id}/content_publishing_limit*" => Http::response(['data' => [['quota_usage' => 100, 'config' => ['quota_total' => 100]]]]),
+    ]);
+    $post = dailyLimitDuePost($this, $account);
+    dailyLimitPublisherNeverCalled(InstagramPublisher::class);
+
+    (new PublishToSocialPlatform($post))->handle();
+
+    $post->refresh();
+    expect($post->status)->toBe(Status::Failed)
+        ->and($post->error_message)->toBe(__('posts.errors.daily_limit.network_quota', ['limit' => null, 'network' => $account->platform->label()]))
+        ->and(data_get($post->error_context, 'category'))->toBe(ErrorCategory::DailyLimit->value)
+        ->and(data_get($post->error_context, 'daily_limit'))->toBe(DailyLimit::NetworkQuota->value);
+});
+
+test('a failed quota read publishes normally', function () {
+    $account = dailyLimitAccount($this, 'threads');
+    Http::fake(['*' => Http::response([], 500)]);
+    $post = dailyLimitDuePost($this, $account);
+    dailyLimitPublisherPublishes(ThreadsPublisher::class);
+
+    (new PublishToSocialPlatform($post))->handle();
+
+    expect($post->fresh()->status)->toBe(Status::Published);
+});
+
+test('other networks never read a quota', function () {
+    Http::fake();
+    $account = dailyLimitAccount($this);
+    $post = dailyLimitDuePost($this, $account);
+    dailyLimitPublisherPublishes(LinkedInPublisher::class);
+
+    (new PublishToSocialPlatform($post))->handle();
+
+    Http::assertNothingSent();
+    expect($post->fresh()->status)->toBe(Status::Published);
 });

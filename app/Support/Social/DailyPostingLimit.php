@@ -9,6 +9,7 @@ use App\Enums\Post\PublishStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Models\Post;
+use App\Services\Social\Meta\PublishingQuota;
 use App\Support\ThreadReplies;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -19,6 +20,8 @@ class DailyPostingLimit
     private const int IN_FLIGHT_HOURS = 1;
 
     private const array THREAD_WEIGHT_PLATFORMS = [Platform::X, Platform::Bluesky, Platform::Mastodon];
+
+    private const array QUOTA_PLATFORMS = [Platform::Instagram, Platform::InstagramFacebook, Platform::Threads];
 
     /**
      * @param  array<string, mixed>  $meta
@@ -40,6 +43,10 @@ class DailyPostingLimit
             }
         }
 
+        if (self::quotaExhausted($post)) {
+            return DailyLimit::NetworkQuota;
+        }
+
         return null;
     }
 
@@ -56,6 +63,17 @@ class DailyPostingLimit
     public static function youtubeAppLimit(): ?int
     {
         return config('trypost.platforms.youtube.app_daily_upload_limit');
+    }
+
+    private static function quotaExhausted(Post $post): bool
+    {
+        if (! in_array($post->platform, self::QUOTA_PLATFORMS, true)) {
+            return false;
+        }
+
+        $remaining = app(PublishingQuota::class)->remaining($post->socialAccount);
+
+        return $remaining !== null && $remaining <= 0;
     }
 
     private static function exceeds(Post $post, DailyLimit $limit): bool
