@@ -9,6 +9,7 @@ use App\Enums\Post\PublishStatus as PlatformStatus;
 use App\Enums\Post\ScheduleMode;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\User\WeekStart;
+use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Models\Post;
@@ -212,6 +213,29 @@ test('the sent tab lets a post deleted on the network be deleted, and keeps othe
                 ->where('posts.data.0.can_delete', true)
                 ->where('posts.data.0.metrics.reason', MetricsUnavailableReason::DeletedOnNetwork->value)
                 ->where('posts.data.1.id', $live->id)
+                ->where('posts.data.1.can_delete', false)));
+});
+
+test('the sent tab lets a post failed for the daily limit be edited, and keeps other failed posts locked', function () {
+    $limited = publishPagePost($this->channel, PostStatus::Failed, ['published_at' => null, 'scheduled_at' => now()->subDay()], [
+        'publish_status' => PlatformStatus::Failed,
+        'error_context' => ['category' => ErrorCategory::DailyLimit->value],
+    ]);
+    $refused = publishPagePost($this->channel, PostStatus::Failed, ['published_at' => null, 'scheduled_at' => now()->subDays(2)], [
+        'publish_status' => PlatformStatus::Failed,
+        'error_context' => ['category' => ErrorCategory::ContentPolicy->value],
+    ]);
+
+    $this->actingAs($this->user)
+        ->get(route('app.posts.index', ['tab' => 'sent']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->loadDeferredProps(fn ($reload) => $reload
+                ->where('posts.data.0.id', $limited->id)
+                ->where('posts.data.0.can_edit', true)
+                ->where('posts.data.0.can_delete', true)
+                ->where('posts.data.1.id', $refused->id)
+                ->where('posts.data.1.can_edit', false)
                 ->where('posts.data.1.can_delete', false)));
 });
 

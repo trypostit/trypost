@@ -53,6 +53,18 @@ export const postNoTimeKey = (post: PostCard): string => {
     return 'posts.publish.no_time';
 };
 
+export const offersPublishNow = (post: PostCard): boolean => {
+    if (post.status === PostStatus.Scheduled) {
+        return true;
+    }
+
+    if (post.status !== PostStatus.Failed) {
+        return false;
+    }
+
+    return post.can_edit;
+};
+
 /** The first image or video of the post, shown as the card's thumbnail. */
 export const postThumbnail = (post: PostCard): MediaItem | null => {
     const thumbnail = post.media?.find((item) => isImage(item) || isVideo(item));

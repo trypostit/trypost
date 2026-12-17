@@ -380,9 +380,10 @@ class BuildPublishPageProps
     }
 
     /**
-     * Marks each post with what the viewer may do on its card. `can_delete` comes
-     * from PostPolicy::delete, evaluated once per kind of authorship (the policy
-     * reads only the workspace, the status and who wrote or requested the post).
+     * Marks each post with what the viewer may do on its card. `can_delete` and
+     * `can_edit` come from PostPolicy::delete and ::update, evaluated once per kind
+     * of authorship (the policies read only the workspace, the status and who
+     * wrote or requested the post).
      *
      * @param  Collection<int, Post>  $posts
      */
@@ -392,6 +393,7 @@ class BuildPublishPageProps
 
         $viewer = Auth::user();
         $deletable = [];
+        $editable = [];
         $retryable = app(RetryPostForUser::class)->idsRetryableBy($viewer, $posts);
 
         foreach ($posts as $post) {
@@ -404,8 +406,10 @@ class BuildPublishPageProps
             ]);
             $deletable[$authorship] ??= $viewer !== null
                 && Gate::forUser($viewer)->allows('delete', $post->loadMissing($post->approval_requested_by === null ? 'user' : 'approvalRequestedBy'));
+            $editable[$authorship] ??= $viewer !== null && Gate::forUser($viewer)->allows('update', $post);
             $post->unsetRelation('approvalRequestedBy');
             $post->setAttribute('can_delete', $deletable[$authorship] && ! PostStatusRules::blocksDeletion($post));
+            $post->setAttribute('can_edit', $editable[$authorship] && ! PostStatusRules::blocksEditing($post));
 
             $post->setAttribute('can_retry', $retryable->contains($post->id));
 

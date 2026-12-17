@@ -65,7 +65,7 @@ import {
 import date from '@/date';
 import dayjs from '@/dayjs';
 import { postPollResults } from '@/lib/app/poll';
-import { postAttemptAt, postNoTimeKey } from '@/lib/app/postCard';
+import { offersPublishNow, postAttemptAt, postNoTimeKey } from '@/lib/app/postCard';
 import { isDeletedOnNetwork, postPermalink } from '@/lib/app/postNetwork';
 import { postThreadOf } from '@/lib/app/postThread';
 import { compactPublicationMetrics } from '@/lib/app/publicationMetrics';
@@ -229,12 +229,15 @@ const isPending = computed(
 
 const noTimeKey = computed(() => postNoTimeKey(props.post));
 
-const isEditable = computed(
-    () =>
-        props.post.status === PostStatus.Draft ||
-        props.post.status === PostStatus.Scheduled ||
-        isPending.value,
-);
+const isEditable = computed(() => props.post.can_edit);
+
+const canPublishNow = computed((): boolean => {
+    if (!canPublishDirectly.value) {
+        return false;
+    }
+
+    return offersPublishNow(props.post);
+});
 
 const timePassed = computed(
     () =>
@@ -879,10 +882,7 @@ const onMenuSelect = (action: PostCardMenuAction): void => {
                             </TooltipContent>
                         </Tooltip>
                         <Button
-                            v-if="
-                                canPublishDirectly &&
-                                post.status === PostStatus.Scheduled
-                            "
+                            v-if="canPublishNow"
                             variant="outline"
                             :data-testid="`post-publish-now-${post.id}`"
                             @click="publishNow"
