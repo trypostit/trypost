@@ -64,7 +64,7 @@ class PurgeYouTubeData
             return;
         }
 
-        Post::query()->where('social_account_id', $account->id)->toBase()->update(['platform_avatar' => null]);
+        Post::query()->onChannels([$account->id])->toBase()->update(['platform_avatar' => null]);
         SocialAccount::query()->whereKey($account->id)->toBase()->update(['avatar_url' => null]);
 
         ChannelAvatarFiles::deleteUnused($account, $paths);

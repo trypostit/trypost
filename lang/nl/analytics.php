@@ -560,7 +560,7 @@ return [
             ],
             'about' => [
                 'top_posts' => 'Je vijf video\'s uit deze periode met de meeste \'Vind ik leuk\'s of reacties.',
-                'followers' => 'Abonnees per kanaal aan het eind van de periode en hoe het aantal veranderde.',
+                'followers' => 'Abonnees per kanaal aan het eind van de periode.',
             ],
         ],
     ],

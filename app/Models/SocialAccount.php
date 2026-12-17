@@ -611,6 +611,11 @@ class SocialAccount extends Model
         return $query->where('status', Status::Connected);
     }
 
+    public function scopeYouTubeDataExpiredAt(Builder $query, CarbonInterface $moment): Builder
+    {
+        return $query->where('platform', SocialPlatform::YouTube)->where('stored_data_expires_at', '<=', $moment);
+    }
+
     public function scopeDisconnected(Builder $query): Builder
     {
         return $query->whereIn('social_accounts.status', self::DISCONNECTED_STATUSES);

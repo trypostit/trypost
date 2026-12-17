@@ -16,7 +16,7 @@ class ChannelAvatarFiles
     public static function of(SocialAccount $account): Collection
     {
         return Post::query()
-            ->where('social_account_id', $account->id)
+            ->onChannels([$account->id])
             ->whereNotNull('platform_avatar')
             ->distinct()
             ->pluck('platform_avatar')

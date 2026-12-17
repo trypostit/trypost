@@ -180,13 +180,19 @@ test('a failed youtube read does not move the date', function () {
     expect(youtubeDataExpiresAt($channel->fresh())->equalTo($expiresAt))->toBeTrue();
 });
 
-test('a youtube channel past its date loses its stored youtube data, keeps its photo and its posts written in TryPost but not those imported from youtube', function () {
-    config(['trypost.self_hosted' => true]);
+test('a youtube channel past its date loses its stored youtube data, keeps its photo and its posts written in TryPost but not those imported from youtube', function (bool $selfHosted) {
+    config(['trypost.self_hosted' => $selfHosted]);
     Http::fake();
     Log::spy();
     Storage::fake();
     Storage::put('avatars/channel.jpg', 'image');
     $channel = youtubeChannelExpiringAt(now()->subMinute(), ['avatar_url' => 'avatars/channel.jpg']);
+    $this->travel(1)->minutes();
+    $updatedAt = $channel->fresh()->updated_at;
+
+    if (! $selfHosted) {
+        subscribeAccount($channel->workspace->account);
+    }
     $publication = youtubePublicationOf($channel);
     $written = Post::factory()->forAccount($channel)->published()->create(['platform_avatar' => 'avatars/channel.jpg']);
     $imported = Post::factory()->forAccount($channel)->imported()->create();
@@ -202,10 +208,14 @@ test('a youtube channel past its date loses its stored youtube data, keeps its p
         ->and(youtubeDataExpiresAt($channel)->isSameDay(now()->addDays(YouTubeDataLifetime::DAYS)))->toBeTrue()
         ->and($channel->status)->toBe(Status::Connected)
         ->and($channel->refresh_token)->toBe('refresh-secret')
-        ->and(data_get($channel->meta, 'google_user_id'))->toBe('google-user');
+        ->and(data_get($channel->meta, 'google_user_id'))->toBe('google-user')
+        ->and($channel->updated_at->equalTo($updatedAt))->toBeTrue();
     Queue::assertNotPushed(RevokeGoogleGrant::class);
     Log::shouldNotHaveReceived('error');
-});
+})->with([
+    'self-hosted' => [true],
+    'a paying cloud account' => [false],
+]);
 
 test('a youtube channel past its date whose account has no app access is revoked and asks to reconnect, keeping its name, handle and photo', function () {
     config(['trypost.self_hosted' => false]);
@@ -291,6 +301,22 @@ test('an expiry without app access of a channel already cleared only renews its 
     expect($channel->status)->toBe(Status::Disconnected)
         ->and($channel->error_message)->toBe('Revoked by the user')
         ->and(youtubeDataExpiresAt($channel)->isSameDay(now()->addDays(YouTubeDataLifetime::DAYS)))->toBeTrue();
+});
+
+test('an expiry without app access keeps a disconnected channel disconnected', function () {
+    config(['trypost.self_hosted' => false]);
+    $channel = youtubeChannelExpiringAt(now()->subMinute(), [
+        'status' => Status::Disconnected,
+        'error_message' => 'Revoked by the user',
+    ]);
+
+    $this->artisan('analytics:expire-youtube-data')->assertSuccessful();
+
+    $channel->refresh();
+    expect($channel->status)->toBe(Status::Disconnected)
+        ->and($channel->error_message)->toBe('Revoked by the user')
+        ->and($channel->refresh_token)->toBeNull();
+    Queue::assertPushed(RevokeGoogleGrant::class);
 });
 
 test('a youtube channel reconnected while the expiry runs keeps its new tokens and grant', function () {

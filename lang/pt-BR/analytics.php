@@ -560,7 +560,7 @@ return [
             ],
             'about' => [
                 'top_posts' => 'Seus cinco vídeos do período com mais marcações "Gostei" ou comentários.',
-                'followers' => 'Inscritos por canal no fim do período e como o número mudou.',
+                'followers' => 'Inscritos por canal no fim do período.',
             ],
         ],
     ],

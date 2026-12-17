@@ -168,12 +168,37 @@ test('a verification queued before its channel was disconnected or its account l
     expect($channel->fresh()->stored_data_expires_at)->toBeNull();
 })->with(['disconnected', 'lost app access']);
 
+test('a youtube channel is verified once at a time, however many times it is queued', function () {
+    $channel = verifiedYouTubeChannel();
+
+    VerifyYouTubeChannel::dispatch($channel->id);
+    VerifyYouTubeChannel::dispatch($channel->id);
+
+    Bus::assertDispatchedTimes(VerifyYouTubeChannel::class, 1);
+    Bus::assertDispatched(VerifyYouTubeChannel::class, fn (VerifyYouTubeChannel $job): bool => $job->queue === 'analytics');
+});
+
+test('a full verification renews the deadline without moving the channel updated at', function () {
+    fakeYouTubeVideos();
+    $channel = verifiedYouTubeChannel();
+    storedVideo($channel, 'video-1');
+    $updatedAt = $channel->fresh()->updated_at;
+    $this->travel(1)->minutes();
+
+    verifyChannel($channel);
+
+    $channel->refresh();
+    expect($channel->stored_data_expires_at->isSameDay(now()->addDays(YouTubeDataLifetime::DAYS)))->toBeTrue()
+        ->and($channel->updated_at->equalTo($updatedAt))->toBeTrue();
+});
+
 test('verification refreshes the title, description and thumbnail of an old video and the text of its imported post', function () {
     fakeYouTubeVideos();
     $channel = verifiedYouTubeChannel();
     $imported = Post::factory()->forAccount($channel)->imported()->create(['content' => 'Old description', 'platform_post_id' => 'video-1']);
     $updatedAt = $imported->fresh()->updated_at;
     $publication = storedVideo($channel, 'video-1', ['post_id' => $imported->id, 'preview_metadata' => ['thumbnail_url' => 'https://i.ytimg.com/vi/video-1/old.jpg']]);
+    $this->travel(1)->minutes();
 
     verifyChannel($channel);
 

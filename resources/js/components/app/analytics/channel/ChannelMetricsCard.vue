@@ -239,7 +239,6 @@ const rangeCaption = computed(() => {
 
     return date.formatDayMonthYearRange(props.series.range);
 });
-/** The selected period and the one it is compared with, when the channel has one. */
 const comparedRanges = computed((): { range: DateRange; previous: DateRange } | null => {
     const series = props.series;
 

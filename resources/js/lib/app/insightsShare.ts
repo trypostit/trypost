@@ -30,6 +30,7 @@ import {
     type ShareShape,
     type ShareTile,
 } from '@/lib/app/shareCard';
+import { filled } from '@/lib/helpers';
 import { formatCountChange, formatFullNumber, formatNumberCompact } from '@/lib/utils';
 import type {
     AccountIdentityData,
@@ -346,6 +347,18 @@ export const withoutChanges = (option: ShareMetricOption): ShareMetricOption => 
     tiles: option.tiles.map((tile) => ({ ...tile, change: null })),
     series: option.series.map((metric) => ({ ...metric, change: null })),
 });
+
+export const showsChanges = (option: ShareMetricOption): boolean => {
+    if (filled(option.change)) {
+        return true;
+    }
+
+    if (option.tiles.some((tile) => filled(tile.change))) {
+        return true;
+    }
+
+    return option.series.some((metric) => filled(metric.change));
+};
 
 /** Every number of the Summary in one card, as the cards print them. */
 export const summaryShareOption = (

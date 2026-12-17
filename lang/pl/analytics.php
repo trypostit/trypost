@@ -560,7 +560,7 @@ return [
             ],
             'about' => [
                 'top_posts' => 'Twoje pięć filmów z okresu z największą liczbą łapek w górę lub komentarzy.',
-                'followers' => 'Subskrybenci na kanał na koniec okresu i zmiana ich liczby.',
+                'followers' => 'Subskrybenci na kanał na koniec okresu.',
             ],
         ],
     ],

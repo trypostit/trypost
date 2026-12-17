@@ -6,7 +6,6 @@ namespace App\Console\Commands\Analytics;
 
 use App\Actions\Analytics\PurgeYouTubeData;
 use App\Actions\Post\DeleteChannelPosts;
-use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
 use App\Jobs\RevokeGoogleGrant;
 use App\Models\SocialAccount;
@@ -25,8 +24,7 @@ class ExpireYouTubeData extends Command
     public function handle(): int
     {
         SocialAccount::query()
-            ->where('platform', Platform::YouTube)
-            ->where('stored_data_expires_at', '<=', now())
+            ->youTubeDataExpiredAt(now())
             ->lazyById(100)
             ->each(fn (SocialAccount $channel) => rescue(fn () => DB::transaction(fn () => $this->expire($channel))));
 
@@ -40,8 +38,7 @@ class ExpireYouTubeData extends Command
     private function reportOverdue(): void
     {
         $overdue = SocialAccount::query()
-            ->where('platform', Platform::YouTube)
-            ->where('stored_data_expires_at', '<', now()->subDay())
+            ->youTubeDataExpiredAt(now()->subDay())
             ->pluck('id');
 
         if ($overdue->isEmpty()) {
@@ -59,7 +56,7 @@ class ExpireYouTubeData extends Command
     {
         $channel = SocialAccount::query()
             ->whereKey($listed->id)
-            ->where('stored_data_expires_at', '<=', now())
+            ->youTubeDataExpiredAt(now())
             ->lockForUpdate()
             ->first();
 
@@ -91,9 +88,18 @@ class ExpireYouTubeData extends Command
             'access_token' => '',
             'refresh_token' => null,
             'meta' => Arr::except(Arr::wrap($channel->meta), 'google_user_id'),
-            'status' => Status::TokenExpired,
-            'error_message' => 'YouTube data expired without app access',
             'disconnected_at' => $channel->disconnected_at ?? now(),
+            ...$this->expiredState($channel),
         ])->save();
+    }
+
+    /** @return array{status?: Status, error_message?: string} */
+    private function expiredState(SocialAccount $channel): array
+    {
+        if ($channel->status === Status::Disconnected) {
+            return [];
+        }
+
+        return ['status' => Status::TokenExpired, 'error_message' => 'YouTube data expired without app access'];
     }
 }

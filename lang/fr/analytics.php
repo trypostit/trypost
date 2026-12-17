@@ -556,7 +556,7 @@ return [
             ],
             'about' => [
                 'top_posts' => 'Vos cinq vidéos de la période avec le plus de J\'aime ou de commentaires.',
-                'followers' => 'Abonnés par canal en fin de période et évolution du nombre.',
+                'followers' => 'Abonnés par canal en fin de période.',
             ],
         ],
     ],

@@ -560,7 +560,7 @@ return [
             ],
             'about' => [
                 'top_posts' => 'Deine fünf Videos des Zeitraums mit den meisten „Mag ich“-Bewertungen oder Kommentaren.',
-                'followers' => 'Abonnenten pro Kanal am Ende des Zeitraums und wie sich die Zahl verändert hat.',
+                'followers' => 'Abonnenten pro Kanal am Ende des Zeitraums.',
             ],
         ],
     ],

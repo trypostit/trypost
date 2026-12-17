@@ -556,7 +556,7 @@ return [
             ],
             'about' => [
                 'top_posts' => 'Bu dönemde en çok beğeni veya yorum alan beş videonuz.',
-                'followers' => 'Dönem sonunda kanal başına aboneler ve sayının nasıl değiştiği.',
+                'followers' => 'Dönem sonunda kanal başına aboneler.',
             ],
         ],
     ],

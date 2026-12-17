@@ -93,7 +93,8 @@ class GoogleBusinessController extends SocialController
 
     /**
      * The location photo is read only for the locations the user picked, and a
-     * reconnect keeps its refresh token when Google sends no new one.
+     * reconnect through the same Google account keeps its refresh token when
+     * Google sends no new one.
      *
      * @param  array<string, mixed>  $identity
      * @return array<string, mixed>
@@ -107,11 +108,25 @@ class GoogleBusinessController extends SocialController
 
         $values = parent::accountValues([...$identity, 'avatar' => $photo], $reconnect);
 
-        if ($reconnect !== null && blank(data_get($values, 'refresh_token'))) {
+        if ($this->keepsRefreshTokenOf($reconnect, $values)) {
             $values['refresh_token'] = $reconnect->refresh_token;
         }
 
         return $values;
+    }
+
+    /** @param  array<string, mixed>  $values */
+    private function keepsRefreshTokenOf(?SocialAccount $reconnect, array $values): bool
+    {
+        if (blank($reconnect)) {
+            return false;
+        }
+
+        if (filled(data_get($values, 'refresh_token'))) {
+            return false;
+        }
+
+        return data_get($reconnect->meta, 'google_user_id') === data_get($values, 'meta.google_user_id');
     }
 
     /**

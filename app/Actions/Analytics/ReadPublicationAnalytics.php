@@ -217,7 +217,11 @@ class ReadPublicationAnalytics
         $metrics = $snapshot->metrics ?? [];
 
         if (! $publication->platform->showsDerivedMetrics()) {
-            return Arr::except($metrics, [MetricKey::EngagementRate->value, MetricKey::AverageWatchTimeMilliseconds->value]);
+            return Arr::except($metrics, [
+                MetricKey::Engagements->value,
+                MetricKey::EngagementRate->value,
+                MetricKey::AverageWatchTimeMilliseconds->value,
+            ]);
         }
 
         $rate = EngagementRate::of($snapshot->engagement_count, $snapshot->exposure_count);
@@ -259,6 +263,7 @@ class ReadPublicationAnalytics
         ];
 
         if (! $publication->platform->showsDerivedMetrics()) {
+            $values['engagement_count'] = null;
             $values['average_watch_time_milliseconds'] = null;
         }
 

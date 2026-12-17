@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Analytics\MetricKey;
 use App\Enums\Analytics\PublicationOrigin;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
@@ -746,6 +747,7 @@ function seedYouTubeInsightsParity(Workspace $workspace, Platform $platform = Pl
             'engagement_count' => $reactions + 1,
             'exposure_count' => $reactions * 10,
             'average_watch_time_milliseconds' => 30000,
+            'metrics' => [MetricKey::Engagements->value => ['key' => MetricKey::Engagements->value, 'value' => $reactions + 1]],
         ]);
     }
 
@@ -888,7 +890,7 @@ test('an instagram channel keeps its rank, engagement rate and changes', functio
         ->and(collect($list)->pluck('rank')->all())->toBe([1, 2]);
 });
 
-test('a youtube publication detail carries no engagement rate or average watch time on web, api and mcp', function (Platform $platform, bool $hasDerived) {
+test('a youtube publication detail carries no engagements total, engagement rate or average watch time on web, api and mcp', function (Platform $platform, bool $hasDerived) {
     seedYouTubeInsightsParity($this->workspace, $platform);
     $publication = AnalyticsPublication::query()->where('platform', $platform)->latest('provider_published_at')->first();
 
@@ -907,11 +909,15 @@ test('a youtube publication detail carries no engagement rate or average watch t
 
     foreach ([$web, $api] as $detail) {
         expect(array_key_exists('engagement_rate', data_get($detail, 'metrics')))->toBe($hasDerived)
+            ->and(array_key_exists('engagements', data_get($detail, 'metrics')))->toBe($hasDerived)
+            ->and(filled(data_get($detail, 'snapshot.engagement_count')))->toBe($hasDerived)
             ->and(filled(data_get($detail, 'snapshot.average_watch_time_milliseconds')))->toBe($hasDerived);
     }
 
     $mcp->assertStructuredContent(fn (AssertableJson $json) => $json
-        ->where('metrics', fn ($metrics) => collect($metrics)->has('engagement_rate') === $hasDerived)
+        ->where('metrics', fn ($metrics) => collect($metrics)->has('engagement_rate') === $hasDerived
+            && collect($metrics)->has('engagements') === $hasDerived)
+        ->where('snapshot.engagement_count', fn ($value) => filled($value) === $hasDerived)
         ->where('snapshot.average_watch_time_milliseconds', fn ($value) => filled($value) === $hasDerived)
         ->etc());
 })->with([

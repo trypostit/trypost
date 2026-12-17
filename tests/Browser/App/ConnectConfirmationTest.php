@@ -488,16 +488,13 @@ test('the header shows the TryPost mark and the network logo on tiles of the sam
     $page = visit(route($route))->resize(1280, 900);
     waitFor($page, '@connect-header-logos');
 
-    $tiles = $page->script(<<<'JS'
+    $tiles = elementsMap($page, '@connect-header-tile', <<<'JS'
         (() => {
-            const tiles = [...document.querySelectorAll('[data-testid="connect-header-tile"]')];
-            return tiles.map((tile) => {
-                const box = tile.getBoundingClientRect();
-                const logo = (tile.querySelector('[data-testid="platform-logo"]') ?? tile.querySelector('[data-testid="app-logo"] svg')).getBoundingClientRect();
-                const centered = Math.abs((logo.left + logo.right) / 2 - (box.left + box.right) / 2) <= 1
-                    && Math.abs((logo.top + logo.bottom) / 2 - (box.top + box.bottom) / 2) <= 1;
-                return { width: Math.round(box.width), height: Math.round(box.height), centered, inside: logo.width < box.width };
-            });
+            const box = element.getBoundingClientRect();
+            const logo = (element.querySelector('[data-testid="platform-logo"]') ?? element.querySelector('[data-testid="app-logo"] svg')).getBoundingClientRect();
+            const centered = Math.abs((logo.left + logo.right) / 2 - (box.left + box.right) / 2) <= 1
+                && Math.abs((logo.top + logo.bottom) / 2 - (box.top + box.bottom) / 2) <= 1;
+            return { width: Math.round(box.width), height: Math.round(box.height), centered, inside: logo.width < box.width };
         })()
     JS);
 

@@ -556,7 +556,7 @@ return [
             ],
             'about' => [
                 'top_posts' => 'Lima videomu di periode ini dengan suka atau komentar terbanyak.',
-                'followers' => 'Subscriber per channel di akhir periode dan perubahan jumlahnya.',
+                'followers' => 'Subscriber per channel di akhir periode.',
             ],
         ],
     ],

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
+use App\Jobs\RevokeGoogleGrant;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
@@ -11,6 +12,7 @@ use App\Services\Social\GoogleBusinessPublisher;
 use App\Support\Social\GoogleGrantUsage;
 use App\Support\Social\PendingConnection;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Socialite\Facades\Socialite;
@@ -628,6 +630,36 @@ test('finish forgets oauth tokens when connecting the location throws', function
         ->and($this->workspace->socialAccounts()->where('platform', Platform::GoogleBusiness)->exists())->toBeFalse();
 });
 
+test('finish through another google account never keeps the refresh token of the account it leaves', function () {
+    Queue::fake([RevokeGoogleGrant::class]);
+    $existingAccount = SocialAccount::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'platform' => Platform::GoogleBusiness,
+        'platform_user_id' => 'accounts/1/locations/2',
+        'refresh_token' => 'refresh-of-the-other-account',
+        'status' => Status::TokenExpired,
+        'meta' => ['google_user_id' => 'another-google-user'],
+    ]);
+
+    startSocialConnect($this->workspace->id, Platform::GoogleBusiness);
+    PendingConnection::start(Platform::GoogleBusiness, $this->workspace, $existingAccount->id, null);
+    PendingConnection::current()->offer(offeredGoogleBusinessLocations([
+        ['id' => 'accounts/1/locations/2', 'account_name' => 'accounts/1', 'location_name' => 'locations/2', 'title' => 'Downtown Store', 'address' => null],
+    ], 'new-access-token', null));
+
+    $this->mock(GoogleBusinessPublisher::class, function (MockInterface $mock): void {
+        $mock->shouldReceive('fetchLocationPhoto')->once()->andReturn(null);
+    });
+
+    $this->actingAs($this->user)
+        ->post(route('app.social.connect.finish', Platform::GoogleBusiness), ['identities' => ['google_business:accounts/1/locations/2']]);
+
+    expect($existingAccount->refresh()->refresh_token)->toBeNull()
+        ->and(data_get($existingAccount->meta, 'google_user_id'))->toBe('gid-1');
+    Queue::assertPushed(RevokeGoogleGrant::class, fn (RevokeGoogleGrant $job): bool => $job->googleUserId === 'another-google-user'
+        && $job->token === 'refresh-of-the-other-account');
+});
+
 test('finish keeps the existing refresh token when google omits a new one', function () {
     $existingAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -635,6 +667,7 @@ test('finish keeps the existing refresh token when google omits a new one', func
         'platform_user_id' => 'accounts/1/locations/2',
         'refresh_token' => 'the-refresh-token-that-still-works',
         'status' => Status::TokenExpired,
+        'meta' => ['google_user_id' => 'gid-1'],
     ]);
 
     startSocialConnect($this->workspace->id, Platform::GoogleBusiness);

@@ -556,7 +556,7 @@ return [
             ],
             'about' => [
                 'top_posts' => 'Your five videos from this period with the most likes or comments.',
-                'followers' => 'Subscribers per channel at the end of the period and how the count changed.',
+                'followers' => 'Subscribers per channel at the end of the period.',
             ],
         ],
     ],

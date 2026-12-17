@@ -318,6 +318,22 @@ test('a youtube followers card is shared under youtube’s own word, subscribers
     $page->assertNoJavaScriptErrors();
 });
 
+test('a share card of youtube numbers shows no change, while another network’s does', function (Platform $platform, string $route, string $button, string $changes) {
+    [$user, $account] = insightsShareBrowserUser($platform);
+    $this->actingAs($user);
+
+    $page = visit(route($route, $route === 'app.insights' ? [] : $account));
+    openShareCard($page, $button);
+
+    $page->assertAttribute('@share-chart-preview', 'data-changes', $changes);
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'youtube followers' => [Platform::YouTube, 'app.insights', '@share-followers', 'none'],
+    'instagram followers' => [Platform::Instagram, 'app.insights', '@share-followers', 'shown'],
+    'youtube channel metrics' => [Platform::YouTube, 'app.channels.insights', '@share-channel-metrics', 'none'],
+    'instagram channel metrics' => [Platform::Instagram, 'app.channels.insights', '@share-channel-metrics', 'shown'],
+]);
+
 test('the channel chart’s post text leaves out a metric that has no value', function () {
     [$user, $account] = insightsShareBrowserUser();
     $quiet = SocialAccount::factory()->instagram()->create(['workspace_id' => $account->workspace_id, 'display_name' => 'Quiet Channel']);

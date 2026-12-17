@@ -9,6 +9,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Support\Analytics\ChannelAvatarFiles;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class RefreshYouTubeChannelIdentity
 {
@@ -28,12 +29,12 @@ class RefreshYouTubeChannelIdentity
             DB::transaction(function () use ($channel, $row, $avatar, $previousAvatars): void {
                 SocialAccount::query()->whereKey($channel->id)->toBase()->update([
                     'display_name' => data_get($row, 'snippet.title'),
-                    'username' => ltrim((string) data_get($row, 'snippet.customUrl', data_get($row, 'id')), '@'),
+                    'username' => Str::chopStart((string) data_get($row, 'snippet.customUrl', data_get($row, 'id')), '@'),
                     'avatar_url' => $avatar,
                 ]);
 
                 Post::query()
-                    ->where('social_account_id', $channel->id)
+                    ->onChannels([$channel->id])
                     ->toBase()
                     ->update($channel->refresh()->channelSnapshot());
 

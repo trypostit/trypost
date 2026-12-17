@@ -556,7 +556,7 @@ return [
             ],
             'about' => [
                 'top_posts' => 'I tuoi cinque video del periodo con più Mi piace o commenti.',
-                'followers' => 'Iscritti per canale a fine periodo e come è cambiato il numero.',
+                'followers' => 'Iscritti per canale a fine periodo.',
             ],
         ],
     ],
