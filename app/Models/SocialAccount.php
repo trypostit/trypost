@@ -144,7 +144,7 @@ class SocialAccount extends Model
     {
         $platform = $this->platform->value;
 
-        if ($this->platform === SocialPlatform::X && $this->verified_badge !== null) {
+        if ($this->platform === SocialPlatform::X && filled($this->verified_badge)) {
             return config('trypost.platforms.x.daily_post_limit_verified');
         }
 

@@ -45,10 +45,6 @@ class PostStatusRules
         PostStatus::Failed,
     ];
 
-    /**
-     * A post failed for the daily posting limit never reached the network, so it
-     * stays editable like a scheduled post.
-     */
     public static function blocksEditing(Post $post): bool
     {
         if ($post->failedForDailyLimit()) {

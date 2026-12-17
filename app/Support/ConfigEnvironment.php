@@ -26,7 +26,7 @@ final class ConfigEnvironment
         return OAuthScopes::parse($scopes);
     }
 
-    public static function optionalInt(string $key, int $default): ?int
+    public static function positiveIntOrOff(string $key, int $default): ?int
     {
         $configured = env($key);
 
@@ -38,13 +38,13 @@ final class ConfigEnvironment
             return null;
         }
 
-        $limit = (int) $configured;
+        $value = (int) $configured;
 
-        if ($limit <= 0) {
+        if ($value <= 0) {
             return null;
         }
 
-        return $limit;
+        return $value;
     }
 
     /** @return list<string> */

@@ -233,7 +233,7 @@ class UpdatePost
             SyncOwnedMedia::execute($post, $destination['media'], $batch);
 
             if ($recoversFromDailyLimit) {
-                $post->resetPublicationForRetry();
+                $post->resetPublicationForReschedule();
             }
 
             if (array_key_exists('label_ids', $data)) {
