@@ -34,11 +34,17 @@ final class ConfigEnvironment
             return $default;
         }
 
-        if (! is_numeric($configured) || $configured < 0) {
+        if (! is_numeric($configured)) {
             return null;
         }
 
-        return (int) $configured;
+        $limit = (int) $configured;
+
+        if ($limit <= 0) {
+            return null;
+        }
+
+        return $limit;
     }
 
     /** @return list<string> */

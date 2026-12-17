@@ -21,7 +21,7 @@ test('optionalInt returns the default when unset, null when empty, the integer w
     expect(ConfigEnvironment::optionalInt('TRYPOST_TEST_LIMIT', 7))->toBe(12);
 });
 
-test('optionalInt turns the limit off for a value that is not a non-negative number', function (string $value) {
+test('optionalInt turns the limit off for zero or a value that is not a positive number', function (string $value) {
     putenv("TRYPOST_TEST_LIMIT={$value}");
     $_ENV['TRYPOST_TEST_LIMIT'] = $value;
 
@@ -30,4 +30,5 @@ test('optionalInt turns the limit off for a value that is not a non-negative num
     'false' => 'false',
     'a word' => 'off',
     'negative' => '-5',
+    'zero' => '0',
 ]);
