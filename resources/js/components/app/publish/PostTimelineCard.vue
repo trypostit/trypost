@@ -229,7 +229,7 @@ const isPending = computed(
 
 const noTimeKey = computed(() => postNoTimeKey(props.post));
 
-const isEditable = computed(() => props.post.can_edit);
+const isEditable = computed(() => props.post.can_edit === true);
 
 const canPublishNow = computed((): boolean => {
     if (!canPublishDirectly.value) {

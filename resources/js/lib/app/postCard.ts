@@ -62,7 +62,7 @@ export const offersPublishNow = (post: PostCard): boolean => {
         return false;
     }
 
-    return post.can_edit;
+    return post.can_edit === true;
 };
 
 /** The first image or video of the post, shown as the card's thumbnail. */

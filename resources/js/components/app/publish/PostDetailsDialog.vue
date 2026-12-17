@@ -239,7 +239,7 @@ const openMediaPreview = (items: MediaItem[], index: number): void => {
     lightboxOpen.value = true;
 };
 
-const isEditable = computed(() => current.value.can_edit);
+const isEditable = computed(() => current.value.can_edit === true);
 
 const canPublishNow = computed((): boolean => {
     if (!canPublishDirectly.value) {
