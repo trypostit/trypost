@@ -228,3 +228,16 @@ test('deleting a workspace deletes its youtube data and revokes its youtube and 
     Queue::assertPushed(RevokeGoogleGrant::class, fn (RevokeGoogleGrant $job): bool => $job->platform === Platform::GoogleBusiness
         && $job->googleUserId === 'business-user');
 });
+
+test('deleting the account owner deletes the youtube data of their workspaces and revokes the grant', function () {
+    $channel = youtubeChannelIn($this->workspace);
+    $stored = storedAnalyticsOf($this->workspace, Platform::YouTube, 'UC-channel', $channel);
+
+    $this->actingAs($this->user)->delete(route('app.profile.destroy'), ['password' => 'password'])->assertRedirect(route('login'));
+
+    expect($this->user->fresh())->toBeNull();
+    $this->assertDatabaseMissing('analytics_publications', ['id' => $stored['publication']->id]);
+    $this->assertDatabaseMissing('analytics_account_daily_snapshots', ['id' => $stored['snapshot']->id]);
+    Queue::assertPushed(RevokeGoogleGrant::class, fn (RevokeGoogleGrant $job): bool => $job->googleUserId === 'google-user'
+        && $job->token === 'refresh-secret');
+});
