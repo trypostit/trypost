@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Social\InstagramPublisher;
 use App\Services\Social\LinkedInPublisher;
+use App\Services\Social\ThreadsPublisher;
 use App\Services\Social\TikTokPublisher;
 use App\Services\Social\XPublisher;
 use App\Support\PostingSchedule;
@@ -274,6 +275,32 @@ test('a retried TikTok post TikTok already accepted resumes on a channel at its 
     expect($post->fresh()->status)->toBe(PostStatus::Published);
 });
 
+test('a retried Threads post already live resumes on a channel at its daily limit without being counted', function () {
+    config()->set('trypost.platforms.threads.daily_post_limit', 1);
+    $channel = SocialAccount::factory()->threads()->create(['workspace_id' => $this->workspace->id]);
+    Post::factory()->forAccount($channel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
+    $post = Post::factory()->forAccount($channel)->failed()->create([
+        'user_id' => $this->user->id,
+        'error_context' => [
+            PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => 'final_container', 'container_id' => 'container', 'media_id' => 'published-media'],
+            'category' => ErrorCategory::Timeout->value,
+        ],
+    ]);
+    $publisher = Mockery::mock(ThreadsPublisher::class);
+    $publisher->shouldReceive('publish')->once()->andReturnUsing(function (Post $publishing): array {
+        expect(data_get($publishing->fresh()->error_context, PublishToSocialPlatform::DAILY_LIMIT_PASSED_KEY))->toBeNull();
+
+        return ['id' => 'published-media', 'url' => 'https://example.test/published-media'];
+    });
+    app()->instance(ThreadsPublisher::class, $publisher);
+
+    expect(app(RetryFailedPost::class)->execute($post))->toBe(RetryOutcome::Queued);
+
+    (new PublishToSocialPlatform($post->fresh()))->handle();
+
+    expect($post->fresh()->status)->toBe(PostStatus::Published);
+});
+
 test('a daily limit failure on a post that already reached the network stays locked', function (array $checkpoint) {
     $post = dailyLimitFailedPost($this->channel, $this->user);
     $post->writePublication(['error_context' => [...$post->error_context, ...$checkpoint]]);
@@ -300,6 +327,7 @@ test('a daily limit failure on a post that already reached the network stays loc
     'a live thread root' => [[ThreadProgress::KEY => [['id' => 'live-root', 'hash' => 'abc']]]],
     'a TikTok publish id' => [[PublishCheckpoint::TIKTOK_PUBLISH_ID => 'publish-1']],
     'a published Instagram container' => [[PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => 'final_container', 'container_id' => 'container', 'media_id' => 'published-media']]],
+    'a published Threads post' => [[PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => 'final_container', 'container_id' => 'container', 'media_id' => 'published-media']]],
     'an unanswered X create' => [[PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'abc', 'key' => 'x-post:key:0']]],
     'an unanswered Instagram comment' => [[PublishCheckpoint::INSTAGRAM_COMMENT_PENDING => true]],
     'an unanswered Pinterest Pin' => [[PublishCheckpoint::PINTEREST_PIN_PENDING => true]],

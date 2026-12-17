@@ -200,6 +200,10 @@ final class PublishCheckpoint
             return true;
         }
 
+        if (filled(data_get(self::threadsWorkflow($context), 'media_id'))) {
+            return true;
+        }
+
         if (is_array(data_get($context, self::X_CREATE_PENDING))) {
             return true;
         }
