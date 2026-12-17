@@ -10,6 +10,7 @@ use App\Http\Middleware\App\EnsureRegistrationEnabled;
 use App\Http\Middleware\App\HandleInertiaRequests;
 use App\Http\Middleware\App\RestrictBlockedUserAccess;
 use App\Http\Middleware\App\SetLocale;
+use App\Http\Middleware\PreventSearchIndexing;
 use App\Support\Billing\ConfigureSubscriptionCheckout;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -31,6 +32,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(PreventSearchIndexing::class);
+
         $middleware->encryptCookies(except: ['sidebar_state', ConfigureSubscriptionCheckout::AFFILIATE_REFERRAL_KEY]);
 
         $middleware->web(append: [
