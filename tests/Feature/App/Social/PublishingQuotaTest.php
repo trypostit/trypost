@@ -24,9 +24,7 @@ function quotaPayload(int $total, int $usage): array
 
 test('remaining reads the Instagram quota', function () {
     $account = quotaAccount($this, 'instagram');
-    Http::fake([
-        $account->platform->graphApiUrl()."/{$account->platform_user_id}/content_publishing_limit*" => Http::response(quotaPayload(100, 98)),
-    ]);
+    fakePublishingQuota(fn () => Http::response(quotaPayload(100, 98)));
 
     expect(app(PublishingQuota::class)->remaining($account))->toBe(2);
 
@@ -35,22 +33,20 @@ test('remaining reads the Instagram quota', function () {
 
 test('remaining reads the Threads quota', function () {
     $account = quotaAccount($this, 'threads');
-    Http::fake([
-        config('trypost.platforms.threads.graph_api')."/{$account->platform_user_id}/threads_publishing_limit*" => Http::response(quotaPayload(250, 250)),
-    ]);
+    fakePublishingQuota(fn () => Http::response(quotaPayload(250, 250)));
 
     expect(app(PublishingQuota::class)->remaining($account))->toBe(0);
 });
 
 test('a failed read returns null', function (callable $fake) {
     $account = quotaAccount($this, 'instagram');
-    Http::fake(['*' => $fake]);
+    fakePublishingQuota($fake);
 
     expect(app(PublishingQuota::class)->remaining($account))->toBeNull();
 })->with([
-    'http error' => fn () => Http::response(['error' => 'nope'], 500),
-    'missing fields' => fn () => Http::response(['data' => []]),
-    'non numeric' => fn () => Http::response(['data' => [['quota_usage' => 'x', 'config' => ['quota_total' => 100]]]]),
+    'http error' => fn () => fn () => Http::response(['error' => 'nope'], 500),
+    'missing fields' => fn () => fn () => Http::response(['data' => []]),
+    'non numeric' => fn () => fn () => Http::response(['data' => [['quota_usage' => 'x', 'config' => ['quota_total' => 100]]]]),
     'connection failure' => fn () => fn () => throw new ConnectionException('timeout'),
 ]);
 

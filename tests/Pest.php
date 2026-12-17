@@ -77,6 +77,7 @@ pest()->extend(TestCase::class)
         ApiRequestor::setHttpClient(null);
         fakePwnedPasswords();
         fakeChatGptEgressRanges();
+        fakePublishingQuota();
         Queue::fake([BootstrapAccountAnalytics::class]);
     })
     ->in('Feature', 'Unit');
@@ -209,6 +210,20 @@ function fakeChatGptEgressRanges(?array $ranges = []): void
             : Http::response([
                 'prefixes' => collect(config('testing.chatgpt_egress_ranges'))->map(fn (mixed $range): array => ['ipv4Prefix' => $range])->all(),
             ]),
+    ]);
+}
+
+function fakePublishingQuota(?callable $response = null): void
+{
+    config(['testing.publishing_quota' => $response ?? fn () => Http::response([
+        'data' => [['quota_usage' => 0, 'config' => ['quota_total' => 100, 'quota_duration' => 86400]]],
+    ])]);
+
+    $answer = fn ($request) => (config('testing.publishing_quota'))($request);
+
+    Http::fake([
+        '*/content_publishing_limit*' => $answer,
+        '*/threads_publishing_limit*' => $answer,
     ]);
 }
 

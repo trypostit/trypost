@@ -278,9 +278,7 @@ test('the failed email and webhook are sent as for any failure', function () {
 
 test('an Instagram post fails with the network quota message when none remain', function () {
     $account = dailyLimitAccount($this, 'instagram');
-    Http::fake([
-        $account->platform->graphApiUrl()."/{$account->platform_user_id}/content_publishing_limit*" => Http::response(['data' => [['quota_usage' => 100, 'config' => ['quota_total' => 100]]]]),
-    ]);
+    fakePublishingQuota(fn () => Http::response(['data' => [['quota_usage' => 100, 'config' => ['quota_total' => 100]]]]));
     $post = dailyLimitDuePost($this, $account);
     dailyLimitPublisherNeverCalled(InstagramPublisher::class);
 
@@ -295,7 +293,7 @@ test('an Instagram post fails with the network quota message when none remain', 
 
 test('a failed quota read publishes normally', function () {
     $account = dailyLimitAccount($this, 'threads');
-    Http::fake(['*' => Http::response([], 500)]);
+    fakePublishingQuota(fn () => Http::response([], 500));
     $post = dailyLimitDuePost($this, $account);
     dailyLimitPublisherPublishes(ThreadsPublisher::class);
 
