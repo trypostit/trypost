@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Post\RetryFailedPost;
 use App\Enums\Post\DailyLimit;
 use App\Enums\Post\PublishStatus;
+use App\Enums\Post\RecurrenceFrequency;
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\ScheduleAction;
 use App\Enums\Post\ScheduleMode;
@@ -14,6 +15,8 @@ use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\PublishPost;
 use App\Jobs\PublishToSocialPlatform;
+use App\Mcp\Servers\TryPostServer;
+use App\Mcp\Tools\Post\PublishPostTool;
 use App\Models\Media;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -389,4 +392,202 @@ test('an edited limit-failed Instagram post builds a new container with its new 
     expect((new InstagramPublisher)->publish($post->fresh()))->toMatchArray(['id' => 'published-media']);
     Http::assertSent(fn (Request $request): bool => $request->url() === "{$graph}/ig_123456789/media" && $request['caption'] === 'The new caption');
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'old-container') || data_get($request->data(), 'creation_id') === 'old-container');
+});
+
+function dailyLimitFailedThreadsPost(object $test): Post
+{
+    $channel = SocialAccount::factory()->threads()->create([
+        'workspace_id' => $test->workspace->id,
+        'platform_user_id' => '123456789',
+        'token_expires_at' => now()->addDays(60),
+    ]);
+
+    return Post::factory()->forAccount($channel, ContentType::ThreadsPost)->failed()->create([
+        'user_id' => $test->user->id,
+        'content' => 'Hello from Threads!',
+        'scheduled_at' => now()->subHour(),
+        'schedule_mode' => ScheduleMode::Custom,
+        'error_context' => [
+            PublishCheckpoint::THREADS_WORKFLOW => [
+                'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
+                'stage' => 'final_container',
+                'container_id' => 'container-1',
+            ],
+            'category' => ErrorCategory::DailyLimit->value,
+            PublishCheckpoint::DAILY_LIMIT => DailyLimit::Channel->value,
+            PublishCheckpoint::DAILY_LIMIT_CAP => 250,
+        ],
+    ])->refresh();
+}
+
+function fakeThreadsForDailyLimitResume(): void
+{
+    $base = config('trypost.platforms.threads.graph_api');
+    Http::fake([
+        "{$base}/container-1*" => Http::response(['status' => 'FINISHED']),
+        "{$base}/container-2*" => Http::response(['status' => 'FINISHED']),
+        "{$base}/123456789/threads" => Http::response(['id' => 'container-2']),
+        "{$base}/123456789/threads_publish" => Http::response(['id' => 'post-1']),
+        "{$base}/post-1*" => Http::response(['permalink' => 'https://www.threads.net/@testuser/post/ABC']),
+    ]);
+}
+
+test('Publish now on an unedited limit-failed Threads post publishes the container it already made', function () {
+    $post = dailyLimitFailedThreadsPost($this);
+    fakeThreadsForDailyLimitResume();
+
+    $this->actingAs($this->user)
+        ->put(route('app.posts.schedule.update', $post), ['action' => ScheduleAction::PublishNow->value])
+        ->assertSessionHasNoErrors();
+
+    (new PublishToSocialPlatform($post->fresh()))->handle();
+
+    expect($post->fresh()->status)->toBe(PostStatus::Published);
+    Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'creation_id') === 'container-1');
+    Http::assertNotSent(fn (Request $request): bool => $request->url() === config('trypost.platforms.threads.graph_api').'/123456789/threads');
+});
+
+test('an edited limit-failed Threads post makes a new container with its new text', function () {
+    $post = dailyLimitFailedThreadsPost($this);
+    fakeThreadsForDailyLimitResume();
+
+    $this->actingAs($this->user)
+        ->put(route('app.posts.update', $post), [
+            'status' => PostStatus::Publishing->value,
+            'content' => 'An edited caption',
+            'content_type' => ContentType::ThreadsPost->value,
+        ])
+        ->assertSessionHasNoErrors();
+
+    (new PublishToSocialPlatform($post->fresh()))->handle();
+
+    expect($post->fresh()->status)->toBe(PostStatus::Published);
+    Http::assertSent(fn (Request $request): bool => $request->url() === config('trypost.platforms.threads.graph_api').'/123456789/threads'
+        && data_get($request->data(), 'text') === 'An edited caption');
+    Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'creation_id') === 'container-2');
+});
+
+test('Publish now while the channel is still at its limit fails again, and can be tried once more', function () {
+    config()->set('trypost.platforms.linkedin.daily_post_limit', 1);
+    Post::factory()->forAccount($this->channel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
+    $post = dailyLimitFailedPost($this->channel, $this->user);
+    $publisher = Mockery::mock(LinkedInPublisher::class);
+    $publisher->shouldNotReceive('publish');
+    app()->instance(LinkedInPublisher::class, $publisher);
+
+    $this->actingAs($this->user)
+        ->put(route('app.posts.schedule.update', $post), ['action' => ScheduleAction::PublishNow->value])
+        ->assertSessionHasNoErrors();
+    (new PublishToSocialPlatform($post->fresh()))->handle();
+
+    expect($post->fresh()->failedForDailyLimit())->toBeTrue()
+        ->and(data_get($post->fresh()->error_context, PublishCheckpoint::DAILY_LIMIT))->toBe(DailyLimit::Channel->value);
+
+    $this->actingAs($this->user)
+        ->put(route('app.posts.schedule.update', $post), ['action' => ScheduleAction::PublishNow->value])
+        ->assertSessionHasNoErrors();
+
+    expect($post->fresh()->status)->toBe(PostStatus::Publishing);
+    dailyLimitExpectPublicationReset($post->fresh());
+});
+
+test('a limit-failed post a member sends with Publish now waits for approval and publishes once approved', function () {
+    $member = workspaceMember($this->workspace, 'approval');
+    $post = dailyLimitFailedPost($this->channel, $member);
+    $publisher = Mockery::mock(LinkedInPublisher::class);
+    $publisher->shouldReceive('publish')->once()->andReturn(['id' => 'live-1', 'url' => 'https://example.test/live-1']);
+    app()->instance(LinkedInPublisher::class, $publisher);
+
+    $this->actingAs($member)
+        ->put(route('app.posts.schedule.update', $post), ['action' => ScheduleAction::PublishNow->value])
+        ->assertSessionHasNoErrors();
+
+    expect($post->fresh()->status)->toBe(PostStatus::PendingApproval);
+    dailyLimitExpectPublicationReset($post->fresh());
+
+    $this->actingAs($this->user)
+        ->put(route('app.posts.approve', $post), ['publish_now' => true])
+        ->assertSessionHasNoErrors();
+
+    expect($post->fresh()->approved_by)->toBe($this->user->id);
+    Queue::assertPushed(PublishPost::class);
+
+    (new PublishToSocialPlatform($post->fresh()))->handle();
+
+    expect($post->fresh()->status)->toBe(PostStatus::Published);
+});
+
+test('a limit-failed post a member publishes through MCP waits for approval', function () {
+    $member = workspaceMember($this->workspace, 'approval');
+    $post = dailyLimitFailedPost($this->channel, $member);
+
+    TryPostServer::actingAs($member)->tool(PublishPostTool::class, ['post_id' => $post->id])->assertOk();
+
+    expect($post->fresh()->status)->toBe(PostStatus::PendingApproval);
+    dailyLimitExpectPublicationReset($post->fresh());
+});
+
+test('a limit-failed post dropped on a free queue slot takes it as a queue post', function () {
+    $post = dailyLimitFailedPost($this->channel, $this->user);
+    $slot = now('UTC')->addDays(2)->setTime(9, 0);
+
+    $this->actingAs($this->user)
+        ->put(route('app.posts.schedule.update', $post), ['action' => ScheduleAction::Reschedule->value, 'scheduled_at' => $slot->toIso8601String(), 'queue_slot' => true])
+        ->assertSessionHasNoErrors();
+
+    $post->refresh();
+
+    expect($post->status)->toBe(PostStatus::Scheduled)
+        ->and($post->schedule_mode)->toBe(ScheduleMode::Queue)
+        ->and($post->scheduled_at->toIso8601String())->toBe($slot->toIso8601String());
+    dailyLimitExpectPublicationReset($post);
+});
+
+test('a limit-failed post moved to the top of the queue becomes a queue post', function () {
+    $post = dailyLimitFailedPost($this->channel, $this->user);
+
+    $this->actingAs($this->user)
+        ->put(route('app.posts.schedule.update', $post), ['action' => ScheduleAction::QueueTop->value])
+        ->assertSessionHasNoErrors();
+
+    $post->refresh();
+
+    expect($post->status)->toBe(PostStatus::Scheduled)
+        ->and($post->schedule_mode)->toBe(ScheduleMode::Queue);
+    dailyLimitExpectPublicationReset($post);
+});
+
+test('sending a limit-failed recurring post again schedules no extra occurrence', function () {
+    config()->set('trypost.platforms.linkedin.daily_post_limit', 1);
+    $sent = Post::factory()->forAccount($this->channel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
+    $post = Post::factory()->forAccount($this->channel)->create([
+        'user_id' => $this->user->id,
+        'content' => 'A weekly caption',
+        'status' => PostStatus::Publishing,
+        'publish_status' => PublishStatus::Pending,
+        'scheduled_at' => now()->subMinute(),
+        'schedule_mode' => ScheduleMode::Custom,
+        'scheduled_before_media_checks' => true,
+        'recurrence_interval' => 1,
+        'recurrence_frequency' => RecurrenceFrequency::Week,
+        'recurrence_remaining' => 3,
+    ]);
+    $publisher = Mockery::mock(LinkedInPublisher::class);
+    $publisher->shouldReceive('publish')->once()->andReturn(['id' => 'live-1', 'url' => 'https://example.test/live-1']);
+    app()->instance(LinkedInPublisher::class, $publisher);
+
+    (new PublishToSocialPlatform($post))->handle();
+
+    expect($post->fresh()->failedForDailyLimit())->toBeTrue();
+    $occurrences = Post::query()->whereKeyNot([$post->id, $sent->id])->count();
+
+    $sent->forceFill(['submitted_at' => now()->subDays(2), 'published_at' => now()->subDays(2)])->save();
+    $this->actingAs($this->user)
+        ->put(route('app.posts.schedule.update', $post), ['action' => ScheduleAction::PublishNow->value])
+        ->assertSessionHasNoErrors();
+    (new PublishToSocialPlatform($post->fresh()))->handle();
+
+    expect($post->fresh()->status)->toBe(PostStatus::Published)
+        ->and($occurrences)->toBe(1)
+        ->and(Post::query()->whereKeyNot([$post->id, $sent->id])->count())->toBe($occurrences);
 });

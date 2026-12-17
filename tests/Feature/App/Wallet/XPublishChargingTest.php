@@ -7,9 +7,11 @@ use App\Actions\Post\RetryPostForUser;
 use App\Actions\Wallet\ChargeWallet;
 use App\Actions\Wallet\PriceUnpaidXPost;
 use App\Actions\Wallet\ReconcileXCharges;
+use App\Enums\Notification\Type;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\RetryCheck;
 use App\Enums\Post\RetryOutcome;
+use App\Enums\Post\ScheduleAction;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Status as SocialAccountStatus;
@@ -20,7 +22,9 @@ use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\XPublishException;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\PublishToSocialPlatform;
+use App\Jobs\SendNotification;
 use App\Jobs\Wallet\CheckWalletBalance;
+use App\Jobs\Wallet\SendWalletPostsBlockedDigest;
 use App\Jobs\Wallet\SettleWalletCharge;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -1147,3 +1151,47 @@ test('an alt text whose request never left for X is refunded, like a create that
     'host not resolved' => [CURLE_COULDNT_RESOLVE_HOST],
     'connection refused' => [CURLE_COULDNT_CONNECT],
 ]);
+
+test('an X post blocked by the daily limit sends and charges nothing', function () {
+    Queue::fake([BootstrapAccountAnalytics::class, CheckWalletBalance::class, SendNotification::class, SendWalletPostsBlockedDigest::class]);
+    config()->set('trypost.platforms.x.daily_post_limit', 1);
+    Post::factory()->forAccount($this->channel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
+    $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
+    $transactions = WalletTransaction::query()->count();
+    fakeXForCharging([201]);
+
+    runPublishJob($this->post);
+
+    expect(ErrorCategory::tryFromContext($this->post->fresh()->error_context))->toBe(ErrorCategory::DailyLimit)
+        ->and(sentXWrites('/2/tweets'))->toBeEmpty()
+        ->and(chargesOf($this->post))->toBeEmpty()
+        ->and(WalletTransaction::query()->count())->toBe($transactions)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000);
+    Queue::assertPushed(SendNotification::class, fn (SendNotification $job): bool => $job->type === Type::PostFailed);
+    Queue::assertNotPushed(SendWalletPostsBlockedDigest::class);
+});
+
+test('Publish now on a post failed for the daily limit after a balance block reuses its media and paid alt text', function () {
+    failForBalanceKeepingAltText($this->post, $this->wallet);
+    setWalletBalanceThroughLedger($this->wallet, 10_000_000);
+    config()->set('trypost.platforms.x.daily_post_limit', 1);
+    $sent = Post::factory()->forAccount($this->channel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
+    app(RetryPostForUser::class)->execute($this->post->fresh());
+
+    expect($this->post->fresh()->failedForDailyLimit())->toBeTrue();
+
+    $sent->forceFill(['submitted_at' => now()->subDays(2), 'published_at' => now()->subDays(2)])->save();
+    $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
+    $this->user->update(['current_workspace_id' => $this->workspace->id]);
+    subscribeAccount($this->workspace->account);
+
+    $this->actingAs($this->user)
+        ->put(route('app.posts.schedule.update', $this->post), ['action' => ScheduleAction::PublishNow->value])
+        ->assertSessionHasNoErrors();
+
+    expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
+        ->and(xMediaUploads())->toHaveCount(1)
+        ->and(chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate))->toHaveCount(1)
+        ->and(chargesOf($this->post)->whereIn('operation', [Operation::XPostCreate, Operation::XPostCreateWithLink]))->toHaveCount(1)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - Operation::XPostCreate->priceMicros());
+});

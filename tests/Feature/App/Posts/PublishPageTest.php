@@ -239,6 +239,23 @@ test('the sent tab lets a post failed for the daily limit be edited, and keeps o
                 ->where('posts.data.1.can_delete', false)));
 });
 
+test('a member who needs approval may edit their own and another member\'s post failed for the daily limit', function () {
+    $member = workspaceMember($this->workspace, 'approval');
+    $limitFailure = ['publish_status' => PlatformStatus::Failed, 'error_context' => ['category' => ErrorCategory::DailyLimit->value]];
+    $own = publishPagePost($this->channel, PostStatus::Failed, ['user_id' => $member->id, 'published_at' => null, 'scheduled_at' => now()->subDay()], $limitFailure);
+    $others = publishPagePost($this->channel, PostStatus::Failed, ['published_at' => null, 'scheduled_at' => now()->subDays(2)], $limitFailure);
+
+    $this->actingAs($member)
+        ->get(route('app.posts.index', ['tab' => 'sent']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->loadDeferredProps(fn ($reload) => $reload
+                ->where('posts.data.0.id', $own->id)
+                ->where('posts.data.0.can_edit', true)
+                ->where('posts.data.1.id', $others->id)
+                ->where('posts.data.1.can_edit', true)));
+});
+
 test('the sent tab places a failed post at the time it was attempted, not when its row was last touched', function () {
     $older = publishPagePost($this->channel, PostStatus::Published, ['published_at' => now()->subDays(3), 'updated_at' => now()->subDays(3)]);
     $newer = publishPagePost($this->channel, PostStatus::Published, ['published_at' => now()->subDay(), 'updated_at' => now()]);

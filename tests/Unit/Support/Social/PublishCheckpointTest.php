@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Enums\Post\DailyLimit;
+use App\Exceptions\Social\ErrorCategory;
 use App\Support\Social\PublishCheckpoint;
 
 test('tiktokPublishId reads a non-empty checkpoint', function () {
@@ -112,4 +114,28 @@ test('pinterestMediaKey changes with the media item and its url', function () {
     expect(PublishCheckpoint::pinterestMediaKey('media-1', 'https://example.com/a.mp4'))->toBe($key)
         ->and(PublishCheckpoint::pinterestMediaKey('media-2', 'https://example.com/a.mp4'))->not->toBe($key)
         ->and(PublishCheckpoint::pinterestMediaKey('media-1', 'https://example.com/b.mp4'))->not->toBe($key);
+});
+
+test('keptForReschedule keeps the uploads and containers a reschedule may reuse and drops the failure', function () {
+    $threads = ['segment' => 'segment-key', 'stage' => 'final_container', 'container_id' => 'container-1'];
+    $pinterest = ['key' => 'media-key', 'media_id' => 'pinterest-media-1'];
+
+    expect(PublishCheckpoint::keptForReschedule([
+        PublishCheckpoint::THREADS_WORKFLOW => $threads,
+        PublishCheckpoint::PINTEREST_WORKFLOW => $pinterest,
+        PublishCheckpoint::X_MEDIA => ['photo' => 'uploaded-1'],
+        PublishCheckpoint::X_ALT_TEXT => ['uploaded-1'],
+        'category' => ErrorCategory::DailyLimit->value,
+        PublishCheckpoint::DAILY_LIMIT => DailyLimit::Channel->value,
+        PublishCheckpoint::DAILY_LIMIT_CAP => 50,
+    ]))->toBe([
+        PublishCheckpoint::THREADS_WORKFLOW => $threads,
+        PublishCheckpoint::PINTEREST_WORKFLOW => $pinterest,
+        PublishCheckpoint::X_MEDIA => ['photo' => 'uploaded-1'],
+        PublishCheckpoint::X_ALT_TEXT => ['uploaded-1'],
+    ]);
+});
+
+test('keptForReschedule is null when nothing can be reused', function () {
+    expect(PublishCheckpoint::keptForReschedule(['category' => ErrorCategory::DailyLimit->value]))->toBeNull();
 });

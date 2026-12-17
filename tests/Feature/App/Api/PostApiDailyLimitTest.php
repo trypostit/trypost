@@ -8,14 +8,19 @@ use App\Enums\Post\ScheduleMode;
 use App\Enums\Post\Status as PostStatus;
 use App\Exceptions\Social\ErrorCategory;
 use App\Mcp\Servers\TryPostServer;
+use App\Mcp\Tools\Post\AttachMediaFromUploadTool;
 use App\Mcp\Tools\Post\DeletePostTool;
 use App\Mcp\Tools\Post\PublishPostTool;
 use App\Mcp\Tools\Post\UpdatePostTool;
+use App\Models\Media;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Support\Social\PublishCheckpoint;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     Queue::fake();
@@ -121,3 +126,39 @@ test('MCP keeps other failed posts locked', function () {
 
     expect($post->fresh()->status)->toBe(PostStatus::Failed);
 });
+
+test('the API refuses to edit a limit-failed post without sending it again', function () {
+    $post = apiDailyLimitFailedPost($this->channel, $this->user);
+
+    $this->withHeaders(['Authorization' => "Bearer {$this->plainToken}"])
+        ->putJson(route('api.posts.update', $post), ['content' => 'An edited caption'])
+        ->assertUnprocessable();
+
+    expect($post->fresh()->status)->toBe(PostStatus::Failed)
+        ->and(ErrorCategory::tryFromContext($post->fresh()->error_context))->toBe(ErrorCategory::DailyLimit);
+});
+
+test('media attached to a limit-failed post through the API or MCP keeps it failed and recoverable', function (Closure $attach) {
+    Storage::fake();
+    $post = apiDailyLimitFailedPost($this->channel, $this->user);
+    $token = (string) Str::uuid();
+    Media::factory()->stored()->create([
+        'mediable_type' => (new Workspace)->getMorphClass(),
+        'mediable_id' => $this->workspace->id,
+        'collection' => 'uploads',
+        'upload_token' => $token,
+    ]);
+
+    $attach($this, $post, $token);
+
+    expect($post->fresh()->status)->toBe(PostStatus::Failed)
+        ->and($post->fresh()->failedForDailyLimit())->toBeTrue()
+        ->and($post->fresh()->media)->toHaveCount(1);
+})->with([
+    'api' => fn (object $test, Post $post, string $token) => $test->withHeaders(['Authorization' => "Bearer {$test->plainToken}"])
+        ->postJson(route('api.posts.attach-media-from-upload', $post), ['upload_token' => $token])
+        ->assertSuccessful(),
+    'mcp' => fn (object $test, Post $post, string $token) => TryPostServer::actingAs($test->user)
+        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $post->id, 'upload_token' => $token])
+        ->assertOk(),
+]);
