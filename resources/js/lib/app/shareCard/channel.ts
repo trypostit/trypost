@@ -1,12 +1,10 @@
 import { IconRosetteDiscountCheckFilled } from '@tabler/icons-vue';
 
-import { getPlatformLogoAspect, getPlatformLogoTile } from '@/composables/usePlatformLogo';
+import { getPlatformLogo, getPlatformLogoAspect } from '@/composables/usePlatformLogo';
 import { surface } from '@/lib/app/shareCard/colors';
 import { iconPaths } from '@/lib/app/shareCard/icons';
-import { platformLogoUrl } from '@/lib/app/shareCard/logos';
 import { type ShareTint } from '@/lib/app/shareCard/theme';
 import type { Point, ShareChannel, ShareImages, SharePoint } from '@/lib/app/shareCard/types';
-import { filled } from '@/lib/helpers';
 import type { VerifiedBadge } from '@/types/app/social-account';
 import { Platform } from '@/types/platform';
 
@@ -64,45 +62,15 @@ const paintTile = (context: CanvasRenderingContext2D, image: HTMLImageElement, a
     context.restore();
 };
 
-/** Pinterest's white sits just inside its red circle, as `PlatformLogo` draws it. */
-const ROUND_GROUND_REACH = 0.92;
-
-/** A network's logo as the page's `PlatformLogo` draws it: whole, inset in its tile of the brand color. */
-const paintLogoTile = (
+/** A network's logo whole, at the page's `PlatformLogo` shape: the file carries its own tile. */
+const paintLogo = (
     context: CanvasRenderingContext2D,
     platform: string,
     logo: HTMLImageElement,
     at: Point,
     size: number,
 ): void => {
-    const tile = getPlatformLogoTile(platform);
-    const inset = size * tile.inset;
-    const height = size / getPlatformLogoAspect(platform);
-
-    context.save();
-    context.beginPath();
-
-    if (tile.round) {
-        context.arc(at.x + size / 2, at.y + height / 2, (height / 2) * ROUND_GROUND_REACH, 0, Math.PI * 2);
-    } else {
-        context.roundRect(at.x, at.y, size, height, height * AVATAR.radius);
-    }
-
-    context.clip();
-
-    if (filled(tile.ground)) {
-        context.fillStyle = tile.ground;
-        context.fillRect(at.x, at.y, size, height);
-    }
-
-    context.restore();
-    context.save();
-    context.beginPath();
-    context.roundRect(at.x, at.y, size, height, height * AVATAR.radius);
-    context.clip();
-
-    context.drawImage(logo, at.x + inset, at.y + inset, size - inset * 2, height - inset * 2);
-    context.restore();
+    context.drawImage(logo, at.x, at.y, size, size / getPlatformLogoAspect(platform));
 };
 
 /** The network's logo on the avatar's bottom-end corner, ringed in white like `ChannelAvatar`'s badge. */
@@ -122,7 +90,7 @@ const paintNetworkBadge = (
     context.roundRect(at.x - ring, at.y - ring, badge + ring * 2, height + ring * 2, (height + ring * 2) * AVATAR.radius);
     context.fillStyle = surface();
     context.fill();
-    paintLogoTile(context, platform, logo, at, badge);
+    paintLogo(context, platform, logo, at, badge);
 };
 
 /** The verified rosette on the avatar's top-end corner, on a white disc like `VerifiedBadge`. */
@@ -156,7 +124,7 @@ export const paintChannel = (
     at: Point,
     size: number,
 ): void => {
-    const logo = images.get(platformLogoUrl(channel.platform));
+    const logo = images.get(getPlatformLogo(channel.platform));
     const avatar = avatarImage(channel, images);
 
     paintChannelImage(context, channel, logo, avatar, at, size);
@@ -185,7 +153,7 @@ const paintChannelImage = (
     }
 
     if (logo) {
-        paintLogoTile(context, channel.platform, logo, at, size);
+        paintLogo(context, channel.platform, logo, at, size);
     }
 };
 

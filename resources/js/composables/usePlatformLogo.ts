@@ -1,88 +1,28 @@
-import Bluesky from '@thesvg/vue/bluesky';
-import Discord from '@thesvg/vue/discord';
-import Facebook from '@thesvg/vue/facebook';
-import GoogleBusinessProfile from '@thesvg/vue/google-business-profile';
-import Instagram from '@thesvg/vue/instagram';
-import Linkedin from '@thesvg/vue/linkedin';
-import Mastodon from '@thesvg/vue/mastodon';
-import Pinterest from '@thesvg/vue/pinterest';
-import Telegram from '@thesvg/vue/telegram';
-import Threads from '@thesvg/vue/threads';
-import Tiktok from '@thesvg/vue/tiktok';
-import X from '@thesvg/vue/x';
-import Youtube from '@thesvg/vue/youtube';
-import type { Component } from 'vue';
-
 import { derivesContentType } from '@/lib/app/derivedContentType';
 import { filled } from '@/lib/helpers';
 import { ContentType, type ContentTypeValue } from '@/types/app/content-type';
 import { Platform } from '@/types/platform';
 
-const PLATFORM_LOGOS: Record<string, Component> = {
-    [Platform.LinkedIn]: Linkedin,
-    [Platform.LinkedInPage]: Linkedin,
-    [Platform.X]: X,
-    [Platform.TikTok]: Tiktok,
-    [Platform.Instagram]: Instagram,
-    [Platform.InstagramFacebook]: Instagram,
-    [Platform.Facebook]: Facebook,
-    [Platform.YouTube]: Youtube,
-    [Platform.Threads]: Threads,
-    [Platform.Bluesky]: Bluesky,
-    [Platform.Pinterest]: Pinterest,
-    [Platform.Mastodon]: Mastodon,
-    [Platform.Telegram]: Telegram,
-    [Platform.Discord]: Discord,
-    [Platform.GoogleBusiness]: GoogleBusinessProfile,
+const PLATFORM_LOGOS: Record<string, string> = {
+    [Platform.LinkedIn]: '/images/accounts/linkedin.svg',
+    [Platform.LinkedInPage]: '/images/accounts/linkedin.svg',
+    [Platform.X]: '/images/accounts/x.svg',
+    [Platform.TikTok]: '/images/accounts/tiktok.svg',
+    [Platform.Instagram]: '/images/accounts/instagram.svg',
+    [Platform.InstagramFacebook]: '/images/accounts/instagram.svg',
+    [Platform.Facebook]: '/images/accounts/facebook.svg',
+    [Platform.YouTube]: '/images/accounts/youtube.svg',
+    [Platform.Threads]: '/images/accounts/threads.svg',
+    [Platform.Bluesky]: '/images/accounts/bluesky.svg',
+    [Platform.Pinterest]: '/images/accounts/pinterest.svg',
+    [Platform.Mastodon]: '/images/accounts/mastodon.svg',
+    [Platform.Telegram]: '/images/accounts/telegram.svg',
+    [Platform.Discord]: '/images/accounts/discord.svg',
+    [Platform.GoogleBusiness]: '/images/accounts/google_business.svg',
 };
 
-export type WhiteMark = 'root' | 'paths' | 'color';
-
-export type PlatformLogoTile = {
-    ground: string | null;
-    inset: number;
-    whiteMark: WhiteMark | null;
-    round?: boolean;
-    viewBox?: string;
-    badge?: PlatformLogoTile;
-};
-
-const FULL_LOGO: PlatformLogoTile = { ground: null, inset: 0, whiteMark: null };
-
-const PLATFORM_TILES: Record<string, PlatformLogoTile> = {
-    [Platform.LinkedIn]: { ground: '#FFFFFF', inset: 0, whiteMark: null },
-    [Platform.LinkedInPage]: { ground: '#FFFFFF', inset: 0, whiteMark: null },
-    [Platform.X]: { ground: '#000000', inset: 0.22, whiteMark: 'root' },
-    [Platform.TikTok]: { ground: '#000000', inset: 0.16, whiteMark: 'color' },
-    [Platform.Instagram]: FULL_LOGO,
-    [Platform.InstagramFacebook]: FULL_LOGO,
-    [Platform.Facebook]: { ground: '#0866FF', inset: 0, whiteMark: null },
-    [Platform.YouTube]: FULL_LOGO,
-    [Platform.Threads]: { ground: '#000000', inset: 0.2, whiteMark: null },
-    [Platform.Bluesky]: { ground: '#1185FE', inset: 0.2, whiteMark: 'paths' },
-    [Platform.Pinterest]: { ground: '#FFFFFF', inset: 0, whiteMark: null, round: true },
-    [Platform.Mastodon]: { ground: '#6364FF', inset: 0.16, whiteMark: null },
-    [Platform.Telegram]: { ground: '#229ED9', inset: 0, whiteMark: null },
-    [Platform.Discord]: { ground: '#5865F2', inset: 0.2, whiteMark: 'paths' },
-    [Platform.GoogleBusiness]: {
-        ground: null,
-        inset: 0,
-        whiteMark: null,
-        viewBox: '8 8 176 176',
-        badge: { ground: '#FFFFFF', inset: 0.18, whiteMark: null },
-    },
-};
-
-export const WHITE_MARK_CLASSES: Record<WhiteMark, string> = {
-    root: 'fill-white',
-    paths: '[&_path]:fill-white',
-    color: 'text-white',
-};
-
-export const WHITE_MARK_CSS: Record<WhiteMark, string> = {
-    root: 'svg{fill:#fff}',
-    paths: 'path{fill:#fff}',
-    color: 'svg{color:#fff}',
+const PLATFORM_BADGE_LOGOS: Record<string, string> = {
+    [Platform.GoogleBusiness]: '/images/accounts/google_business_badge.svg',
 };
 
 /** Width over height of the YouTube logo (its 256 × 180 artwork); every other logo is square. */
@@ -143,7 +83,7 @@ export interface ContentTypeOption {
     disabledReasonKey?: string;
 }
 
-export const getPlatformLogo = (platform: string): Component => {
+export const getPlatformLogo = (platform: string): string => {
     const logo = PLATFORM_LOGOS[platform];
 
     if (filled(logo)) {
@@ -153,14 +93,14 @@ export const getPlatformLogo = (platform: string): Component => {
     return PLATFORM_LOGOS[Platform.LinkedIn];
 };
 
-export const getPlatformLogoTile = (platform: string): PlatformLogoTile => {
-    const tile = PLATFORM_TILES[platform];
+export const getPlatformBadgeLogo = (platform: string): string => {
+    const badge = PLATFORM_BADGE_LOGOS[platform];
 
-    if (filled(tile)) {
-        return tile;
+    if (filled(badge)) {
+        return badge;
     }
 
-    return FULL_LOGO;
+    return getPlatformLogo(platform);
 };
 
 export const getPlatformLogoAspect = (platform: string): number => {

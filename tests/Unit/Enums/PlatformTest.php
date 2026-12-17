@@ -495,3 +495,7 @@ test('forNetworks returns every platform of the networks', function () {
     expect(Platform::forNetworks(['linkedin', 'instagram']))
         ->toEqualCanonicalizing([Platform::LinkedIn, Platform::LinkedInPage, Platform::Instagram, Platform::InstagramFacebook]);
 });
+
+test('every network has its logo file', function (Platform $platform) {
+    expect(public_path("images/accounts/{$platform->network()}.svg"))->toBeFile();
+})->with(Platform::cases());

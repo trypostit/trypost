@@ -113,8 +113,8 @@ test('an empty workspace offers to connect a channel', function () {
         ->assertVisible('@sidebar-channels-settings')
         ->assertVisible('@sidebar-channels-connect');
 
-    expect($page->script("(() => { const button = document.querySelector('[data-testid=\"sidebar-channels-empty-connect-instagram\"]'); const style = getComputedStyle(button); return [button.querySelector('svg') !== null, button.querySelector('img') === null, style.backgroundImage, style.backgroundColor, style.borderTopStyle]; })()"))
-        ->toBe([true, true, 'none', 'rgba(0, 0, 0, 0)', 'solid']);
+    expect($page->script("(() => { const button = document.querySelector('[data-testid=\"sidebar-channels-empty-connect-instagram\"]'); const style = getComputedStyle(button); return [button.querySelector('[data-testid=\"platform-logo\"]')?.getAttribute('alt'), style.backgroundImage, style.backgroundColor, style.borderTopStyle]; })()"))
+        ->toBe(['Instagram', 'none', 'rgba(0, 0, 0, 0)', 'solid']);
 
     $page->hover('@sidebar-channels-empty-connect-instagram');
     $page->script(<<<'JS'

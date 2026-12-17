@@ -416,7 +416,7 @@ test('a youtube sent card says published via youtube with the official logo, red
     $page = visit(route('app.posts.index', ['tab' => 'sent']));
     waitFor($page, "@post-published-via-icon-{$post->id}");
 
-    waitForState($page, "@post-published-via-icon-{$post->id} @platform-logo", "element.querySelector('[fill=\"red\"]') !== null && element.getBoundingClientRect().height >= 12");
+    waitForState($page, "@post-published-via-icon-{$post->id} @platform-logo", "element.getAttribute('src').endsWith('/images/accounts/youtube.svg') && element.getBoundingClientRect().height >= 12");
     $page->assertNoJavaScriptErrors();
 });
 
@@ -430,7 +430,7 @@ test('a youtube channel shows the official youtube logo in place of its photo, w
 
     $look = fn (SocialAccount $channel): array => [
         'photo' => filled(elementsMap($page, "@sidebar-channel-{$channel->id} [data-slot=\"avatar\"]", 'true')),
-        'logo' => Arr::first(elementsMap($page, "@sidebar-channel-{$channel->id} @platform-logo", "element.getAttribute('aria-label')")),
+        'logo' => Arr::first(elementsMap($page, "@sidebar-channel-{$channel->id} @platform-logo", "element.getAttribute('alt')")),
         'logoHeight' => Arr::first(elementsMap($page, "@sidebar-channel-{$channel->id} @platform-logo", 'element.getBoundingClientRect().height >= 12')),
     ];
 

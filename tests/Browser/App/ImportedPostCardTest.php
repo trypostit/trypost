@@ -105,9 +105,9 @@ test('an imported sent card looks like a sent post and offers only the allowed a
         ->assertMissing("@post-edit-{$post->id}")
         ->assertMissing("@post-publish-now-{$post->id}");
 
-    expect($page->script("document.querySelector('[data-testid=\"post-published-via-{$post->id}\"] img') === null"))
+    expect($page->script("document.querySelector('[data-testid=\"post-published-via-{$post->id}\"] img:not([data-testid=\"platform-logo\"])') === null"))
         ->toBeTrue()
-        ->and(elementsMap($page, "@post-published-via-icon-{$post->id} @platform-logo", "element.getAttribute('aria-label')"))
+        ->and(elementsMap($page, "@post-published-via-icon-{$post->id} @platform-logo", "element.getAttribute('alt')"))
         ->toBe(['Instagram']);
 
     $page->script("document.querySelector('[data-testid=\"post-published-via-{$post->id}\"]').dispatchEvent(new PointerEvent('pointermove', {bubbles: true, pointerType: 'mouse'}))");

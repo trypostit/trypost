@@ -123,7 +123,7 @@ test('a member whose posts need approval can still open the composer from an emp
     $page = visit(route('app.posts.index'));
     waitFor($page, "@queue-slot-new-{$slotKey}");
 
-    expect(elementsMap($page, "@queue-slot-new-{$slotKey} @queue-slot-icon-{$slotKey} @platform-logo", "element.getAttribute('aria-label')"))
+    expect(elementsMap($page, "@queue-slot-new-{$slotKey} @queue-slot-icon-{$slotKey} @platform-logo", "element.getAttribute('alt')"))
         ->toBe(['LinkedIn']);
 
     $page->assertSeeIn("@queue-slot-new-{$slotKey}", 'New')
@@ -1010,7 +1010,7 @@ test('an empty slot of a youtube channel shows the official youtube logo at leas
     $page = visit(route('app.posts.index'));
     waitFor($page, "@queue-slot-icon-{$slotKey} @platform-logo");
 
-    expect(elementsMap($page, "@queue-slot-icon-{$slotKey} @platform-logo", "[element.getAttribute('aria-label'), element.querySelector('[fill=\"red\"]') !== null, element.getBoundingClientRect().height >= 12]"))
+    expect(elementsMap($page, "@queue-slot-icon-{$slotKey} @platform-logo", "[element.getAttribute('alt'), element.getAttribute('src').endsWith('/images/accounts/youtube.svg'), element.getBoundingClientRect().height >= 12]"))
         ->toBe([['YouTube', true, true]]);
     $page->assertNoJavaScriptErrors();
 });

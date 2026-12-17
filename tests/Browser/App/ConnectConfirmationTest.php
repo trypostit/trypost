@@ -328,7 +328,7 @@ test('the bluesky and mastodon steps use the same page with the TryPost mark nex
             const logos = document.querySelector('[data-testid="connect-header-logos"]');
             return {
                 mark: logos.querySelector('[data-testid="app-logo"] svg') !== null,
-                network: logos.querySelector('[data-testid="platform-logo"]')?.getAttribute('aria-label') ?? null,
+                network: logos.querySelector('[data-testid="platform-logo"]')?.getAttribute('alt') ?? null,
                 title: document.querySelector('[data-testid="connect-title"]').textContent.trim(),
             };
         })()

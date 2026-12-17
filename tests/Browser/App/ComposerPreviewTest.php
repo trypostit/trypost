@@ -178,7 +178,7 @@ test('the composer never grays out or fades the youtube logo and the empty youtu
     waitForOpen($page, '@post-composer-dialog');
     waitFor($page, '@composer-all-accounts');
 
-    $faded = fn (string $scope): array => collect(elementsMap($page, "{$scope} @platform-logo[aria-label=\"YouTube\"]", <<<'JS'
+    $faded = fn (string $scope): array => collect(elementsMap($page, "{$scope} @platform-logo[alt=\"YouTube\"]", <<<'JS'
         (() => {
             for (let node = element; node && node !== document.body; node = node.parentElement) {
                 const style = getComputedStyle(node);
@@ -196,7 +196,7 @@ test('the composer never grays out or fades the youtube logo and the empty youtu
     waitFor($page, '@youtube-preview-subscribe');
 
     expect($faded('@composer-preview-label'))->toBe([])
-        ->and(elementsMap($page, '@youtube-preview @platform-logo[aria-label="YouTube"]', "element.querySelector('[fill=\"red\"]') !== null"))->toContain(true);
+        ->and(elementsMap($page, '@youtube-preview @platform-logo[alt="YouTube"]', "element.getAttribute('src').endsWith('/images/accounts/youtube.svg')"))->toContain(true);
     $page->assertNoJavaScriptErrors();
 });
 

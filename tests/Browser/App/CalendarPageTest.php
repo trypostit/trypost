@@ -321,7 +321,7 @@ test('show posting times renders empty slots in the week and month views', funct
     $page->refresh();
     waitFor($page, "@calendar-posting-slot-{$slotKey}");
 
-    expect(elementsMap($page, "@calendar-posting-slot-{$slotKey} @calendar-posting-slot-icon-{$slotKey} @platform-logo", "element.getAttribute('aria-label')"))
+    expect(elementsMap($page, "@calendar-posting-slot-{$slotKey} @calendar-posting-slot-icon-{$slotKey} @platform-logo", "element.getAttribute('alt')"))
         ->toBe(['LinkedIn']);
 
     $page->hover("@calendar-posting-slot-{$slotKey}");
@@ -480,12 +480,12 @@ test('in the month a post shows its network in color and a status icon with a to
             const style = (id) => getComputedStyle(chip(id));
 
             return {
-                postIcon: chip('calendar-post-platform-{$scheduled->id}').querySelector('[data-testid="platform-logo"]').getAttribute('aria-label'),
-                draftIcon: chip('calendar-post-platform-{$draft->id}').querySelector('[data-testid="platform-logo"]').getAttribute('aria-label'),
+                postIcon: chip('calendar-post-platform-{$scheduled->id}').querySelector('[data-testid="platform-logo"]').getAttribute('alt'),
+                draftIcon: chip('calendar-post-platform-{$draft->id}').querySelector('[data-testid="platform-logo"]').getAttribute('alt'),
                 draftBorder: style('calendar-post-{$draft->id}').borderStyle,
                 slotBorder: style('calendar-posting-slot-{$slotKey}').borderStyle,
                 slotHatched: style('calendar-posting-slot-{$slotKey}').backgroundImage.startsWith('linear-gradient'),
-                slotIcons: chip('calendar-posting-slot-{$slotKey}').querySelectorAll('svg').length,
+                slotIcons: chip('calendar-posting-slot-{$slotKey}').querySelectorAll('[data-testid="platform-logo"]').length,
                 failedChipLooksScheduled: ['borderColor', 'backgroundColor'].every((key) => style('calendar-post-{$failed->id}')[key] === style('calendar-post-{$scheduled->id}')[key]),
                 failedIconColored: style('calendar-post-failed-{$failed->id}').color !== style('post-schedule-mode-{$scheduled->id}').color,
                 pendingIconMuted: style('calendar-post-pending-{$pending->id}').color === style('post-schedule-mode-{$scheduled->id}').color,
@@ -756,7 +756,7 @@ test('on a phone the month shows its weeks in columns with the posts of each day
         ->assertSeeIn("@calendar-more-{$dayKey}", '+2')
         ->assertDontSeeIn("@calendar-more-{$dayKey}", __('calendar.more', ['count' => 2]))
         ->assertScript(calendarMonthDayFits($dayKey), ['shown' => 3, 'fits' => true])
-        ->assertScript("(() => { const chip = document.querySelector('[data-testid=\"calendar-post-{$posts[0]->id}\"]'); const box = chip.getBoundingClientRect(); return box.height === 28 && box.width >= box.height && chip.innerText.trim() === '' && !chip.querySelector('img, video'); })()", true)
+        ->assertScript("(() => { const chip = document.querySelector('[data-testid=\"calendar-post-{$posts[0]->id}\"]'); const box = chip.getBoundingClientRect(); return box.height === 28 && box.width >= box.height && chip.innerText.trim() === '' && !chip.querySelector('img:not([data-testid=\"platform-logo\"]), video'); })()", true)
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true)
         ->assertNoJavaScriptErrors();
 
@@ -902,7 +902,7 @@ test('an empty slot of a youtube channel on the calendar shows the official yout
     $page = visit(route('app.calendar', ['view' => 'week', 'week' => $weekStart->format('Y-m-d')]));
     waitFor($page, "@calendar-posting-slot-icon-{$slotKey} @platform-logo");
 
-    expect(elementsMap($page, "@calendar-posting-slot-icon-{$slotKey} @platform-logo", "[element.getAttribute('aria-label'), element.querySelector('[fill=\"red\"]') !== null, element.getBoundingClientRect().height >= 12]"))
+    expect(elementsMap($page, "@calendar-posting-slot-icon-{$slotKey} @platform-logo", "[element.getAttribute('alt'), element.getAttribute('src').endsWith('/images/accounts/youtube.svg'), element.getBoundingClientRect().height >= 12]"))
         ->toBe([['YouTube', true, true]]);
     $page->assertNoJavaScriptErrors();
 });
