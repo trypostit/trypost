@@ -8,13 +8,14 @@ use App\Actions\Admin\Post\BuildPublishingStats;
 use App\Actions\Admin\SocialAccount\BuildNetworkHealth;
 use App\Dto\Analytics\DateRange;
 use App\Enums\SocialAccount\Platform;
+use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use Carbon\CarbonImmutable;
 
 function dailyLimitFailureAt(SocialAccount $channel, CarbonImmutable $at): Post
 {
-    return channelPostAt($channel, $at, 'failed', ['error_context' => ['category' => 'daily_limit']]);
+    return channelPostAt($channel, $at, 'failed', ['error_context' => ['category' => ErrorCategory::DailyLimit->value]]);
 }
 
 test('network health ignores a daily limit failure', function () {
@@ -25,7 +26,7 @@ test('network health ignores a daily limit failure', function () {
     channelPostAt($x, $now->subHours(2), 'failed');
     dailyLimitFailureAt($x, $now->subHours(3));
 
-    $health = collect(BuildNetworkHealth::execute())->firstWhere('platform', 'x');
+    $health = collect(BuildNetworkHealth::execute())->firstWhere('platform', Platform::X->value);
 
     expect($health['last_24h'])->toMatchArray(['published' => 1, 'failed' => 1, 'failure_rate' => 50.0])
         ->and($health['last_7d'])->toMatchArray(['published' => 1, 'failed' => 1])
@@ -37,7 +38,7 @@ test('network health has no last failure when only the daily limit failed', func
     $x = SocialAccount::factory()->create(['platform' => Platform::X]);
     dailyLimitFailureAt($x, $now->subHour());
 
-    $health = collect(BuildNetworkHealth::execute())->firstWhere('platform', 'x');
+    $health = collect(BuildNetworkHealth::execute())->firstWhere('platform', Platform::X->value);
 
     expect($health['last_failure_at'])->toBeNull()
         ->and($health['last_24h']['failed'])->toBe(0);
@@ -54,7 +55,7 @@ test('publishing stats leave out a daily limit failure', function () {
     $stats = BuildPublishingStats::execute(new DateRange($now->subDays(2), $now));
 
     expect($stats['totals'])->toMatchArray(['published' => 1, 'failed' => 1])
-        ->and(collect($stats['categories'])->pluck('category'))->not->toContain('daily_limit')
+        ->and(collect($stats['categories'])->pluck('category'))->not->toContain(ErrorCategory::DailyLimit->value)
         ->and(collect($stats['days'])->sum('failed'))->toBe(1);
 });
 

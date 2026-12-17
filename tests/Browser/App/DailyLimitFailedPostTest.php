@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Post\Status as PostStatus;
+use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\PublishPost;
 use App\Models\Post;
@@ -26,7 +27,7 @@ beforeEach(function (): void {
     subscribeAccount($this->owner->account);
     connectAiTo($this->owner);
     $this->channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->owner->current_workspace_id, 'timezone' => 'UTC']);
-    $this->limitMessage = __('posts.errors.daily_limit.channel', ['limit' => 50, 'network' => 'LinkedIn']);
+    $this->limitMessage = __('posts.errors.daily_limit.channel', ['limit' => $this->channel->dailyPostLimit(), 'network' => Platform::LinkedIn->label()]);
 });
 
 test('a post failed for the daily limit shows its error with Edit and Publish now, and a content policy failure shows neither', function () {

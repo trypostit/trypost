@@ -14,6 +14,7 @@ use App\Mcp\Tools\Post\UpdatePostTool;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Support\Social\PublishCheckpoint;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
@@ -28,7 +29,7 @@ beforeEach(function () {
     $this->channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
 });
 
-function apiDailyLimitFailedPost(SocialAccount $channel, User $user, string $category = 'daily_limit'): Post
+function apiDailyLimitFailedPost(SocialAccount $channel, User $user, ErrorCategory $category = ErrorCategory::DailyLimit): Post
 {
     return Post::factory()->forAccount($channel)->failed()->create([
         'user_id' => $user->id,
@@ -36,9 +37,9 @@ function apiDailyLimitFailedPost(SocialAccount $channel, User $user, string $cat
         'scheduled_at' => now()->subHour(),
         'schedule_mode' => ScheduleMode::Custom,
         'error_context' => [
-            'category' => $category,
-            'daily_limit' => DailyLimit::Channel->value,
-            'limit' => 50,
+            'category' => $category->value,
+            PublishCheckpoint::DAILY_LIMIT => DailyLimit::Channel->value,
+            PublishCheckpoint::DAILY_LIMIT_CAP => 50,
             'failed_at' => now()->subHour()->toIso8601String(),
         ],
     ])->refresh();
@@ -65,7 +66,7 @@ test('the API reschedules and deletes a limit-failed post', function () {
 });
 
 test('the API keeps other failed posts locked', function () {
-    $post = apiDailyLimitFailedPost($this->channel, $this->user, ErrorCategory::ContentPolicy->value);
+    $post = apiDailyLimitFailedPost($this->channel, $this->user, ErrorCategory::ContentPolicy);
 
     $this->withHeaders(['Authorization' => "Bearer {$this->plainToken}"])
         ->putJson(route('api.posts.update', $post), ['status' => PostStatus::Scheduled->value, 'scheduled_at' => now()->addDay()->toIso8601String()])
@@ -113,7 +114,7 @@ test('MCP updates, publishes and deletes a limit-failed post', function () {
 });
 
 test('MCP keeps other failed posts locked', function () {
-    $post = apiDailyLimitFailedPost($this->channel, $this->user, ErrorCategory::ContentPolicy->value);
+    $post = apiDailyLimitFailedPost($this->channel, $this->user, ErrorCategory::ContentPolicy);
 
     TryPostServer::actingAs($this->user)->tool(PublishPostTool::class, ['post_id' => $post->id])->assertHasErrors();
     TryPostServer::actingAs($this->user)->tool(DeletePostTool::class, ['post_id' => $post->id])->assertHasErrors();

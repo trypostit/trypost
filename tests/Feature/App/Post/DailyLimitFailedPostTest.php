@@ -6,6 +6,7 @@ use App\Actions\Post\RetryFailedPost;
 use App\Enums\Post\DailyLimit;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\RetryOutcome;
+use App\Enums\Post\ScheduleAction;
 use App\Enums\Post\ScheduleMode;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
@@ -48,7 +49,7 @@ beforeEach(function () {
     ]);
 });
 
-function dailyLimitFailedPost(SocialAccount $channel, User $user, string $category = 'daily_limit'): Post
+function dailyLimitFailedPost(SocialAccount $channel, User $user, ErrorCategory $category = ErrorCategory::DailyLimit): Post
 {
     return Post::factory()->forAccount($channel)->failed()->create([
         'user_id' => $user->id,
@@ -56,9 +57,9 @@ function dailyLimitFailedPost(SocialAccount $channel, User $user, string $catego
         'scheduled_at' => now()->subHour(),
         'schedule_mode' => ScheduleMode::Custom,
         'error_context' => [
-            'category' => $category,
-            'daily_limit' => DailyLimit::Channel->value,
-            'limit' => 50,
+            'category' => $category->value,
+            PublishCheckpoint::DAILY_LIMIT => DailyLimit::Channel->value,
+            PublishCheckpoint::DAILY_LIMIT_CAP => 50,
             'failed_at' => now()->subHour()->toIso8601String(),
         ],
     ])->refresh();
@@ -77,7 +78,7 @@ test('a limit-failed post can be rescheduled', function () {
     $tomorrow = now()->addDay()->toIso8601String();
 
     $this->actingAs($this->user)
-        ->put(route('app.posts.schedule.update', $post), ['action' => 'reschedule', 'scheduled_at' => $tomorrow])
+        ->put(route('app.posts.schedule.update', $post), ['action' => ScheduleAction::Reschedule->value, 'scheduled_at' => $tomorrow])
         ->assertSessionHasNoErrors()
         ->assertSessionMissing('flash.banner');
 
@@ -92,7 +93,7 @@ test('a limit-failed post can be retried with Publish now and publishes', functi
     $post = dailyLimitFailedPost($this->channel, $this->user);
 
     $this->actingAs($this->user)
-        ->put(route('app.posts.schedule.update', $post), ['action' => 'publish_now'])
+        ->put(route('app.posts.schedule.update', $post), ['action' => ScheduleAction::PublishNow->value])
         ->assertSessionHasNoErrors()
         ->assertSessionMissing('flash.banner');
 
@@ -116,7 +117,7 @@ test('a limit-failed post can be added to the queue', function () {
     $post = dailyLimitFailedPost($this->channel, $this->user);
 
     $this->actingAs($this->user)
-        ->put(route('app.posts.schedule.update', $post), ['action' => 'queue_next'])
+        ->put(route('app.posts.schedule.update', $post), ['action' => ScheduleAction::QueueNext->value])
         ->assertSessionHasNoErrors()
         ->assertSessionMissing('flash.banner');
 
@@ -132,7 +133,7 @@ test('a limit-failed post saved as a draft no longer carries the failure', funct
     $post = dailyLimitFailedPost($this->channel, $this->user);
 
     $this->actingAs($this->user)
-        ->put(route('app.posts.schedule.update', $post), ['action' => 'draft'])
+        ->put(route('app.posts.schedule.update', $post), ['action' => ScheduleAction::Draft->value])
         ->assertSessionHasNoErrors();
 
     $post->refresh();
@@ -179,7 +180,7 @@ test('a limit-failed post sent for approval is reset so it publishes once approv
     $post = dailyLimitFailedPost($this->channel, $member);
 
     $this->actingAs($member)
-        ->put(route('app.posts.schedule.update', $post), ['action' => 'reschedule', 'scheduled_at' => now()->addDay()->toIso8601String()])
+        ->put(route('app.posts.schedule.update', $post), ['action' => ScheduleAction::Reschedule->value, 'scheduled_at' => now()->addDay()->toIso8601String()])
         ->assertSessionHasNoErrors();
 
     $post->refresh();
@@ -189,7 +190,7 @@ test('a limit-failed post sent for approval is reset so it publishes once approv
 });
 
 test('other failed posts stay locked', function () {
-    $post = dailyLimitFailedPost($this->channel, $this->user, ErrorCategory::ContentPolicy->value);
+    $post = dailyLimitFailedPost($this->channel, $this->user, ErrorCategory::ContentPolicy);
 
     $this->actingAs($this->user)
         ->put(route('app.posts.update', $post), [
@@ -201,7 +202,7 @@ test('other failed posts stay locked', function () {
         ->assertSessionHas('flash.banner', __('posts.flash.cannot_edit_finalized'));
 
     $this->actingAs($this->user)
-        ->put(route('app.posts.schedule.update', $post), ['action' => 'publish_now'])
+        ->put(route('app.posts.schedule.update', $post), ['action' => ScheduleAction::PublishNow->value])
         ->assertSessionHas('flash.banner', __('posts.flash.cannot_edit_finalized'));
 
     $this->actingAs($this->user)
@@ -353,8 +354,8 @@ function dailyLimitFailedInstagramPost(object $test, array $workflow): Post
         'error_context' => [
             PublishCheckpoint::INSTAGRAM_WORKFLOW => $workflow,
             'category' => ErrorCategory::DailyLimit->value,
-            'daily_limit' => DailyLimit::Channel->value,
-            'limit' => 50,
+            PublishCheckpoint::DAILY_LIMIT => DailyLimit::Channel->value,
+            PublishCheckpoint::DAILY_LIMIT_CAP => 50,
             'failed_at' => now()->toIso8601String(),
         ],
     ])->save();

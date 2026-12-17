@@ -2,19 +2,27 @@
 
 declare(strict_types=1);
 
+use App\Enums\SocialAccount\Platform;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Services\Social\Meta\PublishingQuota;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Symfony\Component\HttpFoundation\Response;
 
 beforeEach(function () {
     $this->workspace = Workspace::factory()->create();
 });
 
-function dailyLimitQuotaAccount(object $test, string $state): SocialAccount
+function dailyLimitQuotaAccount(object $test, Platform $platform): SocialAccount
 {
-    return SocialAccount::factory()->{$state}()->create(['workspace_id' => $test->workspace->id]);
+    $factory = match ($platform) {
+        Platform::LinkedIn => SocialAccount::factory()->linkedin(),
+        Platform::Instagram => SocialAccount::factory()->instagram(),
+        Platform::Threads => SocialAccount::factory()->threads(),
+    };
+
+    return $factory->create(['workspace_id' => $test->workspace->id]);
 }
 
 function dailyLimitQuotaPayload(int $total, int $usage): array
@@ -23,7 +31,7 @@ function dailyLimitQuotaPayload(int $total, int $usage): array
 }
 
 test('remaining reads the Instagram quota', function () {
-    $account = dailyLimitQuotaAccount($this, 'instagram');
+    $account = dailyLimitQuotaAccount($this, Platform::Instagram);
     fakePublishingQuota(fn () => Http::response(dailyLimitQuotaPayload(100, 98)));
 
     expect(app(PublishingQuota::class)->remaining($account))->toBe(2);
@@ -32,26 +40,26 @@ test('remaining reads the Instagram quota', function () {
 });
 
 test('remaining reads the Threads quota', function () {
-    $account = dailyLimitQuotaAccount($this, 'threads');
+    $account = dailyLimitQuotaAccount($this, Platform::Threads);
     fakePublishingQuota(fn () => Http::response(dailyLimitQuotaPayload(250, 250)));
 
     expect(app(PublishingQuota::class)->remaining($account))->toBe(0);
 });
 
 test('a failed read returns null', function (callable $fake) {
-    $account = dailyLimitQuotaAccount($this, 'instagram');
+    $account = dailyLimitQuotaAccount($this, Platform::Instagram);
     fakePublishingQuota($fake);
 
     expect(app(PublishingQuota::class)->remaining($account))->toBeNull();
 })->with([
-    'http error' => fn () => fn () => Http::response(['error' => 'nope'], 500),
+    'http error' => fn () => fn () => Http::response(['error' => 'nope'], Response::HTTP_INTERNAL_SERVER_ERROR),
     'missing fields' => fn () => fn () => Http::response(['data' => []]),
     'non numeric' => fn () => fn () => Http::response(['data' => [['quota_usage' => 'x', 'config' => ['quota_total' => 100]]]]),
     'connection failure' => fn () => fn () => throw new ConnectionException('timeout'),
 ]);
 
 test('a network without a quota returns null without a request', function () {
-    $account = dailyLimitQuotaAccount($this, 'linkedin');
+    $account = dailyLimitQuotaAccount($this, Platform::LinkedIn);
     fakePublishingQuota();
 
     expect(app(PublishingQuota::class)->remaining($account))->toBeNull();

@@ -7,6 +7,7 @@ use App\Enums\Post\DailyLimit;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
+use App\Enums\SocialAccount\Platform;
 use App\Enums\Webhook\EventType;
 use App\Events\PostStatusUpdated;
 use App\Exceptions\PlatformUnavailableException;
@@ -30,6 +31,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
+use Symfony\Component\HttpFoundation\Response;
 
 beforeEach(function () {
     Mail::fake();
@@ -41,9 +43,16 @@ beforeEach(function () {
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
 });
 
-function dailyLimitAccount(object $test, string $state = 'linkedin'): SocialAccount
+function dailyLimitAccount(object $test, Platform $platform = Platform::LinkedIn): SocialAccount
 {
-    return SocialAccount::factory()->{$state}()->create(['workspace_id' => $test->workspace->id]);
+    $factory = match ($platform) {
+        Platform::LinkedIn => SocialAccount::factory()->linkedin(),
+        Platform::Facebook => SocialAccount::factory()->facebook(),
+        Platform::Instagram => SocialAccount::factory()->instagram(),
+        Platform::Threads => SocialAccount::factory()->threads(),
+    };
+
+    return $factory->create(['workspace_id' => $test->workspace->id]);
 }
 
 function dailyLimitDuePost(object $test, SocialAccount $account, ?ContentType $type = null): Post
@@ -94,7 +103,7 @@ test('a post over the limit fails with the daily limit category and the publishe
         ->and($post->error_message)->toBe(__('posts.errors.daily_limit.channel', ['limit' => 2, 'network' => $account->platform->label()]))
         ->and($post->error_message)->toContain('2')
         ->and(data_get($post->error_context, 'category'))->toBe(ErrorCategory::DailyLimit->value)
-        ->and(data_get($post->error_context, 'daily_limit'))->toBe(DailyLimit::Channel->value)
+        ->and(data_get($post->error_context, PublishCheckpoint::DAILY_LIMIT))->toBe(DailyLimit::Channel->value)
         ->and(data_get($post->error_context, 'limit'))->toBe(2)
         ->and(data_get($post->error_context, 'failed_at'))->toBe(now()->toIso8601String())
         ->and(data_get($post->error_context, PublishCheckpoint::DAILY_LIMIT_PASSED))->toBeNull();
@@ -173,7 +182,7 @@ test('two publishes of one channel at one below the limit: the first goes, the s
 
 test('a Facebook reel over the reel limit fails with the reels message', function () {
     config()->set('trypost.platforms.facebook.daily_reel_limit', 1);
-    $account = dailyLimitAccount($this, 'facebook');
+    $account = dailyLimitAccount($this, Platform::Facebook);
     dailyLimitSentPosts($account, 1, ContentType::FacebookReel);
     $post = dailyLimitDuePost($this, $account, ContentType::FacebookReel);
     dailyLimitPublisherNeverCalled(FacebookPublisher::class);
@@ -183,7 +192,7 @@ test('a Facebook reel over the reel limit fails with the reels message', functio
     $post->refresh();
     expect($post->status)->toBe(Status::Failed)
         ->and($post->error_message)->toBe(__('posts.errors.daily_limit.facebook_reels', ['limit' => 1, 'network' => $account->platform->label()]))
-        ->and(data_get($post->error_context, 'daily_limit'))->toBe(DailyLimit::FacebookReels->value)
+        ->and(data_get($post->error_context, PublishCheckpoint::DAILY_LIMIT))->toBe(DailyLimit::FacebookReels->value)
         ->and(data_get($post->error_context, 'limit'))->toBe(1);
 });
 
@@ -255,7 +264,7 @@ test('the failed email and webhook are sent as for any failure', function () {
 });
 
 test('an Instagram post fails with the network quota message when none remain', function () {
-    $account = dailyLimitAccount($this, 'instagram');
+    $account = dailyLimitAccount($this, Platform::Instagram);
     fakePublishingQuota(fn () => Http::response(['data' => [['quota_usage' => 100, 'config' => ['quota_total' => 100]]]]));
     $post = dailyLimitDuePost($this, $account);
     dailyLimitPublisherNeverCalled(InstagramPublisher::class);
@@ -266,12 +275,12 @@ test('an Instagram post fails with the network quota message when none remain', 
     expect($post->status)->toBe(Status::Failed)
         ->and($post->error_message)->toBe(__('posts.errors.daily_limit.network_quota', ['limit' => null, 'network' => $account->platform->label()]))
         ->and(data_get($post->error_context, 'category'))->toBe(ErrorCategory::DailyLimit->value)
-        ->and(data_get($post->error_context, 'daily_limit'))->toBe(DailyLimit::NetworkQuota->value);
+        ->and(data_get($post->error_context, PublishCheckpoint::DAILY_LIMIT))->toBe(DailyLimit::NetworkQuota->value);
 });
 
 test('a failed quota read publishes normally', function () {
-    $account = dailyLimitAccount($this, 'threads');
-    fakePublishingQuota(fn () => Http::response([], 500));
+    $account = dailyLimitAccount($this, Platform::Threads);
+    fakePublishingQuota(fn () => Http::response([], Response::HTTP_INTERNAL_SERVER_ERROR));
     $post = dailyLimitDuePost($this, $account);
     dailyLimitPublisherPublishes(ThreadsPublisher::class);
 
