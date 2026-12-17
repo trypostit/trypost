@@ -45,17 +45,29 @@ class PostStatusRules
         PostStatus::Failed,
     ];
 
+    /**
+     * A post failed for the daily posting limit never reached the network, so it
+     * stays editable like a scheduled post.
+     */
     public static function blocksEditing(Post $post): bool
     {
+        if ($post->failedForDailyLimit()) {
+            return false;
+        }
+
         return in_array($post->status, self::EDIT_BLOCKED_STATUSES, true);
     }
 
     /**
-     * A published post the network deleted has nothing left to protect, so it may
-     * be removed from TryPost too.
+     * A published post the network deleted, or a post the daily posting limit
+     * kept from the network, has nothing left to protect, so it may be removed.
      */
     public static function blocksDeletion(Post $post): bool
     {
+        if ($post->failedForDailyLimit()) {
+            return false;
+        }
+
         return in_array($post->status, self::DELETE_BLOCKED_STATUSES, true)
             && ! $post->isDeletedOnNetwork();
     }

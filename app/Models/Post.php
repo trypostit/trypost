@@ -778,6 +778,22 @@ class Post extends Model
             && $this->publish_status === PublishStatus::Deleted;
     }
 
+    public function failedForDailyLimit(): bool
+    {
+        return $this->status === PostStatus::Failed
+            && ErrorCategory::tryFromContext($this->error_context) === ErrorCategory::DailyLimit;
+    }
+
+    public function resetPublicationForRetry(): void
+    {
+        $this->writePublication([
+            'publish_status' => PublishStatus::Pending,
+            'error_message' => null,
+            'error_context' => null,
+            'retry_at' => null,
+        ]);
+    }
+
     public function isPublicationWaitingForLimitRetry(): bool
     {
         return $this->publish_status === PublishStatus::Retrying && $this->retry_at?->isFuture() === true;
