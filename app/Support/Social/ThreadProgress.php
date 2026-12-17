@@ -60,7 +60,7 @@ final class ThreadProgress
      */
     public static function failureMessage(Post $post, string $message, ?array $context): string
     {
-        $published = self::publishedSegments($context)->count();
+        $published = self::publishedCount($context);
         $total = 1 + count(ThreadReplies::of($post->meta));
 
         if ($published > 0 && $published < $total) {

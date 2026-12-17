@@ -483,13 +483,7 @@ class Post extends Model
         return $query->publicationRefused()->notFailedForDailyLimit()->whereBetween('posts.publication_updated_at', [$from, $until]);
     }
 
-    /**
-     * Posts that may weigh on a channel's daily posting limit: what went out (or
-     * was refused after it went out) in the window, timed by when it was sent,
-     * what is publishing since `$inFlightSince`, and what is retrying after it
-     * passed the check. A failed post is only a candidate here; whether it
-     * reached the network is read from its context.
-     */
+    /** A failed row is only a candidate here: whether it reached the network is read from its context. */
     public function scopeCountedTowardDailyLimit(Builder $query, CarbonInterface $from, CarbonInterface $until, CarbonInterface $inFlightSince): Builder
     {
         return $query->createdInTryPost()
@@ -505,10 +499,6 @@ class Post extends Model
                     ->whereNotNull('posts.error_context->'.PublishCheckpoint::DAILY_LIMIT_PASSED)));
     }
 
-    /**
-     * Sent after `$from` and up to `$until`, timed by the first of
-     * `submitted_at`, `published_at` and `publication_updated_at` that is set.
-     */
     public function scopeSentBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
         return $query->where(fn (Builder $at): Builder => $at
