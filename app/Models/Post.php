@@ -20,6 +20,7 @@ use App\Enums\TikTok\PrivacyLevel;
 use App\Exceptions\Social\ErrorCategory;
 use App\Observers\PostObserver;
 use App\Support\Media\MediaCopyBatch;
+use App\Support\Social\PublishCheckpoint;
 use Carbon\CarbonInterface;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -789,7 +790,7 @@ class Post extends Model
         $this->writePublication([
             'publish_status' => PublishStatus::Pending,
             'error_message' => null,
-            'error_context' => null,
+            'error_context' => PublishCheckpoint::keptForReschedule($this->error_context),
             'retry_at' => null,
         ]);
     }

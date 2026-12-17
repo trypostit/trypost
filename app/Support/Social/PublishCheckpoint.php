@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support\Social;
 
+use App\Exceptions\Social\ErrorCategory;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Arr;
 
 /**
  * Shared keys and readers for in-flight publish checkpoints on
@@ -299,6 +301,153 @@ final class PublishCheckpoint
         }
 
         return filled($value) ? $value : null;
+    }
+
+    /**
+     * Keep in-flight checkpoints only. Confirmed remote failures must start over,
+     * except the live segments of a thread, which are never posted twice.
+     *
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>|null
+     */
+    public static function keptForRetry(?array $context): ?array
+    {
+        $checkpoints = Arr::whereNotNull([
+            ThreadProgress::KEY => self::retryThreadProgress($context),
+            ...self::networkCheckpoints($context),
+            ...self::xMediaCheckpoints($context),
+            self::X_CREATE_PENDING => self::xPostConfirmedMissingMarker($context),
+        ]);
+
+        return filled($checkpoints) ? $checkpoints : null;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<array-key, mixed>|null
+     */
+    private static function retryThreadProgress(?array $context): ?array
+    {
+        $thread = data_get($context, ThreadProgress::KEY);
+
+        if (! is_array($thread) || blank($thread)) {
+            return null;
+        }
+
+        return $thread;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>
+     */
+    private static function networkCheckpoints(?array $context): array
+    {
+        if (! self::canResume($context)) {
+            return [];
+        }
+
+        return self::workflowCheckpoints($context);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>
+     */
+    private static function workflowCheckpoints(?array $context): array
+    {
+        return [
+            self::TIKTOK_PUBLISH_ID => self::tiktokPublishId($context),
+            self::TIKTOK_DERIVATIVE_PATHS => self::retryTiktokDerivativePaths($context),
+            self::INSTAGRAM_WORKFLOW => self::instagramWorkflow($context),
+            self::THREADS_WORKFLOW => self::threadsWorkflow($context),
+            self::PINTEREST_WORKFLOW => self::pinterestWorkflow($context),
+        ];
+    }
+
+    /**
+     * A post refused for balance keeps the media X already holds, with its
+     * alt text, so publishing it again neither uploads nor pays for them twice.
+     *
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>
+     */
+    private static function xMediaCheckpoints(?array $context): array
+    {
+        if (ErrorCategory::tryFromContext($context) !== ErrorCategory::InsufficientBalance) {
+            return [];
+        }
+
+        return self::xMediaHeld($context);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>
+     */
+    private static function xMediaHeld(?array $context): array
+    {
+        $media = self::xMedia($context);
+        $altText = self::xAltTextMediaIds($context);
+
+        return [
+            self::X_MEDIA => filled($media) ? $media : null,
+            self::X_ALT_TEXT => filled($altText) ? $altText : null,
+        ];
+    }
+
+    /**
+     * A Pin checked missing on Pinterest reuses the video Pinterest already
+     * processed, whatever lost its answer.
+     *
+     * @param  array<string, mixed>|null  $context
+     */
+    private static function canResume(?array $context): bool
+    {
+        if (self::pinterestPinIsUnconfirmed($context)) {
+            return true;
+        }
+
+        return ErrorCategory::tryFromContext($context)?->isResumable() === true;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<array-key, mixed>|null
+     */
+    private static function retryTiktokDerivativePaths(?array $context): ?array
+    {
+        if (blank(self::tiktokPublishId($context))) {
+            return null;
+        }
+
+        $paths = self::tiktokDerivativePaths($context);
+
+        return filled($paths) ? $paths : null;
+    }
+
+    /**
+     * What survives when a post failed for the daily posting limit is sent again.
+     * The limit stopped the attempt before anything was sent, so every checkpoint
+     * a retry keeps is still true, whatever category the attempt before had (the
+     * limit failure replaced it). An unanswered X create, Instagram comment or Pin
+     * stays exactly as it stands, so its segment still waits for an operator.
+     *
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>|null
+     */
+    public static function keptForReschedule(?array $context): ?array
+    {
+        $kept = Arr::whereNotNull([
+            ThreadProgress::KEY => self::retryThreadProgress($context),
+            ...self::workflowCheckpoints($context),
+            ...self::xMediaHeld($context),
+            self::X_CREATE_PENDING => data_get($context, self::X_CREATE_PENDING),
+            self::INSTAGRAM_COMMENT_PENDING => data_get($context, self::INSTAGRAM_COMMENT_PENDING),
+            self::PINTEREST_PIN_PENDING => data_get($context, self::PINTEREST_PIN_PENDING),
+        ]);
+
+        return filled($kept) ? $kept : null;
     }
 
     /**

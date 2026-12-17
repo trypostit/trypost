@@ -15,7 +15,12 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Social\LinkedInPublisher;
+use App\Services\Social\XPublisher;
 use App\Support\PostingSchedule;
+use App\Support\Social\PublishCheckpoint;
+use App\Support\Social\ThreadProgress;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
@@ -202,4 +207,75 @@ test('other failed posts stay locked', function () {
         ->and($post->publish_status)->toBe(PublishStatus::Failed)
         ->and($post->content)->toBe('A caption');
     Queue::assertNotPushed(PublishPost::class);
+});
+
+function dailyLimitFailedXThread(object $test): Post
+{
+    $channel = SocialAccount::factory()->x()->create(['workspace_id' => $test->workspace->id, 'username' => 'testuser']);
+
+    return Post::factory()->forAccount($channel, ContentType::XPost)->failed()->create([
+        'user_id' => $test->user->id,
+        'content' => 'Hello from X!',
+        'meta' => ['thread_replies' => ['Second']],
+        'scheduled_at' => now()->subHour(),
+        'schedule_mode' => ScheduleMode::Custom,
+    ])->refresh();
+}
+
+test('a limit-failed X thread sent again with Publish now resumes after its live root', function () {
+    $post = dailyLimitFailedXThread($this);
+    Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::sequence()
+        ->push(['data' => ['id' => '100']], 201)
+        ->push(['title' => 'Forbidden', 'detail' => 'Not allowed', 'status' => 403], 403)
+        ->push(['data' => ['id' => '101']], 201)]);
+    rescue(fn () => (new XPublisher)->publish($post->fresh()), report: false);
+    $threadProgress = data_get($post->fresh()->error_context, ThreadProgress::KEY);
+    $post->writePublication([
+        'publish_status' => PublishStatus::Failed,
+        'error_context' => [
+            ThreadProgress::KEY => $threadProgress,
+            'category' => ErrorCategory::DailyLimit->value,
+            'daily_limit' => DailyLimit::Channel->value,
+            'limit' => 50,
+            'failed_at' => now()->toIso8601String(),
+        ],
+    ]);
+
+    $this->actingAs($this->user)
+        ->put(route('app.posts.schedule.update', $post), ['action' => 'publish_now'])
+        ->assertSessionHasNoErrors()
+        ->assertSessionMissing('flash.banner');
+
+    expect($post->fresh()->error_context)->toEqual([ThreadProgress::KEY => $threadProgress]);
+
+    (new PublishToSocialPlatform($post->fresh()))->handle();
+
+    expect($post->fresh()->status)->toBe(PostStatus::Published)
+        ->and($post->fresh()->platform_post_id)->toBe('100');
+    Http::assertSentCount(3);
+    Http::assertSent(fn (Request $request): bool => $request->data() === ['text' => 'Second', 'reply' => ['in_reply_to_tweet_id' => '100']]);
+});
+
+test('an unanswered X create survives the reset of a limit-failed post', function () {
+    $post = dailyLimitFailedXThread($this);
+    $pending = ['segment' => 0, 'hash' => ThreadProgress::hash('Hello from X!'), 'key' => "x-post:{$post->id}:0"];
+    $post->writePublication(['error_context' => [
+        PublishCheckpoint::X_CREATE_PENDING => $pending,
+        'category' => ErrorCategory::DailyLimit->value,
+        'daily_limit' => DailyLimit::Channel->value,
+        'limit' => 50,
+        'failed_at' => now()->toIso8601String(),
+        PublishToSocialPlatform::DAILY_LIMIT_PASSED_KEY => now()->subDay()->toIso8601String(),
+    ]]);
+
+    $this->actingAs($this->user)
+        ->put(route('app.posts.schedule.update', $post), ['action' => 'reschedule', 'scheduled_at' => now()->addDay()->toIso8601String()])
+        ->assertSessionHasNoErrors();
+
+    $post->refresh();
+
+    expect($post->status)->toBe(PostStatus::Scheduled)
+        ->and($post->publish_status)->toBe(PublishStatus::Pending)
+        ->and($post->error_context)->toEqual([PublishCheckpoint::X_CREATE_PENDING => $pending])
+        ->and(PublishCheckpoint::xPostIsUnconfirmed($post->error_context))->toBeTrue();
 });

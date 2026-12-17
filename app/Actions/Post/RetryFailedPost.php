@@ -10,7 +10,6 @@ use App\Enums\Post\RetryCheck;
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
-use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\PublishToSocialPlatform;
 use App\Models\Post;
 use App\Support\Social\PublishCheckpoint;
@@ -70,7 +69,7 @@ class RetryFailedPost
 
     public function resumesRemotePublish(Post $post): bool
     {
-        return filled(Arr::except(Arr::wrap($this->contextForRetry($post->error_context)), PublishCheckpoint::X_CREATE_PENDING));
+        return filled(Arr::except(Arr::wrap(PublishCheckpoint::keptForRetry($post->error_context)), PublishCheckpoint::X_CREATE_PENDING));
     }
 
     public function execute(Post $post, bool $networkChecked = false): RetryOutcome
@@ -92,7 +91,7 @@ class RetryFailedPost
         }
 
         $previousContext = $post->error_context;
-        $retryContext = $this->contextForRetry($previousContext);
+        $retryContext = PublishCheckpoint::keptForRetry($previousContext);
 
         if (! $this->prepareRetry($post, $retryContext)) {
             return RetryOutcome::ChangedMeanwhile;
@@ -156,110 +155,5 @@ class RetryFailedPost
 
             return true;
         });
-    }
-
-    /**
-     * Keep in-flight checkpoints only. Confirmed remote failures must start over,
-     * except the live segments of a thread, which are never posted twice.
-     *
-     * @param  array<string, mixed>|null  $context
-     * @return array<string, mixed>|null
-     */
-    private function contextForRetry(?array $context): ?array
-    {
-        $checkpoints = Arr::whereNotNull([
-            ThreadProgress::KEY => $this->threadProgress($context),
-            ...$this->networkCheckpoints($context),
-            ...$this->xMediaCheckpoints($context),
-            PublishCheckpoint::X_CREATE_PENDING => PublishCheckpoint::xPostConfirmedMissingMarker($context),
-        ]);
-
-        return filled($checkpoints) ? $checkpoints : null;
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $context
-     * @return array<array-key, mixed>|null
-     */
-    private function threadProgress(?array $context): ?array
-    {
-        $thread = data_get($context, ThreadProgress::KEY);
-
-        if (! is_array($thread) || blank($thread)) {
-            return null;
-        }
-
-        return $thread;
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $context
-     * @return array<string, mixed>
-     */
-    private function networkCheckpoints(?array $context): array
-    {
-        if (! $this->canResume($context)) {
-            return [];
-        }
-
-        return [
-            PublishCheckpoint::TIKTOK_PUBLISH_ID => PublishCheckpoint::tiktokPublishId($context),
-            PublishCheckpoint::TIKTOK_DERIVATIVE_PATHS => $this->tiktokDerivativePaths($context),
-            PublishCheckpoint::INSTAGRAM_WORKFLOW => PublishCheckpoint::instagramWorkflow($context),
-            PublishCheckpoint::THREADS_WORKFLOW => PublishCheckpoint::threadsWorkflow($context),
-            PublishCheckpoint::PINTEREST_WORKFLOW => PublishCheckpoint::pinterestWorkflow($context),
-        ];
-    }
-
-    /**
-     * A post refused for balance keeps the media X already holds, with its
-     * alt text, so publishing it again neither uploads nor pays for them twice.
-     *
-     * @param  array<string, mixed>|null  $context
-     * @return array<string, mixed>
-     */
-    private function xMediaCheckpoints(?array $context): array
-    {
-        if (ErrorCategory::tryFromContext($context) !== ErrorCategory::InsufficientBalance) {
-            return [];
-        }
-
-        $media = PublishCheckpoint::xMedia($context);
-        $altText = PublishCheckpoint::xAltTextMediaIds($context);
-
-        return [
-            PublishCheckpoint::X_MEDIA => filled($media) ? $media : null,
-            PublishCheckpoint::X_ALT_TEXT => filled($altText) ? $altText : null,
-        ];
-    }
-
-    /**
-     * A Pin checked missing on Pinterest reuses the video Pinterest already
-     * processed, whatever lost its answer.
-     *
-     * @param  array<string, mixed>|null  $context
-     */
-    private function canResume(?array $context): bool
-    {
-        if (PublishCheckpoint::pinterestPinIsUnconfirmed($context)) {
-            return true;
-        }
-
-        return ErrorCategory::tryFromContext($context)?->isResumable() === true;
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $context
-     * @return array<array-key, mixed>|null
-     */
-    private function tiktokDerivativePaths(?array $context): ?array
-    {
-        if (blank(PublishCheckpoint::tiktokPublishId($context))) {
-            return null;
-        }
-
-        $paths = PublishCheckpoint::tiktokDerivativePaths($context);
-
-        return filled($paths) ? $paths : null;
     }
 }
