@@ -24,8 +24,6 @@ class RefreshExpiringTokens extends Command
      */
     public function handle(): void
     {
-        $count = 0;
-
         SocialAccount::query()
             ->where('status', Status::Connected)
             ->with('workspace.account.subscriptions')
@@ -39,18 +37,8 @@ class RefreshExpiringTokens extends Command
                         ->where('token_expires_at', '<=', now()->addMinutes(30));
                 });
             })
-            ->chunk(50, function ($accounts) use (&$count) {
-                foreach ($accounts as $account) {
-                    if (! $account->isUsableByItsAccount()) {
-                        continue;
-                    }
-
-                    RefreshSocialToken::dispatch($account);
-                    $count++;
-                }
-            });
-
-        // Accounts in the window, not jobs queued: the job is unique per
-        // account, so a dispatch during a backlog is silently discarded.
+            ->lazyById(50)
+            ->filter(fn (SocialAccount $account): bool => $account->isUsableByItsAccount())
+            ->each(fn (SocialAccount $account) => RefreshSocialToken::dispatch($account));
     }
 }

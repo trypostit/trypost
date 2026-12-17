@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Enums\SocialAccount;
 
+use App\Enums\Analytics\PublicationPeriod;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\TikTok\PrivacyLevel;
 use App\Enums\YouTube\Category;
@@ -66,13 +67,13 @@ enum Platform: string
         return $this !== self::YouTube;
     }
 
-    public function insightsPeriod(?string $requested): string
+    public function insightsPeriod(?PublicationPeriod $requested): PublicationPeriod
     {
         if (! $this->showsDerivedMetrics()) {
-            return 'current';
+            return PublicationPeriod::Current;
         }
 
-        return $requested ?? 'current';
+        return $requested ?? PublicationPeriod::Current;
     }
 
     public function reportsPublicationFollows(): bool

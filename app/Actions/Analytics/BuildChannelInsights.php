@@ -6,6 +6,7 @@ namespace App\Actions\Analytics;
 
 use App\Dto\Analytics\DateRange;
 use App\Dto\Analytics\PublicationFilter;
+use App\Enums\Analytics\PublicationPeriod;
 use App\Enums\PostPlatform\ContentType;
 use App\Models\SocialAccount;
 use App\Models\User;
@@ -54,7 +55,7 @@ class BuildChannelInsights
         $context = $this->context($channel, $user, $validated);
         $current = data_get($context, 'resolved.range');
         $filters = $this->filters($channel, $context, $validated);
-        $range = data_get($filters, 'period') === 'previous' ? $current->previous() : $current;
+        $range = data_get($context, 'period')->of($current);
 
         return [
             'filters' => $filters,
@@ -64,7 +65,7 @@ class BuildChannelInsights
 
     /**
      * @param  array<string, mixed>  $validated
-     * @return array{range: string, resolved: array{bounds: mixed, range: DateRange}, key: string, filter: PublicationFilter, availability: array<string, bool>, metrics: list<string>}
+     * @return array{range: string, resolved: array{bounds: mixed, range: DateRange}, key: string, filter: PublicationFilter, period: PublicationPeriod, availability: array<string, bool>, metrics: list<string>}
      */
     private function context(SocialAccount $channel, User $user, array $validated): array
     {
@@ -77,6 +78,7 @@ class BuildChannelInsights
             'resolved' => $this->analytics->resolveRange($channel->workspace, $selection, [$key], $clamped),
             'key' => $key,
             'filter' => PublicationFilter::fromValidated($channel->platform, $validated),
+            'period' => $channel->platform->insightsPeriod(PublicationPeriod::tryFrom((string) data_get($validated, 'period'))),
             'availability' => $availability,
             'metrics' => $this->availableMetrics->handle($channel, $key, $availability),
         ];
@@ -96,7 +98,7 @@ class BuildChannelInsights
             'range' => data_get($context, 'range'),
             'start' => $current->start->toDateString(),
             'end' => $current->end->toDateString(),
-            'period' => $channel->platform->insightsPeriod(data_get($validated, 'period')),
+            'period' => data_get($context, 'period')->value,
             'sort' => ChannelMetrics::sortFor(data_get($validated, 'sort'), data_get($context, 'metrics')),
             'labels' => $filter->labelIds,
             'untagged' => $filter->untagged,
