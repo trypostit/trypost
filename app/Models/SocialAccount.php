@@ -140,15 +140,15 @@ class SocialAccount extends Model
                 || data_get($this->meta, 'x_verified_type') === 'business');
     }
 
-    public function dailyPostLimit(): ?int
+    public function dailyPostLimit(): int
     {
         $platform = $this->platform->value;
 
         if ($this->platform === SocialPlatform::X && filled($this->verified_badge)) {
-            return config('trypost.platforms.x.daily_post_limit_verified');
+            return (int) config('trypost.platforms.x.daily_post_limit_verified');
         }
 
-        return config("trypost.platforms.{$platform}.daily_post_limit");
+        return (int) config("trypost.platforms.{$platform}.daily_post_limit");
     }
 
     public function dailyReelLimit(): ?int
@@ -157,7 +157,7 @@ class SocialAccount extends Model
             return null;
         }
 
-        return config('trypost.platforms.facebook.daily_reel_limit');
+        return (int) config('trypost.platforms.facebook.daily_reel_limit');
     }
 
     /**

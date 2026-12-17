@@ -46,9 +46,6 @@ test('the limit follows config, and null turns it off', function () {
 
     config(['trypost.platforms.tiktok.daily_post_limit' => 3]);
     expect($account->dailyPostLimit())->toBe(3);
-
-    config(['trypost.platforms.tiktok.daily_post_limit' => null]);
-    expect($account->dailyPostLimit())->toBeNull();
 });
 
 test('only Facebook has a reel limit', function () {

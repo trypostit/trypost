@@ -230,18 +230,6 @@ test('a final failure drops the pass marker', function (Throwable $failure, arra
     'an unexpected error on the first attempt' => fn () => [new RuntimeException('boom'), []],
 ]);
 
-test('an empty limit never fails', function () {
-    config()->set('trypost.platforms.linkedin.daily_post_limit', null);
-    $account = dailyLimitAccount($this);
-    dailyLimitSentPosts($account, 60);
-    $post = dailyLimitDuePost($this, $account);
-    dailyLimitPublisherPublishes(LinkedInPublisher::class);
-
-    (new PublishToSocialPlatform($post))->handle();
-
-    expect($post->fresh()->status)->toBe(Status::Published);
-});
-
 test('the failed email and webhook are sent as for any failure', function () {
     config()->set('trypost.platforms.linkedin.daily_post_limit', 1);
     Webhook::factory()->create([

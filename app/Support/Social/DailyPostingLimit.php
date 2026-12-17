@@ -71,15 +71,11 @@ class DailyPostingLimit
 
     private static function exceeds(Post $post, DailyLimit $limit): bool
     {
-        $cap = self::limitFor($post, $limit);
-
-        if (blank($cap)) {
-            return false;
-        }
-
         if (! self::applies($post, $limit)) {
             return false;
         }
+
+        $cap = self::limitFor($post, $limit);
 
         return self::used($post, $limit) + self::weight($post->platform, Arr::wrap($post->meta)) > $cap;
     }

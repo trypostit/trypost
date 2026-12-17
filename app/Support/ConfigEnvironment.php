@@ -26,27 +26,6 @@ final class ConfigEnvironment
         return OAuthScopes::parse($scopes);
     }
 
-    public static function positiveIntOrOff(string $key, int $default): ?int
-    {
-        $configured = env($key);
-
-        if ($configured === null) {
-            return $default;
-        }
-
-        if (! is_numeric($configured)) {
-            return null;
-        }
-
-        $value = (int) $configured;
-
-        if ($value <= 0) {
-            return null;
-        }
-
-        return $value;
-    }
-
     /** @return list<string> */
     public static function commaSeparated(string $key): array
     {

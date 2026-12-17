@@ -230,14 +230,6 @@ test('Facebook reels have their own limit', function () {
     expect(DailyPostingLimit::exceededBy(dailyLimitCandidate($account, ContentType::FacebookPost)))->toBeNull();
 });
 
-test('a null limit never exceeds', function () {
-    config()->set('trypost.platforms.tiktok.daily_post_limit', null);
-    $account = SocialAccount::factory()->tiktok()->create();
-    dailyLimitCountedPosts($account, 20);
-
-    expect(DailyPostingLimit::exceededBy(dailyLimitCandidate($account)))->toBeNull();
-});
-
 test('another channel of the workspace never counts', function () {
     config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
     $account = SocialAccount::factory()->tiktok()->create();
