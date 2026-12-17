@@ -43,7 +43,9 @@ test('a post failed for the daily limit shows its error with Edit and Publish no
 
     $page->click("@post-status-{$limited->id}");
     waitForOpen($page, "@post-failure-{$limited->id}");
-    $page->assertSeeIn("@post-failure-details-{$limited->id}", $this->limitMessage);
+    $page->assertSeeIn("@post-failure-details-{$limited->id}", $this->limitMessage)
+        ->assertSeeIn("@post-failure-reason-{$limited->id}", __('posts.publish.failure.categories.daily_limit'))
+        ->assertMissing("@post-failure-details-label-{$limited->id}");
 
     $page->click("@post-edit-{$limited->id}");
     waitForOpen($page, '@post-composer-dialog');

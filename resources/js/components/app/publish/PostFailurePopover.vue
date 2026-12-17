@@ -31,8 +31,18 @@ const CATEGORIES = [
     'token_expired',
     'job_failed',
     'refused',
+    'daily_limit',
 ];
 
+const TRYPOST_CATEGORIES = ['daily_limit'];
+
+const failureReasonKey = (category: string): string => {
+    if (CATEGORIES.includes(category)) {
+        return `posts.publish.failure.categories.${category}`;
+    }
+
+    return 'posts.publish.failure.generic';
+};
 
 const failure = computed(() => {
     const post = props.post;
@@ -51,9 +61,8 @@ const failure = computed(() => {
     return {
         platform: post.platform,
         account: post.social_account?.display_label ?? null,
-        reasonKey: CATEGORIES.includes(category)
-            ? `posts.publish.failure.categories.${category}`
-            : 'posts.publish.failure.generic',
+        reasonKey: failureReasonKey(category),
+        fromNetwork: !TRYPOST_CATEGORIES.includes(category),
         details: post.error_message?.trim() || null,
         at: at ? date.formatDateTimeInTimezone(at, props.timezone) : null,
     };
@@ -107,7 +116,11 @@ const failure = computed(() => {
                     {{ $t(failure.reasonKey) }}
                 </p>
                 <div v-if="failure.details" class="flex flex-col gap-1">
-                    <p class="text-xs text-muted-foreground">
+                    <p
+                        v-if="failure.fromNetwork"
+                        class="text-xs text-muted-foreground"
+                        :data-testid="`post-failure-details-label-${testKey}`"
+                    >
                         {{ $t('posts.publish.failure.details') }}
                     </p>
                     <p
