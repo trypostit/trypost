@@ -705,7 +705,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
      */
     private function markPlatformAsFailed(string $message, ?array $context = null): void
     {
-        $previousContext = Arr::except($this->post->error_context ?? [], self::DAILY_LIMIT_PASSED_KEY);
+        $previousContext = $this->post->error_context ?? [];
 
         match ($this->post->platform) {
             SocialPlatform::TikTok => app(TikTokPhotoDerivativeCleaner::class)->cleanupUnlessPublishInFlight(
@@ -716,7 +716,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             default => null,
         };
 
-        $failureContext = [...$previousContext, ...($context ?? [])];
+        $failureContext = Arr::except([...$previousContext, ...($context ?? [])], self::DAILY_LIMIT_PASSED_KEY);
 
         if (PublishCheckpoint::instagramCommentIsUnconfirmed($failureContext)) {
             $message = __('posts.errors.instagram.comment_unconfirmed');

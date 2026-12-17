@@ -243,6 +243,40 @@ test('a YouTube post waits while another YouTube channel holds the daily limit l
         ->and($post->fresh()->status)->toBe(Status::Publishing);
 });
 
+test('a post waits while another job of its channel holds the daily limit lock', function () {
+    Sleep::fake(syncWithCarbon: true);
+    $account = dailyLimitAccount($this);
+    $post = dailyLimitDuePost($this, $account);
+    dailyLimitPublisherNeverCalled(LinkedInPublisher::class);
+    $channelLock = Cache::lock("daily-limit:{$account->id}", 60);
+    $channelLock->get();
+    $job = (new PublishToSocialPlatform($post))->withFakeQueueInteractions();
+
+    $job->handle();
+
+    $channelLock->release();
+    $job->assertReleased(delay: 10);
+    expect($post->fresh()->publish_status)->toBe(PublishStatus::Pending)
+        ->and($post->fresh()->status)->toBe(Status::Publishing);
+});
+
+test('a final failure drops the pass marker', function (Throwable $failure, array $context) {
+    $post = dailyLimitDuePost($this, dailyLimitAccount($this));
+    $post->writePublication(['error_context' => $context]);
+    $publisher = Mockery::mock(LinkedInPublisher::class);
+    $publisher->shouldReceive('publish')->once()->andThrow($failure);
+    app()->instance(LinkedInPublisher::class, $publisher);
+
+    (new PublishToSocialPlatform($post->fresh()))->withFakeQueueInteractions()->handle();
+
+    $post->refresh();
+    expect($post->status)->toBe(Status::Failed)
+        ->and($post->error_context)->not->toHaveKey(PublishToSocialPlatform::DAILY_LIMIT_PASSED_KEY);
+})->with([
+    'an outage past its retry budget' => fn () => [new PlatformUnavailableException('down'), ['retry_count' => 99, PublishToSocialPlatform::DAILY_LIMIT_PASSED_KEY => now()->subHour()->toIso8601String()]],
+    'an unexpected error on the first attempt' => fn () => [new RuntimeException('boom'), []],
+]);
+
 test('an empty limit never fails', function () {
     config()->set('trypost.platforms.linkedin.daily_post_limit', null);
     $account = dailyLimitAccount($this);
