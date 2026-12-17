@@ -49,13 +49,13 @@ class YouTubeController extends SocialController
             $scopes = $this->reportedScopes($socialUser->approvedScopes);
             $refusal = $this->refusalForMissingPublishScopes($scopes);
 
-            if ($refusal !== null) {
+            if (filled($refusal)) {
                 return $refusal;
             }
 
             $channels = $this->fetchChannels($socialUser->token);
 
-            if (empty($channels)) {
+            if (blank($channels)) {
                 return $this->failConnection('no_youtube_channels');
             }
 

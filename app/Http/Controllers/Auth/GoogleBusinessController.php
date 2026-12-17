@@ -49,13 +49,13 @@ class GoogleBusinessController extends SocialController
             $scopes = $this->reportedScopes($socialUser->approvedScopes);
             $refusal = $this->refusalForMissingPublishScopes($scopes);
 
-            if ($refusal !== null) {
+            if (filled($refusal)) {
                 return $refusal;
             }
 
             $locations = $this->publisher->fetchLocations($socialUser->token);
 
-            if (empty($locations)) {
+            if (blank($locations)) {
                 return $this->failConnection('no_google_business_locations');
             }
 
