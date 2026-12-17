@@ -7,7 +7,9 @@ use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Services\Social\Meta\PublishingQuota;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Uri;
 use Symfony\Component\HttpFoundation\Response;
 
 beforeEach(function () {
@@ -19,6 +21,7 @@ function dailyLimitQuotaAccount(object $test, Platform $platform): SocialAccount
     $factory = match ($platform) {
         Platform::LinkedIn => SocialAccount::factory()->linkedin(),
         Platform::Instagram => SocialAccount::factory()->instagram(),
+        Platform::InstagramFacebook => SocialAccount::factory()->state(['platform' => Platform::InstagramFacebook]),
         Platform::Threads => SocialAccount::factory()->threads(),
     };
 
@@ -37,6 +40,16 @@ test('remaining reads the Instagram quota', function () {
     expect(app(PublishingQuota::class)->remaining($account))->toBe(2);
 
     Http::assertSent(fn ($request) => $request['fields'] === 'quota_usage,config' && $request['access_token'] === $account->access_token);
+});
+
+test('remaining reads the quota of an Instagram account connected through Facebook on its Graph host', function () {
+    $account = dailyLimitQuotaAccount($this, Platform::InstagramFacebook);
+    fakePublishingQuota(fn () => Http::response(dailyLimitQuotaPayload(100, 40)));
+
+    expect(app(PublishingQuota::class)->remaining($account))->toBe(60);
+
+    Http::assertSent(fn (Request $request): bool => Uri::of($request->url())->replaceQuery([])->value() === config('trypost.platforms.instagram-facebook.graph_api')."/{$account->platform_user_id}/content_publishing_limit"
+        && $request['access_token'] === $account->access_token);
 });
 
 test('remaining reads the Threads quota', function () {

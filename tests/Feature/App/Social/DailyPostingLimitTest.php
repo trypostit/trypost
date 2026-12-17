@@ -237,3 +237,61 @@ test('a null limit never exceeds', function () {
 
     expect(DailyPostingLimit::exceededBy(dailyLimitCandidate($account)))->toBeNull();
 });
+
+test('another channel of the workspace never counts', function () {
+    config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
+    $account = SocialAccount::factory()->tiktok()->create();
+    $other = SocialAccount::factory()->tiktok()->create(['workspace_id' => $account->workspace_id]);
+    dailyLimitCountedPost($other, now()->subHour());
+
+    expect(DailyPostingLimit::exceededBy(dailyLimitCandidate($account)))->toBeNull();
+});
+
+test('feed posts never count toward the Facebook reel limit', function () {
+    $account = SocialAccount::factory()->facebook()->create();
+    Post::factory()->count(29)->forAccount($account, ContentType::FacebookReel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
+    Post::factory()->count(4)->forAccount($account, ContentType::FacebookPost)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
+
+    expect(DailyPostingLimit::exceededBy(dailyLimitCandidate($account, ContentType::FacebookReel)))->toBeNull();
+
+    Post::factory()->forAccount($account, ContentType::FacebookReel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
+    expect(DailyPostingLimit::exceededBy(dailyLimitCandidate($account, ContentType::FacebookReel)))->toBe(DailyLimit::FacebookReels);
+});
+
+test('a reel counts toward the channel limit before the reel limit', function () {
+    config()->set('trypost.platforms.facebook.daily_reel_limit', 30);
+    $account = SocialAccount::factory()->facebook()->create();
+    Post::factory()->count(35)->forAccount($account, ContentType::FacebookPost)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
+
+    expect(DailyPostingLimit::exceededBy(dailyLimitCandidate($account, ContentType::FacebookReel)))->toBe(DailyLimit::Channel);
+});
+
+test('the candidate weighs its own thread replies', function () {
+    config()->set('trypost.platforms.x.daily_post_limit', 3);
+    $account = SocialAccount::factory()->x()->create();
+    dailyLimitCountedPost($account, now()->subHour());
+    $reply = ['text' => 'a', 'media' => []];
+
+    $twoReplies = Post::factory()->forAccount($account)->scheduled()->create(['meta' => ['thread_replies' => [$reply, $reply]]]);
+    expect(DailyPostingLimit::exceededBy($twoReplies))->toBe(DailyLimit::Channel);
+
+    $oneReply = Post::factory()->forAccount($account)->scheduled()->create(['meta' => ['thread_replies' => [$reply]]]);
+    expect(DailyPostingLimit::exceededBy($oneReply))->toBeNull();
+});
+
+test('a thread longer than the limit fails on an empty channel', function () {
+    config()->set('trypost.platforms.x.daily_post_limit', 2);
+    $account = SocialAccount::factory()->x()->create();
+    $reply = ['text' => 'a', 'media' => []];
+    $thread = Post::factory()->forAccount($account)->scheduled()->create(['meta' => ['thread_replies' => [$reply, $reply]]]);
+
+    expect(DailyPostingLimit::exceededBy($thread))->toBe(DailyLimit::Channel);
+});
+
+test('a post deleted on the network still counts', function () {
+    $account = SocialAccount::factory()->tiktok()->create();
+    dailyLimitCountedPosts($account, 14);
+    dailyLimitCountedPost($account, now()->subHour(), ['publish_status' => PublishStatus::Deleted]);
+
+    expect(DailyPostingLimit::exceededBy(dailyLimitCandidate($account)))->toBe(DailyLimit::Channel);
+});

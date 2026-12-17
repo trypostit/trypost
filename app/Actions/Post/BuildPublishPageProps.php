@@ -404,9 +404,9 @@ class BuildPublishPageProps
                 (int) ($post->approval_requested_by === null),
                 (int) ($post->approval_requested_by === $viewer?->id),
             ]);
-            $deletable[$authorship] ??= $viewer !== null
+            $deletable[$authorship] ??= filled($viewer)
                 && Gate::forUser($viewer)->allows('delete', $post->loadMissing($post->approval_requested_by === null ? 'user' : 'approvalRequestedBy'));
-            $editable[$authorship] ??= $viewer !== null && Gate::forUser($viewer)->allows('update', $post);
+            $editable[$authorship] ??= filled($viewer) && Gate::forUser($viewer)->allows('update', $post);
             $post->unsetRelation('approvalRequestedBy');
             $post->setAttribute('can_delete', $deletable[$authorship] && ! PostStatusRules::blocksDeletion($post));
             $post->setAttribute('can_edit', $editable[$authorship] && ! PostStatusRules::blocksEditing($post));

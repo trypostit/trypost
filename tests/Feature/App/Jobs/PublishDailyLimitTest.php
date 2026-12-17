@@ -278,6 +278,32 @@ test('an Instagram post fails with the network quota message when none remain', 
         ->and(data_get($post->error_context, PublishCheckpoint::DAILY_LIMIT))->toBe(DailyLimit::NetworkQuota->value);
 });
 
+test('an Instagram post publishes while the quota has one left', function () {
+    $account = dailyLimitAccount($this, Platform::Instagram);
+    fakePublishingQuota(fn () => Http::response(['data' => [['quota_usage' => 99, 'config' => ['quota_total' => 100]]]]));
+    $post = dailyLimitDuePost($this, $account);
+    dailyLimitPublisherPublishes(InstagramPublisher::class);
+
+    (new PublishToSocialPlatform($post))->handle();
+
+    expect($post->fresh()->status)->toBe(Status::Published);
+});
+
+test('an Instagram post fails for the network quota when none is left', function (int $usage) {
+    $account = dailyLimitAccount($this, Platform::Instagram);
+    fakePublishingQuota(fn () => Http::response(['data' => [['quota_usage' => $usage, 'config' => ['quota_total' => 100]]]]));
+    $post = dailyLimitDuePost($this, $account);
+    dailyLimitPublisherNeverCalled(InstagramPublisher::class);
+
+    (new PublishToSocialPlatform($post))->handle();
+
+    expect($post->fresh()->status)->toBe(Status::Failed)
+        ->and(data_get($post->fresh()->error_context, PublishCheckpoint::DAILY_LIMIT))->toBe(DailyLimit::NetworkQuota->value);
+})->with([
+    'none left' => [100],
+    'over the quota' => [101],
+]);
+
 test('a failed quota read publishes normally', function () {
     $account = dailyLimitAccount($this, Platform::Threads);
     fakePublishingQuota(fn () => Http::response([], Response::HTTP_INTERNAL_SERVER_ERROR));
