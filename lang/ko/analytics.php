@@ -389,6 +389,8 @@ return [
     'insights' => [
         'export' => [
             'button' => '내보내기',
+            'youtube_unavailable' => 'YouTube 데이터 내보내기는 사용할 수 없습니다.',
+            'youtube_left_out' => '내보내기에는 YouTube 데이터가 포함되지 않습니다.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => '기간',
@@ -492,5 +494,70 @@ return [
         'share_caption' => 'TryPost로 :count주 연속 게시 중이에요!',
         'image_weeks' => '주',
         'image_tagline' => '꾸준히 게시 중!',
+    ],
+    'youtube' => [
+        'dashboard' => [
+            'total_followers' => '총 구독자',
+            'reactions' => '좋아요',
+            'followers' => '구독자',
+            'followers_chart_mode' => '구독자 차트 표시 방식',
+            'followers_line_description' => '시간에 따른 계정별 구독자 수',
+            'no_follower_data' => '이 기간의 구독자 기록이 없습니다.',
+            'no_ranked_posts' => '이 기간에 좋아요나 댓글이 측정된 게시물이 없습니다.',
+            'filtered_no_followers' => '이 기간에 선택한 채널의 구독자 데이터가 없습니다. 다른 기간을 선택하거나 채널 필터를 지우세요.',
+        ],
+        'channel' => [
+            'series' => [
+                'followers' => '구독자',
+                'net_followers' => '신규 구독자',
+            ],
+            'metrics_card' => [
+                'not_enough_history' => '아직 기록이 충분하지 않습니다. 구독자 수는 매일 기록되니 곧 다시 확인해 주세요.',
+                'menu' => [
+                    'followers' => '구독자',
+                    'net_followers' => '신규 구독자',
+                ],
+                'presets' => [
+                    'content_impact' => ['title' => '게시물과 구독자'],
+                    'audience_growth' => ['title' => '시간에 따른 구독자'],
+                    'visibility' => [
+                        'title' => '프로필 조회와 구독자',
+                        'about' => '채널을 발견한 사람 중 실제로 구독한 사람이 얼마나 되는지 보여줍니다.',
+                    ],
+                    'follower_growth_rate' => [
+                        'label' => '구독자 성장률',
+                        'about' => '지난 12개월 동안 매달 구독자가 얼마나 늘었는지 보여줍니다.',
+                    ],
+                ],
+            ],
+            'metrics' => [
+                'followers' => [
+                    'label' => '총 구독자',
+                    'about' => '선택한 기간이 끝날 때의 구독자 수로, YouTube가 알려 준 가장 최근 값입니다.',
+                ],
+                'reactions' => [
+                    'label' => '좋아요',
+                    'about' => '동영상에 좋아요를 누른 사람 수를 보여 줍니다.',
+                    'about_network' => '동영상에 좋아요를 누른 사람 수를 보여 줍니다.',
+                ],
+                'net_followers' => [
+                    'label' => '신규 구독자',
+                    'about' => '선택한 기간에 늘어난 구독자에서 줄어든 구독자를 뺀 수입니다.',
+                ],
+            ],
+        ],
+        'metrics' => [
+            'followers' => '구독자',
+            'reactions' => '좋아요',
+        ],
+        'insights' => [
+            'sync' => [
+                'followers' => '구독자 수는 하루 한 번 저장됩니다.',
+            ],
+            'about' => [
+                'top_posts' => '기간 중 좋아요나 댓글이 가장 많은 동영상 5개.',
+                'followers' => '기간 말 채널별 구독자 수.',
+            ],
+        ],
     ],
 ];

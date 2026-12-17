@@ -167,6 +167,7 @@ return [
         'refresh_before' => 'Bağlantıyla ilgili sorun mu var? Önce',
         'refresh_after' => 'deneyin.',
         'irreversible' => 'Bu işlem geri alınamaz.',
+        'youtube_data' => 'TryPost bu kanal için kaydettiği YouTube istatistiklerini de siler ve başka hiçbir kanal kullanmadığında Google hesabınıza erişimini kaldırır.',
         'description' => 'Bu işlem, taslaklar, zamanlanmış gönderiler ve yayın geçmişi dahil olmak üzere bu kanalın TryPost’taki tüm gönderilerini siler. Ağda zaten bulunan gönderiler orada kalır.',
         'keyword' => 'bağlantıyı kes',
         'cancel' => 'İptal',

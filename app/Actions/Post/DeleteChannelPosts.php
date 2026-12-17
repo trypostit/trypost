@@ -9,6 +9,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Support\Social\GoogleBusinessDerivativeCleaner;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -22,10 +23,27 @@ class DeleteChannelPosts
 {
     public static function forAccount(SocialAccount $account): int
     {
+        return self::delete(Post::query()->where('social_account_id', $account->id));
+    }
+
+    public static function importedFrom(SocialAccount $account): int
+    {
+        return self::delete(Post::query()->where('social_account_id', $account->id)->imported());
+    }
+
+    public static function importedPost(Post $post): int
+    {
+        return self::delete(Post::query()->whereKey($post->id)->imported());
+    }
+
+    /**
+     * @param  Builder<Post>  $query
+     */
+    private static function delete(Builder $query): int
+    {
         $deletedPosts = 0;
 
-        Post::query()
-            ->where('social_account_id', $account->id)
+        $query
             ->select(['id', 'platform'])
             ->chunkById(PruneExpiredPostHistory::CHUNK, function (Collection $posts) use (&$deletedPosts): void {
                 self::pruneGoogleBusinessImages($posts);

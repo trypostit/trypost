@@ -167,6 +167,7 @@ return [
         'refresh_before' => '接続に問題がありますか？まず',
         'refresh_after' => 'をお試しください。',
         'irreversible' => 'この操作は元に戻せません。',
+        'youtube_data' => 'TryPost はこのチャンネルについて保存した YouTube の統計も削除し、ほかのチャンネルが使っていなければ Google アカウントへのアクセスも取り消します。',
         'description' => 'TryPost 内のこのチャンネルの投稿は、下書き、予約投稿、公開履歴を含めてすべて削除されます。ネットワーク上にすでにある投稿はそのまま残ります。',
         'keyword' => '接続解除',
         'cancel' => 'キャンセル',

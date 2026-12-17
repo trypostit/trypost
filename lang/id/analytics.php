@@ -389,6 +389,8 @@ return [
     'insights' => [
         'export' => [
             'button' => 'Ekspor',
+            'youtube_unavailable' => 'Ekspor data YouTube tidak tersedia.',
+            'youtube_left_out' => 'Data YouTube tidak disertakan dalam ekspor.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => 'Rentang',
@@ -492,5 +494,70 @@ return [
         'share_caption' => 'Aku sudah :count minggu berturut-turut memposting dengan TryPost!',
         'image_weeks' => 'minggu',
         'image_tagline' => 'posting secara konsisten!',
+    ],
+    'youtube' => [
+        'dashboard' => [
+            'total_followers' => 'Total subscriber',
+            'reactions' => 'Suka',
+            'followers' => 'Subscriber',
+            'followers_chart_mode' => 'Mode grafik subscriber',
+            'followers_line_description' => 'Subscriber per akun dari waktu ke waktu',
+            'no_follower_data' => 'Riwayat subscriber tidak tersedia untuk periode ini.',
+            'no_ranked_posts' => 'Tidak ada postingan dengan suka atau komentar yang terukur di periode ini.',
+            'filtered_no_followers' => 'Tidak ada data subscriber untuk channel yang dipilih di periode ini. Coba rentang tanggal lain atau hapus filter channel.',
+        ],
+        'channel' => [
+            'series' => [
+                'followers' => 'Subscriber',
+                'net_followers' => 'Subscriber baru',
+            ],
+            'metrics_card' => [
+                'not_enough_history' => 'Riwayatnya belum cukup. Jumlah subscriber terkumpul dari hari ke hari, jadi cek lagi nanti.',
+                'menu' => [
+                    'followers' => 'Subscriber',
+                    'net_followers' => 'Subscriber baru',
+                ],
+                'presets' => [
+                    'content_impact' => ['title' => 'Postingan dan subscriber'],
+                    'audience_growth' => ['title' => 'Subscriber dari waktu ke waktu'],
+                    'visibility' => [
+                        'title' => 'Kunjungan profil dan subscriber',
+                        'about' => 'Menunjukkan berapa banyak orang yang menemukan channelmu lalu benar-benar berlangganan.',
+                    ],
+                    'follower_growth_rate' => [
+                        'label' => 'Pertumbuhan subscriber',
+                        'about' => 'Menunjukkan seberapa cepat subscriber-mu bertambah setiap bulan selama 12 bulan terakhir.',
+                    ],
+                ],
+            ],
+            'metrics' => [
+                'followers' => [
+                    'label' => 'Total subscriber',
+                    'about' => 'Jumlah subscriber-mu di akhir periode yang dipilih, dari data terbaru yang dilaporkan YouTube.',
+                ],
+                'reactions' => [
+                    'label' => 'Suka',
+                    'about' => 'Ini menunjukkan berapa banyak orang yang menyukai videomu.',
+                    'about_network' => 'Ini menunjukkan berapa banyak orang yang menyukai videomu.',
+                ],
+                'net_followers' => [
+                    'label' => 'Subscriber baru',
+                    'about' => 'Subscriber yang bertambah dikurangi subscriber yang hilang di periode yang dipilih.',
+                ],
+            ],
+        ],
+        'metrics' => [
+            'followers' => 'Subscriber',
+            'reactions' => 'Suka',
+        ],
+        'insights' => [
+            'sync' => [
+                'followers' => 'Jumlah subscriber disimpan sekali sehari.',
+            ],
+            'about' => [
+                'top_posts' => 'Lima videomu di periode ini dengan suka atau komentar terbanyak.',
+                'followers' => 'Subscriber per channel di akhir periode.',
+            ],
+        ],
     ],
 ];

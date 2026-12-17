@@ -167,6 +167,7 @@ return [
         'refresh_before' => 'Problemy z połączeniem? Najpierw spróbuj',
         'refresh_after' => '.',
         'irreversible' => 'Tej operacji nie można cofnąć.',
+        'youtube_data' => 'TryPost usuwa też zapisane statystyki YouTube tego kanału i odbiera sobie dostęp do konta Google, gdy żaden inny kanał z niego nie korzysta.',
         'description' => 'Spowoduje to usunięcie wszystkich postów tego kanału w TryPost, w tym wersji roboczych, zaplanowanych postów i historii publikacji. Posty, które są już w sieci, pozostaną tam.',
         'keyword' => 'odłącz',
         'cancel' => 'Anuluj',

@@ -20,6 +20,7 @@ use App\Mail\AccountDisconnected;
 use App\Models\Scopes\SocialAccountOrderScope;
 use App\Observers\ComposerVersionObserver;
 use App\Observers\SocialAccountObserver;
+use App\Support\Analytics\YouTubeDataLifetime;
 use App\Support\ChannelPermissions;
 use App\Support\GoogleBusinessResourceName;
 use App\Support\Timezone;
@@ -113,6 +114,7 @@ class SocialAccount extends Model
             'disconnected_at' => 'datetime',
             'last_used_at' => 'datetime',
             'last_verified_at' => 'datetime',
+            'stored_data_expires_at' => 'datetime',
             'x_analytics_enabled_at' => 'datetime',
             'scopes' => 'array',
             'meta' => 'array',
@@ -174,6 +176,8 @@ class SocialAccount extends Model
                     $values,
                     $reconnect,
                 ));
+
+            YouTubeDataLifetime::connected($account);
 
             if ((! $account->wasRecentlyCreated || $reconnect?->id === $account->id)
                 && ! $account->wasChanged('status')) {
@@ -607,6 +611,11 @@ class SocialAccount extends Model
         return $query->where('status', Status::Connected);
     }
 
+    public function scopeYouTubeDataExpiredAt(Builder $query, CarbonInterface $moment): Builder
+    {
+        return $query->where('platform', SocialPlatform::YouTube)->where('stored_data_expires_at', '<=', $moment);
+    }
+
     public function scopeDisconnected(Builder $query): Builder
     {
         return $query->whereIn('social_accounts.status', self::DISCONNECTED_STATUSES);
@@ -625,6 +634,18 @@ class SocialAccount extends Model
     public function scopeIncludedInAnalytics(Builder $query): Builder
     {
         return $query->whereIn('platform', SocialPlatform::analyticsValues());
+    }
+
+    /**
+     * YouTube's API policy lets a token be used only for an active user.
+     */
+    public function isUsableByItsAccount(): bool
+    {
+        if ($this->platform !== SocialPlatform::YouTube) {
+            return true;
+        }
+
+        return $this->workspace->account->hasAppAccess();
     }
 
     public function scopeCollectingAnalytics(Builder $query): Builder

@@ -479,7 +479,7 @@ test('crop presets are non-empty and never repeat', function (ContentType $type)
 
 test('media rules carry the documented pixel limits and the platform label', function () {
     expect(ContentType::GoogleBusinessPost->mediaRules())->toMatchArray([
-        'platform_label' => 'Google Business Profile',
+        'platform_label' => 'Google Business',
         'image_min_width' => 250,
         'image_min_height' => 250,
         'image_max_width' => null,

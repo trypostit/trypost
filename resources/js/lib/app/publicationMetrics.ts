@@ -1,7 +1,9 @@
 import { trans } from 'laravel-vue-i18n';
 
+import { youtubeNameKey } from '@/lib/app/youtubeNames';
 import { formatNumberCompact, formatPercent } from '@/lib/utils';
 import type { PublicationMetricFact } from '@/types/analytics';
+import { Platform } from '@/types/platform';
 
 /** Networks whose native name for a re-share is "repost"; stored as `shares`. */
 const REPOST_NETWORKS = new Set(['x', 'threads', 'mastodon', 'bluesky']);
@@ -14,7 +16,10 @@ export const publicationMetricLabel = (
         metricKey === 'shares' && REPOST_NETWORKS.has(platform ?? '')
             ? 'reposts'
             : metricKey;
-    const core = `analytics.metrics.${key}`;
+    const core = youtubeNameKey(
+        `analytics.metrics.${key}`,
+        platform === Platform.YouTube,
+    );
     const coreLabel = trans(core);
     if (coreLabel !== core) return coreLabel;
 
@@ -147,12 +152,10 @@ const NETWORK_METRICS: Record<
         metrics: [
             'reactions',
             'comments',
-            'engagement_rate',
             'views',
             'shares',
             'saves',
             'watch_time_milliseconds',
-            'average_watch_time_milliseconds',
             'engaged_views',
             'average_percentage_viewed',
             'subscribers_gained',

@@ -4,22 +4,25 @@ import { ContentType, type ContentTypeValue } from '@/types/app/content-type';
 import { Platform } from '@/types/platform';
 
 const PLATFORM_LOGOS: Record<string, string> = {
-    [Platform.LinkedIn]: '/images/accounts/linkedin.png',
-    [Platform.LinkedInPage]: '/images/accounts/linkedin.png',
-    [Platform.X]: '/images/accounts/x.png',
-    [Platform.TikTok]: '/images/accounts/tiktok.png',
-    [Platform.Instagram]: '/images/accounts/instagram.png',
-    [Platform.InstagramFacebook]: '/images/accounts/instagram.png',
-    [Platform.Facebook]: '/images/accounts/facebook.png',
-    [Platform.YouTube]: '/images/accounts/youtube.png',
-    [Platform.Threads]: '/images/accounts/threads.png',
-    [Platform.Bluesky]: '/images/accounts/bluesky.png',
-    [Platform.Pinterest]: '/images/accounts/pinterest.png',
-    [Platform.Mastodon]: '/images/accounts/mastodon.png',
-    [Platform.Telegram]: '/images/accounts/telegram.png',
-    [Platform.Discord]: '/images/accounts/discord.png',
-    [Platform.GoogleBusiness]: '/images/accounts/google_business.png',
+    [Platform.LinkedIn]: '/images/accounts/linkedin.svg',
+    [Platform.LinkedInPage]: '/images/accounts/linkedin.svg',
+    [Platform.X]: '/images/accounts/x.svg',
+    [Platform.TikTok]: '/images/accounts/tiktok.svg',
+    [Platform.Instagram]: '/images/accounts/instagram.svg',
+    [Platform.InstagramFacebook]: '/images/accounts/instagram.svg',
+    [Platform.Facebook]: '/images/accounts/facebook.svg',
+    [Platform.YouTube]: '/images/accounts/youtube.svg',
+    [Platform.Threads]: '/images/accounts/threads.svg',
+    [Platform.Bluesky]: '/images/accounts/bluesky.svg',
+    [Platform.Pinterest]: '/images/accounts/pinterest.svg',
+    [Platform.Mastodon]: '/images/accounts/mastodon.svg',
+    [Platform.Telegram]: '/images/accounts/telegram.svg',
+    [Platform.Discord]: '/images/accounts/discord.svg',
+    [Platform.GoogleBusiness]: '/images/accounts/google_business.svg',
 };
+
+/** Width over height of the YouTube logo (its 256 × 180 artwork); every other logo is square. */
+const YOUTUBE_ASPECT = 256 / 180;
 
 const PLATFORM_LABELS: Record<string, string> = {
     [Platform.LinkedIn]: 'LinkedIn',
@@ -36,7 +39,7 @@ const PLATFORM_LABELS: Record<string, string> = {
     [Platform.Mastodon]: 'Mastodon',
     [Platform.Telegram]: 'Telegram',
     [Platform.Discord]: 'Discord',
-    [Platform.GoogleBusiness]: 'Google Business Profile',
+    [Platform.GoogleBusiness]: 'Google Business',
 };
 
 const PLATFORM_CONTENT_TYPES: Readonly<Record<string, ContentTypeValue[]>> = {
@@ -76,8 +79,23 @@ export interface ContentTypeOption {
     disabledReasonKey?: string;
 }
 
-export const getPlatformLogo = (platform: string): string =>
-    PLATFORM_LOGOS[platform] ?? PLATFORM_LOGOS[Platform.LinkedIn];
+export const getPlatformLogo = (platform: string): string => {
+    const logo = PLATFORM_LOGOS[platform];
+
+    if (filled(logo)) {
+        return logo;
+    }
+
+    return PLATFORM_LOGOS[Platform.LinkedIn];
+};
+
+export const getPlatformLogoAspect = (platform: string): number => {
+    if (platform === Platform.YouTube) {
+        return YOUTUBE_ASPECT;
+    }
+
+    return 1;
+};
 
 export const getPlatformLabel = (platform: string): string =>
     PLATFORM_LABELS[platform] ?? platform;

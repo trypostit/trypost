@@ -167,6 +167,7 @@ return [
         'refresh_before' => 'Problemi con la connessione? Prova prima',
         'refresh_after' => '.',
         'irreversible' => 'Questa azione non può essere annullata.',
+        'youtube_data' => 'TryPost elimina anche le statistiche di YouTube salvate per questo canale e rimuove il suo accesso al tuo account Google quando nessun altro canale lo usa.',
         'description' => 'Questo elimina tutti i post di questo canale in TryPost, compresi bozze, post programmati e la cronologia dei pubblicati. I post già presenti sul social restano lì.',
         'keyword' => 'disconnetti',
         'cancel' => 'Annulla',

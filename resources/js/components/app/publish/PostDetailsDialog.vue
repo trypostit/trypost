@@ -21,7 +21,7 @@ import PostPollResults from '@/components/app/publish/PostPollResults.vue';
 import PostPollResultsList from '@/components/app/publish/PostPollResultsList.vue';
 import PostStatusBadge from '@/components/app/publish/PostStatusBadge.vue';
 import RetryPostButton from '@/components/app/publish/RetryPostButton.vue';
-import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
+import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -520,7 +520,9 @@ const siblingMoment = (sibling: PostCard): string | null => {
                                             :data-testid="`post-details-published-via-${currentKey}`"
                                         >
                                             {{ $t('posts.publish.published_via') }}
-                                            <PlatformBrandIcon
+                                            <PlatformLogo
+                                                :size="18"
+                                                :title="null"
                                                 :platform="channel.platform"
                                                 :data-testid="`post-details-published-via-icon-${currentKey}`"
                                             />

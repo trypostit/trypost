@@ -22,6 +22,7 @@ use App\Actions\SocialAccount\ListInstagramGridPosts;
 use App\Actions\SocialAccount\ListWorkspaceChannels;
 use App\Actions\SocialAccount\ReorderSocialAccounts;
 use App\Enums\Analytics\ExportFormat;
+use App\Enums\Analytics\PublicationPeriod;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\Wallet\Operation;
 use App\Http\Controllers\App\Concerns\EnsuresChannelInCurrentWorkspace;
@@ -198,7 +199,7 @@ class ChannelController extends Controller
             $request->safe()->only(['range', 'start', 'end']),
             $request->user()->timezone,
         );
-        $period = $request->validated('period', 'current');
+        $period = $account->platform->insightsPeriod($request->enum('period', PublicationPeriod::class));
         $filter = $request->publicationFilter();
         $accountKey = $accountKeys->for($account);
         $resolved = null;
@@ -246,16 +247,14 @@ class ChannelController extends Controller
 
                 return [
                     ...$series->handle($account, $accountKey, data_get($resolve(), 'range'), $request->user()->week_starts_on, $filter, $availability),
-                    'growth' => data_get($availability, 'net_followers')
-                        ? $growthRate->handle($account->workspace_id, $accountKey, now($request->user()->timezone))
-                        : null,
+                    'growth' => $growthRate->forChannel($account, $accountKey, $availability, $request->user()->timezone),
                 ];
             }),
             'postingActivity' => Inertia::defer(fn (): array => $postingActivity->execute($workspace, [$accountKey], $request->user()->timezone, $filter), 'activity'),
             'publications' => function () use ($resolve, $performance, $account, $accountKey, $period, $sort, $filter, $request): LengthAwarePaginator {
                 $current = data_get($resolve(), 'range');
 
-                return $performance->insightsPage($account, $period === 'previous' ? $current->previous() : $current, $sort(), $accountKey, $filter, (int) $request->validated('page', 1));
+                return $performance->insightsPage($account, $period->of($current), $sort(), $accountKey, $filter, (int) $request->validated('page', 1));
             },
         ]);
     }
@@ -272,6 +271,7 @@ class ChannelController extends Controller
         $workspace = $request->user()->currentWorkspace;
         $this->authorize('view', $workspace);
         abort_unless($account->platform->isIncludedInAnalytics(), HttpResponse::HTTP_NOT_FOUND);
+        abort_unless($account->platform->allowsInsightsExport(), HttpResponse::HTTP_FORBIDDEN);
 
         $format = ExportFormat::from($format);
         $timezone = $request->user()->timezone;

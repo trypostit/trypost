@@ -167,6 +167,7 @@ return [
         'refresh_before' => 'Having issues with your connection? Try',
         'refresh_after' => 'first.',
         'irreversible' => 'This cannot be undone.',
+        'youtube_data' => 'TryPost also deletes the YouTube statistics it stored for this channel, and removes its access to your Google account once no other channel uses it.',
         'description' => 'This deletes every post of this channel in TryPost, including drafts, scheduled posts and published history. Posts already on the network stay there.',
         'keyword' => 'disconnect',
         'cancel' => 'Cancel',

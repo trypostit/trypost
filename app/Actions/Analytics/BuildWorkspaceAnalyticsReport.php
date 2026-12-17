@@ -8,6 +8,7 @@ use App\Dto\Analytics\DateRange;
 use App\Dto\Analytics\PublicationFilter;
 use App\Enums\Analytics\SyncCollector;
 use App\Enums\Analytics\SyncStatus;
+use App\Enums\SocialAccount\Platform;
 use App\Enums\User\WeekStart;
 use App\Enums\Wallet\Operation;
 use App\Models\AnalyticsSyncState;
@@ -20,6 +21,8 @@ use Illuminate\Support\Str;
 
 class BuildWorkspaceAnalyticsReport
 {
+    private const array WORKED_OUT_PER_CHANNEL = ['engagement_rate', 'average_watch_time_seconds'];
+
     public function __construct(
         private readonly BuildPublicationAnalyticsReport $publications,
         private readonly BuildFollowerAnalyticsReport $followers,
@@ -76,11 +79,8 @@ class BuildWorkspaceAnalyticsReport
         $previous = $range->previous();
         $publications = $this->publications->execute($workspace, $previous, $range, $accountKeys, $weekStart, $filter);
         $followers = $this->followers->execute($workspace, $previous, $range, $channelKeys);
-        $current = data_get($publications, 'current_totals');
-        $prior = data_get($publications, 'previous_totals');
-        $currentFollowers = data_get($followers, 'current_total');
-        $previousFollowers = data_get($followers, 'previous_total');
-        $currentNet = data_get($followers, 'current_net');
+        $onlyYouTube = $this->onlyYouTubeInView($workspace, $channelKeys);
+        $summary = $this->summaryAsGiven($onlyYouTube, $this->summary($publications, $followers));
 
         $topPosts = data_get($publications, 'top_posts');
         $postAccounts = data_get($publications, 'posts.accounts');
@@ -97,49 +97,167 @@ class BuildWorkspaceAnalyticsReport
         return [
             'bounds' => $bounds ?? $this->bounds->execute($workspace, $accountKeys, $range->timezone),
             'range' => $range->toArray(),
-            'previous_range' => $previous->toArray(),
-            'summary' => [
-                'posts' => MetricComparison::between(data_get($current, 'posts'), data_get($prior, 'posts')),
-                'followers' => [
-                    'value' => $currentFollowers,
-                    'previous' => $previousFollowers,
-                    'change' => match (true) {
-                        $currentFollowers === null => null,
-                        $previousFollowers !== null => $currentFollowers - $previousFollowers,
-                        default => $currentNet,
-                    },
-                ],
-                'net_followers' => MetricComparison::between($currentNet, data_get($followers, 'previous_net')),
-                'reactions' => MetricComparison::between(data_get($current, 'reactions'), data_get($prior, 'reactions')),
-                'comments' => MetricComparison::between(data_get($current, 'comments'), data_get($prior, 'comments')),
-                'engagement_rate' => MetricComparison::between(data_get($current, 'engagement_rate'), data_get($prior, 'engagement_rate')),
-                'views' => MetricComparison::between(data_get($current, 'views'), data_get($prior, 'views')),
-                'impressions' => MetricComparison::between(data_get($current, 'impressions'), data_get($prior, 'impressions')),
-                'clicks' => MetricComparison::between(data_get($current, 'clicks'), data_get($prior, 'clicks')),
-                'reposts' => MetricComparison::between(data_get($current, 'reposts'), data_get($prior, 'reposts')),
-                'quotes' => MetricComparison::between(data_get($current, 'quotes'), data_get($prior, 'quotes')),
-                'reach' => MetricComparison::between(data_get($current, 'reach'), data_get($prior, 'reach')),
-                'shares' => MetricComparison::between(data_get($current, 'shares'), data_get($prior, 'shares')),
-                'saves' => MetricComparison::between(data_get($current, 'saves'), data_get($prior, 'saves')),
-                'watch_time_minutes' => MetricComparison::between(data_get($current, 'watch_time_minutes'), data_get($prior, 'watch_time_minutes')),
-                'average_watch_time_seconds' => MetricComparison::between(data_get($current, 'average_watch_time_seconds'), data_get($prior, 'average_watch_time_seconds')),
-                'follows_gained' => MetricComparison::between(data_get($current, 'follows_gained'), data_get($prior, 'follows_gained')),
-            ],
+            'previous_range' => $this->previousRange($onlyYouTube, $previous),
+            'summary' => $summary,
             'followers' => [
                 ...data_get($followers, 'followers'),
-                'accounts' => $this->withLiveAccount($followerAccounts, $liveAccounts),
+                'accounts' => $this->withoutWorkedOut($this->withLiveAccount($followerAccounts, $liveAccounts), ['growth', 'net']),
             ],
             'posts' => [
                 ...data_get($publications, 'posts'),
                 'accounts' => $this->withLiveAccount($postAccounts, $liveAccounts),
             ],
             'top_posts' => [
-                'reactions' => $this->withLiveAccount(data_get($topPosts, 'reactions'), $liveAccounts),
-                'comments' => $this->withLiveAccount(data_get($topPosts, 'comments'), $liveAccounts),
+                'reactions' => $this->withoutWorkedOut($this->withLiveAccount(data_get($topPosts, 'reactions'), $liveAccounts), ['rank']),
+                'comments' => $this->withoutWorkedOut($this->withLiveAccount(data_get($topPosts, 'comments'), $liveAccounts), ['rank']),
             ],
-            'performance' => $this->withLiveAccount($performance, $liveAccounts),
+            'performance' => $this->performanceAsGiven($this->withLiveAccount($performance, $liveAccounts)),
             'coverage' => $this->coverage($workspace, $channelKeys === null ? null : array_keys($channelKeys)),
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $publications
+     * @param  array<string, mixed>  $followers
+     * @return array<string, array{value: mixed, previous: mixed, change: mixed}>
+     */
+    private function summary(array $publications, array $followers): array
+    {
+        $current = data_get($publications, 'current_totals');
+        $prior = data_get($publications, 'previous_totals');
+        $currentFollowers = data_get($followers, 'current_total');
+        $previousFollowers = data_get($followers, 'previous_total');
+        $currentNet = data_get($followers, 'current_net');
+
+        return [
+            'posts' => MetricComparison::between(data_get($current, 'posts'), data_get($prior, 'posts')),
+            'followers' => [
+                'value' => $currentFollowers,
+                'previous' => $previousFollowers,
+                'change' => $this->followersChange($currentFollowers, $previousFollowers, $currentNet),
+            ],
+            'net_followers' => MetricComparison::between($currentNet, data_get($followers, 'previous_net')),
+            'reactions' => MetricComparison::between(data_get($current, 'reactions'), data_get($prior, 'reactions')),
+            'comments' => MetricComparison::between(data_get($current, 'comments'), data_get($prior, 'comments')),
+            'engagement_rate' => MetricComparison::between(data_get($current, 'engagement_rate'), data_get($prior, 'engagement_rate')),
+            'views' => MetricComparison::between(data_get($current, 'views'), data_get($prior, 'views')),
+            'impressions' => MetricComparison::between(data_get($current, 'impressions'), data_get($prior, 'impressions')),
+            'clicks' => MetricComparison::between(data_get($current, 'clicks'), data_get($prior, 'clicks')),
+            'reposts' => MetricComparison::between(data_get($current, 'reposts'), data_get($prior, 'reposts')),
+            'quotes' => MetricComparison::between(data_get($current, 'quotes'), data_get($prior, 'quotes')),
+            'reach' => MetricComparison::between(data_get($current, 'reach'), data_get($prior, 'reach')),
+            'shares' => MetricComparison::between(data_get($current, 'shares'), data_get($prior, 'shares')),
+            'saves' => MetricComparison::between(data_get($current, 'saves'), data_get($prior, 'saves')),
+            'watch_time_minutes' => MetricComparison::between(data_get($current, 'watch_time_minutes'), data_get($prior, 'watch_time_minutes')),
+            'average_watch_time_seconds' => MetricComparison::between(data_get($current, 'average_watch_time_seconds'), data_get($prior, 'average_watch_time_seconds')),
+            'follows_gained' => MetricComparison::between(data_get($current, 'follows_gained'), data_get($prior, 'follows_gained')),
+        ];
+    }
+
+    /** @return array{start: string, end: string}|null */
+    private function previousRange(bool $onlyYouTube, DateRange $previous): ?array
+    {
+        if ($onlyYouTube) {
+            return null;
+        }
+
+        return $previous->toArray();
+    }
+
+    /**
+     * @param  array<string, array{value: mixed, previous: mixed, change: mixed}>  $summary
+     * @return array<string, array{value: mixed, previous: mixed, change: mixed}>
+     */
+    private function summaryAsGiven(bool $onlyYouTube, array $summary): array
+    {
+        if (! $onlyYouTube) {
+            return $summary;
+        }
+
+        $summary = collect($summary)->map(fn (array $metric): array => [...$metric, 'previous' => null, 'change' => null])->all();
+
+        foreach (self::WORKED_OUT_PER_CHANNEL as $metric) {
+            data_set($summary, $metric, ['value' => null, 'previous' => null, 'change' => null]);
+        }
+
+        return $summary;
+    }
+
+    private function followersChange(?int $current, ?int $previous, ?int $net): ?int
+    {
+        if (blank($current)) {
+            return null;
+        }
+
+        if (filled($previous)) {
+            return $current - $previous;
+        }
+
+        return $net;
+    }
+
+    /** @param  array<string, string>|null  $channelKeys */
+    private function onlyYouTubeInView(Workspace $workspace, ?array $channelKeys): bool
+    {
+        $channels = $workspace->socialAccounts()->includedInAnalytics();
+
+        if ($channelKeys !== null) {
+            $channels->whereKey(collect($channelKeys)->keys());
+        }
+
+        $platforms = $channels->pluck('platform');
+
+        if ($platforms->isEmpty()) {
+            return false;
+        }
+
+        return $platforms->every(fn (Platform $platform): bool => ! $platform->showsDerivedMetrics());
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function performanceAsGiven(array $rows): array
+    {
+        return collect($rows)->map(function (array $row): array {
+            if ($this->showsWorkedOutNumbers($row)) {
+                return $row;
+            }
+
+            foreach (BuildPublicationAnalyticsReport::PERFORMANCE_METRICS as $metric) {
+                data_set($row, "{$metric}.previous", null);
+                data_set($row, "{$metric}.change", null);
+            }
+
+            foreach (self::WORKED_OUT_PER_CHANNEL as $metric) {
+                data_set($row, $metric, ['value' => null, 'previous' => null, 'change' => null]);
+            }
+
+            return $row;
+        })->all();
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @param  list<string>  $keys
+     * @return list<array<string, mixed>>
+     */
+    private function withoutWorkedOut(array $rows, array $keys): array
+    {
+        return collect($rows)->map(function (array $row) use ($keys): array {
+            if ($this->showsWorkedOutNumbers($row)) {
+                return $row;
+            }
+
+            return [...$row, ...collect($keys)->mapWithKeys(fn (string $key): array => [$key => null])->all()];
+        })->all();
+    }
+
+    /** @param  array<string, mixed>  $row */
+    private function showsWorkedOutNumbers(array $row): bool
+    {
+        return Platform::from(data_get($row, 'platform'))->showsDerivedMetrics();
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Analytics;
 
 use App\Models\AnalyticsAccountDailySnapshot;
+use App\Models\SocialAccount;
 use Carbon\CarbonImmutable;
 
 /**
@@ -16,6 +17,23 @@ use Carbon\CarbonImmutable;
 class BuildFollowerGrowthRateSeries
 {
     public const int MONTHS = 12;
+
+    /**
+     * @param  array<string, mixed>  $availability
+     * @return array{range: array{start: string, end: string}, months: list<array{month: string, start: string, end: string, followers: int|null, rate: float|null}>, latest: float|null, previous: float|null}|null
+     */
+    public function forChannel(SocialAccount $channel, string $accountKey, array $availability, string $timezone): ?array
+    {
+        if (! data_get($availability, 'net_followers')) {
+            return null;
+        }
+
+        if (! $channel->platform->showsDerivedMetrics()) {
+            return null;
+        }
+
+        return $this->handle($channel->workspace_id, $accountKey, now($timezone));
+    }
 
     /**
      * @return array{range: array{start: string, end: string}, months: list<array{month: string, start: string, end: string, followers: int|null, rate: float|null}>, latest: float|null, previous: float|null}

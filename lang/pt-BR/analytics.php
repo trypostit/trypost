@@ -389,6 +389,8 @@ return [
     'insights' => [
         'export' => [
             'button' => 'Exportar',
+            'youtube_unavailable' => 'A exportação de dados do YouTube não está disponível.',
+            'youtube_left_out' => 'Os dados do YouTube não entram na exportação.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => 'Período',
@@ -492,5 +494,74 @@ return [
         'share_caption' => '{1} Cheguei a :count semana seguida postando com o TryPost!|[0,*] Cheguei a :count semanas seguidas postando com o TryPost!',
         'image_weeks' => '{1} semana|[0,*] semanas',
         'image_tagline' => 'postando sem parar!',
+    ],
+    'youtube' => [
+        'dashboard' => [
+            'total_followers' => 'Total de inscritos',
+            'reactions' => 'Gostei',
+            'followers' => 'Inscritos',
+            'followers_chart_mode' => 'Visualização dos inscritos',
+            'followers_line_description' => 'Inscritos por conta ao longo do tempo',
+            'no_follower_data' => 'Não há histórico de inscritos neste período.',
+            'no_ranked_posts' => 'Não há vídeos com marcações "Gostei" ou comentários medidos neste período.',
+            'filtered_no_followers' => 'Nenhum dado de inscritos dos canais selecionados neste período. Tente outro intervalo de datas ou limpe o filtro de canais.',
+        ],
+        'channel' => [
+            'series' => [
+                'followers' => 'Inscritos',
+                'net_followers' => 'Novos inscritos',
+            ],
+            'metrics_card' => [
+                'not_enough_history' => 'Ainda não há histórico suficiente. A contagem de inscritos é registrada dia a dia; volte em breve.',
+                'menu' => [
+                    'followers' => 'Inscritos',
+                    'net_followers' => 'Novos inscritos',
+                ],
+                'presets' => [
+                    'content_impact' => [
+                        'title' => 'Posts e inscritos',
+                    ],
+                    'audience_growth' => [
+                        'title' => 'Inscritos ao longo do tempo',
+                    ],
+                    'visibility' => [
+                        'title' => 'Visualizações do perfil e inscritos',
+                        'about' => 'Mostra quantas pessoas que descobrem o seu canal se inscrevem nele.',
+                    ],
+                    'follower_growth_rate' => [
+                        'label' => 'Crescimento de inscritos',
+                        'about' => 'Mostra o quanto seus inscritos cresceram a cada mês nos últimos 12 meses.',
+                    ],
+                ],
+            ],
+            'metrics' => [
+                'followers' => [
+                    'label' => 'Total de inscritos',
+                    'about' => 'Seu número de inscritos no fim do período selecionado, pela leitura mais recente informada pelo YouTube.',
+                ],
+                'reactions' => [
+                    'label' => 'Gostei',
+                    'about' => 'Mostra quantas pessoas marcaram "Gostei" no seu vídeo.',
+                    'about_network' => 'Mostra quantas pessoas marcaram "Gostei" no seu vídeo.',
+                ],
+                'net_followers' => [
+                    'label' => 'Novos inscritos',
+                    'about' => 'Inscritos ganhos menos inscritos perdidos no período selecionado.',
+                ],
+            ],
+        ],
+        'metrics' => [
+            'followers' => 'Inscritos',
+            'reactions' => 'Gostei',
+        ],
+        'insights' => [
+            'sync' => [
+                'followers' => 'O número de inscritos é salvo uma vez por dia.',
+            ],
+            'about' => [
+                'top_posts' => 'Seus cinco vídeos do período com mais marcações "Gostei" ou comentários.',
+                'followers' => 'Inscritos por canal no fim do período.',
+            ],
+        ],
     ],
 ];

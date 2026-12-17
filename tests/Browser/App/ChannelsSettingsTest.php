@@ -420,3 +420,28 @@ test('on a phone a channel that needs new permissions offers its reconnect butto
     $page->assertSeeIn("@channel-reconnect-phone-{$lacking->id}", __('channels.reconnect'))
         ->assertNoJavaScriptErrors();
 });
+
+test('disconnecting a youtube channel says its stored youtube data and google access go too, and another network does not', function (Platform $platform, bool $mentionsYouTube) {
+    $user = channelsSettingsAdmin();
+    $channel = SocialAccount::factory()->create(['workspace_id' => $user->current_workspace_id, 'platform' => $platform]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.workspace.channels'));
+    waitFor($page, "@channel-row-{$channel->id}");
+
+    $page->click("@channel-menu-{$channel->id}");
+    waitFor($page, "@channel-disconnect-{$channel->id}");
+    $page->click("@channel-disconnect-{$channel->id}");
+    waitForOpen($page, '@confirm-delete-modal');
+
+    if ($mentionsYouTube) {
+        $page->assertSeeIn('@disconnect-channel-youtube-data', __('channels.disconnect_modal.youtube_data'));
+    } else {
+        $page->assertMissing('@disconnect-channel-youtube-data');
+    }
+
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'youtube' => [Platform::YouTube, true],
+    'instagram' => [Platform::Instagram, false],
+]);

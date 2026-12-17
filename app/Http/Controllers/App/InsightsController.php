@@ -11,6 +11,7 @@ use App\Actions\Analytics\ListAvailableChannelMetrics;
 use App\Actions\Analytics\ReadPublicationAnalytics;
 use App\Actions\Analytics\ResolveAnalyticsChannelFilter;
 use App\Actions\Analytics\ResolveAnalyticsRangePreset;
+use App\Actions\Analytics\ResolveExportableChannelKeys;
 use App\Dto\Analytics\PublicationFilter;
 use App\Enums\Analytics\ExportFormat;
 use App\Http\Controllers\Controller;
@@ -25,6 +26,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InsightsController extends Controller
@@ -112,6 +114,7 @@ class InsightsController extends Controller
         BuildInsightsExport $export,
         ResolveAnalyticsRangePreset $presets,
         ResolveAnalyticsChannelFilter $channelFilter,
+        ResolveExportableChannelKeys $exportableKeys,
     ): StreamedResponse {
         $workspace = $request->user()->currentWorkspace;
         $this->authorize('view', $workspace);
@@ -119,7 +122,9 @@ class InsightsController extends Controller
         $format = ExportFormat::from($format);
         $timezone = $request->user()->timezone;
         ['selection' => $selection, 'clamped' => $clamped] = $presets->selection($request->validated(), $timezone);
-        ['keys' => $channelKeys] = $channelFilter->execute($workspace, $request->collect('channels'));
+        ['channels' => $channels, 'selected' => $selected, 'keys' => $channelKeys] = $channelFilter->execute($workspace, $request->collect('channels'));
+        $channelKeys = $exportableKeys->execute($workspace, $channels, $selected, $channelKeys);
+        abort_if($channelKeys === [] && filled($channels), HttpResponse::HTTP_FORBIDDEN);
         $accountKeys = $analytics->keys($channelKeys);
         ['bounds' => $bounds, 'range' => $current] = $analytics->resolveRange($workspace, $selection, $accountKeys, $clamped);
         $report = $analytics->forRange($workspace, $current, $bounds, $channelKeys, $request->user()->week_starts_on, PublicationFilter::labelsFrom($request->safe()));

@@ -12,9 +12,12 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import { useYouTubeInsights } from '@/composables/app/insights/useYouTubeInsights';
 import date from '@/date';
 import dayjs from '@/dayjs';
 import type { CoverageRow, InsightsSyncCadence } from '@/types/analytics';
+
+const { nameKey } = useYouTubeInsights();
 
 const props = defineProps<{
     cadence: InsightsSyncCadence;
@@ -98,7 +101,7 @@ const lastSyncedAt = computed<string | null>(() =>
                         class="mt-0.5 size-4 shrink-0 text-muted-foreground"
                         aria-hidden="true"
                     />
-                    <span>{{ $t('analytics.insights.sync.followers') }}</span>
+                    <span>{{ $t(nameKey('analytics.insights.sync.followers')) }}</span>
                 </li>
             </ul>
         </PopoverContent>

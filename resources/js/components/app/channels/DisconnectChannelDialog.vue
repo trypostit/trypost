@@ -20,8 +20,10 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
+import { filled } from '@/lib/helpers';
 import { disconnect } from '@/routes/app/channels';
 import { accountTypeKey, type ConnectedAccount } from '@/types/app/social-account';
+import { Platform } from '@/types/platform';
 
 const props = defineProps<{
     keyword: string;
@@ -44,6 +46,14 @@ const typeKey = computed(() =>
     channel.value ? accountTypeKey(channel.value) : null,
 );
 
+const deletesYouTubeData = computed((): boolean => {
+    if (!filled(channel.value)) {
+        return false;
+    }
+
+    return channel.value.platform === Platform.YouTube;
+});
+
 const isConfirmed = computed(() => confirmation.value.trim() === props.keyword);
 
 
@@ -60,7 +70,7 @@ const close = (): void => {
 };
 
 const refresh = (): void => {
-    if (!channel.value) {
+    if (!filled(channel.value)) {
         return;
     }
 
@@ -149,6 +159,14 @@ defineExpose({ open, close });
                             $t('channels.disconnect_modal.irreversible')
                         }}</strong>
                     </DialogDescription>
+
+                    <p
+                        v-if="deletesYouTubeData"
+                        class="text-sm leading-relaxed text-foreground"
+                        data-testid="disconnect-channel-youtube-data"
+                    >
+                        {{ $t('channels.disconnect_modal.youtube_data') }}
+                    </p>
 
                     <p class="text-sm leading-relaxed text-foreground">
                         {{ $t('channels.disconnect_modal.refresh_before') }}

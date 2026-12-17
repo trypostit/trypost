@@ -389,6 +389,8 @@ return [
     'insights' => [
         'export' => [
             'button' => 'Export',
+            'youtube_unavailable' => 'YouTube data export is unavailable.',
+            'youtube_left_out' => 'YouTube data isn\'t included in the export.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => 'Range',
@@ -492,5 +494,70 @@ return [
         'share_caption' => 'I\'ve reached a :count-week posting streak with TryPost!',
         'image_weeks' => '{1} week|[0,*] weeks',
         'image_tagline' => 'of consistent posting!',
+    ],
+    'youtube' => [
+        'dashboard' => [
+            'total_followers' => 'Total Subscribers',
+            'reactions' => 'Likes',
+            'followers' => 'Subscribers',
+            'followers_chart_mode' => 'Subscriber chart mode',
+            'followers_line_description' => 'Subscribers by account over time',
+            'no_follower_data' => 'Subscriber history is not available for this period.',
+            'no_ranked_posts' => 'No posts with measured likes or comments in this period.',
+            'filtered_no_followers' => 'No subscriber data for the selected channels in this period. Try another date range or clear the channel filter.',
+        ],
+        'channel' => [
+            'series' => [
+                'followers' => 'Subscribers',
+                'net_followers' => 'Net New Subscribers',
+            ],
+            'metrics_card' => [
+                'not_enough_history' => 'Not enough history yet. Subscriber counts build up day by day, so check back soon.',
+                'menu' => [
+                    'followers' => 'Subscribers',
+                    'net_followers' => 'Net New Subscribers',
+                ],
+                'presets' => [
+                    'content_impact' => ['title' => 'Posts and Subscribers'],
+                    'audience_growth' => ['title' => 'Subscribers Over Time'],
+                    'visibility' => [
+                        'title' => 'Profile Views and Subscribers',
+                        'about' => 'Shows how many people who discover your channel actually subscribe.',
+                    ],
+                    'follower_growth_rate' => [
+                        'label' => 'Subscriber Growth Rate',
+                        'about' => 'Shows how fast your subscribers grew each month over the last 12 months.',
+                    ],
+                ],
+            ],
+            'metrics' => [
+                'followers' => [
+                    'label' => 'Total Subscribers',
+                    'about' => 'Your subscriber count at the end of the selected period, from the most recent reading YouTube reported.',
+                ],
+                'reactions' => [
+                    'label' => 'Likes',
+                    'about' => 'This shows how many people liked your video.',
+                    'about_network' => 'This shows how many people liked your video.',
+                ],
+                'net_followers' => [
+                    'label' => 'Net New Subscribers',
+                    'about' => 'Subscribers gained minus subscribers lost in the selected period.',
+                ],
+            ],
+        ],
+        'metrics' => [
+            'followers' => 'Subscribers',
+            'reactions' => 'Likes',
+        ],
+        'insights' => [
+            'sync' => [
+                'followers' => 'Subscriber counts are saved once a day.',
+            ],
+            'about' => [
+                'top_posts' => 'Your five videos from this period with the most likes or comments.',
+                'followers' => 'Subscribers per channel at the end of the period.',
+            ],
+        ],
     ],
 ];

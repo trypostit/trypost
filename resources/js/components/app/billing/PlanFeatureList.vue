@@ -120,7 +120,6 @@ const SHARED_FEATURES: PlanFeature[] = [
                                 <PlatformLogo
                                     :platform="network"
                                     size="xs"
-                                    plain
                                     :title="null"
                                 />
                                 <span class="truncate">
