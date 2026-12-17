@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     $this->user = User::factory()->create([]);
@@ -57,6 +58,7 @@ test('create workspace shows form for user with no workspaces', function () {
         ->component('app/workspaces/Create', false)
         ->missing('availableContentLanguages')
         ->missing('availableFonts')
+        ->has('creationRequestId')
     );
 });
 
@@ -108,6 +110,68 @@ test('store workspace creates second workspace in self-hosted mode', function ()
         'name' => 'Second Workspace',
         'user_id' => $this->user->id,
     ]);
+});
+
+test('replaying a workspace creation request creates only one workspace', function () {
+    config(['trypost.self_hosted' => true]);
+
+    $payload = ['name' => 'Repeated Workspace', 'creation_request_id' => Str::uuid()->toString()];
+
+    $this->actingAs($this->user)->post(route('app.workspaces.store'), $payload)
+        ->assertRedirect(route('app.posts.index'));
+    $this->post(route('app.workspaces.store'), $payload)
+        ->assertRedirect(route('app.posts.index'));
+
+    $workspaces = Workspace::query()->where('account_id', $this->user->account_id)
+        ->where('name', $payload['name'])->get();
+
+    expect($workspaces)->toHaveCount(1);
+    expect($workspaces->sole()->members()->count())->toBe(1);
+    expect($this->user->fresh()->current_workspace_id)->toBe($workspaces->sole()->id);
+});
+
+test('distinct workspace creation requests can use the same name', function () {
+    config(['trypost.self_hosted' => true]);
+
+    $this->actingAs($this->user)->post(route('app.workspaces.store'), [
+        'name' => 'Same Name',
+        'creation_request_id' => Str::uuid()->toString(),
+    ])->assertRedirect(route('app.posts.index'));
+    $this->post(route('app.workspaces.store'), [
+        'name' => 'Same Name',
+        'creation_request_id' => Str::uuid()->toString(),
+    ])->assertRedirect(route('app.posts.index'));
+
+    expect(Workspace::query()->where('account_id', $this->user->account_id)
+        ->where('name', 'Same Name')->count())->toBe(2);
+});
+
+test('workspace creation request identifiers are scoped to the account', function () {
+    config(['trypost.self_hosted' => true]);
+
+    $otherUser = User::factory()->create();
+    $payload = ['name' => 'Shared Request ID', 'creation_request_id' => Str::uuid()->toString()];
+
+    $this->actingAs($this->user)->post(route('app.workspaces.store'), $payload)
+        ->assertRedirect(route('app.posts.index'));
+    $this->actingAs($otherUser)->post(route('app.workspaces.store'), $payload)
+        ->assertRedirect(route('app.posts.index'));
+
+    expect(Workspace::query()->where('account_id', $this->user->account_id)
+        ->where('name', $payload['name'])->count())->toBe(1);
+    expect(Workspace::query()->where('account_id', $otherUser->account_id)
+        ->where('name', $payload['name'])->count())->toBe(1);
+});
+
+test('store workspace rejects an invalid creation request identifier', function () {
+    config(['trypost.self_hosted' => true]);
+
+    $this->actingAs($this->user)->post(route('app.workspaces.store'), [
+        'name' => 'Invalid Request',
+        'creation_request_id' => 'invalid',
+    ])->assertSessionHasErrors('creation_request_id');
+
+    $this->assertDatabaseMissing('workspaces', ['name' => 'Invalid Request']);
 });
 
 test('store workspace validates name is required', function () {

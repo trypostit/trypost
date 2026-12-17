@@ -26,7 +26,10 @@ class Workspace extends Model
         'account_id',
         'user_id',
         'name',
+        'creation_request_id',
     ];
+
+    protected $hidden = ['creation_request_id'];
 
     protected $appends = ['has_logo', 'logo_url'];
 

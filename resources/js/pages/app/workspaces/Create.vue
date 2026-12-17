@@ -12,6 +12,7 @@ import AuthLayout from '@/layouts/AuthLayout.vue';
 import { store as storeWorkspace } from '@/routes/app/workspaces';
 import type { SharedData } from '@/types';
 
+const props = defineProps<{ creationRequestId: string }>();
 const page = usePage<SharedData>();
 const { atWorkspaceLimit } = useWorkspaceLimit(
     () => page.props.auth.workspaces.length,
@@ -20,9 +21,14 @@ const upgradeDialogOpen = ref(false);
 
 const form = useForm({
     name: '',
+    creation_request_id: props.creationRequestId,
 });
 
 const submit = (): void => {
+    if (form.processing) {
+        return;
+    }
+
     if (atWorkspaceLimit.value) {
         upgradeDialogOpen.value = true;
 

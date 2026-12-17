@@ -20,6 +20,7 @@ class CreateWorkspace
                 'name' => data_get($data, 'name'),
                 'account_id' => $user->account_id,
                 'user_id' => $user->id,
+                'creation_request_id' => data_get($data, 'creation_request_id'),
             ]);
 
             $workspace->members()->attach($user->id, ['is_admin' => true, 'requires_approval' => false]);

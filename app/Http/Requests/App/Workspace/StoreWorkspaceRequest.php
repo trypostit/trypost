@@ -18,6 +18,7 @@ class StoreWorkspaceRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'creation_request_id' => ['nullable', 'uuid'],
         ];
     }
 }

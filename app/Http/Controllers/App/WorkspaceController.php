@@ -17,6 +17,7 @@ use App\Services\PostHogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -57,7 +58,9 @@ class WorkspaceController extends Controller
                 ->with('flash.error', __('workspaces.limit_reached'));
         }
 
-        return Inertia::render('app/workspaces/Create');
+        return Inertia::render('app/workspaces/Create', [
+            'creationRequestId' => Str::uuid()->toString(),
+        ]);
     }
 
     private function denyAdditionalWorkspace(User $user): ?RedirectResponse
@@ -84,12 +87,23 @@ class WorkspaceController extends Controller
         $user = $request->user();
 
         $limitReached = false;
+        $data = $request->validated();
 
-        $redirect = DB::transaction(function () use ($user, $request, &$limitReached): ?RedirectResponse {
+        $redirect = DB::transaction(function () use ($user, $data, &$limitReached): ?RedirectResponse {
             Account::query()->whereKey($user->account_id)->lockForUpdate()->first();
 
             if ($redirect = $this->denyAdditionalWorkspace($user)) {
                 return $redirect;
+            }
+
+            $creationRequestId = $data['creation_request_id'] ?? null;
+
+            if ($creationRequestId !== null && Workspace::query()
+                ->where('account_id', $user->account_id)
+                ->where('user_id', $user->id)
+                ->where('creation_request_id', $creationRequestId)
+                ->exists()) {
+                return null;
             }
 
             if ($user->atWorkspaceLimit()) {
@@ -99,7 +113,7 @@ class WorkspaceController extends Controller
                     ->with('flash.error', __('workspaces.limit_reached'));
             }
 
-            CreateWorkspace::execute($user, $request->validated());
+            CreateWorkspace::execute($user, $data);
 
             return null;
         });
