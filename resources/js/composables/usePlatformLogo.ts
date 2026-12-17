@@ -21,10 +21,6 @@ const PLATFORM_LOGOS: Record<string, string> = {
     [Platform.GoogleBusiness]: '/images/accounts/google_business.svg',
 };
 
-const PLATFORM_BADGE_LOGOS: Record<string, string> = {
-    [Platform.GoogleBusiness]: '/images/accounts/google_business_badge.svg',
-};
-
 /** Width over height of the YouTube logo (its 256 × 180 artwork); every other logo is square. */
 const YOUTUBE_ASPECT = 256 / 180;
 
@@ -91,16 +87,6 @@ export const getPlatformLogo = (platform: string): string => {
     }
 
     return PLATFORM_LOGOS[Platform.LinkedIn];
-};
-
-export const getPlatformBadgeLogo = (platform: string): string => {
-    const badge = PLATFORM_BADGE_LOGOS[platform];
-
-    if (filled(badge)) {
-        return badge;
-    }
-
-    return getPlatformLogo(platform);
 };
 
 export const getPlatformLogoAspect = (platform: string): number => {

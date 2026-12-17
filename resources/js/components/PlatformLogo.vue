@@ -2,7 +2,6 @@
 import { computed } from 'vue';
 
 import {
-    getPlatformBadgeLogo,
     getPlatformLabel,
     getPlatformLogo,
     getPlatformLogoAspect,
@@ -69,14 +68,6 @@ const ringClass = computed((): string => {
     return RING_CLASSES[props.ring];
 });
 
-const logo = computed((): string => {
-    if (filled(props.ring)) {
-        return getPlatformBadgeLogo(props.platform);
-    }
-
-    return getPlatformLogo(props.platform);
-});
-
 const nativeTitle = computed((): string | undefined => {
     if (props.title === undefined) {
         return getPlatformLabel(props.platform);
@@ -93,7 +84,7 @@ const nativeTitle = computed((): string | undefined => {
         :title="nativeTitle"
     >
         <img
-            :src="logo"
+            :src="getPlatformLogo(platform)"
             :alt="getPlatformLabel(platform)"
             data-testid="platform-logo"
             class="size-full"
