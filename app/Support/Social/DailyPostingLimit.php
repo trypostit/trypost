@@ -8,6 +8,7 @@ use App\Enums\Post\DailyLimit;
 use App\Enums\Post\PublishStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
+use App\Jobs\PublishToSocialPlatform;
 use App\Models\Post;
 use App\Services\Social\Meta\PublishingQuota;
 use App\Support\ThreadReplies;
@@ -134,6 +135,9 @@ class DailyPostingLimit
                             ->where('posts.published_at', '<=', $now))))
                 ->orWhere(fn (Builder $inFlight) => $inFlight
                     ->where('posts.publish_status', PublishStatus::Publishing)
-                    ->where('posts.publication_updated_at', '>=', $now->subHours(self::IN_FLIGHT_HOURS))));
+                    ->where('posts.publication_updated_at', '>=', $now->subHours(self::IN_FLIGHT_HOURS)))
+                ->orWhere(fn (Builder $retrying) => $retrying
+                    ->where('posts.publish_status', PublishStatus::Retrying)
+                    ->whereNotNull('posts.error_context->'.PublishToSocialPlatform::DAILY_LIMIT_PASSED_KEY)));
     }
 }

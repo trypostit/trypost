@@ -6,6 +6,7 @@ use App\Enums\Post\DailyLimit;
 use App\Enums\Post\PublishStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
+use App\Jobs\PublishToSocialPlatform;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
@@ -127,6 +128,19 @@ test('posts publishing in the last hour count, stuck ones do not', function () {
     expect(DailyPostingLimit::exceededBy($post))->toBeNull();
 
     $stuck->forceFill(['publication_updated_at' => now()->subMinutes(30)])->save();
+    expect(DailyPostingLimit::exceededBy($post))->toBe(DailyLimit::Channel);
+});
+
+test('a post retrying after it passed the check counts, one retrying before it does not', function () {
+    config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
+    $account = SocialAccount::factory()->tiktok()->create();
+    $post = dailyLimitCandidate($account);
+    $retrying = Post::factory()->forAccount($account)->publishing()->create();
+
+    $retrying->writePublication(['publish_status' => PublishStatus::Retrying, 'error_context' => ['retry_count' => 1]]);
+    expect(DailyPostingLimit::exceededBy($post))->toBeNull();
+
+    $retrying->writePublication(['error_context' => ['retry_count' => 1, PublishToSocialPlatform::DAILY_LIMIT_PASSED_KEY => now()->subHours(3)->toIso8601String()]]);
     expect(DailyPostingLimit::exceededBy($post))->toBe(DailyLimit::Channel);
 });
 
