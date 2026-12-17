@@ -81,7 +81,7 @@ class GetChannelInsightsTool extends Tool
             'range' => $schema->string()->enum(Arr::pluck(DateRangePreset::app(), 'value'))->description('Optional range preset: 7d, 30d, mtd or custom. Defaults to 30d; custom requires start and end, other presets ignore them.'),
             'start' => $schema->string()->description('Optional start date in YYYY-MM-DD format.'),
             'end' => $schema->string()->description('Optional end date in YYYY-MM-DD format.'),
-            'period' => $schema->string()->enum(['current', 'previous'])->description('Optional publication period the ranking reads (current or previous range); echoed back in filters.period.'),
+            'period' => $schema->string()->enum(['current', 'previous'])->description('Optional publication period the ranking reads (current or previous range); a YouTube channel always reads the current range. Echoed back in filters.period.'),
             'sort' => $schema->string()->enum(ChannelMetrics::sortable())->description('Optional metric the publication ranking sorts by; echoed back in filters.sort, falling back to the first metric the channel reports.'),
             'labels' => $schema->array()->items($schema->string())->description('Optional workspace label UUIDs; only posts with one of them count. A deleted or unknown label matches nothing.'),
             'untagged' => $schema->boolean()->description('Optional: include posts without labels (and posts published outside TryPost).'),

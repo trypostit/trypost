@@ -66,6 +66,15 @@ enum Platform: string
         return $this !== self::YouTube;
     }
 
+    public function insightsPeriod(?string $requested): string
+    {
+        if (! $this->showsDerivedMetrics()) {
+            return 'current';
+        }
+
+        return $requested ?? 'current';
+    }
+
     public function reportsPublicationFollows(): bool
     {
         return match ($this) {

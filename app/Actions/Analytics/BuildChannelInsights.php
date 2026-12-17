@@ -35,7 +35,7 @@ class BuildChannelInsights
         ['bounds' => $bounds, 'range' => $current] = data_get($context, 'resolved');
 
         return [
-            'filters' => $this->filters($context, $validated),
+            'filters' => $this->filters($channel, $context, $validated),
             'available_metrics' => data_get($context, 'metrics'),
             'summary' => $this->analytics->execute($channel->workspace, $current, $bounds, $channel, data_get($context, 'key'), $user->week_starts_on, data_get($context, 'filter')),
             'metric_series' => [
@@ -53,8 +53,8 @@ class BuildChannelInsights
     {
         $context = $this->context($channel, $user, $validated);
         $current = data_get($context, 'resolved.range');
-        $range = data_get($validated, 'period', 'current') === 'previous' ? $current->previous() : $current;
-        $filters = $this->filters($context, $validated);
+        $filters = $this->filters($channel, $context, $validated);
+        $range = data_get($filters, 'period') === 'previous' ? $current->previous() : $current;
 
         return [
             'filters' => $filters,
@@ -87,7 +87,7 @@ class BuildChannelInsights
      * @param  array<string, mixed>  $validated
      * @return array{range: string, start: string, end: string, period: string, sort: string, labels: list<string>, untagged: bool, types: list<string>}
      */
-    private function filters(array $context, array $validated): array
+    private function filters(SocialAccount $channel, array $context, array $validated): array
     {
         $current = data_get($context, 'resolved.range');
         $filter = data_get($context, 'filter');
@@ -96,7 +96,7 @@ class BuildChannelInsights
             'range' => data_get($context, 'range'),
             'start' => $current->start->toDateString(),
             'end' => $current->end->toDateString(),
-            'period' => data_get($validated, 'period', 'current'),
+            'period' => $channel->platform->insightsPeriod(data_get($validated, 'period')),
             'sort' => ChannelMetrics::sortFor(data_get($validated, 'sort'), data_get($context, 'metrics')),
             'labels' => $filter->labelIds,
             'untagged' => $filter->untagged,

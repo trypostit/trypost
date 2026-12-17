@@ -40,6 +40,7 @@ import { useUserStorage } from '@/composables/app/useBrowserStorage';
 import { usePostDetails } from '@/composables/app/usePostDetails';
 import date from '@/date';
 import { videoFrameUrl } from '@/lib/app/videoFrame';
+import { filled } from '@/lib/helpers';
 import { isVideo } from '@/lib/mediaType';
 import {
     copyToClipboard,
@@ -51,6 +52,7 @@ import type {
     ChannelInsightsFilters,
     ChannelPublicationPage,
     ChannelPublicationRow,
+    DateRange,
     PublicationPeriod,
     SummaryMetric,
 } from '@/types/analytics';
@@ -138,17 +140,30 @@ const periods = [
         test: 'insights-period-previous',
     },
 ] as const;
-const periodRange = computed(() =>
-    props.filters.period === 'previous'
-        ? props.report.previous_range
-        : props.report.range,
-);
-const postCount = computed(
-    () =>
-        (props.filters.period === 'previous'
-            ? props.report.summary.posts.previous
-            : props.report.summary.posts.value) ?? 0,
-);
+const comparesPeriods = computed(() => filled(props.report.previous_range));
+const periodRange = computed((): DateRange => {
+    const previous = props.report.previous_range;
+
+    if (props.filters.period !== 'previous') {
+        return props.report.range;
+    }
+
+    if (!filled(previous)) {
+        return props.report.range;
+    }
+
+    return previous;
+});
+const postCount = computed((): number => {
+    const posts = props.report.summary.posts;
+    const count = props.filters.period === 'previous' ? posts.previous : posts.value;
+
+    if (!filled(count)) {
+        return 0;
+    }
+
+    return count;
+});
 
 const rows = computed<ChannelPublicationRow[]>(
     () => props.publications?.data ?? [],
@@ -255,7 +270,7 @@ const display = (row: ChannelPublicationRow, key: SummaryMetric): string => {
         :range="periodRange"
         flush
     >
-        <template #actions>
+        <template v-if="comparesPeriods" #actions>
             <AnalyticsModeToggle
                 :model-value="filters.period"
                 label="analytics.channel.performance"

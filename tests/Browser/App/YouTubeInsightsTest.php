@@ -263,6 +263,75 @@ test('a youtube channel insights page shows no engagement rate, change or rank',
         ->assertNoJavaScriptErrors();
 });
 
+test('a youtube channel insights page has no previous period, even when asked for one, and calls its metrics subscribers', function () {
+    $channel = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
+    youtubeNamesPreviousPeriod($channel);
+
+    foreach (range(2, 6) as $daysAgo) {
+        AnalyticsAccountDailySnapshot::factory()->create([
+            'workspace_id' => $channel->workspace_id,
+            'social_account_id' => $channel->id,
+            'social_account_key' => $channel->id,
+            'platform' => $channel->platform,
+            'network' => $channel->platform->network(),
+            'platform_user_id' => $channel->platform_user_id,
+            'date' => now()->subDays($daysAgo)->toDateString(),
+            'followers_count' => 500 - ($daysAgo * 10),
+        ]);
+    }
+
+    $this->actingAs($this->user);
+    $page = visit(route('app.channels.insights', [$channel, 'period' => 'previous']));
+    waitFor($page, '[data-testid^="insights-posts-link-"]');
+    waitFor($page, '@insights-metrics-legend-posts');
+
+    $page->assertMissing('@analytics-range-previous')
+        ->assertMissing('@insights-metrics-modes')
+        ->assertMissing('@insights-period-previous')
+        ->assertMissing('@insights-metrics-insight')
+        ->click('@insights-preset-audience_growth');
+    waitFor($page, '@insights-metrics-legend-followers');
+
+    $page->assertSeeIn('@insights-metrics-legend-followers', 'Subscribers')
+        ->assertSeeIn('@insights-metrics-legend-net_followers', 'Net New Subscribers')
+        ->assertDontSeeIn('@insights-metrics', 'Followers')
+        ->assertMissing('@insights-metrics-insight')
+        ->assertNoJavaScriptErrors();
+});
+
+test('another network channel insights page keeps its previous period and followers', function () {
+    $channel = youtubeNamesBrowserChannel($this->user, Platform::Instagram);
+    youtubeNamesPreviousPeriod($channel);
+
+    $this->actingAs($this->user);
+    $page = visit(route('app.channels.insights', $channel));
+    waitFor($page, '@insights-metrics-legend-posts');
+
+    $page->assertPresent('@analytics-range-previous')
+        ->assertPresent('@insights-metrics-modes')
+        ->assertPresent('@insights-period-previous')
+        ->click('@insights-preset-audience_growth');
+    waitFor($page, '@insights-metrics-legend-followers');
+
+    $page->assertSeeIn('@insights-metrics-legend-followers', 'Followers')
+        ->assertNoJavaScriptErrors();
+});
+
+test('workspace insights of youtube alone compare with no previous period, while a mix with another network still does', function () {
+    $youtube = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
+    youtubeNamesPreviousPeriod($youtube);
+    youtubeNamesBrowserChannel($this->user, Platform::Instagram);
+
+    $this->actingAs($this->user);
+    $page = visit(route('app.insights', ['channels' => [$youtube->id]]));
+    waitFor($page, '@analytics-top-post');
+    $page->assertMissing('@analytics-range-previous')->assertNoJavaScriptErrors();
+
+    $page = visit(route('app.insights'));
+    waitFor($page, '@analytics-top-post');
+    $page->assertPresent('@analytics-range-previous')->assertNoJavaScriptErrors();
+});
+
 test('workspace insights filtered to youtube show no engagement rate, change or rank', function () {
     $youtube = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
     youtubeNamesPreviousPeriod($youtube);

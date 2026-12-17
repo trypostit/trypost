@@ -399,3 +399,25 @@ test('a channel without follower history has no growth rate', function () {
             ->loadDeferredProps(fn (Assert $reload) => $reload
                 ->where('metricSeries.growth', null)));
 });
+
+test('a youtube channel gets only the selected period, with no previous period to compare', function () {
+    $youtube = SocialAccount::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'platform' => Platform::YouTube,
+    ]);
+    $end = CarbonImmutable::parse(now('UTC')->toDateString(), 'UTC');
+    $start = $end->subDays(6);
+    seriesPublication($this, $youtube, $start->addDay()->setTime(10, 0)->toDateTimeString(), ['views_count' => 30]);
+    seriesPublication($this, $youtube, $start->subDays(3)->setTime(10, 0)->toDateTimeString(), ['views_count' => 70]);
+    seriesFollowers($youtube, $start->subDays(2)->toDateString(), 100);
+    seriesFollowers($youtube, $end->subDay()->toDateString(), 120);
+
+    $series = buildSeries($youtube, new DateRange($start, $end));
+
+    expect($series['previous_range'])->toBeNull()
+        ->and($series['previous'])->toBe([])
+        ->and(collect($series['totals']['previous'])->filter()->all())->toBe([])
+        ->and($series['totals']['current']['posts'])->toBe(1)
+        ->and($series['totals']['current']['views'])->toBe(30)
+        ->and($series['totals']['current']['followers'])->toBe(120);
+});

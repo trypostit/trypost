@@ -55,6 +55,7 @@ import {
     monthLabel,
     POST_TOTAL_METRICS,
     type MetricDelta,
+    type MetricInsight,
     seriesDelta,
     shownPeriod,
     seriesFor,
@@ -68,6 +69,7 @@ import {
     withoutChanges,
 } from '@/lib/app/insightsShare';
 import type { ShareMetricOption } from '@/lib/app/shareCard';
+import { filled } from '@/lib/helpers';
 import type {
     ChannelMetricSeries,
     DateRange,
@@ -196,11 +198,17 @@ const enoughHistory = computed(() =>
         ? hasEnoughHistory(chartSeries.value, specs.value, chartMode.value)
         : false,
 );
-const insight = computed(() =>
-    props.series
-        ? metricInsight(props.series, activeSelection.value, chartMode.value)
-        : null,
-);
+const insight = computed((): MetricInsight | null => {
+    if (!props.series) {
+        return null;
+    }
+
+    if (!showsDerivedMetrics.value) {
+        return null;
+    }
+
+    return metricInsight(props.series, activeSelection.value, chartMode.value);
+});
 const insightIcon = computed(() => {
     if (
         insight.value?.subject === 'audience_compared' ||
@@ -231,14 +239,41 @@ const rangeCaption = computed(() => {
 
     return date.formatDayMonthYearRange(props.series.range);
 });
-/** The period the chart shows: the previous one in the Comparison view. */
-const shownRange = (series: ChannelMetricSeries): DateRange => {
-    if (chartMode.value === 'previous') {
-        return series.previous_range;
+/** The selected period and the one it is compared with, when the channel has one. */
+const comparedRanges = computed((): { range: DateRange; previous: DateRange } | null => {
+    const series = props.series;
+
+    if (!series) {
+        return null;
     }
 
-    return series.range;
+    if (!filled(series.previous_range)) {
+        return null;
+    }
+
+    return { range: series.range, previous: series.previous_range };
+});
+const showsPreviousColumn = computed((): boolean => {
+    if (growthRate.value) {
+        return false;
+    }
+
+    return filled(comparedRanges.value);
+});
+/** The period the chart shows: the previous one in the Comparison view. */
+const shownRange = (series: ChannelMetricSeries): DateRange => {
+    if (chartMode.value !== 'previous') {
+        return series.range;
+    }
+
+    if (!filled(series.previous_range)) {
+        return series.range;
+    }
+
+    return series.previous_range;
 };
+const seriesName = (metric: SeriesMetric): string =>
+    nameKey(`analytics.channel.series.${metric}`);
 
 /** The period the share card names, as the page's subtitle does: the growth rate's months, else the days shown. */
 const shareRange = (series: ChannelMetricSeries): string => {
@@ -361,10 +396,11 @@ const changeMode = (value: string): void => {
                 >
             </template>
             <ComparedRange
-                v-else-if="series"
-                :range="series.range"
-                :previous="series.previous_range"
+                v-else-if="comparedRanges"
+                :range="comparedRanges.range"
+                :previous="comparedRanges.previous"
             />
+            <template v-else>{{ rangeCaption }}</template>
         </template>
 
         <div data-testid="insights-metrics">
@@ -562,11 +598,7 @@ const changeMode = (value: string): void => {
                                 >
                                     <span
                                         class="text-sm whitespace-nowrap text-muted-foreground"
-                                        >{{
-                                            $t(
-                                                `analytics.channel.series.${spec.metric}`,
-                                            )
-                                        }}</span
+                                        >{{ $t(seriesName(spec.metric)) }}</span
                                     >
                                     <span class="flex items-center gap-3">
                                         <span class="flex items-center gap-1.5">
@@ -693,19 +725,20 @@ const changeMode = (value: string): void => {
                                         :key="spec.metric"
                                     >
                                         <th scope="col">
-                                            {{
-                                                $t(
-                                                    `analytics.channel.series.${spec.metric}`,
-                                                )
-                                            }}
+                                            {{ $t(seriesName(spec.metric)) }}
                                         </th>
-                                        <th v-if="!growthRate" scope="col">
+                                        <th
+                                            v-if="showsPreviousColumn"
+                                            scope="col"
+                                        >
                                             {{
                                                 $t(
                                                     'analytics.channel.metrics_card.previous_value',
                                                     {
                                                         metric: $t(
-                                                            `analytics.channel.series.${spec.metric}`,
+                                                            seriesName(
+                                                                spec.metric,
+                                                            ),
                                                         ),
                                                     },
                                                 )
@@ -739,7 +772,7 @@ const changeMode = (value: string): void => {
                                                 )
                                             }}
                                         </td>
-                                        <td v-if="!growthRate">
+                                        <td v-if="showsPreviousColumn">
                                             {{
                                                 formatSeriesValue(
                                                     chartSeries.previous[index]

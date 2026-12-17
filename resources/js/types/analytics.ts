@@ -117,7 +117,7 @@ export interface CoverageRow {
 export interface AnalyticsReport {
     bounds: { min: string | null; max: string | null };
     range: DateRange;
-    previous_range: DateRange;
+    previous_range: DateRange | null;
     summary: {
         posts: Comparison;
         followers: Comparison;
@@ -230,7 +230,7 @@ export interface ChannelMetricSeries {
     resolution: BucketResolution;
     metrics: SeriesMetric[];
     range: DateRange;
-    previous_range: DateRange;
+    previous_range: DateRange | null;
     current: MetricSeriesPoint[];
     previous: MetricSeriesPoint[];
     totals: { current: SeriesValues; previous: SeriesValues };

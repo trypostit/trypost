@@ -752,7 +752,7 @@ function seedYouTubeInsightsParity(Workspace $workspace, Platform $platform = Pl
     return ['account' => $account, 'range' => ['start' => $start->toDateString(), 'end' => $end->toDateString()]];
 }
 
-test('a youtube channel gets no number worked out from its data on web, api and mcp', function () {
+test('a youtube channel gets no number worked out from its data and no previous period on web, api and mcp', function () {
     ['account' => $account, 'range' => $range] = seedYouTubeInsightsParity($this->workspace);
     $query = [...$range, 'sort' => 'reactions'];
     $web = webChannelInsightsProps($this, $this->user, $account, $query);
@@ -769,6 +769,14 @@ test('a youtube channel gets no number worked out from its data on web, api and 
         ->getJson(route('api.analytics.index', [...$range, 'channels' => [$account->id]]))
         ->assertOk()
         ->json();
+
+    foreach ([data_get($api, 'summary'), $report] as $workspaceReport) {
+        expect(data_get($workspaceReport, 'previous_range'))->toBeNull()
+            ->and(collect(data_get($workspaceReport, 'summary'))->pluck('previous')->filter()->all())->toBe([]);
+    }
+
+    expect(data_get($api, 'metric_series.previous_range'))->toBeNull()
+        ->and(data_get($api, 'metric_series.previous'))->toBe([]);
 
     foreach ([data_get($api, 'summary.summary'), data_get($report, 'summary')] as $summary) {
         expect(data_get($summary, 'reactions.value'))->toBe(30)
@@ -803,6 +811,28 @@ test('a youtube channel gets no number worked out from its data on web, api and 
         ->tool(GetAnalyticsReportTool::class, [...$range, 'channels' => [$account->id]])
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json) => $json->where('summary', $report['summary'])->etc());
+});
+
+test('a youtube channel asked for its previous period lists the selected period on web, api and mcp', function () {
+    ['account' => $account, 'range' => $range] = seedYouTubeInsightsParity($this->workspace);
+    $query = [...$range, 'sort' => 'reactions', 'period' => 'previous'];
+    $web = webChannelInsightsProps($this, $this->user, $account, $query);
+
+    $list = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.channels.insights.publications', [$account, ...$query]))
+        ->assertOk();
+
+    expect(data_get($web, 'filters.period'))->toBe('current')
+        ->and(collect(data_get($web, 'publications.data'))->pluck('metrics.reactions')->all())->toBe([20, 10])
+        ->and($list->json('filters.period'))->toBe('current')
+        ->and($list->json('data'))->toEqual(data_get($web, 'publications.data'));
+    TryPostServer::actingAs($this->user)
+        ->tool(ListChannelPublicationsTool::class, ['account_id' => $account->id, ...$query])
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json) => $json
+            ->where('publications', $list->json('data'))
+            ->where('filters.period', 'current')
+            ->etc());
 });
 
 test('sorting a youtube channel by engagement rate falls back to likes on web, api and mcp', function () {

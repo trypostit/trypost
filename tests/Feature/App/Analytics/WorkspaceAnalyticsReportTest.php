@@ -586,7 +586,7 @@ test('the workspace totals weigh the average watch time by post and keep a metri
         ->and(data_get($report, 'summary.saves.value'))->toBeNull();
 });
 
-test('a youtube channel carries none of the numbers insights works out from its data, beside another network', function () {
+test('a youtube channel carries none of the numbers insights works out from its data nor its previous period, beside another network', function () {
     $workspace = Workspace::factory()->create();
     $youtube = analyticsReportAccount($workspace, Platform::YouTube);
     $instagram = analyticsReportAccount($workspace, Platform::Instagram);
@@ -605,9 +605,10 @@ test('a youtube channel carries none of the numbers insights works out from its 
     $topPosts = collect(data_get($report, 'top_posts.reactions'))->keyBy('platform');
     $topComments = collect(data_get($report, 'top_posts.comments'))->keyBy('platform');
 
-    expect(data_get($performance, 'youtube.reactions'))->toBe(['value' => 10, 'previous' => 5, 'change' => null])
+    expect(data_get($performance, 'youtube.reactions'))->toBe(['value' => 10, 'previous' => null, 'change' => null])
         ->and(data_get($performance, 'youtube.engagement_rate.value'))->toBeNull()
-        ->and(data_get($performance, 'instagram.reactions.change'))->toBe(100.0)
+        ->and(data_get($performance, 'instagram.reactions'))->toBe(['value' => 10, 'previous' => 5, 'change' => 100.0])
+        ->and(data_get($report, 'previous_range'))->not->toBeNull()
         ->and(data_get($performance, 'instagram.engagement_rate.value'))->not->toBeNull()
         ->and(data_get($followers, 'youtube.value'))->toBe(150)
         ->and(data_get($followers, 'youtube.growth'))->toBeNull()
@@ -619,7 +620,7 @@ test('a youtube channel carries none of the numbers insights works out from its 
         ->and(data_get($topComments, 'instagram.rank'))->not->toBeNull();
 });
 
-test('a workspace whose only channel is youtube gets no change worked out in its summary, with no channel picked', function () {
+test('a workspace whose only channel is youtube gets no change and no previous period in its summary, with no channel picked', function () {
     $workspace = Workspace::factory()->create();
     $youtube = analyticsReportAccount($workspace, Platform::YouTube);
     $today = CarbonImmutable::parse(now('UTC')->toDateString(), 'UTC');
@@ -628,10 +629,14 @@ test('a workspace whose only channel is youtube gets no change worked out in its
     analyticsReportPublication($youtube, $today->subDays(15)->setTime(10, 0)->toDateTimeString(), 5, 1, 6, 60);
     analyticsReportPublication($youtube, $today->subDay()->setTime(10, 0)->toDateTimeString(), 10, 2, 12, 100);
 
-    $summary = data_get(app(BuildWorkspaceAnalyticsReport::class)->execute($workspace, new DateRange($today->subDays(9), $today)), 'summary');
+    $report = app(BuildWorkspaceAnalyticsReport::class)->execute($workspace, new DateRange($today->subDays(9), $today));
+    $summary = data_get($report, 'summary');
 
     expect(data_get($summary, 'reactions.value'))->toBe(10)
         ->and(collect($summary)->pluck('change')->filter()->all())->toBe([])
+        ->and(collect($summary)->pluck('previous')->filter()->all())->toBe([])
+        ->and(data_get($report, 'previous_range'))->toBeNull()
+        ->and(data_get($report, 'performance.0.reactions.previous'))->toBeNull()
         ->and(data_get($summary, 'engagement_rate.value'))->toBeNull();
 });
 

@@ -79,7 +79,8 @@ class BuildWorkspaceAnalyticsReport
         $previous = $range->previous();
         $publications = $this->publications->execute($workspace, $previous, $range, $accountKeys, $weekStart, $filter);
         $followers = $this->followers->execute($workspace, $previous, $range, $channelKeys);
-        $summary = $this->summaryAsGiven($workspace, $channelKeys, $this->summary($publications, $followers));
+        $onlyYouTube = $this->onlyYouTubeInView($workspace, $channelKeys);
+        $summary = $this->summaryAsGiven($onlyYouTube, $this->summary($publications, $followers));
 
         $topPosts = data_get($publications, 'top_posts');
         $postAccounts = data_get($publications, 'posts.accounts');
@@ -96,7 +97,7 @@ class BuildWorkspaceAnalyticsReport
         return [
             'bounds' => $bounds ?? $this->bounds->execute($workspace, $accountKeys, $range->timezone),
             'range' => $range->toArray(),
-            'previous_range' => $previous->toArray(),
+            'previous_range' => $this->previousRange($onlyYouTube, $previous),
             'summary' => $summary,
             'followers' => [
                 ...data_get($followers, 'followers'),
@@ -153,18 +154,27 @@ class BuildWorkspaceAnalyticsReport
         ];
     }
 
+    /** @return array{start: string, end: string}|null */
+    private function previousRange(bool $onlyYouTube, DateRange $previous): ?array
+    {
+        if ($onlyYouTube) {
+            return null;
+        }
+
+        return $previous->toArray();
+    }
+
     /**
-     * @param  array<string, string>|null  $channelKeys
      * @param  array<string, array{value: mixed, previous: mixed, change: mixed}>  $summary
      * @return array<string, array{value: mixed, previous: mixed, change: mixed}>
      */
-    private function summaryAsGiven(Workspace $workspace, ?array $channelKeys, array $summary): array
+    private function summaryAsGiven(bool $onlyYouTube, array $summary): array
     {
-        if (! $this->onlyYouTubeInView($workspace, $channelKeys)) {
+        if (! $onlyYouTube) {
             return $summary;
         }
 
-        $summary = collect($summary)->map(fn (array $metric): array => [...$metric, 'change' => null])->all();
+        $summary = collect($summary)->map(fn (array $metric): array => [...$metric, 'previous' => null, 'change' => null])->all();
 
         foreach (self::WORKED_OUT_PER_CHANNEL as $metric) {
             data_set($summary, $metric, ['value' => null, 'previous' => null, 'change' => null]);
@@ -216,6 +226,7 @@ class BuildWorkspaceAnalyticsReport
             }
 
             foreach (BuildPublicationAnalyticsReport::PERFORMANCE_METRICS as $metric) {
+                data_set($row, "{$metric}.previous", null);
                 data_set($row, "{$metric}.change", null);
             }
 

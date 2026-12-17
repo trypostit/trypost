@@ -198,7 +198,7 @@ class ChannelController extends Controller
             $request->safe()->only(['range', 'start', 'end']),
             $request->user()->timezone,
         );
-        $period = $request->validated('period', 'current');
+        $period = $account->platform->insightsPeriod($request->validated('period'));
         $filter = $request->publicationFilter();
         $accountKey = $accountKeys->for($account);
         $resolved = null;
