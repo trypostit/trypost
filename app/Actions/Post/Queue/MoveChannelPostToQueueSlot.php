@@ -33,8 +33,16 @@ class MoveChannelPostToQueueSlot
                 ->onChannels([$channel->id])
                 ->find($postId);
 
-            if (blank($post) || ! self::canMove($post) || ! self::isFreeSlot($channel, $post, $slotAt)) {
-                throw ValidationException::withMessages(['slot_at' => __('posts.errors.queue_order_stale')]);
+            if (blank($post)) {
+                throw self::stale();
+            }
+
+            if (! self::canMove($post)) {
+                throw self::stale();
+            }
+
+            if (! self::isFreeSlot($channel, $post, $slotAt)) {
+                throw self::stale();
             }
 
             return UpdatePost::execute($channel->workspace, $post, [
@@ -50,6 +58,11 @@ class MoveChannelPostToQueueSlot
     public static function withinQueueWindow(CarbonInterface $slotAt): bool
     {
         return $slotAt->lessThanOrEqualTo(now()->addDays(BuildPublishPageProps::MAX_QUEUE_DAYS));
+    }
+
+    private static function stale(): ValidationException
+    {
+        return ValidationException::withMessages(['slot_at' => __('posts.errors.queue_order_stale')]);
     }
 
     private static function canMove(Post $post): bool

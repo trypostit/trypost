@@ -6,11 +6,13 @@ use App\Actions\Post\BuildPublishPageProps;
 use App\Actions\Post\Queue\ListFreeQueueSlots;
 use App\Actions\Post\Queue\ReflowChannelQueue;
 use App\Actions\Post\UpdatePostRecurrence;
+use App\Enums\Post\PublishStatus;
 use App\Enums\Post\QueuePosition;
 use App\Enums\Post\ScheduleMode;
 use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
+use App\Exceptions\Social\ErrorCategory;
 use App\Http\Resources\App\ChannelPostingScheduleResource;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Post\ClearPostRecurrenceTool;
@@ -611,6 +613,58 @@ test('moving a scheduled post onto a free slot through the web, the api and the 
         $fresh = $posts[$position]->fresh();
         expect($fresh->schedule_mode)->toBe(ScheduleMode::Queue)->and($fresh->scheduled_at->equalTo($slots[$slot]))->toBeTrue();
     }
+});
+
+function schedulingParityFailedPost(SocialAccount $account, string $workspaceId, string $userId, ErrorCategory $category): Post
+{
+    return Post::factory()->forAccount($account, ContentType::LinkedInPost)->failed()->create([
+        'workspace_id' => $workspaceId,
+        'user_id' => $userId,
+        'content' => 'Failed post',
+        'schedule_mode' => ScheduleMode::Custom,
+        'scheduled_at' => now()->subHour(),
+        'error_context' => ['category' => $category->value, 'failed_at' => now()->subHour()->toIso8601String()],
+    ])->refresh();
+}
+
+test('moving a post failed for the daily limit onto a free slot reschedules it on the web, the api and the mcp tool', function () {
+    $slots = collect($this->account->posting_schedule->nextSlots(now()->addMinute(), 'UTC', 6));
+    $posts = collect(range(0, 2))->map(fn (): Post => schedulingParityFailedPost($this->account, $this->workspace->id, $this->user->id, ErrorCategory::DailyLimit));
+
+    $this->actingAs($this->user)->putJson(route('app.channels.queue.slot', $this->account), ['post_id' => $posts[0]->id, 'slot_at' => $slots[1]->toIso8601ZuluString()])->assertRedirect();
+    auth()->forgetGuards();
+    $this->withHeaders(parityApi($this->token))->putJson(route('api.channels.queue.slot', $this->account), ['post_id' => $posts[1]->id, 'slot_at' => $slots[2]->toIso8601ZuluString()])
+        ->assertOk()->assertJsonPath('status', 'scheduled')->assertJsonPath('schedule_mode', 'queue');
+    auth()->forgetGuards();
+    TryPostServer::actingAs($this->user)->tool(MovePostToSlotTool::class, ['account_id' => $this->account->id, 'post_id' => $posts[2]->id, 'slot_at' => $slots[3]->toIso8601ZuluString()])
+        ->assertOk()->assertStructuredContent(fn ($json) => $json->where('id', $posts[2]->id)->where('schedule_mode', 'queue')->where('status', 'scheduled')->etc());
+
+    foreach ([1, 2, 3] as $position => $slot) {
+        $fresh = $posts[$position]->fresh();
+        expect($fresh->status)->toBe(Status::Scheduled)
+            ->and($fresh->schedule_mode)->toBe(ScheduleMode::Queue)
+            ->and($fresh->scheduled_at->equalTo($slots[$slot]))->toBeTrue()
+            ->and($fresh->publish_status)->toBe(PublishStatus::Pending)
+            ->and($fresh->error_message)->toBeNull()
+            ->and($fresh->error_context)->toBeNull();
+    }
+});
+
+test('moving a post failed for another reason onto a free slot is refused on every surface', function () {
+    $slot = $this->account->posting_schedule->nextSlots(now()->addMinute(), 'UTC', 2)[1]->toIso8601ZuluString();
+    $post = schedulingParityFailedPost($this->account, $this->workspace->id, $this->user->id, ErrorCategory::Permission);
+
+    $this->actingAs($this->user)->putJson(route('app.channels.queue.slot', $this->account), ['post_id' => $post->id, 'slot_at' => $slot])
+        ->assertUnprocessable()->assertJsonValidationErrors(['slot_at' => __('posts.errors.queue_order_stale')]);
+    auth()->forgetGuards();
+    $this->withHeaders(parityApi($this->token))->putJson(route('api.channels.queue.slot', $this->account), ['post_id' => $post->id, 'slot_at' => $slot])
+        ->assertUnprocessable()->assertJsonValidationErrors(['slot_at' => __('posts.errors.queue_order_stale')]);
+    TryPostServer::actingAs($this->user)->tool(MovePostToSlotTool::class, ['account_id' => $this->account->id, 'post_id' => $post->id, 'slot_at' => $slot])
+        ->assertHasErrors([__('posts.errors.queue_order_stale')]);
+
+    $fresh = $post->fresh();
+    expect($fresh->status)->toBe(Status::Failed)
+        ->and($fresh->schedule_mode)->toBe(ScheduleMode::Custom);
 });
 
 test('moving a post onto a taken, pending-held or off-schedule slot, or another workspace post, is refused on every surface', function () {
