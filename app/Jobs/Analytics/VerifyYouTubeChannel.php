@@ -12,6 +12,7 @@ use App\Enums\Post\Origin;
 use App\Enums\Post\PublishStatus;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
+use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Jobs\Post\ImportExternalPostMedia;
 use App\Models\AnalyticsPublication;
 use App\Models\Post;
@@ -42,7 +43,9 @@ class VerifyYouTubeChannel implements ShouldBeUnique, ShouldQueue
 
     private const int BATCH_SIZE = 50;
 
-    public int $tries = 1;
+    private const array RETRIED_CATEGORIES = ['transient', 'rate_limited'];
+
+    public int $tries = 3;
 
     public int $timeout = 600;
 
@@ -51,6 +54,12 @@ class VerifyYouTubeChannel implements ShouldBeUnique, ShouldQueue
     public function __construct(public string $socialAccountId)
     {
         $this->onQueue('analytics');
+    }
+
+    /** @return list<int> */
+    public function backoff(): array
+    {
+        return [300, 1800];
     }
 
     public function uniqueId(): string
@@ -77,6 +86,19 @@ class VerifyYouTubeChannel implements ShouldBeUnique, ShouldQueue
             return;
         }
 
+        try {
+            $this->verify($channel, $collector);
+        } catch (AnalyticsCollectionException $exception) {
+            if (in_array($exception->category, self::RETRIED_CATEGORIES, true)) {
+                throw $exception;
+            }
+
+            $this->fail($exception);
+        }
+    }
+
+    private function verify(SocialAccount $channel, YouTubePublicationCollector $collector): void
+    {
         $channelRow = $collector->channel($channel);
         $readStartedAt = CarbonImmutable::now('UTC')->startOfSecond();
         $missing = collect();

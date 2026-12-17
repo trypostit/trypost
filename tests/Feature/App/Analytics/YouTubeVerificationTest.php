@@ -437,6 +437,35 @@ test('an answer without a video list, a timeout, a second batch or a single read
         ->and(AnalyticsPublication::query()->whereBelongsTo($channel, 'socialAccount')->count())->toBe(51);
 })->with(['no video list', 'timeout', 'second batch', 'single read']);
 
+test('a verification youtube refuses for good fails at once, without another try', function (int $status) {
+    Http::fake([...fakeYouTubeChannel(), config('trypost.platforms.youtube.data_api').'/videos*' => Http::response(['error' => ['code' => $status]], $status)]);
+    $channel = verifiedYouTubeChannel(['stored_data_expires_at' => now()->addDays(4)]);
+    storedVideo($channel, 'video-1');
+    $job = (new VerifyYouTubeChannel($channel->id))->withFakeQueueInteractions();
+
+    app()->call([$job, 'handle']);
+
+    $job->assertFailed();
+})->with([401, 403, 404]);
+
+test('a verification that fails for now is tried again 5 and then 30 minutes later', function (string $failure) {
+    Http::fake([...fakeYouTubeChannel(), config('trypost.platforms.youtube.data_api').'/videos*' => match ($failure) {
+        'server error' => Http::response(['error' => ['code' => 500]], 500),
+        'rate limit' => Http::response(['error' => ['code' => 429]], 429),
+        'quota' => Http::response(['error' => ['code' => 403, 'errors' => [['reason' => 'quotaExceeded']]]], 403),
+        'timeout' => fn () => throw new ConnectionException('timed out'),
+    }]);
+    $channel = verifiedYouTubeChannel(['stored_data_expires_at' => now()->addDays(4)]);
+    storedVideo($channel, 'video-1');
+    $job = (new VerifyYouTubeChannel($channel->id))->withFakeQueueInteractions();
+
+    expect(fn () => app()->call([$job, 'handle']))->toThrow(Exception::class);
+
+    $job->assertNotFailed();
+    expect($job->tries)->toBe(3)
+        ->and($job->backoff())->toBe([300, 1800]);
+})->with(['server error', 'rate limit', 'quota', 'timeout']);
+
 test('the youtube verification runs daily at 04:30 UTC without overlapping', function () {
     $event = collect(app(Schedule::class)->events())
         ->first(fn ($event): bool => str_contains((string) $event->command, 'analytics:verify-youtube-data'));
