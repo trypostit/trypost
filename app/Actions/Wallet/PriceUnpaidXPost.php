@@ -73,6 +73,10 @@ class PriceUnpaidXPost
 
     private function canStillGoOut(Post $post): bool
     {
+        if ($post->failedForDailyLimit()) {
+            return true;
+        }
+
         return match ($post->status) {
             Status::Draft, Status::PendingApproval, Status::Scheduled, Status::Publishing => true,
             Status::Failed => ErrorCategory::tryFromContext($post->error_context)?->isRetryableByUser() === true,
