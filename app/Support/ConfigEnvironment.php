@@ -34,7 +34,7 @@ final class ConfigEnvironment
             return $default;
         }
 
-        if (blank($configured)) {
+        if (! is_numeric($configured) || $configured < 0) {
             return null;
         }
 
