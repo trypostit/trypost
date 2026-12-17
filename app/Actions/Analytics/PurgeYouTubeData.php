@@ -23,13 +23,21 @@ class PurgeYouTubeData
             return;
         }
 
+        self::storedData($account);
+        self::deleteAvatar($account);
+    }
+
+    public static function storedData(SocialAccount $account): void
+    {
+        if ($account->platform !== Platform::YouTube) {
+            return;
+        }
+
         AnalyticsPublication::query()->forProviderIdentity($account)->delete();
         AnalyticsAccountDailySnapshot::query()->forProviderIdentity($account)->delete();
         AnalyticsSyncState::query()->forProviderIdentity($account)->delete();
 
         Cache::forget(YouTubePublicationCollector::uploadsPlaylistCacheKey($account));
-
-        self::deleteAvatar($account);
     }
 
     public static function leftOver(): void

@@ -24,19 +24,23 @@ class RefreshYouTubeChannelIdentity
 
         $previousAvatars = ChannelAvatarFiles::of($channel);
 
-        DB::transaction(function () use ($channel, $row, $avatar, $previousAvatars): void {
-            SocialAccount::query()->whereKey($channel->id)->toBase()->update([
-                'display_name' => data_get($row, 'snippet.title'),
-                'username' => ltrim((string) data_get($row, 'snippet.customUrl', data_get($row, 'id')), '@'),
-                'avatar_url' => $avatar,
-            ]);
+        try {
+            DB::transaction(function () use ($channel, $row, $avatar, $previousAvatars): void {
+                SocialAccount::query()->whereKey($channel->id)->toBase()->update([
+                    'display_name' => data_get($row, 'snippet.title'),
+                    'username' => ltrim((string) data_get($row, 'snippet.customUrl', data_get($row, 'id')), '@'),
+                    'avatar_url' => $avatar,
+                ]);
 
-            Post::query()
-                ->where('social_account_id', $channel->id)
-                ->toBase()
-                ->update($channel->refresh()->channelSnapshot());
+                Post::query()
+                    ->where('social_account_id', $channel->id)
+                    ->toBase()
+                    ->update($channel->refresh()->channelSnapshot());
 
-            ChannelAvatarFiles::deleteUnused($channel, $previousAvatars);
-        });
+                ChannelAvatarFiles::deleteUnused($channel, $previousAvatars);
+            });
+        } finally {
+            ChannelAvatarFiles::deleteUnused($channel, collect([$avatar])->filter());
+        }
     }
 }

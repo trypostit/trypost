@@ -69,7 +69,7 @@ function youtubePublicationOf(SocialAccount $channel): AnalyticsPublication
     ]);
 }
 
-test('connecting a youtube channel gives it 29 days', function () {
+test('connecting a youtube channel gives it the full data lifetime', function () {
     Http::fake();
     $workspace = Workspace::factory()->create();
 
@@ -95,6 +95,7 @@ test('reconnecting a youtube channel keeps its deadline and verifies its stored 
     ]);
     $expiresAt = now()->addDay()->startOfSecond();
     $channel->forceFill(['stored_data_expires_at' => $expiresAt])->saveQuietly();
+    youtubePublicationOf($channel);
 
     SocialAccount::connectIdentity($workspace, Platform::YouTube, 'UC-channel', ['access_token' => 'new-token'], $channel);
 
@@ -102,7 +103,7 @@ test('reconnecting a youtube channel keeps its deadline and verifies its stored 
     Queue::assertPushed(VerifyYouTubeChannel::class, fn (VerifyYouTubeChannel $job): bool => $job->socialAccountId === $channel->id);
 });
 
-test('reconnecting a youtube channel whose data already expired gives it 29 days', function () {
+test('reconnecting a youtube channel whose data already expired gives it the full data lifetime, even with an old deadline close', function () {
     Http::fake();
     Queue::fake([VerifyYouTubeChannel::class]);
     $workspace = Workspace::factory()->create();
@@ -111,7 +112,7 @@ test('reconnecting a youtube channel whose data already expired gives it 29 days
         'status' => Status::Connected,
         'access_token' => 'token',
     ]);
-    $channel->forceFill(['stored_data_expires_at' => null])->saveQuietly();
+    $channel->forceFill(['stored_data_expires_at' => now()->addDay()])->saveQuietly();
 
     SocialAccount::connectIdentity($workspace, Platform::YouTube, 'UC-channel', ['access_token' => 'new-token'], $channel);
 
@@ -179,7 +180,7 @@ test('a failed youtube read does not move the date', function () {
     expect(youtubeDataExpiresAt($channel->fresh())->equalTo($expiresAt))->toBeTrue();
 });
 
-test('a youtube channel past its date loses its stored youtube data and keeps its posts written in TryPost but not those imported from youtube', function () {
+test('a youtube channel past its date loses its stored youtube data, keeps its photo and its posts written in TryPost but not those imported from youtube', function () {
     config(['trypost.self_hosted' => true]);
     Http::fake();
     Log::spy();
@@ -187,31 +188,39 @@ test('a youtube channel past its date loses its stored youtube data and keeps it
     Storage::put('avatars/channel.jpg', 'image');
     $channel = youtubeChannelExpiringAt(now()->subMinute(), ['avatar_url' => 'avatars/channel.jpg']);
     $publication = youtubePublicationOf($channel);
-    $written = Post::factory()->forAccount($channel)->published()->create();
+    $written = Post::factory()->forAccount($channel)->published()->create(['platform_avatar' => 'avatars/channel.jpg']);
     $imported = Post::factory()->forAccount($channel)->imported()->create();
 
     $this->artisan('analytics:expire-youtube-data')->assertSuccessful();
 
     $this->assertDatabaseMissing('analytics_publications', ['id' => $publication->id]);
     $this->assertDatabaseMissing('posts', ['id' => $imported->id]);
-    $this->assertDatabaseHas('posts', ['id' => $written->id, 'platform_avatar' => null]);
-    Storage::assertMissing('avatars/channel.jpg');
+    $this->assertDatabaseHas('posts', ['id' => $written->id, 'platform_avatar' => 'avatars/channel.jpg']);
+    Storage::assertExists('avatars/channel.jpg');
     $channel->refresh();
-    expect($channel->getRawOriginal('avatar_url'))->toBeNull()
+    expect($channel->getRawOriginal('avatar_url'))->toBe('avatars/channel.jpg')
         ->and(youtubeDataExpiresAt($channel)->isSameDay(now()->addDays(YouTubeDataLifetime::DAYS)))->toBeTrue()
-        ->and($channel->status)->toBe(Status::Connected);
+        ->and($channel->status)->toBe(Status::Connected)
+        ->and($channel->refresh_token)->toBe('refresh-secret')
+        ->and(data_get($channel->meta, 'google_user_id'))->toBe('google-user');
     Queue::assertNotPushed(RevokeGoogleGrant::class);
     Log::shouldNotHaveReceived('error');
 });
 
-test('a youtube channel past its date whose account has no app access is revoked and asks to reconnect', function () {
+test('a youtube channel past its date whose account has no app access is revoked and asks to reconnect, keeping its name, handle and photo', function () {
     config(['trypost.self_hosted' => false]);
-    $channel = youtubeChannelExpiringAt(now()->subMinute());
+    Storage::fake();
+    Storage::put('avatars/channel.jpg', 'image');
+    $channel = youtubeChannelExpiringAt(now()->subMinute(), ['display_name' => 'My Channel', 'username' => 'mychannel', 'avatar_url' => 'avatars/channel.jpg']);
 
     $this->artisan('analytics:expire-youtube-data')->assertSuccessful();
 
     $channel->refresh();
-    expect($channel->status)->toBe(Status::TokenExpired)
+    Storage::assertExists('avatars/channel.jpg');
+    expect($channel->getRawOriginal('avatar_url'))->toBe('avatars/channel.jpg')
+        ->and($channel->display_name)->toBe('My Channel')
+        ->and($channel->username)->toBe('mychannel')
+        ->and($channel->status)->toBe(Status::TokenExpired)
         ->and($channel->refresh_token)->toBeNull()
         ->and($channel->access_token)->toBe('')
         ->and(data_get($channel->meta, 'google_user_id'))->toBeNull();
@@ -249,7 +258,83 @@ test('a youtube channel past its date without app access is marked as needing a 
     $channel->refresh();
     expect($channel->status)->toBe(Status::TokenExpired)
         ->and($channel->refresh_token)->toBeNull()
-        ->and($channel->stored_data_expires_at)->toBeNull();
+        ->and(youtubeDataExpiresAt($channel)->isSameDay(now()->addDays(YouTubeDataLifetime::DAYS)))->toBeTrue();
+});
+
+test('an expiry without app access gives the channel a new deadline, so youtube data written after it is purged too', function () {
+    config(['trypost.self_hosted' => false]);
+    $channel = youtubeChannelExpiringAt(now()->subMinute());
+
+    $this->artisan('analytics:expire-youtube-data')->assertSuccessful();
+
+    $writtenLater = youtubePublicationOf($channel->fresh());
+    $this->travel(YouTubeDataLifetime::DAYS)->days();
+    $this->travel(1)->minutes();
+    $this->artisan('analytics:expire-youtube-data')->assertSuccessful();
+
+    $this->assertModelMissing($writtenLater);
+});
+
+test('an expiry without app access of a channel already cleared only renews its deadline', function () {
+    config(['trypost.self_hosted' => false]);
+    $channel = youtubeChannelExpiringAt(now()->subMinute(), [
+        'status' => Status::Disconnected,
+        'access_token' => '',
+        'refresh_token' => null,
+        'error_message' => 'Revoked by the user',
+        'meta' => [],
+    ]);
+
+    $this->artisan('analytics:expire-youtube-data')->assertSuccessful();
+
+    $channel->refresh();
+    expect($channel->status)->toBe(Status::Disconnected)
+        ->and($channel->error_message)->toBe('Revoked by the user')
+        ->and(youtubeDataExpiresAt($channel)->isSameDay(now()->addDays(YouTubeDataLifetime::DAYS)))->toBeTrue();
+});
+
+test('a youtube channel reconnected while the expiry runs keeps its new tokens and grant', function () {
+    config(['trypost.self_hosted' => false]);
+    $channel = youtubeChannelExpiringAt(now()->subMinute());
+    $reconnected = false;
+    SocialAccount::retrieved(function (SocialAccount $loaded) use (&$reconnected): void {
+        if ($reconnected) {
+            return;
+        }
+
+        $reconnected = true;
+        SocialAccount::query()->whereKey($loaded->id)->toBase()->update(['stored_data_expires_at' => now()->addDays(YouTubeDataLifetime::DAYS)]);
+    });
+
+    $this->artisan('analytics:expire-youtube-data')->assertSuccessful();
+
+    $channel->refresh();
+    expect($channel->status)->toBe(Status::Connected)
+        ->and($channel->refresh_token)->toBe('refresh-secret')
+        ->and(data_get($channel->meta, 'google_user_id'))->toBe('google-user');
+    Queue::assertNotPushed(RevokeGoogleGrant::class);
+});
+
+test('a youtube channel only hours past its deadline is not reported yet', function () {
+    config(['trypost.self_hosted' => false]);
+    Log::spy();
+    youtubeChannelExpiringAt(now()->subHour());
+    SocialAccount::saving(fn () => throw new RuntimeException('stuck'));
+
+    $this->artisan('analytics:expire-youtube-data')->assertSuccessful();
+
+    Log::shouldNotHaveReceived('error', fn (string $message): bool => $message === 'YouTube data past its deadline');
+});
+
+test('a youtube channel left more than a day past its deadline is reported', function () {
+    config(['trypost.self_hosted' => false]);
+    Log::spy();
+    youtubeChannelExpiringAt(now()->subDays(2));
+    SocialAccount::saving(fn () => throw new RuntimeException('stuck'));
+
+    $this->artisan('analytics:expire-youtube-data')->assertSuccessful();
+
+    Log::shouldHaveReceived('error')->withArgs(fn (string $message): bool => $message === 'YouTube data past its deadline');
 });
 
 test('a youtube channel whose data expires this very second loses it', function () {

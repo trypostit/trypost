@@ -6,7 +6,8 @@ namespace App\Jobs;
 
 use App\Enums\SocialAccount\Platform;
 use App\Models\SocialAccount;
-use App\Support\Social\PendingConnection;
+use App\Support\Social\GoogleGrantUsage;
+use DateTimeInterface;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -16,18 +17,19 @@ use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
- * Google revokes the user's whole grant to one OAuth client, so it waits until
- * no channel on that client still runs on that Google user, checked when it
- * runs to cover a reconnect meanwhile. YouTube and Google Business share a
- * client only when an install points both at the same one.
+ * Google revokes the user's whole grant to TryPost's Google Cloud project, so the
+ * revoke is decided when it runs: it waits while the same Google user is being
+ * connected and is skipped while another channel still holds a token for it.
  */
 class RevokeGoogleGrant implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 
-    public const array GOOGLE_PLATFORMS = [Platform::YouTube, Platform::GoogleBusiness];
+    public const int DELAY_MINUTES = 2;
 
-    public int $tries = 3;
+    private const int PENDING_RECHECK_SECONDS = 60;
+
+    public int $maxExceptions = 3;
 
     public function __construct(
         public Platform $platform,
@@ -35,13 +37,9 @@ class RevokeGoogleGrant implements ShouldBeEncrypted, ShouldQueue
         public string $token,
     ) {}
 
-    /**
-     * Waits out a pending connection: revoking a Google grant kills the tokens
-     * a reconnect of the same Google account just received.
-     */
     public static function queueFor(SocialAccount $account): void
     {
-        if (! collect(self::GOOGLE_PLATFORMS)->contains($account->platform)) {
+        if (! collect(GoogleGrantUsage::PLATFORMS)->contains($account->platform)) {
             return;
         }
 
@@ -53,8 +51,13 @@ class RevokeGoogleGrant implements ShouldBeEncrypted, ShouldQueue
         }
 
         self::dispatch($account->platform, (string) $googleUserId, $token)
-            ->delay(now()->addMinutes(PendingConnection::TTL_MINUTES + 1))
+            ->delay(now()->addMinutes(self::DELAY_MINUTES))
             ->afterCommit();
+    }
+
+    public function retryUntil(): DateTimeInterface
+    {
+        return now()->addDay();
     }
 
     /**
@@ -67,7 +70,13 @@ class RevokeGoogleGrant implements ShouldBeEncrypted, ShouldQueue
 
     public function handle(): void
     {
-        if ($this->grantStillUsed()) {
+        if (GoogleGrantUsage::isPending($this->googleUserId)) {
+            $this->release(self::PENDING_RECHECK_SECONDS);
+
+            return;
+        }
+
+        if (GoogleGrantUsage::isUsed($this->googleUserId)) {
             return;
         }
 
@@ -89,27 +98,5 @@ class RevokeGoogleGrant implements ShouldBeEncrypted, ShouldQueue
     public function failed(?Throwable $exception): void
     {
         Log::error('Revoking a Google grant failed', ['platform' => $this->platform->value, 'error' => $exception?->getMessage()]);
-    }
-
-    /**
-     * @return list<Platform>
-     */
-    private function platformsOnTheSameClient(): array
-    {
-        $youtubeClient = config('services.google.client_id');
-
-        if (filled($youtubeClient) && $youtubeClient === config('services.google-business.client_id')) {
-            return self::GOOGLE_PLATFORMS;
-        }
-
-        return [$this->platform];
-    }
-
-    private function grantStillUsed(): bool
-    {
-        return SocialAccount::query()
-            ->whereIn('platform', $this->platformsOnTheSameClient())
-            ->where('meta->google_user_id', $this->googleUserId)
-            ->exists();
     }
 }

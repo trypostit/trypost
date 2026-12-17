@@ -170,6 +170,22 @@ test('disconnecting a youtube channel keeps an avatar file a post of another cha
     Storage::assertExists('avatars/channel.jpg');
 });
 
+test('channels of one google account disconnected one by one revoke the grant only with the last', function () {
+    Http::fake([config('trypost.platforms.youtube.oauth_api').'/revoke' => Http::response()]);
+    $channels = collect(['UC-one', 'UC-two', 'UC-three'])
+        ->map(fn (string $channelId): SocialAccount => youtubeChannelIn($this->workspace, ['platform_user_id' => $channelId]));
+    $revokes = fn (): int => Http::recorded(fn (Request $request): bool => $request->url() === config('trypost.platforms.youtube.oauth_api').'/revoke')->count();
+
+    $revokesAfterEach = $channels->map(function (SocialAccount $channel) use ($revokes): int {
+        $this->actingAs($this->user)->delete(route('app.channels.disconnect', $channel))->assertRedirect();
+        Queue::pushed(RevokeGoogleGrant::class)->last()->handle();
+
+        return $revokes();
+    });
+
+    expect($revokesAfterEach->all())->toBe([0, 0, 1]);
+});
+
 test('disconnecting a google business channel queues the revocation of its google grant', function () {
     $channel = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,

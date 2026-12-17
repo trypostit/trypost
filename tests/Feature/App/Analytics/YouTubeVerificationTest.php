@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Analytics\RefreshYouTubeChannelIdentity;
 use App\Enums\Analytics\PublicationAvailability;
 use App\Enums\Analytics\PublicationOrigin;
 use App\Enums\Post\PublishStatus;
@@ -19,6 +20,7 @@ use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Support\Analytics\YouTubeDataLifetime;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
@@ -315,7 +317,7 @@ test('a video a sync saw after the read started is kept', function () {
     $this->assertDatabaseHas('analytics_publications', ['id' => $seen->id]);
 });
 
-test('verification gives the channel 29 more days when every request succeeded', function () {
+test('verification gives the channel the full data lifetime again when every request succeeded', function () {
     fakeYouTubeVideos();
     $channel = verifiedYouTubeChannel(['stored_data_expires_at' => now()->addDays(4)]);
     storedVideo($channel, 'video-1');
@@ -342,6 +344,16 @@ test('verification refreshes the name, handle and avatar of the channel and of i
         ->and($post->fresh()->only('platform_name', 'platform_username', 'platform_avatar'))->toBe(['platform_name' => 'Renamed channel', 'platform_username' => 'renamed', 'platform_avatar' => $avatar]);
     Storage::assertMissing('social-accounts/old.jpg');
     Storage::assertMissing('social-accounts/older.jpg');
+});
+
+test('the downloaded avatar is deleted when the identity refresh fails because the channel was disconnected meanwhile', function () {
+    Http::fake(fakeYouTubeChannel());
+    $channel = verifiedYouTubeChannel();
+    SocialAccount::query()->whereKey($channel->id)->delete();
+
+    expect(fn () => RefreshYouTubeChannelIdentity::from($channel, youtubeChannelRow()))->toThrow(ModelNotFoundException::class);
+
+    expect(Storage::allFiles())->toBe([]);
 });
 
 test('a channel read or an avatar download that fails keeps the deadline and the stored identity', function (string $failure) {

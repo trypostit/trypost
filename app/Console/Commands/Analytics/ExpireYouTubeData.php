@@ -16,6 +16,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 #[Signature('analytics:expire-youtube-data')]
 #[Description('Delete the stored YouTube data of channels past their stored data expiry')]
@@ -26,18 +27,49 @@ class ExpireYouTubeData extends Command
         SocialAccount::query()
             ->where('platform', Platform::YouTube)
             ->where('stored_data_expires_at', '<=', now())
-            ->with('workspace.account.subscriptions')
             ->lazyById(100)
             ->each(fn (SocialAccount $channel) => rescue(fn () => DB::transaction(fn () => $this->expire($channel))));
 
         PurgeYouTubeData::leftOver();
 
+        $this->reportOverdue();
+
         return self::SUCCESS;
     }
 
-    private function expire(SocialAccount $channel): void
+    private function reportOverdue(): void
     {
-        PurgeYouTubeData::forChannel($channel);
+        $overdue = SocialAccount::query()
+            ->where('platform', Platform::YouTube)
+            ->where('stored_data_expires_at', '<', now()->subDay())
+            ->pluck('id');
+
+        if ($overdue->isEmpty()) {
+            return;
+        }
+
+        Log::error('YouTube data past its deadline', ['social_account_ids' => $overdue->all()]);
+    }
+
+    /**
+     * Read again under the row lock, so a reconnect that renewed the deadline after
+     * the list was read is neither purged nor stripped of its new tokens.
+     */
+    private function expire(SocialAccount $listed): void
+    {
+        $channel = SocialAccount::query()
+            ->whereKey($listed->id)
+            ->where('stored_data_expires_at', '<=', now())
+            ->lockForUpdate()
+            ->first();
+
+        if (blank($channel)) {
+            return;
+        }
+
+        $channel->load('workspace.account.subscriptions');
+
+        PurgeYouTubeData::storedData($channel);
         DeleteChannelPosts::importedFrom($channel);
 
         if ($channel->workspace->account->hasAppAccess()) {
@@ -46,10 +78,16 @@ class ExpireYouTubeData extends Command
             return;
         }
 
+        if (blank($channel->refresh_token) && blank($channel->access_token)) {
+            YouTubeDataLifetime::renew($channel);
+
+            return;
+        }
+
         RevokeGoogleGrant::queueFor($channel);
 
         $channel->forceFill([
-            'stored_data_expires_at' => null,
+            'stored_data_expires_at' => now()->addDays(YouTubeDataLifetime::DAYS),
             'access_token' => '',
             'refresh_token' => null,
             'meta' => Arr::except(Arr::wrap($channel->meta), 'google_user_id'),

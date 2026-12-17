@@ -8,12 +8,14 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Social\GoogleBusinessPublisher;
+use App\Support\Social\GoogleGrantUsage;
 use App\Support\Social\PendingConnection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
+use Mockery\MockInterface;
 
 /**
  * @param  list<array<string, mixed>>  $locations
@@ -180,6 +182,28 @@ test('google business callback reconnects the original location when google retu
 
     expect($this->workspace->socialAccounts()->where('platform', Platform::GoogleBusiness)->count())->toBe(1)
         ->and($existingAccount->fresh()->status)->toBe(Status::Connected);
+});
+
+test('the google business callback marks the google user as connecting before reading its locations', function () {
+    startSocialConnect($this->workspace->id, Platform::GoogleBusiness);
+
+    $socialiteUser = Mockery::mock(SocialiteUser::class);
+    $socialiteUser->shouldReceive('getId')->andReturn('gid-1');
+    $socialiteUser->token = 'access-token';
+    $socialiteUser->refreshToken = 'refresh-token';
+    $socialiteUser->expiresIn = 3600;
+
+    Socialite::shouldReceive('driver')->with('google-business')->andReturn(
+        Mockery::mock()->shouldReceive('user')->andReturn($socialiteUser)->getMock()
+    );
+
+    $this->mock(GoogleBusinessPublisher::class, function (MockInterface $mock): void {
+        $mock->shouldReceive('fetchLocations')->once()->andThrow(new RuntimeException('Google is down'));
+    });
+
+    $this->actingAs($this->user)->get(route('app.social.google-business.callback'));
+
+    expect(GoogleGrantUsage::isPending('gid-1'))->toBeTrue();
 });
 
 test('google business callback fails when no locations are found', function () {

@@ -23,6 +23,7 @@ use App\Models\Repurpose;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Services\PostHogService;
+use App\Support\Analytics\ChannelAvatarFiles;
 use App\Support\ChannelPermissions;
 use App\Support\OAuthScopes;
 use App\Support\Social\PendingConnection;
@@ -451,6 +452,12 @@ class SocialController extends Controller
     /** Work a network needs once its account is stored, outside the transaction. */
     protected function afterConnected(SocialAccount $account): void {}
 
+    /** @return Collection<int, string> */
+    protected function avatarsReplacedBy(?SocialAccount $reconnect): Collection
+    {
+        return collect();
+    }
+
     protected function redirectToProvider(Request $request, string $driver, array $parameters = []): SymfonyResponse
     {
         $workspace = $request->user()->currentWorkspace;
@@ -569,6 +576,8 @@ class SocialController extends Controller
     private function connectIdentities(Workspace $workspace, array $identities, ?SocialAccount $reconnect): Collection
     {
         $prepared = collect($identities)->map(fn (array $identity): array => [$identity, $this->accountValues($identity, $reconnect)]);
+        $replacedAvatars = $this->avatarsReplacedBy($reconnect);
+        $before = $reconnect?->replicate();
 
         $accounts = DB::transaction(fn (): Collection => $prepared->map(fn (array $entry): SocialAccount => SocialAccount::connectIdentity(
             $workspace,
@@ -578,9 +587,30 @@ class SocialController extends Controller
             $reconnect,
         )));
 
-        $accounts->each(fn (SocialAccount $account) => $this->afterConnected($account));
+        $accounts->each(function (SocialAccount $account) use ($replacedAvatars, $before): void {
+            ChannelAvatarFiles::deleteUnused($account, $replacedAvatars);
+            $this->revokeGrantLeftBehind($before, $account);
+            $this->afterConnected($account);
+        });
 
         return $accounts;
+    }
+
+    /**
+     * A reconnect through another Google account leaves the first account's grant
+     * with no channel; `RevokeGoogleGrant` still keeps it while anything else uses it.
+     */
+    private function revokeGrantLeftBehind(?SocialAccount $before, SocialAccount $account): void
+    {
+        if (blank($before)) {
+            return;
+        }
+
+        if (data_get($before->meta, 'google_user_id') === data_get($account->meta, 'google_user_id')) {
+            return;
+        }
+
+        RevokeGoogleGrant::queueFor($before);
     }
 
     /**

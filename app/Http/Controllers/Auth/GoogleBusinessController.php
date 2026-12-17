@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Auth;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Models\SocialAccount;
 use App\Services\Social\GoogleBusinessPublisher;
+use App\Support\Social\GoogleGrantUsage;
 use App\Support\Social\PendingConnection;
 use Exception;
 use Illuminate\Http\RedirectResponse;
@@ -43,6 +44,7 @@ class GoogleBusinessController extends SocialController
 
         try {
             $socialUser = Socialite::driver($this->driver)->user();
+            GoogleGrantUsage::markPending((string) $socialUser->getId());
 
             $scopes = $this->reportedScopes($socialUser->approvedScopes);
             $refusal = $this->refusalForMissingPublishScopes($scopes);

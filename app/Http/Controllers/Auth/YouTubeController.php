@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Enums\SocialAccount\Platform as SocialPlatform;
+use App\Models\SocialAccount;
+use App\Support\Analytics\ChannelAvatarFiles;
+use App\Support\Social\GoogleGrantUsage;
 use App\Support\Social\PendingConnection;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -40,6 +44,7 @@ class YouTubeController extends SocialController
 
         try {
             $socialUser = Socialite::driver($this->driver)->user();
+            GoogleGrantUsage::markPending((string) $socialUser->getId());
 
             $scopes = $this->reportedScopes($socialUser->approvedScopes);
             $refusal = $this->refusalForMissingPublishScopes($scopes);
@@ -133,5 +138,19 @@ class YouTubeController extends SocialController
 
             return [];
         }
+    }
+
+    /**
+     * A channel kept after its YouTube data expired keeps its photo until it is reconnected.
+     *
+     * @return Collection<int, string>
+     */
+    protected function avatarsReplacedBy(?SocialAccount $reconnect): Collection
+    {
+        if (blank($reconnect)) {
+            return collect();
+        }
+
+        return ChannelAvatarFiles::of($reconnect);
     }
 }
