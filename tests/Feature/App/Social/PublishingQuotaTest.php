@@ -52,7 +52,7 @@ test('a failed read returns null', function (callable $fake) {
 
 test('a network without a quota returns null without a request', function () {
     $account = quotaAccount($this, 'linkedin');
-    Http::fake();
+    fakePublishingQuota();
 
     expect(app(PublishingQuota::class)->remaining($account))->toBeNull();
     Http::assertNothingSent();

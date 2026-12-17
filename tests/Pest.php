@@ -27,6 +27,7 @@ use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Models\Workspace;
 use App\Services\Http\HostResolver;
+use App\Services\Social\Meta\PublishingQuota;
 use App\Support\ChannelPermissions;
 use App\Support\Social\PendingConnection;
 use App\Support\Social\Poll;
@@ -77,7 +78,7 @@ pest()->extend(TestCase::class)
         ApiRequestor::setHttpClient(null);
         fakePwnedPasswords();
         fakeChatGptEgressRanges();
-        fakePublishingQuota();
+        withoutPublishingQuota();
         Queue::fake([BootstrapAccountAnalytics::class]);
     })
     ->in('Feature', 'Unit');
@@ -213,8 +214,21 @@ function fakeChatGptEgressRanges(?array $ranges = []): void
     ]);
 }
 
+function withoutPublishingQuota(): void
+{
+    app()->instance(PublishingQuota::class, new class extends PublishingQuota
+    {
+        public function remaining(SocialAccount $account): ?int
+        {
+            return null;
+        }
+    });
+}
+
 function fakePublishingQuota(?callable $response = null): void
 {
+    app()->forgetInstance(PublishingQuota::class);
+
     config(['testing.publishing_quota' => $response ?? fn () => Http::response([
         'data' => [['quota_usage' => 0, 'config' => ['quota_total' => 100, 'quota_duration' => 86400]]],
     ])]);

@@ -303,7 +303,7 @@ test('a failed quota read publishes normally', function () {
 });
 
 test('other networks never read a quota', function () {
-    Http::fake();
+    fakePublishingQuota();
     $account = dailyLimitAccount($this);
     $post = dailyLimitDuePost($this, $account);
     dailyLimitPublisherPublishes(LinkedInPublisher::class);
