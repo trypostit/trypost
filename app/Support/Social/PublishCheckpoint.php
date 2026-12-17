@@ -41,6 +41,20 @@ final class PublishCheckpoint
 
     public const string PINTEREST_PIN_PENDING = 'pinterest_pin_pending';
 
+    public const string DAILY_LIMIT_PASSED = 'daily_limit_passed_at';
+
+    public const string DAILY_LIMIT = 'daily_limit';
+
+    public const string DAILY_LIMIT_CAP = 'limit';
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function passedDailyLimit(?array $context): bool
+    {
+        return filled(data_get($context, self::DAILY_LIMIT_PASSED));
+    }
+
     /**
      * @param  array<string, mixed>|null  $context
      */

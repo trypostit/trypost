@@ -16,18 +16,18 @@ class PublishingQuota
 
     private const int TIMEOUT_SECONDS = 5;
 
+    private const array PLATFORMS = [Platform::Instagram, Platform::InstagramFacebook, Platform::Threads];
+
     public function remaining(SocialAccount $account): ?int
     {
-        $endpoint = $this->endpoint($account);
-
-        if ($endpoint === null) {
+        if (! in_array($account->platform, self::PLATFORMS, true)) {
             return null;
         }
 
         try {
             $response = Http::connectTimeout(self::CONNECT_TIMEOUT_SECONDS)
                 ->timeout(self::TIMEOUT_SECONDS)
-                ->get($endpoint, [
+                ->get($this->endpoint($account), [
                     'fields' => 'quota_usage,config',
                     'access_token' => $account->access_token,
                 ])
@@ -36,8 +36,8 @@ class PublishingQuota
             return null;
         }
 
-        $total = data_get($response->json(), 'data.0.config.quota_total');
-        $usage = data_get($response->json(), 'data.0.quota_usage');
+        $total = $response->json('data.0.config.quota_total');
+        $usage = $response->json('data.0.quota_usage');
 
         if (! is_numeric($total) || ! is_numeric($usage)) {
             return null;
@@ -46,12 +46,13 @@ class PublishingQuota
         return (int) $total - (int) $usage;
     }
 
-    private function endpoint(SocialAccount $account): ?string
+    private function endpoint(SocialAccount $account): string
     {
-        return match ($account->platform) {
-            Platform::Instagram, Platform::InstagramFacebook => "{$account->platform->graphApiUrl()}/{$account->platform_user_id}/content_publishing_limit",
-            Platform::Threads => "{$account->platform->graphApiUrl()}/{$account->platform_user_id}/threads_publishing_limit",
-            default => null,
+        $edge = match ($account->platform) {
+            Platform::Instagram, Platform::InstagramFacebook => 'content_publishing_limit',
+            Platform::Threads => 'threads_publishing_limit',
         };
+
+        return "{$account->platform->graphApiUrl()}/{$account->platform_user_id}/{$edge}";
     }
 }

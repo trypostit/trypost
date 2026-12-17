@@ -483,6 +483,49 @@ class Post extends Model
         return $query->publicationRefused()->notFailedForDailyLimit()->whereBetween('posts.publication_updated_at', [$from, $until]);
     }
 
+    /**
+     * Posts that may weigh on a channel's daily posting limit: what went out (or
+     * was refused after it went out) in the window, timed by when it was sent,
+     * what is publishing since `$inFlightSince`, and what is retrying after it
+     * passed the check. A failed post is only a candidate here; whether it
+     * reached the network is read from its context.
+     */
+    public function scopeCountedTowardDailyLimit(Builder $query, CarbonInterface $from, CarbonInterface $until, CarbonInterface $inFlightSince): Builder
+    {
+        return $query->createdInTryPost()
+            ->where(fn (Builder $counted): Builder => $counted
+                ->where(fn (Builder $sent): Builder => $sent
+                    ->publicationIn(PublishStatus::Published, PublishStatus::Deleted, PublishStatus::PendingReview, PublishStatus::Failed, PublishStatus::Rejected)
+                    ->sentBetween($from, $until))
+                ->orWhere(fn (Builder $inFlight): Builder => $inFlight
+                    ->publicationIn(PublishStatus::Publishing)
+                    ->where('posts.publication_updated_at', '>=', $inFlightSince))
+                ->orWhere(fn (Builder $retrying): Builder => $retrying
+                    ->publicationIn(PublishStatus::Retrying)
+                    ->whereNotNull('posts.error_context->'.PublishCheckpoint::DAILY_LIMIT_PASSED)));
+    }
+
+    /**
+     * Sent after `$from` and up to `$until`, timed by the first of
+     * `submitted_at`, `published_at` and `publication_updated_at` that is set.
+     */
+    public function scopeSentBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
+    {
+        return $query->where(fn (Builder $at): Builder => $at
+            ->where(fn (Builder $submitted): Builder => $submitted
+                ->where('posts.submitted_at', '>', $from)
+                ->where('posts.submitted_at', '<=', $until))
+            ->orWhere(fn (Builder $published): Builder => $published
+                ->whereNull('posts.submitted_at')
+                ->where('posts.published_at', '>', $from)
+                ->where('posts.published_at', '<=', $until))
+            ->orWhere(fn (Builder $written): Builder => $written
+                ->whereNull('posts.submitted_at')
+                ->whereNull('posts.published_at')
+                ->where('posts.publication_updated_at', '>', $from)
+                ->where('posts.publication_updated_at', '<=', $until)));
+    }
+
     public function scopeNotFailedForDailyLimit(Builder $query): Builder
     {
         return $query->where(fn (Builder $post): Builder => $post

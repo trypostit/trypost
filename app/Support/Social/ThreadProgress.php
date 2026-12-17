@@ -46,6 +46,14 @@ final class ThreadProgress
     }
 
     /**
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function publishedCount(?array $context): int
+    {
+        return self::publishedSegments($context)->count();
+    }
+
+    /**
      * The failure message of a thread that stopped with part of it live.
      *
      * @param  array<string, mixed>|null  $context

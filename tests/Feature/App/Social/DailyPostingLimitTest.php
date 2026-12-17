@@ -6,10 +6,11 @@ use App\Enums\Post\DailyLimit;
 use App\Enums\Post\PublishStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
-use App\Jobs\PublishToSocialPlatform;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Support\Social\DailyPostingLimit;
+use App\Support\Social\PublishCheckpoint;
+use App\Support\Social\ThreadProgress;
 use Carbon\CarbonInterface;
 
 beforeEach(function () {
@@ -30,6 +31,14 @@ function dailyLimitCountedPosts(SocialAccount $account, int $count, ?CarbonInter
     foreach (range(1, $count) as $ignored) {
         dailyLimitCountedPost($account, $at ?? now()->subHour());
     }
+}
+
+function dailyLimitPartlySentPost(SocialAccount $account, CarbonInterface $at, array $errorContext = [], array $meta = []): Post
+{
+    $post = Post::factory()->forAccount($account)->failed()->create(['meta' => $meta]);
+    $post->forceFill(['error_context' => $errorContext, 'publication_updated_at' => $at])->save();
+
+    return $post;
 }
 
 function dailyLimitCandidate(SocialAccount $account, ?ContentType $type = null): Post
@@ -85,17 +94,67 @@ test('the window is half-open', function () {
     expect(DailyPostingLimit::exceededBy($post))->toBe(DailyLimit::Channel);
 });
 
-test('failed, rejected, drafts and imported posts never count', function () {
+test('failed posts that never went out, drafts and imported posts never count', function () {
     config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
     $account = SocialAccount::factory()->tiktok()->create();
     $post = dailyLimitCandidate($account);
 
-    Post::factory()->forAccount($account)->failed()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
-    Post::factory()->forAccount($account)->published()->create(['publish_status' => PublishStatus::Rejected, 'submitted_at' => now()->subHour()]);
+    dailyLimitPartlySentPost($account, now()->subHour());
     Post::factory()->forAccount($account)->draft()->create();
     Post::factory()->forAccount($account)->imported()->create(['published_at' => now()->subHour()]);
 
     expect(DailyPostingLimit::exceededBy($post))->toBeNull();
+});
+
+test('a thread that failed after its root went out counts its live posts', function (Platform $platform) {
+    $account = SocialAccount::factory()->create(['platform' => $platform]);
+    $post = dailyLimitCandidate($account);
+    dailyLimitPartlySentPost($account, now()->subHour(), [
+        ThreadProgress::KEY => [['hash' => 'root', 'id' => 'root-id'], ['hash' => 'reply', 'id' => 'reply-id']],
+    ], ['thread_replies' => [['text' => 'a', 'media' => []], ['text' => 'b', 'media' => []]]]);
+
+    config()->set("trypost.platforms.{$platform->value}.daily_post_limit", 3);
+    expect(DailyPostingLimit::exceededBy($post))->toBeNull();
+
+    config()->set("trypost.platforms.{$platform->value}.daily_post_limit", 2);
+    expect(DailyPostingLimit::exceededBy($post))->toBe(DailyLimit::Channel);
+})->with([Platform::X, Platform::Bluesky, Platform::Mastodon]);
+
+test('an Instagram post that went out before its first comment was refused counts', function () {
+    config()->set('trypost.platforms.instagram.daily_post_limit', 1);
+    $account = SocialAccount::factory()->instagram()->create();
+    $post = dailyLimitCandidate($account);
+    dailyLimitPartlySentPost($account, now()->subHour(), [
+        ThreadProgress::KEY => [['hash' => 'root', 'id' => 'media-id']],
+    ], ['thread_replies' => [['text' => 'first comment', 'media' => []]]]);
+
+    expect(DailyPostingLimit::exceededBy($post))->toBe(DailyLimit::Channel);
+});
+
+test('a Google Business post refused in review counts at submitted_at', function () {
+    config()->set('trypost.platforms.google_business.daily_post_limit', 1);
+    $account = SocialAccount::factory()->googleBusiness()->create();
+    $post = dailyLimitCandidate($account);
+    $rejected = Post::factory()->forAccount($account)->failed()->create();
+    $rejected->writePublication(['publish_status' => PublishStatus::Rejected, 'submitted_at' => now()->subHours(30), 'platform_post_id' => 'local-post']);
+
+    expect(DailyPostingLimit::exceededBy($post))->toBeNull();
+
+    $rejected->writePublication(['submitted_at' => now()->subHour()]);
+    expect(DailyPostingLimit::exceededBy($post))->toBe(DailyLimit::Channel);
+});
+
+test('a post that failed after it went out counts only inside the window', function () {
+    config()->set('trypost.platforms.x.daily_post_limit', 1);
+    $account = SocialAccount::factory()->x()->create();
+    $post = dailyLimitCandidate($account);
+    $failed = dailyLimitPartlySentPost($account, now()->subHour(), [ThreadProgress::KEY => [['hash' => 'root', 'id' => 'root-id']]]);
+
+    $failed->forceFill(['publication_updated_at' => now()->subDay()])->save();
+    expect(DailyPostingLimit::exceededBy($post))->toBeNull();
+
+    $failed->forceFill(['publication_updated_at' => now()->subDay()->addSecond()])->save();
+    expect(DailyPostingLimit::exceededBy($post))->toBe(DailyLimit::Channel);
 });
 
 test('a reviewed post counts at submitted_at', function () {
@@ -139,7 +198,7 @@ test('a post retrying after it passed the check counts, one retrying before it d
     $retrying->writePublication(['publish_status' => PublishStatus::Retrying, 'error_context' => ['retry_count' => 1]]);
     expect(DailyPostingLimit::exceededBy($post))->toBeNull();
 
-    $retrying->writePublication(['error_context' => ['retry_count' => 1, PublishToSocialPlatform::DAILY_LIMIT_PASSED_KEY => now()->subHours(3)->toIso8601String()]]);
+    $retrying->writePublication(['error_context' => ['retry_count' => 1, PublishCheckpoint::DAILY_LIMIT_PASSED => now()->subHours(3)->toIso8601String()]]);
     expect(DailyPostingLimit::exceededBy($post))->toBe(DailyLimit::Channel);
 });
 

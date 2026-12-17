@@ -8,11 +8,11 @@ use App\Enums\Post\DailyLimit;
 use App\Enums\Post\PublishStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
-use App\Jobs\PublishToSocialPlatform;
 use App\Models\Post;
 use App\Services\Social\Meta\PublishingQuota;
 use App\Support\ThreadReplies;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 
 class DailyPostingLimit
 {
@@ -21,8 +21,6 @@ class DailyPostingLimit
     private const int IN_FLIGHT_HOURS = 1;
 
     private const array THREAD_WEIGHT_PLATFORMS = [Platform::X, Platform::Bluesky, Platform::Mastodon];
-
-    private const array QUOTA_PLATFORMS = [Platform::Instagram, Platform::InstagramFacebook, Platform::Threads];
 
     /**
      * @param  array<string, mixed>  $meta
@@ -62,24 +60,28 @@ class DailyPostingLimit
 
     private static function quotaExhausted(Post $post): bool
     {
-        if (! in_array($post->platform, self::QUOTA_PLATFORMS, true)) {
+        $remaining = app(PublishingQuota::class)->remaining($post->socialAccount);
+
+        if (blank($remaining)) {
             return false;
         }
 
-        $remaining = app(PublishingQuota::class)->remaining($post->socialAccount);
-
-        return $remaining !== null && $remaining <= 0;
+        return $remaining <= 0;
     }
 
     private static function exceeds(Post $post, DailyLimit $limit): bool
     {
         $cap = self::limitFor($post, $limit);
 
-        if ($cap === null || ! self::applies($post, $limit)) {
+        if (blank($cap)) {
             return false;
         }
 
-        return self::used($post, $limit) + self::weight($post->platform, (array) $post->meta) > $cap;
+        if (! self::applies($post, $limit)) {
+            return false;
+        }
+
+        return self::used($post, $limit) + self::weight($post->platform, Arr::wrap($post->meta)) > $cap;
     }
 
     private static function applies(Post $post, DailyLimit $limit): bool
@@ -93,42 +95,33 @@ class DailyPostingLimit
 
     private static function used(Post $post, DailyLimit $limit): int
     {
-        $rows = self::counted($post->id)
-            ->where('posts.social_account_id', $post->social_account_id)
+        $now = now();
+
+        $rows = Post::query()
+            ->countedTowardDailyLimit($now->subHours(self::WINDOW_HOURS), $now, $now->subHours(self::IN_FLIGHT_HOURS))
+            ->onChannels([$post->social_account_id])
+            ->whereKeyNot($post->id)
             ->when($limit === DailyLimit::FacebookReels,
                 fn (Builder $query) => $query->where('posts.content_type', ContentType::FacebookReel))
-            ->get(['posts.platform', 'posts.meta']);
+            ->get(['posts.platform', 'posts.meta', 'posts.publish_status', 'posts.error_context']);
 
-        return $rows->sum(fn (Post $row): int => self::weight($row->platform, (array) $row->meta));
+        return $rows->sum(fn (Post $row): int => self::usedBy($row));
     }
 
-    /**
-     * @return Builder<Post>
-     */
-    private static function counted(string $excludedPostId): Builder
+    private static function usedBy(Post $row): int
     {
-        $now = now();
-        $windowStart = $now->subHours(self::WINDOW_HOURS);
+        if ($row->publish_status !== PublishStatus::Failed) {
+            return self::weight($row->platform, Arr::wrap($row->meta));
+        }
 
-        return Post::query()
-            ->createdInTryPost()
-            ->where('posts.id', '!=', $excludedPostId)
-            ->where(fn (Builder $query) => $query
-                ->where(fn (Builder $sent) => $sent
-                    ->whereIn('posts.publish_status', [PublishStatus::Published, PublishStatus::Deleted, PublishStatus::PendingReview])
-                    ->where(fn (Builder $at) => $at
-                        ->where(fn (Builder $submitted) => $submitted
-                            ->where('posts.submitted_at', '>', $windowStart)
-                            ->where('posts.submitted_at', '<=', $now))
-                        ->orWhere(fn (Builder $published) => $published
-                            ->whereNull('posts.submitted_at')
-                            ->where('posts.published_at', '>', $windowStart)
-                            ->where('posts.published_at', '<=', $now))))
-                ->orWhere(fn (Builder $inFlight) => $inFlight
-                    ->where('posts.publish_status', PublishStatus::Publishing)
-                    ->where('posts.publication_updated_at', '>=', $now->subHours(self::IN_FLIGHT_HOURS)))
-                ->orWhere(fn (Builder $retrying) => $retrying
-                    ->where('posts.publish_status', PublishStatus::Retrying)
-                    ->whereNotNull('posts.error_context->'.PublishToSocialPlatform::DAILY_LIMIT_PASSED_KEY)));
+        if (! PublishCheckpoint::reachedNetwork($row->error_context)) {
+            return 0;
+        }
+
+        if (! in_array($row->platform, self::THREAD_WEIGHT_PLATFORMS, true)) {
+            return 1;
+        }
+
+        return max(1, ThreadProgress::publishedCount($row->error_context));
     }
 }

@@ -23,6 +23,7 @@ use App\Services\Social\FacebookPublisher;
 use App\Services\Social\InstagramPublisher;
 use App\Services\Social\LinkedInPublisher;
 use App\Services\Social\ThreadsPublisher;
+use App\Support\Social\PublishCheckpoint;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -96,7 +97,7 @@ test('a post over the limit fails with the daily limit category and the publishe
         ->and(data_get($post->error_context, 'daily_limit'))->toBe(DailyLimit::Channel->value)
         ->and(data_get($post->error_context, 'limit'))->toBe(2)
         ->and(data_get($post->error_context, 'failed_at'))->toBe(now()->toIso8601String())
-        ->and(data_get($post->error_context, PublishToSocialPlatform::DAILY_LIMIT_PASSED_KEY))->toBeNull();
+        ->and(data_get($post->error_context, PublishCheckpoint::DAILY_LIMIT_PASSED))->toBeNull();
 });
 
 test('a post under the limit publishes and records the pass marker', function () {
@@ -109,7 +110,7 @@ test('a post under the limit publishes and records the pass marker', function ()
     $publisher->shouldReceive('publish')->once()->andReturnUsing(function (Post $publishing) use (&$markers): array {
         $markers[] = [
             $publishing->fresh()->publish_status,
-            data_get($publishing->fresh()->error_context, PublishToSocialPlatform::DAILY_LIMIT_PASSED_KEY),
+            data_get($publishing->fresh()->error_context, PublishCheckpoint::DAILY_LIMIT_PASSED),
         ];
 
         return ['id' => 'live-1', 'url' => 'https://example.test/live-1'];
@@ -136,7 +137,7 @@ test('a post that passed is not checked again on its outage retry', function () 
     (new PublishToSocialPlatform($post))->handle();
 
     expect($post->fresh()->publish_status)->toBe(PublishStatus::Retrying)
-        ->and(data_get($post->fresh()->error_context, PublishToSocialPlatform::DAILY_LIMIT_PASSED_KEY))->not->toBeNull();
+        ->and(data_get($post->fresh()->error_context, PublishCheckpoint::DAILY_LIMIT_PASSED))->not->toBeNull();
 
     dailyLimitSentPosts($account, 1);
     (new PublishToSocialPlatform($post->fresh()))->handle();
@@ -214,9 +215,9 @@ test('a final failure drops the pass marker', function (Throwable $failure, arra
 
     $post->refresh();
     expect($post->status)->toBe(Status::Failed)
-        ->and($post->error_context)->not->toHaveKey(PublishToSocialPlatform::DAILY_LIMIT_PASSED_KEY);
+        ->and($post->error_context)->not->toHaveKey(PublishCheckpoint::DAILY_LIMIT_PASSED);
 })->with([
-    'an outage past its retry budget' => fn () => [new PlatformUnavailableException('down'), ['retry_count' => 99, PublishToSocialPlatform::DAILY_LIMIT_PASSED_KEY => now()->subHour()->toIso8601String()]],
+    'an outage past its retry budget' => fn () => [new PlatformUnavailableException('down'), ['retry_count' => 99, PublishCheckpoint::DAILY_LIMIT_PASSED => now()->subHour()->toIso8601String()]],
     'an unexpected error on the first attempt' => fn () => [new RuntimeException('boom'), []],
 ]);
 

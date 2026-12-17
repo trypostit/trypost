@@ -86,8 +86,6 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
 
     private const string LADDER_RETRY_COUNT_KEY = 'ladder_retry_count';
 
-    public const string DAILY_LIMIT_PASSED_KEY = 'daily_limit_passed_at';
-
     private const int DAILY_LIMIT_LOCK_SECONDS = 30;
 
     private const int DAILY_LIMIT_LOCK_WAIT_SECONDS = 5;
@@ -392,8 +390,8 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
         try {
             $limit = DailyPostingLimit::exceededBy($this->post);
 
-            if ($limit === null) {
-                $this->post->writeErrorContext([self::DAILY_LIMIT_PASSED_KEY => now()->toIso8601String()]);
+            if (blank($limit)) {
+                $this->post->writeErrorContext([PublishCheckpoint::DAILY_LIMIT_PASSED => now()->toIso8601String()]);
                 $this->post->markPublicationPublishing();
 
                 return false;
@@ -413,7 +411,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
      */
     private function skipsDailyLimit(): bool
     {
-        if (filled(data_get($this->post->error_context, self::DAILY_LIMIT_PASSED_KEY))) {
+        if (PublishCheckpoint::passedDailyLimit($this->post->error_context)) {
             return true;
         }
 
@@ -431,8 +429,8 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             ]),
             [
                 'category' => ErrorCategory::DailyLimit->value,
-                'daily_limit' => $limit->value,
-                'limit' => $cap,
+                PublishCheckpoint::DAILY_LIMIT => $limit->value,
+                PublishCheckpoint::DAILY_LIMIT_CAP => $cap,
                 'failed_at' => now()->toIso8601String(),
             ],
         );
@@ -704,7 +702,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             default => null,
         };
 
-        $failureContext = Arr::except([...$previousContext, ...($context ?? [])], self::DAILY_LIMIT_PASSED_KEY);
+        $failureContext = Arr::except([...$previousContext, ...($context ?? [])], PublishCheckpoint::DAILY_LIMIT_PASSED);
 
         if (PublishCheckpoint::instagramCommentIsUnconfirmed($failureContext)) {
             $message = __('posts.errors.instagram.comment_unconfirmed');

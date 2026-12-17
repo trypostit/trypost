@@ -288,7 +288,7 @@ test('a retried Threads post already live resumes on a channel at its daily limi
     ]);
     $publisher = Mockery::mock(ThreadsPublisher::class);
     $publisher->shouldReceive('publish')->once()->andReturnUsing(function (Post $publishing): array {
-        expect(data_get($publishing->fresh()->error_context, PublishToSocialPlatform::DAILY_LIMIT_PASSED_KEY))->toBeNull();
+        expect(data_get($publishing->fresh()->error_context, PublishCheckpoint::DAILY_LIMIT_PASSED))->toBeNull();
 
         return ['id' => 'published-media', 'url' => 'https://example.test/published-media'];
     });
