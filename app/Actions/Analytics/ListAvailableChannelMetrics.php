@@ -24,6 +24,8 @@ class ListAvailableChannelMetrics
         'average_watch_time_seconds' => 'average_watch_time_milliseconds',
     ];
 
+    private const array WORKED_OUT = ['engagement_rate', 'average_watch_time_seconds'];
+
     /** Metrics only found in a snapshot's measured metrics, with the keys that report them. */
     private const array MEASURED = [
         'clicks' => [MetricKey::Clicks, MetricKey::LinkClicks],
@@ -88,7 +90,9 @@ class ListAvailableChannelMetrics
             $available[$metric] = (int) data_get($counts, $metric, 0) > 0;
         }
 
-        $available['engagement_rate'] = data_get($available, 'engagement_rate') && $channel->platform->showsDerivedMetrics();
+        foreach ($this->hiddenWorkedOut($channel) as $metric) {
+            $available[$metric] = false;
+        }
 
         $measured = $this->measured($channel, $accountKey);
 
@@ -143,5 +147,17 @@ class ListAvailableChannelMetrics
             ->limit(2)
             ->pluck('id')
             ->count() > 1;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function hiddenWorkedOut(SocialAccount $channel): array
+    {
+        if ($channel->platform->showsDerivedMetrics()) {
+            return [];
+        }
+
+        return self::WORKED_OUT;
     }
 }

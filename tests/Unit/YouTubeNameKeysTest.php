@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\User\Locale;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
@@ -47,11 +48,11 @@ function youtubeNamesAnalyticsCopy(Locale $locale): array
 
 test('every analytics text about followers or reactions has a youtube version', function () {
     $english = Arr::except(youtubeNamesAnalyticsCopy(Locale::DEFAULT), YOUTUBE_NAME_KEYS_NOT_SHOWN_FOR_YOUTUBE);
-    $aboutFollowersOrReactions = array_keys(array_filter(
-        $english,
-        fn (mixed $text, string $key): bool => ! str_starts_with($key, 'youtube.') && is_string($text) && preg_match('/follow|react/i', $text) === 1,
-        ARRAY_FILTER_USE_BOTH,
-    ));
+    $aboutFollowersOrReactions = collect($english)
+        ->reject(fn (mixed $text, string $key): bool => Str::startsWith($key, 'youtube.'))
+        ->filter(fn (mixed $text): bool => is_string($text) && Str::isMatch('/follow|react/i', $text))
+        ->keys()
+        ->all();
 
     expect(youtubeNameKeys())->toEqualCanonicalizing($aboutFollowersOrReactions);
 });

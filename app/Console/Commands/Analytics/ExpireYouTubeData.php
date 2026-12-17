@@ -7,6 +7,7 @@ namespace App\Console\Commands\Analytics;
 use App\Actions\Analytics\PurgeYouTubeData;
 use App\Actions\Post\DeleteChannelPosts;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\SocialAccount\Status;
 use App\Jobs\RevokeGoogleGrant;
 use App\Models\SocialAccount;
 use App\Support\Analytics\YouTubeDataLifetime;
@@ -25,9 +26,9 @@ class ExpireYouTubeData extends Command
         SocialAccount::query()
             ->where('platform', Platform::YouTube)
             ->where('stored_data_expires_at', '<=', now())
-            ->with('workspace.account')
+            ->with('workspace.account.subscriptions')
             ->lazyById(100)
-            ->each(fn (SocialAccount $channel) => DB::transaction(fn () => $this->expire($channel)));
+            ->each(fn (SocialAccount $channel) => rescue(fn () => DB::transaction(fn () => $this->expire($channel))));
 
         PurgeYouTubeData::leftOver();
 
@@ -51,9 +52,10 @@ class ExpireYouTubeData extends Command
             'stored_data_expires_at' => null,
             'access_token' => '',
             'refresh_token' => null,
-            'meta' => Arr::except($channel->meta ?? [], 'google_user_id'),
-        ])->saveQuietly();
-
-        $channel->markAsTokenExpired('YouTube data expired without app access', notify: false);
+            'meta' => Arr::except(Arr::wrap($channel->meta), 'google_user_id'),
+            'status' => Status::TokenExpired,
+            'error_message' => 'YouTube data expired without app access',
+            'disconnected_at' => $channel->disconnected_at ?? now(),
+        ])->save();
     }
 }

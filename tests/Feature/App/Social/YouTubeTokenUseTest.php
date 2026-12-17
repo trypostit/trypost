@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
 use App\Jobs\RefreshSocialToken;
+use App\Jobs\VerifyUpcomingPostConnections;
 use App\Jobs\VerifyWorkspaceConnections;
+use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Services\Social\ConnectionVerifier;
@@ -89,4 +91,20 @@ test('the daily connection check leaves a youtube channel alone when its account
     }
 
     (new VerifyWorkspaceConnections($workspace))->handle($verifier);
+})->with(['without app access' => false, 'with app access' => true]);
+
+test('the upcoming post check leaves a youtube channel alone when its account has no app access', function (bool $hasAppAccess) {
+    $workspace = $hasAppAccess ? workspaceWithAppAccess() : Workspace::factory()->create();
+    $youtube = channelExpiringSoon($workspace, Platform::YouTube);
+    Post::factory()->forAccount($youtube)->scheduled()->create(['scheduled_at' => now()->addMinutes(20)]);
+    $verifier = Mockery::mock(ConnectionVerifier::class);
+
+    if ($hasAppAccess) {
+        $verifier->shouldReceive('verify')->once()->withArgs(fn (SocialAccount $account): bool => $account->is($youtube));
+    } else {
+        $verifier->shouldNotReceive('verify');
+    }
+
+    app()->instance(ConnectionVerifier::class, $verifier);
+    VerifyUpcomingPostConnections::dispatchSync($workspace->id);
 })->with(['without app access' => false, 'with app access' => true]);

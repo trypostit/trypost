@@ -340,7 +340,6 @@ export const channelChartShareOption = (
     });
 };
 
-/** The option without any change between periods, for YouTube data. */
 export const withoutChanges = (option: ShareMetricOption): ShareMetricOption => ({
     ...option,
     change: null,

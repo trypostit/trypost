@@ -94,7 +94,7 @@ class VerifyUpcomingPostConnections implements ShouldBeUnique, ShouldQueue
                 continue;
             }
 
-            $account = SocialAccount::query()->with('workspace')->find($account->id);
+            $account = SocialAccount::query()->with('workspace.account.subscriptions')->find($account->id);
 
             if (! $account) {
                 continue;
@@ -124,6 +124,10 @@ class VerifyUpcomingPostConnections implements ShouldBeUnique, ShouldQueue
                 // Not close enough to publishing yet — defer the actual API
                 // call to a later run instead of spending budget checking
                 // every 15-minute tick for the full 1-hour risk window.
+                continue;
+            }
+
+            if (! $account->isUsableByItsAccount()) {
                 continue;
             }
 

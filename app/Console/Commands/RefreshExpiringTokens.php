@@ -28,7 +28,7 @@ class RefreshExpiringTokens extends Command
 
         SocialAccount::query()
             ->where('status', Status::Connected)
-            ->usableByItsAccount()
+            ->with('workspace.account.subscriptions')
             ->whereNotNull('token_expires_at')
             ->where(function (Builder $query) {
                 $query->where(function (Builder $extension) {
@@ -41,6 +41,10 @@ class RefreshExpiringTokens extends Command
             })
             ->chunk(50, function ($accounts) use (&$count) {
                 foreach ($accounts as $account) {
+                    if (! $account->isUsableByItsAccount()) {
+                        continue;
+                    }
+
                     RefreshSocialToken::dispatch($account);
                     $count++;
                 }

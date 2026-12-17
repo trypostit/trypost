@@ -114,7 +114,13 @@ const unfundedXWallet = useUnfundedXReads(
 
 const url = computed(() => insights.url(props.channel.id));
 
-const onlyYouTube = computed((): boolean => props.channel.platform === Platform.YouTube);
+const onlyYouTube = computed((): boolean => {
+    if (props.channel.platform === Platform.YouTube) {
+        return true;
+    }
+
+    return false;
+});
 
 provideInsightsPlatforms(computed((): string[] => [props.channel.platform]));
 /** The channel as the share cards name it: its name or handle, else its network. */

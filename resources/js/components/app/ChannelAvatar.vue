@@ -195,6 +195,7 @@ const disconnected = computed(() => isConnectionLost(props.status));
             :ring="ring"
             :title="null"
             :class="['absolute', spec.offset]"
+            data-testid="channel-avatar-badge"
         />
         <VerifiedBadge
             v-if="verified"

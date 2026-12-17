@@ -1,6 +1,7 @@
 import { createVNode, render } from 'vue';
 
 import { getPlatformLogo, getPlatformLogoAspect, getPlatformLogoTile, WHITE_MARK_CSS } from '@/composables/usePlatformLogo';
+import { filled } from '@/lib/helpers';
 
 /** The logo's width in the image; its height follows the logo's own shape. */
 const LOGO_PIXELS = 256;
@@ -11,7 +12,7 @@ const logoAttributes = (platform: string): Record<string, string | number> => {
     const size = { width: LOGO_PIXELS, height: Math.round(LOGO_PIXELS / getPlatformLogoAspect(platform)) };
     const viewBox = getPlatformLogoTile(platform).viewBox;
 
-    if (viewBox === undefined) {
+    if (!filled(viewBox)) {
         return size;
     }
 
@@ -22,7 +23,7 @@ const logoAttributes = (platform: string): Record<string, string | number> => {
 const whiteMarkStyle = (platform: string, svg: Element): void => {
     const mark = getPlatformLogoTile(platform).whiteMark;
 
-    if (mark === null) {
+    if (!filled(mark)) {
         return;
     }
 
@@ -39,7 +40,7 @@ const whiteMarkStyle = (platform: string, svg: Element): void => {
 export const platformLogoUrl = (platform: string): string => {
     const cached = logoUrls.get(platform);
 
-    if (cached) {
+    if (filled(cached)) {
         return cached;
     }
 
@@ -49,7 +50,7 @@ export const platformLogoUrl = (platform: string): string => {
 
     const svg = container.firstElementChild;
 
-    if (svg) {
+    if (filled(svg)) {
         whiteMarkStyle(platform, svg);
     }
 

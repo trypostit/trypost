@@ -250,20 +250,6 @@ class Account extends Model
         return $this->subscriptions->first(fn (Subscription $subscription): bool => $subscription->isPaying());
     }
 
-    /**
-     * The exact query twin of `hasAppAccess()`.
-     */
-    public function scopeWithAppAccess(Builder $query): Builder
-    {
-        if (config('trypost.self_hosted')) {
-            return $query;
-        }
-
-        return $query->where(fn (Builder $access): Builder => $access
-            ->whereHas('subscriptions', fn (Builder $subscriptions) => $subscriptions->where('type', self::SUBSCRIPTION_NAME)->active())
-            ->orWhere('accounts.trial_ends_at', '>', now()));
-    }
-
     public function hasAppAccess(): bool
     {
         if (config('trypost.self_hosted')) {

@@ -105,6 +105,22 @@ class YouTubePublicationCollector extends AbstractPublicationHistoryCollector
             ->keyBy('id');
     }
 
+    /** @return array<string, mixed> */
+    public function channel(SocialAccount $account): array
+    {
+        $response = $this->get($account, config('trypost.platforms.youtube.data_api').'/channels', [
+            'part' => 'snippet',
+            'id' => $account->platform_user_id,
+        ]);
+        $channel = data_get($response->json('items'), 0);
+
+        if (! is_array($channel)) {
+            throw new AnalyticsCollectionException('transient', 'YouTube answered without the channel');
+        }
+
+        return $channel;
+    }
+
     /**
      * @param  array<string, mixed>  $row
      */

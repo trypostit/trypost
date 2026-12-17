@@ -53,7 +53,7 @@ test('the preview panel lists one labelled card per network and renders each net
     $page->assertSeeIn('@composer-preview-title', 'Post previews')
         ->assertPresent('@composer-preview-info');
 
-    expect($page->script('[...document.querySelectorAll("[data-testid=composer-preview-label]")].map((label) => label.innerText.trim())'))
+    expect(elementsMap($page, '@composer-preview-label', 'element.innerText.trim()'))
         ->toEqualCanonicalizing(['X', 'TikTok', 'Instagram', 'YouTube'])
         ->and($page->script('document.querySelectorAll("[data-testid=composer-preview-frame]").length'))->toBe(4);
 
@@ -222,6 +222,6 @@ test('a network logo keeps its own styles and title to itself', function () {
             return fill;
         })()
     JS))->toBe('rgb(0, 0, 0)')
-        ->and($page->script('document.querySelectorAll("[data-testid=composer-preview-label] svg title").length'))->toBe(0);
+        ->and(elementsMap($page, '@composer-preview-label @platform-logo title', 'true'))->toBe([]);
     $page->assertNoJavaScriptErrors();
 });

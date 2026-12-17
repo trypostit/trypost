@@ -72,8 +72,8 @@ class SocialController extends Controller
 
         try {
             ReflowChannelQueue::withLock([$account->id], fn () => DB::transaction(function () use ($account): void {
-                DeleteChannelPosts::forAccount($account);
                 PurgeYouTubeData::forChannel($account);
+                DeleteChannelPosts::forAccount($account);
                 RevokeGoogleGrant::queueFor($account);
 
                 $account->delete();

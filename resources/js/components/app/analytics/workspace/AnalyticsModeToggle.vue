@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { trans } from 'laravel-vue-i18n';
 import type { Component } from 'vue';
 
 import InsightsMetricName from '@/components/app/analytics/InsightsMetricName.vue';
@@ -25,7 +24,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
     <div
         class="inline-flex items-center gap-1 rounded-lg border border-border-strong p-1 max-sm:flex max-sm:w-full"
         role="group"
-        :aria-label="trans(nameKey(label))"
+        :aria-label="$t(nameKey(label))"
     >
         <button
             v-for="option in options"

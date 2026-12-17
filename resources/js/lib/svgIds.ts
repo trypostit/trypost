@@ -1,13 +1,25 @@
+import { filled } from '@/lib/helpers';
+
 const URL_REFERENCE = /url\(#([^)]+)\)/g;
+
+const scopedId = (id: string, scopedIds: Map<string, string>): string => {
+    const scoped = scopedIds.get(id);
+
+    if (filled(scoped)) {
+        return scoped;
+    }
+
+    return id;
+};
 
 const scopedReference = (attribute: Attr, scopedIds: Map<string, string>): string => {
     const value = attribute.value;
 
     if (attribute.localName === 'href') {
-        return `#${scopedIds.get(value.slice(1)) ?? value.slice(1)}`;
+        return `#${scopedId(value.slice(1), scopedIds)}`;
     }
 
-    return value.replace(URL_REFERENCE, (_match, id: string) => `url(#${scopedIds.get(id) ?? id})`);
+    return value.replace(URL_REFERENCE, (_match, id: string) => `url(#${scopedId(id, scopedIds)})`);
 };
 
 /**
@@ -77,7 +89,7 @@ export const scopeSvgStyles = (root: Element, prefix: string): void => {
         Array.from(element.classList).forEach((name) => {
             const scoped = scopedClasses.get(name);
 
-            if (scoped !== undefined) {
+            if (filled(scoped)) {
                 element.classList.replace(name, scoped);
             }
         });

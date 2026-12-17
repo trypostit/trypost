@@ -67,7 +67,7 @@ const pixels = computed((): number => {
 const tile = computed((): PlatformLogoTile => {
     const ownTile = getPlatformLogoTile(props.platform);
 
-    if (props.ring && ownTile.badge) {
+    if (filled(props.ring) && filled(ownTile.badge)) {
         return ownTile.badge;
     }
 
@@ -83,7 +83,7 @@ const tileRadius = computed((): number =>
 );
 
 const ringClass = computed((): string => {
-    if (!props.ring) {
+    if (!filled(props.ring)) {
         return '';
     }
 
@@ -115,7 +115,7 @@ const isRound = computed((): boolean => {
 const logoClass = computed((): string => {
     const mark = tile.value.whiteMark;
 
-    if (mark === null) {
+    if (!filled(mark)) {
         return '';
     }
 
@@ -129,7 +129,7 @@ const tileStyle = computed(() => {
     const padding = `${Math.round(pixels.value * tile.value.inset)}px`;
     const ground = tile.value.ground;
 
-    if (tile.value.round && ground !== null) {
+    if (tile.value.round && filled(ground)) {
         return {
             padding,
             borderRadius: '50%',
@@ -147,7 +147,7 @@ const tileStyle = computed(() => {
 const artwork = computed((): Record<string, string> => {
     const viewBox = tile.value.viewBox;
 
-    if (viewBox === undefined) {
+    if (!filled(viewBox)) {
         return {};
     }
 

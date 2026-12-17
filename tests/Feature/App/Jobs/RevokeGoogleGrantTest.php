@@ -5,10 +5,12 @@ declare(strict_types=1);
 use App\Enums\SocialAccount\Platform;
 use App\Jobs\RevokeGoogleGrant;
 use App\Models\SocialAccount;
+use App\Support\Social\PendingConnection;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 
 function revokeUrl(Platform $platform): string
 {
@@ -81,3 +83,36 @@ test('a refused revocation logs an error without the token', function () {
 
     Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => ! str_contains(json_encode($context), 'refresh-secret'));
 });
+
+test('a revocation waits until a reconnect of the same google account would be saved, so it never kills the new tokens', function () {
+    Queue::fake();
+    $this->freezeTime();
+    $channel = SocialAccount::factory()->youtube()->create(['refresh_token' => 'refresh-secret', 'meta' => ['google_user_id' => 'google-user']]);
+
+    RevokeGoogleGrant::queueFor($channel);
+
+    Queue::assertPushed(RevokeGoogleGrant::class, fn (RevokeGoogleGrant $job): bool => $job->token === 'refresh-secret'
+        && $job->delay->greaterThan(now()->addMinutes(PendingConnection::TTL_MINUTES)));
+});
+
+test('a channel without a refresh token is revoked with its access token', function () {
+    Queue::fake();
+    $channel = SocialAccount::factory()->youtube()->create(['access_token' => 'access-secret', 'refresh_token' => null, 'meta' => ['google_user_id' => 'google-user']]);
+
+    RevokeGoogleGrant::queueFor($channel);
+
+    Queue::assertPushed(RevokeGoogleGrant::class, fn (RevokeGoogleGrant $job): bool => $job->token === 'access-secret');
+});
+
+test('nothing is revoked for a channel without its google user, without a token, or of another network', function (array $attributes) {
+    Queue::fake();
+    $channel = SocialAccount::factory()->youtube()->create($attributes);
+
+    RevokeGoogleGrant::queueFor($channel);
+
+    Queue::assertNotPushed(RevokeGoogleGrant::class);
+})->with([
+    'no google user' => [['refresh_token' => 'refresh-secret', 'meta' => []]],
+    'no token' => [['access_token' => '', 'refresh_token' => null, 'meta' => ['google_user_id' => 'google-user']]],
+    'another network' => [['platform' => Platform::Instagram, 'refresh_token' => 'refresh-secret', 'meta' => ['google_user_id' => 'google-user']]],
+]);

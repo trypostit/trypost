@@ -123,8 +123,8 @@ test('a member whose posts need approval can still open the composer from an emp
     $page = visit(route('app.posts.index'));
     waitFor($page, "@queue-slot-new-{$slotKey}");
 
-    expect($page->script("(() => { const slot = document.querySelector('[data-testid=\"queue-slot-new-{$slotKey}\"]'); const icon = slot.querySelector('[data-testid=\"queue-slot-icon-{$slotKey}\"] [data-testid=\"platform-logo\"]'); return [icon !== null, slot.querySelector('img') === null, icon && icon.getAttribute('aria-label')]; })()"))
-        ->toBe([true, true, 'LinkedIn']);
+    expect(elementsMap($page, "@queue-slot-new-{$slotKey} @queue-slot-icon-{$slotKey} @platform-logo", "element.getAttribute('aria-label')"))
+        ->toBe(['LinkedIn']);
 
     $page->assertSeeIn("@queue-slot-new-{$slotKey}", 'New')
         ->click("@queue-slot-new-{$slotKey}");

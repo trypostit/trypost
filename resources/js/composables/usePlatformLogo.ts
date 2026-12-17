@@ -38,7 +38,6 @@ const PLATFORM_LOGOS: Record<string, Component> = {
 
 export type WhiteMark = 'root' | 'paths' | 'color';
 
-/** A logo in its tile: the color behind it, the badge tile, the artwork's own viewBox, its inset, and how a one-color mark turns white. */
 export type PlatformLogoTile = {
     ground: string | null;
     inset: number;
@@ -144,11 +143,25 @@ export interface ContentTypeOption {
     disabledReasonKey?: string;
 }
 
-export const getPlatformLogo = (platform: string): Component =>
-    PLATFORM_LOGOS[platform] ?? PLATFORM_LOGOS[Platform.LinkedIn];
+export const getPlatformLogo = (platform: string): Component => {
+    const logo = PLATFORM_LOGOS[platform];
 
-export const getPlatformLogoTile = (platform: string): PlatformLogoTile =>
-    PLATFORM_TILES[platform] ?? FULL_LOGO;
+    if (filled(logo)) {
+        return logo;
+    }
+
+    return PLATFORM_LOGOS[Platform.LinkedIn];
+};
+
+export const getPlatformLogoTile = (platform: string): PlatformLogoTile => {
+    const tile = PLATFORM_TILES[platform];
+
+    if (filled(tile)) {
+        return tile;
+    }
+
+    return FULL_LOGO;
+};
 
 export const getPlatformLogoAspect = (platform: string): number => {
     if (platform === Platform.YouTube) {

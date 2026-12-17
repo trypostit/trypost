@@ -11,10 +11,12 @@ use App\Enums\SocialAccount\Status;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Jobs\Analytics\CollectPublicationMetrics;
+use App\Jobs\Analytics\VerifyYouTubeChannel;
 use App\Jobs\RevokeGoogleGrant;
 use App\Jobs\SendNotification;
 use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\AnalyticsPublication;
+use App\Models\AnalyticsSyncState;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
@@ -26,6 +28,9 @@ use App\Support\Analytics\YouTubeDataLifetime;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
@@ -64,7 +69,7 @@ function youtubePublicationOf(SocialAccount $channel): AnalyticsPublication
     ]);
 }
 
-test('connecting or reconnecting a youtube channel gives it 29 days', function () {
+test('connecting a youtube channel gives it 29 days', function () {
     Http::fake();
     $workspace = Workspace::factory()->create();
 
@@ -74,10 +79,44 @@ test('connecting or reconnecting a youtube channel gives it 29 days', function (
         'access_token' => 'token',
         'meta' => ['google_user_id' => 'google-user'],
     ]);
-    $channel->forceFill(['stored_data_expires_at' => now()->addDay()])->saveQuietly();
+
+    expect(youtubeDataExpiresAt($channel->fresh())->isSameDay(now()->addDays(YouTubeDataLifetime::DAYS)))->toBeTrue();
+});
+
+test('reconnecting a youtube channel keeps its deadline and verifies its stored videos at once', function () {
+    Http::fake();
+    Queue::fake([VerifyYouTubeChannel::class]);
+    $workspace = Workspace::factory()->create();
+    $channel = SocialAccount::connectIdentity($workspace, Platform::YouTube, 'UC-channel', [
+        'workspace_id' => $workspace->id,
+        'status' => Status::Connected,
+        'access_token' => 'token',
+        'meta' => ['google_user_id' => 'google-user'],
+    ]);
+    $expiresAt = now()->addDay()->startOfSecond();
+    $channel->forceFill(['stored_data_expires_at' => $expiresAt])->saveQuietly();
+
+    SocialAccount::connectIdentity($workspace, Platform::YouTube, 'UC-channel', ['access_token' => 'new-token'], $channel);
+
+    expect(youtubeDataExpiresAt($channel->fresh())->equalTo($expiresAt))->toBeTrue();
+    Queue::assertPushed(VerifyYouTubeChannel::class, fn (VerifyYouTubeChannel $job): bool => $job->socialAccountId === $channel->id);
+});
+
+test('reconnecting a youtube channel whose data already expired gives it 29 days', function () {
+    Http::fake();
+    Queue::fake([VerifyYouTubeChannel::class]);
+    $workspace = Workspace::factory()->create();
+    $channel = SocialAccount::connectIdentity($workspace, Platform::YouTube, 'UC-channel', [
+        'workspace_id' => $workspace->id,
+        'status' => Status::Connected,
+        'access_token' => 'token',
+    ]);
+    $channel->forceFill(['stored_data_expires_at' => null])->saveQuietly();
+
     SocialAccount::connectIdentity($workspace, Platform::YouTube, 'UC-channel', ['access_token' => 'new-token'], $channel);
 
     expect(youtubeDataExpiresAt($channel->fresh())->isSameDay(now()->addDays(YouTubeDataLifetime::DAYS)))->toBeTrue();
+    Queue::assertNotPushed(VerifyYouTubeChannel::class);
 });
 
 test('connecting a channel of another network gives it no date', function () {
@@ -200,6 +239,68 @@ test('a youtube channel past its date without app access loses its data, emails 
         && data_get($request->data(), 'token') === 'refresh-secret');
 });
 
+test('a youtube channel past its date without app access is marked as needing a reconnect even while its status is being written elsewhere', function () {
+    config(['trypost.self_hosted' => false]);
+    $channel = youtubeChannelExpiringAt(now()->subMinute());
+    Cache::lock("social_account_status:{$channel->id}", 10)->get();
+
+    $this->artisan('analytics:expire-youtube-data')->assertSuccessful();
+
+    $channel->refresh();
+    expect($channel->status)->toBe(Status::TokenExpired)
+        ->and($channel->refresh_token)->toBeNull()
+        ->and($channel->stored_data_expires_at)->toBeNull();
+});
+
+test('a youtube channel whose data expires this very second loses it', function () {
+    $this->freezeTime();
+    $channel = youtubeChannelExpiringAt(now()->toImmutable(), ['refresh_token' => null]);
+    $publication = youtubePublicationOf($channel);
+
+    $this->artisan('analytics:expire-youtube-data')->assertSuccessful();
+
+    $this->assertModelMissing($publication);
+});
+
+test('several youtube channels of different accounts expire in one run', function () {
+    config(['trypost.self_hosted' => false]);
+    $channels = collect(range(1, 2))->map(fn (): SocialAccount => youtubeChannelExpiringAt(now()->subMinute(), ['workspace_id' => Workspace::factory()->create()->id]));
+    $publications = $channels->map(fn (SocialAccount $channel): AnalyticsPublication => youtubePublicationOf($channel));
+
+    $this->artisan('analytics:expire-youtube-data')->assertSuccessful();
+
+    $publications->each(fn (AnalyticsPublication $publication) => $this->assertModelMissing($publication));
+});
+
+test('a channel that fails to expire leaves the other channels and the leftover sweep to run', function () {
+    config(['trypost.self_hosted' => false]);
+    Queue::fake();
+    Exceptions::fake();
+    $failing = youtubeChannelExpiringAt(now()->subMinute());
+    $other = youtubeChannelExpiringAt(now()->subMinute(), ['workspace_id' => Workspace::factory()->create()->id]);
+    $publication = youtubePublicationOf($other);
+    $leftOver = AnalyticsPublication::factory()->create([
+        'workspace_id' => $other->workspace_id,
+        'social_account_id' => null,
+        'platform' => Platform::YouTube,
+        'network' => Platform::YouTube->network(),
+        'platform_user_id' => 'UC-gone',
+    ]);
+    $kept = youtubePublicationOf($failing);
+    SocialAccount::saving(function (SocialAccount $saved) use ($failing): void {
+        if ($saved->is($failing)) {
+            throw new RuntimeException('database down');
+        }
+    });
+
+    $this->artisan('analytics:expire-youtube-data')->assertSuccessful();
+
+    $this->assertModelMissing($publication);
+    $this->assertModelMissing($leftOver);
+    $this->assertModelExists($kept);
+    Exceptions::assertReported(RuntimeException::class);
+});
+
 test('a youtube channel whose date is still ahead keeps its data', function () {
     $channel = youtubeChannelExpiringAt(now()->addDay());
     $publication = youtubePublicationOf($channel);
@@ -243,6 +344,28 @@ test('youtube data left by a channel disconnected before it was purged on discon
     $this->assertModelMissing($leftOverFollowers);
     $this->assertModelExists($kept);
     $this->assertModelExists($instagramHistory);
+});
+
+test('youtube data left in a workspace is deleted even when the same channel is still connected in another workspace', function () {
+    $elsewhere = youtubeChannelExpiringAt(now()->addDays(10));
+    $workspace = Workspace::factory()->create();
+    $identity = [
+        'workspace_id' => $workspace->id,
+        'social_account_id' => null,
+        'social_account_key' => (string) Str::uuid(),
+        'platform' => Platform::YouTube,
+        'network' => Platform::YouTube->network(),
+        'platform_user_id' => $elsewhere->platform_user_id,
+    ];
+    $leftOver = AnalyticsPublication::factory()->create($identity);
+    $leftOverState = AnalyticsSyncState::factory()->create(Arr::except($identity, ['social_account_key', 'platform']));
+    $kept = youtubePublicationOf($elsewhere);
+
+    $this->artisan('analytics:expire-youtube-data')->assertSuccessful();
+
+    $this->assertModelMissing($leftOver);
+    $this->assertModelMissing($leftOverState);
+    $this->assertModelExists($kept);
 });
 
 test('the youtube data expiry runs daily at 04:00 UTC without overlapping', function () {

@@ -8,6 +8,7 @@ use App\Jobs\RevokeGoogleGrant;
 use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\AnalyticsPublication;
 use App\Models\AnalyticsSyncState;
+use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
@@ -96,6 +97,19 @@ test('disconnecting a youtube channel deletes its avatar file and its uploads pl
     expect(Cache::has("analytics:youtube-uploads:{$channel->id}:UC-channel"))->toBeFalse();
 });
 
+test('disconnecting a youtube channel deletes the avatar files its older posts still show', function () {
+    Storage::fake();
+    Storage::put('avatars/channel.jpg', 'image');
+    Storage::put('avatars/channel-before-reconnect.jpg', 'image');
+    $channel = youtubeChannelIn($this->workspace, ['avatar_url' => 'avatars/channel.jpg']);
+    $post = Post::factory()->forAccount($channel)->published()->create(['platform_avatar' => 'avatars/channel-before-reconnect.jpg']);
+
+    $this->actingAs($this->user)->delete(route('app.channels.disconnect', $channel))->assertRedirect();
+
+    Storage::assertMissing('avatars/channel-before-reconnect.jpg');
+    Storage::assertMissing('avatars/channel.jpg');
+});
+
 test('disconnecting a youtube channel keeps an avatar file another channel stores', function () {
     Storage::fake();
     Storage::put('avatars/channel.jpg', 'image');
@@ -131,6 +145,43 @@ test('a youtube disconnect that fails revokes nothing and keeps the stored data'
     Http::assertNotSent(fn (Request $request): bool => Str::endsWith($request->url(), '/revoke'));
     $this->assertModelExists($channel);
     $this->assertModelExists($publication);
+});
+
+test('a youtube disconnect that fails keeps the avatar file', function () {
+    Storage::fake();
+    Storage::put('avatars/channel.jpg', 'image');
+    $channel = youtubeChannelIn($this->workspace, ['avatar_url' => 'avatars/channel.jpg']);
+    SocialAccount::deleting(fn () => throw new RuntimeException('database down'));
+
+    $this->actingAs($this->user)->delete(route('app.channels.disconnect', $channel))->assertServerError();
+
+    Storage::assertExists('avatars/channel.jpg');
+    expect($channel->fresh()->getRawOriginal('avatar_url'))->toBe('avatars/channel.jpg');
+});
+
+test('disconnecting a youtube channel keeps an avatar file a post of another channel still shows', function () {
+    Storage::fake();
+    Storage::put('avatars/channel.jpg', 'image');
+    $channel = youtubeChannelIn($this->workspace, ['avatar_url' => 'avatars/channel.jpg']);
+    Post::factory()->forAccount(SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]))->create(['platform_avatar' => 'avatars/channel.jpg']);
+
+    $this->actingAs($this->user)->delete(route('app.channels.disconnect', $channel))->assertRedirect();
+
+    Storage::assertExists('avatars/channel.jpg');
+});
+
+test('disconnecting a google business channel queues the revocation of its google grant', function () {
+    $channel = SocialAccount::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'platform' => Platform::GoogleBusiness,
+        'refresh_token' => 'business-refresh',
+        'meta' => ['google_user_id' => 'google-user'],
+    ]);
+
+    $this->actingAs($this->user)->delete(route('app.channels.disconnect', $channel))->assertRedirect();
+
+    Queue::assertPushed(RevokeGoogleGrant::class, fn (RevokeGoogleGrant $job): bool => $job->platform === Platform::GoogleBusiness
+        && $job->token === 'business-refresh');
 });
 
 test('disconnecting a channel of another network revokes nothing', function () {

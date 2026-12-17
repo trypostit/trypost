@@ -6,6 +6,7 @@ namespace App\Jobs;
 
 use App\Enums\SocialAccount\Platform;
 use App\Models\SocialAccount;
+use App\Support\Social\PendingConnection;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -34,6 +35,10 @@ class RevokeGoogleGrant implements ShouldBeEncrypted, ShouldQueue
         public string $token,
     ) {}
 
+    /**
+     * Waits out a pending connection: revoking a Google grant kills the tokens
+     * a reconnect of the same Google account just received.
+     */
     public static function queueFor(SocialAccount $account): void
     {
         if (! collect(self::GOOGLE_PLATFORMS)->contains($account->platform)) {
@@ -47,7 +52,9 @@ class RevokeGoogleGrant implements ShouldBeEncrypted, ShouldQueue
             return;
         }
 
-        self::dispatch($account->platform, (string) $googleUserId, $token)->afterCommit();
+        self::dispatch($account->platform, (string) $googleUserId, $token)
+            ->delay(now()->addMinutes(PendingConnection::TTL_MINUTES + 1))
+            ->afterCommit();
     }
 
     /**

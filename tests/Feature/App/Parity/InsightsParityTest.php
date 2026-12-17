@@ -778,6 +778,7 @@ test('a youtube channel gets no number worked out from its data on web, api and 
     }
 
     expect(data_get($api, 'metric_series.growth'))->toBeNull()
+        ->and($api['available_metrics'])->toContain('reactions')->not->toContain('engagement_rate')->not->toContain('average_watch_time_seconds')
         ->and(collect($list)->pluck('rank')->filter()->all())->toBe([])
         ->and(collect($list)->pluck('metrics.engagement_rate')->filter()->all())->toBe([])
         ->and(collect($list)->pluck('metrics.average_watch_time_seconds')->filter()->all())->toBe([])
@@ -802,6 +803,29 @@ test('a youtube channel gets no number worked out from its data on web, api and 
         ->tool(GetAnalyticsReportTool::class, [...$range, 'channels' => [$account->id]])
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json) => $json->where('summary', $report['summary'])->etc());
+});
+
+test('sorting a youtube channel by engagement rate falls back to likes on web, api and mcp', function () {
+    ['account' => $account, 'range' => $range] = seedYouTubeInsightsParity($this->workspace);
+    $query = [...$range, 'sort' => 'engagement_rate'];
+    $web = webChannelInsightsProps($this, $this->user, $account, $query);
+
+    $api = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.channels.insights.show', [$account, ...$query]))
+        ->assertOk()
+        ->json();
+    $list = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.channels.insights.publications', [$account, ...$query]))
+        ->assertOk()
+        ->json('data');
+
+    expect(data_get($api, 'filters.sort'))->toBe('reactions')
+        ->and(collect($list)->pluck('metrics.reactions')->all())->toBe([20, 10])
+        ->and($list)->toEqual(data_get($web, 'publications.data'));
+    TryPostServer::actingAs($this->user)
+        ->tool(ListChannelPublicationsTool::class, ['account_id' => $account->id, ...$query])
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json) => $json->where('publications', $list)->etc());
 });
 
 test('a selection mixing youtube with another network keeps the totals worked out from both', function () {
@@ -834,27 +858,31 @@ test('an instagram channel keeps its rank, engagement rate and changes', functio
         ->and(collect($list)->pluck('rank')->all())->toBe([1, 2]);
 });
 
-test('a youtube publication detail carries no engagement rate on web, api and mcp', function (Platform $platform, bool $hasRate) {
+test('a youtube publication detail carries no engagement rate or average watch time on web, api and mcp', function (Platform $platform, bool $hasDerived) {
     seedYouTubeInsightsParity($this->workspace, $platform);
     $publication = AnalyticsPublication::query()->where('platform', $platform)->latest('provider_published_at')->first();
 
     $web = $this->actingAs($this->user)
         ->getJson(route('app.insights.publications.details', $publication->id))
         ->assertOk()
-        ->json('metrics');
+        ->json();
     auth()->forgetGuards();
     $api = $this->withHeaders(parityApi($this->token))
         ->getJson(route('api.analytics.publications.show', $publication->id))
         ->assertOk()
-        ->json('metrics');
+        ->json();
     $mcp = TryPostServer::actingAs($this->user)
         ->tool(GetAnalyticsPublicationTool::class, ['publication_id' => $publication->id])
         ->assertOk();
 
-    expect(array_key_exists('engagement_rate', $web))->toBe($hasRate)
-        ->and(array_key_exists('engagement_rate', $api))->toBe($hasRate);
+    foreach ([$web, $api] as $detail) {
+        expect(array_key_exists('engagement_rate', data_get($detail, 'metrics')))->toBe($hasDerived)
+            ->and(filled(data_get($detail, 'snapshot.average_watch_time_milliseconds')))->toBe($hasDerived);
+    }
+
     $mcp->assertStructuredContent(fn (AssertableJson $json) => $json
-        ->where('metrics', fn ($metrics) => collect($metrics)->has('engagement_rate') === $hasRate)
+        ->where('metrics', fn ($metrics) => collect($metrics)->has('engagement_rate') === $hasDerived)
+        ->where('snapshot.average_watch_time_milliseconds', fn ($value) => filled($value) === $hasDerived)
         ->etc());
 })->with([
     'youtube' => [Platform::YouTube, false],

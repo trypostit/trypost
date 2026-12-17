@@ -107,8 +107,8 @@ test('an imported sent card looks like a sent post and offers only the allowed a
 
     expect($page->script("document.querySelector('[data-testid=\"post-published-via-{$post->id}\"] img') === null"))
         ->toBeTrue()
-        ->and($page->script("document.querySelector('[data-testid=\"post-published-via-icon-{$post->id}\"] [data-testid=\"platform-logo\"]').getAttribute('aria-label')"))
-        ->toBe('Instagram');
+        ->and(elementsMap($page, "@post-published-via-icon-{$post->id} @platform-logo", "element.getAttribute('aria-label')"))
+        ->toBe(['Instagram']);
 
     $page->script("document.querySelector('[data-testid=\"post-published-via-{$post->id}\"]').dispatchEvent(new PointerEvent('pointermove', {bubbles: true, pointerType: 'mouse'}))");
     waitFor($page, "@post-published-via-tooltip-{$post->id}");

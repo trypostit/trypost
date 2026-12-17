@@ -206,7 +206,7 @@ class ReadPublicationAnalytics
                 'account_username' => $publication->account_username,
                 'account_avatar_url' => $publication->socialAccount?->avatar_url ?? $publication->account_avatar_url,
             ],
-            'snapshot' => $snapshot ? $this->snapshot($snapshot) : null,
+            'snapshot' => $snapshot ? $this->snapshot($publication, $snapshot) : null,
             'metrics' => $snapshot ? $this->withEngagementRate($publication, $snapshot) : [],
         ];
     }
@@ -217,7 +217,7 @@ class ReadPublicationAnalytics
         $metrics = $snapshot->metrics ?? [];
 
         if (! $publication->platform->showsDerivedMetrics()) {
-            return Arr::except($metrics, MetricKey::EngagementRate->value);
+            return Arr::except($metrics, [MetricKey::EngagementRate->value, MetricKey::AverageWatchTimeMilliseconds->value]);
         }
 
         $rate = EngagementRate::of($snapshot->engagement_count, $snapshot->exposure_count);
@@ -238,9 +238,9 @@ class ReadPublicationAnalytics
     }
 
     /** @return array<string, mixed> */
-    private function snapshot(AnalyticsPublicationDailySnapshot $snapshot): array
+    private function snapshot(AnalyticsPublication $publication, AnalyticsPublicationDailySnapshot $snapshot): array
     {
-        return [
+        $values = [
             'date' => $snapshot->date->toDateString(),
             'collected_at' => $snapshot->collected_at?->toIso8601String(),
             'provider_observed_at' => $snapshot->provider_observed_at?->toIso8601String(),
@@ -257,6 +257,12 @@ class ReadPublicationAnalytics
             'watch_time_milliseconds' => $snapshot->watch_time_milliseconds,
             'average_watch_time_milliseconds' => $snapshot->average_watch_time_milliseconds,
         ];
+
+        if (! $publication->platform->showsDerivedMetrics()) {
+            $values['average_watch_time_milliseconds'] = null;
+        }
+
+        return $values;
     }
 
     /** @return array{available: false, reason: string, publication: null, snapshot: null, metrics: array} */

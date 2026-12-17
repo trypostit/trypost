@@ -20,6 +20,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
+import { filled } from '@/lib/helpers';
 import { disconnect } from '@/routes/app/channels';
 import { accountTypeKey, type ConnectedAccount } from '@/types/app/social-account';
 import { Platform } from '@/types/platform';
@@ -46,7 +47,7 @@ const typeKey = computed(() =>
 );
 
 const deletesYouTubeData = computed((): boolean => {
-    if (!channel.value) {
+    if (!filled(channel.value)) {
         return false;
     }
 
@@ -69,7 +70,7 @@ const close = (): void => {
 };
 
 const refresh = (): void => {
-    if (!channel.value) {
+    if (!filled(channel.value)) {
         return;
     }
 

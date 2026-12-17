@@ -395,7 +395,7 @@ test('the collapsed sidebar shows every channel network badge without clipping i
         $clipping = $page->script(<<<JS
             (() => {
                 const link = document.querySelector('[data-testid="sidebar-channel-{$channel->id}"]');
-                const badge = [...link.querySelectorAll('*')].find((el) => getComputedStyle(el).position === 'absolute' && el.querySelector('[data-testid="platform-logo"]'));
+                const badge = link.querySelector('[data-testid="channel-avatar-badge"]');
                 const box = badge.getBoundingClientRect();
                 const clipped = [];
                 for (let el = badge.parentElement; el && el !== document.body; el = el.parentElement) {

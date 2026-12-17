@@ -133,11 +133,7 @@ class BuildWorkspaceAnalyticsReport
             'followers' => [
                 'value' => $currentFollowers,
                 'previous' => $previousFollowers,
-                'change' => match (true) {
-                    $currentFollowers === null => null,
-                    $previousFollowers !== null => $currentFollowers - $previousFollowers,
-                    default => $currentNet,
-                },
+                'change' => $this->followersChange($currentFollowers, $previousFollowers, $currentNet),
             ],
             'net_followers' => MetricComparison::between($currentNet, data_get($followers, 'previous_net')),
             'reactions' => MetricComparison::between(data_get($current, 'reactions'), data_get($prior, 'reactions')),
@@ -177,13 +173,26 @@ class BuildWorkspaceAnalyticsReport
         return $summary;
     }
 
+    private function followersChange(?int $current, ?int $previous, ?int $net): ?int
+    {
+        if (blank($current)) {
+            return null;
+        }
+
+        if (filled($previous)) {
+            return $current - $previous;
+        }
+
+        return $net;
+    }
+
     /** @param  array<string, string>|null  $channelKeys */
     private function onlyYouTubeInView(Workspace $workspace, ?array $channelKeys): bool
     {
         $channels = $workspace->socialAccounts()->includedInAnalytics();
 
         if ($channelKeys !== null) {
-            $channels->whereKey(array_keys($channelKeys));
+            $channels->whereKey(collect($channelKeys)->keys());
         }
 
         $platforms = $channels->pluck('platform');
@@ -230,7 +239,7 @@ class BuildWorkspaceAnalyticsReport
                 return $row;
             }
 
-            return [...$row, ...array_fill_keys($keys, null)];
+            return [...$row, ...collect($keys)->mapWithKeys(fn (string $key): array => [$key => null])->all()];
         })->all();
     }
 

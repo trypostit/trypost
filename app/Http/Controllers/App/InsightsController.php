@@ -11,23 +11,19 @@ use App\Actions\Analytics\ListAvailableChannelMetrics;
 use App\Actions\Analytics\ReadPublicationAnalytics;
 use App\Actions\Analytics\ResolveAnalyticsChannelFilter;
 use App\Actions\Analytics\ResolveAnalyticsRangePreset;
+use App\Actions\Analytics\ResolveExportableChannelKeys;
 use App\Dto\Analytics\PublicationFilter;
 use App\Enums\Analytics\ExportFormat;
-use App\Enums\SocialAccount\Platform;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\App\Insights\AnalyticsReportRequest;
 use App\Http\Requests\App\Insights\DownloadInsightsRequest;
 use App\Http\Resources\App\PublicationDetailResource;
-use App\Models\AnalyticsAccountDailySnapshot;
-use App\Models\AnalyticsPublication;
 use App\Models\SocialAccount;
 use App\Models\User;
-use App\Models\Workspace;
 use App\Support\Analytics\InsightsExportWriter;
 use App\Support\Analytics\SyncCadence;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -118,6 +114,7 @@ class InsightsController extends Controller
         BuildInsightsExport $export,
         ResolveAnalyticsRangePreset $presets,
         ResolveAnalyticsChannelFilter $channelFilter,
+        ResolveExportableChannelKeys $exportableKeys,
     ): StreamedResponse {
         $workspace = $request->user()->currentWorkspace;
         $this->authorize('view', $workspace);
@@ -126,7 +123,7 @@ class InsightsController extends Controller
         $timezone = $request->user()->timezone;
         ['selection' => $selection, 'clamped' => $clamped] = $presets->selection($request->validated(), $timezone);
         ['channels' => $channels, 'selected' => $selected, 'keys' => $channelKeys] = $channelFilter->execute($workspace, $request->collect('channels'));
-        $channelKeys = $this->exportableKeys($workspace, $channels, $selected, $channelKeys);
+        $channelKeys = $exportableKeys->execute($workspace, $channels, $selected, $channelKeys);
         abort_if($channelKeys === [] && filled($channels), HttpResponse::HTTP_FORBIDDEN);
         $accountKeys = $analytics->keys($channelKeys);
         ['bounds' => $bounds, 'range' => $current] = $analytics->resolveRange($workspace, $selection, $accountKeys, $clamped);
@@ -139,55 +136,6 @@ class InsightsController extends Controller
             InsightsExportWriter::write($format, $sections, $stream);
             fclose($stream);
         }, $filename, ['Content-Type' => $format->contentType()]);
-    }
-
-    /**
-     * @param  list<array{id: string, platform: string, analytics_key: string}>  $channels
-     * @param  EloquentCollection<int, SocialAccount>  $selected
-     * @param  array<string, string>|null  $keys
-     * @return array<string, string>|null
-     */
-    private function exportableKeys(Workspace $workspace, array $channels, EloquentCollection $selected, ?array $keys): ?array
-    {
-        $inView = collect($channels);
-
-        if ($selected->isNotEmpty()) {
-            $inView = $inView->whereIn('id', $selected->modelKeys());
-        }
-
-        $exportable = $inView->filter(fn (array $channel): bool => Platform::from(data_get($channel, 'platform'))->allowsInsightsExport());
-
-        if ($exportable->count() === $inView->count()) {
-            return $keys;
-        }
-
-        $exportableKeys = $exportable->pluck('analytics_key', 'id')->all();
-
-        if ($selected->isNotEmpty()) {
-            return $exportableKeys;
-        }
-
-        return [...$exportableKeys, ...$this->exportableHistoryKeys($workspace, collect($channels)->pluck('analytics_key'))];
-    }
-
-    /**
-     * @param  Collection<int, string>  $connectedKeys
-     * @return array<string, string>
-     */
-    private function exportableHistoryKeys(Workspace $workspace, Collection $connectedKeys): array
-    {
-        $exportablePlatforms = collect(Platform::cases())->filter(fn (Platform $platform): bool => $platform->allowsInsightsExport());
-
-        return collect([AnalyticsPublication::class, AnalyticsAccountDailySnapshot::class])
-            ->flatMap(fn (string $model) => $model::query()
-                ->whereBelongsTo($workspace)
-                ->whereIn('platform', $exportablePlatforms)
-                ->whereNotIn('social_account_key', $connectedKeys)
-                ->distinct()
-                ->pluck('social_account_key'))
-            ->unique()
-            ->mapWithKeys(fn (string $key): array => [$key => $key])
-            ->all();
     }
 
     public function publication(Request $request, string $publication, ReadPublicationAnalytics $analytics): PublicationDetailResource

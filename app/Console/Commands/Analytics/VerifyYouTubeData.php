@@ -21,11 +21,12 @@ class VerifyYouTubeData extends Command
         SocialAccount::query()
             ->where('platform', Platform::YouTube)
             ->connected()
-            ->usableByItsAccount()
+            ->with('workspace.account.subscriptions')
             ->where(fn (Builder $due): Builder => $due
                 ->whereNull('stored_data_expires_at')
                 ->orWhere('stored_data_expires_at', '<=', now()->addDays(VerifyYouTubeChannel::VERIFY_DAYS_BEFORE_EXPIRY)))
             ->lazyById(100)
+            ->filter(fn (SocialAccount $channel): bool => $channel->isUsableByItsAccount())
             ->each(fn (SocialAccount $channel) => VerifyYouTubeChannel::dispatch($channel->id));
 
         return self::SUCCESS;

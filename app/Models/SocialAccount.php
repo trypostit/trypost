@@ -177,7 +177,7 @@ class SocialAccount extends Model
                     $reconnect,
                 ));
 
-            YouTubeDataLifetime::renew($account);
+            YouTubeDataLifetime::connected($account);
 
             if ((! $account->wasRecentlyCreated || $reconnect?->id === $account->id)
                 && ! $account->wasChanged('status')) {
@@ -634,11 +634,13 @@ class SocialAccount extends Model
     /**
      * YouTube's API policy lets a token be used only for an active user.
      */
-    public function scopeUsableByItsAccount(Builder $query): Builder
+    public function isUsableByItsAccount(): bool
     {
-        return $query->where(fn (Builder $usable): Builder => $usable
-            ->where('platform', '!=', SocialPlatform::YouTube)
-            ->orWhereHas('workspace.account', fn (Builder $account): Builder => $account->withAppAccess()));
+        if ($this->platform !== SocialPlatform::YouTube) {
+            return true;
+        }
+
+        return $this->workspace->account->hasAppAccess();
     }
 
     public function scopeCollectingAnalytics(Builder $query): Builder

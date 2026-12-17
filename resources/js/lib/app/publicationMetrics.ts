@@ -156,7 +156,6 @@ const NETWORK_METRICS: Record<
             'shares',
             'saves',
             'watch_time_milliseconds',
-            'average_watch_time_milliseconds',
             'engaged_views',
             'average_percentage_viewed',
             'subscribers_gained',

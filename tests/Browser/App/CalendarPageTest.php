@@ -321,8 +321,8 @@ test('show posting times renders empty slots in the week and month views', funct
     $page->refresh();
     waitFor($page, "@calendar-posting-slot-{$slotKey}");
 
-    expect($page->script("(() => { const chip = document.querySelector('[data-testid=\"calendar-posting-slot-{$slotKey}\"]'); return [chip.querySelector('[data-testid=\"calendar-posting-slot-icon-{$slotKey}\"] [data-testid=\"platform-logo\"]') !== null, chip.querySelector('img') === null]; })()"))
-        ->toBe([true, true]);
+    expect(elementsMap($page, "@calendar-posting-slot-{$slotKey} @calendar-posting-slot-icon-{$slotKey} @platform-logo", "element.getAttribute('aria-label')"))
+        ->toBe(['LinkedIn']);
 
     $page->hover("@calendar-posting-slot-{$slotKey}");
     $page->assertSeeIn("@calendar-posting-slot-{$slotKey}", __('posts.publish.add_post_in_slot'));

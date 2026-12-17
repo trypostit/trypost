@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs\Analytics;
 
+use App\Actions\Analytics\RefreshYouTubeChannelIdentity;
 use App\Actions\Media\DeleteOwnedMedia;
 use App\Actions\Post\DeleteChannelPosts;
 use App\Enums\Analytics\PublicationAvailability;
@@ -62,13 +63,21 @@ class VerifyYouTubeChannel implements ShouldBeUnique, ShouldQueue
         $channel = SocialAccount::query()
             ->where('platform', Platform::YouTube)
             ->connected()
-            ->usableByItsAccount()
             ->find($this->socialAccountId);
 
-        if (blank($channel) || ! ChannelPermissions::permits($channel, GatedFeature::PostHistory)) {
+        if (blank($channel)) {
             return;
         }
 
+        if (! $channel->isUsableByItsAccount()) {
+            return;
+        }
+
+        if (! ChannelPermissions::permits($channel, GatedFeature::PostHistory)) {
+            return;
+        }
+
+        $channelRow = $collector->channel($channel);
         $readStartedAt = CarbonImmutable::now('UTC')->startOfSecond();
         $missing = collect();
 
@@ -90,6 +99,7 @@ class VerifyYouTubeChannel implements ShouldBeUnique, ShouldQueue
 
         $this->confirmMissing($channel, $missing, $collector, $readStartedAt);
 
+        RefreshYouTubeChannelIdentity::from($channel, $channelRow);
         YouTubeDataLifetime::renew($channel);
     }
 
@@ -99,9 +109,7 @@ class VerifyYouTubeChannel implements ShouldBeUnique, ShouldQueue
     private function storedVideos(SocialAccount $channel): Builder
     {
         return AnalyticsPublication::query()
-            ->where('workspace_id', $channel->workspace_id)
-            ->where('network', Platform::YouTube->network())
-            ->where('platform_user_id', $channel->platform_user_id)
+            ->forProviderIdentity($channel)
             ->with('post:id,origin,publish_status');
     }
 

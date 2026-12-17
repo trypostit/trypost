@@ -36,10 +36,10 @@ class VerifyWorkspaceConnections implements ShouldQueue
     public function handle(ConnectionVerifier $verifier): void
     {
         $accounts = $this->workspace->socialAccounts()
-            ->with('workspace.owner')
+            ->with('workspace.owner', 'workspace.account.subscriptions')
             ->whereIn('status', [Status::Connected, Status::TokenExpired])
-            ->usableByItsAccount()
-            ->get();
+            ->get()
+            ->filter(fn (SocialAccount $account): bool => $account->isUsableByItsAccount());
 
         if ($accounts->isEmpty()) {
             return;

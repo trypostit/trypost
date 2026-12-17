@@ -221,7 +221,7 @@ test('cards and step one previews follow the channel list order and the preview 
         ->click("@composer-account-option-{$facebook->id}")
         ->click("@composer-account-option-{$linkedin->id}")
         ->click("@composer-account-option-{$x->id}");
-    expect($page->script('[...document.querySelectorAll(\'[data-testid="composer-preview-label"]\')].map((node) => node.innerText.trim())'))
+    expect(elementsMap($page, '@composer-preview-label', 'element.innerText.trim()'))
         ->toBe(['X', 'LinkedIn', 'Facebook']);
     $page->assertSeeIn('@composer-preview-title', 'Post previews')
         ->click('@composer-next');

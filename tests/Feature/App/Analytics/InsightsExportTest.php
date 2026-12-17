@@ -390,3 +390,35 @@ test('a workspace whose only channels are youtube cannot export without picking 
 
     $this->actingAs($this->user)->get(insightsExportRoute('csv'))->assertForbidden();
 });
+
+test('an export with a youtube channel in the workspace leaves out the history of a youtube channel disconnected since', function () {
+    SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube]);
+    $identity = [
+        'workspace_id' => $this->workspace->id,
+        'social_account_id' => null,
+        'social_account_key' => (string) Str::uuid(),
+        'platform' => Platform::YouTube,
+        'network' => Platform::YouTube->network(),
+        'platform_user_id' => 'disconnected-youtube',
+    ];
+    $history = AnalyticsPublication::factory()->create([...$identity, 'excerpt' => 'old-youtube-video', 'provider_published_at' => now()->subDays(10)]);
+    AnalyticsPublicationDailySnapshot::factory()->create(['publication_id' => $history->id, 'date' => now()->subDays(10)->toDateString(), 'reactions_count' => 3]);
+    AnalyticsAccountDailySnapshot::factory()->create([...$identity, 'date' => now()->subDays(10)->toDateString(), 'followers_count' => 4321, 'account_username' => 'old-youtube-channel']);
+
+    $content = $this->actingAs($this->user)->get(insightsExportRoute('csv'))->assertOk()->streamedContent();
+
+    expect($content)->not->toContain('old-youtube-video')
+        ->not->toContain('old-youtube-channel')
+        ->not->toContain('4321')
+        ->toContain('bravo-post');
+});
+
+test('a workspace whose only connected channels are youtube still exports the history of other networks', function () {
+    $this->instagram->delete();
+    $this->facebook->delete();
+    SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube]);
+
+    $content = $this->actingAs($this->user)->get(insightsExportRoute('csv'))->assertOk()->streamedContent();
+
+    expect($content)->toContain('bravo-post');
+});

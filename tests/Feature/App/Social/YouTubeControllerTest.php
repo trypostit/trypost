@@ -100,6 +100,7 @@ test('youtube oauth callback creates account with single channel', function () {
         'display_name' => 'My YouTube Channel',
         'status' => Status::Connected->value,
     ]);
+    expect(data_get($this->workspace->socialAccounts()->sole()->meta, 'google_user_id'))->toBe('google_user_123');
 });
 
 test('youtube offers every channel google returns and connects the one picked', function () {
@@ -259,6 +260,7 @@ test('youtube reconnect keeps the original card for a single channel', function 
         'platform_user_id' => 'UC_channel_123',
         'username' => 'old',
         'access_token' => 'expired-token',
+        'meta' => [],
     ]);
 
     startSocialConnect($this->workspace->id, Platform::YouTube, $account->id);
@@ -297,7 +299,8 @@ test('youtube reconnect keeps the original card for a single channel', function 
 
     expect($this->workspace->socialAccounts()->where('platform', Platform::YouTube)->count())->toBe(1)
         ->and($account->fresh()->access_token)->toBe('fresh-access-token')
-        ->and($account->fresh()->username)->toBe('mychannel');
+        ->and($account->fresh()->username)->toBe('mychannel')
+        ->and(data_get($account->fresh()->meta, 'google_user_id'))->toBe('google_user_123');
 });
 
 test('youtube reconnect shows channel_not_found when the channel is missing', function () {
