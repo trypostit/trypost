@@ -604,7 +604,6 @@ return [
         'youtube' => [
             'enabled' => env('YOUTUBE_ENABLED', true),
             'daily_post_limit' => ConfigEnvironment::optionalInt('YOUTUBE_DAILY_POST_LIMIT', 15),
-            'app_daily_upload_limit' => ConfigEnvironment::optionalInt('YOUTUBE_APP_DAILY_UPLOAD_LIMIT', 6),
             'scopes' => ConfigEnvironment::oauthScopes('YOUTUBE_SCOPES', 'https://www.googleapis.com/auth/youtube.upload,https://www.googleapis.com/auth/youtube.readonly,https://www.googleapis.com/auth/youtube.force-ssl,https://www.googleapis.com/auth/yt-analytics.readonly'),
             'required_scopes' => [YouTubeScopes::READ],
             'permissions' => [

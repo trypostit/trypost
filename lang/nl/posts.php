@@ -990,7 +990,6 @@ return [
         'daily_limit' => [
             'channel' => 'Dit kanaal heeft zijn limiet van :limit berichten op :network in 24 uur bereikt. Gebruik later "Nu publiceren" of plan dit bericht opnieuw in.',
             'facebook_reels' => 'Deze Pagina heeft zijn limiet van :limit Reels in 24 uur bereikt. Gebruik later "Nu publiceren" of plan dit bericht opnieuw in.',
-            'youtube_app' => 'TryPost heeft de YouTube-uploadlimiet van vandaag bereikt. Gebruik later "Nu publiceren" of plan dit bericht opnieuw in.',
             'network_quota' => 'Volgens :network heeft dit account vandaag geen berichten meer over. Gebruik later "Nu publiceren" of plan dit bericht opnieuw in.',
         ],
         'publishing_timed_out' => 'Publiceren is timed-out. Probeer het opnieuw.',

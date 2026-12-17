@@ -379,7 +379,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             return false;
         }
 
-        $lock = Cache::lock($this->dailyLimitLockKey(), self::DAILY_LIMIT_LOCK_SECONDS);
+        $lock = Cache::lock("daily-limit:{$this->post->social_account_id}", self::DAILY_LIMIT_LOCK_SECONDS);
 
         try {
             $lock->block(self::DAILY_LIMIT_LOCK_WAIT_SECONDS);
@@ -418,18 +418,6 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
         }
 
         return PublishCheckpoint::reachedNetwork($this->post->error_context);
-    }
-
-    /**
-     * YouTube's limit is shared by the whole app, so every YouTube channel waits on one lock.
-     */
-    private function dailyLimitLockKey(): string
-    {
-        if ($this->post->platform === SocialPlatform::YouTube) {
-            return 'daily-limit:youtube-app';
-        }
-
-        return "daily-limit:{$this->post->social_account_id}";
     }
 
     private function failForReachedDailyLimit(DailyLimit $limit): void

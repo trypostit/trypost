@@ -9,7 +9,6 @@ use App\Enums\SocialAccount\Platform;
 use App\Jobs\PublishToSocialPlatform;
 use App\Models\Post;
 use App\Models\SocialAccount;
-use App\Models\Workspace;
 use App\Support\Social\DailyPostingLimit;
 use Carbon\CarbonInterface;
 
@@ -170,17 +169,6 @@ test('Facebook reels have their own limit', function () {
     expect(DailyPostingLimit::exceededBy(dailyLimitCandidate($account, ContentType::FacebookReel)))->toBe(DailyLimit::FacebookReels);
     expect(DailyPostingLimit::limitFor(dailyLimitCandidate($account, ContentType::FacebookReel), DailyLimit::FacebookReels))->toBe(30);
     expect(DailyPostingLimit::exceededBy(dailyLimitCandidate($account, ContentType::FacebookPost)))->toBeNull();
-});
-
-test('the YouTube app limit counts every workspace', function () {
-    config()->set('trypost.platforms.youtube.daily_post_limit', 100);
-    $account = SocialAccount::factory()->youtube()->create();
-    $other = SocialAccount::factory()->youtube()->create(['workspace_id' => Workspace::factory()->create()->id]);
-    dailyLimitCountedPosts($other, 6);
-
-    expect(DailyPostingLimit::exceededBy(dailyLimitCandidate($account)))->toBe(DailyLimit::YouTubeApp);
-    expect(DailyPostingLimit::limitFor(dailyLimitCandidate($account), DailyLimit::YouTubeApp))->toBe(6);
-    expect(DailyPostingLimit::youtubeAppLimit())->toBe(6);
 });
 
 test('a null limit never exceeds', function () {

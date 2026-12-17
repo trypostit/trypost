@@ -990,7 +990,6 @@ return [
         'daily_limit' => [
             'channel' => 'Este canal alcanzó su límite de :limit publicaciones en :network en 24 horas. Usa «Publicar ahora» más tarde o reprograma esta publicación.',
             'facebook_reels' => 'Esta Página alcanzó su límite de :limit Reels en 24 horas. Usa «Publicar ahora» más tarde o reprograma esta publicación.',
-            'youtube_app' => 'TryPost alcanzó el límite de subidas de YouTube de hoy. Usa «Publicar ahora» más tarde o reprograma esta publicación.',
             'network_quota' => ':network indica que a esta cuenta no le quedan publicaciones por hoy. Usa «Publicar ahora» más tarde o reprograma esta publicación.',
         ],
         'publishing_timed_out' => 'La publicación agotó el tiempo de espera. Inténtalo de nuevo.',

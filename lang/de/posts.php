@@ -990,7 +990,6 @@ return [
         'daily_limit' => [
             'channel' => 'Dieser Kanal hat sein Limit von :limit Beiträgen auf :network in 24 Stunden erreicht. Nutze später „Jetzt veröffentlichen“ oder plane diesen Beitrag neu.',
             'facebook_reels' => 'Diese Seite hat ihr Limit von :limit Reels in 24 Stunden erreicht. Nutze später „Jetzt veröffentlichen“ oder plane diesen Beitrag neu.',
-            'youtube_app' => 'TryPost hat das heutige YouTube-Upload-Limit erreicht. Nutze später „Jetzt veröffentlichen“ oder plane diesen Beitrag neu.',
             'network_quota' => ':network meldet, dass dieses Konto heute keine Beiträge mehr übrig hat. Nutze später „Jetzt veröffentlichen“ oder plane diesen Beitrag neu.',
         ],
         'publishing_timed_out' => 'Die Veröffentlichung ist abgelaufen. Bitte erneut versuchen.',

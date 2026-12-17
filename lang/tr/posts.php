@@ -990,7 +990,6 @@ return [
         'daily_limit' => [
             'channel' => 'Bu kanal 24 saatte :network üzerindeki :limit gönderi sınırına ulaştı. Daha sonra "Şimdi yayınla" seçeneğini kullanın veya bu gönderiyi yeniden planlayın.',
             'facebook_reels' => 'Bu Sayfa 24 saatteki :limit Reels sınırına ulaştı. Daha sonra "Şimdi yayınla" seçeneğini kullanın veya bu gönderiyi yeniden planlayın.',
-            'youtube_app' => 'TryPost bugünkü YouTube yükleme sınırına ulaştı. Daha sonra "Şimdi yayınla" seçeneğini kullanın veya bu gönderiyi yeniden planlayın.',
             'network_quota' => ':network, bu hesabın bugün için gönderi hakkının kalmadığını bildiriyor. Daha sonra "Şimdi yayınla" seçeneğini kullanın veya bu gönderiyi yeniden planlayın.',
         ],
         'publishing_timed_out' => 'Yayınlama zaman aşımına uğradı. Lütfen tekrar deneyin.',

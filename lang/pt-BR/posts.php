@@ -990,7 +990,6 @@ return [
         'daily_limit' => [
             'channel' => 'Este canal atingiu o limite de :limit posts no :network em 24 horas. Use "Publicar agora" mais tarde ou reagende este post.',
             'facebook_reels' => 'Esta Página atingiu o limite de :limit Reels em 24 horas. Use "Publicar agora" mais tarde ou reagende este post.',
-            'youtube_app' => 'O TryPost atingiu o limite de envios do YouTube de hoje. Use "Publicar agora" mais tarde ou reagende este post.',
             'network_quota' => 'O :network informa que esta conta não tem mais posts disponíveis hoje. Use "Publicar agora" mais tarde ou reagende este post.',
         ],
         'publishing_timed_out' => 'A publicação excedeu o tempo limite. Tente novamente.',

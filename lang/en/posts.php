@@ -990,7 +990,6 @@ return [
         'daily_limit' => [
             'channel' => 'This channel reached its limit of :limit posts on :network in 24 hours. Use "Publish Now" later or reschedule this post.',
             'facebook_reels' => 'This Page reached its limit of :limit Reels in 24 hours. Use "Publish Now" later or reschedule this post.',
-            'youtube_app' => 'TryPost reached today\'s YouTube upload limit. Use "Publish Now" later or reschedule this post.',
             'network_quota' => ':network says this account has no posts left for today. Use "Publish Now" later or reschedule this post.',
         ],
         'publishing_timed_out' => 'Publishing timed out. Please try again.',

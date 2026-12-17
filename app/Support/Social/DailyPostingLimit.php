@@ -38,7 +38,7 @@ class DailyPostingLimit
 
     public static function exceededBy(Post $post): ?DailyLimit
     {
-        foreach ([DailyLimit::Channel, DailyLimit::FacebookReels, DailyLimit::YouTubeApp] as $limit) {
+        foreach ([DailyLimit::Channel, DailyLimit::FacebookReels] as $limit) {
             if (self::exceeds($post, $limit)) {
                 return $limit;
             }
@@ -56,14 +56,8 @@ class DailyPostingLimit
         return match ($limit) {
             DailyLimit::Channel => $post->socialAccount->dailyPostLimit(),
             DailyLimit::FacebookReels => $post->socialAccount->dailyReelLimit(),
-            DailyLimit::YouTubeApp => self::youtubeAppLimit(),
             DailyLimit::NetworkQuota => null,
         };
-    }
-
-    public static function youtubeAppLimit(): ?int
-    {
-        return config('trypost.platforms.youtube.app_daily_upload_limit');
     }
 
     private static function quotaExhausted(Post $post): bool
@@ -93,7 +87,6 @@ class DailyPostingLimit
         return match ($limit) {
             DailyLimit::Channel => true,
             DailyLimit::FacebookReels => $post->content_type === ContentType::FacebookReel,
-            DailyLimit::YouTubeApp => $post->platform === Platform::YouTube,
             DailyLimit::NetworkQuota => false,
         };
     }
@@ -101,9 +94,7 @@ class DailyPostingLimit
     private static function used(Post $post, DailyLimit $limit): int
     {
         $rows = self::counted($post->id)
-            ->when($limit === DailyLimit::YouTubeApp,
-                fn (Builder $query) => $query->where('posts.platform', Platform::YouTube),
-                fn (Builder $query) => $query->where('posts.social_account_id', $post->social_account_id))
+            ->where('posts.social_account_id', $post->social_account_id)
             ->when($limit === DailyLimit::FacebookReels,
                 fn (Builder $query) => $query->where('posts.content_type', ContentType::FacebookReel))
             ->get(['posts.platform', 'posts.meta']);

@@ -990,7 +990,6 @@ return [
         'daily_limit' => [
             'channel' => '此频道在 24 小时内已达到 :network 的 :limit 条帖子上限。请稍后使用“立即发布”，或将此帖子改期。',
             'facebook_reels' => '此主页在 24 小时内已达到 :limit 条 Reels 上限。请稍后使用“立即发布”，或将此帖子改期。',
-            'youtube_app' => 'TryPost 已达到今天的 YouTube 上传上限。请稍后使用“立即发布”，或将此帖子改期。',
             'network_quota' => ':network 表示此账号今天已没有剩余的发帖额度。请稍后使用“立即发布”，或将此帖子改期。',
         ],
         'publishing_timed_out' => '发布超时。请重试。',

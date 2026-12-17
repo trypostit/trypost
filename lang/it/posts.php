@@ -990,7 +990,6 @@ return [
         'daily_limit' => [
             'channel' => 'Questo canale ha raggiunto il limite di :limit post su :network in 24 ore. Usa «Pubblica ora» più tardi o riprogramma questo post.',
             'facebook_reels' => 'Questa Pagina ha raggiunto il limite di :limit Reel in 24 ore. Usa «Pubblica ora» più tardi o riprogramma questo post.',
-            'youtube_app' => 'TryPost ha raggiunto il limite di caricamenti su YouTube di oggi. Usa «Pubblica ora» più tardi o riprogramma questo post.',
             'network_quota' => ':network indica che a questo account non restano post per oggi. Usa «Pubblica ora» più tardi o riprogramma questo post.',
         ],
         'publishing_timed_out' => 'Pubblicazione scaduta. Riprova.',

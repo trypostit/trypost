@@ -990,7 +990,6 @@ return [
         'daily_limit' => [
             'channel' => 'Ten kanał osiągnął limit :limit postów w :network w ciągu 24 godzin. Użyj później opcji „Opublikuj teraz” lub zaplanuj ten post na inny termin.',
             'facebook_reels' => 'Ta strona osiągnęła limit :limit rolek w ciągu 24 godzin. Użyj później opcji „Opublikuj teraz” lub zaplanuj ten post na inny termin.',
-            'youtube_app' => 'TryPost osiągnął dzisiejszy limit przesyłania do YouTube. Użyj później opcji „Opublikuj teraz” lub zaplanuj ten post na inny termin.',
             'network_quota' => ':network informuje, że to konto nie ma już dziś dostępnych postów. Użyj później opcji „Opublikuj teraz” lub zaplanuj ten post na inny termin.',
         ],
         'publishing_timed_out' => 'Publikowanie przekroczyło limit czasu. Spróbuj ponownie.',

@@ -990,7 +990,6 @@ return [
         'daily_limit' => [
             'channel' => 'Channel ini sudah mencapai batas :limit postingan di :network dalam 24 jam. Gunakan "Terbitkan sekarang" nanti atau jadwalkan ulang postingan ini.',
             'facebook_reels' => 'Halaman ini sudah mencapai batas :limit Reels dalam 24 jam. Gunakan "Terbitkan sekarang" nanti atau jadwalkan ulang postingan ini.',
-            'youtube_app' => 'TryPost sudah mencapai batas unggahan YouTube hari ini. Gunakan "Terbitkan sekarang" nanti atau jadwalkan ulang postingan ini.',
             'network_quota' => ':network menyatakan akun ini tidak punya sisa postingan untuk hari ini. Gunakan "Terbitkan sekarang" nanti atau jadwalkan ulang postingan ini.',
         ],
         'publishing_timed_out' => 'Waktu penerbitan habis. Coba lagi.',
