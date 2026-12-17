@@ -6,7 +6,8 @@ import MultiSelectFilter from '@/components/MultiSelectFilter.vue';
 import { errorCategoryLabel } from '@/lib/admin/errorCategories';
 import { filled } from '@/lib/helpers';
 import { formatFullNumber } from '@/lib/utils';
-import type { ErrorCategory, ErrorCategoryCount } from '@/types/admin/posts';
+import type { ErrorCategoryCount } from '@/types/admin/posts';
+import type { ErrorCategory } from '@/types/error-category';
 import type { MultiSelectOption } from '@/types/multi-select';
 
 const props = defineProps<{

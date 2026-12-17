@@ -10,8 +10,10 @@ import {
 } from '@/components/ui/popover';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
+import { filled } from '@/lib/helpers';
 import { PublishStatus } from '@/types/app/post';
 import type { PostCard } from '@/types/app/publish';
+import type { ErrorCategory } from '@/types/error-category';
 
 const props = defineProps<{
     post: PostCard;
@@ -20,7 +22,7 @@ const props = defineProps<{
     timezone: string;
 }>();
 
-const CATEGORIES = [
+const CATEGORIES: ErrorCategory[] = [
     'media_format',
     'rate_limit',
     'permission',
@@ -34,14 +36,32 @@ const CATEGORIES = [
     'daily_limit',
 ];
 
-const TRYPOST_CATEGORIES = ['daily_limit'];
+const TRYPOST_CATEGORIES: ErrorCategory[] = ['daily_limit'];
 
-const failureReasonKey = (category: string): string => {
+const failureCategory = (post: PostCard): ErrorCategory => {
+    const category = post.failure?.category;
+
+    if (filled(category)) {
+        return category;
+    }
+
+    return 'unknown';
+};
+
+const failureReasonKey = (category: ErrorCategory): string => {
     if (CATEGORIES.includes(category)) {
         return `posts.publish.failure.categories.${category}`;
     }
 
     return 'posts.publish.failure.generic';
+};
+
+const isFromNetwork = (category: ErrorCategory): boolean => {
+    if (TRYPOST_CATEGORIES.includes(category)) {
+        return false;
+    }
+
+    return true;
 };
 
 const failure = computed(() => {
@@ -55,14 +75,14 @@ const failure = computed(() => {
         return null;
     }
 
-    const category = post.failure?.category ?? '';
+    const category = failureCategory(post);
     const at = post.failure?.failed_at ?? props.attemptedAt;
 
     return {
         platform: post.platform,
         account: post.social_account?.display_label ?? null,
         reasonKey: failureReasonKey(category),
-        fromNetwork: !TRYPOST_CATEGORIES.includes(category),
+        fromNetwork: isFromNetwork(category),
         details: post.error_message?.trim() || null,
         at: at ? date.formatDateTimeInTimezone(at, props.timezone) : null,
     };

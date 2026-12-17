@@ -241,13 +241,7 @@ const openMediaPreview = (items: MediaItem[], index: number): void => {
 
 const isEditable = computed(() => current.value.can_edit === true);
 
-const canPublishNow = computed((): boolean => {
-    if (!canPublishDirectly.value) {
-        return false;
-    }
-
-    return offersPublishNow(current.value);
-});
+const canPublishNow = computed((): boolean => offersPublishNow(current.value, canPublishDirectly.value));
 
 const siblingAccount = (sibling: PostCard) => sibling.social_account ?? null;
 

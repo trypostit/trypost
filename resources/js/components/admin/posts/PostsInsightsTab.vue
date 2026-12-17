@@ -18,8 +18,9 @@ import { createdViaLabel, publishingStats, failureRateClass } from '@/lib/admin/
 import { filled } from '@/lib/helpers';
 import { formatFullNumber, formatPercent } from '@/lib/utils';
 import { index as postsIndex } from '@/routes/admin/posts';
-import type { AdminPublishingStats, ErrorCategory } from '@/types/admin/posts';
+import type { AdminPublishingStats } from '@/types/admin/posts';
 import type { AdminStat, BarListRow } from '@/types/admin/shared';
+import type { ErrorCategory } from '@/types/error-category';
 import type { PlatformValue } from '@/types/platform';
 import type { TableColumn } from '@/types/table';
 

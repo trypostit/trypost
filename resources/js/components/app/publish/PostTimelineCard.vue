@@ -231,13 +231,7 @@ const noTimeKey = computed(() => postNoTimeKey(props.post));
 
 const isEditable = computed(() => props.post.can_edit === true);
 
-const canPublishNow = computed((): boolean => {
-    if (!canPublishDirectly.value) {
-        return false;
-    }
-
-    return offersPublishNow(props.post);
-});
+const canPublishNow = computed((): boolean => offersPublishNow(props.post, canPublishDirectly.value));
 
 const timePassed = computed(
     () =>

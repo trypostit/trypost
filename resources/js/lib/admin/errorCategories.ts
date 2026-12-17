@@ -1,4 +1,4 @@
-import type { ErrorCategory } from '@/types/admin/posts';
+import type { ErrorCategory } from '@/types/error-category';
 
 const ERROR_CATEGORY_LABELS: Record<ErrorCategory, string> = {
     unknown: 'Unknown',

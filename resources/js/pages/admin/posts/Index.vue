@@ -16,9 +16,10 @@ import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { filled } from '@/lib/helpers';
 import { index as postsIndex } from '@/routes/admin/posts';
-import type { AdminFailedPost, AdminPublishedPost, AdminPublishingStats, ErrorCategory, ErrorCategoryCount } from '@/types/admin/posts';
+import type { AdminFailedPost, AdminPublishedPost, AdminPublishingStats, ErrorCategoryCount } from '@/types/admin/posts';
 import type { AdminRangeProps, ScrollPage } from '@/types/admin/shared';
 import type { AnalyticsFilters } from '@/types/analytics';
+import type { ErrorCategory } from '@/types/error-category';
 import type { PlatformValue } from '@/types/platform';
 
 type PostsTab = 'insights' | 'published' | 'failed';
