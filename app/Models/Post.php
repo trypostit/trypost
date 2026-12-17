@@ -480,7 +480,14 @@ class Post extends Model
     /** A refused post counts when the network refused it, its last publication write. */
     public function scopePublicationRefusedBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
-        return $query->publicationRefused()->whereBetween('posts.publication_updated_at', [$from, $until]);
+        return $query->publicationRefused()->notFailedForDailyLimit()->whereBetween('posts.publication_updated_at', [$from, $until]);
+    }
+
+    public function scopeNotFailedForDailyLimit(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $post): Builder => $post
+            ->whereNull('posts.error_context->category')
+            ->orWhere('posts.error_context->category', '!=', ErrorCategory::DailyLimit->value));
     }
 
     public function scopeCreatedVia(Builder $query, CreatedVia ...$sources): Builder
@@ -546,6 +553,7 @@ class Post extends Model
     public function scopeLastRefusalPerPlatform(Builder $query): Builder
     {
         return $query->publicationRefused()
+            ->notFailedForDailyLimit()
             ->select('posts.platform')
             ->selectRaw('max(posts.publication_updated_at) as last_failure_at')
             ->groupBy('posts.platform');
