@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\App;
 
+use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
@@ -51,7 +52,7 @@ class PostCardResource extends JsonResource
                 'photo_url' => $user->photo_url,
             ]),
             'failure' => transform(Arr::except($post->error_context ?? [], [YouTubeCover::WARNING, FacebookCover::WARNING, FacebookCover::FAILURE, InstagramPublisher::COMMENT_SKIPPED]), fn (array $context): array => [
-                'category' => data_get($context, 'category'),
+                'category' => ErrorCategory::tryFromContext($context)?->value,
                 'failed_at' => data_get($context, 'failed_at'),
             ]),
             'youtube_thumbnail_warning' => YouTubeCover::warning($post->error_context)?->value,
