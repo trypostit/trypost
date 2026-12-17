@@ -987,6 +987,12 @@ return [
         'account_token_expired' => 'Sitzung des Social-Media-Kontos abgelaufen – bitte erneut verbinden',
         'platform_unavailable' => 'Die Plattform ist vorübergehend nicht verfügbar. Wir versuchen es in Kürze erneut.',
         'platform_unavailable_exhausted' => 'Die Plattform blieb nach mehreren Versuchen nicht verfügbar. Bitte später erneut versuchen.',
+        'daily_limit' => [
+            'channel' => 'Dieser Kanal hat sein Limit von :limit Beiträgen auf :network in 24 Stunden erreicht. Versuche es später erneut oder plane diesen Beitrag neu.',
+            'facebook_reels' => 'Diese Seite hat ihr Limit von :limit Reels in 24 Stunden erreicht. Versuche es später erneut oder plane diesen Beitrag neu.',
+            'youtube_app' => 'TryPost hat das heutige YouTube-Upload-Limit erreicht. Versuche es später erneut oder plane diesen Beitrag neu.',
+            'network_quota' => ':network meldet, dass dieses Konto heute keine Beiträge mehr übrig hat. Versuche es später erneut oder plane diesen Beitrag neu.',
+        ],
         'publishing_timed_out' => 'Die Veröffentlichung ist abgelaufen. Bitte erneut versuchen.',
         'rejected_in_review' => 'Google hat diesen Beitrag bei der Prüfung abgelehnt. Bearbeite den Inhalt oder das Bild und versuche es erneut.',
         'review_unconfirmed' => 'Google hat den Status dieses Beitrags nicht bestätigt. Prüfe dein Unternehmensprofil und versuche es erneut.',

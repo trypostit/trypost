@@ -7,6 +7,7 @@ namespace App\Jobs;
 use App\Actions\Post\FinalizePostPublication;
 use App\Enums\GoogleBusiness\LocalPostState;
 use App\Enums\Media\Type as MediaType;
+use App\Enums\Post\DailyLimit;
 use App\Enums\Post\PublishStatus;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
@@ -35,6 +36,7 @@ use App\Services\Social\TikTokPublisher;
 use App\Services\Social\XPublisher;
 use App\Services\Social\YouTubePublisher;
 use App\Support\ChannelPermissions;
+use App\Support\Social\DailyPostingLimit;
 use App\Support\Social\FacebookCover;
 use App\Support\Social\GoogleBusinessDerivativeCleaner;
 use App\Support\Social\LimitRetryPolicy;
@@ -43,6 +45,7 @@ use App\Support\Social\ThreadProgress;
 use App\Support\Social\TikTokPhotoDerivativeCleaner;
 use App\Support\Social\YouTubeCover;
 use App\Support\ThreadReplies;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -50,6 +53,7 @@ use Illuminate\Queue\Attributes\CountCrashesAsExceptions;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -81,6 +85,14 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
     private const string PROCESSING_RETRY_COUNT_KEY = 'processing_retry_count';
 
     private const string LADDER_RETRY_COUNT_KEY = 'ladder_retry_count';
+
+    public const string DAILY_LIMIT_PASSED_KEY = 'daily_limit_passed_at';
+
+    private const int DAILY_LIMIT_LOCK_SECONDS = 30;
+
+    private const int DAILY_LIMIT_LOCK_WAIT_SECONDS = 5;
+
+    private const int DAILY_LIMIT_LOCK_RETRY_DELAY_SECONDS = 10;
 
     public function __construct(
         public Post $post,
@@ -143,7 +155,10 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $this->post->markPublicationPublishing();
+        if ($this->failForDailyLimit()) {
+            return;
+        }
+
         $this->broadcastStatus();
 
         $maxAttempts = 2; // Original attempt + 1 retry after token refresh
@@ -348,6 +363,66 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
         ]));
 
         return true;
+    }
+
+    /**
+     * Counting the channel's posts and moving this one to publishing happen
+     * under one lock, so a job of the same channel running at the same time
+     * counts this post as in flight. Returns true when the job must stop: the
+     * post failed, or the lock was busy and the job was released to try again.
+     */
+    private function failForDailyLimit(): bool
+    {
+        if (filled(data_get($this->post->error_context, self::DAILY_LIMIT_PASSED_KEY))) {
+            $this->post->markPublicationPublishing();
+
+            return false;
+        }
+
+        $lock = Cache::lock("daily-limit:{$this->post->social_account_id}", self::DAILY_LIMIT_LOCK_SECONDS);
+
+        try {
+            $lock->block(self::DAILY_LIMIT_LOCK_WAIT_SECONDS);
+        } catch (LockTimeoutException) {
+            $this->release(self::DAILY_LIMIT_LOCK_RETRY_DELAY_SECONDS);
+
+            return true;
+        }
+
+        try {
+            $limit = DailyPostingLimit::exceededBy($this->post);
+
+            if ($limit === null) {
+                $this->post->writeErrorContext([self::DAILY_LIMIT_PASSED_KEY => now()->toIso8601String()]);
+                $this->post->markPublicationPublishing();
+
+                return false;
+            }
+
+            $this->failForReachedDailyLimit($limit);
+
+            return true;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function failForReachedDailyLimit(DailyLimit $limit): void
+    {
+        $cap = DailyPostingLimit::limitFor($this->post, $limit);
+
+        $this->failAndFinalize(
+            __("posts.errors.daily_limit.{$limit->value}", [
+                'limit' => $cap,
+                'network' => $this->post->platform->label(),
+            ]),
+            [
+                'category' => ErrorCategory::DailyLimit->value,
+                'daily_limit' => $limit->value,
+                'limit' => $cap,
+                'failed_at' => now()->toIso8601String(),
+            ],
+        );
     }
 
     private function failWithPublishException(SocialPublishException $e): void
@@ -605,7 +680,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
      */
     private function markPlatformAsFailed(string $message, ?array $context = null): void
     {
-        $previousContext = $this->post->error_context ?? [];
+        $previousContext = Arr::except($this->post->error_context ?? [], self::DAILY_LIMIT_PASSED_KEY);
 
         match ($this->post->platform) {
             SocialPlatform::TikTok => app(TikTokPhotoDerivativeCleaner::class)->cleanupUnlessPublishInFlight(

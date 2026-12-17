@@ -987,6 +987,12 @@ return [
         'account_token_expired' => 'Sesja konta społecznościowego wygasła — połącz ponownie',
         'platform_unavailable' => 'Platforma jest tymczasowo niedostępna. Spróbujemy ponownie wkrótce.',
         'platform_unavailable_exhausted' => 'Platforma pozostała niedostępna po kilku próbach. Spróbuj ponownie później.',
+        'daily_limit' => [
+            'channel' => 'Ten kanał osiągnął limit :limit postów w :network w ciągu 24 godzin. Spróbuj ponownie później lub zaplanuj ten post na inny termin.',
+            'facebook_reels' => 'Ta strona osiągnęła limit :limit rolek w ciągu 24 godzin. Spróbuj ponownie później lub zaplanuj ten post na inny termin.',
+            'youtube_app' => 'TryPost osiągnął dzisiejszy limit przesyłania do YouTube. Spróbuj ponownie później lub zaplanuj ten post na inny termin.',
+            'network_quota' => ':network informuje, że to konto nie ma już dziś dostępnych postów. Spróbuj ponownie później lub zaplanuj ten post na inny termin.',
+        ],
         'publishing_timed_out' => 'Publikowanie przekroczyło limit czasu. Spróbuj ponownie.',
         'rejected_in_review' => 'Google odrzuciło ten post podczas weryfikacji. Zmień treść lub obraz i spróbuj ponownie.',
         'review_unconfirmed' => 'Google nie potwierdziło tego posta. Sprawdź swój profil firmy i spróbuj ponownie.',

@@ -987,6 +987,12 @@ return [
         'account_token_expired' => 'Sessie van social account verlopen — koppel opnieuw',
         'platform_unavailable' => 'Het platform is tijdelijk niet beschikbaar. We proberen het zo opnieuw.',
         'platform_unavailable_exhausted' => 'Het platform bleef na meerdere pogingen niet beschikbaar. Probeer het later opnieuw.',
+        'daily_limit' => [
+            'channel' => 'Dit kanaal heeft zijn limiet van :limit berichten op :network in 24 uur bereikt. Probeer het later opnieuw of plan dit bericht opnieuw in.',
+            'facebook_reels' => 'Deze Pagina heeft zijn limiet van :limit Reels in 24 uur bereikt. Probeer het later opnieuw of plan dit bericht opnieuw in.',
+            'youtube_app' => 'TryPost heeft de YouTube-uploadlimiet van vandaag bereikt. Probeer het later opnieuw of plan dit bericht opnieuw in.',
+            'network_quota' => 'Volgens :network heeft dit account vandaag geen berichten meer over. Probeer het later opnieuw of plan dit bericht opnieuw in.',
+        ],
         'publishing_timed_out' => 'Publiceren is timed-out. Probeer het opnieuw.',
         'rejected_in_review' => 'Google heeft dit bericht bij de beoordeling afgewezen. Pas de inhoud of afbeelding aan en probeer het opnieuw.',
         'review_unconfirmed' => 'Google heeft dit bericht nooit bevestigd. Controleer je bedrijfsprofiel en probeer het opnieuw.',

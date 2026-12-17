@@ -987,6 +987,12 @@ return [
         'account_token_expired' => 'Sesión de la cuenta social expirada — reconecta la cuenta',
         'platform_unavailable' => 'La plataforma no está disponible temporalmente. Reintentaremos en breve.',
         'platform_unavailable_exhausted' => 'La plataforma siguió sin estar disponible tras varios reintentos. Inténtalo de nuevo más tarde.',
+        'daily_limit' => [
+            'channel' => 'Este canal alcanzó su límite de :limit publicaciones en :network en 24 horas. Inténtalo de nuevo más tarde o reprograma esta publicación.',
+            'facebook_reels' => 'Esta Página alcanzó su límite de :limit Reels en 24 horas. Inténtalo de nuevo más tarde o reprograma esta publicación.',
+            'youtube_app' => 'TryPost alcanzó el límite de subidas de YouTube de hoy. Inténtalo de nuevo más tarde o reprograma esta publicación.',
+            'network_quota' => ':network indica que a esta cuenta no le quedan publicaciones por hoy. Inténtalo de nuevo más tarde o reprograma esta publicación.',
+        ],
         'publishing_timed_out' => 'La publicación agotó el tiempo de espera. Inténtalo de nuevo.',
         'rejected_in_review' => 'Google rechazó esta publicación durante la revisión. Edita el contenido o la imagen e inténtalo de nuevo.',
         'review_unconfirmed' => 'Google nunca confirmó esta publicación. Revisa tu Perfil de Empresa e inténtalo de nuevo.',

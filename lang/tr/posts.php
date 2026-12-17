@@ -987,6 +987,12 @@ return [
         'account_token_expired' => 'Sosyal hesap oturumunun süresi doldu — lütfen yeniden bağlanın',
         'platform_unavailable' => 'Platform geçici olarak kullanılamıyor. Kısa süre içinde yeniden deneyeceğiz.',
         'platform_unavailable_exhausted' => 'Platform birkaç denemeden sonra kullanılamaz kaldı. Lütfen daha sonra tekrar deneyin.',
+        'daily_limit' => [
+            'channel' => 'Bu kanal 24 saatte :network üzerindeki :limit gönderi sınırına ulaştı. Daha sonra tekrar deneyin veya bu gönderiyi yeniden planlayın.',
+            'facebook_reels' => 'Bu Sayfa 24 saatteki :limit Reels sınırına ulaştı. Daha sonra tekrar deneyin veya bu gönderiyi yeniden planlayın.',
+            'youtube_app' => 'TryPost bugünkü YouTube yükleme sınırına ulaştı. Daha sonra tekrar deneyin veya bu gönderiyi yeniden planlayın.',
+            'network_quota' => ':network, bu hesabın bugün için gönderi hakkının kalmadığını bildiriyor. Daha sonra tekrar deneyin veya bu gönderiyi yeniden planlayın.',
+        ],
         'publishing_timed_out' => 'Yayınlama zaman aşımına uğradı. Lütfen tekrar deneyin.',
         'rejected_in_review' => 'Google bu gönderiyi incelemede reddetti. İçeriği veya görseli düzenleyip tekrar deneyin.',
         'review_unconfirmed' => 'Google bu gönderiyi hiç onaylamadı. İşletme Profili\'ni kontrol edip tekrar deneyin.',

@@ -987,6 +987,12 @@ return [
         'account_token_expired' => 'Social account session expired — please reconnect',
         'platform_unavailable' => 'The platform is temporarily unavailable. We\'ll retry shortly.',
         'platform_unavailable_exhausted' => 'The platform stayed unavailable after several retries. Please try again later.',
+        'daily_limit' => [
+            'channel' => 'This channel reached its limit of :limit posts on :network in 24 hours. Try again later or reschedule this post.',
+            'facebook_reels' => 'This Page reached its limit of :limit Reels in 24 hours. Try again later or reschedule this post.',
+            'youtube_app' => 'TryPost reached today\'s YouTube upload limit. Try again later or reschedule this post.',
+            'network_quota' => ':network says this account has no posts left for today. Try again later or reschedule this post.',
+        ],
         'publishing_timed_out' => 'Publishing timed out. Please try again.',
         'rejected_in_review' => 'Google rejected this post in review. Edit the content or image and try again.',
         'review_unconfirmed' => 'Google never confirmed this post. Check your Business Profile and try again.',

@@ -987,6 +987,12 @@ return [
         'account_token_expired' => 'Sesi akun media sosial berakhir — hubungkan kembali',
         'platform_unavailable' => 'Platform sedang tidak tersedia. Kami akan segera mencoba lagi.',
         'platform_unavailable_exhausted' => 'Platform tetap tidak tersedia setelah beberapa percobaan. Coba lagi nanti.',
+        'daily_limit' => [
+            'channel' => 'Channel ini sudah mencapai batas :limit postingan di :network dalam 24 jam. Coba lagi nanti atau jadwalkan ulang postingan ini.',
+            'facebook_reels' => 'Halaman ini sudah mencapai batas :limit Reels dalam 24 jam. Coba lagi nanti atau jadwalkan ulang postingan ini.',
+            'youtube_app' => 'TryPost sudah mencapai batas unggahan YouTube hari ini. Coba lagi nanti atau jadwalkan ulang postingan ini.',
+            'network_quota' => ':network menyatakan akun ini tidak punya sisa postingan untuk hari ini. Coba lagi nanti atau jadwalkan ulang postingan ini.',
+        ],
         'publishing_timed_out' => 'Waktu penerbitan habis. Coba lagi.',
         'rejected_in_review' => 'Google menolak postingan ini saat peninjauan. Edit konten atau gambarnya dan coba lagi.',
         'review_unconfirmed' => 'Google tidak pernah mengonfirmasi postingan ini. Periksa Business Profile kamu dan coba lagi.',

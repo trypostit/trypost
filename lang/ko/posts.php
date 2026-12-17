@@ -987,6 +987,12 @@ return [
         'account_token_expired' => '소셜 계정 세션이 만료되었습니다 — 재연결하세요',
         'platform_unavailable' => '플랫폼을 일시적으로 사용할 수 없습니다. 곧 다시 시도합니다.',
         'platform_unavailable_exhausted' => '여러 번 재시도했지만 플랫폼을 사용할 수 없었습니다. 나중에 다시 시도하세요.',
+        'daily_limit' => [
+            'channel' => '이 채널은 24시간 동안 :network 게시물 한도(:limit개)에 도달했습니다. 나중에 다시 시도하거나 이 게시물의 일정을 변경하세요.',
+            'facebook_reels' => '이 페이지는 24시간 동안 릴스 한도(:limit개)에 도달했습니다. 나중에 다시 시도하거나 이 게시물의 일정을 변경하세요.',
+            'youtube_app' => 'TryPost가 오늘의 YouTube 업로드 한도에 도달했습니다. 나중에 다시 시도하거나 이 게시물의 일정을 변경하세요.',
+            'network_quota' => ':network에 따르면 이 계정은 오늘 더 이상 게시할 수 없습니다. 나중에 다시 시도하거나 이 게시물의 일정을 변경하세요.',
+        ],
         'publishing_timed_out' => '게시에 시간이 초과되었습니다. 다시 시도하세요.',
         'rejected_in_review' => 'Google 검토에서 이 게시물이 거부되었습니다. 내용이나 이미지를 수정한 후 다시 시도하세요.',
         'review_unconfirmed' => 'Google가 이 게시물을 확인해 주지 않았습니다. 비즈니스 프로필을 확인한 후 다시 시도하세요.',

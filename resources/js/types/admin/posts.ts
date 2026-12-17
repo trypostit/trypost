@@ -18,7 +18,8 @@ export type ErrorCategory =
     | 'platform_unavailable'
     | 'job_failed'
     | 'refused'
-    | 'insufficient_balance';
+    | 'insufficient_balance'
+    | 'daily_limit';
 
 /** Mirrors `App\Enums\Post\RetryCheck`. */
 export type RetryCheck = 'instagram_comment' | 'pinterest_pin' | 'x_post';

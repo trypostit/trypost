@@ -987,6 +987,12 @@ return [
         'account_token_expired' => '社交账号会话已过期——请重新连接',
         'platform_unavailable' => '平台暂时不可用。我们稍后会重试。',
         'platform_unavailable_exhausted' => '多次重试后平台仍不可用。请稍后再试。',
+        'daily_limit' => [
+            'channel' => '此频道在 24 小时内已达到 :network 的 :limit 条帖子上限。请稍后再试，或将此帖子改期。',
+            'facebook_reels' => '此主页在 24 小时内已达到 :limit 条 Reels 上限。请稍后再试，或将此帖子改期。',
+            'youtube_app' => 'TryPost 已达到今天的 YouTube 上传上限。请稍后再试，或将此帖子改期。',
+            'network_quota' => ':network 表示此账号今天已没有剩余的发帖额度。请稍后再试，或将此帖子改期。',
+        ],
         'publishing_timed_out' => '发布超时。请重试。',
         'rejected_in_review' => 'Google 在审核中拒绝了这篇帖子。请修改内容或图片后重试。',
         'review_unconfirmed' => 'Google 始终未确认这篇帖子。请检查你的商家资料后重试。',
