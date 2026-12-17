@@ -140,6 +140,26 @@ class SocialAccount extends Model
                 || data_get($this->meta, 'x_verified_type') === 'business');
     }
 
+    public function dailyPostLimit(): ?int
+    {
+        $platform = $this->platform->value;
+
+        if ($this->platform === SocialPlatform::X && $this->verified_badge !== null) {
+            return config('trypost.platforms.x.daily_post_limit_verified');
+        }
+
+        return config("trypost.platforms.{$platform}.daily_post_limit");
+    }
+
+    public function dailyReelLimit(): ?int
+    {
+        if ($this->platform !== SocialPlatform::Facebook) {
+            return null;
+        }
+
+        return config('trypost.platforms.facebook.daily_reel_limit');
+    }
+
     /**
      * The hard character cap for this account's posts. Same as the platform's,
      * except an X account with long posts.

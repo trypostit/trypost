@@ -26,6 +26,21 @@ final class ConfigEnvironment
         return OAuthScopes::parse($scopes);
     }
 
+    public static function optionalInt(string $key, int $default): ?int
+    {
+        $configured = env($key);
+
+        if ($configured === null) {
+            return $default;
+        }
+
+        if (blank($configured)) {
+            return null;
+        }
+
+        return (int) $configured;
+    }
+
     /** @return list<string> */
     public static function commaSeparated(string $key): array
     {
