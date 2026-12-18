@@ -33,7 +33,7 @@ class ClaimOffer
         }
 
         return DB::transaction(function () use ($account, $offer): ?Offer {
-            self::lockAccount($account);
+            Account::query()->lockForUpdate()->find($account->id);
 
             if (blank(Offer::query()->whereKey($offer->id)->sharedLock()->first(['id']))) {
                 return null;
@@ -69,7 +69,7 @@ class ClaimOffer
         }
 
         return DB::transaction(function () use ($account, $slug): ?Offer {
-            self::lockAccount($account);
+            Account::query()->lockForUpdate()->find($account->id);
 
             if (filled($account->currentOffer())) {
                 return null;
@@ -77,10 +77,5 @@ class ClaimOffer
 
             return self::execute($account, $slug);
         });
-    }
-
-    private static function lockAccount(Account $account): void
-    {
-        Account::query()->whereKey($account->id)->lockForUpdate()->first(['id']);
     }
 }
