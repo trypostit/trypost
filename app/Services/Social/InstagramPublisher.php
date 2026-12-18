@@ -591,7 +591,7 @@ class InstagramPublisher
             PublishCheckpoint::PUBLISH_SENT => false,
         ];
 
-        $status = $this->waitForMediaProcessing($containerId, $accessToken, $publishMayBeSent ? PublishCheckpoint::markedSent($workflow) : $workflow);
+        $status = $this->waitForMediaProcessing($containerId, $accessToken, PublishCheckpoint::markedSent($workflow, $publishMayBeSent));
 
         if ($status === ContainerStatus::Published) {
             return $this->alreadyPublishedContainer($containerId);
@@ -685,15 +685,14 @@ class InstagramPublisher
         $statusCode = (string) $statusResponse->json('status_code');
         $status = ContainerStatus::tryFrom($statusCode);
 
-        if ($status === ContainerStatus::Finished || $status === ContainerStatus::Published) {
+        if ($status?->isReady()) {
             return $status;
         }
 
         if ($status === ContainerStatus::Error) {
-            $exception = $this->mediaProcessingFailedException($statusResponse);
             $this->rememberNotPublished($workflow);
 
-            throw $exception;
+            throw $this->mediaProcessingFailedException($statusResponse);
         }
 
         if ($status === ContainerStatus::Expired) {
@@ -709,23 +708,16 @@ class InstagramPublisher
         throw $this->pendingContainerException(
             $containerId,
             $workflow,
-            statusCode: $statusCode !== '' ? $statusCode : null,
+            statusCode: filled($statusCode) ? $statusCode : null,
         );
     }
 
     /**
-     * ERROR or EXPIRED is Instagram saying the container was never published,
-     * so a final container is marked not sent and a retry starts a new one.
-     *
      * @param  array<string, mixed>  $workflow
      */
     private function rememberNotPublished(array $workflow): void
     {
-        if (data_get($workflow, 'stage') !== PublishCheckpoint::WORKFLOW_FINAL_CONTAINER) {
-            return;
-        }
-
-        $this->rememberWorkflow(PublishCheckpoint::markedSent($workflow, false));
+        transform(PublishCheckpoint::notPublishedFinalContainer($workflow), $this->rememberWorkflow(...));
     }
 
     /**

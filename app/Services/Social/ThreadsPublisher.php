@@ -389,7 +389,7 @@ class ThreadsPublisher
             PublishCheckpoint::PUBLISH_SENT => false,
         ];
 
-        $this->waitForMediaProcessing($containerId, $publishMayBeSent ? PublishCheckpoint::markedSent($workflow) : $workflow, $statusPolls);
+        $this->waitForMediaProcessing($containerId, PublishCheckpoint::markedSent($workflow, $publishMayBeSent), $statusPolls);
 
         return $this->publishContainer($containerId, $workflow);
     }
@@ -587,18 +587,11 @@ class ThreadsPublisher
     }
 
     /**
-     * ERROR is Threads saying the container was never published, so a final
-     * container is marked not sent and a retry starts a new one.
-     *
      * @param  array<string, mixed>  $workflow
      */
     private function rememberNotPublished(array $workflow): void
     {
-        if (data_get($workflow, 'stage') !== PublishCheckpoint::WORKFLOW_FINAL_CONTAINER) {
-            return;
-        }
-
-        $this->rememberWorkflow(PublishCheckpoint::markedSent($workflow, false));
+        transform(PublishCheckpoint::notPublishedFinalContainer($workflow), $this->rememberWorkflow(...));
     }
 
     private function forgetWorkflow(): void

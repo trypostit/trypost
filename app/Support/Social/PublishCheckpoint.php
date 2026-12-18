@@ -279,6 +279,23 @@ final class PublishCheckpoint
     }
 
     /**
+     * ERROR or EXPIRED is the network saying the container was never published,
+     * so a final container is marked not sent and a retry starts a new one.
+     * Any other stage has nothing to mark.
+     *
+     * @param  array<string, mixed>  $workflow
+     * @return array<string, mixed>|null
+     */
+    public static function notPublishedFinalContainer(array $workflow): ?array
+    {
+        if (data_get($workflow, 'stage') !== self::WORKFLOW_FINAL_CONTAINER) {
+            return null;
+        }
+
+        return self::markedSent($workflow, false);
+    }
+
+    /**
      * @param  array<string, mixed>|null  $context
      */
     public static function instagramStatus(?array $context): ?string

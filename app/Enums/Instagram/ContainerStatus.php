@@ -16,4 +16,9 @@ enum ContainerStatus: string
     case Finished = 'FINISHED';
     case InProgress = 'IN_PROGRESS';
     case Published = 'PUBLISHED';
+
+    public function isReady(): bool
+    {
+        return collect([self::Finished, self::Published])->containsStrict($this);
+    }
 }
