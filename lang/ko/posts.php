@@ -378,6 +378,7 @@ return [
                 'private_disabled_branded' => '브랜디드 콘텐츠는 공개 범위를 나만 보기로 설정할 수 없습니다.',
             ],
             'privacy_hint' => '사용 가능한 옵션은 TikTok 계정 설정에 따라 다릅니다.',
+            'privacy_public_unavailable' => 'TikTok 계정이 비공개라서 게시물을 모두에게 공개할 수 없습니다. 모두에게 게시하려면 TikTok에서 계정을 공개로 바꾸세요.',
             'auto_add_music' => '음악 자동 추가',
             'auto_add_music_hint' => '이 기능은 사진에만 사용할 수 있습니다. 나중에 변경할 수 있는 기본 음악이 추가됩니다.',
             'disclose' => '동영상 콘텐츠 공개',

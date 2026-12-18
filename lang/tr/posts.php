@@ -378,6 +378,7 @@ return [
                 'private_disabled_branded' => 'Markalı içerik görünürlüğü özel olarak ayarlanamaz.',
             ],
             'privacy_hint' => 'Mevcut seçenekler TikTok hesap ayarlarınıza bağlıdır.',
+            'privacy_public_unavailable' => 'TikTok hesabınız gizli olduğu için gönderiler herkese açık olamaz. Herkese açık paylaşmak için hesabınızı TikTok\'ta herkese açık yapın.',
             'auto_add_music' => 'Otomatik müzik ekle',
             'auto_add_music_hint' => 'Bu özellik yalnızca fotoğraflar için kullanılabilir. Daha sonra değiştirebileceğiniz varsayılan bir müzik ekler.',
             'disclose' => 'Video içeriğini beyan et',

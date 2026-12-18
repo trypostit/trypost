@@ -378,6 +378,7 @@ return [
                 'private_disabled_branded' => 'De zichtbaarheid van branded content kan niet op privé worden ingesteld.',
             ],
             'privacy_hint' => 'De beschikbare opties zijn afhankelijk van je TikTok-accountinstellingen.',
+            'privacy_public_unavailable' => 'Je TikTok-account is privé, dus posts kunnen niet openbaar zijn voor iedereen. Maak je account openbaar in TikTok om openbaar te posten.',
             'auto_add_music' => 'Automatisch muziek toevoegen',
             'auto_add_music_hint' => 'Deze functie is alleen beschikbaar voor foto\'s. Er wordt standaardmuziek toegevoegd die je later kunt wijzigen.',
             'disclose' => 'Video-inhoud onthullen',

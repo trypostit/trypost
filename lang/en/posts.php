@@ -378,6 +378,7 @@ return [
                 'private_disabled_branded' => 'Branded content visibility cannot be set to private.',
             ],
             'privacy_hint' => 'The available options depend on your TikTok account settings.',
+            'privacy_public_unavailable' => 'Your TikTok account is private, so posts can\'t be public to everyone. To post publicly, make your account public in TikTok.',
             'auto_add_music' => 'Auto add music',
             'auto_add_music_hint' => 'This feature is available only for photos. It will add a default music that you can change later.',
             'disclose' => 'Disclose video content',

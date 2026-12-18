@@ -378,6 +378,7 @@ return [
                 'private_disabled_branded' => 'Visibilitas konten bermerek tidak bisa diatur ke privat.',
             ],
             'privacy_hint' => 'Opsi yang tersedia bergantung pada pengaturan akun TikTok kamu.',
+            'privacy_public_unavailable' => 'Akun TikTok kamu privat, jadi postingan tidak bisa publik untuk semua orang. Untuk memposting ke publik, jadikan akunmu publik di TikTok.',
             'auto_add_music' => 'Tambahkan musik otomatis',
             'auto_add_music_hint' => 'Fitur ini hanya tersedia untuk foto. Musik default akan ditambahkan dan bisa kamu ganti nanti.',
             'disclose' => 'Tandai konten video',

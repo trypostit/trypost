@@ -378,6 +378,7 @@ return [
                 'private_disabled_branded' => 'ブランドコンテンツの公開範囲は「自分のみ」に設定できません。',
             ],
             'privacy_hint' => '利用可能な選択肢は TikTok アカウントの設定によって異なります。',
+            'privacy_public_unavailable' => 'TikTok アカウントが非公開のため、投稿を全員に公開できません。全員に公開するには、TikTok でアカウントを公開にしてください。',
             'auto_add_music' => '音楽を自動追加',
             'auto_add_music_hint' => 'この機能は写真のみで利用できます。後で変更できるデフォルトの音楽が追加されます。',
             'disclose' => '動画コンテンツを開示',

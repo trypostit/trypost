@@ -378,6 +378,7 @@ return [
                 'private_disabled_branded' => 'Die Sichtbarkeit von Branded Content kann nicht auf privat gesetzt werden.',
             ],
             'privacy_hint' => 'Die verfügbaren Optionen hängen von deinen TikTok-Kontoeinstellungen ab.',
+            'privacy_public_unavailable' => 'Dein TikTok-Konto ist privat, daher können Beiträge nicht für alle öffentlich sein. Um öffentlich zu posten, stelle dein Konto in TikTok auf öffentlich.',
             'auto_add_music' => 'Musik automatisch hinzufügen',
             'auto_add_music_hint' => 'Diese Funktion ist nur für Fotos verfügbar. Sie fügt eine Standardmusik hinzu, die du später ändern kannst.',
             'disclose' => 'Videoinhalt offenlegen',

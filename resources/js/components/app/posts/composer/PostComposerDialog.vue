@@ -191,6 +191,7 @@ import {
     threadUnavailableKey,
     threadUnsupportedKey,
 } from '@/lib/app/threadReplies';
+import { tiktokDefaultMeta } from '@/lib/app/tiktokDefaults';
 import { blank, filled, isNumber, transform } from '@/lib/helpers';
 import { acceptAttribute, mediaKey } from '@/lib/mediaType';
 import { htmlToPlainText } from '@/lib/utils';
@@ -289,10 +290,19 @@ const emit = defineEmits<{
 
 trackPostComposerOpen(() => props.open);
 
+const defaultMetaFor = (account: ComposerAccount): Record<string, unknown> => {
+    if (account.platform === Platform.TikTok) {
+        return tiktokDefaultMeta(props.tiktokCreatorInfos[account.id]);
+    }
+
+    return {};
+};
+
 const composition = usePostComposition(
     () => props.socialAccounts,
     props.initialPost,
     props.initialDraft,
+    defaultMetaFor,
 );
 if (!props.initialPost && props.initialDate) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(props.initialDate)) {
