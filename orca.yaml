@@ -68,7 +68,7 @@ setupAgentStartupPolicy: wait-for-setup
 defaultTabs:
   - title: Agent
   - title: Services
-    command: until [ -f node_modules/.package-lock.json ] && php artisan --version > /dev/null 2>&1; do sleep 2; done; npx concurrently --kill-others --names horizon,reverb,vite "php artisan horizon" "php artisan reverb:start" "npm run dev -- --strictPort --port $(grep -E '^VITE_PORT=' .env | cut -d = -f 2)"
+    command: until [ -L public/storage ]; do sleep 2; done; npx concurrently --kill-others --names horizon,reverb,vite "php artisan horizon" "php artisan reverb:start" "npm run dev -- --strictPort --port $(grep -E '^VITE_PORT=' .env | cut -d = -f 2)"
 
 issueCommand: |
   Resolve the GitHub issue {{artifact_url}}. Read it with `gh issue view`, follow AGENTS.md and .ai/rules, and ship each fix with a test that fails without it.
