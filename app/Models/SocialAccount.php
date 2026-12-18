@@ -142,15 +142,6 @@ class SocialAccount extends Model
                 || data_get($this->meta, 'x_verified_type') === 'business');
     }
 
-    public function dailyPostingLimit(): int
-    {
-        if (filled($this->verified_badge)) {
-            return config()->integer('trypost.platforms.x.daily_post_limit_verified');
-        }
-
-        return $this->platform->dailyPostingLimit();
-    }
-
     /**
      * The hard character cap for this account's posts. Same as the platform's,
      * except an X account with long posts.

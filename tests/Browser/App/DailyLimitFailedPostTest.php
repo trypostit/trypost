@@ -9,6 +9,7 @@ use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\PublishPost;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use App\Support\Social\DailyPostingLimit;
 use Illuminate\Support\Facades\Queue;
 
 function failedLinkedInPost(SocialAccount $channel, string $userId, ErrorCategory $category, string $errorMessage): Post
@@ -28,7 +29,7 @@ beforeEach(function (): void {
     subscribeAccount($this->owner->account);
     connectAiTo($this->owner);
     $this->channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->owner->current_workspace_id, 'timezone' => 'UTC']);
-    $this->limitMessage = __('posts.errors.daily_limit.channel', ['limit' => $this->channel->dailyPostingLimit(), 'network' => Platform::LinkedIn->label()]);
+    $this->limitMessage = __('posts.errors.daily_limit.channel', ['limit' => DailyPostingLimit::forChannel($this->channel), 'network' => Platform::LinkedIn->label()]);
 });
 
 test('a post failed for the daily limit shows its error with Edit and Publish now, and a content policy failure shows neither', function () {

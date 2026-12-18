@@ -9,6 +9,7 @@ use App\Enums\Post\PublishStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Models\Post;
+use App\Models\SocialAccount;
 use App\Services\Social\Meta\PublishingQuota;
 use App\Support\ThreadReplies;
 use Illuminate\Database\Eloquent\Builder;
@@ -56,10 +57,19 @@ class DailyPostingLimit
     public static function limitFor(Post $post, DailyLimit $limit): ?int
     {
         return match ($limit) {
-            DailyLimit::Channel => $post->socialAccount->dailyPostingLimit(),
+            DailyLimit::Channel => self::forChannel($post->socialAccount),
             DailyLimit::FacebookReels => config()->integer('trypost.platforms.facebook.daily_reel_limit'),
             DailyLimit::NetworkQuota => null,
         };
+    }
+
+    public static function forChannel(SocialAccount $channel): int
+    {
+        if (filled($channel->verified_badge)) {
+            return config()->integer('trypost.platforms.x.daily_post_limit_verified');
+        }
+
+        return config()->integer("trypost.platforms.{$channel->platform->value}.daily_post_limit");
     }
 
     private static function quotaExhausted(Post $post): bool

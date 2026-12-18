@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 use App\Enums\SocialAccount\Platform;
 use App\Models\SocialAccount;
+use App\Support\Social\DailyPostingLimit;
 
 test('every platform has its default daily posting limit', function (Platform $platform, int $limit) {
     $account = SocialAccount::factory()->make(['platform' => $platform]);
 
-    expect($account->dailyPostingLimit())->toBe($limit);
+    expect(DailyPostingLimit::forChannel($account))->toBe($limit);
 })->with([
     [Platform::Instagram, 50],
     [Platform::InstagramFacebook, 50],
@@ -34,7 +35,7 @@ test('the default table covers every platform', function () {
 });
 
 test('only a verified X account gets the verified limit', function (SocialAccount $account, int $limit) {
-    expect($account->dailyPostingLimit())->toBe($limit);
+    expect(DailyPostingLimit::forChannel($account))->toBe($limit);
 })->with([
     'a verified X account' => fn () => [SocialAccount::factory()->x()->make(['meta' => ['x_verified_type' => 'blue']]), 100],
     'an X business account' => fn () => [SocialAccount::factory()->x()->make(['meta' => ['x_verified_type' => 'business']]), 100],
@@ -48,5 +49,5 @@ test('the limit follows config', function () {
     $account = SocialAccount::factory()->tiktok()->make();
 
     config(['trypost.platforms.tiktok.daily_post_limit' => 3]);
-    expect($account->dailyPostingLimit())->toBe(3);
+    expect(DailyPostingLimit::forChannel($account))->toBe(3);
 });
