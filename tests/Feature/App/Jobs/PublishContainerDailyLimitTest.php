@@ -132,7 +132,7 @@ test('a Threads container that fails while processing ends failed without counti
     Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/threads_publish'));
 });
 
-test('an Instagram post whose publish went unanswered stays locked and counts toward the daily limit once it fails', function () {
+test('an Instagram post whose publish went unanswered stays locked and counts toward the daily limit once it fails', function (Closure $answer) {
     config()->set('trypost.platforms.instagram.daily_post_limit', 1);
     $channel = containerLimitChannel($this, Platform::Instagram);
     $post = containerLimitPost($this, $channel, ContentType::InstagramFeed, ['processing_retry_count' => 120]);
@@ -140,15 +140,49 @@ test('an Instagram post whose publish went unanswered stays locked and counts to
     Http::fake([
         "{$graph}/user-123/media" => Http::response(['id' => 'container-1']),
         "{$graph}/container-1?*" => Http::response(['status_code' => 'FINISHED']),
-        "{$graph}/user-123/media_publish" => fn () => throw new ConnectionException('cURL error 28: Operation timed out'),
+        "{$graph}/user-123/media_publish" => $answer,
     ]);
 
     publishContainerJob($post);
 
     expect($post->fresh()->publish_status)->toBe(PublishStatus::Failed)
+        ->and(data_get($post->fresh()->error_context, [PublishCheckpoint::INSTAGRAM_WORKFLOW, PublishCheckpoint::PUBLISH_SENT]))->toBeTrue()
         ->and(PublishCheckpoint::mayHaveReachedNetwork($post->fresh()->error_context))->toBeTrue()
         ->and($post->fresh()->isFailedForDailyLimit())->toBeFalse()
         ->and(DailyPostingLimit::reachedBy(containerLimitPost($this, $channel, ContentType::InstagramFeed)))->toBe(DailyLimit::Channel);
+})->with([
+    'a timeout' => fn (): Closure => fn () => throw new ConnectionException('cURL error 28: Operation timed out'),
+    'a success without an id' => fn (): Closure => fn () => Http::response([]),
+]);
+
+test('an Instagram publish answered without an id waits marked sent and resumes the same container', function () {
+    config()->set('trypost.platforms.instagram.daily_post_limit', 1);
+    $channel = containerLimitChannel($this, Platform::Instagram);
+    $post = containerLimitPost($this, $channel, ContentType::InstagramFeed);
+    $graph = Platform::Instagram->graphApiUrl();
+    $containerStatus = 'FINISHED';
+    Http::fake([
+        "{$graph}/user-123/media" => Http::response(['id' => 'container-1']),
+        "{$graph}/container-1?*" => function () use (&$containerStatus) {
+            return Http::response(['status_code' => $containerStatus]);
+        },
+        "{$graph}/user-123/media_publish" => Http::response([]),
+    ]);
+
+    publishContainerJob($post);
+
+    expect($post->fresh()->publish_status)->toBe(PublishStatus::Retrying)
+        ->and(data_get($post->fresh()->error_context, [PublishCheckpoint::INSTAGRAM_WORKFLOW, PublishCheckpoint::PUBLISH_SENT]))->toBeTrue()
+        ->and(PublishCheckpoint::mayHaveReachedNetwork($post->fresh()->error_context))->toBeTrue();
+
+    $containerStatus = 'PUBLISHED';
+    $this->travel(1)->minute();
+    publishContainerJob($post);
+
+    expect($post->fresh()->status)->toBe(Status::Published)
+        ->and($post->fresh()->platform_post_id)->toBe('container-1');
+    expect(Http::recorded(fn (Request $request): bool => $request->url() === "{$graph}/user-123/media"))->toHaveCount(1)
+        ->and(Http::recorded(fn (Request $request): bool => $request->url() === "{$graph}/user-123/media_publish"))->toHaveCount(1);
 });
 
 test('a Threads post whose publish went unanswered stays locked and counts toward the daily limit once it fails', function (Closure $answer) {
