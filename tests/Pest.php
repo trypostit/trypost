@@ -229,11 +229,11 @@ function fakePublishingQuota(?callable $response = null): void
 {
     app()->forgetInstance(PublishingQuota::class);
 
-    config(['testing.publishing_quota' => $response ?? fn () => Http::response([
+    $response ??= fn () => Http::response([
         'data' => [['quota_usage' => 0, 'config' => ['quota_total' => 100, 'quota_duration' => 86400]]],
-    ])]);
+    ]);
 
-    $answer = fn (HttpClientRequest $request): mixed => (config('testing.publishing_quota'))($request);
+    $answer = fn (HttpClientRequest $request): mixed => $response($request);
 
     Http::fake([
         '*/content_publishing_limit*' => $answer,

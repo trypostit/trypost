@@ -634,10 +634,10 @@ test('moving a post failed for the daily limit onto a free slot reschedules it o
     $this->actingAs($this->user)->putJson(route('app.channels.queue.slot', $this->account), ['post_id' => $posts[0]->id, 'slot_at' => $slots[1]->toIso8601ZuluString()])->assertRedirect();
     auth()->forgetGuards();
     $this->withHeaders(parityApi($this->token))->putJson(route('api.channels.queue.slot', $this->account), ['post_id' => $posts[1]->id, 'slot_at' => $slots[2]->toIso8601ZuluString()])
-        ->assertOk()->assertJsonPath('status', 'scheduled')->assertJsonPath('schedule_mode', 'queue');
+        ->assertOk()->assertJsonPath('status', Status::Scheduled->value)->assertJsonPath('schedule_mode', ScheduleMode::Queue->value);
     auth()->forgetGuards();
     TryPostServer::actingAs($this->user)->tool(MovePostToSlotTool::class, ['account_id' => $this->account->id, 'post_id' => $posts[2]->id, 'slot_at' => $slots[3]->toIso8601ZuluString()])
-        ->assertOk()->assertStructuredContent(fn ($json) => $json->where('id', $posts[2]->id)->where('schedule_mode', 'queue')->where('status', 'scheduled')->etc());
+        ->assertOk()->assertStructuredContent(fn ($json) => $json->where('id', $posts[2]->id)->where('schedule_mode', ScheduleMode::Queue->value)->where('status', Status::Scheduled->value)->etc());
 
     foreach ([1, 2, 3] as $position => $slot) {
         $fresh = $posts[$position]->fresh();
