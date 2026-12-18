@@ -429,15 +429,6 @@ final class PublishCheckpoint
             return [];
         }
 
-        return self::workflowCheckpoints($context);
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $context
-     * @return array<string, mixed>
-     */
-    private static function workflowCheckpoints(?array $context): array
-    {
         return [
             self::TIKTOK_PUBLISH_ID => self::tiktokPublishId($context),
             self::TIKTOK_DERIVATIVE_PATHS => self::retryTiktokDerivativePaths($context),
