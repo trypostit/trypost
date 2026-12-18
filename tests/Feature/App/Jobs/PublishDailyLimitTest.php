@@ -6,6 +6,7 @@ use App\Enums\Notification\Type;
 use App\Enums\Post\DailyLimit;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status;
+use App\Enums\PostHog\PostEvent;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Webhook\EventType;
@@ -14,6 +15,8 @@ use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\LinkedInPublishException;
 use App\Jobs\DispatchWebhook;
+use App\Jobs\PostHog\SendEvent;
+use App\Jobs\PostHog\TrackPostFailed;
 use App\Jobs\PublishToSocialPlatform;
 use App\Jobs\SendNotification;
 use App\Models\Post;
@@ -21,6 +24,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Webhook;
 use App\Models\Workspace;
+use App\Services\PostHogService;
 use App\Services\Social\FacebookPublisher;
 use App\Services\Social\InstagramPublisher;
 use App\Services\Social\LinkedInPublisher;
@@ -273,6 +277,26 @@ test('the failed email and webhook are sent as for any failure', function () {
         fn (DispatchWebhook $job): bool => $job->eventType === EventType::PostFailed->value
             && data_get($job->payload, 'id') === $post->id,
     );
+});
+
+test('a daily limit failure is tracked in PostHog with the daily limit as its error type', function () {
+    enablePostHog();
+    Queue::fake([SendNotification::class, DispatchWebhook::class, TrackPostFailed::class, SendEvent::class]);
+    config()->set('trypost.platforms.linkedin.daily_post_limit', 1);
+    $account = dailyLimitAccount($this);
+    dailyLimitSentPosts($account, 1);
+    $post = dailyLimitDuePost($this, $account);
+    dailyLimitPublisherNeverCalled(LinkedInPublisher::class);
+
+    (new PublishToSocialPlatform($post))->handle();
+
+    Queue::assertPushedOnce(TrackPostFailed::class, fn (TrackPostFailed $job): bool => $job->postId === (string) $post->id);
+
+    Queue::pushed(TrackPostFailed::class)->sole()->handle(app(PostHogService::class));
+
+    Queue::assertPushed(SendEvent::class, fn (SendEvent $job): bool => data_get($job->payload, 'event') === PostEvent::Failed->value
+        && data_get($job->payload, 'properties.post_id') === (string) $post->id
+        && data_get($job->payload, 'properties.error_type') === ErrorCategory::DailyLimit->value);
 });
 
 test('an Instagram post publishes while the quota has one left', function () {
