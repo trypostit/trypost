@@ -17,6 +17,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Social\DailyPostingLimit;
+use App\Support\Social\LimitRetryPolicy;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use Illuminate\Http\Client\ConnectionException;
@@ -275,5 +276,89 @@ function threadsResumeCase(): array
         PublishCheckpoint::THREADS_WORKFLOW,
         fn (Post $post): array => ['segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('A caption', $post->mediaItems), [])],
         config('trypost.platforms.threads.graph_api'),
+    ];
+}
+
+test('a final publish refused for a rate limit waits for a limit retry marked not sent', function (Platform $platform, ContentType $type, string $workflowKey, string $publishPath, Closure $answer) {
+    $post = containerLimitPost($this, containerLimitChannel($this, $platform), $type);
+    $graph = containerLimitGraph($platform);
+    Http::fake([
+        "{$graph}/user-123/{$publishPath}" => $answer,
+        ...containerLimitFinishedContainer($platform),
+    ]);
+
+    publishContainerJob($post);
+
+    expect($post->fresh()->publish_status)->toBe(PublishStatus::Retrying)
+        ->and(ErrorCategory::tryFromContext($post->fresh()->error_context))->toBe(ErrorCategory::RateLimit)
+        ->and(data_get($post->fresh()->error_context, [$workflowKey, 'container_id']))->toBe('container-1')
+        ->and(data_get($post->fresh()->error_context, [$workflowKey, PublishCheckpoint::PUBLISH_SENT]))->toBeFalse()
+        ->and(PublishCheckpoint::mayHaveReachedNetwork($post->fresh()->error_context))->toBeFalse();
+})->with('container final publish rate limits');
+
+test('a final publish still refused for a rate limit after its last limit retry fails without counting toward the daily limit', function (Platform $platform, ContentType $type, string $workflowKey, string $publishPath, Closure $answer) {
+    config()->set("trypost.platforms.{$platform->value}.daily_post_limit", 1);
+    $channel = containerLimitChannel($this, $platform);
+    $post = containerLimitPost($this, $channel, $type, [LimitRetryPolicy::ATTEMPTS_KEY => count(LimitRetryPolicy::BACKOFF_SECONDS)]);
+    $graph = containerLimitGraph($platform);
+    Http::fake([
+        "{$graph}/user-123/{$publishPath}" => $answer,
+        ...containerLimitFinishedContainer($platform),
+    ]);
+
+    publishContainerJob($post);
+
+    expect($post->fresh()->publish_status)->toBe(PublishStatus::Failed)
+        ->and(ErrorCategory::tryFromContext($post->fresh()->error_context))->toBe(ErrorCategory::RateLimit)
+        ->and(PublishCheckpoint::mayHaveReachedNetwork($post->fresh()->error_context))->toBeFalse()
+        ->and(DailyPostingLimit::reachedBy(containerLimitPost($this, $channel, $type)))->toBeNull();
+})->with('container final publish rate limits');
+
+dataset('container final publish rate limits', function (): array {
+    $cases = [];
+    $networks = [
+        'Instagram' => [Platform::Instagram, ContentType::InstagramFeed, PublishCheckpoint::INSTAGRAM_WORKFLOW, 'media_publish'],
+        'Threads' => [Platform::Threads, ContentType::ThreadsPost, PublishCheckpoint::THREADS_WORKFLOW, 'threads_publish'],
+    ];
+    $answers = [
+        'HTTP 429' => fn () => Http::response('', 429),
+        'code 4' => fn () => Http::response(['error' => ['message' => 'Application request limit reached', 'code' => 4]], 400),
+        'code 17' => fn () => Http::response(['error' => ['message' => 'User request limit reached', 'code' => 17]], 400),
+        'code 32' => fn () => Http::response(['error' => ['message' => 'Page request limit reached', 'code' => 32]], 400),
+        'code 80002' => fn () => Http::response(['error' => ['message' => 'Too many calls to this Instagram account', 'code' => 80002]], 400),
+    ];
+
+    foreach ($networks as $network => $case) {
+        foreach ($answers as $answerName => $answer) {
+            $cases["{$network}, {$answerName}"] = [...$case, $answer];
+        }
+    }
+
+    return $cases;
+});
+
+function containerLimitGraph(Platform $platform): string
+{
+    if ($platform === Platform::Instagram) {
+        return Platform::Instagram->graphApiUrl();
+    }
+
+    return config('trypost.platforms.threads.graph_api');
+}
+
+function containerLimitFinishedContainer(Platform $platform): array
+{
+    $graph = containerLimitGraph($platform);
+
+    if ($platform === Platform::Instagram) {
+        return [
+            "{$graph}/user-123/media" => Http::response(['id' => 'container-1']),
+            "{$graph}/container-1?*" => Http::response(['status_code' => 'FINISHED']),
+        ];
+    }
+
+    return [
+        "{$graph}/user-123/threads" => Http::response(['id' => 'container-1']),
+        "{$graph}/container-1?*" => Http::response(['status' => 'FINISHED']),
     ];
 }

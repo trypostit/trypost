@@ -397,7 +397,7 @@ class ThreadsPublisher
     /**
      * The workflow is marked sent before threads_publish goes out and keeps the
      * mark until Threads answers: a timeout, a transient Graph error or a success
-     * without an id keeps it, and only a refusal drops it.
+     * without an id keeps it, and only a refusal, a rate limit included, drops it.
      *
      * @param  array<string, mixed>  $workflow
      * @return array{id: string, url: ?string}
@@ -422,7 +422,7 @@ class ThreadsPublisher
             throw ThreadsMediaContainerNotFoundException::fromApiResponse($response);
         }
 
-        if (GraphError::isTransientFailure($response)) {
+        if ($this->publishMayHaveGoneOut($response)) {
             throw $this->pendingContainer($containerId, $sentWorkflow);
         }
 
@@ -445,6 +445,23 @@ class ThreadsPublisher
         $this->rememberWorkflow([...$sentWorkflow, 'media_id' => $mediaId]);
 
         return $this->publishedMedia($mediaId);
+    }
+
+    /**
+     * A rate limit is Threads refusing the request, not an unanswered send, so
+     * it waits for a limit retry instead of being kept as maybe sent.
+     */
+    private function publishMayHaveGoneOut(Response $response): bool
+    {
+        if ($response->serverError()) {
+            return true;
+        }
+
+        if (GraphError::isRateLimit($response)) {
+            return false;
+        }
+
+        return GraphError::isTransientFailure($response);
     }
 
     /**

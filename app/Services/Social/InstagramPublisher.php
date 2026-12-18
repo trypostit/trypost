@@ -182,11 +182,7 @@ class InstagramPublisher
             return false;
         }
 
-        if (InstagramPublishException::isRateLimit($response) || InstagramPublishException::isDocumentedRejection($response)) {
-            return false;
-        }
-
-        return GraphError::isTransientFailure($response);
+        return $this->publishMayHaveGoneOut($response);
     }
 
     private function unconfirmedComment(?Response $response = null): InstagramPublishException
@@ -602,8 +598,8 @@ class InstagramPublisher
 
     /**
      * The workflow is marked sent before media_publish goes out and keeps the
-     * mark until Instagram answers: a documented refusal, or the media not
-     * being ready yet, drops it.
+     * mark until Instagram answers: a documented refusal, a rate limit, or the
+     * media not being ready yet, drops it.
      *
      * @param  array<string, mixed>  $workflow
      */
@@ -633,7 +629,7 @@ class InstagramPublisher
                 throw $this->pendingContainerException($containerId, $workflow, $publishResponse->status());
             }
 
-            if (! InstagramPublishException::isDocumentedRejection($publishResponse) && GraphError::isTransientFailure($publishResponse)) {
+            if ($this->publishMayHaveGoneOut($publishResponse)) {
                 throw $this->pendingContainerException($containerId, $sentWorkflow, $publishResponse->status());
             }
 
@@ -650,6 +646,19 @@ class InstagramPublisher
         $this->rememberWorkflow([...$sentWorkflow, 'media_id' => $mediaId]);
 
         return $this->publishedMedia($mediaId, $accessToken);
+    }
+
+    /**
+     * A rate limit is Instagram refusing the request, not an unanswered send,
+     * so it waits for a limit retry instead of being kept as maybe sent.
+     */
+    private function publishMayHaveGoneOut(Response $response): bool
+    {
+        if (GraphError::isRateLimit($response) || InstagramPublishException::isDocumentedRejection($response)) {
+            return false;
+        }
+
+        return GraphError::isTransientFailure($response);
     }
 
     protected function cropFailureException(string $message): SocialPublishException
