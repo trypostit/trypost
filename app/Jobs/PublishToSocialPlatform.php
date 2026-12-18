@@ -193,6 +193,11 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
                 $this->failWithExpiredToken($e);
                 break;
             } catch (SocialPublishException $e) {
+                if ($e->isDailyLimit()) {
+                    $this->markFailedForNetworkQuota();
+                    break;
+                }
+
                 if ($e->isLimit() && $this->waitForLimitRetry($e)) {
                     break;
                 }
@@ -420,9 +425,30 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
 
     private function failForReachedDailyLimit(DailyLimit $limit): void
     {
+        $this->markFailedForDailyLimit($limit);
+        $this->updatePostStatus();
+        $this->broadcastStatus();
+    }
+
+    /**
+     * The network refused the post for its own daily cap (TikTok's
+     * spam_risk_too_many_posts), so it never went live: the refused publish is
+     * forgotten, which unlocks the post and starts a new publish when it is
+     * sent again.
+     */
+    private function markFailedForNetworkQuota(): void
+    {
+        $this->markFailedForDailyLimit(DailyLimit::NetworkQuota, forgetting: PublishCheckpoint::TIKTOK_PUBLISH);
+    }
+
+    /**
+     * @param  list<string>  $forgetting
+     */
+    private function markFailedForDailyLimit(DailyLimit $limit, array $forgetting = []): void
+    {
         $cap = DailyPostingLimit::limitFor($this->post, $limit);
 
-        $this->failAndFinalize(
+        $this->markPlatformAsFailed(
             __("posts.errors.daily_limit.{$limit->value}", [
                 'limit' => $cap,
                 'network' => $this->post->platform->label(),
@@ -433,6 +459,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
                 PublishCheckpoint::DAILY_LIMIT_CAP => $cap,
                 'failed_at' => now()->toIso8601String(),
             ],
+            $forgetting,
         );
     }
 
@@ -587,10 +614,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
 
         $context = [
             ...Arr::except($previousContext, [
-                PublishCheckpoint::TIKTOK_PUBLISH_ID,
-                PublishCheckpoint::TIKTOK_STATUS,
-                PublishCheckpoint::TIKTOK_INIT_AT,
-                PublishCheckpoint::TIKTOK_DERIVATIVE_PATHS,
+                ...PublishCheckpoint::TIKTOK_PUBLISH,
                 PublishCheckpoint::X_MEDIA,
                 PublishCheckpoint::X_ALT_TEXT,
             ]),
@@ -688,10 +712,11 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
 
     /**
      * @param  array<string, mixed>|null  $context
+     * @param  list<string>  $forgetting
      */
-    private function markPlatformAsFailed(string $message, ?array $context = null): void
+    private function markPlatformAsFailed(string $message, ?array $context = null, array $forgetting = []): void
     {
-        $previousContext = $this->post->error_context ?? [];
+        $previousContext = Arr::except($this->post->error_context ?? [], $forgetting);
 
         match ($this->post->platform) {
             SocialPlatform::TikTok => app(TikTokPhotoDerivativeCleaner::class)->cleanupUnlessPublishInFlight(

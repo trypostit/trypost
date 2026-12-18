@@ -23,6 +23,14 @@ final class PublishCheckpoint
 
     public const string TIKTOK_DERIVATIVE_PATHS = 'tiktok_derivative_paths';
 
+    /**
+     * Everything one TikTok publish leaves in the context, dropped together
+     * once TikTok refused it.
+     *
+     * @var list<string>
+     */
+    public const array TIKTOK_PUBLISH = [self::TIKTOK_PUBLISH_ID, self::TIKTOK_STATUS, self::TIKTOK_INIT_AT, self::TIKTOK_DERIVATIVE_PATHS];
+
     public const string INSTAGRAM_WORKFLOW = 'instagram_workflow';
 
     public const string INSTAGRAM_STATUS = 'instagram_status';

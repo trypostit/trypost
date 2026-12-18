@@ -47,6 +47,11 @@ abstract class SocialPublishException extends RuntimeException
         return $this->category === ErrorCategory::RateLimit;
     }
 
+    public function isDailyLimit(): bool
+    {
+        return $this->category === ErrorCategory::DailyLimit;
+    }
+
     /**
      * Set by a provider mapper on a documented rejection code: the network
      * refused the post and only the user can fix it. Our own failures
