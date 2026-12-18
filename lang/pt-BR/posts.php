@@ -378,6 +378,7 @@ return [
                 'private_disabled_branded' => 'Conteúdo de marca não pode ser privado.',
             ],
             'privacy_hint' => 'As opções disponíveis dependem das configurações da sua conta TikTok.',
+            'privacy_public_unavailable' => 'Sua conta do TikTok é privada, então os posts não podem ser públicos para todos. Para postar para todos, deixe a conta pública no TikTok.',
             'auto_add_music' => 'Adicionar música automaticamente',
             'auto_add_music_hint' => 'Disponível apenas para fotos. Adiciona uma música padrão que pode ser alterada depois.',
             'disclose' => 'Divulgar conteúdo do vídeo',

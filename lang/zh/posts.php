@@ -378,6 +378,7 @@ return [
                 'private_disabled_branded' => '品牌内容的可见性不能设为私密。',
             ],
             'privacy_hint' => '可用选项取决于你的 TikTok 账号设置。',
+            'privacy_public_unavailable' => '你的 TikTok 账号是私密账号，因此帖子无法对所有人公开。如需公开发布，请在 TikTok 中将账号设为公开。',
             'auto_add_music' => '自动添加音乐',
             'auto_add_music_hint' => '此功能仅对照片可用。它会添加一段默认音乐，你之后可以更换。',
             'disclose' => '披露视频内容',

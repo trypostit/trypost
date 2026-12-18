@@ -163,12 +163,6 @@ class TikTokPublisher
         return $this->socialHttp()->asJson()->withToken($this->accessToken);
     }
 
-    /**
-     * Resolve the user-selected privacy_level from meta. TikTok UX Guideline
-     * Point 2b forbids any default — the user must pick explicitly. The
-     * FormRequest enforces the same rules upstream; this is the safety net for
-     * queue/job paths that bypass the request layer.
-     */
     private function resolveRequiredPrivacyLevel(Post $post): PrivacyLevel
     {
         $violation = PostPlatformMetaRules::requiredMetaViolation(Platform::TikTok, $post->meta);
