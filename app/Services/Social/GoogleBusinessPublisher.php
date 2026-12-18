@@ -107,13 +107,13 @@ class GoogleBusinessPublisher
      */
     public function fetchLocalPost(SocialAccount $account, string $localPostName): array
     {
-        return $this->get(
-            $account->access_token,
-            $this->url('local_posts_api', "/{$localPostName}"),
-            [],
-            'Google Business post lookup failed',
-            level: 'warning',
-        );
+        $response = $this->socialHttp()->withToken($account->access_token)->get($this->url('local_posts_api', "/{$localPostName}"));
+
+        if (! $response->successful()) {
+            throw GoogleBusinessPublishException::fromApiResponse($response);
+        }
+
+        return $response->json() ?? [];
     }
 
     /**
@@ -191,12 +191,7 @@ class GoogleBusinessPublisher
             Storage::put($path, file_get_contents($optimized));
 
             return Storage::url($path);
-        } catch (Throwable $e) {
-            Log::warning('Google Business image derivative failed; sending the original', [
-                'path' => $media->path,
-                'error' => $e->getMessage(),
-            ]);
-
+        } catch (Throwable) {
             return $media->url;
         } finally {
             @unlink($input);
@@ -388,9 +383,9 @@ class GoogleBusinessPublisher
      * @param  array<string, mixed>  $context
      * @return array<string, mixed>
      */
-    private function get(string $token, string $url, array $query, string $message, array $context = [], string $level = 'error'): array
+    private function get(string $token, string $url, array $query, string $message, array $context = []): array
     {
-        return $this->json($this->socialHttp()->withToken($token)->get($url, $query), $message, $context, $level);
+        return $this->json($this->socialHttp()->withToken($token)->get($url, $query), $message, $context);
     }
 
     /**
@@ -418,13 +413,13 @@ class GoogleBusinessPublisher
      * @param  array<string, mixed>  $context
      * @return array<string, mixed>
      */
-    private function json(Response $response, string $message, array $context = [], string $level = 'error'): array
+    private function json(Response $response, string $message, array $context = []): array
     {
         if ($response->successful()) {
             return $response->json() ?? [];
         }
 
-        Log::log($level, $message, [
+        Log::error($message, [
             ...$context,
             'status' => $response->status(),
             'body' => $this->redactResponseBody($response->body()),
