@@ -560,7 +560,7 @@ test('the billing tab of an account without a current subscription reads the sav
                 'v1/subscriptions/sub_legacy' => ['id' => 'sub_legacy', 'object' => 'subscription', 'discounts' => [[
                     'id' => 'di_legacy',
                     'object' => 'discount',
-                    'coupon' => ['id' => 'LOYAL', 'object' => 'coupon', 'name' => 'Loyalty', 'percent_off' => 20, 'amount_off' => null, 'duration' => 'forever'],
+                    'source' => ['type' => 'coupon', 'coupon' => ['id' => 'LOYAL', 'object' => 'coupon', 'name' => 'Loyalty', 'percent_off' => 20, 'amount_off' => null, 'duration' => 'forever']],
                     'promotion_code' => null,
                     'start' => now()->subMonth()->timestamp,
                     'end' => null,

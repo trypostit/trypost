@@ -611,7 +611,7 @@ function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discou
                     'discounts' => blank($this->coupon) ? [] : [[
                         'id' => 'di_fake',
                         'object' => 'discount',
-                        'coupon' => ['object' => 'coupon', 'id' => 'FAKE', 'amount_off' => null, ...$this->coupon],
+                        'source' => ['type' => 'coupon', 'coupon' => ['object' => 'coupon', 'id' => 'FAKE', 'amount_off' => null, ...$this->coupon]],
                         'promotion_code' => null,
                         'start' => now()->subDay()->timestamp,
                         'end' => $this->discountEndsAt,
@@ -685,7 +685,7 @@ function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discou
                 'discounts' => [[
                     'id' => 'di_fake',
                     'object' => 'discount',
-                    'coupon' => ['id' => 'coupon_fake', 'object' => 'coupon', ...$this->coupon],
+                    'source' => ['type' => 'coupon', 'coupon' => ['id' => 'coupon_fake', 'object' => 'coupon', ...$this->coupon]],
                 ]],
                 'total_discount_amounts' => [['amount' => 1800, 'discount' => 'di_fake']],
             ];
