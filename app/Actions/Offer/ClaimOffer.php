@@ -50,7 +50,7 @@ class ClaimOffer
     }
 
     /** @param  list<?string>  $slugs */
-    public static function executeFirst(Account $account, array $slugs): ?Offer
+    public static function firstOrDefault(Account $account, array $slugs): ?Offer
     {
         foreach (collect($slugs)->filter() as $slug) {
             $offer = self::execute($account, $slug);

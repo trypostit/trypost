@@ -32,7 +32,7 @@ class CaptureOffer
                 $request->session()->put(self::SESSION_KEY, $slug);
             }
         } elseif ($user->isAccountOwner()) {
-            ClaimOffer::executeFirst($user->account, [$slug, $request->session()->pull(self::SESSION_KEY)]);
+            ClaimOffer::firstOrDefault($user->account, [$slug, $request->session()->pull(self::SESSION_KEY)]);
         }
 
         return $next($request);

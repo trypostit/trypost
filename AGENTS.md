@@ -476,7 +476,7 @@ end, no limit; `allow_promotion_codes`, `first_subscription_only` and
   `null` under a unique index, so the database refuses a second one on both
   engines, and marking an offer takes the flag from the previous one in the same
   save (`SaveOffer`, both changes in the activity log). `CaptureOffer` hands the
-  link's slug and the waiting one to `ClaimOffer::executeFirst()`, which claims
+  link's slug and the waiting one to `ClaimOffer::firstOrDefault()`, which claims
   the first that works and otherwise the default (`executeDefault()`) for an
   owner left without a usable offer
   (`currentOffer()` null), so someone who finds the app straight from Google
