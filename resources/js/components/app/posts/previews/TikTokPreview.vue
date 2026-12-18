@@ -11,14 +11,16 @@ import {
     IconSearch,
     IconShare3,
 } from '@tabler/icons-vue';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 
+import CarouselArrows from '@/components/app/posts/previews/CarouselArrows.vue';
 import CarouselDots from '@/components/app/posts/previews/CarouselDots.vue';
 import PreviewAvatar from '@/components/app/posts/previews/PreviewAvatar.vue';
 import PreviewText from '@/components/app/posts/previews/PreviewText.vue';
 import PreviewVerticalCard from '@/components/app/posts/previews/PreviewVerticalCard.vue';
 import type { PreviewProps } from '@/components/app/posts/previews/types';
 import { isImage } from '@/lib/mediaType';
+import type { MediaItem } from '@/types/app/media';
 
 
 const props = defineProps<PreviewProps>();
@@ -31,6 +33,33 @@ const username = computed(
 
 const isPhoto = computed((): boolean => isImage(props.media[0]));
 
+const currentSlide = ref(0);
+
+watch(
+    () => props.media.length,
+    (total) => {
+        if (currentSlide.value >= total) {
+            currentSlide.value = Math.max(0, total - 1);
+        }
+    },
+);
+
+const isPhotoCarousel = computed((): boolean => {
+    if (!isPhoto.value) {
+        return false;
+    }
+
+    return props.media.length > 1;
+});
+
+const shownMedia = computed((): MediaItem[] => {
+    if (!isPhotoCarousel.value) {
+        return props.media;
+    }
+
+    return props.media.slice(currentSlide.value, currentSlide.value + 1);
+});
+
 const caption = computed((): string =>
     props.content.length > CAPTION_LIMIT
         ? props.content.slice(0, CAPTION_LIMIT).trimEnd()
@@ -41,7 +70,7 @@ const caption = computed((): string =>
 <template>
     <PreviewVerticalCard
         data-testid="tiktok-preview"
-        :media="media"
+        :media="shownMedia"
         backdrop="black"
         :actions="[
             { icon: IconHeartFilled },
@@ -54,6 +83,11 @@ const caption = computed((): string =>
             <IconBrandTiktokFilled class="size-12 text-white" />
         </template>
         <template #top>
+            <CarouselArrows
+                v-if="isPhotoCarousel"
+                v-model:index="currentSlide"
+                :total="media.length"
+            />
             <div
                 class="absolute inset-x-0 top-0 flex items-center justify-center gap-4 p-4 text-[13px] font-medium drop-shadow-sm"
                 data-testid="tiktok-preview-header"
@@ -85,9 +119,10 @@ const caption = computed((): string =>
         <template #footer>
             <IconBadgeCc class="size-6" stroke-width="1.5" />
             <CarouselDots
-                v-if="isPhoto && media.length > 1"
+                v-if="isPhotoCarousel"
                 class="mx-auto w-fit translate-x-7.5 rounded-full bg-black/40 px-2.5 py-2"
                 :media="media"
+                :active="currentSlide"
                 inactive-class="bg-white/50"
                 data-testid="tiktok-preview-dots"
             />

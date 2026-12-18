@@ -210,7 +210,7 @@ test('the instagram carousel preview keeps three full dots that follow the slide
     $page->assertNoJavaScriptErrors();
 });
 
-test('the tiktok photo preview shows at most five dots however many photos the post has', function () {
+test('the tiktok photo preview walks through the photos with five dots at most', function () {
     Http::fake();
     [$user, $accounts] = composerPreviewWorkspace();
     $media = collect(range(1, 12))->map(fn (int $index): array => [
@@ -229,7 +229,19 @@ test('the tiktok photo preview shows at most five dots however many photos the p
     waitForOpen($page, '@post-composer-dialog');
     waitForCount($page, '@tiktok-preview-dots @carousel-dot', 5);
 
-    expect(elementsMap($page, '@tiktok-preview-dots @carousel-dot', 'element.dataset.size'))->toBe(['full', 'full', 'full', 'medium', 'small']);
+    expect(elementsMap($page, '@tiktok-preview-dots @carousel-dot', 'element.dataset.size'))->toBe(['full', 'full', 'full', 'medium', 'small'])
+        ->and($page->script('document.querySelector(\'[data-testid="tiktok-preview"] img\').alt'))->toBe('photo-1.png');
+
+    $page->assertMissing('@preview-media-previous');
+    $page->click('@preview-media-next');
+    waitForState($page, '@tiktok-preview-dots [data-active="true"]', "element === element.parentElement.children[1]");
+
+    expect($page->script('document.querySelector(\'[data-testid="tiktok-preview"] img\').alt'))->toBe('photo-2.png');
+
+    $page->click('@preview-media-previous');
+    waitForGone($page, '@preview-media-previous');
+
+    expect($page->script('document.querySelector(\'[data-testid="tiktok-preview"] img\').alt'))->toBe('photo-1.png');
 
     $page->assertNoJavaScriptErrors();
 });

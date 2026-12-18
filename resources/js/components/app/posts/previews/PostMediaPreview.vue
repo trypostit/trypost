@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { IconChevronLeft, IconChevronRight, IconPhoto } from '@tabler/icons-vue';
+import { IconPhoto } from '@tabler/icons-vue';
 import { computed, watch, type Component } from 'vue';
 
+import CarouselArrows from '@/components/app/posts/previews/CarouselArrows.vue';
 import CarouselDots from '@/components/app/posts/previews/CarouselDots.vue';
 import VideoPreview from '@/components/app/posts/previews/VideoPreview.vue';
 import { isVideoMedia } from '@/composables/app/useMedia';
@@ -41,14 +42,6 @@ watch(
 
 const hasMultiple = computed(() => props.media.length > 1);
 
-const goToPrevious = () => {
-    if (currentIndex.value > 0) currentIndex.value--;
-};
-
-const goToNext = () => {
-    if (currentIndex.value < props.media.length - 1) currentIndex.value++;
-};
-
 const goToSlide = (index: number) => {
     currentIndex.value = index;
 };
@@ -70,26 +63,11 @@ const goToSlide = (index: number) => {
             />
         </template>
 
-        <template v-if="hasMultiple && showArrows">
-            <button
-                v-if="currentIndex > 0"
-                type="button"
-                data-testid="preview-media-previous"
-                class="absolute left-2 top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-neutral-900 shadow-md ring-1 ring-black/5 backdrop-blur-sm transition-colors hover:bg-white"
-                @click="goToPrevious"
-            >
-                <IconChevronLeft class="size-4" stroke-width="2.5" />
-            </button>
-            <button
-                v-if="currentIndex < media.length - 1"
-                type="button"
-                data-testid="preview-media-next"
-                class="absolute right-2 top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-neutral-900 shadow-md ring-1 ring-black/5 backdrop-blur-sm transition-colors hover:bg-white"
-                @click="goToNext"
-            >
-                <IconChevronRight class="size-4" stroke-width="2.5" />
-            </button>
-        </template>
+        <CarouselArrows
+            v-if="hasMultiple && showArrows"
+            v-model:index="currentIndex"
+            :total="media.length"
+        />
 
         <CarouselDots
             v-if="hasMultiple && showDots"
