@@ -73,6 +73,12 @@ test('an admin marks an offer as the default from its edit dialog', function () 
     $page = visit(route('admin.billing.offers.index'));
 
     waitFor($page, '@admin-offer-running');
+    $page->click('@admin-offer-actions-previous');
+    $page->click('@admin-offer-edit-previous');
+    waitForOpen($page, '@admin-offer-dialog');
+    waitForState($page, '@admin-offer-is_default', "element.getAttribute('aria-checked') === 'true'");
+    $page->keys('@admin-offer-dialog', 'Escape');
+    waitForGone($page, '@admin-offer-dialog');
     $page->click('@admin-offer-actions-running');
     $page->click('@admin-offer-edit-running');
     waitForOpen($page, '@admin-offer-dialog');

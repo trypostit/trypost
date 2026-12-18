@@ -46,13 +46,17 @@ class ClaimOffer
 
     public static function executeDefault(Account $account): ?Offer
     {
-        if ($account->hasActiveSubscription() || filled($account->currentOffer())) {
+        if ($account->hasActiveSubscription()) {
             return null;
         }
 
         $slug = Offer::query()->default()->value('slug');
 
         if (blank($slug)) {
+            return null;
+        }
+
+        if (filled($account->currentOffer())) {
             return null;
         }
 

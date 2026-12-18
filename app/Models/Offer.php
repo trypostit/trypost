@@ -51,6 +51,7 @@ class Offer extends Model
             'max_redemptions' => 'integer',
             'first_subscription_only' => 'boolean',
             'show_banner' => 'boolean',
+            'is_default' => 'boolean',
         ];
     }
 

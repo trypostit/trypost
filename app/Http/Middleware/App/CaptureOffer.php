@@ -7,6 +7,7 @@ namespace App\Http\Middleware\App;
 use App\Actions\Offer\ClaimOffer;
 use App\Models\Account;
 use App\Models\Offer;
+use App\Support\Admin\Impersonation;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,7 +22,7 @@ class CaptureOffer
      * GitHub) and login all land on an authenticated request, so none of them
      * handles it. When that request carries a slug of its own that cannot be
      * claimed, the waiting one is claimed instead, and an owner left without
-     * either gets the default offer.
+     * either gets the default offer, never while an admin impersonates them.
      *
      * @param  Closure(Request): (Response)  $next
      */
@@ -48,6 +49,10 @@ class CaptureOffer
         }
 
         if (filled($pendingSlug) && filled(ClaimOffer::execute($account, $pendingSlug))) {
+            return;
+        }
+
+        if (Impersonation::isActive()) {
             return;
         }
 

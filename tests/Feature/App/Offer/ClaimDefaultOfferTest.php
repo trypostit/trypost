@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\Account;
 use App\Models\Offer;
 use App\Models\User;
+use App\Support\Admin\Impersonation;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -196,4 +197,34 @@ test('an owner with an active subscription runs no query on offers', function ()
     $this->actingAs($owner)->get(route('app.calendar'));
 
     expect($statements->filter(fn (string $sql): bool => Str::contains($sql, 'offers'))->all())->toBe([]);
+});
+
+test('an admin impersonating an owner does not claim the default for them', function () {
+    $owner = offerTestOwner();
+
+    $this->actingAs($owner)
+        ->withSession([Impersonation::SESSION_KEY => admin()->id])
+        ->get(route('app.welcome.plan'));
+
+    expect($owner->account->offers()->count())->toBe(0);
+});
+
+test('with no default, an owner without a subscription runs a single query on offers', function () {
+    $this->default->update(['is_default' => false]);
+    $owner = offerTestOwner();
+    $statements = collect();
+    DB::listen(fn (QueryExecuted $query) => $statements->push(Str::lower($query->sql)));
+
+    $this->actingAs($owner)->get(route('app.welcome.plan'));
+
+    expect($statements->filter(fn (string $sql): bool => Str::contains($sql, ['"offers"', '`offers`']))->count())->toBe(1);
+});
+
+test('a link claimed just before the default, as two requests race, still wins', function () {
+    $campaign = Offer::factory()->create(['slug' => 'bf26']);
+    $owner = offerTestOwner();
+    $owner->account->offers()->attach($campaign, ['claimed_at' => now()]);
+    $owner->account->offers()->attach($this->default, ['claimed_at' => now()->addSecond()]);
+
+    expect($owner->account->currentOffer()->is($campaign))->toBeTrue();
 });

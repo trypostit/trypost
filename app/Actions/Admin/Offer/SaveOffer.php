@@ -58,10 +58,13 @@ class SaveOffer
 
     private function takeDefaultFromOthers(User $admin, ?Offer $offer): void
     {
+        // Every offer, not only the current default: two admins marking two
+        // defaults then wait for each other instead of breaking the unique index.
+        Offer::query()->lockForUpdate()->get(['id']);
+
         Offer::query()
             ->default()
             ->when(filled($offer), fn (Builder $query): Builder => $query->whereKeyNot($offer->id))
-            ->lockForUpdate()
             ->get()
             ->each(function (Offer $previous) use ($admin): void {
                 $previous->update(['is_default' => false]);

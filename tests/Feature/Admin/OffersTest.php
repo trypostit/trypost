@@ -580,3 +580,45 @@ test('the list says which offer is the default', function () {
         ->get(route('admin.billing.offers.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('offers.0.is_default', true));
 });
+
+test('saving another offer that is not the default leaves the default alone', function () {
+    $default = Offer::factory()->asDefault()->create(['slug' => 'fm1', 'stripe_coupon_id' => 'REAL']);
+    $other = Offer::factory()->create(['slug' => 'other', 'stripe_coupon_id' => 'REAL']);
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.billing.offers.update', $other), adminOfferForm(['starts_at' => $other->starts_at->toDateString(), 'max_redemptions' => 10]))
+        ->assertSessionHasNoErrors();
+    $this->actingAs($this->admin)
+        ->post(route('admin.billing.offers.store'), adminOfferForm())
+        ->assertSessionHasNoErrors();
+
+    expect(Offer::query()->default()->sole()->is($default))->toBeTrue()
+        ->and(Activity::query()->inLog(RecordAction::LOG)->forSubject($default)->exists())->toBeFalse();
+});
+
+test('editing the default offer keeps it the default and records no flag change', function () {
+    $offer = Offer::factory()->asDefault()->create(['stripe_coupon_id' => 'REAL']);
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.billing.offers.update', $offer), adminOfferForm(['starts_at' => $offer->starts_at->toDateString(), 'max_redemptions' => 10, 'is_default' => true]))
+        ->assertSessionHasNoErrors();
+
+    $activity = Activity::query()->inLog(RecordAction::LOG)->forSubject($offer)->where('event', 'offer.updated')->sole();
+
+    expect($offer->refresh()->is_default)->toBeTrue()
+        ->and($activity->getProperty('changes'))->toHaveKey('max_redemptions')
+        ->and($activity->getProperty('changes'))->not->toHaveKey('is_default');
+});
+
+test('marking an offer as the default locks every offer first, so two admins never race for the flag', function () {
+    Offer::factory()->asDefault()->create(['slug' => 'previous']);
+    $offer = Offer::factory()->create(['slug' => 'next', 'stripe_coupon_id' => 'REAL']);
+    $statements = collect();
+    DB::listen(fn (QueryExecuted $query) => $statements->push(Str::lower($query->sql)));
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.billing.offers.update', $offer), adminOfferForm(['starts_at' => $offer->starts_at->toDateString(), 'is_default' => true]))
+        ->assertSessionHasNoErrors();
+
+    expect($statements->contains(fn (string $sql): bool => Str::contains($sql, 'offers') && Str::endsWith($sql, 'for update') && ! Str::contains($sql, ['is_default', 'where'])))->toBeTrue();
+});
