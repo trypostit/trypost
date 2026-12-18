@@ -617,6 +617,23 @@ test('hovering the blocked primary button names the first issue and the channel'
         ->assertNoJavaScriptErrors();
 });
 
+test('the blocked primary button looks blocked in the dark theme, hovered or not', function () {
+    [$page] = openComposerMediaTrayBlockedSubmit($this);
+    $page->script("document.documentElement.classList.add('dark')");
+
+    $blockedColor = "getComputedStyle(document.documentElement).getPropertyValue('--border-strong').trim()";
+    $looksBlocked = "getComputedStyle(element).backgroundColor === (() => { const probe = document.createElement('span'); probe.style.color = {$blockedColor}; document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; })()";
+
+    waitForState($page, '@composer-submit', $looksBlocked);
+
+    $page->hover('@composer-submit');
+    waitFor($page, '@composer-blocked-tooltip');
+
+    expect(elementsMap($page, '@composer-submit', $looksBlocked))->toBe([true]);
+
+    $page->assertNoJavaScriptErrors();
+});
+
 test('an upload still running when customizing shows in every card and lands in a network added afterwards', function () {
     [$page, , $first, $accounts] = openComposerMediaTray($this, 'hold', platform: ['instagram', 'threads', 'linkedin']);
     [, $second, $linkedin] = $accounts;
