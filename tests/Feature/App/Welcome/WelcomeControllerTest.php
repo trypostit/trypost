@@ -590,6 +590,26 @@ test('plan store hands checkout the offer it tracked', function () {
         ->assertRedirect('https://checkout.stripe.test/session');
 });
 
+test('an owner who arrived without an offer link sees the default on the plan step and checks out with it', function () {
+    completeWelcomeThroughSoftware($this->user);
+    Plan::where('slug', Slug::Socials)->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    $default = Offer::factory()->firstMonth()->asDefault()->create();
+
+    $this->actingAs($this->user->fresh())
+        ->get(route('app.welcome.plan'))
+        ->assertInertia(fn ($page) => $page->where('offer.key', 'fm1'));
+
+    $this->mock(StartSubscriptionCheckout::class)
+        ->shouldReceive('redirect')
+        ->once()
+        ->withArgs(fn ($account, $priceId, $cancelUrl, $plan, $checkoutOffer = null): bool => $checkoutOffer?->is($default) === true)
+        ->andReturn(redirect('https://checkout.stripe.test/session'));
+
+    $this->actingAs($this->user->fresh())
+        ->post(route('app.welcome.plan.store'))
+        ->assertRedirect('https://checkout.stripe.test/session');
+});
+
 test('the plan step sends the banner only for an offer that shows one', function () {
     app('translator')->addLines([
         'offers.black_friday_2026.name' => 'Black Friday',

@@ -43,4 +43,23 @@ class ClaimOffer
             return $offer;
         });
     }
+
+    /**
+     * Claims the offer an admin marked as the default, only for an account
+     * left without a usable offer, so an offer from a link always wins.
+     */
+    public static function executeDefault(Account $account): ?Offer
+    {
+        if ($account->hasActiveSubscription() || filled($account->currentOffer())) {
+            return null;
+        }
+
+        $slug = Offer::query()->default()->value('slug');
+
+        if (blank($slug)) {
+            return null;
+        }
+
+        return self::execute($account, $slug);
+    }
 }
