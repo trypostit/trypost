@@ -108,7 +108,7 @@ final class StripeNetMrr
             $page = Cashier::stripe()->subscriptions->all([
                 'status' => $status,
                 'limit' => 100,
-                'expand' => ['data.discounts'],
+                'expand' => ['data.discounts.source.coupon'],
             ]);
 
             foreach ($page->autoPagingIterator() as $subscription) {
@@ -125,8 +125,8 @@ final class StripeNetMrr
     private static function afterDiscounts(float $amount, iterable $discounts): float
     {
         foreach ($discounts as $discount) {
-            $percent = data_get($discount, 'coupon.percent_off');
-            $off = data_get($discount, 'coupon.amount_off');
+            $percent = data_get($discount, 'source.coupon.percent_off');
+            $off = data_get($discount, 'source.coupon.amount_off');
 
             if (is_numeric($percent)) {
                 $amount *= 1 - (float) $percent / 100;
