@@ -150,7 +150,7 @@ test('a failed post whose request may have reached the network counts as one', f
     'a Threads container written before the publish mark' => [Platform::Threads, [PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'container-1']]],
 ]);
 
-test('a failed post whose container never left processing does not count', function (Platform $platform, array $errorContext) {
+test('a failed post known not to have reached the network does not count', function (Platform $platform, array $errorContext) {
     config()->set("trypost.platforms.{$platform->value}.daily_post_limit", 2);
     $account = SocialAccount::factory()->create(['platform' => $platform]);
     $post = dailyLimitCandidate($account);
@@ -161,7 +161,43 @@ test('a failed post whose container never left processing does not count', funct
 })->with([
     'an Instagram container' => [Platform::Instagram, [PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'container-1', PublishCheckpoint::PUBLISH_SENT => false]]],
     'a Threads container' => [Platform::Threads, [PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'container-1', PublishCheckpoint::PUBLISH_SENT => false]]],
+    'an X root an operator confirmed missing on X' => [Platform::X, [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'root', 'key' => 'x-post:key:0', 'confirmed_missing' => true]]],
 ]);
+
+test('a sent post counts at published_at before a later write on its publication', function () {
+    config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
+    $account = SocialAccount::factory()->tiktok()->create();
+    $post = dailyLimitCandidate($account);
+    $sent = Post::factory()->forAccount($account)->deletedOnNetwork()->create();
+
+    $sent->forceFill(['submitted_at' => null, 'published_at' => now()->subHours(30), 'publication_updated_at' => now()->subHour()])->save();
+    expect(DailyPostingLimit::reachedBy($post))->toBeNull();
+
+    $sent->forceFill(['published_at' => now()->subHour(), 'publication_updated_at' => now()->subHours(30)])->save();
+    expect(DailyPostingLimit::reachedBy($post))->toBe(DailyLimit::Channel);
+});
+
+test('a Google Business post waiting in review counts', function () {
+    config()->set('trypost.platforms.google_business.daily_post_limit', 1);
+    $account = SocialAccount::factory()->googleBusiness()->create();
+    $post = dailyLimitCandidate($account);
+    Post::factory()->forAccount($account)->pendingReview()->create(['submitted_at' => now()->subHour()]);
+
+    expect(DailyPostingLimit::reachedBy($post))->toBe(DailyLimit::Channel);
+});
+
+test('a post publishing for exactly the in-flight hour still counts', function () {
+    config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
+    $account = SocialAccount::factory()->tiktok()->create();
+    $post = dailyLimitCandidate($account);
+    $publishing = Post::factory()->forAccount($account)->publishing()->create();
+
+    $publishing->forceFill(['publication_updated_at' => now()->subHour()])->save();
+    expect(DailyPostingLimit::reachedBy($post))->toBe(DailyLimit::Channel);
+
+    $publishing->forceFill(['publication_updated_at' => now()->subHour()->subSecond()])->save();
+    expect(DailyPostingLimit::reachedBy($post))->toBeNull();
+});
 
 test('a Google Business post refused in review counts at submitted_at', function () {
     config()->set('trypost.platforms.google_business.daily_post_limit', 1);

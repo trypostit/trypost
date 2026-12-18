@@ -225,7 +225,7 @@ final class PublishCheckpoint
             return true;
         }
 
-        if (is_array(data_get($context, self::X_CREATE_PENDING))) {
+        if (self::xCreateMayHaveBeenSent($context)) {
             return true;
         }
 
@@ -472,6 +472,20 @@ final class PublishCheckpoint
         }
 
         return (string) data_get($pending, 'hash') !== $hash;
+    }
+
+    /**
+     * An operator checked X and found the post missing, so nothing of it went out.
+     *
+     * @param  array<string, mixed>|null  $context
+     */
+    private static function xCreateMayHaveBeenSent(?array $context): bool
+    {
+        if (! is_array(data_get($context, self::X_CREATE_PENDING))) {
+            return false;
+        }
+
+        return ! self::xPostIsConfirmedMissing($context);
     }
 
     /**

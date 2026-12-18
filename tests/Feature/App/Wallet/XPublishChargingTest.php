@@ -571,6 +571,32 @@ test('a create confirmed missing is refunded while its retry stops before sendin
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000);
 });
 
+test('a confirmed retry on a channel at its daily limit fails for the limit, sends nothing, and the kept charge is refunded', function () {
+    $sent = fakeXForCharging([new ConnectionException('Timed out'), 201]);
+    runPublishJob($this->post);
+    config()->set('trypost.platforms.x.daily_post_limit', 1);
+    Post::factory()->forAccount($this->channel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
+
+    expect(app(RetryFailedPost::class)->execute($this->post->fresh(), networkChecked: true))->toBe(RetryOutcome::Queued);
+
+    $post = $this->post->fresh();
+    $kept = chargesOf($this->post)->sole();
+
+    expect($post->status)->toBe(PostStatus::Failed)
+        ->and(ErrorCategory::tryFromContext($post->error_context))->toBe(ErrorCategory::DailyLimit)
+        ->and($post->isFailedForDailyLimit())->toBeTrue()
+        ->and($sent)->toHaveCount(1)
+        ->and($kept->refundedMicros())->toBe(0)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000);
+
+    $this->travel(2)->hours();
+    app(ReconcileXCharges::class)->execute();
+
+    expect($kept->refundedMicros())->toBe(15_000)
+        ->and(chargesOf($this->post))->toHaveCount(1)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000);
+});
+
 test('a post X answered is never sent or charged again when the job dies before recording it', function () {
     $shouldWorkerDie = true;
     Post::updating(function (Post $post) use (&$shouldWorkerDie): void {
