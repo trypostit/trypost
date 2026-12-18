@@ -1184,17 +1184,3 @@ test('the get post tool returns the poll of an x poll', function () {
             ->where('meta.poll.duration_minutes', 60)
             ->etc());
 });
-
-test('create post starts a new TikTok post public to everyone with comments allowed', function () {
-    $tiktok = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::TikTok]);
-    Http::preventStrayRequests();
-
-    TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
-        'content' => 'TikTok defaults',
-        'social_account_id' => $tiktok->id,
-        'content_type' => ContentType::TikTokVideo->value,
-    ])->assertOk();
-
-    expect(Post::where('social_account_id', $tiktok->id)->sole()->meta)
-        ->toMatchArray(['privacy_level' => PrivacyLevel::PublicToEveryone->value, 'allow_comments' => true]);
-});

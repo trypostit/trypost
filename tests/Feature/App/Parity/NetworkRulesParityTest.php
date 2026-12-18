@@ -142,7 +142,7 @@ test('tiktok privacy level is required to schedule and is refused with an unknow
     $account = netParityAccount(Platform::TikTok);
     $payload = fn (array $meta) => netParityPayload($account, ContentType::TikTokVideo, ['media' => [netParityVideo()]], $meta);
 
-    netParityRefused($payload(['privacy_level' => null]), __('posts.form.tiktok.privacy_required'), 'destinations.0.meta.privacy_level');
+    netParityRefused($payload([]), __('posts.form.tiktok.privacy_required'), 'destinations.0.meta.privacy_level');
     netParityRefused($payload(['privacy_level' => 'EVERYONE']), 'privacy_level', 'destinations.0.meta.privacy_level');
 });
 

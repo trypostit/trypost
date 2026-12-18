@@ -365,7 +365,7 @@ test('a member who needs approval cannot duplicate another member pending reques
 
 test('a network setting a channel needs to publish is required when scheduling from the composer and optional on a draft', function (string $factoryState, ContentType $contentType, string $field) {
     $account = SocialAccount::factory()->{$factoryState}()->create(['workspace_id' => $this->workspace->id]);
-    $destination = [composerFlowDestination($account, $contentType, [$field => null])];
+    $destination = [composerFlowDestination($account, $contentType)];
 
     $this->actingAs($this->owner)
         ->post(route('app.posts.store'), composerFlowPayload($destination))
