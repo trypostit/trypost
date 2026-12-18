@@ -24,6 +24,7 @@ use App\Services\Social\FacebookPublisher;
 use App\Services\Social\InstagramPublisher;
 use App\Services\Social\LinkedInPublisher;
 use App\Services\Social\ThreadsPublisher;
+use App\Support\Social\DailyPostingLimit;
 use App\Support\Social\PublishCheckpoint;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
@@ -103,7 +104,7 @@ test('a post over the limit fails with the daily limit category and the publishe
         ->and($post->error_message)->toBe(__('posts.errors.daily_limit.channel', ['limit' => 2, 'network' => $account->platform->label()]))
         ->and($post->error_message)->toContain('2')
         ->and(data_get($post->error_context, 'category'))->toBe(ErrorCategory::DailyLimit->value)
-        ->and(data_get($post->error_context, PublishCheckpoint::DAILY_LIMIT))->toBe(DailyLimit::Channel->value)
+        ->and(data_get($post->error_context, DailyPostingLimit::FAILURE_LIMIT_KEY))->toBe(DailyLimit::Channel->value)
         ->and(data_get($post->error_context, 'limit'))->toBe(2)
         ->and(data_get($post->error_context, 'failed_at'))->toBe(now()->toIso8601String())
         ->and(data_get($post->error_context, PublishCheckpoint::DAILY_LIMIT_PASSED))->toBeNull();
@@ -214,7 +215,7 @@ test('a Facebook reel over the reel limit fails with the reels message', functio
     $post->refresh();
     expect($post->status)->toBe(Status::Failed)
         ->and($post->error_message)->toBe(__('posts.errors.daily_limit.facebook_reels', ['limit' => 1, 'network' => $account->platform->label()]))
-        ->and(data_get($post->error_context, PublishCheckpoint::DAILY_LIMIT))->toBe(DailyLimit::FacebookReels->value)
+        ->and(data_get($post->error_context, DailyPostingLimit::FAILURE_LIMIT_KEY))->toBe(DailyLimit::FacebookReels->value)
         ->and(data_get($post->error_context, 'limit'))->toBe(1);
 });
 
@@ -285,7 +286,7 @@ test('an Instagram post fails with the network quota message when none remain', 
     expect($post->status)->toBe(Status::Failed)
         ->and($post->error_message)->toBe(__('posts.errors.daily_limit.network_quota', ['limit' => null, 'network' => $account->platform->label()]))
         ->and(data_get($post->error_context, 'category'))->toBe(ErrorCategory::DailyLimit->value)
-        ->and(data_get($post->error_context, PublishCheckpoint::DAILY_LIMIT))->toBe(DailyLimit::NetworkQuota->value);
+        ->and(data_get($post->error_context, DailyPostingLimit::FAILURE_LIMIT_KEY))->toBe(DailyLimit::NetworkQuota->value);
 });
 
 test('an Instagram post publishes while the quota has one left', function () {
@@ -308,7 +309,7 @@ test('an Instagram post fails for the network quota when none is left', function
     (new PublishToSocialPlatform($post))->handle();
 
     expect($post->fresh()->status)->toBe(Status::Failed)
-        ->and(data_get($post->fresh()->error_context, PublishCheckpoint::DAILY_LIMIT))->toBe(DailyLimit::NetworkQuota->value);
+        ->and(data_get($post->fresh()->error_context, DailyPostingLimit::FAILURE_LIMIT_KEY))->toBe(DailyLimit::NetworkQuota->value);
 })->with([
     'none left' => [100],
     'over the quota' => [101],

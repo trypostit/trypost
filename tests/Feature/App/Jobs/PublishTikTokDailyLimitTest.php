@@ -91,7 +91,7 @@ function expectTikTokNetworkQuotaFailure(Post $post): void
         ->and($post->retry_at)->toBeNull()
         ->and($post->error_message)->toBe(__('posts.errors.daily_limit.network_quota', ['limit' => null, 'network' => Platform::TikTok->label()]))
         ->and(data_get($post->error_context, 'category'))->toBe(ErrorCategory::DailyLimit->value)
-        ->and(data_get($post->error_context, PublishCheckpoint::DAILY_LIMIT))->toBe(DailyLimit::NetworkQuota->value)
+        ->and(data_get($post->error_context, DailyPostingLimit::FAILURE_LIMIT_KEY))->toBe(DailyLimit::NetworkQuota->value)
         ->and($post->error_context)->not->toHaveKey(LimitRetryPolicy::ATTEMPTS_KEY)
         ->and($post->failedForDailyLimit())->toBeTrue();
 }

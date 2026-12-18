@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Post\DailyLimit;
 use App\Exceptions\Social\ErrorCategory;
+use App\Support\Social\DailyPostingLimit;
 use App\Support\Social\PublishCheckpoint;
 
 test('tiktokPublishId reads a non-empty checkpoint', function () {
@@ -127,8 +128,8 @@ test('keptForReschedule keeps the uploads and containers a reschedule may reuse 
         PublishCheckpoint::X_MEDIA => ['photo' => 'uploaded-1'],
         PublishCheckpoint::X_ALT_TEXT => [$altText],
         'category' => ErrorCategory::DailyLimit->value,
-        PublishCheckpoint::DAILY_LIMIT => DailyLimit::Channel->value,
-        PublishCheckpoint::DAILY_LIMIT_CAP => 50,
+        DailyPostingLimit::FAILURE_LIMIT_KEY => DailyLimit::Channel->value,
+        DailyPostingLimit::FAILURE_CAP_KEY => 50,
     ]);
 
     expect($kept)->toBe([

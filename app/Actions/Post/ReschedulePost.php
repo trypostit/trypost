@@ -51,7 +51,7 @@ class ReschedulePost
 
             $slotAt = filled($scheduledAt) ? CarbonImmutable::parse($scheduledAt)->utc() : null;
 
-            if ($queueSlot && filled($slotAt) && $post->canTakeQueueSlot() && MoveChannelPostToQueueSlot::withinQueueWindow($slotAt)) {
+            if ($queueSlot && filled($slotAt) && MoveChannelPostToQueueSlot::accepts($post) && MoveChannelPostToQueueSlot::withinQueueWindow($slotAt)) {
                 try {
                     return MoveChannelPostToQueueSlot::handle($post->socialAccount, $post->id, $slotAt, $actor);
                 } catch (ValidationException $exception) {

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Post\DailyLimit;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\ScheduleMode;
 use App\Enums\Post\Status as PostStatus;
@@ -15,9 +14,7 @@ use App\Mcp\Tools\Post\UpdatePostTool;
 use App\Models\Media;
 use App\Models\Post;
 use App\Models\SocialAccount;
-use App\Models\User;
 use App\Models\Workspace;
-use App\Support\Social\PublishCheckpoint;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -34,24 +31,8 @@ beforeEach(function () {
     $this->channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
 });
 
-function apiDailyLimitFailedPost(SocialAccount $channel, User $user, ErrorCategory $category = ErrorCategory::DailyLimit): Post
-{
-    return Post::factory()->forAccount($channel)->failed()->create([
-        'user_id' => $user->id,
-        'content' => 'A caption',
-        'scheduled_at' => now()->subHour(),
-        'schedule_mode' => ScheduleMode::Custom,
-        'error_context' => [
-            'category' => $category->value,
-            PublishCheckpoint::DAILY_LIMIT => DailyLimit::Channel->value,
-            PublishCheckpoint::DAILY_LIMIT_CAP => 50,
-            'failed_at' => now()->subHour()->toIso8601String(),
-        ],
-    ])->refresh();
-}
-
 test('the API reschedules and deletes a limit-failed post', function () {
-    $post = apiDailyLimitFailedPost($this->channel, $this->user);
+    $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
     $tomorrow = now()->addDay()->toIso8601String();
 
     $this->withHeaders(['Authorization' => "Bearer {$this->plainToken}"])
@@ -61,7 +42,7 @@ test('the API reschedules and deletes a limit-failed post', function () {
         ->assertJsonPath('publish_status', PublishStatus::Pending->value)
         ->assertJsonPath('error_message', null);
 
-    $failedAgain = apiDailyLimitFailedPost($this->channel, $this->user);
+    $failedAgain = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
 
     $this->withHeaders(['Authorization' => "Bearer {$this->plainToken}"])
         ->deleteJson(route('api.posts.destroy', $failedAgain))
@@ -71,7 +52,13 @@ test('the API reschedules and deletes a limit-failed post', function () {
 });
 
 test('the API keeps other failed posts locked', function () {
-    $post = apiDailyLimitFailedPost($this->channel, $this->user, ErrorCategory::ContentPolicy);
+    $post = Post::factory()->forAccount($this->channel)->failed()->create([
+        'user_id' => $this->user->id,
+        'content' => 'A caption',
+        'scheduled_at' => now()->subHour(),
+        'schedule_mode' => ScheduleMode::Custom,
+        'error_context' => ['category' => ErrorCategory::ContentPolicy->value, 'failed_at' => now()->subHour()->toIso8601String()],
+    ])->refresh();
 
     $this->withHeaders(['Authorization' => "Bearer {$this->plainToken}"])
         ->putJson(route('api.posts.update', $post), ['status' => PostStatus::Scheduled->value, 'scheduled_at' => now()->addDay()->toIso8601String()])
@@ -85,7 +72,7 @@ test('the API keeps other failed posts locked', function () {
 });
 
 test('MCP updates, publishes and deletes a limit-failed post', function () {
-    $edited = apiDailyLimitFailedPost($this->channel, $this->user);
+    $edited = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
 
     TryPostServer::actingAs($this->user)->tool(UpdatePostTool::class, [
         'post_id' => $edited->id,
@@ -99,7 +86,7 @@ test('MCP updates, publishes and deletes a limit-failed post', function () {
         ->and($edited->publish_status)->toBe(PublishStatus::Pending)
         ->and($edited->error_context)->toBeNull();
 
-    $published = apiDailyLimitFailedPost($this->channel, $this->user);
+    $published = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
 
     TryPostServer::actingAs($this->user)->tool(PublishPostTool::class, ['post_id' => $published->id])->assertOk();
 
@@ -109,7 +96,7 @@ test('MCP updates, publishes and deletes a limit-failed post', function () {
         ->and($published->publish_status)->toBe(PublishStatus::Pending)
         ->and($published->error_message)->toBeNull();
 
-    $deleted = apiDailyLimitFailedPost($this->channel, $this->user);
+    $deleted = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
 
     TryPostServer::actingAs($this->user)->tool(DeletePostTool::class, ['post_id' => $deleted->id])
         ->assertOk()
@@ -119,7 +106,13 @@ test('MCP updates, publishes and deletes a limit-failed post', function () {
 });
 
 test('MCP keeps other failed posts locked', function () {
-    $post = apiDailyLimitFailedPost($this->channel, $this->user, ErrorCategory::ContentPolicy);
+    $post = Post::factory()->forAccount($this->channel)->failed()->create([
+        'user_id' => $this->user->id,
+        'content' => 'A caption',
+        'scheduled_at' => now()->subHour(),
+        'schedule_mode' => ScheduleMode::Custom,
+        'error_context' => ['category' => ErrorCategory::ContentPolicy->value, 'failed_at' => now()->subHour()->toIso8601String()],
+    ])->refresh();
 
     TryPostServer::actingAs($this->user)->tool(PublishPostTool::class, ['post_id' => $post->id])->assertHasErrors();
     TryPostServer::actingAs($this->user)->tool(DeletePostTool::class, ['post_id' => $post->id])->assertHasErrors();
@@ -128,7 +121,7 @@ test('MCP keeps other failed posts locked', function () {
 });
 
 test('the API refuses to edit a limit-failed post without sending it again', function () {
-    $post = apiDailyLimitFailedPost($this->channel, $this->user);
+    $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
 
     $this->withHeaders(['Authorization' => "Bearer {$this->plainToken}"])
         ->putJson(route('api.posts.update', $post), ['content' => 'An edited caption'])
@@ -140,7 +133,7 @@ test('the API refuses to edit a limit-failed post without sending it again', fun
 
 test('media attached to a limit-failed post through the API or MCP keeps it failed and recoverable', function (Closure $attach) {
     Storage::fake();
-    $post = apiDailyLimitFailedPost($this->channel, $this->user);
+    $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
     $token = (string) Str::uuid();
     Media::factory()->stored()->create([
         'mediable_type' => (new Workspace)->getMorphClass(),

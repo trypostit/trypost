@@ -16,6 +16,10 @@ use Illuminate\Support\Arr;
 
 class DailyPostingLimit
 {
+    public const string FAILURE_LIMIT_KEY = 'daily_limit';
+
+    public const string FAILURE_CAP_KEY = 'limit';
+
     private const int WINDOW_HOURS = 24;
 
     private const int IN_FLIGHT_HOURS = 1;
@@ -53,7 +57,7 @@ class DailyPostingLimit
     {
         return match ($limit) {
             DailyLimit::Channel => $post->socialAccount->dailyPostLimit(),
-            DailyLimit::FacebookReels => $post->socialAccount->dailyReelLimit(),
+            DailyLimit::FacebookReels => $post->socialAccount->platform->dailyReelLimit(),
             DailyLimit::NetworkQuota => null,
         };
     }

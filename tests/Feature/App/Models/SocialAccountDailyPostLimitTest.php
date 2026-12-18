@@ -49,6 +49,6 @@ test('the limit follows config', function () {
 });
 
 test('only Facebook has a reel limit', function () {
-    expect(SocialAccount::factory()->facebook()->make()->dailyReelLimit())->toBe(30)
-        ->and(SocialAccount::factory()->instagram()->make()->dailyReelLimit())->toBeNull();
+    expect(Platform::Facebook->dailyReelLimit())->toBe(30)
+        ->and(Platform::Instagram->dailyReelLimit())->toBeNull();
 });

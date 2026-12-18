@@ -455,8 +455,8 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             ]),
             [
                 'category' => ErrorCategory::DailyLimit->value,
-                PublishCheckpoint::DAILY_LIMIT => $limit->value,
-                PublishCheckpoint::DAILY_LIMIT_CAP => $cap,
+                DailyPostingLimit::FAILURE_LIMIT_KEY => $limit->value,
+                DailyPostingLimit::FAILURE_CAP_KEY => $cap,
                 'failed_at' => now()->toIso8601String(),
             ],
             $forgetting,

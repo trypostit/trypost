@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Social;
 
-use App\Exceptions\Social\ErrorCategory;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 
@@ -54,12 +53,6 @@ final class PublishCheckpoint
     public const string PINTEREST_PIN_PENDING = 'pinterest_pin_pending';
 
     public const string DAILY_LIMIT_PASSED = 'daily_limit_passed_at';
-
-    public const string DAILY_LIMIT = 'daily_limit';
-
-    public const string DAILY_LIMIT_CAP = 'limit';
-
-    private const array KEEPS_X_MEDIA = [ErrorCategory::InsufficientBalance, ErrorCategory::DailyLimit];
 
     /**
      * @param  array<string, mixed>|null  $context
@@ -251,7 +244,7 @@ final class PublishCheckpoint
      *
      * @param  array<string, mixed>|null  $workflow
      */
-    private static function containerMayBeLive(?array $workflow): bool
+    public static function containerMayBeLive(?array $workflow): bool
     {
         if (filled(data_get($workflow, 'media_id'))) {
             return true;
@@ -408,80 +401,10 @@ final class PublishCheckpoint
     }
 
     /**
-     * Keep in-flight checkpoints only. Confirmed remote failures must start over,
-     * except the live segments of a thread, which are never posted twice.
-     *
-     * @param  array<string, mixed>|null  $context
-     * @return array<string, mixed>|null
-     */
-    public static function keptForRetry(?array $context): ?array
-    {
-        $checkpoints = Arr::whereNotNull([
-            ThreadProgress::KEY => self::retryThreadProgress($context),
-            ...self::networkCheckpoints($context),
-            ...self::xMediaCheckpoints($context),
-            self::X_CREATE_PENDING => self::xPostConfirmedMissingMarker($context),
-        ]);
-
-        return filled($checkpoints) ? $checkpoints : null;
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $context
-     * @return array<array-key, mixed>|null
-     */
-    private static function retryThreadProgress(?array $context): ?array
-    {
-        $thread = data_get($context, ThreadProgress::KEY);
-
-        if (! is_array($thread) || blank($thread)) {
-            return null;
-        }
-
-        return $thread;
-    }
-
-    /**
      * @param  array<string, mixed>|null  $context
      * @return array<string, mixed>
      */
-    private static function networkCheckpoints(?array $context): array
-    {
-        if (! self::canResume($context)) {
-            return [];
-        }
-
-        return [
-            self::TIKTOK_PUBLISH_ID => self::tiktokPublishId($context),
-            self::TIKTOK_DERIVATIVE_PATHS => self::retryTiktokDerivativePaths($context),
-            self::INSTAGRAM_WORKFLOW => self::instagramWorkflow($context),
-            self::THREADS_WORKFLOW => self::threadsWorkflow($context),
-            self::PINTEREST_WORKFLOW => self::pinterestWorkflow($context),
-        ];
-    }
-
-    /**
-     * A post refused for balance or for the daily limit keeps the media X already
-     * holds, with its alt text, so publishing it again neither uploads nor pays for
-     * them twice: the limit stops a post before any X request of that attempt.
-     *
-     * @param  array<string, mixed>|null  $context
-     * @return array<string, mixed>
-     */
-    private static function xMediaCheckpoints(?array $context): array
-    {
-        if (! collect(self::KEEPS_X_MEDIA)->containsStrict(ErrorCategory::tryFromContext($context))) {
-            return [];
-        }
-
-        return self::xMediaHeld($context);
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $context
-     * @return array<string, mixed>
-     */
-    private static function xMediaHeld(?array $context): array
+    public static function xMediaHeld(?array $context): array
     {
         $media = self::xMedia($context);
         $altText = self::xAltTextKeys($context);
@@ -490,45 +413,6 @@ final class PublishCheckpoint
             self::X_MEDIA => filled($media) ? $media : null,
             self::X_ALT_TEXT => filled($altText) ? $altText : null,
         ];
-    }
-
-    /**
-     * A Pin checked missing on Pinterest reuses the video Pinterest already
-     * processed, whatever lost its answer. A container whose publish may have
-     * gone out is resumed whatever the failure, so a retry never posts it twice.
-     *
-     * @param  array<string, mixed>|null  $context
-     */
-    private static function canResume(?array $context): bool
-    {
-        if (self::pinterestPinIsUnconfirmed($context)) {
-            return true;
-        }
-
-        if (self::containerMayBeLive(self::instagramWorkflow($context))) {
-            return true;
-        }
-
-        if (self::containerMayBeLive(self::threadsWorkflow($context))) {
-            return true;
-        }
-
-        return ErrorCategory::tryFromContext($context)?->isResumable() === true;
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $context
-     * @return array<array-key, mixed>|null
-     */
-    private static function retryTiktokDerivativePaths(?array $context): ?array
-    {
-        if (blank(self::tiktokPublishId($context))) {
-            return null;
-        }
-
-        $paths = self::tiktokDerivativePaths($context);
-
-        return filled($paths) ? $paths : null;
     }
 
     /**

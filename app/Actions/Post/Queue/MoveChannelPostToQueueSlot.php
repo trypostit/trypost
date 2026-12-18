@@ -37,7 +37,7 @@ class MoveChannelPostToQueueSlot
                 throw self::stale();
             }
 
-            if (! $post->canTakeQueueSlot()) {
+            if (! self::accepts($post)) {
                 throw self::stale();
             }
 
@@ -50,6 +50,19 @@ class MoveChannelPostToQueueSlot
                 'queue_slot' => $slotAt->utc()->toIso8601String(),
             ], $actor);
         });
+    }
+
+    public static function accepts(Post $post): bool
+    {
+        if ($post->failedForDailyLimit()) {
+            return true;
+        }
+
+        if (blank($post->social_account_id)) {
+            return false;
+        }
+
+        return Post::query()->whereKey($post->getKey())->scheduledOn($post->social_account_id, now()->addMinute())->exists();
     }
 
     /**
