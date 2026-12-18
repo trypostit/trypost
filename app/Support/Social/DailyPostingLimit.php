@@ -57,7 +57,7 @@ class DailyPostingLimit
     {
         return match ($limit) {
             DailyLimit::Channel => $post->socialAccount->dailyPostingLimit(),
-            DailyLimit::FacebookReels => $post->socialAccount->platform->dailyReelLimit(),
+            DailyLimit::FacebookReels => config()->integer('trypost.platforms.facebook.daily_reel_limit'),
             DailyLimit::NetworkQuota => null,
         };
     }

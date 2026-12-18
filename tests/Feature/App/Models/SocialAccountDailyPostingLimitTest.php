@@ -50,8 +50,3 @@ test('the limit follows config', function () {
     config(['trypost.platforms.tiktok.daily_post_limit' => 3]);
     expect($account->dailyPostingLimit())->toBe(3);
 });
-
-test('only Facebook has a reel limit', function () {
-    expect(Platform::Facebook->dailyReelLimit())->toBe(30)
-        ->and(Platform::Instagram->dailyReelLimit())->toBeNull();
-});

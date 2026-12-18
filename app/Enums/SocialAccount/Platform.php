@@ -285,15 +285,6 @@ enum Platform: string
         return config()->integer("trypost.platforms.{$this->value}.daily_post_limit");
     }
 
-    public function dailyReelLimit(): ?int
-    {
-        if ($this !== self::Facebook) {
-            return null;
-        }
-
-        return config()->integer('trypost.platforms.facebook.daily_reel_limit');
-    }
-
     /**
      * Characters a network counts against the post limit besides its text:
      * Mastodon counts the content warning.
