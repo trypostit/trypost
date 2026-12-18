@@ -90,7 +90,7 @@ class InstagramPublishException extends SocialPublishException
     {
         $documentedError = self::forSubcode($subcode);
 
-        if (filled($documentedError)) {
+        if (filled($documentedError) && data_get($documentedError, 1) !== ErrorCategory::ServerError) {
             return [...$documentedError, self::isUserRejectionSubcode($subcode)];
         }
 
@@ -100,6 +100,10 @@ class InstagramPublishException extends SocialPublishException
                 ErrorCategory::RateLimit,
                 collect(GraphError::ACCOUNT_RATE_LIMIT_CODES)->containsStrict($response->json('error.code')),
             ];
+        }
+
+        if (filled($documentedError)) {
+            return [...$documentedError, self::isUserRejectionSubcode($subcode)];
         }
 
         $message = $response->json('error.error_user_msg')

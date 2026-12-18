@@ -334,6 +334,15 @@ dataset('container final publish rate limits', function (): array {
         }
     }
 
+    $cases['Instagram, code 4 with a server error subcode'] = [
+        ...$networks['Instagram'],
+        fn () => Http::response(['error' => ['message' => 'Application request limit reached', 'code' => 4, 'error_subcode' => 2207001]], 400),
+    ];
+    $cases['Instagram, code 17 with a server error subcode'] = [
+        ...$networks['Instagram'],
+        fn () => Http::response(['error' => ['message' => 'User request limit reached', 'code' => 17, 'error_subcode' => 2207032]], 400),
+    ];
+
     return $cases;
 });
 
