@@ -279,6 +279,7 @@ Each worktree Orca creates is set up by `orca.yaml` (owner decision December 202
 - **Reverb and Vite:** its own Reverb app (id, key and secret) on its own port, served over TLS with the worktree's Herd certificate, and its own Vite port (`REVERB_SERVER_PORT`, `VITE_PORT`, picked free from 8100 and 5200).
 - **Services tab:** runs Horizon, Reverb and Vite once setup has installed the dependencies. Setup never builds assets and keeps `APP_KEY`, which the cloned tokens need.
 - **Archive removes all of it:** it stops the worktree's processes, stops serving it in Herd (link and certificate), drops its database and deletes its Redis keys. The archive script and `issueCommand` are read from the main checkout's `orca.yaml`, so a change to them only applies once merged.
+- **Orca must read it:** in Orca, Settings → Repository → trypost sets **Command source** to "orca.yaml only" with no local setup or archive script. A local script makes Orca run only that and ignore `orca.yaml`, and this setting lives on each machine.
 
 ## Inertia SSR
 
