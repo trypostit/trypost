@@ -33,6 +33,13 @@ class OfferFactory extends Factory
         ];
     }
 
+    public function asDefault(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'is_default' => true,
+        ]);
+    }
+
     public function upcoming(): static
     {
         return $this->state(fn (array $attributes): array => [

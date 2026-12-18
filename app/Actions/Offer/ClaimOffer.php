@@ -6,6 +6,7 @@ namespace App\Actions\Offer;
 
 use App\Models\Account;
 use App\Models\Offer;
+use App\Support\Admin\Impersonation;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -17,6 +18,8 @@ class ClaimOffer
      * racing another one for the same claim finds it already written. The offer
      * is read again under a shared lock, so a claim racing an admin deleting it
      * waits for the delete and then finds the offer gone instead of failing.
+     * The account row is locked first, so a default claim racing this one
+     * sees it once it gets the lock (`claimDefault()`).
      */
     public static function execute(Account $account, string $slug): ?Offer
     {
@@ -31,6 +34,8 @@ class ClaimOffer
         }
 
         return DB::transaction(function () use ($account, $offer): ?Offer {
+            $account->lock();
+
             if (blank(Offer::query()->whereKey($offer->id)->sharedLock()->first(['id']))) {
                 return null;
             }
@@ -41,6 +46,55 @@ class ClaimOffer
             }
 
             return $offer;
+        });
+    }
+
+    /** @param  list<?string>  $slugs */
+    public static function firstOrDefault(Account $account, array $slugs): ?Offer
+    {
+        foreach (collect($slugs)->filter() as $slug) {
+            $offer = self::execute($account, $slug);
+
+            if (filled($offer)) {
+                return $offer;
+            }
+        }
+
+        if (Impersonation::isActive()) {
+            return null;
+        }
+
+        return self::claimDefault($account);
+    }
+
+    private static function claimDefault(Account $account): ?Offer
+    {
+        if ($account->hasActiveSubscription()) {
+            return null;
+        }
+
+        $slug = Offer::query()->default()->value('slug');
+
+        if (blank($slug)) {
+            return null;
+        }
+
+        if (filled($account->currentOffer())) {
+            return null;
+        }
+
+        if (blank(Offer::findAvailable($slug, $account))) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($account, $slug): ?Offer {
+            $account->lock();
+
+            if (filled($account->currentOffer())) {
+                return null;
+            }
+
+            return self::execute($account, $slug);
         });
     }
 }

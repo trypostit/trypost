@@ -9,6 +9,9 @@ use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\User\Goal;
+use App\Enums\User\Persona;
+use App\Enums\User\PreviousSoftware;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\TransactionType;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
@@ -1644,4 +1647,43 @@ function gateFeature(Platform $platform, GatedFeature $feature, array $scopes, a
         "trypost.platforms.{$platform->value}.permissions.{$feature->value}" => ['scopes' => $scopes, ...$copy],
         "trypost.platforms.{$platform->value}.scopes" => [...ChannelPermissions::requestedScopes($platform), ...$scopes],
     ]);
+}
+
+function offerTestOwner(): User
+{
+    $account = Account::factory()->create();
+    $user = User::factory()->create(['account_id' => $account->id]);
+    $account->update(['owner_id' => $user->id]);
+    $workspace = Workspace::factory()->create(['account_id' => $account->id, 'user_id' => $user->id]);
+    $workspace->members()->attach($user->id, membershipPivot('member'));
+    $user->update(['current_workspace_id' => $workspace->id]);
+
+    return $user->refresh();
+}
+
+function offerTestSubscribe(Account $account, string $status = 'active'): void
+{
+    $uuid = fake()->uuid();
+
+    $account->subscriptions()->create([
+        'type' => Account::SUBSCRIPTION_NAME,
+        'stripe_id' => "sub_test_{$uuid}",
+        'stripe_status' => $status,
+        'stripe_price' => 'price_123',
+        'ends_at' => $status === 'canceled' ? now()->subDay() : null,
+    ]);
+}
+
+function completeWelcomeThroughGoals(User $user): void
+{
+    $user->update([
+        'persona' => Persona::Agency->value,
+        'goals' => [Goal::SaveTime->value],
+    ]);
+}
+
+function completeWelcomeThroughSoftware(User $user): void
+{
+    completeWelcomeThroughGoals($user);
+    $user->update(['previous_software' => PreviousSoftware::Buffer->value]);
 }

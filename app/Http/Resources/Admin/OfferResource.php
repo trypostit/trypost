@@ -36,6 +36,7 @@ class OfferResource extends JsonResource
             'first_subscription_only' => $this->first_subscription_only,
             'show_banner' => $this->show_banner,
             'requires_card' => $this->requires_card,
+            'is_default' => $this->is_default,
             'state' => $this->state()->value,
             'claimed' => (int) $this->accounts_count,
             'redeemed' => (int) $this->redemptions_count,

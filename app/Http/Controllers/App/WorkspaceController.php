@@ -9,7 +9,6 @@ use App\Actions\Workspace\DeleteWorkspace;
 use App\Http\Requests\App\Workspace\StoreWorkspaceRequest;
 use App\Http\Requests\App\Workspace\UpdateWorkspaceRequest;
 use App\Jobs\PostHog\TrackWorkspaceLimitHit;
-use App\Models\Account;
 use App\Models\Invite;
 use App\Models\User;
 use App\Models\Workspace;
@@ -86,7 +85,7 @@ class WorkspaceController extends Controller
         $limitReached = false;
 
         $redirect = DB::transaction(function () use ($user, $request, &$limitReached): ?RedirectResponse {
-            Account::query()->whereKey($user->account_id)->lockForUpdate()->first();
+            $user->account?->lock();
 
             if ($redirect = $this->denyAdditionalWorkspace($user)) {
                 return $redirect;

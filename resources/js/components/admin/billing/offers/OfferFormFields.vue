@@ -23,8 +23,15 @@ const requiresCard = defineModel<boolean>('requiresCard', { required: true });
 const firstSubscriptionOnly = defineModel<boolean>('firstSubscriptionOnly', { required: true });
 const allowPromotionCodes = defineModel<boolean>('allowPromotionCodes', { required: true });
 const showBanner = defineModel<boolean>('showBanner', { required: true });
+const isDefault = defineModel<boolean>('isDefault', { required: true });
 
 const SWITCHES = [
+    {
+        field: 'is_default',
+        model: isDefault,
+        label: 'Default offer',
+        hint: 'Claimed by owners who arrive without an offer link. Only one offer is the default: this takes it from the current one.',
+    },
     {
         field: 'requires_card',
         model: requiresCard,

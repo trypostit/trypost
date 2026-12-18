@@ -64,3 +64,31 @@ test('the offers tabs list the offers in each state', function () {
     waitFor($page, '@admin-offer-later');
     $page->assertNoJavaScriptErrors();
 });
+
+test('an admin marks an offer as the default from its edit dialog', function () {
+    $this->actingAs(admin());
+    $previous = Offer::factory()->asDefault()->create(['slug' => 'previous', 'stripe_coupon_id' => null, 'allow_promotion_codes' => true]);
+    $offer = Offer::factory()->create(['slug' => 'running', 'stripe_coupon_id' => null, 'allow_promotion_codes' => true]);
+
+    $page = visit(route('admin.billing.offers.index'));
+
+    waitFor($page, '@admin-offer-running');
+    $page->click('@admin-offer-actions-previous');
+    $page->click('@admin-offer-edit-previous');
+    waitForOpen($page, '@admin-offer-dialog');
+    waitForState($page, '@admin-offer-is_default', "element.getAttribute('aria-checked') === 'true'");
+    $page->keys('@admin-offer-dialog', 'Escape');
+    waitForGone($page, '@admin-offer-dialog');
+    $page->click('@admin-offer-actions-running');
+    $page->click('@admin-offer-edit-running');
+    waitForOpen($page, '@admin-offer-dialog');
+    $page->click('@admin-offer-is_default');
+    waitForState($page, '@admin-offer-is_default', "element.getAttribute('aria-checked') === 'true'");
+    $page->click('@admin-offer-submit');
+    waitForGone($page, '@admin-offer-dialog');
+    waitForText($page, '@admin-offer-running', 'Default');
+
+    expect(Offer::query()->default()->sole()->is($offer))->toBeTrue()
+        ->and($previous->refresh()->is_default)->toBeFalse();
+    $page->assertNoJavaScriptErrors();
+});
