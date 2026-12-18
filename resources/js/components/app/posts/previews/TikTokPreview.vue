@@ -11,7 +11,7 @@ import {
     IconSearch,
     IconShare3,
 } from '@tabler/icons-vue';
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 
 import CarouselArrows from '@/components/app/posts/previews/CarouselArrows.vue';
 import CarouselDots from '@/components/app/posts/previews/CarouselDots.vue';
@@ -21,7 +21,6 @@ import PreviewVerticalCard from '@/components/app/posts/previews/PreviewVertical
 import type { PreviewProps } from '@/components/app/posts/previews/types';
 import { isImage } from '@/lib/mediaType';
 import type { MediaItem } from '@/types/app/media';
-
 
 const props = defineProps<PreviewProps>();
 
@@ -34,15 +33,6 @@ const username = computed(
 const isPhoto = computed((): boolean => isImage(props.media[0]));
 
 const currentSlide = ref(0);
-
-watch(
-    () => props.media.length,
-    (total) => {
-        if (currentSlide.value >= total) {
-            currentSlide.value = Math.max(0, total - 1);
-        }
-    },
-);
 
 const isPhotoCarousel = computed((): boolean => {
     if (!isPhoto.value) {
@@ -60,11 +50,13 @@ const shownMedia = computed((): MediaItem[] => {
     return props.media.slice(currentSlide.value, currentSlide.value + 1);
 });
 
-const caption = computed((): string =>
-    props.content.length > CAPTION_LIMIT
-        ? props.content.slice(0, CAPTION_LIMIT).trimEnd()
-        : props.content,
-);
+const caption = computed((): string => {
+    if (props.content.length <= CAPTION_LIMIT) {
+        return props.content;
+    }
+
+    return props.content.slice(0, CAPTION_LIMIT).trimEnd();
+});
 </script>
 
 <template>
@@ -123,7 +115,6 @@ const caption = computed((): string =>
                 class="mx-auto w-fit translate-x-7.5 rounded-full bg-black/40 px-2.5 py-2"
                 :media="media"
                 :active="currentSlide"
-                inactive-class="bg-white/50"
                 data-testid="tiktok-preview-dots"
             />
             <p class="flex items-center gap-2 font-semibold">

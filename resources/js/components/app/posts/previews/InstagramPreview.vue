@@ -39,14 +39,34 @@ const firstComment = computed((): string => {
 });
 
 const feedAspectPadding = computed((): number => {
-    const { width = 0, height = 0 } = props.media[0]?.meta ?? {};
+    const meta = props.media[0]?.meta;
 
-    return width > 0 && height > 0 ? (height / width) * 100 : 100;
+    if (!filled(meta)) {
+        return 100;
+    }
+
+    const { width = 0, height = 0 } = meta;
+
+    if (width <= 0) {
+        return 100;
+    }
+
+    if (height <= 0) {
+        return 100;
+    }
+
+    return (height / width) * 100;
 });
 
-const selectedAudio = computed(
-    () => (props.meta?.audio as InstagramAudio | null | undefined) ?? null,
-);
+const selectedAudio = computed((): InstagramAudio | null => {
+    const audio = props.meta?.audio as InstagramAudio | null | undefined;
+
+    if (filled(audio)) {
+        return audio;
+    }
+
+    return null;
+});
 
 const audioLabel = computed(() => soundtrackLabel(selectedAudio.value));
 
@@ -56,11 +76,15 @@ providePreviewSoundtrack(() => selectedAudio.value);
 
 const CAPTION_LIMIT = 100;
 
-const caption = computed((): string =>
-    props.content.length > CAPTION_LIMIT
-        ? props.content.slice(0, CAPTION_LIMIT).trimEnd()
-        : props.content,
-);
+const caption = computed((): string => {
+    if (props.content.length <= CAPTION_LIMIT) {
+        return props.content;
+    }
+
+    return props.content.slice(0, CAPTION_LIMIT).trimEnd();
+});
+
+const isCarousel = computed((): boolean => props.media.length > 1);
 
 const currentSlide = ref(0);
 </script>
@@ -170,14 +194,14 @@ const currentSlide = ref(0);
                     v-model:index="currentSlide"
                     :media="media"
                     :placeholder-icon="IconBrandInstagram"
-                    :show-arrows="media.length > 1"
+                    :show-arrows="isCarousel"
                     :show-dots="false"
                     placeholder-class="flex size-full items-center justify-center bg-muted"
                 />
             </div>
         </div>
         <CarouselDots
-            v-if="media.length > 1"
+            v-if="isCarousel"
             class="pt-3"
             :media="media"
             :active="currentSlide"

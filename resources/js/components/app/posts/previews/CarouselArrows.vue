@@ -1,10 +1,23 @@
 <script setup lang="ts">
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-vue';
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
+
+const ARROW_CLASS =
+    'pointer-events-auto absolute top-1/2 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white shadow-lg ring-1 ring-white/25 backdrop-blur-md transition-colors hover:bg-black/65 focus-visible:outline-2 focus-visible:outline-white';
 
 const props = defineProps<{ total: number }>();
 
 const currentIndex = defineModel<number>('index', { default: 0 });
+
+watch(
+    () => props.total,
+    (total) => {
+        if (currentIndex.value >= total) {
+            currentIndex.value = Math.max(0, total - 1);
+        }
+    },
+    { immediate: true },
+);
 
 const hasPrevious = computed((): boolean => currentIndex.value > 0);
 
@@ -32,7 +45,7 @@ const goToNext = (): void => {
         v-if="hasPrevious"
         type="button"
         data-testid="preview-media-previous"
-        class="pointer-events-auto absolute top-1/2 left-2 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white shadow-lg ring-1 ring-white/25 backdrop-blur-md transition-colors hover:bg-black/65 focus-visible:outline-2 focus-visible:outline-white"
+        :class="[ARROW_CLASS, 'left-2']"
         @click="goToPrevious"
     >
         <IconChevronLeft class="size-4" stroke-width="2.5" />
@@ -41,7 +54,7 @@ const goToNext = (): void => {
         v-if="hasNext"
         type="button"
         data-testid="preview-media-next"
-        class="pointer-events-auto absolute top-1/2 right-2 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white shadow-lg ring-1 ring-white/25 backdrop-blur-md transition-colors hover:bg-black/65 focus-visible:outline-2 focus-visible:outline-white"
+        :class="[ARROW_CLASS, 'right-2']"
         @click="goToNext"
     >
         <IconChevronRight class="size-4" stroke-width="2.5" />

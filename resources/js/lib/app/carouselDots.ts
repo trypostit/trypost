@@ -6,6 +6,8 @@ const FULL_DOTS = 3;
 const ALL_FULL_UP_TO = 5;
 const SIZE_BY_DISTANCE: CarouselDotSize[] = ['full', 'medium', 'small'];
 
+const windowEnd = (windowStart: number): number => windowStart + FULL_DOTS - 1;
+
 /** Instagram keeps three full dots and moves them only as far as the active slide needs. */
 export const carouselWindowStart = (
     active: number,
@@ -18,7 +20,7 @@ export const carouselWindowStart = (
         return clamp(active, 0, lastStart);
     }
 
-    if (active > previousStart + FULL_DOTS - 1) {
+    if (active > windowEnd(previousStart)) {
         return clamp(active - FULL_DOTS + 1, 0, lastStart);
     }
 
@@ -26,20 +28,17 @@ export const carouselWindowStart = (
 };
 
 const distanceFromWindow = (index: number, windowStart: number): number => {
-    const windowEnd = windowStart + FULL_DOTS - 1;
-
     if (index < windowStart) {
         return windowStart - index;
     }
 
-    if (index > windowEnd) {
-        return index - windowEnd;
+    if (index > windowEnd(windowStart)) {
+        return index - windowEnd(windowStart);
     }
 
     return 0;
 };
 
-/** Null hides the dot. */
 export const carouselDotSize = (
     index: number,
     total: number,
@@ -49,5 +48,11 @@ export const carouselDotSize = (
         return 'full';
     }
 
-    return SIZE_BY_DISTANCE[distanceFromWindow(index, windowStart)] ?? null;
+    const distance = distanceFromWindow(index, windowStart);
+
+    if (distance >= SIZE_BY_DISTANCE.length) {
+        return null;
+    }
+
+    return SIZE_BY_DISTANCE[distance];
 };

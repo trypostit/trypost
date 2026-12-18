@@ -6,6 +6,7 @@ import CarouselArrows from '@/components/app/posts/previews/CarouselArrows.vue';
 import CarouselDots from '@/components/app/posts/previews/CarouselDots.vue';
 import VideoPreview from '@/components/app/posts/previews/VideoPreview.vue';
 import { isVideoMedia } from '@/composables/app/useMedia';
+import { filled } from '@/lib/helpers';
 import type { MediaItem } from '@/types/app/media';
 
 interface Props {
@@ -33,22 +34,38 @@ const currentIndex = defineModel<number>('index', { default: 0 });
 
 watch(
     () => props.media.length,
-    () => {
-        if (currentIndex.value >= props.media.length) {
-            currentIndex.value = Math.max(0, props.media.length - 1);
+    (total) => {
+        if (currentIndex.value >= total) {
+            currentIndex.value = Math.max(0, total - 1);
         }
     },
 );
 
-const hasMultiple = computed(() => props.media.length > 1);
+const hasMultiple = computed((): boolean => props.media.length > 1);
 
-const goToSlide = (index: number) => {
+const showsArrows = computed((): boolean => {
+    if (!hasMultiple.value) {
+        return false;
+    }
+
+    return props.showArrows;
+});
+
+const showsDots = computed((): boolean => {
+    if (!hasMultiple.value) {
+        return false;
+    }
+
+    return props.showDots;
+});
+
+const goToSlide = (index: number): void => {
     currentIndex.value = index;
 };
 </script>
 
 <template>
-    <template v-if="media.length > 0">
+    <template v-if="filled(media)">
         <template v-for="(item, index) in media" :key="item.id">
             <VideoPreview
                 v-if="isVideoMedia(item) && index === currentIndex"
@@ -64,13 +81,13 @@ const goToSlide = (index: number) => {
         </template>
 
         <CarouselArrows
-            v-if="hasMultiple && showArrows"
+            v-if="showsArrows"
             v-model:index="currentIndex"
             :total="media.length"
         />
 
         <CarouselDots
-            v-if="hasMultiple && showDots"
+            v-if="showsDots"
             class="absolute bottom-2 left-1/2 -translate-x-1/2"
             :media="media"
             :active="currentIndex"

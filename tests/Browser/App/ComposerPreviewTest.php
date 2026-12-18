@@ -35,6 +35,22 @@ function composerPreviewWorkspace(): array
     return [$user, $accounts];
 }
 
+/**
+ * @return list<array<string, mixed>>
+ */
+function composerPreviewImages(int $count, string $name = 'slide', int $height = 1080): array
+{
+    return collect(range(1, $count))->map(fn (int $index): array => [
+        'id' => (string) Str::uuid(),
+        'type' => 'image',
+        'path' => "medias/{$name}-{$index}.png",
+        'url' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        'mime_type' => 'image/png',
+        'original_filename' => "{$name}-{$index}.png",
+        'meta' => ['width' => 1080, 'height' => $height],
+    ])->all();
+}
+
 test('the preview panel lists one labelled card per network and renders each network chrome', function () {
     Http::fake();
     [$user] = composerPreviewWorkspace();
@@ -169,19 +185,10 @@ test('the x preview lays two images side by side and three as one tall image bes
     $page->assertNoJavaScriptErrors();
 })->with([2, 3]);
 
-test('the instagram carousel preview keeps three full dots that follow the slide, shrinking the ones beside them', function () {
+test('the instagram carousel preview keeps three full dots that follow the slide both ways, shrinking the ones beside them', function () {
     Http::fake();
     [$user, $accounts] = composerPreviewWorkspace();
-    $media = collect(range(1, 14))->map(fn (int $index): array => [
-        'id' => (string) Str::uuid(),
-        'type' => 'image',
-        'path' => "medias/slide-{$index}.png",
-        'url' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-        'mime_type' => 'image/png',
-        'original_filename' => "slide-{$index}.png",
-        'meta' => ['width' => 1080, 'height' => 1080],
-    ])->all();
-    $post = Post::factory()->forAccount($accounts['instagram'])->create(['user_id' => $user->id, 'content' => 'Carousel', 'media' => $media]);
+    $post = Post::factory()->forAccount($accounts['instagram'])->create(['user_id' => $user->id, 'content' => 'Carousel', 'media' => composerPreviewImages(14)]);
     $this->actingAs($user);
 
     $page = visit(route('app.posts.edit', $post))->resize(1440, 900);
@@ -207,22 +214,62 @@ test('the instagram carousel preview keeps three full dots that follow the slide
 
     expect($dots())->toBe(['small', 'medium', 'full', 'full', 'full*']);
 
+    foreach (range(1, 3) as $slide) {
+        $page->click('@preview-media-previous');
+    }
+    waitForCount($page, '@instagram-preview-dots @carousel-dot', 6);
+
+    expect($dots())->toBe(['small', 'medium', 'full*', 'full', 'full', 'medium']);
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('an instagram carousel of five keeps every dot full and one of six starts shrinking them', function (int $count, array $sizes) {
+    Http::fake();
+    [$user, $accounts] = composerPreviewWorkspace();
+    $post = Post::factory()->forAccount($accounts['instagram'])->create(['user_id' => $user->id, 'content' => 'Carousel', 'media' => composerPreviewImages($count)]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.posts.edit', $post))->resize(1440, 900);
+    waitForOpen($page, '@post-composer-dialog');
+    waitForCount($page, '@instagram-preview-dots @carousel-dot', 5);
+
+    expect(elementsMap($page, '@instagram-preview-dots @carousel-dot', 'element.dataset.size'))->toBe($sizes);
+
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'five' => [5, ['full', 'full', 'full', 'full', 'full']],
+    'six' => [6, ['full', 'full', 'full', 'medium', 'small']],
+]);
+
+test('the pinterest preview floats its dots over the bottom of the image and a dot opens its slide', function () {
+    Http::fake();
+    [$user] = composerPreviewWorkspace();
+    $pinterest = SocialAccount::factory()->pinterest()->create(['workspace_id' => $user->current_workspace_id]);
+    $post = Post::factory()->forAccount($pinterest)->create(['user_id' => $user->id, 'content' => 'Pins', 'media' => composerPreviewImages(3, 'pin', 1620)]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.posts.edit', $post))->resize(1440, 900);
+    waitForOpen($page, '@post-composer-dialog');
+    waitForCount($page, '@preview-media-dots @carousel-dot', 3);
+
+    $gapAboveImageBottom = "element.parentElement.querySelector('img').getBoundingClientRect().bottom - element.getBoundingClientRect().bottom";
+
+    expect(elementsMap($page, '@pinterest-preview @preview-media-dots', $gapAboveImageBottom))->toBe([8]);
+
+    $page->click('[data-testid="preview-media-dots"] [data-testid="carousel-dot"]:nth-child(3)');
+    waitForGone($page, '@pinterest-preview @preview-media-next');
+
+    expect(elementsMap($page, '@preview-media-dots @carousel-dot', 'element.dataset.active'))->toBe(['false', 'false', 'true'])
+        ->and($page->script('document.querySelector(\'[data-testid="pinterest-preview"] img[alt^="pin-"]\').alt'))->toBe('pin-3.png');
+
     $page->assertNoJavaScriptErrors();
 });
 
 test('the tiktok photo preview walks through the photos with five dots at most', function () {
     Http::fake();
     [$user, $accounts] = composerPreviewWorkspace();
-    $media = collect(range(1, 12))->map(fn (int $index): array => [
-        'id' => (string) Str::uuid(),
-        'type' => 'image',
-        'path' => "medias/photo-{$index}.png",
-        'url' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-        'mime_type' => 'image/png',
-        'original_filename' => "photo-{$index}.png",
-        'meta' => ['width' => 1080, 'height' => 1920],
-    ])->all();
-    $post = Post::factory()->forAccount($accounts['tiktok'])->create(['user_id' => $user->id, 'content' => 'Photos', 'content_type' => 'tiktok_photo', 'media' => $media]);
+    $post = Post::factory()->forAccount($accounts['tiktok'])->create(['user_id' => $user->id, 'content' => 'Photos', 'content_type' => 'tiktok_photo', 'media' => composerPreviewImages(12, 'photo', 1920)]);
     $this->actingAs($user);
 
     $page = visit(route('app.posts.edit', $post))->resize(1440, 900);
@@ -234,7 +281,7 @@ test('the tiktok photo preview walks through the photos with five dots at most',
 
     $page->assertMissing('@preview-media-previous');
     $page->click('@preview-media-next');
-    waitForState($page, '@tiktok-preview-dots [data-active="true"]', "element === element.parentElement.children[1]");
+    waitForState($page, '@tiktok-preview-dots [data-active="true"]', 'element === element.parentElement.children[1]');
 
     expect($page->script('document.querySelector(\'[data-testid="tiktok-preview"] img\').alt'))->toBe('photo-2.png');
 
@@ -244,6 +291,30 @@ test('the tiktok photo preview walks through the photos with five dots at most',
     expect($page->script('document.querySelector(\'[data-testid="tiktok-preview"] img\').alt'))->toBe('photo-1.png');
 
     $page->assertNoJavaScriptErrors();
+});
+
+test('a tiktok video preview has no arrows and no dots', function () {
+    Http::fake();
+    [$user, $accounts] = composerPreviewWorkspace();
+    $video = [
+        'id' => (string) Str::uuid(),
+        'type' => 'video',
+        'path' => 'medias/clip.mp4',
+        'url' => 'https://cdn.example.com/clip.mp4',
+        'mime_type' => 'video/mp4',
+        'original_filename' => 'clip.mp4',
+        'meta' => ['width' => 1080, 'height' => 1920, 'duration' => 10],
+    ];
+    $post = Post::factory()->forAccount($accounts['tiktok'])->create(['user_id' => $user->id, 'content' => 'Clip', 'content_type' => 'tiktok_video', 'media' => [$video]]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.posts.edit', $post))->resize(1440, 900);
+    waitForOpen($page, '@post-composer-dialog');
+    waitFor($page, '@tiktok-preview');
+
+    $page->assertMissing('@tiktok-preview @preview-media-next')
+        ->assertMissing('@tiktok-preview-dots')
+        ->assertNoJavaScriptErrors();
 });
 
 test('the composer never grays out or fades the youtube logo and the empty youtube preview shows the official logo', function () {
