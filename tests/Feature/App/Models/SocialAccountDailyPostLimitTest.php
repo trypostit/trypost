@@ -41,7 +41,7 @@ test('a verified X account gets the verified limit', function () {
         ->and($plain->dailyPostLimit())->toBe(50);
 });
 
-test('the limit follows config, and null turns it off', function () {
+test('the limit follows config', function () {
     $account = SocialAccount::factory()->tiktok()->make();
 
     config(['trypost.platforms.tiktok.daily_post_limit' => 3]);

@@ -131,6 +131,21 @@ test('an Instagram post that went out before its first comment was refused count
     expect(DailyPostingLimit::exceededBy($post))->toBe(DailyLimit::Channel);
 });
 
+test('a failed post whose request may have reached the network counts as one', function (Platform $platform, array $errorContext) {
+    config()->set("trypost.platforms.{$platform->value}.daily_post_limit", 2);
+    $account = SocialAccount::factory()->create(['platform' => $platform]);
+    $post = dailyLimitCandidate($account);
+    dailyLimitPartlySentPost($account, now()->subHour(), $errorContext, ['thread_replies' => [['text' => 'a', 'media' => []], ['text' => 'b', 'media' => []]]]);
+
+    expect(DailyPostingLimit::exceededBy($post))->toBeNull();
+
+    dailyLimitCountedPost($account, now()->subHour());
+    expect(DailyPostingLimit::exceededBy($post))->toBe(DailyLimit::Channel);
+})->with([
+    'a TikTok publish TikTok accepted' => [Platform::TikTok, [PublishCheckpoint::TIKTOK_PUBLISH_ID => 'publish-1']],
+    'an X root whose create went unanswered' => [Platform::X, [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'root', 'key' => 'x-post:key:0']]],
+]);
+
 test('a Google Business post refused in review counts at submitted_at', function () {
     config()->set('trypost.platforms.google_business.daily_post_limit', 1);
     $account = SocialAccount::factory()->googleBusiness()->create();

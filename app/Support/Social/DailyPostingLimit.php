@@ -27,7 +27,7 @@ class DailyPostingLimit
      */
     public static function weight(Platform $platform, array $meta): int
     {
-        if (! in_array($platform, self::THREAD_WEIGHT_PLATFORMS, true)) {
+        if (! self::countsThreadSegments($platform)) {
             return 1;
         }
 
@@ -98,7 +98,7 @@ class DailyPostingLimit
             ->onChannels([$post->social_account_id])
             ->whereKeyNot($post->id)
             ->when($limit === DailyLimit::FacebookReels,
-                fn (Builder $query) => $query->where('posts.content_type', ContentType::FacebookReel))
+                fn (Builder $query): Builder => $query->where('posts.content_type', ContentType::FacebookReel))
             ->get(['posts.platform', 'posts.meta', 'posts.publish_status', 'posts.error_context']);
 
         return $rows->sum(fn (Post $row): int => self::usedBy($row));
@@ -114,10 +114,15 @@ class DailyPostingLimit
             return 0;
         }
 
-        if (! in_array($row->platform, self::THREAD_WEIGHT_PLATFORMS, true)) {
+        if (! self::countsThreadSegments($row->platform)) {
             return 1;
         }
 
         return max(1, ThreadProgress::publishedCount($row->error_context));
+    }
+
+    private static function countsThreadSegments(Platform $platform): bool
+    {
+        return collect(self::THREAD_WEIGHT_PLATFORMS)->contains($platform);
     }
 }

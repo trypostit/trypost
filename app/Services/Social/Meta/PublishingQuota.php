@@ -20,7 +20,7 @@ class PublishingQuota
 
     public function remaining(SocialAccount $account): ?int
     {
-        if (! in_array($account->platform, self::PLATFORMS, true)) {
+        if (! collect(self::PLATFORMS)->contains($account->platform)) {
             return null;
         }
 
