@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Admin\Offer\DeleteOffer;
 use App\Actions\Admin\Offer\ListOffers;
 use App\Actions\Admin\RecordAction;
+use App\Enums\Admin\ActionType;
 use App\Enums\Admin\Offer\OfferState;
 use App\Enums\User\Locale;
 use App\Models\Activity;
@@ -621,4 +622,33 @@ test('marking an offer as the default locks every offer first, so two admins nev
         ->assertSessionHasNoErrors();
 
     expect($statements->contains(fn (string $sql): bool => Str::contains($sql, 'offers') && Str::endsWith($sql, 'for update') && ! Str::contains($sql, ['is_default', 'where'])))->toBeTrue();
+});
+
+test('a save that fails after taking the flag leaves the previous default in place', function () {
+    $previous = Offer::factory()->asDefault()->create(['slug' => 'previous']);
+    $offer = Offer::factory()->create(['slug' => 'next', 'stripe_coupon_id' => 'REAL']);
+    $this->mock(RecordAction::class)
+        ->shouldReceive('execute')
+        ->andReturnUsing(function (User $admin, ActionType $type, Offer $subject) use ($offer): void {
+            if ($subject->is($offer)) {
+                throw new RuntimeException('Recording failed.');
+            }
+        });
+
+    expect(fn () => $this->withoutExceptionHandling()
+        ->actingAs($this->admin)
+        ->put(route('admin.billing.offers.update', $offer), adminOfferForm(['starts_at' => $offer->starts_at->toDateString(), 'is_default' => true])))
+        ->toThrow(RuntimeException::class);
+
+    expect(Offer::query()->default()->sole()->is($previous))->toBeTrue();
+});
+
+test('an offer edit must say whether it is the default, so a form without the field never takes the flag away', function () {
+    $offer = Offer::factory()->asDefault()->create(['stripe_coupon_id' => 'REAL']);
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.billing.offers.update', $offer), Arr::except(adminOfferForm(['starts_at' => $offer->starts_at->toDateString()]), 'is_default'))
+        ->assertSessionHasErrors('is_default');
+
+    expect($offer->refresh()->is_default)->toBeTrue();
 });

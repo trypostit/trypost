@@ -17,6 +17,8 @@ class ClaimOffer
      * racing another one for the same claim finds it already written. The offer
      * is read again under a shared lock, so a claim racing an admin deleting it
      * waits for the delete and then finds the offer gone instead of failing.
+     * The account row is locked first, so a default claim racing this one
+     * sees it once it gets the lock (`executeDefault()`).
      */
     public static function execute(Account $account, string $slug): ?Offer
     {
@@ -31,6 +33,8 @@ class ClaimOffer
         }
 
         return DB::transaction(function () use ($account, $offer): ?Offer {
+            self::lockAccount($account);
+
             if (blank(Offer::query()->whereKey($offer->id)->sharedLock()->first(['id']))) {
                 return null;
             }
@@ -60,6 +64,23 @@ class ClaimOffer
             return null;
         }
 
-        return self::execute($account, $slug);
+        if (blank(Offer::findAvailable($slug, $account))) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($account, $slug): ?Offer {
+            self::lockAccount($account);
+
+            if (filled($account->currentOffer())) {
+                return null;
+            }
+
+            return self::execute($account, $slug);
+        });
+    }
+
+    private static function lockAccount(Account $account): void
+    {
+        Account::query()->whereKey($account->id)->lockForUpdate()->first(['id']);
     }
 }

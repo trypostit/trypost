@@ -517,20 +517,6 @@ test('welcome sends members with app access to the calendar', function () {
         ->assertRedirect(route('app.calendar'));
 });
 
-function completeWelcomeThroughGoals(User $user): void
-{
-    $user->update([
-        'persona' => Persona::Agency->value,
-        'goals' => [Goal::SaveTime->value],
-    ]);
-}
-
-function completeWelcomeThroughSoftware(User $user): void
-{
-    completeWelcomeThroughGoals($user);
-    $user->update(['previous_software' => PreviousSoftware::Buffer->value]);
-}
-
 function attachCurrentWorkspace(User $user): Workspace
 {
     $workspace = Workspace::factory()->create([

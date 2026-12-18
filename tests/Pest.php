@@ -9,6 +9,9 @@ use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\User\Goal;
+use App\Enums\User\Persona;
+use App\Enums\User\PreviousSoftware;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\TransactionType;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
@@ -1669,4 +1672,18 @@ function offerTestSubscribe(Account $account, string $status = 'active'): void
         'stripe_price' => 'price_123',
         'ends_at' => $status === 'canceled' ? now()->subDay() : null,
     ]);
+}
+
+function completeWelcomeThroughGoals(User $user): void
+{
+    $user->update([
+        'persona' => Persona::Agency->value,
+        'goals' => [Goal::SaveTime->value],
+    ]);
+}
+
+function completeWelcomeThroughSoftware(User $user): void
+{
+    completeWelcomeThroughGoals($user);
+    $user->update(['previous_software' => PreviousSoftware::Buffer->value]);
 }

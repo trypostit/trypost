@@ -108,16 +108,13 @@ class Account extends Model
     /**
      * The offer a checkout uses: the most recently claimed one the account may
      * still use. Without one it pays the full price. Subscribing from billing
-     * leaves trials out, since it charges at once. The default offer comes
-     * after any other: it is claimed only when there is none, so another one
-     * beside it came from a link whose request raced the default's claim.
+     * leaves trials out, since it charges at once.
      */
     public function currentOffer(bool $withTrial = true): ?Offer
     {
         return $this->offers()
             ->availableTo($this)
             ->unless($withTrial, fn (Builder $query): Builder => $query->withoutTrial())
-            ->orderByRaw('case when offers.is_default is null then 0 else 1 end')
             ->orderByPivot('claimed_at', 'desc')
             ->first();
     }

@@ -21,8 +21,7 @@ class CaptureOffer
      * in the session until they sign in as the owner: signup (email, Google,
      * GitHub) and login all land on an authenticated request, so none of them
      * handles it. When that request carries a slug of its own that cannot be
-     * claimed, the waiting one is claimed instead, and an owner left without
-     * either gets the default offer, never while an admin impersonates them.
+     * claimed, the waiting one is claimed instead.
      *
      * @param  Closure(Request): (Response)  $next
      */

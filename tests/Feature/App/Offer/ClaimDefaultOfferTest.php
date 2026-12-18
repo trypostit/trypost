@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Actions\Offer\ClaimOffer;
+use App\Http\Middleware\App\CaptureOffer;
 use App\Models\Account;
 use App\Models\Offer;
 use App\Models\User;
@@ -217,14 +219,126 @@ test('with no default, an owner without a subscription runs a single query on of
 
     $this->actingAs($owner)->get(route('app.welcome.plan'));
 
-    expect($statements->filter(fn (string $sql): bool => Str::contains($sql, ['"offers"', '`offers`']))->count())->toBe(1);
+    expect($statements->filter(fn (string $sql): bool => Str::contains($sql, 'offers'))->count())->toBe(1);
 });
 
-test('a link claimed just before the default, as two requests race, still wins', function () {
+test('a link to the default offer, clicked after another offer, wins as the latest claim', function () {
     $campaign = Offer::factory()->create(['slug' => 'bf26']);
     $owner = offerTestOwner();
     $owner->account->offers()->attach($campaign, ['claimed_at' => now()]);
-    $owner->account->offers()->attach($this->default, ['claimed_at' => now()->addSecond()]);
+    $this->travel(1)->minute();
 
-    expect($owner->account->currentOffer()->is($campaign))->toBeTrue();
+    $this->actingAs($owner)->get(route('app.welcome.plan', ['offer' => 'fm1']));
+
+    expect($owner->account->currentOffer()->is($this->default))->toBeTrue();
+});
+
+test('marking an offer as the default does not change the offer of accounts that already claimed it', function () {
+    $this->default->update(['is_default' => false]);
+    $older = Offer::factory()->create(['slug' => 'bf26']);
+    $newer = Offer::factory()->create(['slug' => 'spring']);
+    $owner = offerTestOwner();
+    $owner->account->offers()->attach($older, ['claimed_at' => now()->subDay()]);
+    $owner->account->offers()->attach($newer, ['claimed_at' => now()]);
+
+    $newer->update(['is_default' => true]);
+
+    expect($owner->account->currentOffer()->is($newer))->toBeTrue();
+});
+
+function claimLocksAccount(Closure $claim): bool
+{
+    $statements = collect();
+    DB::listen(fn (QueryExecuted $query) => $statements->push(Str::lower($query->sql)));
+
+    $claim();
+
+    return $statements->contains(fn (string $sql): bool => Str::contains($sql, 'accounts') && Str::endsWith($sql, 'for update'));
+}
+
+test('a link claim locks the account, so a default claim in parallel waits for it', function () {
+    $owner = offerTestOwner();
+    Offer::factory()->create(['slug' => 'bf26']);
+
+    expect(claimLocksAccount(fn () => ClaimOffer::execute($owner->account, 'bf26')))->toBeTrue()
+        ->and($owner->account->offers()->count())->toBe(1);
+});
+
+test('a default claim locks the account before checking its offers again', function () {
+    $owner = offerTestOwner();
+
+    expect(claimLocksAccount(fn () => ClaimOffer::executeDefault($owner->account)))->toBeTrue()
+        ->and($owner->account->currentOffer()->is($this->default))->toBeTrue();
+});
+
+test('the default claim gives up when the account holds a usable offer by the time it gets the lock', function () {
+    $owner = offerTestOwner();
+    $campaign = Offer::factory()->create(['slug' => 'bf26']);
+    $account = $owner->account;
+    $claimedMeanwhile = false;
+    DB::listen(function (QueryExecuted $query) use ($account, $campaign, &$claimedMeanwhile): void {
+        if ($claimedMeanwhile || ! Str::endsWith(Str::lower($query->sql), 'for update') || ! Str::contains(Str::lower($query->sql), 'accounts')) {
+            return;
+        }
+
+        $claimedMeanwhile = true;
+        DB::table('account_offer')->insert(['account_id' => $account->id, 'offer_id' => $campaign->id, 'claimed_at' => now()]);
+    });
+
+    expect(ClaimOffer::executeDefault($account))->toBeNull()
+        ->and($account->offers()->pluck('offers.id')->all())->toBe([$campaign->id]);
+});
+
+test('a link on the owner\'s request is claimed instead of the offer waiting in the session', function () {
+    $waiting = Offer::factory()->create(['slug' => 'waiting']);
+    $link = Offer::factory()->create(['slug' => 'bf26']);
+    $owner = offerTestOwner();
+
+    $this->actingAs($owner)
+        ->withSession([CaptureOffer::SESSION_KEY => $waiting->slug])
+        ->get(route('app.welcome.plan', ['offer' => 'bf26']))
+        ->assertSessionMissing(CaptureOffer::SESSION_KEY);
+
+    expect($owner->account->offers()->pluck('offers.id')->all())->toBe([$link->id]);
+});
+
+test('an owner whose offer link cannot be claimed sees the default on that same page', function () {
+    completeWelcomeThroughSoftware($owner = offerTestOwner());
+
+    $this->actingAs($owner->fresh())
+        ->get(route('app.welcome.plan', ['offer' => 'unknown']))
+        ->assertInertia(fn ($page) => $page->where('offer.key', 'fm1'));
+});
+
+test('an owner whose waiting offer ended sees the default on that same page', function () {
+    $ended = Offer::factory()->create(['slug' => 'ended', 'ends_at' => now()->addMinute()]);
+    completeWelcomeThroughSoftware($owner = offerTestOwner());
+    $this->travel(2)->minutes();
+
+    $this->actingAs($owner->fresh())
+        ->withSession([CaptureOffer::SESSION_KEY => $ended->slug])
+        ->get(route('app.welcome.plan'))
+        ->assertInertia(fn ($page) => $page->where('offer.key', 'fm1'));
+});
+
+test('an owner on a no-card trial gets a default that is not for first subscriptions only, for Subscribe now', function () {
+    $owner = offerTestOwner();
+    $owner->account->update(['trial_ends_at' => now()->addDays(3)]);
+    $owner->account->offers()->attach(Offer::factory()->trial(7)->withoutCard()->firstSubscriptionOnly()->create(['slug' => 'ft7dnc']), ['claimed_at' => now()->subDays(4), 'redeemed_at' => now()->subDays(4)]);
+
+    $this->actingAs($owner)->get(route('app.calendar'));
+
+    expect($owner->account->currentOffer(withTrial: false)->is($this->default))->toBeTrue();
+});
+
+test('an owner on a no-card trial does not get a default for first subscriptions only', function () {
+    $this->default->update(['first_subscription_only' => true]);
+    $owner = offerTestOwner();
+    $owner->account->update(['trial_ends_at' => now()->addDays(3)]);
+    $trial = Offer::factory()->trial(7)->withoutCard()->firstSubscriptionOnly()->create(['slug' => 'ft7dnc']);
+    $owner->account->offers()->attach($trial, ['claimed_at' => now()->subDays(4), 'redeemed_at' => now()->subDays(4)]);
+
+    $this->actingAs($owner)->get(route('app.calendar'));
+
+    expect($owner->account->offers()->pluck('offers.id')->all())->toBe([$trial->id]);
 });
