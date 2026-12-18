@@ -286,7 +286,7 @@ test('a retried Threads post already live resumes on a channel at its daily limi
     $post = Post::factory()->forAccount($channel)->failed()->create([
         'user_id' => $this->user->id,
         'error_context' => [
-            PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => 'final_container', 'container_id' => 'container', 'media_id' => 'published-media'],
+            PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container', 'media_id' => 'published-media'],
             'category' => ErrorCategory::Timeout->value,
         ],
     ]);
@@ -330,10 +330,10 @@ test('a daily limit failure on a post that already reached the network stays loc
 })->with([
     'a live thread root' => [[ThreadProgress::KEY => [['id' => 'live-root', 'hash' => 'abc']]]],
     'a TikTok publish id' => [[PublishCheckpoint::TIKTOK_PUBLISH_ID => 'publish-1']],
-    'a published Instagram container' => [[PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => 'final_container', 'container_id' => 'container', 'media_id' => 'published-media']]],
-    'an Instagram container whose publish went unanswered' => [[PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => 'final_container', 'container_id' => 'container']]],
-    'a Threads container whose publish went unanswered' => [[PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => 'final_container', 'container_id' => 'container']]],
-    'a published Threads post' => [[PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => 'final_container', 'container_id' => 'container', 'media_id' => 'published-media']]],
+    'a published Instagram container' => [[PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container', 'media_id' => 'published-media']]],
+    'an Instagram container whose publish went unanswered' => [[PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container', PublishCheckpoint::PUBLISH_SENT => true]]],
+    'a Threads container whose publish went unanswered' => [[PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container', PublishCheckpoint::PUBLISH_SENT => true]]],
+    'a published Threads post' => [[PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container', 'media_id' => 'published-media']]],
     'an unanswered X create' => [[PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'abc', 'key' => 'x-post:key:0']]],
     'an unanswered Instagram comment' => [[PublishCheckpoint::INSTAGRAM_COMMENT_PENDING => true]],
     'an unanswered Pinterest Pin' => [[PublishCheckpoint::PINTEREST_PIN_PENDING => true]],
@@ -370,9 +370,9 @@ function dailyLimitFailedInstagramPost(object $test, array $workflow): Post
 
 test('a retried Instagram post whose publish went unanswered resumes its container on a channel at its daily limit, never a new one', function () {
     config()->set('trypost.platforms.instagram.daily_post_limit', 1);
-    $post = dailyLimitFailedInstagramPost($this, ['stage' => 'final_container', 'container_id' => 'sent-container']);
+    $post = dailyLimitFailedInstagramPost($this, ['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'sent-container']);
     $post->writePublication(['error_context' => [
-        PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => 'final_container', 'container_id' => 'sent-container'],
+        PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'sent-container', PublishCheckpoint::PUBLISH_SENT => true],
         'category' => ErrorCategory::PlatformUnavailable->value,
     ]]);
     Post::factory()->forAccount($post->socialAccount)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
@@ -417,7 +417,7 @@ test('an edited limit-failed Instagram post builds a new container with its new 
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'old-container') || data_get($request->data(), 'creation_id') === 'old-container');
 });
 
-function dailyLimitFailedThreadsPost(object $test, string $stage = 'final_container', ErrorCategory $category = ErrorCategory::DailyLimit): Post
+function dailyLimitFailedThreadsPost(object $test, string $stage = PublishCheckpoint::FINAL_CONTAINER, ErrorCategory $category = ErrorCategory::DailyLimit, array $workflow = []): Post
 {
     $channel = SocialAccount::factory()->threads()->create([
         'workspace_id' => $test->workspace->id,
@@ -436,6 +436,7 @@ function dailyLimitFailedThreadsPost(object $test, string $stage = 'final_contai
                 'stage' => $stage,
                 'container_id' => 'container-1',
                 'child_container_ids' => ['container-1'],
+                ...$workflow,
             ],
             'category' => $category->value,
             PublishCheckpoint::DAILY_LIMIT => DailyLimit::Channel->value,
@@ -458,7 +459,7 @@ function fakeThreadsForDailyLimitResume(): void
 
 test('a retried Threads post whose publish went unanswered publishes the container it already made on a channel at its daily limit', function () {
     config()->set('trypost.platforms.threads.daily_post_limit', 1);
-    $post = dailyLimitFailedThreadsPost($this, category: ErrorCategory::PlatformUnavailable);
+    $post = dailyLimitFailedThreadsPost($this, category: ErrorCategory::PlatformUnavailable, workflow: [PublishCheckpoint::PUBLISH_SENT => true]);
     Post::factory()->forAccount($post->socialAccount)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
     fakeThreadsForDailyLimitResume();
 

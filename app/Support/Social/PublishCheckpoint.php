@@ -35,6 +35,8 @@ final class PublishCheckpoint
 
     public const string FINAL_CONTAINER = 'final_container';
 
+    public const string PUBLISH_SENT = 'publish_sent';
+
     public const string INSTAGRAM_STATUS = 'instagram_status';
 
     public const string INSTAGRAM_COMMENT_PENDING = 'instagram_comment_pending';
@@ -240,8 +242,9 @@ final class PublishCheckpoint
     }
 
     /**
-     * A final container whose publish went unanswered may already be live, so
-     * only a resume of that container, which reads its status first, may send it.
+     * A container whose publish request was sent and never answered may already
+     * be live, so only a resume of that container, which reads its status first,
+     * may send it. A container still processing was never sent.
      *
      * @param  array<string, mixed>|null  $workflow
      */
@@ -251,7 +254,7 @@ final class PublishCheckpoint
             return true;
         }
 
-        return data_get($workflow, 'stage') === self::FINAL_CONTAINER && filled(data_get($workflow, 'container_id'));
+        return data_get($workflow, self::PUBLISH_SENT) === true && filled(data_get($workflow, 'container_id'));
     }
 
     /**

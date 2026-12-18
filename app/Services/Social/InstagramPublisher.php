@@ -555,7 +555,7 @@ class InstagramPublisher
             $containerId = $this->stringId(data_get($workflow, 'container_id'));
 
             if ($containerId !== null) {
-                return $this->finishContainer($instagramId, $accessToken, $containerId);
+                return $this->finishContainer($instagramId, $accessToken, $containerId, data_get($workflow, PublishCheckpoint::PUBLISH_SENT) === true);
             }
         }
 
@@ -580,26 +580,36 @@ class InstagramPublisher
         );
     }
 
-    private function finishContainer(string $instagramId, string $accessToken, string $containerId): array
-    {
-        $status = $this->waitForMediaProcessing($containerId, $accessToken, [
-            'stage' => self::WORKFLOW_FINAL_CONTAINER,
-            'container_id' => $containerId,
-        ]);
-
-        if ($status === ContainerStatus::Published) {
-            return $this->alreadyPublishedContainer($containerId);
-        }
-
-        return $this->publishContainer($instagramId, $accessToken, $containerId);
-    }
-
-    private function publishContainer(string $instagramId, string $accessToken, string $containerId): array
+    /**
+     * A resumed container whose publish was already sent keeps that mark while
+     * its status is read, so a wait that runs out never unlocks it.
+     */
+    private function finishContainer(string $instagramId, string $accessToken, string $containerId, bool $publishSent = false): array
     {
         $workflow = [
             'stage' => self::WORKFLOW_FINAL_CONTAINER,
             'container_id' => $containerId,
         ];
+
+        $status = $this->waitForMediaProcessing($containerId, $accessToken, $publishSent ? $this->sentWorkflow($workflow) : $workflow);
+
+        if ($status === ContainerStatus::Published) {
+            return $this->alreadyPublishedContainer($containerId);
+        }
+
+        return $this->publishContainer($instagramId, $accessToken, $containerId, $workflow);
+    }
+
+    /**
+     * The workflow is marked sent before media_publish goes out and keeps the
+     * mark until Instagram answers: only a documented refusal drops it.
+     *
+     * @param  array<string, mixed>  $workflow
+     */
+    private function publishContainer(string $instagramId, string $accessToken, string $containerId, array $workflow): array
+    {
+        $sentWorkflow = $this->sentWorkflow($workflow);
+        $this->rememberWorkflow($sentWorkflow);
 
         $publishResponse = $this->sendGraphRequest(
             fn (): Response => $this->socialHttp()->post("{$this->baseUrl}/{$instagramId}/media_publish", [
@@ -607,7 +617,7 @@ class InstagramPublisher
                 'access_token' => $accessToken,
             ]),
             $containerId,
-            $workflow,
+            $sentWorkflow,
         );
 
         if ($publishResponse->failed()) {
@@ -618,19 +628,20 @@ class InstagramPublisher
 
             if (! InstagramPublishException::isDocumentedRejection($publishResponse)
                 && (GraphError::isTransientFailure($publishResponse) || InstagramPublishException::isMediaNotReady($publishResponse))) {
-                throw $this->pendingContainerException($containerId, $workflow, $publishResponse->status());
+                throw $this->pendingContainerException($containerId, $sentWorkflow, $publishResponse->status());
             }
 
+            $this->rememberWorkflow($workflow);
             $this->handleApiError($publishResponse);
         }
 
         $mediaId = $this->stringId($publishResponse->json('id'));
 
         if (blank($mediaId)) {
-            throw $this->pendingContainerException($containerId, $workflow, $publishResponse->status());
+            throw $this->pendingContainerException($containerId, $sentWorkflow, $publishResponse->status());
         }
 
-        $this->rememberPublishedMedia($containerId, $mediaId);
+        $this->rememberWorkflow([...$workflow, 'media_id' => $mediaId]);
 
         return $this->publishedMedia($mediaId, $accessToken);
     }
@@ -685,21 +696,28 @@ class InstagramPublisher
     }
 
     /**
-     * Persist the media id before the permalink fetch so a crash after
-     * media_publish can resume with the real id instead of guessing from /media.
+     * The media id is saved before the permalink fetch so a crash after
+     * media_publish resumes with the real id instead of guessing from /media.
+     *
+     * @param  array<string, mixed>  $workflow
      */
-    private function rememberPublishedMedia(string $containerId, string $mediaId): void
+    private function rememberWorkflow(array $workflow): void
     {
         $this->post->writePublication([
             'error_context' => [
                 ...($this->post->error_context ?? []),
-                PublishCheckpoint::INSTAGRAM_WORKFLOW => [
-                    'stage' => self::WORKFLOW_FINAL_CONTAINER,
-                    'container_id' => $containerId,
-                    'media_id' => $mediaId,
-                ],
+                PublishCheckpoint::INSTAGRAM_WORKFLOW => $workflow,
             ],
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $workflow
+     * @return array<string, mixed>
+     */
+    private function sentWorkflow(array $workflow): array
+    {
+        return [...$workflow, PublishCheckpoint::PUBLISH_SENT => true];
     }
 
     /**

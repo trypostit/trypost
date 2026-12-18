@@ -1384,7 +1384,7 @@ test('instagram publisher does not publish a container that never finishes proce
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/media_publish'));
 });
 
-test('instagram retries long interruptions without abandoning or duplicating the container', function (int $minutes, string $interruption, bool $recovers) {
+test('instagram retries long interruptions without abandoning or duplicating the container', function (int $minutes, string $interruption, bool $recovers, array $retryingWorkflow) {
     Queue::fake();
     $this->freezeTime();
     $startedAt = now();
@@ -1429,7 +1429,7 @@ test('instagram retries long interruptions without abandoning or duplicating the
         $job->withFakeQueueInteractions()->handle();
 
         expect($this->post->refresh()->publish_status)->toBe(PublishStatus::Retrying)
-            ->and($this->post->error_context['instagram_workflow'])->toBe($workflow)
+            ->and($this->post->error_context['instagram_workflow'])->toBe($retryingWorkflow)
             ->and($this->post->error_context['processing_retry_count'])->toBe($minute + 1);
 
         $job->assertReleased(delay: 60);
@@ -1456,15 +1456,15 @@ test('instagram retries long interruptions without abandoning or duplicating the
 
     if (! $recovers) {
         expect($this->post->error_message)->toBe(__('posts.errors.platform_unavailable_exhausted'))
-            ->and($this->post->error_context['instagram_workflow'])->toBe($workflow);
+            ->and($this->post->error_context['instagram_workflow'])->toBe($retryingWorkflow);
     }
 })->with([
-    'processing for 30 minutes' => [30, 'processing', true],
-    'status unavailable for over an hour' => [61, 'status', true],
-    'connection unavailable for over an hour' => [61, 'connection', true],
-    'publish unavailable for over an hour' => [61, 'publish', true],
-    'ready on the last retry' => [120, 'processing', true],
-    'still processing after two hours' => [120, 'processing', false],
+    'processing for 30 minutes' => [30, 'processing', true, ['stage' => 'final_container', 'container_id' => 'container-123']],
+    'status unavailable for over an hour' => [61, 'status', true, ['stage' => 'final_container', 'container_id' => 'container-123']],
+    'connection unavailable for over an hour' => [61, 'connection', true, ['stage' => 'final_container', 'container_id' => 'container-123']],
+    'publish unavailable for over an hour' => [61, 'publish', true, ['stage' => 'final_container', 'container_id' => 'container-123', PublishCheckpoint::PUBLISH_SENT => true]],
+    'ready on the last retry' => [120, 'processing', true, ['stage' => 'final_container', 'container_id' => 'container-123']],
+    'still processing after two hours' => [120, 'processing', false, ['stage' => 'final_container', 'container_id' => 'container-123']],
 ]);
 
 test('instagram publisher retries a transient Graph rate-limit on container status', function (int $code) {
@@ -1537,6 +1537,7 @@ test('instagram publisher retries a transient Graph failure on media_publish', f
                     'instagram_workflow' => [
                         'stage' => 'final_container',
                         'container_id' => 'container-123',
+                        PublishCheckpoint::PUBLISH_SENT => true,
                     ],
                 ]);
         });
@@ -1623,6 +1624,7 @@ test('instagram publisher waits for a container media_publish reports as not rea
                     'instagram_workflow' => [
                         'stage' => 'final_container',
                         'container_id' => 'container-123',
+                        PublishCheckpoint::PUBLISH_SENT => true,
                     ],
                 ]);
         });
@@ -1651,6 +1653,7 @@ test('instagram publisher retries a dropped connection on media_publish', functi
                 'instagram_workflow' => [
                     'stage' => 'final_container',
                     'container_id' => 'container-123',
+                    PublishCheckpoint::PUBLISH_SENT => true,
                 ],
             ]);
         });

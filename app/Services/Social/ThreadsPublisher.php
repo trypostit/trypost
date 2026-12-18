@@ -186,7 +186,7 @@ class ThreadsPublisher
         $containerId = $this->workflowId($workflow, 'container_id');
 
         if ($stage === self::WORKFLOW_FINAL_CONTAINER && filled($containerId)) {
-            return $this->finishContainer($containerId, $segmentKey, self::RESUMED_STATUS_POLLS);
+            return $this->finishContainer($containerId, $segmentKey, self::RESUMED_STATUS_POLLS, data_get($workflow, PublishCheckpoint::PUBLISH_SENT) === true);
         }
 
         $children = $this->childContainerIds($workflow);
@@ -376,11 +376,12 @@ class ThreadsPublisher
     /**
      * A container already published (the job stopped before it saved the
      * post's id) is published again: Threads then answers with the id of the
-     * existing post instead of posting it twice.
+     * existing post instead of posting it twice. A resumed container whose
+     * publish was already sent keeps that mark while its status is read.
      *
      * @return array{id: string, url: ?string}
      */
-    private function finishContainer(string $containerId, string $segmentKey, int $statusPolls): array
+    private function finishContainer(string $containerId, string $segmentKey, int $statusPolls, bool $publishSent = false): array
     {
         $workflow = [
             'segment' => $segmentKey,
@@ -388,32 +389,40 @@ class ThreadsPublisher
             'container_id' => $containerId,
         ];
 
-        $this->waitForMediaProcessing($containerId, $workflow, $statusPolls);
+        $this->waitForMediaProcessing($containerId, $publishSent ? $this->sentWorkflow($workflow) : $workflow, $statusPolls);
 
         return $this->publishContainer($containerId, $workflow);
     }
 
     /**
+     * The workflow is marked sent before threads_publish goes out and keeps the
+     * mark until Threads answers: only a documented refusal drops it.
+     *
      * @param  array<string, mixed>  $workflow
      * @return array{id: string, url: ?string}
      */
     private function publishContainer(string $containerId, array $workflow): array
     {
+        $sentWorkflow = $this->sentWorkflow($workflow);
+        $this->rememberWorkflow($sentWorkflow);
+
         try {
             $response = $this->socialHttp()->post("{$this->baseUrl}/{$this->account->platform_user_id}/threads_publish", [
                 'creation_id' => $containerId,
                 'access_token' => $this->account->access_token,
             ]);
         } catch (ConnectionException) {
-            throw $this->pendingContainer($containerId, $workflow);
+            throw $this->pendingContainer($containerId, $sentWorkflow);
         }
 
         if (ThreadsMediaContainerNotFoundException::matches($response)) {
+            $this->rememberWorkflow($workflow);
+
             throw ThreadsMediaContainerNotFoundException::fromApiResponse($response);
         }
 
         if ($response->serverError()) {
-            throw $this->pendingContainer($containerId, $workflow);
+            throw $this->pendingContainer($containerId, $sentWorkflow);
         }
 
         if ($response->failed()) {
@@ -422,6 +431,7 @@ class ThreadsPublisher
                 'body' => $this->redactResponseBody($response->body()),
             ]);
 
+            $this->rememberWorkflow($workflow);
             $this->handleApiError($response);
         }
 
@@ -559,6 +569,15 @@ class ThreadsPublisher
         $this->post->writePublication([
             'error_context' => [...($this->post->error_context ?? []), PublishCheckpoint::THREADS_WORKFLOW => $workflow],
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $workflow
+     * @return array<string, mixed>
+     */
+    private function sentWorkflow(array $workflow): array
+    {
+        return [...$workflow, PublishCheckpoint::PUBLISH_SENT => true];
     }
 
     private function forgetWorkflow(): void

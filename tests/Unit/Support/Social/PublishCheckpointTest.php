@@ -83,11 +83,11 @@ test('xMedia returns an empty list when the checkpoint is not an array', functio
     'scalar checkpoint' => [[PublishCheckpoint::X_MEDIA => 'media_1']],
 ]);
 
-test('xAltTextKeys keeps only non-empty string keys', function (mixed $mediaIds, array $expected) {
-    expect(PublishCheckpoint::xAltTextKeys([PublishCheckpoint::X_ALT_TEXT => $mediaIds]))->toBe($expected);
+test('xAltTextKeys keeps only non-empty string keys', function (mixed $keys, array $expected) {
+    expect(PublishCheckpoint::xAltTextKeys([PublishCheckpoint::X_ALT_TEXT => $keys]))->toBe($expected);
 })->with([
-    'ids' => [['media_1', 'media_2'], ['media_1', 'media_2']],
-    'non-string and empty ids' => [['media_1', 1234567890, '', null, ['media_2']], ['media_1']],
+    'keys' => [['key_1', 'key_2'], ['key_1', 'key_2']],
+    'non-string and empty keys' => [['key_1', 1234567890, '', null, ['key_2']], ['key_1']],
     'scalar checkpoint' => ['media_1', []],
     'no checkpoint' => [null, []],
 ]);
@@ -117,24 +117,37 @@ test('pinterestMediaKey changes with the media item and its url', function () {
 });
 
 test('keptForReschedule keeps the uploads and containers a reschedule may reuse and drops the failure', function () {
-    $threads = ['segment' => 'segment-key', 'stage' => 'final_container', 'container_id' => 'container-1'];
+    $threads = ['segment' => 'segment-key', 'stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1'];
     $pinterest = ['key' => 'media-key', 'media_id' => 'pinterest-media-1'];
+    $altText = PublishCheckpoint::xAltTextKey('uploaded-1', 'alt');
 
-    expect(PublishCheckpoint::keptForReschedule([
+    $kept = PublishCheckpoint::keptForReschedule([
         PublishCheckpoint::THREADS_WORKFLOW => $threads,
         PublishCheckpoint::PINTEREST_WORKFLOW => $pinterest,
         PublishCheckpoint::X_MEDIA => ['photo' => 'uploaded-1'],
-        PublishCheckpoint::X_ALT_TEXT => ['uploaded-1'],
+        PublishCheckpoint::X_ALT_TEXT => [$altText],
         'category' => ErrorCategory::DailyLimit->value,
         PublishCheckpoint::DAILY_LIMIT => DailyLimit::Channel->value,
         PublishCheckpoint::DAILY_LIMIT_CAP => 50,
-    ]))->toBe([
+    ]);
+
+    expect($kept)->toBe([
         PublishCheckpoint::THREADS_WORKFLOW => $threads,
         PublishCheckpoint::PINTEREST_WORKFLOW => $pinterest,
         PublishCheckpoint::X_MEDIA => ['photo' => 'uploaded-1'],
-        PublishCheckpoint::X_ALT_TEXT => ['uploaded-1'],
-    ]);
+        PublishCheckpoint::X_ALT_TEXT => [$altText],
+    ])->and(PublishCheckpoint::reachedNetwork($kept))->toBeFalse();
 });
+
+test('reachedNetwork counts a container only once its publish was sent', function (array $workflow, bool $reached) {
+    expect(PublishCheckpoint::reachedNetwork([PublishCheckpoint::INSTAGRAM_WORKFLOW => $workflow]))->toBe($reached)
+        ->and(PublishCheckpoint::reachedNetwork([PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', ...$workflow]]))->toBe($reached);
+})->with([
+    'processing' => [['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1'], false],
+    'publish sent' => [['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1', PublishCheckpoint::PUBLISH_SENT => true], true],
+    'published' => [['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1', 'media_id' => 'media-1'], true],
+    'carousel children' => [['stage' => 'carousel_children', 'child_container_ids' => ['child-1']], false],
+]);
 
 test('keptForReschedule is null when nothing can be reused', function () {
     expect(PublishCheckpoint::keptForReschedule(['category' => ErrorCategory::DailyLimit->value]))->toBeNull();
