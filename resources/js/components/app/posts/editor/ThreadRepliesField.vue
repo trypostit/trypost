@@ -187,6 +187,7 @@ watch(
                 <textarea
                     v-if="active === index"
                     ref="editor"
+                    dir="auto"
                     :value="reply.text"
                     :data-testid="`thread-reply-${index}`"
                     :placeholder="$t(copyKeys.placeholder)"
