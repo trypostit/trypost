@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Http;
 /**
  * @return array{0: User, 1: Workspace, 2: SocialAccount, 3: SocialAccount}
  */
-function composerSharedDataSetup(): array
+function composerSharedDataSetup(array $tiktokCreatorInfo = []): array
 {
     $user = User::factory()->create(['timezone' => 'UTC']);
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
@@ -48,6 +48,7 @@ function composerSharedDataSetup(): array
             'duet_disabled' => false,
             'stitch_disabled' => false,
             'max_video_post_duration_sec' => 600,
+            ...$tiktokCreatorInfo,
         ]]),
     ]);
 
@@ -201,21 +202,6 @@ test('editing a tiktok post keeps its stored interaction flags', function () {
     expect(data_get($post->fresh()->meta, 'allow_comments'))->toBeTrue();
 });
 
-function fakeTikTokCreatorInfo(array $privacyLevelOptions, bool $commentDisabled): void
-{
-    Http::fake([
-        config('trypost.platforms.tiktok.api').'/post/publish/creator_info/query/' => Http::response(['data' => [
-            'creator_nickname' => 'Tik',
-            'creator_username' => 'tiktoker',
-            'privacy_level_options' => $privacyLevelOptions,
-            'comment_disabled' => $commentDisabled,
-            'duet_disabled' => false,
-            'stitch_disabled' => false,
-            'max_video_post_duration_sec' => 600,
-        ]]),
-    ]);
-}
-
 function saveNewTikTokDraft(mixed $page, SocialAccount $tiktok, ?Closure $beforeSave = null): void
 {
     openComposerFromSidebar($page);
@@ -233,13 +219,14 @@ function saveNewTikTokDraft(mixed $page, SocialAccount $tiktok, ?Closure $before
 }
 
 test('a new tiktok post starts public to everyone with comments allowed', function () {
-    [$user, , , $tiktok] = composerSharedDataSetup();
-    fakeTikTokCreatorInfo(['PUBLIC_TO_EVERYONE', 'FOLLOWER_OF_CREATOR', 'SELF_ONLY'], commentDisabled: false);
+    [$user, , , $tiktok] = composerSharedDataSetup(['privacy_level_options' => ['PUBLIC_TO_EVERYONE', 'FOLLOWER_OF_CREATOR', 'SELF_ONLY']]);
     $this->actingAs($user);
 
     $page = visit(route('app.insights'));
     saveNewTikTokDraft($page, $tiktok, function (mixed $page): void {
-        $page->assertMissing('@tiktok-public-unavailable')
+        $page->assertSeeIn('@tiktok-privacy-level', __('posts.form.tiktok.privacy.public'))
+            ->assertAttribute('@tiktok-allow-comments', 'data-state', 'checked')
+            ->assertMissing('@tiktok-public-unavailable')
             ->assertMissing('@tiktok-comments-turned-off');
     });
 
@@ -250,8 +237,7 @@ test('a new tiktok post starts public to everyone with comments allowed', functi
 });
 
 test('a new tiktok post leaves what the creator cannot use unset and says why', function () {
-    [$user, , , $tiktok] = composerSharedDataSetup();
-    fakeTikTokCreatorInfo(['SELF_ONLY'], commentDisabled: true);
+    [$user, , , $tiktok] = composerSharedDataSetup(['comment_disabled' => true]);
     $this->actingAs($user);
 
     $page = visit(route('app.insights'));
