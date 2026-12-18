@@ -1596,7 +1596,7 @@ test('instagram publisher still retries a documented server subcode sent under a
     expect(fn () => $this->publisher->publish($this->post))->toThrow(PlatformUnavailableException::class);
 });
 
-test('instagram publisher waits for a container media_publish reports as not ready yet', function () {
+test('instagram publisher waits, marked not sent, for a container media_publish reports as not ready yet', function () {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -1630,10 +1630,16 @@ test('instagram publisher waits for a container media_publish reports as not rea
                     'instagram_workflow' => [
                         'stage' => 'final_container',
                         'container_id' => 'container-123',
-                        PublishCheckpoint::PUBLISH_SENT => true,
+                        PublishCheckpoint::PUBLISH_SENT => false,
                     ],
                 ]);
         });
+
+    expect(data_get($this->post->fresh()->error_context, 'instagram_workflow'))->toEqual([
+        'stage' => 'final_container',
+        'container_id' => 'container-123',
+        PublishCheckpoint::PUBLISH_SENT => false,
+    ]);
 });
 
 test('instagram publisher retries a dropped connection on media_publish', function () {

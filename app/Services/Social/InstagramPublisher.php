@@ -604,7 +604,8 @@ class InstagramPublisher
 
     /**
      * The workflow is marked sent before media_publish goes out and keeps the
-     * mark until Instagram answers: only a documented refusal drops it.
+     * mark until Instagram answers: a documented refusal, or the media not
+     * being ready yet, drops it.
      *
      * @param  array<string, mixed>  $workflow
      */
@@ -628,8 +629,13 @@ class InstagramPublisher
                 'body' => $this->redactResponseBody($publishResponse->body()),
             ]);
 
-            if (! InstagramPublishException::isDocumentedRejection($publishResponse)
-                && (GraphError::isTransientFailure($publishResponse) || InstagramPublishException::isMediaNotReady($publishResponse))) {
+            if (InstagramPublishException::isMediaNotReady($publishResponse)) {
+                $this->rememberWorkflow($workflow);
+
+                throw $this->pendingContainerException($containerId, $workflow, $publishResponse->status());
+            }
+
+            if (! InstagramPublishException::isDocumentedRejection($publishResponse) && GraphError::isTransientFailure($publishResponse)) {
                 throw $this->pendingContainerException($containerId, $sentWorkflow, $publishResponse->status());
             }
 
