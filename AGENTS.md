@@ -482,9 +482,7 @@ end, no limit; `allow_promotion_codes`, `first_subscription_only` and
   still gets it; it follows every rule of a claim, and is never claimed while an
   admin impersonates the owner (a link's offer still is). Every claim locks the
   account row first, and the default's checks again under that lock, so a link
-  claimed in parallel is never followed by the default; the latest claim wins,
-  to the microsecond (`account_offer.claimed_at` keeps them, which Laravel's date
-  format drops, so `ClaimOffer` writes them itself).
+  claimed in parallel is never followed by the default; the latest claim wins.
   A claim is never taken back:
   turning the default off or moving it to another offer only changes what is
   claimed after that, and ending the offer is how to stop it for those who hold

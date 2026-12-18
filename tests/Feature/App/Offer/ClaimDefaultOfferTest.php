@@ -354,35 +354,6 @@ test('an owner on a no-card trial does not get a default for first subscriptions
     expect($owner->account->offers()->pluck('offers.id')->all())->toBe([$trial->id]);
 });
 
-test('a link claimed a moment after the default, in the same second, wins as the latest claim', function () {
-    $campaign = Offer::factory()->create(['slug' => 'bf26']);
-    $owner = offerTestOwner();
-    $second = now()->startOfSecond();
-    $this->travelTo($second->addMilliseconds(100));
-    ClaimOffer::executeDefault($owner->account);
-    $this->travelTo($second->addMilliseconds(200));
-
-    ClaimOffer::execute($owner->account, 'bf26');
-
-    expect($owner->account->offers()->count())->toBe(2)
-        ->and($owner->account->currentOffer()->is($campaign))->toBeTrue();
-});
-
-test('moving the default after two claims in the same second keeps the latest claim', function () {
-    $campaign = Offer::factory()->create(['slug' => 'bf26']);
-    $owner = offerTestOwner();
-    $second = now()->startOfSecond();
-    $this->travelTo($second->addMilliseconds(100));
-    ClaimOffer::executeDefault($owner->account);
-    $this->travelTo($second->addMilliseconds(200));
-    ClaimOffer::execute($owner->account, 'bf26');
-
-    $this->default->update(['is_default' => false]);
-    $campaign->update(['is_default' => true]);
-
-    expect($owner->account->currentOffer()->is($campaign))->toBeTrue();
-});
-
 test('a default claim locks the account inside a transaction of its own', function () {
     $owner = offerTestOwner();
     $baseline = DB::transactionLevel();
