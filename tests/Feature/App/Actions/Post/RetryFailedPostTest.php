@@ -181,6 +181,65 @@ test('it keeps a Threads workflow checkpoint on retry only when the failure can 
     'server error on a container checkpointed before the publish mark' => ['server_error', [], true],
 ]);
 
+test('it keeps an Instagram container whose publish may have gone out whatever the failure, and drops one known not sent', function (string $category, array $mark, bool $kept) {
+    Bus::fake([PublishToSocialPlatform::class]);
+
+    $workflow = [
+        'stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER,
+        'container_id' => 'container-123',
+        ...$mark,
+    ];
+    $account = SocialAccount::factory()->instagram()->create([
+        'workspace_id' => $this->workspace->id,
+    ]);
+    $failedInstagram = Post::factory()->forAccount($account, ContentType::InstagramFeed)->failed()->create([
+        'user_id' => $this->user->id,
+        'error_context' => [
+            PublishCheckpoint::INSTAGRAM_WORKFLOW => $workflow,
+            'category' => $category,
+        ],
+    ]);
+
+    expect(app(RetryFailedPost::class)->execute($failedInstagram->fresh()))->toBe(RetryOutcome::Queued);
+
+    expect(data_get($failedInstagram->fresh()->error_context, PublishCheckpoint::INSTAGRAM_WORKFLOW))->toEqual($kept ? $workflow : null);
+})->with([
+    'server error after a publish that may have gone out' => [ErrorCategory::ServerError->value, [PublishCheckpoint::PUBLISH_SENT => true], true],
+    'token expired after a publish that may have gone out' => [ErrorCategory::TokenExpired->value, [PublishCheckpoint::PUBLISH_SENT => true], true],
+    'unknown failure after a publish that may have gone out' => [ErrorCategory::Unknown->value, [PublishCheckpoint::PUBLISH_SENT => true], true],
+    'server error on a container checkpointed before the publish mark' => [ErrorCategory::ServerError->value, [], true],
+    'token expired on a container checkpointed before the publish mark' => [ErrorCategory::TokenExpired->value, [], true],
+    'unknown failure on a container checkpointed before the publish mark' => [ErrorCategory::Unknown->value, [], true],
+    'server error on a published container' => [ErrorCategory::ServerError->value, ['media_id' => 'published-media'], true],
+    'token expired on a published container' => [ErrorCategory::TokenExpired->value, ['media_id' => 'published-media'], true],
+    'unknown failure on a published container' => [ErrorCategory::Unknown->value, ['media_id' => 'published-media'], true],
+    'server error on a container known not sent' => [ErrorCategory::ServerError->value, [PublishCheckpoint::PUBLISH_SENT => false], false],
+]);
+
+test('an admin retry of an Instagram post whose publish may have gone out reads its container and never makes a new one', function () {
+    $account = SocialAccount::factory()->instagram()->create([
+        'workspace_id' => $this->workspace->id,
+        'platform_user_id' => 'ig_123456789',
+        'token_expires_at' => now()->addDays(60),
+    ]);
+    $failedInstagram = Post::factory()->forAccount($account, ContentType::InstagramFeed)->failed()->create([
+        'user_id' => $this->user->id,
+        'error_context' => [
+            PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'sent-container', PublishCheckpoint::PUBLISH_SENT => true],
+            'category' => ErrorCategory::ServerError->value,
+        ],
+    ]);
+    $graph = $account->platform->graphApiUrl();
+    Http::fake(["{$graph}/sent-container?*" => Http::response(['status_code' => 'PUBLISHED'])]);
+
+    expect(app(RetryFailedPost::class)->execute($failedInstagram->fresh()))->toBe(RetryOutcome::Queued);
+
+    expect($failedInstagram->fresh()->status)->toBe(PostStatus::Published)
+        ->and($failedInstagram->fresh()->platform_post_id)->toBe('sent-container');
+    Http::assertNotSent(fn (Request $request): bool => $request->url() === "{$graph}/ig_123456789/media");
+    Http::assertNotSent(fn (Request $request): bool => $request->url() === "{$graph}/ig_123456789/media_publish");
+});
+
 test('it keeps a pinterest upload checkpoint only when the failure can resume', function (string $category, bool $kept) {
     Bus::fake([PublishToSocialPlatform::class]);
 
