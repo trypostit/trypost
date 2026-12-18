@@ -341,13 +341,15 @@ class SocialAccount extends Model
         $failedForDailyLimit = $account->posts()
             ->where('posts.status', PostStatus::Failed)
             ->where('posts.error_context->category', ErrorCategory::DailyLimit->value)
-            ->get()
+            ->get(['posts.id', 'posts.status', 'posts.error_context'])
             ->filter(fn (Post $post): bool => $post->isFailedForDailyLimit())
             ->modelKeys();
 
         $movable = fn (): HasMany => $account->posts()->where(fn (Builder $post): Builder => $post
             ->whereIn('posts.publish_status', $awaitingPublish)
-            ->orWhereIn('posts.id', $failedForDailyLimit));
+            ->orWhere(fn (Builder $failed): Builder => $failed
+                ->where('posts.status', PostStatus::Failed)
+                ->whereIn('posts.id', $failedForDailyLimit)));
 
         $supported = array_values(array_map(
             fn (ContentType $contentType): string => $contentType->value,
