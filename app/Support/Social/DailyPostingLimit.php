@@ -93,19 +93,35 @@ class DailyPostingLimit
         };
     }
 
+    /**
+     * One query per kind of counted row, so each reads its own index range
+     * instead of every post the channel ever sent: MySQL does not merge
+     * indexes across an OR.
+     */
     private static function countedPosts(Post $post, DailyLimit $limit): int
     {
         $now = now();
 
-        $rows = Post::query()
-            ->countedTowardDailyLimit($now->subHours(self::WINDOW_HOURS), $now, $now->subHours(self::IN_FLIGHT_HOURS))
+        $rows = self::postsOnChannel($post, $limit)->attemptedOnNetworkBetween($now->subHours(self::WINDOW_HOURS), $now)
+            ->unionAll(self::postsOnChannel($post, $limit)->publishingSince($now->subHours(self::IN_FLIGHT_HOURS)))
+            ->unionAll(self::postsOnChannel($post, $limit)->retryingAfterDailyLimitCheck())
+            ->get();
+
+        return $rows->sum(fn (Post $row): int => self::countOf($row));
+    }
+
+    /**
+     * @return Builder<Post>
+     */
+    private static function postsOnChannel(Post $post, DailyLimit $limit): Builder
+    {
+        return Post::query()
+            ->createdInTryPost()
             ->onChannels([$post->social_account_id])
             ->whereKeyNot($post->id)
             ->when($limit === DailyLimit::FacebookReels,
                 fn (Builder $query): Builder => $query->where('posts.content_type', ContentType::FacebookReel))
-            ->get(['posts.platform', 'posts.meta', 'posts.publish_status', 'posts.error_context']);
-
-        return $rows->sum(fn (Post $row): int => self::countOf($row));
+            ->select(['posts.platform', 'posts.meta', 'posts.publish_status', 'posts.error_context']);
     }
 
     private static function countOf(Post $row): int

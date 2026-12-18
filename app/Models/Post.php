@@ -47,6 +47,9 @@ class Post extends Model
 
     public const int CONTENT_MAX_LENGTH = SocialAccount::X_LONG_POST_LENGTH;
 
+    /** The expression of the posts_social_account_id_attempted_at_index: a query only uses the index while the two match. */
+    public const string ATTEMPTED_AT = 'coalesce(posts.submitted_at, posts.published_at, posts.publication_updated_at)';
+
     protected $fillable = [
         'workspace_id',
         'post_group_id',
@@ -484,36 +487,28 @@ class Post extends Model
     }
 
     /** A failed row is only a candidate here: whether it reached the network is read from its context. */
-    public function scopeCountedTowardDailyLimit(Builder $query, CarbonInterface $from, CarbonInterface $until, CarbonInterface $inFlightSince): Builder
+    public function scopeAttemptedOnNetworkBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
-        return $query->createdInTryPost()
-            ->where(fn (Builder $counted): Builder => $counted
-                ->where(fn (Builder $sent): Builder => $sent
-                    ->publicationIn(PublishStatus::Published, PublishStatus::Deleted, PublishStatus::PendingReview, PublishStatus::Failed, PublishStatus::Rejected)
-                    ->attemptedBetween($from, $until))
-                ->orWhere(fn (Builder $inFlight): Builder => $inFlight
-                    ->publicationIn(PublishStatus::Publishing)
-                    ->where('posts.publication_updated_at', '>=', $inFlightSince))
-                ->orWhere(fn (Builder $retrying): Builder => $retrying
-                    ->publicationIn(PublishStatus::Retrying)
-                    ->whereNotNull('posts.error_context->'.PublishCheckpoint::DAILY_LIMIT_CHECKED_AT)));
+        return $query->publicationIn(PublishStatus::Published, PublishStatus::Deleted, PublishStatus::PendingReview, PublishStatus::Failed, PublishStatus::Rejected)
+            ->attemptedBetween($from, $until);
+    }
+
+    public function scopePublishingSince(Builder $query, CarbonInterface $since): Builder
+    {
+        return $query->publicationIn(PublishStatus::Publishing)
+            ->where('posts.publication_updated_at', '>=', $since);
+    }
+
+    public function scopeRetryingAfterDailyLimitCheck(Builder $query): Builder
+    {
+        return $query->publicationIn(PublishStatus::Retrying)
+            ->whereNotNull('posts.error_context->'.PublishCheckpoint::DAILY_LIMIT_CHECKED_AT);
     }
 
     public function scopeAttemptedBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
-        return $query->where(fn (Builder $at): Builder => $at
-            ->where(fn (Builder $submitted): Builder => $submitted
-                ->where('posts.submitted_at', '>', $from)
-                ->where('posts.submitted_at', '<=', $until))
-            ->orWhere(fn (Builder $published): Builder => $published
-                ->whereNull('posts.submitted_at')
-                ->where('posts.published_at', '>', $from)
-                ->where('posts.published_at', '<=', $until))
-            ->orWhere(fn (Builder $written): Builder => $written
-                ->whereNull('posts.submitted_at')
-                ->whereNull('posts.published_at')
-                ->where('posts.publication_updated_at', '>', $from)
-                ->where('posts.publication_updated_at', '<=', $until)));
+        return $query->whereRaw(self::ATTEMPTED_AT.' > ?', [$from])
+            ->whereRaw(self::ATTEMPTED_AT.' <= ?', [$until]);
     }
 
     public function scopeExceptDailyLimitCategory(Builder $query): Builder
