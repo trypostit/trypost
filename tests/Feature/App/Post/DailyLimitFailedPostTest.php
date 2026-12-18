@@ -163,7 +163,7 @@ test('a limit-failed post can be edited in the composer and deleted', function (
     expect(Post::query()->find($failedAgain->id))->toBeNull();
 });
 
-test('a limit-failed post sent for approval is reset so it publishes once approved', function () {
+test('a limit-failed post sent for approval goes back to pending so it publishes once approved', function () {
     $member = workspaceMember($this->workspace, 'approval');
     $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $member->id, 'content' => 'A caption'])->refresh();
 
@@ -416,7 +416,7 @@ test('an edited limit-failed Instagram post builds a new container with its new 
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'old-container') || data_get($request->data(), 'creation_id') === 'old-container');
 });
 
-function dailyLimitFailedThreadsPost(object $test, string $stage = PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, ErrorCategory $category = ErrorCategory::DailyLimit, array $workflow = []): Post
+function failedThreadsPost(object $test, string $stage = PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, ErrorCategory $category = ErrorCategory::DailyLimit, array $workflow = []): Post
 {
     $channel = SocialAccount::factory()->threads()->create([
         'workspace_id' => $test->workspace->id,
@@ -458,7 +458,7 @@ function fakeThreadsForDailyLimitResume(): void
 
 test('a retried Threads post whose publish went unanswered publishes the container it already made on a channel at its daily limit', function () {
     config()->set('trypost.platforms.threads.daily_post_limit', 1);
-    $post = dailyLimitFailedThreadsPost($this, category: ErrorCategory::PlatformUnavailable, workflow: [PublishCheckpoint::PUBLISH_SENT => true]);
+    $post = failedThreadsPost($this, category: ErrorCategory::PlatformUnavailable, workflow: [PublishCheckpoint::PUBLISH_SENT => true]);
     Post::factory()->forAccount($post->socialAccount)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
     fakeThreadsForDailyLimitResume();
 
@@ -473,7 +473,7 @@ test('a retried Threads post whose publish went unanswered publishes the contain
 });
 
 test('an edited limit-failed Threads post makes a new container with its new text', function () {
-    $post = dailyLimitFailedThreadsPost($this, 'carousel_children');
+    $post = failedThreadsPost($this, 'carousel_children');
     fakeThreadsForDailyLimitResume();
 
     $this->actingAs($this->user)

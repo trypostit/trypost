@@ -110,7 +110,7 @@ test('a post over the limit fails with the daily limit category and the publishe
         ->and(data_get($post->error_context, PublishCheckpoint::DAILY_LIMIT_CHECKED_AT))->toBeNull();
 });
 
-test('a post under the limit publishes and records the pass marker', function () {
+test('a post under the limit publishes and records the check marker', function () {
     config()->set('trypost.platforms.linkedin.daily_post_limit', 2);
     $account = dailyLimitAccount($this);
     dailyLimitSentPosts($account, 1);
@@ -134,7 +134,7 @@ test('a post under the limit publishes and records the pass marker', function ()
         ->and($post->fresh()->publish_status)->toBe(PublishStatus::Published);
 });
 
-test('a post that passed is not checked again on its outage retry', function () {
+test('a post already checked is not checked again on its outage retry', function () {
     config()->set('trypost.platforms.linkedin.daily_post_limit', 2);
     $account = dailyLimitAccount($this);
     dailyLimitSentPosts($account, 1);
@@ -236,7 +236,7 @@ test('a post waits while another job of its channel holds the daily limit lock',
         ->and($post->fresh()->status)->toBe(Status::Publishing);
 });
 
-test('a final failure drops the pass marker', function (Throwable $failure, array $context) {
+test('a final failure drops the check marker', function (Throwable $failure, array $context) {
     $post = dailyLimitDuePost($this, dailyLimitAccount($this));
     $post->writePublication(['error_context' => $context]);
     $publisher = Mockery::mock(LinkedInPublisher::class);
@@ -274,21 +274,6 @@ test('the failed email and webhook are sent as for any failure', function () {
     );
 });
 
-test('an Instagram post fails with the network quota message when none remain', function () {
-    $account = dailyLimitAccount($this, Platform::Instagram);
-    fakePublishingQuota(fn () => Http::response(['data' => [['quota_usage' => 100, 'config' => ['quota_total' => 100]]]]));
-    $post = dailyLimitDuePost($this, $account);
-    dailyLimitPublisherNeverCalled(InstagramPublisher::class);
-
-    (new PublishToSocialPlatform($post))->handle();
-
-    $post->refresh();
-    expect($post->status)->toBe(Status::Failed)
-        ->and($post->error_message)->toBe(__('posts.errors.daily_limit.network_quota', ['limit' => null, 'network' => $account->platform->label()]))
-        ->and(data_get($post->error_context, 'category'))->toBe(ErrorCategory::DailyLimit->value)
-        ->and(data_get($post->error_context, DailyPostingLimit::FAILURE_LIMIT_KEY))->toBe(DailyLimit::NetworkQuota->value);
-});
-
 test('an Instagram post publishes while the quota has one left', function () {
     $account = dailyLimitAccount($this, Platform::Instagram);
     fakePublishingQuota(fn () => Http::response(['data' => [['quota_usage' => 99, 'config' => ['quota_total' => 100]]]]));
@@ -300,7 +285,7 @@ test('an Instagram post publishes while the quota has one left', function () {
     expect($post->fresh()->status)->toBe(Status::Published);
 });
 
-test('an Instagram post fails for the network quota when none is left', function (int $usage) {
+test('an Instagram post fails with the network quota message when the quota is used up or exceeded', function (int $usage) {
     $account = dailyLimitAccount($this, Platform::Instagram);
     fakePublishingQuota(fn () => Http::response(['data' => [['quota_usage' => $usage, 'config' => ['quota_total' => 100]]]]));
     $post = dailyLimitDuePost($this, $account);
@@ -308,11 +293,14 @@ test('an Instagram post fails for the network quota when none is left', function
 
     (new PublishToSocialPlatform($post))->handle();
 
-    expect($post->fresh()->status)->toBe(Status::Failed)
-        ->and(data_get($post->fresh()->error_context, DailyPostingLimit::FAILURE_LIMIT_KEY))->toBe(DailyLimit::NetworkQuota->value);
+    $post->refresh();
+    expect($post->status)->toBe(Status::Failed)
+        ->and($post->error_message)->toBe(__('posts.errors.daily_limit.network_quota', ['limit' => null, 'network' => $account->platform->label()]))
+        ->and(data_get($post->error_context, 'category'))->toBe(ErrorCategory::DailyLimit->value)
+        ->and(data_get($post->error_context, DailyPostingLimit::FAILURE_LIMIT_KEY))->toBe(DailyLimit::NetworkQuota->value);
 })->with([
-    'none left' => [100],
-    'over the quota' => [101],
+    'used up' => [100],
+    'exceeded' => [101],
 ]);
 
 test('a failed quota read publishes normally', function () {

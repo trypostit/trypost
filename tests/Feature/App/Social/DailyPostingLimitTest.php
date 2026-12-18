@@ -221,7 +221,7 @@ test('posts publishing in the last hour count, stuck ones do not', function () {
     expect(DailyPostingLimit::reachedBy($post))->toBe(DailyLimit::Channel);
 });
 
-test('a post retrying after it passed the check counts, one retrying before it does not', function () {
+test('a post retrying after its daily limit check counts, one retrying before it does not', function () {
     config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
     $account = SocialAccount::factory()->tiktok()->create();
     $post = dailyLimitCandidate($account);
