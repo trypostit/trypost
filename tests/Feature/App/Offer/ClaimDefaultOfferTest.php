@@ -246,14 +246,25 @@ test('marking an offer as the default does not change the offer of accounts that
     expect($owner->account->currentOffer()->is($newer))->toBeTrue();
 });
 
-function claimLocksAccount(Closure $claim): bool
+function accountLockLevel(Closure $claim): ?int
 {
-    $statements = collect();
-    DB::listen(fn (QueryExecuted $query) => $statements->push(Str::lower($query->sql)));
+    $level = null;
+    DB::listen(function (QueryExecuted $query) use (&$level): void {
+        $sql = Str::lower($query->sql);
+
+        if (blank($level) && Str::contains($sql, 'accounts') && Str::endsWith($sql, 'for update')) {
+            $level = DB::transactionLevel();
+        }
+    });
 
     $claim();
 
-    return $statements->contains(fn (string $sql): bool => Str::contains($sql, 'accounts') && Str::endsWith($sql, 'for update'));
+    return $level;
+}
+
+function claimLocksAccount(Closure $claim): bool
+{
+    return filled(accountLockLevel($claim));
 }
 
 test('a link claim locks the account, so a default claim in parallel waits for it', function () {
@@ -351,24 +362,16 @@ test('a link claimed in the same second as the default wins the tie', function (
     ClaimOffer::executeDefault($owner->account);
     ClaimOffer::execute($owner->account, 'bf26');
 
-    expect($owner->account->currentOffer()->is($campaign))->toBeTrue();
+    expect($owner->account->offers()->pluck('account_offer.claimed_at')->unique())->toHaveCount(1)
+        ->and($owner->account->offers()->count())->toBe(2)
+        ->and($owner->account->currentOffer()->is($campaign))->toBeTrue();
 });
 
 test('a default claim locks the account inside a transaction of its own', function () {
     $owner = offerTestOwner();
     $baseline = DB::transactionLevel();
-    $lockLevel = null;
-    DB::listen(function (QueryExecuted $query) use (&$lockLevel): void {
-        $sql = Str::lower($query->sql);
 
-        if (blank($lockLevel) && Str::contains($sql, 'accounts') && Str::endsWith($sql, 'for update')) {
-            $lockLevel = DB::transactionLevel();
-        }
-    });
-
-    ClaimOffer::executeDefault($owner->account);
-
-    expect($lockLevel)->toBeGreaterThan($baseline);
+    expect(accountLockLevel(fn () => ClaimOffer::executeDefault($owner->account)))->toBeGreaterThan($baseline);
 });
 
 test('an owner with a usable claim takes no lock on the account', function () {

@@ -483,7 +483,7 @@ end, no limit; `allow_promotion_codes`, `first_subscription_only` and
   admin impersonates the owner (a link's offer still is). Every claim locks the
   account row first, and the default's checks again under that lock, so a link
   claimed in parallel is never followed by the default; the latest claim wins,
-  and a tie in the same second goes to the other offer (`Offer::scopeDefaultLast()`).
+  and a tie in the same second goes to the offer that is not the default when it is read (`Offer::scopeDefaultLast()`).
   A claim is never taken back:
   turning the default off or moving it to another offer only changes what is
   claimed after that, and ending the offer is how to stop it for those who hold
