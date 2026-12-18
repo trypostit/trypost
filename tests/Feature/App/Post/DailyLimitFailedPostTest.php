@@ -12,6 +12,7 @@ use App\Enums\Post\ScheduleMode;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\SocialAccount\Status as SocialAccountStatus;
 use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\PublishPost;
 use App\Jobs\PublishToSocialPlatform;
@@ -23,10 +24,12 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Social\InstagramPublisher;
+use App\Services\Social\LinkedInPagePublisher;
 use App\Services\Social\LinkedInPublisher;
 use App\Services\Social\ThreadsPublisher;
 use App\Services\Social\TikTokPublisher;
 use App\Services\Social\XPublisher;
+use App\Support\ChannelPermissions;
 use App\Support\PostingSchedule;
 use App\Support\Social\DailyPostingLimit;
 use App\Support\Social\PublishCheckpoint;
@@ -620,3 +623,44 @@ test('sending a limit-failed recurring post again schedules no extra occurrence'
         ->and($occurrences)->toBe(1)
         ->and(Post::query()->whereKeyNot([$post->id, $sent->id])->count())->toBe($occurrences);
 });
+
+test('a limit-failed post follows its channel reconnected as the other variant of the network and publishes', function (Platform $from, Platform $to, ContentType $type, ContentType $movedType, string $publisherClass) {
+    $channel = SocialAccount::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'platform' => $from,
+        'platform_user_id' => 'same-identity',
+        'scopes' => ChannelPermissions::requestedScopes($from),
+    ]);
+    $post = Post::factory()->forAccount($channel, $type)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption']);
+    $photo = Media::factory()->ownedByPost($post)->create(['meta' => ['width' => 1080, 'height' => 1080]]);
+    $post->forceFill(['media' => [['id' => $photo->id, 'path' => $photo->path, 'url' => $photo->url, 'type' => 'image', 'mime_type' => 'image/jpeg', 'meta' => ['width' => 1080, 'height' => 1080]]]])->save();
+    $post->refresh();
+    $live = Post::factory()->forAccount($channel, $type)->failedForDailyLimit()->create(['user_id' => $this->user->id])->refresh();
+    $live->writePublication(['error_context' => [...$live->error_context, ThreadProgress::KEY => [['id' => 'live-root', 'hash' => 'abc']]]]);
+    $otherFailure = Post::factory()->forAccount($channel, $type)->failed()->create([
+        'user_id' => $this->user->id,
+        'error_context' => ['category' => ErrorCategory::ContentPolicy->value],
+    ]);
+
+    SocialAccount::connectIdentity($this->workspace, $to, 'same-identity', ['status' => SocialAccountStatus::Connected, 'scopes' => ChannelPermissions::requestedScopes($to)], $channel);
+
+    expect($post->fresh()->platform)->toBe($to)
+        ->and($post->fresh()->content_type)->toBe($movedType)
+        ->and($live->fresh()->platform)->toBe($from)
+        ->and($otherFailure->fresh()->platform)->toBe($from);
+
+    $this->actingAs($this->user)
+        ->put(route('app.posts.schedule.update', $post), ['action' => ScheduleAction::PublishNow->value])
+        ->assertSessionHasNoErrors();
+    $publisher = Mockery::mock($publisherClass);
+    $publisher->shouldReceive('publish')->once()->andReturn(['id' => 'live-1', 'url' => 'https://example.test/live-1']);
+    app()->instance($publisherClass, $publisher);
+
+    (new PublishToSocialPlatform($post->fresh()))->handle();
+
+    expect($post->fresh()->status)->toBe(PostStatus::Published)
+        ->and($post->fresh()->platform)->toBe($to);
+})->with([
+    'Instagram Login to Instagram via Facebook' => [Platform::Instagram, Platform::InstagramFacebook, ContentType::InstagramFeed, ContentType::InstagramFeed, InstagramPublisher::class],
+    'a LinkedIn profile to its page' => [Platform::LinkedIn, Platform::LinkedInPage, ContentType::LinkedInPost, ContentType::LinkedInPagePost, LinkedInPagePublisher::class],
+]);

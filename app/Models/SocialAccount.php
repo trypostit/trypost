@@ -10,10 +10,12 @@ use App\Actions\SocialAccount\ApplyChannelDefaults;
 use App\Casts\PostingScheduleCast;
 use App\Enums\Notification\Type;
 use App\Enums\Post\PublishStatus;
+use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Enums\SocialAccount\Status;
+use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\SocialAccount\NetworkAlreadyConnectedException;
 use App\Jobs\SendNotification;
 use App\Mail\AccountDisconnected;
@@ -322,9 +324,10 @@ class SocialAccount extends Model
      * before publishing, so a stale one fails the post on permissions it never
      * needed.
      *
-     * Only targets that still have a publish ahead of them move. Published rows
-     * record what really went out under a platform_post_id from that flavor of
-     * the API; failed ones are terminal; a publishing one has a job mid-flight
+     * Only targets that still have a publish ahead of them move, a post the
+     * daily limit kept from the network included. Published rows record what
+     * really went out under a platform_post_id from that flavor of the API;
+     * other failed ones are terminal; a publishing one has a job mid-flight
      * that already read the snapshot it is working from.
      */
     private static function realignUnpublishedTargets(self $account, SocialPlatform $from, SocialPlatform $to): void
@@ -335,19 +338,28 @@ class SocialAccount extends Model
 
         $awaitingPublish = [PublishStatus::Pending, PublishStatus::Retrying];
 
+        $failedForDailyLimit = $account->posts()
+            ->where('posts.status', PostStatus::Failed)
+            ->where('posts.error_context->category', ErrorCategory::DailyLimit->value)
+            ->get()
+            ->filter(fn (Post $post): bool => $post->isFailedForDailyLimit())
+            ->modelKeys();
+
+        $movable = fn (): HasMany => $account->posts()->where(fn (Builder $post): Builder => $post
+            ->whereIn('posts.publish_status', $awaitingPublish)
+            ->orWhereIn('posts.id', $failedForDailyLimit));
+
         $supported = array_values(array_map(
             fn (ContentType $contentType): string => $contentType->value,
             ContentType::forPlatform($to),
         ));
 
-        $account->posts()
-            ->whereIn('publish_status', $awaitingPublish)
+        $movable()
             ->whereNotIn('content_type', $supported)
             ->toBase()
             ->update(['content_type' => ContentType::defaultFor($to)->value, 'publication_updated_at' => now()]);
 
-        $account->posts()
-            ->whereIn('publish_status', $awaitingPublish)
+        $movable()
             ->toBase()
             ->update(['platform' => $to->value, 'publication_updated_at' => now()]);
     }
