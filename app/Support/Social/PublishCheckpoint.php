@@ -331,21 +331,29 @@ final class PublishCheckpoint
     }
 
     /**
+     * The alt texts X already holds, each keyed by its media id and its text,
+     * so an alt text edited since is sent again on the same media.
+     *
      * @param  array<string, mixed>|null  $context
      * @return list<string>
      */
-    public static function xAltTextMediaIds(?array $context): array
+    public static function xAltTextKeys(?array $context): array
     {
-        $mediaIds = data_get($context, self::X_ALT_TEXT);
+        $keys = data_get($context, self::X_ALT_TEXT);
 
-        if (! is_array($mediaIds)) {
+        if (! is_array($keys)) {
             return [];
         }
 
-        return collect($mediaIds)
+        return collect($keys)
             ->filter(fn (mixed $id): bool => is_string($id) && filled($id))
             ->values()
             ->all();
+    }
+
+    public static function xAltTextKey(string $mediaId, string $altText): string
+    {
+        return sha1((string) json_encode([$mediaId, $altText]));
     }
 
     /**
@@ -462,7 +470,7 @@ final class PublishCheckpoint
     private static function xMediaHeld(?array $context): array
     {
         $media = self::xMedia($context);
-        $altText = self::xAltTextMediaIds($context);
+        $altText = self::xAltTextKeys($context);
 
         return [
             self::X_MEDIA => filled($media) ? $media : null,

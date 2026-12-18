@@ -83,8 +83,8 @@ test('xMedia returns an empty list when the checkpoint is not an array', functio
     'scalar checkpoint' => [[PublishCheckpoint::X_MEDIA => 'media_1']],
 ]);
 
-test('xAltTextMediaIds keeps only non-empty string ids', function (mixed $mediaIds, array $expected) {
-    expect(PublishCheckpoint::xAltTextMediaIds([PublishCheckpoint::X_ALT_TEXT => $mediaIds]))->toBe($expected);
+test('xAltTextKeys keeps only non-empty string keys', function (mixed $mediaIds, array $expected) {
+    expect(PublishCheckpoint::xAltTextKeys([PublishCheckpoint::X_ALT_TEXT => $mediaIds]))->toBe($expected);
 })->with([
     'ids' => [['media_1', 'media_2'], ['media_1', 'media_2']],
     'non-string and empty ids' => [['media_1', 1234567890, '', null, ['media_2']], ['media_1']],

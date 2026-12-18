@@ -774,7 +774,7 @@ test('retrying after a top-up uploads and charges again the alt text of media X 
 
     expect(ErrorCategory::tryFromContext($this->post->fresh()->error_context))->toBe(ErrorCategory::InsufficientBalance)
         ->and(PublishCheckpoint::xMedia($this->post->fresh()->error_context))->toBe(['photo' => 'uploaded-1'])
-        ->and(PublishCheckpoint::xAltTextMediaIds($this->post->fresh()->error_context))->toBe(['uploaded-1']);
+        ->and(PublishCheckpoint::xAltTextKeys($this->post->fresh()->error_context))->toBe([PublishCheckpoint::xAltTextKey('uploaded-1', 'a red bike')]);
 
     setWalletBalanceThroughLedger($this->wallet, 10_000_000);
     app(RetryPostForUser::class)->execute($this->post->fresh());
@@ -1194,4 +1194,33 @@ test('Publish now on a post failed for the daily limit after a balance block reu
         ->and(chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate))->toHaveCount(1)
         ->and(chargesOf($this->post)->whereIn('operation', [Operation::XPostCreate, Operation::XPostCreateWithLink]))->toHaveCount(1)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - Operation::XPostCreate->priceMicros());
+});
+
+test('Publish now on a post failed for the daily limit sends and charges the alt text edited since, on the media X already has', function () {
+    failForBalanceKeepingAltText($this->post, $this->wallet);
+    setWalletBalanceThroughLedger($this->wallet, 10_000_000);
+    config()->set('trypost.platforms.x.daily_post_limit', 1);
+    $sent = Post::factory()->forAccount($this->channel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
+    app(RetryPostForUser::class)->execute($this->post->fresh());
+
+    expect($this->post->fresh()->failedForDailyLimit())->toBeTrue();
+
+    $sent->forceFill(['submitted_at' => now()->subDays(2), 'published_at' => now()->subDays(2)])->save();
+    $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
+    $this->user->update(['current_workspace_id' => $this->workspace->id]);
+    subscribeAccount($this->workspace->account);
+    $this->post->update(['media' => [imageMedia('photo', 'a blue bike')]]);
+
+    $this->actingAs($this->user)
+        ->put(route('app.posts.schedule.update', $this->post), ['action' => ScheduleAction::PublishNow->value])
+        ->assertSessionHasNoErrors();
+
+    $altTexts = Http::recorded(fn (Request $request): bool => Str::contains($request->url(), '/media/metadata'))
+        ->map(fn (array $pair): array => [data_get($pair[0]->data(), 'id'), data_get($pair[0]->data(), 'metadata.alt_text.text')]);
+
+    expect($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
+        ->and(xMediaUploads())->toHaveCount(1)
+        ->and($altTexts->values()->all())->toBe([['uploaded-1', 'a red bike'], ['uploaded-1', 'a blue bike']])
+        ->and(chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate))->toHaveCount(2)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - Operation::XPostCreate->priceMicros() - Operation::XMediaMetadataCreate->priceMicros());
 });
