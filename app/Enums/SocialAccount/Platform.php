@@ -6,6 +6,7 @@ namespace App\Enums\SocialAccount;
 
 use App\Enums\Analytics\PublicationPeriod;
 use App\Enums\Media\Type as MediaType;
+use App\Enums\PostPlatform\ContentType;
 use App\Enums\TikTok\PrivacyLevel;
 use App\Enums\YouTube\Category;
 use App\Support\Hashtags;
@@ -184,7 +185,7 @@ enum Platform: string
             self::TikTok => 0,
             self::YouTube => 0,
             self::Facebook => 10,
-            self::Instagram, self::InstagramFacebook => 20,
+            self::Instagram, self::InstagramFacebook => ContentType::InstagramFeed->maxMediaCount(),
             self::Threads => 10,
             self::Pinterest => 5,
             self::Bluesky => 4,

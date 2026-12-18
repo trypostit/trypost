@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { IconPhoto } from '@tabler/icons-vue';
-import { computed, watch, type Component } from 'vue';
+import { computed, type Component } from 'vue';
 
 import CarouselArrows from '@/components/app/posts/previews/CarouselArrows.vue';
 import CarouselDots from '@/components/app/posts/previews/CarouselDots.vue';
 import VideoPreview from '@/components/app/posts/previews/VideoPreview.vue';
+import { usePreviewCarousel } from '@/composables/app/posts/usePreviewCarousel';
 import { isVideoMedia } from '@/composables/app/useMedia';
 import { filled } from '@/lib/helpers';
 import type { MediaItem } from '@/types/app/media';
@@ -32,19 +33,10 @@ const props = withDefaults(defineProps<Props>(), {
 
 const currentIndex = defineModel<number>('index', { default: 0 });
 
-watch(
-    () => props.media.length,
-    (total) => {
-        if (currentIndex.value >= total) {
-            currentIndex.value = Math.max(0, total - 1);
-        }
-    },
-);
-
-const hasMultiple = computed((): boolean => props.media.length > 1);
+const { isCarousel, currentMedia } = usePreviewCarousel(() => props.media, currentIndex);
 
 const showsArrows = computed((): boolean => {
-    if (!hasMultiple.value) {
+    if (!isCarousel.value) {
         return false;
     }
 
@@ -52,7 +44,7 @@ const showsArrows = computed((): boolean => {
 });
 
 const showsDots = computed((): boolean => {
-    if (!hasMultiple.value) {
+    if (!isCarousel.value) {
         return false;
     }
 
@@ -66,14 +58,14 @@ const goToSlide = (index: number): void => {
 
 <template>
     <template v-if="filled(media)">
-        <template v-for="(item, index) in media" :key="item.id">
+        <template v-for="item in currentMedia" :key="item.id">
             <VideoPreview
-                v-if="isVideoMedia(item) && index === currentIndex"
+                v-if="isVideoMedia(item)"
                 :media="item"
                 :video-class="mediaClass"
             />
             <img
-                v-else-if="index === currentIndex"
+                v-else
                 :src="item.url"
                 :alt="item.original_filename"
                 :class="mediaClass"

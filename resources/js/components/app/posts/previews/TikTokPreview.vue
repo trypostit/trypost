@@ -11,7 +11,7 @@ import {
     IconSearch,
     IconShare3,
 } from '@tabler/icons-vue';
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 
 import CarouselArrows from '@/components/app/posts/previews/CarouselArrows.vue';
 import CarouselDots from '@/components/app/posts/previews/CarouselDots.vue';
@@ -19,8 +19,9 @@ import PreviewAvatar from '@/components/app/posts/previews/PreviewAvatar.vue';
 import PreviewText from '@/components/app/posts/previews/PreviewText.vue';
 import PreviewVerticalCard from '@/components/app/posts/previews/PreviewVerticalCard.vue';
 import type { PreviewProps } from '@/components/app/posts/previews/types';
+import { usePreviewCarousel } from '@/composables/app/posts/usePreviewCarousel';
+import { truncatePreviewText } from '@/lib/app/previewText';
 import { isImage } from '@/lib/mediaType';
-import type { MediaItem } from '@/types/app/media';
 
 const props = defineProps<PreviewProps>();
 
@@ -32,37 +33,23 @@ const username = computed(
 
 const isPhoto = computed((): boolean => isImage(props.media[0]));
 
-const currentSlide = ref(0);
+const { currentSlide, isCarousel, currentMedia } = usePreviewCarousel(() => props.media);
 
 const isPhotoCarousel = computed((): boolean => {
     if (!isPhoto.value) {
         return false;
     }
 
-    return props.media.length > 1;
+    return isCarousel.value;
 });
 
-const shownMedia = computed((): MediaItem[] => {
-    if (!isPhotoCarousel.value) {
-        return props.media;
-    }
-
-    return props.media.slice(currentSlide.value, currentSlide.value + 1);
-});
-
-const caption = computed((): string => {
-    if (props.content.length <= CAPTION_LIMIT) {
-        return props.content;
-    }
-
-    return props.content.slice(0, CAPTION_LIMIT).trimEnd();
-});
+const caption = computed((): string => truncatePreviewText(props.content, CAPTION_LIMIT));
 </script>
 
 <template>
     <PreviewVerticalCard
         data-testid="tiktok-preview"
-        :media="shownMedia"
+        :media="currentMedia"
         backdrop="black"
         :actions="[
             { icon: IconHeartFilled },

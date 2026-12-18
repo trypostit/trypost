@@ -596,6 +596,11 @@ test('dismissing suggested media hides the panel until the next removal', functi
  *
  * @return array{0: mixed, 1: SocialAccount}
  */
+function composerSubmitLooksGray(): string
+{
+    return "getComputedStyle(element).backgroundColor === (() => { const probe = document.createElement('span'); probe.style.color = getComputedStyle(document.documentElement).getPropertyValue('--border-strong').trim(); document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; })()";
+}
+
 function openComposerMediaTrayBlockedSubmit(mixed $test): array
 {
     [$page, , $account] = openComposerMediaTray($test, platform: 'instagram', select: true);
@@ -621,8 +626,7 @@ test('the blocked primary button looks blocked in the dark theme, hovered or not
     [$page] = openComposerMediaTrayBlockedSubmit($this);
     $page->script("document.documentElement.classList.add('dark')");
 
-    $blockedColor = "getComputedStyle(document.documentElement).getPropertyValue('--border-strong').trim()";
-    $looksBlocked = "getComputedStyle(element).backgroundColor === (() => { const probe = document.createElement('span'); probe.style.color = {$blockedColor}; document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; })()";
+    $looksBlocked = composerSubmitLooksGray();
 
     waitForState($page, '@composer-submit', $looksBlocked);
 
@@ -639,10 +643,7 @@ test('a disabled primary button looks disabled in the dark theme', function () {
     $page->assertDisabled('@composer-submit');
     $page->script("document.documentElement.classList.add('dark')");
 
-    $blockedColor = "getComputedStyle(document.documentElement).getPropertyValue('--border-strong').trim()";
-    $looksBlocked = "element.getAttribute('aria-disabled') === null && getComputedStyle(element).backgroundColor === (() => { const probe = document.createElement('span'); probe.style.color = {$blockedColor}; document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; })()";
-
-    waitForState($page, '@composer-submit', $looksBlocked);
+    waitForState($page, '@composer-submit', "element.getAttribute('aria-disabled') === null && ".composerSubmitLooksGray());
 
     $page->assertNoJavaScriptErrors();
 });

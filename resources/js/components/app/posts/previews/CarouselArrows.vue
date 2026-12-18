@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-vue';
-import { computed, watch } from 'vue';
+import { computed } from 'vue';
 
 const ARROW_CLASS =
     'pointer-events-auto absolute top-1/2 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white shadow-lg ring-1 ring-white/25 backdrop-blur-md transition-colors hover:bg-black/65 focus-visible:outline-2 focus-visible:outline-white';
@@ -8,16 +8,6 @@ const ARROW_CLASS =
 const props = defineProps<{ total: number }>();
 
 const currentIndex = defineModel<number>('index', { default: 0 });
-
-watch(
-    () => props.total,
-    (total) => {
-        if (currentIndex.value >= total) {
-            currentIndex.value = Math.max(0, total - 1);
-        }
-    },
-    { immediate: true },
-);
 
 const hasPrevious = computed((): boolean => currentIndex.value > 0);
 

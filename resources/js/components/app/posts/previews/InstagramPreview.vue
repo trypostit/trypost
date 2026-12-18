@@ -11,7 +11,7 @@ import {
     IconRepeat,
     IconSend,
 } from '@tabler/icons-vue';
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 
 import CarouselDots from '@/components/app/posts/previews/CarouselDots.vue';
 import InstagramPreviewComment from '@/components/app/posts/previews/InstagramPreviewComment.vue';
@@ -25,7 +25,9 @@ import {
     providePreviewSoundtrack,
     soundtrackLabel,
 } from '@/composables/app/composer/useReelSoundtrack';
+import { usePreviewCarousel } from '@/composables/app/posts/usePreviewCarousel';
 import { plainText } from '@/lib/app/plainText';
+import { truncatePreviewText } from '@/lib/app/previewText';
 import { threadRepliesOf } from '@/lib/app/threadReplies';
 import { filled, transform } from '@/lib/helpers';
 import { ContentType } from '@/types/app/content-type';
@@ -76,17 +78,9 @@ providePreviewSoundtrack(() => selectedAudio.value);
 
 const CAPTION_LIMIT = 100;
 
-const caption = computed((): string => {
-    if (props.content.length <= CAPTION_LIMIT) {
-        return props.content;
-    }
+const caption = computed((): string => truncatePreviewText(props.content, CAPTION_LIMIT));
 
-    return props.content.slice(0, CAPTION_LIMIT).trimEnd();
-});
-
-const isCarousel = computed((): boolean => props.media.length > 1);
-
-const currentSlide = ref(0);
+const { currentSlide, isCarousel } = usePreviewCarousel(() => props.media);
 </script>
 
 <template>

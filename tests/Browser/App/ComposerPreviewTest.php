@@ -276,19 +276,21 @@ test('the tiktok photo preview walks through the photos with five dots at most',
     waitForOpen($page, '@post-composer-dialog');
     waitForCount($page, '@tiktok-preview-dots @carousel-dot', 5);
 
+    $shownPhoto = fn (): array => elementsMap($page, '@tiktok-preview img', 'element.alt');
+
     expect(elementsMap($page, '@tiktok-preview-dots @carousel-dot', 'element.dataset.size'))->toBe(['full', 'full', 'full', 'medium', 'small'])
-        ->and($page->script('document.querySelector(\'[data-testid="tiktok-preview"] img\').alt'))->toBe('photo-1.png');
+        ->and($shownPhoto())->toBe(['photo-1.png']);
 
     $page->assertMissing('@preview-media-previous');
     $page->click('@preview-media-next');
     waitForState($page, '@tiktok-preview-dots [data-active="true"]', 'element === element.parentElement.children[1]');
 
-    expect($page->script('document.querySelector(\'[data-testid="tiktok-preview"] img\').alt'))->toBe('photo-2.png');
+    expect($shownPhoto())->toBe(['photo-2.png']);
 
     $page->click('@preview-media-previous');
     waitForGone($page, '@preview-media-previous');
 
-    expect($page->script('document.querySelector(\'[data-testid="tiktok-preview"] img\').alt'))->toBe('photo-1.png');
+    expect($shownPhoto())->toBe(['photo-1.png']);
 
     $page->assertNoJavaScriptErrors();
 });
