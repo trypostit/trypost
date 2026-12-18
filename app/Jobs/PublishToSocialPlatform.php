@@ -223,7 +223,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
     /**
      * A publisher may answer with a provider-side state instead of a finished
      * post. Anything it does not report is a plain success, which is every
-     * platform but Google Business Profile.
+     * platform but Google Business.
      *
      * @param  array<string, mixed>  $result
      */

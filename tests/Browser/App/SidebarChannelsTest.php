@@ -420,7 +420,7 @@ test('a long channel name stops before its post count and ends in an ellipsis', 
     $user = sidebarChannelsUser('admin');
     $channel = SocialAccount::factory()->linkedin()->create([
         'workspace_id' => $user->current_workspace_id,
-        'display_name' => 'Acme Shop on Google Business Profile Downtown',
+        'display_name' => 'Acme Shop on Google Business Downtown',
     ]);
     $this->actingAs($user);
 

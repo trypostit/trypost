@@ -28,7 +28,7 @@ class GoogleBusinessDerivativeCleaner
         try {
             Storage::delete($path);
         } catch (Throwable $e) {
-            Log::warning('Failed to prune Google Business Profile image derivative', [
+            Log::warning('Failed to prune Google Business image derivative', [
                 'post_id' => $post->id,
                 'path' => $path,
                 'error' => $e->getMessage(),

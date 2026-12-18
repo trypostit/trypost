@@ -192,7 +192,7 @@ return [
             'no_facebook_instagram_pages' => 'Instagram 계정이 연결된 Facebook 페이지를 찾을 수 없습니다.',
             'no_youtube_channels' => 'YouTube 채널을 찾을 수 없습니다. 먼저 채널을 만드세요.',
             'not_linkedin_admin' => '관리자로 있는 LinkedIn 페이지가 없습니다.',
-            'no_google_business_locations' => 'Google 비즈니스 프로필 위치를 찾을 수 없습니다. 먼저 비즈니스를 인증하세요.',
+            'no_google_business_locations' => 'Google Business 위치를 찾을 수 없습니다. 먼저 비즈니스를 인증하세요.',
             'location_not_found' => '위치를 찾을 수 없습니다.',
         ],
     ],

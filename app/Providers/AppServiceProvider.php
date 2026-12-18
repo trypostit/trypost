@@ -297,7 +297,7 @@ class AppServiceProvider extends ServiceProvider
             return Socialite::buildProvider(GoogleProvider::class, $config);
         });
 
-        // Google Business Profile — dedicated app, separate from 'google' (YouTube).
+        // Google Business — dedicated app, separate from 'google' (YouTube).
         Socialite::extend('google-business', function ($app) {
             $config = $app['config']['services.google-business'];
 

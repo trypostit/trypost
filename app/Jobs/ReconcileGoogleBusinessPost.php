@@ -25,7 +25,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Throwable;
 
 /**
- * Settles a Google Business Profile target that the publish job had to leave
+ * Settles a Google Business target that the publish job had to leave
  * open. Google answers a create with 200 long before the post clears review,
  * so the state it reports later is what decides published vs. rejected.
  */

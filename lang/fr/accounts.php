@@ -192,7 +192,7 @@ return [
             'no_facebook_instagram_pages' => 'Aucune page Facebook associée à un compte Instagram trouvée.',
             'no_youtube_channels' => 'Aucune chaîne YouTube trouvée. Veuillez d\'abord créer une chaîne.',
             'not_linkedin_admin' => 'Vous n\'êtes administrateur d\'aucune page LinkedIn.',
-            'no_google_business_locations' => 'Aucun établissement Google Business Profile trouvé. Vérifiez d\'abord votre établissement.',
+            'no_google_business_locations' => 'Aucun établissement Google Business trouvé. Vérifiez d\'abord votre établissement.',
             'location_not_found' => 'Établissement introuvable.',
         ],
     ],

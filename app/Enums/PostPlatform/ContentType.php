@@ -77,7 +77,7 @@ enum ContentType: string
     // Discord
     case DiscordMessage = 'discord_message';
 
-    // Google Business Profile
+    // Google Business
     case GoogleBusinessPost = 'google_business_post';
 
     /**
@@ -473,7 +473,7 @@ enum ContentType: string
      * Hard pixel limits for still images, only where the network's official
      * docs state them (checked 2026-09-30). A null side is not limited.
      *
-     * - Google Business Profile: "all photos must measure a minimum of 250px on
+     * - Google Business: "all photos must measure a minimum of 250px on
      *   the short edge" (https://developers.google.com/my-business/reference/rest/v4/accounts.locations.media).
      *   A 10,000 px maximum is sometimes cited, but it is not in Google's API docs, so it is not enforced.
      * - X: the API docs (https://docs.x.com/x-api/media/quickstart/best-practices) state no pixel

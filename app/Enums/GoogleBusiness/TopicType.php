@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\GoogleBusiness;
 
 /**
- * Google Business Profile `LocalPost.topicType` values we persist and author.
+ * Google Business `LocalPost.topicType` values we persist and author.
  * Official Local Posts v4 also has ALERT; we do not offer it.
  *
  * @see https://developers.google.com/my-business/reference/rest/v4/accounts.locations.localPosts#LocalPostTopicType

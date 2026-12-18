@@ -259,7 +259,7 @@ enum Platform: string
      *  - Mastodon: 500 default; instances may be higher (we stay conservative)
      *  - Telegram: 4096 for a text message (media captions are capped at 1024,
      *    handled in the publisher by sending long text as its own message)
-     *  - Google Business Profile Local Post `summary`: 1500
+     *  - Google Business Local Post `summary`: 1500
      */
     public function maxContentLength(): int
     {
@@ -342,7 +342,7 @@ enum Platform: string
             self::Telegram => 400,
             // Discord — conversational community posts read best when concise
             self::Discord => 280,
-            // Google Business Profile — image does most of the work, keep the
+            // Google Business — image does most of the work, keep the
             // summary tight and scannable
             self::GoogleBusiness => 300,
         };
@@ -442,7 +442,7 @@ enum Platform: string
      *
      *  - X: a 2-hour access token.
      *  - Instagram / Threads: Meta's 60-day long-lived token.
-     *  - Google Business Profile: standard Google OAuth2 1-hour access token.
+     *  - Google Business: standard Google OAuth2 1-hour access token.
      *
      * Networks that always return expires_in (LinkedIn, TikTok, YouTube,
      * Pinterest), whose refresh sets a fixed lifetime directly (Bluesky), or

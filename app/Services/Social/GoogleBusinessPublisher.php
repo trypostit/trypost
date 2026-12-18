@@ -53,7 +53,7 @@ class GoogleBusinessPublisher
                 $account->access_token,
                 $this->url('local_posts_api', "/{$locationId}/localPosts"),
                 $this->payload($post),
-                'Google Business Profile post creation failed',
+                'Google Business post creation failed',
             );
             $state = LocalPostState::fromApi(data_get($created, 'state'));
 
@@ -94,7 +94,7 @@ class GoogleBusinessPublisher
         $payload = $this->getOrNull(
             $accessToken,
             $this->url('local_posts_api', "/{$fullLocationName}/media/profile"),
-            'Google Business Profile location profile photo fetch failed',
+            'Google Business location profile photo fetch failed',
             ['location' => $fullLocationName],
         );
         $url = data_get($payload, 'thumbnailUrl') ?: data_get($payload, 'googleUrl');
@@ -111,7 +111,7 @@ class GoogleBusinessPublisher
             $account->access_token,
             $this->url('local_posts_api', "/{$localPostName}"),
             [],
-            'Google Business Profile post lookup failed',
+            'Google Business post lookup failed',
             level: 'warning',
         );
     }
@@ -192,7 +192,7 @@ class GoogleBusinessPublisher
 
             return Storage::url($path);
         } catch (Throwable $e) {
-            Log::warning('Google Business Profile image derivative failed; sending the original', [
+            Log::warning('Google Business image derivative failed; sending the original', [
                 'path' => $media->path,
                 'error' => $e->getMessage(),
             ]);
@@ -288,7 +288,7 @@ class GoogleBusinessPublisher
             // The Account Management API caps this at 20; asking for more is
             // silently clamped and hides the real page size.
             ['pageSize' => 20],
-            'Google Business Profile accounts fetch failed',
+            'Google Business accounts fetch failed',
             fn (array $data): array => collect(data_get($data, 'accounts', []))
                 ->map(fn (array $account): string => (string) data_get($account, 'name'))
                 ->all(),
@@ -307,7 +307,7 @@ class GoogleBusinessPublisher
                 'readMask' => 'name,title,storefrontAddress,metadata',
                 'pageSize' => 100,
             ],
-            'Google Business Profile locations fetch failed',
+            'Google Business locations fetch failed',
             fn (array $data): array => collect(data_get($data, 'locations', []))
                 ->reject(fn (array $location): bool => data_get($location, 'metadata.canOperateLocalPost') === false)
                 ->map(fn (array $location): array => $this->mapLocation($accountName, $location))
