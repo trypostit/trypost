@@ -60,34 +60,6 @@ const caption = computed((): string =>
         ? props.content.slice(0, CAPTION_LIMIT).trimEnd()
         : props.content,
 );
-
-const MAX_CAROUSEL_DOTS = 5;
-
-interface CarouselDot {
-    id: string;
-    active: boolean;
-    trailing: boolean;
-}
-
-const carouselDots = computed((): CarouselDot[] => {
-    const overflows = props.media.length > MAX_CAROUSEL_DOTS;
-
-    return props.media.slice(0, MAX_CAROUSEL_DOTS).map((item, index) => ({
-        id: item.id,
-        active: index === 0,
-        trailing: overflows && index === MAX_CAROUSEL_DOTS - 1,
-    }));
-});
-
-const carouselDotClass = (dot: CarouselDot): string[] => {
-    const color = dot.active ? 'bg-info' : 'bg-border-strong';
-
-    if (dot.trailing) {
-        return ['size-1', color];
-    }
-
-    return ['size-1.5', color];
-};
 </script>
 
 <template>
@@ -207,15 +179,14 @@ const carouselDotClass = (dot: CarouselDot): string[] => {
             <IconSend class="size-[22px]" stroke-width="1.75" />
             <span
                 v-if="media.length > 1"
-                class="flex flex-1 items-center justify-center gap-1"
+                class="flex flex-1 justify-center gap-1"
                 data-testid="instagram-preview-dots"
             >
                 <span
-                    v-for="dot in carouselDots"
-                    :key="dot.id"
-                    class="rounded-full"
-                    :class="carouselDotClass(dot)"
-                    data-testid="instagram-preview-dot"
+                    v-for="(item, index) in media"
+                    :key="item.id"
+                    class="size-1.5 rounded-full"
+                    :class="index === 0 ? 'bg-info' : 'bg-border-strong'"
                 />
             </span>
             <IconBookmark class="ml-auto size-[22px]" stroke-width="1.75" />

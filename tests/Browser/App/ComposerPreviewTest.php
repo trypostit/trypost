@@ -169,31 +169,6 @@ test('the x preview lays two images side by side and three as one tall image bes
     $page->assertNoJavaScriptErrors();
 })->with([2, 3]);
 
-test('the instagram preview of a 20 item carousel shows five dots that fit beside the actions', function () {
-    Http::fake();
-    [$user, $accounts] = composerPreviewWorkspace();
-    $media = collect(range(1, 20))->map(fn (int $index): array => [
-        'id' => (string) Str::uuid(),
-        'type' => 'image',
-        'path' => "medias/photo-{$index}.png",
-        'url' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-        'mime_type' => 'image/png',
-        'original_filename' => "photo-{$index}.png",
-        'meta' => ['width' => 1080, 'height' => 1080],
-    ])->all();
-    $post = Post::factory()->forAccount($accounts['instagram'])->create(['user_id' => $user->id, 'content' => 'Carousel', 'media' => $media]);
-    $this->actingAs($user);
-
-    $page = visit(route('app.posts.edit', $post))->resize(1440, 900);
-    waitForOpen($page, '@post-composer-dialog');
-    waitForCount($page, '@instagram-preview-dot', 5);
-
-    expect(elementsMap($page, '@instagram-preview-dot', 'Math.round(element.getBoundingClientRect().width)'))->toBe([6, 6, 6, 6, 4])
-        ->and(elementsMap($page, '@instagram-preview-dots', 'element.scrollWidth <= element.clientWidth'))->toBe([true]);
-
-    $page->assertNoJavaScriptErrors();
-});
-
 test('the composer never grays out or fades the youtube logo and the empty youtube preview shows the official logo', function () {
     Http::fake();
     [$user] = composerPreviewWorkspace();
