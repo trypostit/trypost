@@ -1187,17 +1187,7 @@ test('the get post tool returns the poll of an x poll', function () {
 
 test('create post starts a new TikTok post public to everyone with comments allowed', function () {
     $tiktok = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::TikTok]);
-    Http::fake([
-        config('trypost.platforms.tiktok.api').'/post/publish/creator_info/query/' => Http::response(['data' => [
-            'creator_nickname' => 'Tik',
-            'creator_username' => 'tiktoker',
-            'privacy_level_options' => [PrivacyLevel::PublicToEveryone->value, PrivacyLevel::SelfOnly->value],
-            'comment_disabled' => false,
-            'duet_disabled' => false,
-            'stitch_disabled' => false,
-            'max_video_post_duration_sec' => 600,
-        ]]),
-    ]);
+    Http::preventStrayRequests();
 
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
         'content' => 'TikTok defaults',

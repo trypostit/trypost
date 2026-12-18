@@ -8,12 +8,14 @@ use App\Enums\SocialAccount\Platform;
 use App\Enums\TikTok\PrivacyLevel;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
-use App\Services\Social\TikTokCreatorInfo;
 use Illuminate\Support\Arr;
 
 class ApplyTikTokDefaults
 {
-    private const array DEFAULTED_KEYS = ['privacy_level', 'allow_comments'];
+    private const array DEFAULTS = [
+        'privacy_level' => PrivacyLevel::PublicToEveryone->value,
+        'allow_comments' => true,
+    ];
 
     /**
      * @param  list<array<string, mixed>>  $destinations
@@ -21,37 +23,20 @@ class ApplyTikTokDefaults
      */
     public static function execute(Workspace $workspace, array $destinations): array
     {
-        $tiktokAccounts = SocialAccount::query()
+        $tiktokAccountIds = SocialAccount::query()
             ->where('workspace_id', $workspace->id)
             ->where('platform', Platform::TikTok)
             ->whereIn('id', Arr::pluck($destinations, 'social_account_id'))
-            ->get()
-            ->keyBy('id');
+            ->pluck('id');
 
-        return array_map(function (array $destination) use ($tiktokAccounts): array {
-            $account = $tiktokAccounts->get(data_get($destination, 'social_account_id'));
+        return array_map(function (array $destination) use ($tiktokAccountIds): array {
             $meta = data_get($destination, 'meta', []);
 
-            if ($account === null || ! is_array($meta) || Arr::has($meta, self::DEFAULTED_KEYS)) {
+            if (! $tiktokAccountIds->contains(data_get($destination, 'social_account_id')) || ! is_array($meta)) {
                 return $destination;
             }
 
-            return [...$destination, 'meta' => [...self::defaultsFor($account), ...$meta]];
+            return [...$destination, 'meta' => [...self::DEFAULTS, ...$meta]];
         }, $destinations);
-    }
-
-    /**
-     * @return array{allow_comments: bool, privacy_level?: string}
-     */
-    private static function defaultsFor(SocialAccount $account): array
-    {
-        $creatorInfo = app(TikTokCreatorInfo::class)->fetch($account);
-        $defaults = ['allow_comments' => ! data_get($creatorInfo, 'comment_disabled', false)];
-
-        if (in_array(PrivacyLevel::PublicToEveryone->value, data_get($creatorInfo, 'privacy_level_options', []), true)) {
-            $defaults['privacy_level'] = PrivacyLevel::PublicToEveryone->value;
-        }
-
-        return $defaults;
     }
 }

@@ -9,13 +9,11 @@ export const tiktokDefaultMeta = (
         return {};
     }
 
-    const meta: Record<string, unknown> = {
-        allow_comments: !creatorInfo.comment_disabled,
-    };
+    const allowComments = !creatorInfo.comment_disabled;
 
     if (creatorInfo.privacy_level_options.includes(TikTokPrivacyLevel.PublicToEveryone)) {
-        meta.privacy_level = TikTokPrivacyLevel.PublicToEveryone;
+        return { privacy_level: TikTokPrivacyLevel.PublicToEveryone, allow_comments: allowComments };
     }
 
-    return meta;
+    return { privacy_level: null, allow_comments: allowComments };
 };
