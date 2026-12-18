@@ -33,13 +33,13 @@ test('the default table covers every platform', function () {
     }
 });
 
-test('a verified X account gets the verified limit', function () {
-    $verified = SocialAccount::factory()->x()->make(['meta' => ['x_verified_type' => 'blue']]);
-    $plain = SocialAccount::factory()->x()->make();
-
-    expect($verified->dailyPostingLimit())->toBe(100)
-        ->and($plain->dailyPostingLimit())->toBe(50);
-});
+test('only a verified X account gets the verified limit', function (SocialAccount $account, int $limit) {
+    expect($account->dailyPostingLimit())->toBe($limit);
+})->with([
+    'a verified X account' => fn () => [SocialAccount::factory()->x()->make(['meta' => ['x_verified_type' => 'blue']]), 100],
+    'a plain X account' => fn () => [SocialAccount::factory()->x()->make(), 50],
+    'an Instagram account with a verified badge in its meta' => fn () => [SocialAccount::factory()->instagram()->make(['meta' => ['x_verified_type' => 'blue']]), 50],
+]);
 
 test('the limit follows config', function () {
     $account = SocialAccount::factory()->tiktok()->make();

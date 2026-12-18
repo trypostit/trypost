@@ -296,7 +296,7 @@ test('a retried Threads post already live resumes on a channel at its daily limi
     expect($post->fresh()->status)->toBe(PostStatus::Published);
 });
 
-test('a daily limit failure on a post that already reached the network stays locked', function (array $checkpoint) {
+test('a daily limit failure on a post that already reached the network stays locked and cannot take a queue slot', function (array $checkpoint) {
     $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
     $post->writePublication(['error_context' => [...$post->error_context, ...$checkpoint]]);
     $post->refresh();
@@ -315,6 +315,10 @@ test('a daily limit failure on a post that already reached the network stays loc
     $this->actingAs($this->user)
         ->delete(route('app.posts.destroy', $post))
         ->assertSessionHas('flash.bannerStyle', 'danger');
+
+    $this->actingAs($this->user)
+        ->put(route('app.channels.queue.slot', $this->channel), ['post_id' => $post->id, 'slot_at' => now('UTC')->addDays(2)->setTime(9, 0)->toIso8601String()])
+        ->assertSessionHasErrors(['slot_at' => __('posts.errors.queue_order_stale')]);
 
     expect($post->fresh()->status)->toBe(PostStatus::Failed)
         ->and($post->fresh()->content)->toBe('A caption');
