@@ -234,6 +234,22 @@ test('mcp scheduling and publishing reject the stored too-wide image with the sa
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
 
+test('the stored-post publish guard takes an instagram carousel of 20 and refuses 21', function () {
+    $carousel = fn (int $count): Post => Post::factory()->forAccount($this->instagram, ContentType::InstagramFeed)->create([
+        'user_id' => $this->user->id,
+        'status' => Status::Draft,
+        'scheduled_at' => null,
+        'media' => collect(range(1, $count))
+            ->map(fn (): array => MediaItem::fromMedia(aspectTestAsset($this->workspace, 1080, 1080, ['width' => 1080, 'height' => 1080]))->toArray())
+            ->all(),
+    ]);
+
+    PostStatusRules::assertStoredPostPublishable($carousel(20));
+
+    expect(fn () => PostStatusRules::assertStoredPostPublishable($carousel(21)))
+        ->toThrow(ValidationException::class, __('posts.form.warnings.max_files_exceeded', ['max' => 20, 'current' => 21]));
+});
+
 test('the stored-post publish guard rejects the too-wide image', function () {
     $wide = aspectTestAsset($this->workspace, 2000, 1000, ['width' => 2000, 'height' => 1000]);
     $post = aspectTestPost($this->workspace, $this->user, $this->instagram, $wide, ContentType::InstagramFeed);

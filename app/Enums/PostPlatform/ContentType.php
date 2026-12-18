@@ -247,7 +247,7 @@ enum ContentType: string
     public function maxMediaCount(): int
     {
         return match ($this) {
-            self::InstagramFeed => 10,
+            self::InstagramFeed => 20,
             self::InstagramReel, self::InstagramStory => 1,
             self::LinkedInPost, self::LinkedInPagePost => 10,
             self::InstagramComment, self::LinkedInComment => 0,

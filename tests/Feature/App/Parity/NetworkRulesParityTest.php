@@ -395,6 +395,24 @@ test('instagram feed refuses a batch mixing an upload_token item and an id item 
     netParityRefused($payload, trans("posts.form.warnings.{$message}", ['destination' => ContentType::InstagramFeed->destinationLabel(), 'current' => $tokenBreaks ? '0.50' : '2.50', 'min' => '0.75', 'max' => '1.91']));
 })->with(['token item breaks' => [true], 'id item breaks' => [false]]);
 
+test('an instagram carousel takes 20 items and refuses 21 through api and mcp, on both logins', function (Platform $platform) {
+    $account = netParityAccount($platform);
+    $images = fn (int $count) => collect(range(1, $count))->map(fn () => netParityImage())->all();
+
+    netParityRefused(
+        netParityPayload($account, ContentType::InstagramFeed, ['media' => $images(21)]),
+        __('posts.form.warnings.max_files_exceeded', ['max' => 20, 'current' => 21]),
+    );
+
+    [$api, $mcp] = netParityAccepted(
+        netParityPayload($account, ContentType::InstagramFeed, ['media' => $images(20)]),
+        netParityPayload($account, ContentType::InstagramFeed, ['media' => $images(20)]),
+    );
+
+    expect($api->mediaItems)->toHaveCount(20)
+        ->and($mcp->mediaItems)->toHaveCount(20);
+})->with([Platform::Instagram, Platform::InstagramFacebook]);
+
 test('instagram feed accepts the boundary ratios through api and mcp', function (int $width, int $height) {
     $account = netParityAccount(Platform::Instagram);
     $payload = fn () => netParityPayload($account, ContentType::InstagramFeed, ['media' => [netParityImage($width, $height)]]);

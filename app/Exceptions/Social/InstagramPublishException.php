@@ -146,7 +146,7 @@ class InstagramPublishException extends SocialPublishException
             self::MEDIA_NOT_READY_SUBCODE => ['Media is not ready for publishing. Please wait and try again.', ErrorCategory::ServerError],
             2207001 => ['Instagram server error. Please try again.', ErrorCategory::ServerError],
             2207010 => ['Caption is too long (max 2,200 characters, 30 hashtags, 20 @mentions).', ErrorCategory::ContentPolicy],
-            2207028 => ['Carousel needs between 2 and 10 photos/videos.', ErrorCategory::ContentPolicy],
+            2207028 => ['Carousel needs between 2 and 20 photos/videos.', ErrorCategory::ContentPolicy],
             2207051 => ['Instagram restricted this action to protect the community.', ErrorCategory::ContentPolicy],
             2207035 => ['Product tag positions are not supported for videos.', ErrorCategory::ContentPolicy],
             2207036 => ['Product tag positions are required for photos.', ErrorCategory::ContentPolicy],

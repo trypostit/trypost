@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import { IconChevronLeft, IconChevronRight, IconPhoto } from '@tabler/icons-vue';
-import { computed, ref, watch, type Component } from 'vue';
+import { IconPhoto } from '@tabler/icons-vue';
+import { computed, type Component } from 'vue';
 
+import CarouselArrows from '@/components/app/posts/previews/CarouselArrows.vue';
+import CarouselDots from '@/components/app/posts/previews/CarouselDots.vue';
 import VideoPreview from '@/components/app/posts/previews/VideoPreview.vue';
+import { usePreviewCarousel } from '@/composables/app/posts/usePreviewCarousel';
 import { isVideoMedia } from '@/composables/app/useMedia';
+import { filled } from '@/lib/helpers';
 import type { MediaItem } from '@/types/app/media';
 
 interface Props {
@@ -27,78 +31,65 @@ const props = withDefaults(defineProps<Props>(), {
     placeholderClass: 'w-full h-full flex items-center justify-center bg-muted',
 });
 
-const currentIndex = ref(0);
+const currentIndex = defineModel<number>('index', { default: 0 });
 
-watch(
-    () => props.media.length,
-    () => {
-        if (currentIndex.value >= props.media.length) {
-            currentIndex.value = Math.max(0, props.media.length - 1);
-        }
-    },
-);
+const { isCarousel, currentMedia } = usePreviewCarousel(() => props.media, currentIndex);
 
-const hasMultiple = computed(() => props.media.length > 1);
+const showsArrows = computed((): boolean => {
+    if (!isCarousel.value) {
+        return false;
+    }
 
-const goToPrevious = () => {
-    if (currentIndex.value > 0) currentIndex.value--;
-};
+    return props.showArrows;
+});
 
-const goToNext = () => {
-    if (currentIndex.value < props.media.length - 1) currentIndex.value++;
-};
+const showsDots = computed((): boolean => {
+    if (!isCarousel.value) {
+        return false;
+    }
 
-const goToSlide = (index: number) => {
+    return props.showDots;
+});
+
+const goToSlide = (index: number): void => {
     currentIndex.value = index;
 };
 </script>
 
 <template>
-    <template v-if="media.length > 0">
-        <template v-for="(item, index) in media" :key="item.id">
+    <template v-if="filled(media)">
+        <template v-for="item in currentMedia" :key="item.id">
             <VideoPreview
-                v-if="isVideoMedia(item) && index === currentIndex"
+                v-if="isVideoMedia(item)"
                 :media="item"
                 :video-class="mediaClass"
             />
             <img
-                v-else-if="index === currentIndex"
+                v-else
                 :src="item.url"
                 :alt="item.original_filename"
                 :class="mediaClass"
             />
         </template>
 
-        <template v-if="hasMultiple && showArrows">
-            <button
-                v-if="currentIndex > 0"
-                type="button"
-                class="absolute left-1.5 top-1/2 z-10 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 shadow-sm transition-colors hover:bg-white"
-                @click="goToPrevious"
-            >
-                <IconChevronLeft class="h-4 w-4 text-foreground" />
-            </button>
-            <button
-                v-if="currentIndex < media.length - 1"
-                type="button"
-                class="absolute right-1.5 top-1/2 z-10 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 shadow-sm transition-colors hover:bg-white"
-                @click="goToNext"
-            >
-                <IconChevronRight class="h-4 w-4 text-foreground" />
-            </button>
-        </template>
+        <CarouselArrows
+            v-if="showsArrows"
+            v-model:index="currentIndex"
+            :total="media.length"
+        />
 
         <div
-            v-if="hasMultiple && showDots"
-            class="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1"
+            v-if="showsDots"
+            class="absolute bottom-2 left-1/2 -translate-x-1/2"
+            data-testid="preview-media-dots"
         >
-            <button
-                v-for="(_, i) in media"
-                :key="i"
-                type="button"
-                class="h-[6px] w-[6px] rounded-full transition-colors"
-                :class="i === currentIndex ? dotActiveClass : dotInactiveClass"
-                @click="goToSlide(i)"
+            <CarouselDots
+                :media="media"
+                :active="currentIndex"
+                :active-class="dotActiveClass"
+                :inactive-class="dotInactiveClass"
+                selectable
+                @select="goToSlide"
             />
         </div>
     </template>
