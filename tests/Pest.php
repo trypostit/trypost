@@ -1660,9 +1660,11 @@ function offerTestOwner(): User
 
 function offerTestSubscribe(Account $account, string $status = 'active'): void
 {
+    $uuid = fake()->uuid();
+
     $account->subscriptions()->create([
         'type' => Account::SUBSCRIPTION_NAME,
-        'stripe_id' => 'sub_test_'.fake()->uuid(),
+        'stripe_id' => "sub_test_{$uuid}",
         'stripe_status' => $status,
         'stripe_price' => 'price_123',
         'ends_at' => $status === 'canceled' ? now()->subDay() : null,
