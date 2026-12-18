@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Enums\Post\PublishStatus;
+use App\Enums\Post\QueuePosition;
 use App\Enums\Post\ScheduleMode;
 use App\Enums\Post\Status as PostStatus;
 use App\Exceptions\Social\ErrorCategory;
+use App\Jobs\PublishPost;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Post\AttachMediaFromUploadTool;
 use App\Mcp\Tools\Post\DeletePostTool;
@@ -15,6 +17,8 @@ use App\Models\Media;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
+use App\Support\PostingSchedule;
+use App\Support\Social\PublishCheckpoint;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -155,3 +159,75 @@ test('media attached to a limit-failed post through the API or MCP keeps it fail
         ->tool(AttachMediaFromUploadTool::class, ['post_id' => $post->id, 'upload_token' => $token])
         ->assertOk(),
 ]);
+
+function apiDailyLimitFailedPost(object $test, array $checkpoint = []): Post
+{
+    $test->channel->update(['timezone' => 'UTC', 'posting_schedule' => PostingSchedule::empty()->withTime(0, '09:00')->withTime(1, '09:00')->withTime(2, '09:00')->withTime(3, '09:00')->withTime(4, '09:00')->withTime(5, '09:00')->withTime(6, '09:00')]);
+    $post = Post::factory()->forAccount($test->channel)->failedForDailyLimit()->create(['user_id' => $test->user->id, 'content' => 'A caption'])->refresh();
+
+    if (filled($checkpoint)) {
+        $post->writePublication(['error_context' => [...$post->error_context, ...$checkpoint]]);
+    }
+
+    return $post->refresh();
+}
+
+test('the API sends a limit-failed post again with Publish now or the queue', function (array $request, PostStatus $status, ?ScheduleMode $mode) {
+    $post = apiDailyLimitFailedPost($this);
+
+    $this->withHeaders(['Authorization' => "Bearer {$this->plainToken}"])
+        ->putJson(route('api.posts.update', $post), $request)
+        ->assertOk()
+        ->assertJsonPath('status', $status->value)
+        ->assertJsonPath('publish_status', PublishStatus::Pending->value)
+        ->assertJsonPath('error_message', null);
+
+    expect($post->fresh()->error_context)->toBeNull()
+        ->and($post->fresh()->schedule_mode)->toBe($mode);
+
+    if ($status === PostStatus::Publishing) {
+        Queue::assertPushed(PublishPost::class, fn (PublishPost $job): bool => $job->post->is($post));
+    }
+})->with([
+    'Publish now' => [['status' => PostStatus::Publishing->value], PostStatus::Publishing, null],
+    'the queue' => [['status' => PostStatus::Scheduled->value, 'queue' => QueuePosition::Next->value], PostStatus::Scheduled, ScheduleMode::Queue],
+]);
+
+test('MCP sends a limit-failed post again with a new time or the queue', function (array $arguments, ScheduleMode $mode) {
+    $post = apiDailyLimitFailedPost($this);
+
+    TryPostServer::actingAs($this->user)->tool(UpdatePostTool::class, ['post_id' => $post->id, ...$arguments])->assertOk();
+
+    $post->refresh();
+    expect($post->status)->toBe(PostStatus::Scheduled)
+        ->and($post->schedule_mode)->toBe($mode)
+        ->and($post->scheduled_at->isFuture())->toBeTrue();
+    dailyLimitApiExpectPublicationPending($post);
+})->with([
+    'a new time' => fn (): array => [['status' => PostStatus::Scheduled->value, 'scheduled_at' => now()->addDay()->toIso8601String()], ScheduleMode::Custom],
+    'the queue' => fn (): array => [['status' => PostStatus::Scheduled->value, 'queue' => QueuePosition::Next->value], ScheduleMode::Queue],
+]);
+
+test('the API and MCP keep a limit-failed post that may be live locked', function () {
+    $post = apiDailyLimitFailedPost($this, [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'abc', 'key' => 'x-post:key:0']]);
+
+    $this->withHeaders(['Authorization' => "Bearer {$this->plainToken}"])
+        ->putJson(route('api.posts.update', $post), ['status' => PostStatus::Publishing->value])
+        ->assertUnprocessable();
+    $this->withHeaders(['Authorization' => "Bearer {$this->plainToken}"])
+        ->putJson(route('api.posts.update', $post), ['status' => PostStatus::Scheduled->value, 'queue' => QueuePosition::Next->value])
+        ->assertUnprocessable();
+    TryPostServer::actingAs($this->user)->tool(UpdatePostTool::class, ['post_id' => $post->id, 'status' => PostStatus::Scheduled->value, 'scheduled_at' => now()->addDay()->toIso8601String()])->assertHasErrors();
+    TryPostServer::actingAs($this->user)->tool(UpdatePostTool::class, ['post_id' => $post->id, 'status' => PostStatus::Scheduled->value, 'queue' => QueuePosition::Next->value])->assertHasErrors();
+
+    expect($post->fresh()->status)->toBe(PostStatus::Failed)
+        ->and(PublishCheckpoint::mayHaveReachedNetwork($post->fresh()->error_context))->toBeTrue();
+    Queue::assertNotPushed(PublishPost::class);
+});
+
+function dailyLimitApiExpectPublicationPending(Post $post): void
+{
+    expect($post->publish_status)->toBe(PublishStatus::Pending)
+        ->and($post->error_message)->toBeNull()
+        ->and($post->error_context)->toBeNull();
+}
