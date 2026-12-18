@@ -241,6 +241,37 @@ test('a Threads post whose publish went unanswered resumes the same container wh
         ->and(Http::recorded(fn (Request $request): bool => $request->url() === "{$graph}/user-123/threads_publish"))->toHaveCount(1);
 });
 
+test('a Threads container Threads cannot find at its last publish ends failed as not sent, without counting toward the daily limit', function () {
+    config()->set('trypost.platforms.threads.daily_post_limit', 1);
+    $channel = containerLimitChannel($this, Platform::Threads);
+    $post = containerLimitPost($this, $channel, ContentType::ThreadsPost, ['processing_retry_count' => 120]);
+    $graph = config('trypost.platforms.threads.graph_api');
+    Http::fake([
+        "{$graph}/user-123/threads" => Http::response(['id' => 'container-1']),
+        "{$graph}/container-1?*" => Http::response(['status' => 'FINISHED']),
+        "{$graph}/user-123/threads_publish" => function () use (&$publishAnswer) {
+            return $publishAnswer;
+        },
+        "{$graph}/post-1*" => Http::response(['permalink' => 'https://www.threads.net/@testuser/post/ABC']),
+    ]);
+    $publishAnswer = Http::response(['error' => ['message' => 'The requested resource does not exist', 'code' => 24, 'error_subcode' => 4279009]], 400);
+
+    publishContainerJob($post);
+
+    expect($post->fresh()->publish_status)->toBe(PublishStatus::Failed)
+        ->and(data_get($post->fresh()->error_context, [PublishCheckpoint::THREADS_WORKFLOW, PublishCheckpoint::PUBLISH_SENT]))->not->toBeTrue()
+        ->and(PublishCheckpoint::mayHaveReachedNetwork($post->fresh()->error_context))->toBeFalse()
+        ->and(DailyPostingLimit::reachedBy(containerLimitPost($this, $channel, ContentType::ThreadsPost)))->toBeNull();
+    expect(Http::recorded(fn (Request $request): bool => $request->url() === "{$graph}/user-123/threads_publish"))->toHaveCount(3);
+
+    $publishAnswer = Http::response(['id' => 'post-1']);
+    expect(app(RetryFailedPost::class)->execute($post->fresh()))->toBe(RetryOutcome::Queued);
+    publishContainerJob($post);
+
+    expect($post->fresh()->status)->toBe(Status::Published)
+        ->and(Http::recorded(fn (Request $request): bool => $request->url() === "{$graph}/user-123/threads"))->toHaveCount(4);
+});
+
 test('an Instagram publish Instagram refused ends failed without counting toward the daily limit', function () {
     config()->set('trypost.platforms.instagram.daily_post_limit', 1);
     $channel = containerLimitChannel($this, Platform::Instagram);
