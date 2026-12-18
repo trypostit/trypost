@@ -52,6 +52,7 @@ scripts:
     lsof -a -d cwd -c php -c node -Fpn 2> /dev/null \
       | awk -v dir="$PWD" '/^p/ { pid = substr($0, 2) } /^n/ && substr($0, 2) == dir { print pid }' \
       | xargs kill 2> /dev/null || true
+    pkill -f "$PWD/" || true
 
     herd workspace:delete --keep-files --force --no-interaction > /dev/null 2>&1 || true
 
