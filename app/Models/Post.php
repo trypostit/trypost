@@ -20,6 +20,7 @@ use App\Enums\TikTok\PrivacyLevel;
 use App\Exceptions\Social\ErrorCategory;
 use App\Observers\PostObserver;
 use App\Support\Media\MediaCopyBatch;
+use App\Support\Social\PublishCheckpoint;
 use Carbon\CarbonInterface;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -479,7 +480,14 @@ class Post extends Model
     /** A refused post counts when the network refused it, its last publication write. */
     public function scopePublicationRefusedBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
-        return $query->publicationRefused()->whereBetween('posts.publication_updated_at', [$from, $until]);
+        return $query->publicationRefused()->exceptDailyLimitCategory()->whereBetween('posts.publication_updated_at', [$from, $until]);
+    }
+
+    public function scopeExceptDailyLimitCategory(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $post): Builder => $post
+            ->whereNull('posts.error_context->category')
+            ->orWhere('posts.error_context->category', '!=', ErrorCategory::DailyLimit->value));
     }
 
     public function scopeCreatedVia(Builder $query, CreatedVia ...$sources): Builder
@@ -545,6 +553,7 @@ class Post extends Model
     public function scopeLastRefusalPerPlatform(Builder $query): Builder
     {
         return $query->publicationRefused()
+            ->exceptDailyLimitCategory()
             ->select('posts.platform')
             ->selectRaw('max(posts.publication_updated_at) as last_failure_at')
             ->groupBy('posts.platform');
@@ -642,6 +651,10 @@ class Post extends Model
             $this->writePublication(['retry_at' => now()]);
 
             return;
+        }
+
+        if (PublishCheckpoint::checkedDailyLimit($this->error_context)) {
+            $this->writeErrorContext([], [PublishCheckpoint::DAILY_LIMIT_CHECKED_AT]);
         }
 
         $this->update([
@@ -776,6 +789,29 @@ class Post extends Model
     {
         return $this->status === PostStatus::Published
             && $this->publish_status === PublishStatus::Deleted;
+    }
+
+    public function isFailedForDailyLimit(): bool
+    {
+        if ($this->status !== PostStatus::Failed) {
+            return false;
+        }
+
+        if (PublishCheckpoint::mayHaveReachedNetwork($this->error_context)) {
+            return false;
+        }
+
+        return ErrorCategory::tryFromContext($this->error_context) === ErrorCategory::DailyLimit;
+    }
+
+    public function markPublicationPending(): void
+    {
+        $this->writePublication([
+            'publish_status' => PublishStatus::Pending,
+            'error_message' => null,
+            'error_context' => PublishCheckpoint::keptForReschedule($this->error_context),
+            'retry_at' => null,
+        ]);
     }
 
     public function isPublicationWaitingForLimitRetry(): bool

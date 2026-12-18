@@ -46,13 +46,21 @@ final class ThreadProgress
     }
 
     /**
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function publishedCount(?array $context): int
+    {
+        return self::publishedSegments($context)->count();
+    }
+
+    /**
      * The failure message of a thread that stopped with part of it live.
      *
      * @param  array<string, mixed>|null  $context
      */
     public static function failureMessage(Post $post, string $message, ?array $context): string
     {
-        $published = self::publishedSegments($context)->count();
+        $published = self::publishedCount($context);
         $total = 1 + count(ThreadReplies::of($post->meta));
 
         if ($published > 0 && $published < $total) {

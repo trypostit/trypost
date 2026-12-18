@@ -82,7 +82,7 @@ class GoogleBusinessController extends SocialController
                 'location_not_found',
             );
         } catch (Exception $e) {
-            Log::error('Google Business Profile OAuth Error', [
+            Log::error('Google Business OAuth Error', [
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);

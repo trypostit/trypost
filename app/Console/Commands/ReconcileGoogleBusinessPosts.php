@@ -14,7 +14,7 @@ class ReconcileGoogleBusinessPosts extends Command
 {
     protected $signature = 'social:reconcile-google-business-posts';
 
-    protected $description = 'Settle Google Business Profile posts still awaiting review';
+    protected $description = 'Settle Google Business posts still awaiting review';
 
     /**
      * Google clears review in minutes, so a post checked moments ago has

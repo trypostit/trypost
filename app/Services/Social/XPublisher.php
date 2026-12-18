@@ -224,9 +224,7 @@ class XPublisher
             // X expects media_ids as strings in the tweets payload.
             $mediaIds[] = (string) $mediaId;
 
-            if (! collect(PublishCheckpoint::xAltTextMediaIds($this->post->error_context))->containsStrict((string) $mediaId)) {
-                $this->uploadAltText((string) $mediaId, $mediaItem, $segment);
-            }
+            $this->uploadAltText((string) $mediaId, $mediaItem, $segment);
         }
 
         return $mediaIds === [] ? [] : ['media' => ['media_ids' => $mediaIds]];
@@ -334,6 +332,12 @@ class XPublisher
             return;
         }
 
+        $altTextKey = PublishCheckpoint::xAltTextKey($mediaId, $alt);
+
+        if (collect(PublishCheckpoint::xAltTextKeys($this->post->error_context))->containsStrict($altTextKey)) {
+            return;
+        }
+
         try {
             $charge = $this->chargeAltText($segment);
         } catch (InsufficientBalanceException) {
@@ -359,7 +363,7 @@ class XPublisher
         $this->settle($charge, $outcome);
 
         if ($outcome === ChargeOutcome::Succeeded) {
-            $this->rememberAltText($mediaId);
+            $this->rememberAltText($altTextKey);
         }
     }
 
@@ -372,9 +376,9 @@ class XPublisher
         $this->post->writeErrorContext([PublishCheckpoint::X_MEDIA => $this->uploadedMedia]);
     }
 
-    private function rememberAltText(string $mediaId): void
+    private function rememberAltText(string $altTextKey): void
     {
-        $this->post->writeErrorContext([PublishCheckpoint::X_ALT_TEXT => [...PublishCheckpoint::xAltTextMediaIds($this->post->error_context), $mediaId]]);
+        $this->post->writeErrorContext([PublishCheckpoint::X_ALT_TEXT => [...PublishCheckpoint::xAltTextKeys($this->post->error_context), $altTextKey]]);
     }
 
     private function downloadKeepingUploadedMedia(string $url): ?string

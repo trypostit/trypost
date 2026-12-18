@@ -78,12 +78,14 @@ test('HTTP error invalid_file_upload maps to MediaFormat category', function () 
         ->and($exception->userMessage)->toBe('File does not meet API specifications.');
 });
 
-test('fail reason spam_risk_too_many_posts maps to RateLimit category', function () {
+test('fail reason spam_risk_too_many_posts maps to DailyLimit category', function () {
     $exception = TikTokPublishException::fromFailReason('spam_risk_too_many_posts');
 
     expect($exception)
         ->toBeInstanceOf(TikTokPublishException::class)
-        ->and($exception->category)->toBe(ErrorCategory::RateLimit)
+        ->and($exception->category)->toBe(ErrorCategory::DailyLimit)
+        ->and($exception->isDailyLimit())->toBeTrue()
+        ->and($exception->isLimit())->toBeFalse()
         ->and($exception->userMessage)->toBe('Daily posting limit reached. Try again tomorrow.')
         ->and($exception->platformErrorCode)->toBe('spam_risk_too_many_posts');
 });
@@ -142,9 +144,10 @@ test('documented init refusals map to their category', function (string $code, i
 
     expect($exception->category)->toBe($category)
         ->and($exception->platformErrorCode)->toBe($code)
-        ->and($exception->isLimit())->toBe($category === ErrorCategory::RateLimit);
+        ->and($exception->isLimit())->toBe($category === ErrorCategory::RateLimit)
+        ->and($exception->isDailyLimit())->toBe($category === ErrorCategory::DailyLimit);
 })->with([
-    'daily post cap' => ['spam_risk_too_many_posts', 403, ErrorCategory::RateLimit],
+    'daily post cap' => ['spam_risk_too_many_posts', 403, ErrorCategory::DailyLimit],
     'pending share cap' => ['spam_risk_too_many_pending_share', 403, ErrorCategory::RateLimit],
     'active user quota' => ['reached_active_user_cap', 403, ErrorCategory::RateLimit],
     'rate limit' => ['rate_limit_exceeded', 429, ErrorCategory::RateLimit],

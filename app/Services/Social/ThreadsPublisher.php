@@ -52,8 +52,6 @@ class ThreadsPublisher
 
     private const string WORKFLOW_CAROUSEL_CHILDREN = 'carousel_children';
 
-    private const string WORKFLOW_FINAL_CONTAINER = 'final_container';
-
     private string $baseUrl;
 
     private Post $post;
@@ -185,8 +183,8 @@ class ThreadsPublisher
         $stage = data_get($workflow, 'stage');
         $containerId = $this->workflowId($workflow, 'container_id');
 
-        if ($stage === self::WORKFLOW_FINAL_CONTAINER && filled($containerId)) {
-            return $this->finishContainer($containerId, $segmentKey, self::RESUMED_STATUS_POLLS);
+        if ($stage === PublishCheckpoint::WORKFLOW_FINAL_CONTAINER && filled($containerId)) {
+            return $this->finishContainer($containerId, $segmentKey, self::RESUMED_STATUS_POLLS, PublishCheckpoint::containerPublishMayBeSent($workflow));
         }
 
         $children = $this->childContainerIds($workflow);
@@ -376,44 +374,56 @@ class ThreadsPublisher
     /**
      * A container already published (the job stopped before it saved the
      * post's id) is published again: Threads then answers with the id of the
-     * existing post instead of posting it twice.
+     * existing post instead of posting it twice. A container is marked not sent
+     * while it processes; a resumed one whose publish may have gone out (marked
+     * sent, or checkpointed before the mark) is marked sent while its status is read.
      *
      * @return array{id: string, url: ?string}
      */
-    private function finishContainer(string $containerId, string $segmentKey, int $statusPolls): array
+    private function finishContainer(string $containerId, string $segmentKey, int $statusPolls, bool $publishMayBeSent = false): array
     {
         $workflow = [
             'segment' => $segmentKey,
-            'stage' => self::WORKFLOW_FINAL_CONTAINER,
+            'stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER,
             'container_id' => $containerId,
+            PublishCheckpoint::PUBLISH_SENT => false,
         ];
 
-        $this->waitForMediaProcessing($containerId, $workflow, $statusPolls);
+        $this->waitForMediaProcessing($containerId, PublishCheckpoint::markedSent($workflow, $publishMayBeSent), $statusPolls);
 
         return $this->publishContainer($containerId, $workflow);
     }
 
     /**
+     * The workflow is marked sent before threads_publish goes out and keeps the
+     * mark until Threads answers: a timeout, a transient Graph error or a success
+     * without an id keeps it, and only a refusal, a rate limit included, drops it.
+     *
      * @param  array<string, mixed>  $workflow
      * @return array{id: string, url: ?string}
      */
     private function publishContainer(string $containerId, array $workflow): array
     {
+        $sentWorkflow = PublishCheckpoint::markedSent($workflow);
+        $this->rememberWorkflow($sentWorkflow);
+
         try {
             $response = $this->socialHttp()->post("{$this->baseUrl}/{$this->account->platform_user_id}/threads_publish", [
                 'creation_id' => $containerId,
                 'access_token' => $this->account->access_token,
             ]);
         } catch (ConnectionException) {
-            throw $this->pendingContainer($containerId, $workflow);
+            throw $this->pendingContainer($containerId, $sentWorkflow);
         }
 
         if (ThreadsMediaContainerNotFoundException::matches($response)) {
+            $this->rememberWorkflow($workflow);
+
             throw ThreadsMediaContainerNotFoundException::fromApiResponse($response);
         }
 
-        if ($response->serverError()) {
-            throw $this->pendingContainer($containerId, $workflow);
+        if ($this->publishMayHaveGoneOut($response)) {
+            throw $this->pendingContainer($containerId, $sentWorkflow);
         }
 
         if ($response->failed()) {
@@ -422,21 +432,36 @@ class ThreadsPublisher
                 'body' => $this->redactResponseBody($response->body()),
             ]);
 
+            $this->rememberWorkflow($workflow);
             $this->handleApiError($response);
         }
 
         $mediaId = (string) $response->json('id');
 
         if (blank($mediaId)) {
-            throw new ThreadsPublishException(
-                userMessage: 'Threads did not accept the post. Please publish again.',
-                category: ErrorCategory::ServerError,
-            );
+            throw $this->pendingContainer($containerId, $sentWorkflow);
         }
 
-        $this->rememberWorkflow([...$workflow, 'media_id' => $mediaId]);
+        $this->rememberWorkflow([...$sentWorkflow, 'media_id' => $mediaId]);
 
         return $this->publishedMedia($mediaId);
+    }
+
+    /**
+     * A rate limit is Threads refusing the request, not an unanswered send, so
+     * it waits for a limit retry instead of being kept as maybe sent.
+     */
+    private function publishMayHaveGoneOut(Response $response): bool
+    {
+        if ($response->serverError()) {
+            return true;
+        }
+
+        if (GraphError::isRateLimit($response)) {
+            return false;
+        }
+
+        return GraphError::isTransientFailure($response);
     }
 
     /**
@@ -490,6 +515,8 @@ class ThreadsPublisher
             }
 
             if ($status === ContainerStatus::Error) {
+                $this->rememberNotPublished($workflow);
+
                 throw new ThreadsPublishException(
                     userMessage: 'Threads media processing failed. Please try a different file.',
                     category: ErrorCategory::ServerError,
@@ -505,6 +532,9 @@ class ThreadsPublisher
     }
 
     /**
+     * A container whose publish may have gone out fails, once the retries are
+     * spent, as unavailable, which a retry resumes; one never sent starts over.
+     *
      * @param  array<string, mixed>  $workflow
      */
     private function pendingContainer(string $containerId, array $workflow): PlatformUnavailableException
@@ -514,10 +544,22 @@ class ThreadsPublisher
             context: [PublishCheckpoint::THREADS_WORKFLOW => $workflow],
             retryDelaySeconds: self::STATUS_RETRY_DELAY_SECONDS,
             maxRetries: self::STATUS_MAX_RETRIES,
-            failure: new ThreadsPublishException(
-                userMessage: 'Threads took too long to process the media. Please try again.',
-                category: ErrorCategory::ServerError,
-            ),
+            failure: $this->processingTimeout($workflow),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $workflow
+     */
+    private function processingTimeout(array $workflow): ?ThreadsPublishException
+    {
+        if (PublishCheckpoint::containerPublishMayBeSent($workflow)) {
+            return null;
+        }
+
+        return new ThreadsPublishException(
+            userMessage: 'Threads took too long to process the media. Please try again.',
+            category: ErrorCategory::ServerError,
         );
     }
 
@@ -559,6 +601,14 @@ class ThreadsPublisher
         $this->post->writePublication([
             'error_context' => [...($this->post->error_context ?? []), PublishCheckpoint::THREADS_WORKFLOW => $workflow],
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $workflow
+     */
+    private function rememberNotPublished(array $workflow): void
+    {
+        transform(PublishCheckpoint::notPublishedFinalContainer($workflow), $this->rememberWorkflow(...));
     }
 
     private function forgetWorkflow(): void

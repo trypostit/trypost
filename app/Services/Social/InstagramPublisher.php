@@ -52,8 +52,6 @@ class InstagramPublisher
 
     private const string WORKFLOW_CAROUSEL_CHILDREN = 'carousel_children';
 
-    private const string WORKFLOW_FINAL_CONTAINER = 'final_container';
-
     /** The result key of a post published without its first comment (`InstagramCommentSkippedException`). */
     public const string COMMENT_SKIPPED = 'instagram_comment_skipped';
 
@@ -184,11 +182,7 @@ class InstagramPublisher
             return false;
         }
 
-        if (InstagramPublishException::isRateLimit($response) || InstagramPublishException::isDocumentedRejection($response)) {
-            return false;
-        }
-
-        return GraphError::isTransientFailure($response);
+        return $this->publishMayHaveGoneOut($response);
     }
 
     private function unconfirmedComment(?Response $response = null): InstagramPublishException
@@ -551,11 +545,11 @@ class InstagramPublisher
 
         $stage = data_get($workflow, 'stage');
 
-        if ($stage === self::WORKFLOW_FINAL_CONTAINER) {
+        if ($stage === PublishCheckpoint::WORKFLOW_FINAL_CONTAINER) {
             $containerId = $this->stringId(data_get($workflow, 'container_id'));
 
             if ($containerId !== null) {
-                return $this->finishContainer($instagramId, $accessToken, $containerId);
+                return $this->finishContainer($instagramId, $accessToken, $containerId, PublishCheckpoint::containerPublishMayBeSent($workflow));
             }
         }
 
@@ -580,26 +574,39 @@ class InstagramPublisher
         );
     }
 
-    private function finishContainer(string $instagramId, string $accessToken, string $containerId): array
+    /**
+     * A container is marked not sent while it processes. A resumed one whose
+     * publish may have gone out (marked sent, or checkpointed before the mark)
+     * is marked sent while its status is read, so a wait that runs out never unlocks it.
+     */
+    private function finishContainer(string $instagramId, string $accessToken, string $containerId, bool $publishMayBeSent = false): array
     {
-        $status = $this->waitForMediaProcessing($containerId, $accessToken, [
-            'stage' => self::WORKFLOW_FINAL_CONTAINER,
+        $workflow = [
+            'stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER,
             'container_id' => $containerId,
-        ]);
+            PublishCheckpoint::PUBLISH_SENT => false,
+        ];
+
+        $status = $this->waitForMediaProcessing($containerId, $accessToken, PublishCheckpoint::markedSent($workflow, $publishMayBeSent));
 
         if ($status === ContainerStatus::Published) {
             return $this->alreadyPublishedContainer($containerId);
         }
 
-        return $this->publishContainer($instagramId, $accessToken, $containerId);
+        return $this->publishContainer($instagramId, $accessToken, $containerId, $workflow);
     }
 
-    private function publishContainer(string $instagramId, string $accessToken, string $containerId): array
+    /**
+     * The workflow is marked sent before media_publish goes out and keeps the
+     * mark until Instagram answers: a documented refusal, a rate limit, or the
+     * media not being ready yet, drops it.
+     *
+     * @param  array<string, mixed>  $workflow
+     */
+    private function publishContainer(string $instagramId, string $accessToken, string $containerId, array $workflow): array
     {
-        $workflow = [
-            'stage' => self::WORKFLOW_FINAL_CONTAINER,
-            'container_id' => $containerId,
-        ];
+        $sentWorkflow = PublishCheckpoint::markedSent($workflow);
+        $this->rememberWorkflow($sentWorkflow);
 
         $publishResponse = $this->sendGraphRequest(
             fn (): Response => $this->socialHttp()->post("{$this->baseUrl}/{$instagramId}/media_publish", [
@@ -607,7 +614,7 @@ class InstagramPublisher
                 'access_token' => $accessToken,
             ]),
             $containerId,
-            $workflow,
+            $sentWorkflow,
         );
 
         if ($publishResponse->failed()) {
@@ -616,23 +623,42 @@ class InstagramPublisher
                 'body' => $this->redactResponseBody($publishResponse->body()),
             ]);
 
-            if (! InstagramPublishException::isDocumentedRejection($publishResponse)
-                && (GraphError::isTransientFailure($publishResponse) || InstagramPublishException::isMediaNotReady($publishResponse))) {
+            if (InstagramPublishException::isMediaNotReady($publishResponse)) {
+                $this->rememberWorkflow($workflow);
+
                 throw $this->pendingContainerException($containerId, $workflow, $publishResponse->status());
             }
 
+            if ($this->publishMayHaveGoneOut($publishResponse)) {
+                throw $this->pendingContainerException($containerId, $sentWorkflow, $publishResponse->status());
+            }
+
+            $this->rememberWorkflow($workflow);
             $this->handleApiError($publishResponse);
         }
 
         $mediaId = $this->stringId($publishResponse->json('id'));
 
         if (blank($mediaId)) {
-            throw $this->pendingContainerException($containerId, $workflow, $publishResponse->status());
+            throw $this->pendingContainerException($containerId, $sentWorkflow, $publishResponse->status());
         }
 
-        $this->rememberPublishedMedia($containerId, $mediaId);
+        $this->rememberWorkflow([...$sentWorkflow, 'media_id' => $mediaId]);
 
         return $this->publishedMedia($mediaId, $accessToken);
+    }
+
+    /**
+     * A rate limit is Instagram refusing the request, not an unanswered send,
+     * so it waits for a limit retry instead of being kept as maybe sent.
+     */
+    private function publishMayHaveGoneOut(Response $response): bool
+    {
+        if (GraphError::isRateLimit($response) || InstagramPublishException::isDocumentedRejection($response)) {
+            return false;
+        }
+
+        return GraphError::isTransientFailure($response);
     }
 
     protected function cropFailureException(string $message): SocialPublishException
@@ -668,36 +694,50 @@ class InstagramPublisher
         $statusCode = (string) $statusResponse->json('status_code');
         $status = ContainerStatus::tryFrom($statusCode);
 
-        return match ($status) {
-            ContainerStatus::Finished, ContainerStatus::Published => $status,
-            ContainerStatus::Error => throw $this->mediaProcessingFailedException($statusResponse),
-            ContainerStatus::Expired => throw new InstagramPublishException(
+        if ($status?->isReady()) {
+            return $status;
+        }
+
+        if ($status === ContainerStatus::Error) {
+            $this->rememberNotPublished($workflow);
+
+            throw $this->mediaProcessingFailedException($statusResponse);
+        }
+
+        if ($status === ContainerStatus::Expired) {
+            $this->rememberNotPublished($workflow);
+
+            throw new InstagramPublishException(
                 userMessage: 'Media container expired. Please try again in a few minutes.',
                 category: ErrorCategory::ServerError,
                 rawResponse: $this->redactResponseBody($statusResponse->body()),
-            ),
-            default => throw $this->pendingContainerException(
-                $containerId,
-                $workflow,
-                statusCode: $statusCode !== '' ? $statusCode : null,
-            ),
-        };
+            );
+        }
+
+        throw $this->pendingContainerException(
+            $containerId,
+            $workflow,
+            statusCode: filled($statusCode) ? $statusCode : null,
+        );
     }
 
     /**
-     * Persist the media id before the permalink fetch so a crash after
-     * media_publish can resume with the real id instead of guessing from /media.
+     * @param  array<string, mixed>  $workflow
      */
-    private function rememberPublishedMedia(string $containerId, string $mediaId): void
+    private function rememberNotPublished(array $workflow): void
+    {
+        transform(PublishCheckpoint::notPublishedFinalContainer($workflow), $this->rememberWorkflow(...));
+    }
+
+    /**
+     * @param  array<string, mixed>  $workflow
+     */
+    private function rememberWorkflow(array $workflow): void
     {
         $this->post->writePublication([
             'error_context' => [
                 ...($this->post->error_context ?? []),
-                PublishCheckpoint::INSTAGRAM_WORKFLOW => [
-                    'stage' => self::WORKFLOW_FINAL_CONTAINER,
-                    'container_id' => $containerId,
-                    'media_id' => $mediaId,
-                ],
+                PublishCheckpoint::INSTAGRAM_WORKFLOW => $workflow,
             ],
         ]);
     }

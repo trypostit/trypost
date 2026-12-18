@@ -192,7 +192,7 @@ return [
             'no_facebook_instagram_pages' => '未找到关联了 Instagram 账号的 Facebook 主页。',
             'no_youtube_channels' => '未找到 YouTube 频道，请先创建一个频道。',
             'not_linkedin_admin' => '你不是任何 LinkedIn 页面的管理员。',
-            'no_google_business_locations' => '未找到 Google 商家资料中的商家地点。请先验证你的商家。',
+            'no_google_business_locations' => '未找到 Google Business 的商家地点。请先验证你的商家。',
             'location_not_found' => '未找到该商家地点。',
         ],
     ],

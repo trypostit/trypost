@@ -373,6 +373,7 @@ test('a threads container still processing when its retries run out fails as tak
             'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash($target->content), []),
             'stage' => 'final_container',
             'container_id' => 'container-123',
+            PublishCheckpoint::PUBLISH_SENT => false,
         ],
         'processing_retry_count' => 120,
     ]]);

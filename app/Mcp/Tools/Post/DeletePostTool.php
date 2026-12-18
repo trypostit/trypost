@@ -20,7 +20,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(false)]
-#[Description('Delete a post from TryPost permanently; this cannot be undone. A post is never removed from the network where it was published. Posts that are publishing, published or failed cannot be changed or deleted. A member who needs approval may delete only posts they wrote, or requests they made that are still pending approval.')]
+#[Description('Delete a post from TryPost permanently; this cannot be undone. A post is never removed from the network where it was published. Posts that are publishing, published or failed cannot be changed or deleted, except a post that failed for its channel\'s daily posting limit, which never reached the network: it can be rescheduled, published again, edited or deleted like a scheduled post; an edit of it must send a status (draft, scheduled or publishing). A member who needs approval may delete only posts they wrote, or requests they made that are still pending approval.')]
 class DeletePostTool extends Tool
 {
     use AuthorizesMcpTool;

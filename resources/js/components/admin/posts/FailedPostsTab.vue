@@ -23,8 +23,9 @@ import { createdViaLabel, postCreatedVia } from '@/lib/admin/publishing';
 import { blank, filled, transform } from '@/lib/helpers';
 import { MISSING_VALUE } from '@/lib/utils';
 import { store as retryStore } from '@/routes/admin/posts/retry';
-import type { AdminFailedPost, ErrorCategory, RetryCheck } from '@/types/admin/posts';
+import type { AdminFailedPost, RetryCheck } from '@/types/admin/posts';
 import type { AdminDetailRow, ScrollPage } from '@/types/admin/shared';
+import type { ErrorCategory } from '@/types/error-category';
 import type { PlatformValue } from '@/types/platform';
 import { isConnectionLost } from '@/types/social-account-status';
 

@@ -1,5 +1,5 @@
 /**
- * Google Business Profile Local Post helpers shared by the editor settings
+ * Google Business Local Post helpers shared by the editor settings
  * panel, the preview, and the publish compliance gate.
  */
 

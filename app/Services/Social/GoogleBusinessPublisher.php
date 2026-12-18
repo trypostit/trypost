@@ -53,7 +53,7 @@ class GoogleBusinessPublisher
                 $account->access_token,
                 $this->url('local_posts_api', "/{$locationId}/localPosts"),
                 $this->payload($post),
-                'Google Business Profile post creation failed',
+                'Google Business post creation failed',
             );
             $state = LocalPostState::fromApi(data_get($created, 'state'));
 
@@ -94,7 +94,7 @@ class GoogleBusinessPublisher
         $payload = $this->getOrNull(
             $accessToken,
             $this->url('local_posts_api', "/{$fullLocationName}/media/profile"),
-            'Google Business Profile location profile photo fetch failed',
+            'Google Business location profile photo fetch failed',
             ['location' => $fullLocationName],
         );
         $url = data_get($payload, 'thumbnailUrl') ?: data_get($payload, 'googleUrl');
@@ -107,13 +107,13 @@ class GoogleBusinessPublisher
      */
     public function fetchLocalPost(SocialAccount $account, string $localPostName): array
     {
-        return $this->get(
-            $account->access_token,
-            $this->url('local_posts_api', "/{$localPostName}"),
-            [],
-            'Google Business Profile post lookup failed',
-            level: 'warning',
-        );
+        $response = $this->socialHttp()->withToken($account->access_token)->get($this->url('local_posts_api', "/{$localPostName}"));
+
+        if (! $response->successful()) {
+            throw GoogleBusinessPublishException::fromApiResponse($response);
+        }
+
+        return $response->json() ?? [];
     }
 
     /**
@@ -191,12 +191,7 @@ class GoogleBusinessPublisher
             Storage::put($path, file_get_contents($optimized));
 
             return Storage::url($path);
-        } catch (Throwable $e) {
-            Log::warning('Google Business Profile image derivative failed; sending the original', [
-                'path' => $media->path,
-                'error' => $e->getMessage(),
-            ]);
-
+        } catch (Throwable) {
             return $media->url;
         } finally {
             @unlink($input);
@@ -288,7 +283,7 @@ class GoogleBusinessPublisher
             // The Account Management API caps this at 20; asking for more is
             // silently clamped and hides the real page size.
             ['pageSize' => 20],
-            'Google Business Profile accounts fetch failed',
+            'Google Business accounts fetch failed',
             fn (array $data): array => collect(data_get($data, 'accounts', []))
                 ->map(fn (array $account): string => (string) data_get($account, 'name'))
                 ->all(),
@@ -307,7 +302,7 @@ class GoogleBusinessPublisher
                 'readMask' => 'name,title,storefrontAddress,metadata',
                 'pageSize' => 100,
             ],
-            'Google Business Profile locations fetch failed',
+            'Google Business locations fetch failed',
             fn (array $data): array => collect(data_get($data, 'locations', []))
                 ->reject(fn (array $location): bool => data_get($location, 'metadata.canOperateLocalPost') === false)
                 ->map(fn (array $location): array => $this->mapLocation($accountName, $location))
@@ -388,9 +383,9 @@ class GoogleBusinessPublisher
      * @param  array<string, mixed>  $context
      * @return array<string, mixed>
      */
-    private function get(string $token, string $url, array $query, string $message, array $context = [], string $level = 'error'): array
+    private function get(string $token, string $url, array $query, string $message, array $context = []): array
     {
-        return $this->json($this->socialHttp()->withToken($token)->get($url, $query), $message, $context, $level);
+        return $this->json($this->socialHttp()->withToken($token)->get($url, $query), $message, $context);
     }
 
     /**
@@ -418,13 +413,13 @@ class GoogleBusinessPublisher
      * @param  array<string, mixed>  $context
      * @return array<string, mixed>
      */
-    private function json(Response $response, string $message, array $context = [], string $level = 'error'): array
+    private function json(Response $response, string $message, array $context = []): array
     {
         if ($response->successful()) {
             return $response->json() ?? [];
         }
 
-        Log::log($level, $message, [
+        Log::error($message, [
             ...$context,
             'status' => $response->status(),
             'body' => $this->redactResponseBody($response->body()),

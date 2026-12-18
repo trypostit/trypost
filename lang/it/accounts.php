@@ -192,7 +192,7 @@ return [
             'no_facebook_instagram_pages' => 'Nessuna pagina Facebook con account Instagram collegati trovata.',
             'no_youtube_channels' => 'Nessun canale YouTube trovato. Crea prima un canale.',
             'not_linkedin_admin' => 'Non sei amministratore di alcuna pagina LinkedIn.',
-            'no_google_business_locations' => 'Nessuna sede di Google Business Profile trovata. Verifica prima la tua attività.',
+            'no_google_business_locations' => 'Nessuna sede di Google Business trovata. Verifica prima la tua attività.',
             'location_not_found' => 'Sede non trovata.',
         ],
     ],

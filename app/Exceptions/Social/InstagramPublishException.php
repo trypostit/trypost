@@ -59,12 +59,6 @@ class InstagramPublishException extends SocialPublishException
         );
     }
 
-    public static function isRateLimit(Response $response): bool
-    {
-        return $response->tooManyRequests()
-            || collect(GraphError::RATE_LIMIT_CODES)->containsStrict($response->json('error.code'));
-    }
-
     public static function fromApiResponse(mixed $response): static
     {
         /** @var Response $response */
@@ -96,16 +90,20 @@ class InstagramPublishException extends SocialPublishException
     {
         $documentedError = self::forSubcode($subcode);
 
-        if (filled($documentedError)) {
+        if (filled($documentedError) && data_get($documentedError, 1) !== ErrorCategory::ServerError) {
             return [...$documentedError, self::isUserRejectionSubcode($subcode)];
         }
 
-        if (self::isRateLimit($response)) {
+        if (GraphError::isRateLimit($response)) {
             return [
                 'Too many API calls. Please try again later.',
                 ErrorCategory::RateLimit,
                 collect(GraphError::ACCOUNT_RATE_LIMIT_CODES)->containsStrict($response->json('error.code')),
             ];
+        }
+
+        if (filled($documentedError)) {
+            return [...$documentedError, self::isUserRejectionSubcode($subcode)];
         }
 
         $message = $response->json('error.error_user_msg')
