@@ -194,7 +194,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
                 break;
             } catch (SocialPublishException $e) {
                 if ($e->isDailyLimit()) {
-                    $this->markFailedForNetworkQuota();
+                    $this->markFailedForDailyLimit(DailyLimit::NetworkQuota, forgetting: PublishCheckpoint::TIKTOK_PUBLISH_KEYS);
                     break;
                 }
 
@@ -382,32 +382,30 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             return true;
         }
 
-        $lock = Cache::lock("daily-limit:{$this->post->social_account_id}", self::DAILY_LIMIT_LOCK_SECONDS);
-
         try {
-            $lock->block(self::DAILY_LIMIT_LOCK_WAIT_SECONDS);
+            return Cache::lock("daily-limit:{$this->post->social_account_id}", self::DAILY_LIMIT_LOCK_SECONDS)
+                ->block(self::DAILY_LIMIT_LOCK_WAIT_SECONDS, fn (): bool => $this->startPublishingUnlessLimitReached());
         } catch (LockTimeoutException) {
             $this->release(self::DAILY_LIMIT_LOCK_RETRY_DELAY_SECONDS);
 
             return false;
         }
+    }
 
-        try {
-            $limit = DailyPostingLimit::reachedBy($this->post);
+    private function startPublishingUnlessLimitReached(): bool
+    {
+        $limit = DailyPostingLimit::reachedBy($this->post);
 
-            if (blank($limit)) {
-                $this->post->writeErrorContext([PublishCheckpoint::DAILY_LIMIT_CHECKED_AT => now()->toIso8601String()]);
-                $this->post->markPublicationPublishing();
+        if (blank($limit)) {
+            $this->post->writeErrorContext([PublishCheckpoint::DAILY_LIMIT_CHECKED_AT => now()->toIso8601String()]);
+            $this->post->markPublicationPublishing();
 
-                return true;
-            }
-
-            $this->failForDailyLimit($limit);
-
-            return false;
-        } finally {
-            $lock->release();
+            return true;
         }
+
+        $this->failForDailyLimit($limit);
+
+        return false;
     }
 
     /**
@@ -429,17 +427,6 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
         $this->markFailedForDailyLimit($limit);
         $this->updatePostStatus();
         $this->broadcastStatus();
-    }
-
-    /**
-     * The network refused the post for its own daily cap (TikTok's
-     * spam_risk_too_many_posts), so it never went live: the refused publish is
-     * forgotten, which unlocks the post and starts a new publish when it is
-     * sent again.
-     */
-    private function markFailedForNetworkQuota(): void
-    {
-        $this->markFailedForDailyLimit(DailyLimit::NetworkQuota, forgetting: PublishCheckpoint::TIKTOK_PUBLISH_KEYS);
     }
 
     /**
