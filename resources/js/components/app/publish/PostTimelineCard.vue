@@ -65,7 +65,7 @@ import {
 import date from '@/date';
 import dayjs from '@/dayjs';
 import { postPollResults } from '@/lib/app/poll';
-import { offersPublishNow, postAttemptAt, postNoTimeKey } from '@/lib/app/postCard';
+import { postAttemptAt, postNoTimeKey, postOffersPublishNow } from '@/lib/app/postCard';
 import { isDeletedOnNetwork, postPermalink } from '@/lib/app/postNetwork';
 import { postThreadOf } from '@/lib/app/postThread';
 import { compactPublicationMetrics } from '@/lib/app/publicationMetrics';
@@ -231,7 +231,7 @@ const noTimeKey = computed(() => postNoTimeKey(props.post));
 
 const isEditable = computed(() => props.post.can_edit === true);
 
-const canPublishNow = computed((): boolean => offersPublishNow(props.post, canPublishDirectly.value));
+const canPublishNow = computed((): boolean => postOffersPublishNow(props.post, canPublishDirectly.value));
 
 const timePassed = computed(
     () =>

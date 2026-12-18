@@ -53,7 +53,7 @@ export const postNoTimeKey = (post: PostCard): string => {
     return 'posts.publish.no_time';
 };
 
-export const offersPublishNow = (post: PostCard, canPublishDirectly: boolean): boolean => {
+export const postOffersPublishNow = (post: PostCard, canPublishDirectly: boolean): boolean => {
     if (!canPublishDirectly) {
         return false;
     }

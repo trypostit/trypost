@@ -48,7 +48,7 @@ import {
 import date from '@/date';
 import dayjs from '@/dayjs';
 import { postPollResults } from '@/lib/app/poll';
-import { offersPublishNow } from '@/lib/app/postCard';
+import { postOffersPublishNow } from '@/lib/app/postCard';
 import { isDeletedOnNetwork, postPermalink } from '@/lib/app/postNetwork';
 import { postThreadOf } from '@/lib/app/postThread';
 import { compactPublicationMetrics } from '@/lib/app/publicationMetrics';
@@ -241,7 +241,7 @@ const openMediaPreview = (items: MediaItem[], index: number): void => {
 
 const isEditable = computed(() => current.value.can_edit === true);
 
-const canPublishNow = computed((): boolean => offersPublishNow(current.value, canPublishDirectly.value));
+const canPublishNow = computed((): boolean => postOffersPublishNow(current.value, canPublishDirectly.value));
 
 const siblingAccount = (sibling: PostCard) => sibling.social_account ?? null;
 
