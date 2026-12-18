@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
@@ -99,4 +100,63 @@ test('the post details of a post failed for the daily limit offer Edit and Publi
     $page->assertVisible("@post-details-edit-{$limited->id}")
         ->assertVisible("@post-details-publish-now-{$limited->id}")
         ->assertNoJavaScriptErrors();
+});
+
+test('saving an edit of a post failed for the daily limit schedules it again', function () {
+    $limited = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->owner->id, 'content' => '<p>Launch day</p>']);
+    $day = now('UTC')->addDays(2);
+
+    $this->actingAs($this->owner);
+    $page = visit(route('app.posts.index', ['tab' => 'sent']));
+
+    waitFor($page, "@post-edit-{$limited->id}");
+    $page->click("@post-edit-{$limited->id}");
+    waitForOpen($page, '@post-composer-dialog');
+    waitFor($page, "@composer-caption-{$this->channel->id}");
+    $page->fill("@composer-caption-{$this->channel->id}", 'Launch day, take two')
+        ->click('@composer-schedule-trigger');
+    waitForState($page, '@composer-schedule-picker, @composer-schedule-custom', 'true');
+
+    if (blank(elementsMap($page, '@composer-schedule-picker', 'true'))) {
+        $page->click('@composer-schedule-custom');
+    }
+
+    waitFor($page, '@composer-schedule-picker');
+
+    if (blank(elementsMap($page, "@composer-schedule-day-{$day->format('Y-m-d')}:not([data-outside-view])", 'true'))) {
+        $page->click('@composer-schedule-calendar-next');
+    }
+
+    waitFor($page, "@composer-schedule-day-{$day->format('Y-m-d')}:not([data-outside-view])");
+    $page->click("@composer-schedule-day-{$day->format('Y-m-d')}")
+        ->fill('@composer-schedule-time-input', '1000')
+        ->click('@composer-schedule-done')
+        ->click('@composer-submit');
+    waitForGone($page, '@post-composer-dialog');
+    waitForDatabase($page, fn () => $limited->refresh()->status === PostStatus::Scheduled);
+
+    expect($limited->refresh()->status)->toBe(PostStatus::Scheduled)
+        ->and($limited->publish_status)->toBe(PublishStatus::Pending)
+        ->and($limited->error_context)->toBeNull()
+        ->and($limited->scheduled_at->toIso8601String())->toBe($day->setTime(10, 0)->toIso8601String())
+        ->and($limited->content)->toContain('Launch day, take two');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a post failed for the daily limit can be deleted from its card', function () {
+    $limited = failedLinkedInPost($this->channel, $this->owner->id, ErrorCategory::DailyLimit, $this->limitMessage);
+
+    $this->actingAs($this->owner);
+    $page = visit(route('app.posts.index', ['tab' => 'sent']));
+
+    waitFor($page, "@post-card-menu-{$limited->id}");
+    $page->click("@post-card-menu-{$limited->id}");
+    waitFor($page, "@post-delete-{$limited->id}");
+    $page->click("@post-delete-{$limited->id}");
+    waitFor($page, '@confirm-delete-action');
+    $page->click('@confirm-delete-action');
+    waitForGone($page, "@post-card-{$limited->id}");
+
+    expect(Post::query()->whereKey($limited->id)->exists())->toBeFalse();
+    $page->assertNoJavaScriptErrors();
 });
