@@ -142,7 +142,7 @@ class SocialAccount extends Model
 
     public function dailyPostingLimit(): int
     {
-        if ($this->platform === SocialPlatform::X && filled($this->verified_badge)) {
+        if (filled($this->verified_badge)) {
             return config()->integer('trypost.platforms.x.daily_post_limit_verified');
         }
 
