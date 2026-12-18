@@ -361,6 +361,22 @@ test('a final publish refused for a rate limit waits for a limit retry marked no
         ->and(PublishCheckpoint::mayHaveReachedNetwork($post->fresh()->error_context))->toBeFalse();
 })->with('container final publish rate limits');
 
+test('an Instagram container creation refused for a rate limit with a server error subcode is retried, never failed as a server error', function (array $error) {
+    $post = containerLimitPost($this, containerLimitChannel($this, Platform::Instagram), ContentType::InstagramFeed);
+    $graph = Platform::Instagram->graphApiUrl();
+    Http::fake(["{$graph}/user-123/media" => Http::response(['error' => $error], 400)]);
+
+    publishContainerJob($post);
+
+    expect($post->fresh()->publish_status)->toBe(PublishStatus::Retrying)
+        ->and(ErrorCategory::tryFromContext($post->fresh()->error_context))->toBe(ErrorCategory::PlatformUnavailable)
+        ->and(PublishCheckpoint::mayHaveReachedNetwork($post->fresh()->error_context))->toBeFalse();
+    Http::assertNotSent(fn (Request $request): bool => $request->url() === "{$graph}/user-123/media_publish");
+})->with([
+    'code 4' => [['message' => 'Application request limit reached', 'code' => 4, 'error_subcode' => 2207001]],
+    'code 17' => [['message' => 'User request limit reached', 'code' => 17, 'error_subcode' => 2207032]],
+]);
+
 test('a final publish still refused for a rate limit after its last limit retry fails without counting toward the daily limit', function (Platform $platform, ContentType $type, string $workflowKey, string $publishPath, Closure $answer) {
     config()->set("trypost.platforms.{$platform->value}.daily_post_limit", 1);
     $channel = containerLimitChannel($this, $platform);
