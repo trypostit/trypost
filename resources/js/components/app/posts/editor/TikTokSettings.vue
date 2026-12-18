@@ -143,6 +143,16 @@ const privacyOptions = computed<TikTokPrivacyLevelValue[]>(() => {
     return fromApi.length > 0 ? fromApi : fallback;
 });
 
+const publicUnavailable = computed(() => {
+    const fromApi = props.creatorInfo?.privacy_level_options ?? [];
+
+    if (fromApi.length === 0) {
+        return false;
+    }
+
+    return !fromApi.includes(TikTokPrivacyLevel.PublicToEveryone);
+});
+
 const isSelfOnlyDisabled = (option: TikTokPrivacyLevelValue): boolean =>
     option === TikTokPrivacyLevel.SelfOnly && brandContentToggle.value;
 
@@ -258,7 +268,14 @@ watch(
                 </SelectContent>
             </Select>
             <InputError :message="privacyError" />
-            <p class="text-xs text-muted-foreground">
+            <p
+                v-if="publicUnavailable"
+                class="text-xs text-muted-foreground"
+                data-testid="tiktok-public-unavailable"
+            >
+                {{ $t('posts.form.tiktok.privacy_public_unavailable') }}
+            </p>
+            <p v-else class="text-xs text-muted-foreground">
                 {{ $t('posts.form.tiktok.privacy_hint') }}
             </p>
             <p
@@ -307,13 +324,6 @@ watch(
                 <label
                     class="flex min-h-8 items-center gap-2 text-sm"
                     :class="{ 'opacity-50': commentDisabled }"
-                    :title="
-                        commentDisabled
-                            ? $t(
-                                  'posts.form.tiktok.interaction_disabled_by_creator',
-                              )
-                            : ''
-                    "
                 >
                     <Checkbox
                         v-model="allowComments"
@@ -322,17 +332,17 @@ watch(
                     />
                     {{ $t('posts.form.tiktok.allow_comments') }}
                 </label>
+                <p
+                    v-if="commentDisabled"
+                    class="ml-6 text-xs text-muted-foreground"
+                    data-testid="tiktok-comments-turned-off"
+                >
+                    {{ $t('posts.form.tiktok.interaction_disabled_by_creator') }}
+                </p>
                 <template v-if="!isPhotoPost">
                     <label
                         class="flex min-h-8 items-center gap-2 text-sm"
                         :class="{ 'opacity-50': duetDisabled }"
-                        :title="
-                            duetDisabled
-                                ? $t(
-                                      'posts.form.tiktok.interaction_disabled_by_creator',
-                                  )
-                                : ''
-                        "
                     >
                         <Checkbox
                             v-model="allowDuet"
@@ -340,16 +350,19 @@ watch(
                         />
                         {{ $t('posts.form.tiktok.allow_duet') }}
                     </label>
+                    <p
+                        v-if="duetDisabled"
+                        class="ml-6 text-xs text-muted-foreground"
+                    >
+                        {{
+                            $t(
+                                'posts.form.tiktok.interaction_disabled_by_creator',
+                            )
+                        }}
+                    </p>
                     <label
                         class="flex min-h-8 items-center gap-2 text-sm"
                         :class="{ 'opacity-50': stitchDisabled }"
-                        :title="
-                            stitchDisabled
-                                ? $t(
-                                      'posts.form.tiktok.interaction_disabled_by_creator',
-                                  )
-                                : ''
-                        "
                     >
                         <Checkbox
                             v-model="allowStitch"
@@ -357,6 +370,16 @@ watch(
                         />
                         {{ $t('posts.form.tiktok.allow_stitch') }}
                     </label>
+                    <p
+                        v-if="stitchDisabled"
+                        class="ml-6 text-xs text-muted-foreground"
+                    >
+                        {{
+                            $t(
+                                'posts.form.tiktok.interaction_disabled_by_creator',
+                            )
+                        }}
+                    </p>
                 </template>
             </div>
         </SettingsRow>

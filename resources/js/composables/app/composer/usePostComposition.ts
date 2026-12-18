@@ -39,6 +39,7 @@ export const usePostComposition = (
     accounts: () => ComposerAccount[],
     initial?: ComposerInitialPost | null,
     initialDraft?: ComposerInitialDraft | null,
+    defaultMetaFor: (account: ComposerAccount) => Record<string, any> = () => ({}),
 ) => {
     const content = ref(initial?.content ?? initialDraft?.content ?? '');
     const media = ref<MediaItem[]>(initial?.media ?? initialDraft?.media ?? []);
@@ -79,7 +80,7 @@ export const usePostComposition = (
         account: ComposerAccount,
     ): DestinationDraft & { content: string; media: MediaItem[] } => {
         const override = overrides.value[account.id] ?? {};
-        const meta = override.meta ?? {};
+        const meta = override.meta ?? defaultMetaFor(account);
         const resolvedMedia = destinationMedia(override);
 
         return {

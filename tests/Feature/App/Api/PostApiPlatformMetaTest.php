@@ -1743,3 +1743,78 @@ it('still attaches media to a draft without a channel', function () {
 
     expect($post->fresh())->content_type->toBeNull()->media->toHaveCount(1);
 });
+
+it('starts a new TikTok post public to everyone with comments allowed when the creator can use them', function () {
+    $tiktok = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::TikTok]);
+    fakeTikTokCreatorInfoForDefaults([PrivacyLevel::PublicToEveryone->value, PrivacyLevel::SelfOnly->value], commentDisabled: false);
+
+    $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
+        'status' => PostStatus::Draft->value,
+        'content' => 'TikTok defaults',
+        'social_account_id' => $tiktok->id,
+        'content_type' => ContentType::TikTokVideo->value,
+    ])->assertCreated();
+
+    expect(Post::where('social_account_id', $tiktok->id)->sole()->meta)
+        ->toMatchArray(['privacy_level' => PrivacyLevel::PublicToEveryone->value, 'allow_comments' => true]);
+});
+
+it('keeps the TikTok privacy and comments a new post sends', function () {
+    $tiktok = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::TikTok]);
+    Http::preventStrayRequests();
+
+    $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
+        'status' => PostStatus::Draft->value,
+        'content' => 'TikTok chosen',
+        'social_account_id' => $tiktok->id,
+        'content_type' => ContentType::TikTokVideo->value,
+        'meta' => ['privacy_level' => PrivacyLevel::SelfOnly->value, 'allow_comments' => false],
+    ])->assertCreated();
+
+    expect(Post::where('social_account_id', $tiktok->id)->sole()->meta)
+        ->toMatchArray(['privacy_level' => PrivacyLevel::SelfOnly->value, 'allow_comments' => false]);
+});
+
+it('leaves a new TikTok post without the defaults its creator cannot use', function () {
+    $tiktok = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::TikTok]);
+    fakeTikTokCreatorInfoForDefaults([PrivacyLevel::SelfOnly->value], commentDisabled: true);
+
+    $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
+        'status' => PostStatus::Draft->value,
+        'content' => 'TikTok private creator',
+        'social_account_id' => $tiktok->id,
+        'content_type' => ContentType::TikTokVideo->value,
+    ])->assertCreated();
+
+    $meta = Post::where('social_account_id', $tiktok->id)->sole()->meta;
+    expect($meta)->not->toHaveKey('privacy_level')
+        ->and($meta['allow_comments'])->toBeFalse();
+});
+
+it('does not give an existing TikTok post the defaults on update', function () {
+    $tiktok = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::TikTok]);
+    $post = Post::factory()->forAccount($tiktok, ContentType::TikTokVideo)->draft()->create(['user_id' => $this->user->id, 'meta' => []]);
+    Http::preventStrayRequests();
+
+    $this->withHeaders($this->headers)->putJson(route('api.posts.update', $post), [
+        'status' => PostStatus::Draft->value,
+        'content' => 'Edited',
+    ])->assertOk();
+
+    expect($post->fresh()->meta)->not->toHaveKeys(['privacy_level', 'allow_comments']);
+});
+
+function fakeTikTokCreatorInfoForDefaults(array $privacyLevelOptions, bool $commentDisabled): void
+{
+    Http::fake([
+        config('trypost.platforms.tiktok.api').'/post/publish/creator_info/query/' => Http::response(['data' => [
+            'creator_nickname' => 'Tik',
+            'creator_username' => 'tiktoker',
+            'privacy_level_options' => $privacyLevelOptions,
+            'comment_disabled' => $commentDisabled,
+            'duet_disabled' => false,
+            'stitch_disabled' => false,
+            'max_video_post_duration_sec' => 600,
+        ]]),
+    ]);
+}

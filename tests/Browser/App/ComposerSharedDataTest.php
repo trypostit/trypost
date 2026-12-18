@@ -201,6 +201,71 @@ test('editing a tiktok post keeps its stored interaction flags', function () {
     expect(data_get($post->fresh()->meta, 'allow_comments'))->toBeTrue();
 });
 
+function fakeTikTokCreatorInfo(array $privacyLevelOptions, bool $commentDisabled): void
+{
+    Http::fake([
+        config('trypost.platforms.tiktok.api').'/post/publish/creator_info/query/' => Http::response(['data' => [
+            'creator_nickname' => 'Tik',
+            'creator_username' => 'tiktoker',
+            'privacy_level_options' => $privacyLevelOptions,
+            'comment_disabled' => $commentDisabled,
+            'duet_disabled' => false,
+            'stitch_disabled' => false,
+            'max_video_post_duration_sec' => 600,
+        ]]),
+    ]);
+}
+
+function saveNewTikTokDraft(mixed $page, SocialAccount $tiktok, ?Closure $beforeSave = null): void
+{
+    openComposerFromSidebar($page);
+    $page->click('@composer-add-account');
+    waitFor($page, "@composer-account-option-{$tiktok->id}");
+    $page->click("@composer-account-option-{$tiktok->id}");
+    waitFor($page, '@tiktok-allow-comments');
+
+    if ($beforeSave !== null) {
+        $beforeSave($page);
+    }
+
+    $page->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+}
+
+test('a new tiktok post starts public to everyone with comments allowed', function () {
+    [$user, , , $tiktok] = composerSharedDataSetup();
+    fakeTikTokCreatorInfo(['PUBLIC_TO_EVERYONE', 'FOLLOWER_OF_CREATOR', 'SELF_ONLY'], commentDisabled: false);
+    $this->actingAs($user);
+
+    $page = visit(route('app.insights'));
+    saveNewTikTokDraft($page, $tiktok, function (mixed $page): void {
+        $page->assertMissing('@tiktok-public-unavailable')
+            ->assertMissing('@tiktok-comments-turned-off');
+    });
+
+    $meta = Post::query()->where('social_account_id', $tiktok->id)->sole()->meta;
+    expect(data_get($meta, 'privacy_level'))->toBe('PUBLIC_TO_EVERYONE')
+        ->and(data_get($meta, 'allow_comments'))->toBeTrue();
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a new tiktok post leaves what the creator cannot use unset and says why', function () {
+    [$user, , , $tiktok] = composerSharedDataSetup();
+    fakeTikTokCreatorInfo(['SELF_ONLY'], commentDisabled: true);
+    $this->actingAs($user);
+
+    $page = visit(route('app.insights'));
+    saveNewTikTokDraft($page, $tiktok, function (mixed $page): void {
+        $page->assertSeeIn('@tiktok-public-unavailable', __('posts.form.tiktok.privacy_public_unavailable'))
+            ->assertSeeIn('@tiktok-comments-turned-off', __('posts.form.tiktok.interaction_disabled_by_creator'));
+    });
+
+    $meta = Post::query()->where('social_account_id', $tiktok->id)->sole()->meta;
+    expect(data_get($meta, 'privacy_level'))->toBeNull()
+        ->and(data_get($meta, 'allow_comments'))->toBeFalse();
+    $page->assertNoJavaScriptErrors();
+});
+
 test('editing a post shows a server media error on the item it belongs to', function () {
     [$user, $workspace] = composerSharedDataSetup();
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $workspace->id, 'timezone' => 'UTC']);

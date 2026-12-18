@@ -42,6 +42,10 @@ class CreatePosts
         ?Closure $afterCreate = null,
         array $legacyMedia = [],
     ): Collection {
+        if (is_array(data_get($composition, 'destinations'))) {
+            $composition['destinations'] = ApplyTikTokDefaults::execute($workspace, $composition['destinations']);
+        }
+
         $resolved = PostCompositionValidator::validate($workspace, $user, $composition, $legacyMedia);
         $groupId = (string) Str::uuid7();
         $pending = PostApproval::isRequired($workspace, $user, (string) data_get($resolved, 'status'));

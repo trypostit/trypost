@@ -378,6 +378,7 @@ return [
                 'private_disabled_branded' => 'Widoczności treści sponsorowanych nie można ustawić jako prywatnej.',
             ],
             'privacy_hint' => 'Dostępne opcje zależą od ustawień Twojego konta TikTok.',
+            'privacy_public_unavailable' => 'To konto TikTok jest prywatne, więc posty nie mogą być publiczne dla wszystkich. Aby publikować dla wszystkich, ustaw konto jako publiczne w TikToku.',
             'auto_add_music' => 'Automatycznie dodaj muzykę',
             'auto_add_music_hint' => 'Ta funkcja jest dostępna tylko dla zdjęć. Doda domyślną muzykę, którą możesz później zmienić.',
             'disclose' => 'Ujawnij treść filmu',
