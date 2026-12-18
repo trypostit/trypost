@@ -67,7 +67,7 @@ class DeleteUser
      */
     private static function deleteOwnedAccount(User $owner, Account $account): StrandedSettlement
     {
-        $locked = Account::query()->whereKey($account->id)->lockForUpdate()->first();
+        $locked = $account->lock();
 
         if (! $locked) {
             return StrandedSettlement::none();

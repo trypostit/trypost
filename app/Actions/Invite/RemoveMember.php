@@ -26,7 +26,7 @@ class RemoveMember
             // Serialize with DeleteWorkspace / other RemoveMember calls on this
             // account so concurrent removals cannot skip stranded cleanup.
             if ($account?->id) {
-                Account::query()->whereKey($account->id)->lockForUpdate()->first();
+                $account->lock();
             }
 
             $user = User::query()->find($userId);

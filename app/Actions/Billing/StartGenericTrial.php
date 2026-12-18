@@ -27,7 +27,7 @@ class StartGenericTrial
     public static function execute(User $user, Plan $plan, Offer $offer): void
     {
         $account = DB::transaction(function () use ($user, $plan, $offer): ?Account {
-            $account = Account::query()->lockForUpdate()->find($user->account_id);
+            $account = $user->account->lock();
 
             if ($account->onGenericTrial() || $account->subscribed(Account::SUBSCRIPTION_NAME)) {
                 return null;
