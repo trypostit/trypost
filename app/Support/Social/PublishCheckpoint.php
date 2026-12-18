@@ -59,6 +59,8 @@ final class PublishCheckpoint
 
     public const string DAILY_LIMIT_CAP = 'limit';
 
+    private const array KEEPS_X_MEDIA = [ErrorCategory::InsufficientBalance, ErrorCategory::DailyLimit];
+
     /**
      * @param  array<string, mixed>|null  $context
      */
@@ -459,15 +461,16 @@ final class PublishCheckpoint
     }
 
     /**
-     * A post refused for balance keeps the media X already holds, with its
-     * alt text, so publishing it again neither uploads nor pays for them twice.
+     * A post refused for balance or for the daily limit keeps the media X already
+     * holds, with its alt text, so publishing it again neither uploads nor pays for
+     * them twice: the limit stops a post before any X request of that attempt.
      *
      * @param  array<string, mixed>|null  $context
      * @return array<string, mixed>
      */
     private static function xMediaCheckpoints(?array $context): array
     {
-        if (ErrorCategory::tryFromContext($context) !== ErrorCategory::InsufficientBalance) {
+        if (! collect(self::KEEPS_X_MEDIA)->containsStrict(ErrorCategory::tryFromContext($context))) {
             return [];
         }
 

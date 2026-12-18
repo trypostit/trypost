@@ -1224,3 +1224,22 @@ test('Publish now on a post failed for the daily limit sends and charges the alt
         ->and(chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate))->toHaveCount(2)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - Operation::XPostCreate->priceMicros() - Operation::XMediaMetadataCreate->priceMicros());
 });
+
+test('an admin retry of a post failed for the daily limit after a balance block reuses its media and paid alt text', function () {
+    failForBalanceKeepingAltText($this->post, $this->wallet);
+    setWalletBalanceThroughLedger($this->wallet, 10_000_000);
+    config()->set('trypost.platforms.x.daily_post_limit', 1);
+    $sent = Post::factory()->forAccount($this->channel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
+    app(RetryPostForUser::class)->execute($this->post->fresh());
+
+    expect($this->post->fresh()->failedForDailyLimit())->toBeTrue();
+
+    $sent->forceFill(['submitted_at' => now()->subDays(2), 'published_at' => now()->subDays(2)])->save();
+
+    expect(app(RetryFailedPost::class)->execute($this->post->fresh()))->toBe(RetryOutcome::Queued)
+        ->and($this->post->fresh()->publish_status)->toBe(PublishStatus::Published)
+        ->and(xMediaUploads())->toHaveCount(1)
+        ->and(chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate))->toHaveCount(1)
+        ->and(chargesOf($this->post)->whereIn('operation', [Operation::XPostCreate, Operation::XPostCreateWithLink]))->toHaveCount(1)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - Operation::XPostCreate->priceMicros());
+});
