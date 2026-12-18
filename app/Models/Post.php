@@ -511,6 +511,24 @@ class Post extends Model
             ->whereRaw(self::ATTEMPTED_AT.' <= ?', [$until]);
     }
 
+    public function scopeFailedWithDailyLimitCategory(Builder $query): Builder
+    {
+        return $query->where('posts.status', PostStatus::Failed)
+            ->where('posts.error_context->category', ErrorCategory::DailyLimit->value);
+    }
+
+    /**
+     * @param  list<string>  $failedForDailyLimit
+     */
+    public function scopeStillToPublish(Builder $query, array $failedForDailyLimit): Builder
+    {
+        return $query->where(fn (Builder $post): Builder => $post
+            ->publicationIn(PublishStatus::Pending, PublishStatus::Retrying)
+            ->orWhere(fn (Builder $failed): Builder => $failed
+                ->where('posts.status', PostStatus::Failed)
+                ->whereKey($failedForDailyLimit)));
+    }
+
     public function scopeExceptDailyLimitCategory(Builder $query): Builder
     {
         return $query->where(fn (Builder $post): Builder => $post
