@@ -37,6 +37,9 @@ test('only a verified X account gets the verified limit', function (SocialAccoun
     expect($account->dailyPostingLimit())->toBe($limit);
 })->with([
     'a verified X account' => fn () => [SocialAccount::factory()->x()->make(['meta' => ['x_verified_type' => 'blue']]), 100],
+    'an X business account' => fn () => [SocialAccount::factory()->x()->make(['meta' => ['x_verified_type' => 'business']]), 100],
+    'an X government account' => fn () => [SocialAccount::factory()->x()->make(['meta' => ['x_verified_type' => 'government']]), 100],
+    'an X account without a badge' => fn () => [SocialAccount::factory()->x()->make(['meta' => ['x_verified_type' => 'none']]), 50],
     'a plain X account' => fn () => [SocialAccount::factory()->x()->make(), 50],
     'an Instagram account with a verified badge in its meta' => fn () => [SocialAccount::factory()->instagram()->make(['meta' => ['x_verified_type' => 'blue']]), 50],
 ]);

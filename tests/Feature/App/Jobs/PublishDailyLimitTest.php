@@ -12,6 +12,7 @@ use App\Enums\Webhook\EventType;
 use App\Events\PostStatusUpdated;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\ErrorCategory;
+use App\Exceptions\Social\LinkedInPublishException;
 use App\Jobs\DispatchWebhook;
 use App\Jobs\PublishToSocialPlatform;
 use App\Jobs\SendNotification;
@@ -325,3 +326,78 @@ test('other networks never read a quota', function () {
     Http::assertNothingSent();
     expect($post->fresh()->status)->toBe(Status::Published);
 });
+
+test('a channel publishes while another channel of the workspace holds its daily limit lock', function () {
+    Sleep::fake(syncWithCarbon: true);
+    $linkedInPost = dailyLimitDuePost($this, dailyLimitAccount($this));
+    dailyLimitPublisherPublishes(LinkedInPublisher::class);
+    $linkedInJob = (new PublishToSocialPlatform($linkedInPost))->withFakeQueueInteractions();
+    fakePublishingQuota(function () use ($linkedInJob) {
+        $linkedInJob->handle();
+
+        return Http::response(['data' => [['quota_usage' => 0, 'config' => ['quota_total' => 100]]]]);
+    });
+    $instagramPost = dailyLimitDuePost($this, dailyLimitAccount($this, Platform::Instagram));
+    dailyLimitPublisherPublishes(InstagramPublisher::class);
+
+    (new PublishToSocialPlatform($instagramPost))->handle();
+
+    $linkedInJob->assertNotReleased();
+    expect($linkedInPost->fresh()->status)->toBe(Status::Published)
+        ->and($instagramPost->fresh()->status)->toBe(Status::Published);
+});
+
+test('a post waiting for a rate limit retry keeps its check marker, counts toward the limit and is not checked again', function () {
+    config()->set('trypost.platforms.linkedin.daily_post_limit', 2);
+    $account = dailyLimitAccount($this);
+    dailyLimitSentPosts($account, 1);
+    $post = dailyLimitDuePost($this, $account);
+    $publisher = Mockery::mock(LinkedInPublisher::class);
+    $publisher->shouldReceive('publish')->once()->andThrow(new LinkedInPublishException('Too many requests', ErrorCategory::RateLimit));
+    $publisher->shouldReceive('publish')->once()->andReturn(['id' => 'live-1', 'url' => 'https://example.test/live-1']);
+    app()->instance(LinkedInPublisher::class, $publisher);
+
+    (new PublishToSocialPlatform($post))->handle();
+
+    expect($post->fresh()->publish_status)->toBe(PublishStatus::Retrying)
+        ->and(ErrorCategory::tryFromContext($post->fresh()->error_context))->toBe(ErrorCategory::RateLimit)
+        ->and(data_get($post->fresh()->error_context, PublishCheckpoint::DAILY_LIMIT_CHECKED_AT))->not->toBeNull()
+        ->and(DailyPostingLimit::reachedBy(dailyLimitDuePost($this, $account)))->toBe(DailyLimit::Channel);
+
+    dailyLimitSentPosts($account, 1);
+    $this->travelTo($post->fresh()->retry_at->addMinute());
+    (new PublishToSocialPlatform($post->fresh()))->handle();
+
+    expect($post->fresh()->publish_status)->toBe(PublishStatus::Published);
+});
+
+test('a daily limit failure tells the open pages', function () {
+    config()->set('trypost.platforms.linkedin.daily_post_limit', 1);
+    $account = dailyLimitAccount($this);
+    dailyLimitSentPosts($account, 1);
+    $post = dailyLimitDuePost($this, $account);
+    dailyLimitPublisherNeverCalled(LinkedInPublisher::class);
+
+    (new PublishToSocialPlatform($post))->handle();
+
+    Event::assertDispatched(
+        PostStatusUpdated::class,
+        fn (PostStatusUpdated $event): bool => $event->post->is($post) && $event->post->publish_status === PublishStatus::Failed,
+    );
+});
+
+test('the network quota is not read when the channel limit already refused the post', function (Platform $platform) {
+    config()->set("trypost.platforms.{$platform->value}.daily_post_limit", 1);
+    fakePublishingQuota();
+    $account = dailyLimitAccount($this, $platform);
+    dailyLimitSentPosts($account, 1);
+    $post = dailyLimitDuePost($this, $account);
+
+    (new PublishToSocialPlatform($post))->handle();
+
+    expect(data_get($post->fresh()->error_context, DailyPostingLimit::FAILURE_LIMIT_KEY))->toBe(DailyLimit::Channel->value);
+    Http::assertNothingSent();
+})->with([
+    'Instagram' => [Platform::Instagram],
+    'Threads' => [Platform::Threads],
+]);
