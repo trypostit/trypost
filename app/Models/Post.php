@@ -686,6 +686,10 @@ class Post extends Model
             return;
         }
 
+        if (PublishCheckpoint::passedDailyLimit($this->error_context)) {
+            $this->writeErrorContext([], [PublishCheckpoint::DAILY_LIMIT_PASSED]);
+        }
+
         $this->update([
             'status' => PostStatus::Scheduled,
             'scheduled_at' => $this->scheduled_at ?? now(),

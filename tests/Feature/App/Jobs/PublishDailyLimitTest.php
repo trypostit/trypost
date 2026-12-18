@@ -155,6 +155,28 @@ test('a post that passed is not checked again on its outage retry', function () 
         ->and($post->fresh()->status)->toBe(Status::Published);
 });
 
+test('a post sent back to scheduled by a block is checked against the limit again after the unblock', function () {
+    config()->set('trypost.platforms.linkedin.daily_post_limit', 1);
+    $account = dailyLimitAccount($this);
+    dailyLimitSentPosts($account, 1);
+    $post = dailyLimitDuePost($this, $account);
+    $post->writeErrorContext([PublishCheckpoint::DAILY_LIMIT_PASSED => now()->subHour()->toIso8601String()]);
+    $post->markPublicationPublishing();
+    dailyLimitPublisherNeverCalled(LinkedInPublisher::class);
+    $this->user->forceFill(['blocked_at' => now(), 'blocked_reason' => 'Spam'])->save();
+
+    (new PublishToSocialPlatform($post))->handle();
+
+    expect($post->fresh()->status)->toBe(Status::Scheduled)
+        ->and(data_get($post->fresh()->error_context, PublishCheckpoint::DAILY_LIMIT_PASSED))->toBeNull();
+
+    $this->user->forceFill(['blocked_at' => null, 'blocked_reason' => null])->save();
+    (new PublishToSocialPlatform($post->fresh()))->handle();
+
+    expect($post->fresh()->status)->toBe(Status::Failed)
+        ->and(data_get($post->fresh()->error_context, 'category'))->toBe(ErrorCategory::DailyLimit->value);
+});
+
 test('two publishes of one channel at one below the limit: the first goes, the second fails', function () {
     config()->set('trypost.platforms.linkedin.daily_post_limit', 2);
     $account = dailyLimitAccount($this);
