@@ -134,9 +134,6 @@ test('google business profile tokens use the rotating refresh window, not the ex
         'token_expires_at' => now()->addMinutes(15),
     ]);
 
-    // Outside the 30-minute rotating window (but inside the 24-hour extension
-    // window) — must NOT be dispatched, proving Google Business is
-    // treated as a rotating-refresh_token platform, not an extension platform.
     $outsideRotatingWindow = SocialAccount::factory()->create([
         'workspace_id' => $laterWorkspace->id,
         'platform' => Platform::GoogleBusiness,
