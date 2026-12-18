@@ -19,7 +19,7 @@ class ClaimOffer
      * is read again under a shared lock, so a claim racing an admin deleting it
      * waits for the delete and then finds the offer gone instead of failing.
      * The account row is locked first, so a default claim racing this one
-     * sees it once it gets the lock (`executeDefault()`).
+     * sees it once it gets the lock (`claimDefault()`).
      */
     public static function execute(Account $account, string $slug): ?Offer
     {
@@ -64,10 +64,10 @@ class ClaimOffer
             return null;
         }
 
-        return self::executeDefault($account);
+        return self::claimDefault($account);
     }
 
-    public static function executeDefault(Account $account): ?Offer
+    private static function claimDefault(Account $account): ?Offer
     {
         if ($account->hasActiveSubscription()) {
             return null;

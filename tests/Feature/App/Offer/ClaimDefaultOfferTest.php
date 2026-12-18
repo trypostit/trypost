@@ -278,7 +278,7 @@ test('a link claim locks the account, so a default claim in parallel waits for i
 test('a default claim locks the account before checking its offers again', function () {
     $owner = offerTestOwner();
 
-    expect(claimLocksAccount(fn () => ClaimOffer::executeDefault($owner->account)))->toBeTrue()
+    expect(claimLocksAccount(fn () => ClaimOffer::firstOrDefault($owner->account, [])))->toBeTrue()
         ->and($owner->account->currentOffer()->is($this->default))->toBeTrue();
 });
 
@@ -296,7 +296,7 @@ test('the default claim gives up when the account holds a usable offer by the ti
         DB::table('account_offer')->insert(['account_id' => $account->id, 'offer_id' => $campaign->id, 'claimed_at' => now()]);
     });
 
-    expect(ClaimOffer::executeDefault($account))->toBeNull()
+    expect(ClaimOffer::firstOrDefault($account, []))->toBeNull()
         ->and($account->offers()->pluck('offers.id')->all())->toBe([$campaign->id]);
 });
 
@@ -358,19 +358,19 @@ test('a default claim locks the account inside a transaction of its own', functi
     $owner = offerTestOwner();
     $baseline = DB::transactionLevel();
 
-    expect(accountLockLevel(fn () => ClaimOffer::executeDefault($owner->account)))->toBeGreaterThan($baseline);
+    expect(accountLockLevel(fn () => ClaimOffer::firstOrDefault($owner->account, [])))->toBeGreaterThan($baseline);
 });
 
 test('an owner with a usable claim takes no lock on the account', function () {
     $owner = offerTestOwner();
     $owner->account->offers()->attach(Offer::factory()->create(['slug' => 'bf26']), ['claimed_at' => now()]);
 
-    expect(claimLocksAccount(fn () => ClaimOffer::executeDefault($owner->account)))->toBeFalse();
+    expect(claimLocksAccount(fn () => ClaimOffer::firstOrDefault($owner->account, [])))->toBeFalse();
 });
 
 test('a default that is not available takes no lock on the account', function () {
     $this->default->update(['ends_at' => now()->subMinute()]);
     $owner = offerTestOwner();
 
-    expect(claimLocksAccount(fn () => ClaimOffer::executeDefault($owner->account)))->toBeFalse();
+    expect(claimLocksAccount(fn () => ClaimOffer::firstOrDefault($owner->account, [])))->toBeFalse();
 });
