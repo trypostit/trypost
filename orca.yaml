@@ -12,12 +12,32 @@ scripts:
         || { dropdb "$database"; exit 1; }
     fi
 
-    grep -vE '^(DB_DATABASE|REDIS_PREFIX|HORIZON_PREFIX)=' "$ORCA_ROOT_PATH/.env" > .env
-    printf '%s\n' "DB_DATABASE=$database" "REDIS_PREFIX=${database}_" "HORIZON_PREFIX=${database}_horizon:" >> .env
+    grep -vE '^(DB_DATABASE|REDIS_PREFIX|HORIZON_PREFIX|REVERB_(APP_ID|APP_KEY|APP_SECRET|HOST|PORT|SCHEME|SERVER_PORT)|VITE_PORT)=' "$ORCA_ROOT_PATH/.env" > .env
+    printf '%s\n' "DB_DATABASE=$database" "REDIS_PREFIX=$database:" "HORIZON_PREFIX=$database:horizon:" >> .env
 
     rm -f public/hot
     herd workspace:delete --keep-files --keep-database --force --no-interaction > /dev/null 2>&1 || true
     herd workspace --no-interaction > /dev/null
+
+    other_worktrees=$(ls -d "$(dirname "$PWD")"/*/.env | grep -v "^$PWD/")
+    free_port() {
+      local port=$(($1 + $(printf '%s' "$database" | cksum | cut -d ' ' -f 1) % 100))
+      while lsof -iTCP:"$port" -sTCP:LISTEN > /dev/null 2>&1 || grep -qs "^$2=$port$" $other_worktrees; do
+        port=$((port + 1))
+      done
+      echo "$port"
+    }
+    reverb_port=$(free_port 8100 REVERB_SERVER_PORT)
+
+    printf '%s\n' \
+      "VITE_PORT=$(free_port 5200 VITE_PORT)" \
+      "REVERB_APP_ID=$reverb_port" \
+      "REVERB_APP_KEY=$(openssl rand -hex 16)" \
+      "REVERB_APP_SECRET=$(openssl rand -hex 32)" \
+      "REVERB_HOST=$(grep -E '^APP_URL=' .env | cut -d / -f 3)" \
+      "REVERB_PORT=$reverb_port" \
+      "REVERB_SERVER_PORT=$reverb_port" \
+      "REVERB_SCHEME=https" >> .env
 
     composer install --no-interaction
     npm ci
@@ -25,19 +45,30 @@ scripts:
     php artisan wayfinder:generate --with-form
     php artisan storage:link
   archive: |
-    herd workspace:delete --keep-files --force --no-interaction > /dev/null || true
+    eval "$(grep -E '^(DB_(HOST|PORT|USERNAME|PASSWORD|DATABASE)|REDIS_(HOST|PORT|PASSWORD|PREFIX))=' .env)"
 
-    eval "$(grep -E '^DB_(HOST|PORT|USERNAME|PASSWORD|DATABASE)=' .env)"
+    [[ $DB_DATABASE == trypost_wt_* ]] || exit 0
 
-    if [[ $DB_DATABASE == trypost_wt_* ]]; then
-      PGHOST=$DB_HOST PGPORT=$DB_PORT PGUSER=$DB_USERNAME PGPASSWORD=$DB_PASSWORD dropdb --if-exists --force "$DB_DATABASE" || true
-    fi
+    lsof -a -d cwd -c php -c node -Fpn 2> /dev/null \
+      | awk -v dir="$PWD" '/^p/ { pid = substr($0, 2) } /^n/ && substr($0, 2) == dir { print pid }' \
+      | xargs kill 2> /dev/null || true
+
+    herd workspace:delete --keep-files --force --no-interaction > /dev/null 2>&1 || true
+
+    PGHOST=$DB_HOST PGPORT=$DB_PORT PGUSER=$DB_USERNAME PGPASSWORD=$DB_PASSWORD dropdb --if-exists --force "$DB_DATABASE" || true
+
+    [[ $REDIS_PASSWORD == null ]] || export REDISCLI_AUTH=$REDIS_PASSWORD
+    for redis_db in 0 1; do
+      redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -n "$redis_db" --scan --pattern "$REDIS_PREFIX*" \
+        | xargs redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -n "$redis_db" unlink > /dev/null 2>&1 || true
+    done
 
 setupAgentStartupPolicy: wait-for-setup
 
 defaultTabs:
   - title: Agent
-  - title: Shell
+  - title: Services
+    command: until [ -f node_modules/.package-lock.json ] && php artisan --version > /dev/null 2>&1; do sleep 2; done; npx concurrently --kill-others --names horizon,reverb,vite "php artisan horizon" "php artisan reverb:start" "npm run dev -- --strictPort --port $(grep -E '^VITE_PORT=' .env | cut -d = -f 2)"
 
 issueCommand: |
   Resolve the GitHub issue {{artifact_url}}. Read it with `gh issue view`, follow AGENTS.md and .ai/rules, and ship each fix with a test that fails without it.

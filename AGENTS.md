@@ -273,11 +273,12 @@ A function that decides between several outcomes is a list of early returns, one
 
 Each worktree Orca creates is set up by `orca.yaml` (owner decision December 2026) and gets its own state, so parallel work never touches the main checkout's:
 
-- **Its own database:** `trypost_wt_<worktree>`, a clone of the main checkout's dev database, migrated with the worktree's branch and dropped when the worktree is archived. Tests keep the shared `trypost_test`.
-- **Its own Redis prefix** (`REDIS_PREFIX`, `HORIZON_PREFIX`), so the main checkout's Horizon never runs a worktree's job against the wrong database. A worktree's jobs run only with a worker started in it.
-- **Its own site:** Herd serves it at `https://<branch>.trypost.test` (`herd workspace`, which sets `APP_URL`). Its pages load assets from a Vite started in the worktree (`npm run dev`); setup removes any `public/hot` that pointed at the main checkout's Vite.
-- Setup copies `.env` from the main checkout (keeping `APP_KEY`, which the cloned tokens need), installs Composer and npm dependencies and generates Wayfinder (`--with-form`). It never builds assets. The archive script and `issueCommand` are read from the main checkout's `orca.yaml`, so a change to them only applies once merged.
-- Broadcasting still goes through Herd's one Reverb app: an event from a worktree reaches the main checkout's open pages for records the clone shares with it (a note dropped from view until the page reloads). Each page reads its data from its own site, so no data changes.
+- **Database:** `trypost_wt_<worktree>`, a clone of the main checkout's dev database, migrated with the worktree's branch. Tests keep the shared `trypost_test`.
+- **Redis:** `REDIS_PREFIX` (`trypost_wt_<worktree>:`) covers its queues, cache and locks, and `HORIZON_PREFIX` its Horizon, so the main checkout's Horizon never runs a worktree's job.
+- **Site:** Herd serves it at `https://<branch>.trypost.test` (`herd workspace`, which sets `APP_URL` and the certificate).
+- **Reverb and Vite:** its own Reverb app (id, key and secret) on its own port, served over TLS with the worktree's Herd certificate, and its own Vite port (`REVERB_SERVER_PORT`, `VITE_PORT`, picked free from 8100 and 5200).
+- **Services tab:** runs Horizon, Reverb and Vite once setup has installed the dependencies. Setup never builds assets and keeps `APP_KEY`, which the cloned tokens need.
+- **Archive removes all of it:** it stops the worktree's processes, stops serving it in Herd (link and certificate), drops its database and deletes its Redis keys. The archive script and `issueCommand` are read from the main checkout's `orca.yaml`, so a change to them only applies once merged.
 
 ## Inertia SSR
 
