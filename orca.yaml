@@ -1,0 +1,68 @@
+scripts:
+  setup: |
+    set -o pipefail
+
+    env_value() { grep -E "^$1=" "${2:-.env}" | tail -n 1 | cut -d= -f2- | tr -d '"' || true; }
+    set_env() {
+      if grep -qE "^$1=" .env; then
+        perl -pi -e "s|^$1=.*|$1=$2|" .env
+      else
+        printf '%s=%s\n' "$1" "$2" >> .env
+      fi
+    }
+    database_exists() { [ "$(psql -d postgres -tAc "select 1 from pg_database where datname = '$1'")" = 1 ]; }
+
+    [ -f .env ] || cp "$ORCA_ROOT_PATH/.env" .env
+
+    if [ "$(env_value DB_CONNECTION)" != pgsql ]; then
+      echo 'The worktree setup gives each worktree its own PostgreSQL database; .env must use DB_CONNECTION=pgsql.' >&2
+      exit 1
+    fi
+
+    name=$(printf '%s' "$(basename "$PWD")" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '_')
+    database="trypost_wt_${name}"
+    database="${database:0:50}"
+
+    export PGHOST=$(env_value DB_HOST) PGPORT=$(env_value DB_PORT) PGUSER=$(env_value DB_USERNAME) PGPASSWORD=$(env_value DB_PASSWORD)
+    source_database=$(env_value DB_DATABASE "$ORCA_ROOT_PATH/.env")
+
+    if ! database_exists "$database"; then
+      createdb "$database"
+      pg_dump --no-owner --no-privileges "$source_database" | psql -q -v ON_ERROR_STOP=1 -d "$database" > /dev/null \
+        || { dropdb --if-exists "$database"; exit 1; }
+    fi
+
+    test_database="${database}_test"
+    database_exists "$test_database" || createdb -O "$(env_value DB_USERNAME .env.testing)" "$test_database"
+    printf 'DB_DATABASE=%s\n' "$test_database" > .env.testing.local
+
+    set_env DB_DATABASE "$database"
+    set_env REDIS_PREFIX "${database}_database_"
+    set_env HORIZON_PREFIX "${database}_horizon:"
+
+    composer install --no-interaction
+    npm ci
+    php artisan migrate --force
+    php artisan wayfinder:generate --with-form
+    php artisan storage:link
+  archive: |
+    env_value() { grep -E "^$1=" .env | tail -n 1 | cut -d= -f2- | tr -d '"' || true; }
+
+    name=$(printf '%s' "$(basename "$PWD")" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '_')
+    database="trypost_wt_${name}"
+    database="${database:0:50}"
+
+    export PGHOST=$(env_value DB_HOST) PGPORT=$(env_value DB_PORT) PGUSER=$(env_value DB_USERNAME) PGPASSWORD=$(env_value DB_PASSWORD)
+
+    for target in $(psql -d postgres -tAc "select datname from pg_database where datname = '$database' or datname ~ '^${database}_test(_test_[0-9]+)?$'" || true); do
+      dropdb --if-exists --force "$target" || true
+    done
+
+setupAgentStartupPolicy: wait-for-setup
+
+defaultTabs:
+  - title: Agent
+  - title: Shell
+
+issueCommand: |
+  Resolve the GitHub issue {{artifact_url}}. Read it with `gh issue view`, follow AGENTS.md and .ai/rules, and ship each fix with a test that fails without it.
