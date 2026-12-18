@@ -153,7 +153,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        if ($this->failForDailyLimit()) {
+        if (! $this->claimDailyLimitOrFail()) {
             return;
         }
 
@@ -371,15 +371,15 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
     /**
      * Counting the channel's posts and moving this one to publishing happen
      * under one lock, so a job of the same channel running at the same time
-     * counts this post as in flight. Returns true when the job must stop: the
+     * counts this post as in flight. Returns false when the job must stop: the
      * post failed, or the lock was busy and the job was released to try again.
      */
-    private function failForDailyLimit(): bool
+    private function claimDailyLimitOrFail(): bool
     {
         if ($this->skipsDailyLimit()) {
             $this->post->markPublicationPublishing();
 
-            return false;
+            return true;
         }
 
         $lock = Cache::lock("daily-limit:{$this->post->social_account_id}", self::DAILY_LIMIT_LOCK_SECONDS);
@@ -389,7 +389,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
         } catch (LockTimeoutException) {
             $this->release(self::DAILY_LIMIT_LOCK_RETRY_DELAY_SECONDS);
 
-            return true;
+            return false;
         }
 
         try {
@@ -399,12 +399,12 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
                 $this->post->writeErrorContext([PublishCheckpoint::DAILY_LIMIT_PASSED => now()->toIso8601String()]);
                 $this->post->markPublicationPublishing();
 
-                return false;
+                return true;
             }
 
             $this->failForReachedDailyLimit($limit);
 
-            return true;
+            return false;
         } finally {
             $lock->release();
         }
