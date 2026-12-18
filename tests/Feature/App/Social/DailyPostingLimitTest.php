@@ -146,6 +146,8 @@ test('a failed post whose request may have reached the network counts as one', f
     'an X root whose create went unanswered' => [Platform::X, [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'root', 'key' => 'x-post:key:0']]],
     'an Instagram container whose publish went unanswered' => [Platform::Instagram, [PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1', PublishCheckpoint::PUBLISH_SENT => true]]],
     'a Threads container whose publish went unanswered' => [Platform::Threads, [PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1', PublishCheckpoint::PUBLISH_SENT => true]]],
+    'an Instagram container written before the publish mark' => [Platform::Instagram, [PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1']]],
+    'a Threads container written before the publish mark' => [Platform::Threads, [PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1']]],
 ]);
 
 test('a failed post whose container never left processing does not count', function (Platform $platform, array $errorContext) {
@@ -157,8 +159,8 @@ test('a failed post whose container never left processing does not count', funct
 
     expect(DailyPostingLimit::exceededBy($post))->toBeNull();
 })->with([
-    'an Instagram container' => [Platform::Instagram, [PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1']]],
-    'a Threads container' => [Platform::Threads, [PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1']]],
+    'an Instagram container' => [Platform::Instagram, [PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1', PublishCheckpoint::PUBLISH_SENT => false]]],
+    'a Threads container' => [Platform::Threads, [PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1', PublishCheckpoint::PUBLISH_SENT => false]]],
 ]);
 
 test('a Google Business post refused in review counts at submitted_at', function () {

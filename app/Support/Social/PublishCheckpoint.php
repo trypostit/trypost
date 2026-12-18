@@ -244,7 +244,8 @@ final class PublishCheckpoint
     /**
      * A container whose publish request was sent and never answered may already
      * be live, so only a resume of that container, which reads its status first,
-     * may send it. A container still processing was never sent.
+     * may send it. Only a container marked not sent (still processing) is known
+     * not to be live: one checkpointed before the mark existed may have been sent.
      *
      * @param  array<string, mixed>|null  $workflow
      */
@@ -254,7 +255,23 @@ final class PublishCheckpoint
             return true;
         }
 
-        return data_get($workflow, self::PUBLISH_SENT) === true && filled(data_get($workflow, 'container_id'));
+        if (blank(data_get($workflow, 'container_id'))) {
+            return false;
+        }
+
+        if (data_get($workflow, 'stage') !== self::FINAL_CONTAINER) {
+            return false;
+        }
+
+        return self::containerPublishMayBeSent($workflow);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $workflow
+     */
+    public static function containerPublishMayBeSent(?array $workflow): bool
+    {
+        return data_get($workflow, self::PUBLISH_SENT) !== false;
     }
 
     /**
@@ -474,13 +491,22 @@ final class PublishCheckpoint
 
     /**
      * A Pin checked missing on Pinterest reuses the video Pinterest already
-     * processed, whatever lost its answer.
+     * processed, whatever lost its answer. A container whose publish may have
+     * gone out is resumed whatever the failure, so a retry never posts it twice.
      *
      * @param  array<string, mixed>|null  $context
      */
     private static function canResume(?array $context): bool
     {
         if (self::pinterestPinIsUnconfirmed($context)) {
+            return true;
+        }
+
+        if (self::containerMayBeLive(self::instagramWorkflow($context))) {
+            return true;
+        }
+
+        if (self::containerMayBeLive(self::threadsWorkflow($context))) {
             return true;
         }
 

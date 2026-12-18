@@ -555,7 +555,7 @@ class InstagramPublisher
             $containerId = $this->stringId(data_get($workflow, 'container_id'));
 
             if ($containerId !== null) {
-                return $this->finishContainer($instagramId, $accessToken, $containerId, data_get($workflow, PublishCheckpoint::PUBLISH_SENT) === true);
+                return $this->finishContainer($instagramId, $accessToken, $containerId, PublishCheckpoint::containerPublishMayBeSent($workflow));
             }
         }
 
@@ -581,14 +581,16 @@ class InstagramPublisher
     }
 
     /**
-     * A resumed container whose publish was already sent keeps that mark while
-     * its status is read, so a wait that runs out never unlocks it.
+     * A container is marked not sent while it processes. A resumed one whose
+     * publish may have gone out (marked sent, or checkpointed before the mark)
+     * is marked sent while its status is read, so a wait that runs out never unlocks it.
      */
     private function finishContainer(string $instagramId, string $accessToken, string $containerId, bool $publishSent = false): array
     {
         $workflow = [
             'stage' => self::WORKFLOW_FINAL_CONTAINER,
             'container_id' => $containerId,
+            PublishCheckpoint::PUBLISH_SENT => false,
         ];
 
         $status = $this->waitForMediaProcessing($containerId, $accessToken, $publishSent ? $this->sentWorkflow($workflow) : $workflow);
@@ -641,7 +643,7 @@ class InstagramPublisher
             throw $this->pendingContainerException($containerId, $sentWorkflow, $publishResponse->status());
         }
 
-        $this->rememberWorkflow([...$workflow, 'media_id' => $mediaId]);
+        $this->rememberWorkflow([...$sentWorkflow, 'media_id' => $mediaId]);
 
         return $this->publishedMedia($mediaId, $accessToken);
     }

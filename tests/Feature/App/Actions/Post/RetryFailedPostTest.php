@@ -148,13 +148,14 @@ test('it keeps an Instagram workflow checkpoint on retry', function () {
         ]);
 });
 
-test('it keeps a Threads workflow checkpoint on retry only when the failure can resume', function (string $category, bool $kept) {
+test('it keeps a Threads workflow checkpoint on retry only when the failure can resume or its publish may have gone out', function (string $category, array $mark, bool $kept) {
     Bus::fake([PublishToSocialPlatform::class]);
 
     $workflow = [
         'segment' => 'segment-hash',
         'stage' => 'final_container',
         'container_id' => 'container-123',
+        ...$mark,
     ];
     $account = SocialAccount::factory()->threads()->create([
         'workspace_id' => $this->workspace->id,
@@ -171,9 +172,11 @@ test('it keeps a Threads workflow checkpoint on retry only when the failure can 
 
     expect(data_get($failedThreads->fresh()->error_context, 'threads_workflow'))->toEqual($kept ? $workflow : null);
 })->with([
-    'timeout' => ['timeout', true],
-    'platform unavailable' => ['platform_unavailable', true],
-    'server error' => ['server_error', false],
+    'timeout' => ['timeout', [PublishCheckpoint::PUBLISH_SENT => false], true],
+    'platform unavailable' => ['platform_unavailable', [PublishCheckpoint::PUBLISH_SENT => false], true],
+    'server error' => ['server_error', [PublishCheckpoint::PUBLISH_SENT => false], false],
+    'server error after a publish that may have gone out' => ['server_error', [PublishCheckpoint::PUBLISH_SENT => true], true],
+    'server error on a container checkpointed before the publish mark' => ['server_error', [], true],
 ]);
 
 test('it keeps a pinterest upload checkpoint only when the failure can resume', function (string $category, bool $kept) {
@@ -555,6 +558,7 @@ test('an Instagram retry after a container ERROR starts a new container', functi
             'instagram_workflow' => [
                 'stage' => 'final_container',
                 'container_id' => 'container-dead',
+                PublishCheckpoint::PUBLISH_SENT => false,
             ],
             'category' => 'server_error',
         ],
@@ -605,6 +609,7 @@ test('an Instagram retry after a container EXPIRED starts a new container', func
             'instagram_workflow' => [
                 'stage' => 'final_container',
                 'container_id' => 'container-expired',
+                PublishCheckpoint::PUBLISH_SENT => false,
             ],
             'category' => 'platform_unavailable',
         ],

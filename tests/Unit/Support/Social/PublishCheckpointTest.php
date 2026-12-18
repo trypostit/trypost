@@ -117,7 +117,7 @@ test('pinterestMediaKey changes with the media item and its url', function () {
 });
 
 test('keptForReschedule keeps the uploads and containers a reschedule may reuse and drops the failure', function () {
-    $threads = ['segment' => 'segment-key', 'stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1'];
+    $threads = ['segment' => 'segment-key', 'stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1', PublishCheckpoint::PUBLISH_SENT => false];
     $pinterest = ['key' => 'media-key', 'media_id' => 'pinterest-media-1'];
     $altText = PublishCheckpoint::xAltTextKey('uploaded-1', 'alt');
 
@@ -143,7 +143,8 @@ test('reachedNetwork counts a container only once its publish was sent', functio
     expect(PublishCheckpoint::reachedNetwork([PublishCheckpoint::INSTAGRAM_WORKFLOW => $workflow]))->toBe($reached)
         ->and(PublishCheckpoint::reachedNetwork([PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', ...$workflow]]))->toBe($reached);
 })->with([
-    'processing' => [['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1'], false],
+    'processing' => [['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1', PublishCheckpoint::PUBLISH_SENT => false], false],
+    'written before the publish mark' => [['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1'], true],
     'publish sent' => [['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1', PublishCheckpoint::PUBLISH_SENT => true], true],
     'published' => [['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1', 'media_id' => 'media-1'], true],
     'carousel children' => [['stage' => 'carousel_children', 'child_container_ids' => ['child-1']], false],

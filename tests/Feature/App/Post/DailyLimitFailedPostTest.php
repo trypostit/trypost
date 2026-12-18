@@ -333,6 +333,8 @@ test('a daily limit failure on a post that already reached the network stays loc
     'a published Instagram container' => [[PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container', 'media_id' => 'published-media']]],
     'an Instagram container whose publish went unanswered' => [[PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container', PublishCheckpoint::PUBLISH_SENT => true]]],
     'a Threads container whose publish went unanswered' => [[PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container', PublishCheckpoint::PUBLISH_SENT => true]]],
+    'an Instagram container written before the publish mark' => [[PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container']]],
+    'a Threads container written before the publish mark' => [[PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container']]],
     'a published Threads post' => [[PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container', 'media_id' => 'published-media']]],
     'an unanswered X create' => [[PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'abc', 'key' => 'x-post:key:0']]],
     'an unanswered Instagram comment' => [[PublishCheckpoint::INSTAGRAM_COMMENT_PENDING => true]],
@@ -387,6 +389,12 @@ test('a retried Instagram post whose publish went unanswered resumes its contain
     expect($post->fresh()->status)->toBe(PostStatus::Published)
         ->and($post->fresh()->platform_post_id)->toBe('sent-container');
     Http::assertNotSent(fn (Request $request): bool => $request->url() === "{$graph}/ig_123456789/media");
+});
+
+test('a limit-failed Instagram post whose container was still processing can be sent again', function () {
+    $post = dailyLimitFailedInstagramPost($this, ['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'processing-container', PublishCheckpoint::PUBLISH_SENT => false]);
+
+    expect($post->failedForDailyLimit())->toBeTrue();
 });
 
 test('an edited limit-failed Instagram post builds a new container with its new caption', function () {
