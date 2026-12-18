@@ -98,17 +98,6 @@ class Offer extends Model
     }
 
     /**
-     * Claims keep whole seconds, so a link claimed in the same second as the
-     * default, waiting on the account lock behind it, ties with it: the default
-     * goes last. NULLs sort at opposite ends on PostgreSQL and MySQL, hence the
-     * CASE.
-     */
-    public function scopeDefaultLast(Builder $query): Builder
-    {
-        return $query->orderByRaw('case when offers.is_default is null then 0 else 1 end');
-    }
-
-    /**
      * Available offers the account may still use: never one it redeemed, and
      * a first-subscription offer only while it has never subscribed or
      * started a trial.

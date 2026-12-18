@@ -7,6 +7,7 @@ use App\Http\Middleware\App\CaptureOffer;
 use App\Models\Account;
 use App\Models\Offer;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -132,7 +133,7 @@ test('re-claiming refreshes claimed_at', function () {
     $this->travelTo($secondClaim);
     ClaimOffer::execute($owner->account, 'black-friday-2026');
 
-    expect($owner->account->offers()->first()->pivot->claimed_at)->toEqual($secondClaim->toDateTimeString());
+    expect(CarbonImmutable::parse($owner->account->offers()->first()->pivot->claimed_at)->equalTo($secondClaim))->toBeTrue();
 });
 
 test('a claim reads the offer again under a shared lock, so it waits for an admin deleting it', function () {

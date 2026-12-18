@@ -12,6 +12,13 @@ use Illuminate\Support\Facades\DB;
 class ClaimOffer
 {
     /**
+     * Laravel writes dates without microseconds. Claims are made one at a time
+     * under the account lock, so with them the latest claim is always later,
+     * even within one second.
+     */
+    private const CLAIMED_AT_FORMAT = 'Y-m-d H:i:s.u';
+
+    /**
      * Ties an available offer to an account without an active subscription.
      * An unknown, unavailable or already redeemed offer is ignored. A request
      * racing another one for the same claim finds it already written. The offer
@@ -40,7 +47,7 @@ class ClaimOffer
             }
 
             try {
-                DB::transaction(fn () => $account->offers()->syncWithoutDetaching([$offer->id => ['claimed_at' => now()]]));
+                DB::transaction(fn () => $account->offers()->syncWithoutDetaching([$offer->id => ['claimed_at' => now()->format(self::CLAIMED_AT_FORMAT)]]));
             } catch (UniqueConstraintViolationException) {
             }
 
