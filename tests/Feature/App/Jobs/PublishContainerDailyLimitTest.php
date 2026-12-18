@@ -151,8 +151,8 @@ test('an Instagram post whose publish went unanswered stays locked and counts to
         ->and($post->fresh()->isFailedForDailyLimit())->toBeFalse()
         ->and(DailyPostingLimit::reachedBy(containerLimitPost($this, $channel, ContentType::InstagramFeed)))->toBe(DailyLimit::Channel);
 })->with([
-    'a timeout' => fn (): Closure => fn () => throw new ConnectionException('cURL error 28: Operation timed out'),
-    'a success without an id' => fn (): Closure => fn () => Http::response([]),
+    'a timeout' => [fn () => throw new ConnectionException('cURL error 28: Operation timed out')],
+    'a success without an id' => [fn () => Http::response([])],
 ]);
 
 test('an Instagram publish answered without an id waits marked sent and resumes the same container', function () {

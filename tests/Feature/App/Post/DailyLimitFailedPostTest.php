@@ -339,6 +339,24 @@ test('a daily limit failure on a post that already reached the network stays loc
     'an unanswered Pinterest Pin' => [[PublishCheckpoint::PINTEREST_PIN_PENDING => true]],
 ]);
 
+test('Publish now, the queue and draft refuse a limit-failed post that may be live', function (ScheduleAction $action) {
+    $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
+    $post->writePublication(['error_context' => [...$post->error_context, PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'abc', 'key' => 'x-post:key:0']]]);
+
+    $this->actingAs($this->user)
+        ->put(route('app.posts.schedule.update', $post), ['action' => $action->value])
+        ->assertSessionHas('flash.banner', __('posts.flash.cannot_edit_finalized'));
+
+    expect($post->fresh()->status)->toBe(PostStatus::Failed)
+        ->and($post->fresh()->schedule_mode)->toBe(ScheduleMode::Custom)
+        ->and(PublishCheckpoint::mayHaveReachedNetwork($post->fresh()->error_context))->toBeTrue();
+    Queue::assertNotPushed(PublishPost::class);
+})->with([
+    'Publish now' => [ScheduleAction::PublishNow],
+    'add to the queue' => [ScheduleAction::QueueNext],
+    'save as draft' => [ScheduleAction::Draft],
+]);
+
 function dailyLimitFailedInstagramPost(object $test, array $workflow): Post
 {
     $channel = SocialAccount::factory()->instagram()->create([

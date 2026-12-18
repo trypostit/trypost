@@ -13,6 +13,7 @@ use App\Mcp\Tools\Post\AttachMediaFromUploadTool;
 use App\Mcp\Tools\Post\DeletePostTool;
 use App\Mcp\Tools\Post\PublishPostTool;
 use App\Mcp\Tools\Post\UpdatePostTool;
+use App\Mcp\Tools\SocialAccount\MovePostToSlotTool;
 use App\Models\Media;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -224,6 +225,30 @@ test('the API and MCP keep a limit-failed post that may be live locked', functio
         ->and(PublishCheckpoint::mayHaveReachedNetwork($post->fresh()->error_context))->toBeTrue();
     Queue::assertNotPushed(PublishPost::class);
 });
+
+test('every API and MCP way out refuses a limit-failed post that may be live', function (Closure $refuse) {
+    $post = apiDailyLimitFailedPost($this, [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'abc', 'key' => 'x-post:key:0']]);
+
+    $refuse($this, $post);
+
+    expect($post->fresh()->status)->toBe(PostStatus::Failed)
+        ->and($post->fresh()->schedule_mode)->toBe(ScheduleMode::Custom)
+        ->and(PublishCheckpoint::mayHaveReachedNetwork($post->fresh()->error_context))->toBeTrue();
+    Queue::assertNotPushed(PublishPost::class);
+})->with([
+    'API delete' => [fn (object $test, Post $post) => $test->withHeaders(['Authorization' => "Bearer {$test->plainToken}"])
+        ->deleteJson(route('api.posts.destroy', $post))
+        ->assertUnprocessable()],
+    'MCP delete' => [fn (object $test, Post $post) => TryPostServer::actingAs($test->user)->tool(DeletePostTool::class, ['post_id' => $post->id])->assertHasErrors()],
+    'MCP publish' => [fn (object $test, Post $post) => TryPostServer::actingAs($test->user)->tool(PublishPostTool::class, ['post_id' => $post->id])->assertHasErrors()],
+    'API move to a slot' => [fn (object $test, Post $post) => $test->withHeaders(['Authorization' => "Bearer {$test->plainToken}"])
+        ->putJson(route('api.channels.queue.slot', $test->channel), ['post_id' => $post->id, 'slot_at' => now('UTC')->addDays(2)->setTime(9, 0)->toIso8601ZuluString()])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['slot_at' => __('posts.errors.queue_order_stale')])],
+    'MCP move to a slot' => [fn (object $test, Post $post) => TryPostServer::actingAs($test->user)
+        ->tool(MovePostToSlotTool::class, ['account_id' => $test->channel->id, 'post_id' => $post->id, 'slot_at' => now('UTC')->addDays(2)->setTime(9, 0)->toIso8601ZuluString()])
+        ->assertHasErrors([__('posts.errors.queue_order_stale')])],
+]);
 
 function dailyLimitApiExpectPublicationPending(Post $post): void
 {
