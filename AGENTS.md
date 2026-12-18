@@ -487,7 +487,7 @@ end, no limit; `allow_promotion_codes`, `first_subscription_only` and
   A claim is never taken back:
   turning the default off or moving it to another offer only changes what is
   claimed after that, and ending the offer is how to stop it for those who hold
-  it. The marketing site sends its own fallback (its `CURRENT_OFFER` env) until
+  it. The marketing site sends its own fallback (the `CURRENT_OFFER` constant in its `src/lib/offer.ts`) until
   it is set to `null`, and that fallback is a link's offer, so it wins over the
   default.
 - **Who gets it.** Only an account owner whose account has no active
