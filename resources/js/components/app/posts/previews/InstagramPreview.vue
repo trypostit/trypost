@@ -11,8 +11,9 @@ import {
     IconRepeat,
     IconSend,
 } from '@tabler/icons-vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
+import CarouselDots from '@/components/app/posts/previews/CarouselDots.vue';
 import InstagramPreviewComment from '@/components/app/posts/previews/InstagramPreviewComment.vue';
 import PostMediaPreview from '@/components/app/posts/previews/PostMediaPreview.vue';
 import PreviewAvatar from '@/components/app/posts/previews/PreviewAvatar.vue';
@@ -60,6 +61,8 @@ const caption = computed((): string =>
         ? props.content.slice(0, CAPTION_LIMIT).trimEnd()
         : props.content,
 );
+
+const currentSlide = ref(0);
 </script>
 
 <template>
@@ -164,6 +167,7 @@ const caption = computed((): string =>
         >
             <div class="absolute inset-0">
                 <PostMediaPreview
+                    v-model:index="currentSlide"
                     :media="media"
                     :placeholder-icon="IconBrandInstagram"
                     :show-arrows="media.length > 1"
@@ -172,23 +176,20 @@ const caption = computed((): string =>
                 />
             </div>
         </div>
+        <CarouselDots
+            v-if="media.length > 1"
+            class="pt-3"
+            :media="media"
+            :active="currentSlide"
+            active-class="bg-info"
+            inactive-class="bg-border-strong"
+            data-testid="instagram-preview-dots"
+        />
         <div class="flex items-center gap-3.5 px-3 pt-3">
             <IconHeart class="size-[22px]" stroke-width="1.75" />
             <IconMessageCircle class="size-[22px]" stroke-width="1.75" />
             <IconRepeat class="size-[22px]" stroke-width="1.75" />
             <IconSend class="size-[22px]" stroke-width="1.75" />
-            <span
-                v-if="media.length > 1"
-                class="flex flex-1 justify-center gap-1"
-                data-testid="instagram-preview-dots"
-            >
-                <span
-                    v-for="(item, index) in media"
-                    :key="item.id"
-                    class="size-1.5 rounded-full"
-                    :class="index === 0 ? 'bg-info' : 'bg-border-strong'"
-                />
-            </span>
             <IconBookmark class="ml-auto size-[22px]" stroke-width="1.75" />
         </div>
         <div class="px-3 pt-2 pb-3">

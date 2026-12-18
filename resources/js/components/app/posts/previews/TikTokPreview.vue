@@ -13,6 +13,7 @@ import {
 } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
+import CarouselDots from '@/components/app/posts/previews/CarouselDots.vue';
 import PreviewAvatar from '@/components/app/posts/previews/PreviewAvatar.vue';
 import PreviewText from '@/components/app/posts/previews/PreviewText.vue';
 import PreviewVerticalCard from '@/components/app/posts/previews/PreviewVerticalCard.vue';
@@ -83,17 +84,13 @@ const caption = computed((): string =>
         </template>
         <template #footer>
             <IconBadgeCc class="size-6" stroke-width="1.5" />
-            <div
+            <CarouselDots
                 v-if="isPhoto && media.length > 1"
-                class="flex justify-center gap-1"
-            >
-                <span
-                    v-for="(item, index) in media"
-                    :key="item.id"
-                    class="size-1.5 rounded-full"
-                    :class="index === 0 ? 'bg-white' : 'bg-white/40'"
-                />
-            </div>
+                class="mx-auto w-fit translate-x-7.5 rounded-full bg-black/40 px-2.5 py-2"
+                :media="media"
+                inactive-class="bg-white/50"
+                data-testid="tiktok-preview-dots"
+            />
             <p class="flex items-center gap-2 font-semibold">
                 {{ username }}
                 <span

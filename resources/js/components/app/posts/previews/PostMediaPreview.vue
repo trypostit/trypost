@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { IconChevronLeft, IconChevronRight, IconPhoto } from '@tabler/icons-vue';
-import { computed, ref, watch, type Component } from 'vue';
+import { computed, watch, type Component } from 'vue';
 
+import CarouselDots from '@/components/app/posts/previews/CarouselDots.vue';
 import VideoPreview from '@/components/app/posts/previews/VideoPreview.vue';
 import { isVideoMedia } from '@/composables/app/useMedia';
 import type { MediaItem } from '@/types/app/media';
@@ -27,7 +28,7 @@ const props = withDefaults(defineProps<Props>(), {
     placeholderClass: 'w-full h-full flex items-center justify-center bg-muted',
 });
 
-const currentIndex = ref(0);
+const currentIndex = defineModel<number>('index', { default: 0 });
 
 watch(
     () => props.media.length,
@@ -73,34 +74,34 @@ const goToSlide = (index: number) => {
             <button
                 v-if="currentIndex > 0"
                 type="button"
-                class="absolute left-1.5 top-1/2 z-10 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 shadow-sm transition-colors hover:bg-white"
+                data-testid="preview-media-previous"
+                class="absolute left-2 top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-neutral-900 shadow-md ring-1 ring-black/5 backdrop-blur-sm transition-colors hover:bg-white"
                 @click="goToPrevious"
             >
-                <IconChevronLeft class="h-4 w-4 text-foreground" />
+                <IconChevronLeft class="size-4" stroke-width="2.5" />
             </button>
             <button
                 v-if="currentIndex < media.length - 1"
                 type="button"
-                class="absolute right-1.5 top-1/2 z-10 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 shadow-sm transition-colors hover:bg-white"
+                data-testid="preview-media-next"
+                class="absolute right-2 top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-neutral-900 shadow-md ring-1 ring-black/5 backdrop-blur-sm transition-colors hover:bg-white"
                 @click="goToNext"
             >
-                <IconChevronRight class="h-4 w-4 text-foreground" />
+                <IconChevronRight class="size-4" stroke-width="2.5" />
             </button>
         </template>
 
-        <div
+        <CarouselDots
             v-if="hasMultiple && showDots"
-            class="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1"
-        >
-            <button
-                v-for="(_, i) in media"
-                :key="i"
-                type="button"
-                class="h-[6px] w-[6px] rounded-full transition-colors"
-                :class="i === currentIndex ? dotActiveClass : dotInactiveClass"
-                @click="goToSlide(i)"
-            />
-        </div>
+            class="absolute bottom-2 left-1/2 -translate-x-1/2"
+            :media="media"
+            :active="currentIndex"
+            :active-class="dotActiveClass"
+            :inactive-class="dotInactiveClass"
+            selectable
+            data-testid="preview-media-dots"
+            @select="goToSlide"
+        />
     </template>
 
     <div v-else :class="placeholderClass">

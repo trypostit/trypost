@@ -169,6 +169,71 @@ test('the x preview lays two images side by side and three as one tall image bes
     $page->assertNoJavaScriptErrors();
 })->with([2, 3]);
 
+test('the instagram carousel preview keeps three full dots that follow the slide, shrinking the ones beside them', function () {
+    Http::fake();
+    [$user, $accounts] = composerPreviewWorkspace();
+    $media = collect(range(1, 14))->map(fn (int $index): array => [
+        'id' => (string) Str::uuid(),
+        'type' => 'image',
+        'path' => "medias/slide-{$index}.png",
+        'url' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        'mime_type' => 'image/png',
+        'original_filename' => "slide-{$index}.png",
+        'meta' => ['width' => 1080, 'height' => 1080],
+    ])->all();
+    $post = Post::factory()->forAccount($accounts['instagram'])->create(['user_id' => $user->id, 'content' => 'Carousel', 'media' => $media]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.posts.edit', $post))->resize(1440, 900);
+    waitForOpen($page, '@post-composer-dialog');
+    waitForCount($page, '@instagram-preview-dots @carousel-dot', 5);
+
+    $dots = fn (): array => elementsMap($page, '@instagram-preview-dots @carousel-dot', "`\${element.dataset.size}\${element.dataset.active === 'true' ? '*' : ''}`");
+
+    expect($dots())->toBe(['full*', 'full', 'full', 'medium', 'small']);
+
+    foreach (range(1, 3) as $slide) {
+        $page->click('@preview-media-next');
+    }
+    waitForCount($page, '@instagram-preview-dots @carousel-dot', 6);
+
+    expect($dots())->toBe(['medium', 'full', 'full', 'full*', 'medium', 'small']);
+
+    foreach (range(4, 13) as $slide) {
+        $page->click('@preview-media-next');
+    }
+    waitForGone($page, '@preview-media-next');
+    waitForCount($page, '@instagram-preview-dots @carousel-dot', 5);
+
+    expect($dots())->toBe(['small', 'medium', 'full', 'full', 'full*']);
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the tiktok photo preview shows at most five dots however many photos the post has', function () {
+    Http::fake();
+    [$user, $accounts] = composerPreviewWorkspace();
+    $media = collect(range(1, 12))->map(fn (int $index): array => [
+        'id' => (string) Str::uuid(),
+        'type' => 'image',
+        'path' => "medias/photo-{$index}.png",
+        'url' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        'mime_type' => 'image/png',
+        'original_filename' => "photo-{$index}.png",
+        'meta' => ['width' => 1080, 'height' => 1920],
+    ])->all();
+    $post = Post::factory()->forAccount($accounts['tiktok'])->create(['user_id' => $user->id, 'content' => 'Photos', 'content_type' => 'tiktok_photo', 'media' => $media]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.posts.edit', $post))->resize(1440, 900);
+    waitForOpen($page, '@post-composer-dialog');
+    waitForCount($page, '@tiktok-preview-dots @carousel-dot', 5);
+
+    expect(elementsMap($page, '@tiktok-preview-dots @carousel-dot', 'element.dataset.size'))->toBe(['full', 'full', 'full', 'medium', 'small']);
+
+    $page->assertNoJavaScriptErrors();
+});
+
 test('the composer never grays out or fades the youtube logo and the empty youtube preview shows the official logo', function () {
     Http::fake();
     [$user] = composerPreviewWorkspace();
