@@ -37,7 +37,7 @@ class MoveChannelPostToQueueSlot
                 throw self::stale();
             }
 
-            if (! self::canMove($post)) {
+            if (! $post->canTakeQueueSlot()) {
                 throw self::stale();
             }
 
@@ -63,19 +63,6 @@ class MoveChannelPostToQueueSlot
     private static function stale(): ValidationException
     {
         return ValidationException::withMessages(['slot_at' => __('posts.errors.queue_order_stale')]);
-    }
-
-    private static function canMove(Post $post): bool
-    {
-        if ($post->failedForDailyLimit()) {
-            return true;
-        }
-
-        if ($post->status !== PostStatus::Scheduled) {
-            return false;
-        }
-
-        return $post->scheduled_at?->isAfter(now()->addMinute()) === true;
     }
 
     private static function isFreeSlot(SocialAccount $channel, Post $post, CarbonImmutable $slotAt): bool

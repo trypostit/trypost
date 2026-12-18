@@ -833,6 +833,19 @@ class Post extends Model
         return ErrorCategory::tryFromContext($this->error_context) === ErrorCategory::DailyLimit;
     }
 
+    public function canTakeQueueSlot(): bool
+    {
+        if ($this->failedForDailyLimit()) {
+            return true;
+        }
+
+        if (blank($this->social_account_id)) {
+            return false;
+        }
+
+        return self::query()->whereKey($this->getKey())->scheduledOn($this->social_account_id, now()->addMinute())->exists();
+    }
+
     public function resetPublicationForReschedule(): void
     {
         $this->writePublication([
