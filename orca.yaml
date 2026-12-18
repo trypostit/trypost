@@ -49,10 +49,15 @@ scripts:
 
     [[ $DB_DATABASE == trypost_wt_* ]] || exit 0
 
-    lsof -a -d cwd -c php -c node -Fpn 2> /dev/null \
-      | awk -v dir="$PWD" '/^p/ { pid = substr($0, 2) } /^n/ && substr($0, 2) == dir { print pid }' \
-      | xargs kill 2> /dev/null || true
-    pkill -f "$PWD/" || true
+    pids=$({
+      lsof -a -d cwd -c php -c node -Fpn 2> /dev/null \
+        | awk -v dir="$PWD" '/^p/ { pid = substr($0, 2) } /^n/ && substr($0, 2) == dir { print pid }'
+      pgrep -f "$PWD/"
+    } | sort -u | paste -sd , -)
+    if [[ -n $pids ]]; then
+      kill ${pids//,/ } 2> /dev/null || true
+      for _ in {1..30}; do ps -p "$pids" > /dev/null || break; sleep 1; done
+    fi
 
     herd workspace:delete --keep-files --force --no-interaction > /dev/null 2>&1 || true
 
