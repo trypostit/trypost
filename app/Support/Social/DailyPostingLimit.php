@@ -38,7 +38,7 @@ class DailyPostingLimit
         return 1 + count(ThreadReplies::of($meta));
     }
 
-    public static function exceededBy(Post $post): ?DailyLimit
+    public static function reachedBy(Post $post): ?DailyLimit
     {
         foreach ([DailyLimit::Channel, DailyLimit::FacebookReels] as $limit) {
             if (self::exceeds($post, $limit)) {
@@ -56,7 +56,7 @@ class DailyPostingLimit
     public static function limitFor(Post $post, DailyLimit $limit): ?int
     {
         return match ($limit) {
-            DailyLimit::Channel => $post->socialAccount->dailyPostLimit(),
+            DailyLimit::Channel => $post->socialAccount->dailyPostingLimit(),
             DailyLimit::FacebookReels => $post->socialAccount->platform->dailyReelLimit(),
             DailyLimit::NetworkQuota => null,
         };
@@ -81,7 +81,7 @@ class DailyPostingLimit
 
         $cap = self::limitFor($post, $limit);
 
-        return self::used($post, $limit) + self::weight($post->platform, Arr::wrap($post->meta)) > $cap;
+        return self::countedPosts($post, $limit) + self::weight($post->platform, Arr::wrap($post->meta)) > $cap;
     }
 
     private static function applies(Post $post, DailyLimit $limit): bool
@@ -93,7 +93,7 @@ class DailyPostingLimit
         };
     }
 
-    private static function used(Post $post, DailyLimit $limit): int
+    private static function countedPosts(Post $post, DailyLimit $limit): int
     {
         $now = now();
 
@@ -105,16 +105,16 @@ class DailyPostingLimit
                 fn (Builder $query): Builder => $query->where('posts.content_type', ContentType::FacebookReel))
             ->get(['posts.platform', 'posts.meta', 'posts.publish_status', 'posts.error_context']);
 
-        return $rows->sum(fn (Post $row): int => self::usedBy($row));
+        return $rows->sum(fn (Post $row): int => self::countOf($row));
     }
 
-    private static function usedBy(Post $row): int
+    private static function countOf(Post $row): int
     {
         if ($row->publish_status !== PublishStatus::Failed) {
             return self::weight($row->platform, Arr::wrap($row->meta));
         }
 
-        if (! PublishCheckpoint::reachedNetwork($row->error_context)) {
+        if (! PublishCheckpoint::mayHaveReachedNetwork($row->error_context)) {
             return 0;
         }
 

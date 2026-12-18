@@ -99,8 +99,8 @@ test('an Instagram container that fails while processing ends failed without cou
     publishContainerJob($post);
 
     expect($post->fresh()->publish_status)->toBe(PublishStatus::Failed)
-        ->and(PublishCheckpoint::reachedNetwork($post->fresh()->error_context))->toBeFalse()
-        ->and(DailyPostingLimit::exceededBy(containerLimitPost($this, $channel, ContentType::InstagramFeed)))->toBeNull();
+        ->and(PublishCheckpoint::mayHaveReachedNetwork($post->fresh()->error_context))->toBeFalse()
+        ->and(DailyPostingLimit::reachedBy(containerLimitPost($this, $channel, ContentType::InstagramFeed)))->toBeNull();
     Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/media_publish'));
 });
 
@@ -126,8 +126,8 @@ test('a Threads container that fails while processing ends failed without counti
     publishContainerJob($post);
 
     expect($post->fresh()->publish_status)->toBe(PublishStatus::Failed)
-        ->and(PublishCheckpoint::reachedNetwork($post->fresh()->error_context))->toBeFalse()
-        ->and(DailyPostingLimit::exceededBy(containerLimitPost($this, $channel, ContentType::ThreadsPost)))->toBeNull();
+        ->and(PublishCheckpoint::mayHaveReachedNetwork($post->fresh()->error_context))->toBeFalse()
+        ->and(DailyPostingLimit::reachedBy(containerLimitPost($this, $channel, ContentType::ThreadsPost)))->toBeNull();
     Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/threads_publish'));
 });
 
@@ -145,9 +145,9 @@ test('an Instagram post whose publish went unanswered stays locked and counts to
     publishContainerJob($post);
 
     expect($post->fresh()->publish_status)->toBe(PublishStatus::Failed)
-        ->and(PublishCheckpoint::reachedNetwork($post->fresh()->error_context))->toBeTrue()
-        ->and($post->fresh()->failedForDailyLimit())->toBeFalse()
-        ->and(DailyPostingLimit::exceededBy(containerLimitPost($this, $channel, ContentType::InstagramFeed)))->toBe(DailyLimit::Channel);
+        ->and(PublishCheckpoint::mayHaveReachedNetwork($post->fresh()->error_context))->toBeTrue()
+        ->and($post->fresh()->isFailedForDailyLimit())->toBeFalse()
+        ->and(DailyPostingLimit::reachedBy(containerLimitPost($this, $channel, ContentType::InstagramFeed)))->toBe(DailyLimit::Channel);
 });
 
 test('a Threads post whose publish went unanswered stays locked and counts toward the daily limit once it fails', function (Closure $answer) {
@@ -165,9 +165,9 @@ test('a Threads post whose publish went unanswered stays locked and counts towar
 
     expect($post->fresh()->publish_status)->toBe(PublishStatus::Failed)
         ->and(ErrorCategory::tryFromContext($post->fresh()->error_context))->toBe(ErrorCategory::PlatformUnavailable)
-        ->and(PublishCheckpoint::reachedNetwork($post->fresh()->error_context))->toBeTrue()
-        ->and($post->fresh()->failedForDailyLimit())->toBeFalse()
-        ->and(DailyPostingLimit::exceededBy(containerLimitPost($this, $channel, ContentType::ThreadsPost)))->toBe(DailyLimit::Channel);
+        ->and(PublishCheckpoint::mayHaveReachedNetwork($post->fresh()->error_context))->toBeTrue()
+        ->and($post->fresh()->isFailedForDailyLimit())->toBeFalse()
+        ->and(DailyPostingLimit::reachedBy(containerLimitPost($this, $channel, ContentType::ThreadsPost)))->toBe(DailyLimit::Channel);
 })->with([
     'a server error' => fn (): Closure => fn () => Http::response(['error' => ['message' => 'Unavailable', 'code' => 2]], 503),
     'a transient Graph error' => fn (): Closure => fn () => Http::response(['error' => ['message' => 'An unexpected error has occurred', 'code' => 1]], 400),
@@ -198,7 +198,7 @@ test('a Threads post whose publish went unanswered resumes the same container wh
     publishContainerJob($post);
 
     expect($post->fresh()->publish_status)->toBe(PublishStatus::Retrying)
-        ->and($post->fresh()->failedForDailyLimit())->toBeFalse()
+        ->and($post->fresh()->isFailedForDailyLimit())->toBeFalse()
         ->and(data_get($post->fresh()->error_context, [PublishCheckpoint::THREADS_WORKFLOW, 'container_id']))->toBe('container-1')
         ->and(data_get($post->fresh()->error_context, [PublishCheckpoint::THREADS_WORKFLOW, PublishCheckpoint::PUBLISH_SENT]))->toBeTrue();
     Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), "{$graph}/container-1?"));
@@ -220,8 +220,8 @@ test('an Instagram publish Instagram refused ends failed without counting toward
     publishContainerJob($post);
 
     expect($post->fresh()->publish_status)->toBe(PublishStatus::Failed)
-        ->and(PublishCheckpoint::reachedNetwork($post->fresh()->error_context))->toBeFalse()
-        ->and(DailyPostingLimit::exceededBy(containerLimitPost($this, $channel, ContentType::InstagramFeed)))->toBeNull();
+        ->and(PublishCheckpoint::mayHaveReachedNetwork($post->fresh()->error_context))->toBeFalse()
+        ->and(DailyPostingLimit::reachedBy(containerLimitPost($this, $channel, ContentType::InstagramFeed)))->toBeNull();
 });
 
 test('a Threads publish Threads refused ends failed without counting toward the daily limit', function () {
@@ -238,15 +238,15 @@ test('a Threads publish Threads refused ends failed without counting toward the 
     publishContainerJob($post);
 
     expect($post->fresh()->publish_status)->toBe(PublishStatus::Failed)
-        ->and(PublishCheckpoint::reachedNetwork($post->fresh()->error_context))->toBeFalse()
-        ->and(DailyPostingLimit::exceededBy(containerLimitPost($this, $channel, ContentType::ThreadsPost)))->toBeNull();
+        ->and(PublishCheckpoint::mayHaveReachedNetwork($post->fresh()->error_context))->toBeFalse()
+        ->and(DailyPostingLimit::reachedBy(containerLimitPost($this, $channel, ContentType::ThreadsPost)))->toBeNull();
 });
 
 test('a resumed container whose publish may have gone out keeps it marked sent while its status cannot be read', function (Platform $platform, ContentType $type, string $workflowKey, Closure $segment, string $graph, array $mark) {
     $post = containerLimitPost($this, containerLimitChannel($this, $platform), $type);
     $post->writePublication(['error_context' => [
-        $workflowKey => [...$segment($post), 'stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container-1', ...$mark],
-        PublishCheckpoint::DAILY_LIMIT_PASSED => now()->toIso8601String(),
+        $workflowKey => [...$segment($post), 'stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'container-1', ...$mark],
+        PublishCheckpoint::DAILY_LIMIT_CHECKED_AT => now()->toIso8601String(),
     ]]);
     Http::fake(["{$graph}/container-1?*" => Http::response(['error' => ['message' => 'Unavailable', 'code' => 2, 'is_transient' => true]], 503)]);
 

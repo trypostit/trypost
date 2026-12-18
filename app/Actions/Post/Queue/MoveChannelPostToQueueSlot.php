@@ -54,7 +54,7 @@ class MoveChannelPostToQueueSlot
 
     public static function accepts(Post $post): bool
     {
-        if ($post->failedForDailyLimit()) {
+        if ($post->isFailedForDailyLimit()) {
             return true;
         }
 

@@ -28,11 +28,11 @@ final class PublishCheckpoint
      *
      * @var list<string>
      */
-    public const array TIKTOK_PUBLISH = [self::TIKTOK_PUBLISH_ID, self::TIKTOK_STATUS, self::TIKTOK_INIT_AT, self::TIKTOK_DERIVATIVE_PATHS];
+    public const array TIKTOK_PUBLISH_KEYS = [self::TIKTOK_PUBLISH_ID, self::TIKTOK_STATUS, self::TIKTOK_INIT_AT, self::TIKTOK_DERIVATIVE_PATHS];
 
     public const string INSTAGRAM_WORKFLOW = 'instagram_workflow';
 
-    public const string FINAL_CONTAINER = 'final_container';
+    public const string WORKFLOW_FINAL_CONTAINER = 'final_container';
 
     public const string PUBLISH_SENT = 'publish_sent';
 
@@ -52,14 +52,14 @@ final class PublishCheckpoint
 
     public const string PINTEREST_PIN_PENDING = 'pinterest_pin_pending';
 
-    public const string DAILY_LIMIT_PASSED = 'daily_limit_passed_at';
+    public const string DAILY_LIMIT_CHECKED_AT = 'daily_limit_passed_at';
 
     /**
      * @param  array<string, mixed>|null  $context
      */
-    public static function passedDailyLimit(?array $context): bool
+    public static function checkedDailyLimit(?array $context): bool
     {
-        return filled(data_get($context, self::DAILY_LIMIT_PASSED));
+        return filled(data_get($context, self::DAILY_LIMIT_CHECKED_AT));
     }
 
     /**
@@ -207,7 +207,7 @@ final class PublishCheckpoint
      *
      * @param  array<string, mixed>|null  $context
      */
-    public static function reachedNetwork(?array $context): bool
+    public static function mayHaveReachedNetwork(?array $context): bool
     {
         if (ThreadProgress::hasPublishedRoot($context)) {
             return true;
@@ -254,7 +254,7 @@ final class PublishCheckpoint
             return false;
         }
 
-        if (data_get($workflow, 'stage') !== self::FINAL_CONTAINER) {
+        if (data_get($workflow, 'stage') !== self::WORKFLOW_FINAL_CONTAINER) {
             return false;
         }
 

@@ -1178,7 +1178,7 @@ test('Publish now on a post failed for the daily limit after a balance block reu
     $sent = Post::factory()->forAccount($this->channel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
     app(RetryPostForUser::class)->execute($this->post->fresh());
 
-    expect($this->post->fresh()->failedForDailyLimit())->toBeTrue();
+    expect($this->post->fresh()->isFailedForDailyLimit())->toBeTrue();
 
     $sent->forceFill(['submitted_at' => now()->subDays(2), 'published_at' => now()->subDays(2)])->save();
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
@@ -1203,7 +1203,7 @@ test('Publish now on a post failed for the daily limit sends and charges the alt
     $sent = Post::factory()->forAccount($this->channel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
     app(RetryPostForUser::class)->execute($this->post->fresh());
 
-    expect($this->post->fresh()->failedForDailyLimit())->toBeTrue();
+    expect($this->post->fresh()->isFailedForDailyLimit())->toBeTrue();
 
     $sent->forceFill(['submitted_at' => now()->subDays(2), 'published_at' => now()->subDays(2)])->save();
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
@@ -1232,7 +1232,7 @@ test('an admin retry of a post failed for the daily limit after a balance block 
     $sent = Post::factory()->forAccount($this->channel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
     app(RetryPostForUser::class)->execute($this->post->fresh());
 
-    expect($this->post->fresh()->failedForDailyLimit())->toBeTrue();
+    expect($this->post->fresh()->isFailedForDailyLimit())->toBeTrue();
 
     $sent->forceFill(['submitted_at' => now()->subDays(2), 'published_at' => now()->subDays(2)])->save();
 

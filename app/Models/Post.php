@@ -480,7 +480,7 @@ class Post extends Model
     /** A refused post counts when the network refused it, its last publication write. */
     public function scopePublicationRefusedBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
-        return $query->publicationRefused()->notFailedForDailyLimit()->whereBetween('posts.publication_updated_at', [$from, $until]);
+        return $query->publicationRefused()->exceptDailyLimitCategory()->whereBetween('posts.publication_updated_at', [$from, $until]);
     }
 
     /** A failed row is only a candidate here: whether it reached the network is read from its context. */
@@ -490,16 +490,16 @@ class Post extends Model
             ->where(fn (Builder $counted): Builder => $counted
                 ->where(fn (Builder $sent): Builder => $sent
                     ->publicationIn(PublishStatus::Published, PublishStatus::Deleted, PublishStatus::PendingReview, PublishStatus::Failed, PublishStatus::Rejected)
-                    ->sentBetween($from, $until))
+                    ->attemptedBetween($from, $until))
                 ->orWhere(fn (Builder $inFlight): Builder => $inFlight
                     ->publicationIn(PublishStatus::Publishing)
                     ->where('posts.publication_updated_at', '>=', $inFlightSince))
                 ->orWhere(fn (Builder $retrying): Builder => $retrying
                     ->publicationIn(PublishStatus::Retrying)
-                    ->whereNotNull('posts.error_context->'.PublishCheckpoint::DAILY_LIMIT_PASSED)));
+                    ->whereNotNull('posts.error_context->'.PublishCheckpoint::DAILY_LIMIT_CHECKED_AT)));
     }
 
-    public function scopeSentBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
+    public function scopeAttemptedBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
         return $query->where(fn (Builder $at): Builder => $at
             ->where(fn (Builder $submitted): Builder => $submitted
@@ -516,7 +516,7 @@ class Post extends Model
                 ->where('posts.publication_updated_at', '<=', $until)));
     }
 
-    public function scopeNotFailedForDailyLimit(Builder $query): Builder
+    public function scopeExceptDailyLimitCategory(Builder $query): Builder
     {
         return $query->where(fn (Builder $post): Builder => $post
             ->whereNull('posts.error_context->category')
@@ -586,7 +586,7 @@ class Post extends Model
     public function scopeLastRefusalPerPlatform(Builder $query): Builder
     {
         return $query->publicationRefused()
-            ->notFailedForDailyLimit()
+            ->exceptDailyLimitCategory()
             ->select('posts.platform')
             ->selectRaw('max(posts.publication_updated_at) as last_failure_at')
             ->groupBy('posts.platform');
@@ -686,8 +686,8 @@ class Post extends Model
             return;
         }
 
-        if (PublishCheckpoint::passedDailyLimit($this->error_context)) {
-            $this->writeErrorContext([], [PublishCheckpoint::DAILY_LIMIT_PASSED]);
+        if (PublishCheckpoint::checkedDailyLimit($this->error_context)) {
+            $this->writeErrorContext([], [PublishCheckpoint::DAILY_LIMIT_CHECKED_AT]);
         }
 
         $this->update([
@@ -824,20 +824,20 @@ class Post extends Model
             && $this->publish_status === PublishStatus::Deleted;
     }
 
-    public function failedForDailyLimit(): bool
+    public function isFailedForDailyLimit(): bool
     {
         if ($this->status !== PostStatus::Failed) {
             return false;
         }
 
-        if (PublishCheckpoint::reachedNetwork($this->error_context)) {
+        if (PublishCheckpoint::mayHaveReachedNetwork($this->error_context)) {
             return false;
         }
 
         return ErrorCategory::tryFromContext($this->error_context) === ErrorCategory::DailyLimit;
     }
 
-    public function resetPublicationForReschedule(): void
+    public function markPublicationPending(): void
     {
         $this->writePublication([
             'publish_status' => PublishStatus::Pending,

@@ -93,7 +93,7 @@ function expectTikTokNetworkQuotaFailure(Post $post): void
         ->and(data_get($post->error_context, 'category'))->toBe(ErrorCategory::DailyLimit->value)
         ->and(data_get($post->error_context, DailyPostingLimit::FAILURE_LIMIT_KEY))->toBe(DailyLimit::NetworkQuota->value)
         ->and($post->error_context)->not->toHaveKey(LimitRetryPolicy::ATTEMPTS_KEY)
-        ->and($post->failedForDailyLimit())->toBeTrue();
+        ->and($post->isFailedForDailyLimit())->toBeTrue();
 }
 
 test('a TikTok init refused for the daily posting cap fails at once as a network quota failure', function () {
@@ -123,8 +123,8 @@ test('a TikTok publish that ends refused for the daily posting cap is unlocked, 
     $failed = $post->fresh();
     expectTikTokNetworkQuotaFailure($failed);
     expect(PublishCheckpoint::tiktokPublishId($failed->error_context))->toBeNull()
-        ->and(PublishCheckpoint::reachedNetwork($failed->error_context))->toBeFalse()
-        ->and(DailyPostingLimit::exceededBy(tiktokDailyLimitPost($this)))->toBeNull();
+        ->and(PublishCheckpoint::mayHaveReachedNetwork($failed->error_context))->toBeFalse()
+        ->and(DailyPostingLimit::reachedBy(tiktokDailyLimitPost($this)))->toBeNull();
 
     $this->actingAs($this->user)
         ->put(route('app.posts.schedule.update', $failed), ['action' => ScheduleAction::PublishNow->value])

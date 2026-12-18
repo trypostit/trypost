@@ -47,7 +47,7 @@ class PostStatusRules
 
     public static function blocksEditing(Post $post): bool
     {
-        if ($post->failedForDailyLimit()) {
+        if ($post->isFailedForDailyLimit()) {
             return false;
         }
 
@@ -60,7 +60,7 @@ class PostStatusRules
      */
     public static function blocksDeletion(Post $post): bool
     {
-        if ($post->failedForDailyLimit()) {
+        if ($post->isFailedForDailyLimit()) {
             return false;
         }
 

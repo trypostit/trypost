@@ -5,10 +5,10 @@ declare(strict_types=1);
 use App\Enums\SocialAccount\Platform;
 use App\Models\SocialAccount;
 
-test('every platform has its default daily post limit', function (Platform $platform, int $limit) {
+test('every platform has its default daily posting limit', function (Platform $platform, int $limit) {
     $account = SocialAccount::factory()->make(['platform' => $platform]);
 
-    expect($account->dailyPostLimit())->toBe($limit);
+    expect($account->dailyPostingLimit())->toBe($limit);
 })->with([
     [Platform::Instagram, 50],
     [Platform::InstagramFacebook, 50],
@@ -37,15 +37,15 @@ test('a verified X account gets the verified limit', function () {
     $verified = SocialAccount::factory()->x()->make(['meta' => ['x_verified_type' => 'blue']]);
     $plain = SocialAccount::factory()->x()->make();
 
-    expect($verified->dailyPostLimit())->toBe(100)
-        ->and($plain->dailyPostLimit())->toBe(50);
+    expect($verified->dailyPostingLimit())->toBe(100)
+        ->and($plain->dailyPostingLimit())->toBe(50);
 });
 
 test('the limit follows config', function () {
     $account = SocialAccount::factory()->tiktok()->make();
 
     config(['trypost.platforms.tiktok.daily_post_limit' => 3]);
-    expect($account->dailyPostLimit())->toBe(3);
+    expect($account->dailyPostingLimit())->toBe(3);
 });
 
 test('only Facebook has a reel limit', function () {

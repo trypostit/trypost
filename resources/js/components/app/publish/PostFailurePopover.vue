@@ -36,7 +36,7 @@ const CATEGORIES: ErrorCategory[] = [
     'daily_limit',
 ];
 
-const TRYPOST_CATEGORIES: ErrorCategory[] = ['daily_limit'];
+const CATEGORIES_WITHOUT_NETWORK_DETAILS: ErrorCategory[] = ['daily_limit'];
 
 const failureCategory = (post: PostCard): ErrorCategory => {
     const category = post.failure?.category;
@@ -57,7 +57,7 @@ const failureReasonKey = (category: ErrorCategory): string => {
 };
 
 const isFromNetwork = (category: ErrorCategory): boolean => {
-    if (TRYPOST_CATEGORIES.includes(category)) {
+    if (CATEGORIES_WITHOUT_NETWORK_DETAILS.includes(category)) {
         return false;
     }
 

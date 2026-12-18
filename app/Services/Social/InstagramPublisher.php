@@ -52,8 +52,6 @@ class InstagramPublisher
 
     private const string WORKFLOW_CAROUSEL_CHILDREN = 'carousel_children';
 
-    private const string WORKFLOW_FINAL_CONTAINER = PublishCheckpoint::FINAL_CONTAINER;
-
     /** The result key of a post published without its first comment (`InstagramCommentSkippedException`). */
     public const string COMMENT_SKIPPED = 'instagram_comment_skipped';
 
@@ -551,7 +549,7 @@ class InstagramPublisher
 
         $stage = data_get($workflow, 'stage');
 
-        if ($stage === self::WORKFLOW_FINAL_CONTAINER) {
+        if ($stage === PublishCheckpoint::WORKFLOW_FINAL_CONTAINER) {
             $containerId = $this->stringId(data_get($workflow, 'container_id'));
 
             if ($containerId !== null) {
@@ -588,7 +586,7 @@ class InstagramPublisher
     private function finishContainer(string $instagramId, string $accessToken, string $containerId, bool $publishSent = false): array
     {
         $workflow = [
-            'stage' => self::WORKFLOW_FINAL_CONTAINER,
+            'stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER,
             'container_id' => $containerId,
             PublishCheckpoint::PUBLISH_SENT => false,
         ];
@@ -711,7 +709,7 @@ class InstagramPublisher
      */
     private function containerNotPublished(array $workflow, InstagramPublishException $exception): InstagramPublishException
     {
-        if (data_get($workflow, 'stage') === self::WORKFLOW_FINAL_CONTAINER) {
+        if (data_get($workflow, 'stage') === PublishCheckpoint::WORKFLOW_FINAL_CONTAINER) {
             $this->rememberWorkflow([...$workflow, PublishCheckpoint::PUBLISH_SENT => false]);
         }
 

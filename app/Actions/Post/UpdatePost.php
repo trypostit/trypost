@@ -220,7 +220,7 @@ class UpdatePost
             $position = $slotLost ? QueuePosition::Next : $position;
             $destination = $resolved['destinations'][0];
             $occurrence = $post->currentOccurrence();
-            $recoversFromDailyLimit = $post->failedForDailyLimit();
+            $recoversFromDailyLimit = $post->isFailedForDailyLimit();
             $post->update([
                 'content' => $destination['content'],
                 'status' => $storedStatus,
@@ -233,7 +233,7 @@ class UpdatePost
             SyncOwnedMedia::execute($post, $destination['media'], $batch);
 
             if ($recoversFromDailyLimit) {
-                $post->resetPublicationForReschedule();
+                $post->markPublicationPending();
             }
 
             if (array_key_exists('label_ids', $data)) {

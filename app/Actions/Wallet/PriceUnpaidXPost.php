@@ -73,7 +73,7 @@ class PriceUnpaidXPost
 
     private function canStillGoOut(Post $post): bool
     {
-        if ($post->failedForDailyLimit()) {
+        if ($post->isFailedForDailyLimit()) {
             return true;
         }
 

@@ -145,7 +145,7 @@ test('media attached to a limit-failed post through the API or MCP keeps it fail
     $attach($this, $post, $token);
 
     expect($post->fresh()->status)->toBe(PostStatus::Failed)
-        ->and($post->fresh()->failedForDailyLimit())->toBeTrue()
+        ->and($post->fresh()->isFailedForDailyLimit())->toBeTrue()
         ->and($post->fresh()->media)->toHaveCount(1);
 })->with([
     'api' => fn (object $test, Post $post, string $token) => $test->withHeaders(['Authorization' => "Bearer {$test->plainToken}"])

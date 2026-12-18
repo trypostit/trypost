@@ -630,8 +630,8 @@ test('an Instagram retry after a resumed container reads ERROR or EXPIRED starts
     (new PublishToSocialPlatform($failedInstagram->fresh()))->handle();
 
     expect($failedInstagram->fresh()->publish_status)->toBe(PlatformStatus::Failed)
-        ->and(PublishCheckpoint::reachedNetwork($failedInstagram->fresh()->error_context))->toBeFalse()
-        ->and(DailyPostingLimit::exceededBy(Post::factory()->forAccount($account)->scheduled()->create()))->toBeNull();
+        ->and(PublishCheckpoint::mayHaveReachedNetwork($failedInstagram->fresh()->error_context))->toBeFalse()
+        ->and(DailyPostingLimit::reachedBy(Post::factory()->forAccount($account)->scheduled()->create()))->toBeNull();
 
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/media_publish'));
 
@@ -698,8 +698,8 @@ test('a Threads retry after a resumed container reads ERROR starts a new contain
     (new PublishToSocialPlatform($failedThreads->fresh()))->handle();
 
     expect($failedThreads->fresh()->publish_status)->toBe(PlatformStatus::Failed)
-        ->and(PublishCheckpoint::reachedNetwork($failedThreads->fresh()->error_context))->toBeFalse()
-        ->and(DailyPostingLimit::exceededBy(Post::factory()->forAccount($account)->scheduled()->create()))->toBeNull();
+        ->and(PublishCheckpoint::mayHaveReachedNetwork($failedThreads->fresh()->error_context))->toBeFalse()
+        ->and(DailyPostingLimit::reachedBy(Post::factory()->forAccount($account)->scheduled()->create()))->toBeNull();
 
     Http::assertNotSent(fn ($request) => str_ends_with($request->url(), '/threads_publish'));
 

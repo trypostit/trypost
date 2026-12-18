@@ -53,7 +53,7 @@ beforeEach(function () {
     ]);
 });
 
-function dailyLimitExpectPublicationReset(Post $post): void
+function dailyLimitExpectPublicationPending(Post $post): void
 {
     expect($post->publish_status)->toBe(PublishStatus::Pending)
         ->and($post->error_message)->toBeNull()
@@ -74,7 +74,7 @@ test('a limit-failed post can be rescheduled', function () {
 
     expect($post->status)->toBe(PostStatus::Scheduled)
         ->and($post->scheduled_at->toIso8601String())->toBe($tomorrow);
-    dailyLimitExpectPublicationReset($post);
+    dailyLimitExpectPublicationPending($post);
 });
 
 test('a limit-failed post can be retried with Publish now and publishes', function () {
@@ -88,7 +88,7 @@ test('a limit-failed post can be retried with Publish now and publishes', functi
     $post->refresh();
 
     expect($post->status)->toBe(PostStatus::Publishing);
-    dailyLimitExpectPublicationReset($post);
+    dailyLimitExpectPublicationPending($post);
     Queue::assertPushed(PublishPost::class);
 
     $publisher = Mockery::mock(LinkedInPublisher::class);
@@ -114,7 +114,7 @@ test('a limit-failed post can be added to the queue', function () {
     expect($post->status)->toBe(PostStatus::Scheduled)
         ->and($post->schedule_mode)->toBe(ScheduleMode::Queue)
         ->and($post->scheduled_at->isFuture())->toBeTrue();
-    dailyLimitExpectPublicationReset($post);
+    dailyLimitExpectPublicationPending($post);
 });
 
 test('a limit-failed post saved as a draft no longer carries the failure', function () {
@@ -127,7 +127,7 @@ test('a limit-failed post saved as a draft no longer carries the failure', funct
     $post->refresh();
 
     expect($post->status)->toBe(PostStatus::Draft);
-    dailyLimitExpectPublicationReset($post);
+    dailyLimitExpectPublicationPending($post);
 });
 
 test('a limit-failed post can be edited in the composer and deleted', function () {
@@ -152,7 +152,7 @@ test('a limit-failed post can be edited in the composer and deleted', function (
 
     expect($post->status)->toBe(PostStatus::Scheduled)
         ->and($post->content)->toContain('An edited caption');
-    dailyLimitExpectPublicationReset($post);
+    dailyLimitExpectPublicationPending($post);
 
     $failedAgain = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
 
@@ -174,7 +174,7 @@ test('a limit-failed post sent for approval is reset so it publishes once approv
     $post->refresh();
 
     expect($post->status)->toBe(PostStatus::PendingApproval);
-    dailyLimitExpectPublicationReset($post);
+    dailyLimitExpectPublicationPending($post);
 });
 
 test('other failed posts stay locked', function () {
@@ -277,13 +277,13 @@ test('a retried Threads post already live resumes on a channel at its daily limi
     $post = Post::factory()->forAccount($channel)->failed()->create([
         'user_id' => $this->user->id,
         'error_context' => [
-            PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container', 'media_id' => 'published-media'],
+            PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'container', 'media_id' => 'published-media'],
             'category' => ErrorCategory::Timeout->value,
         ],
     ]);
     $publisher = Mockery::mock(ThreadsPublisher::class);
     $publisher->shouldReceive('publish')->once()->andReturnUsing(function (Post $publishing): array {
-        expect(data_get($publishing->fresh()->error_context, PublishCheckpoint::DAILY_LIMIT_PASSED))->toBeNull();
+        expect(data_get($publishing->fresh()->error_context, PublishCheckpoint::DAILY_LIMIT_CHECKED_AT))->toBeNull();
 
         return ['id' => 'published-media', 'url' => 'https://example.test/published-media'];
     });
@@ -301,7 +301,7 @@ test('a daily limit failure on a post that already reached the network stays loc
     $post->writePublication(['error_context' => [...$post->error_context, ...$checkpoint]]);
     $post->refresh();
 
-    expect($post->failedForDailyLimit())->toBeFalse();
+    expect($post->isFailedForDailyLimit())->toBeFalse();
 
     $this->actingAs($this->user)
         ->put(route('app.posts.update', $post), [
@@ -321,12 +321,12 @@ test('a daily limit failure on a post that already reached the network stays loc
 })->with([
     'a live thread root' => [[ThreadProgress::KEY => [['id' => 'live-root', 'hash' => 'abc']]]],
     'a TikTok publish id' => [[PublishCheckpoint::TIKTOK_PUBLISH_ID => 'publish-1']],
-    'a published Instagram container' => [[PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container', 'media_id' => 'published-media']]],
-    'an Instagram container whose publish went unanswered' => [[PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container', PublishCheckpoint::PUBLISH_SENT => true]]],
-    'a Threads container whose publish went unanswered' => [[PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container', PublishCheckpoint::PUBLISH_SENT => true]]],
-    'an Instagram container written before the publish mark' => [[PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container']]],
-    'a Threads container written before the publish mark' => [[PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container']]],
-    'a published Threads post' => [[PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'container', 'media_id' => 'published-media']]],
+    'a published Instagram container' => [[PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'container', 'media_id' => 'published-media']]],
+    'an Instagram container whose publish went unanswered' => [[PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'container', PublishCheckpoint::PUBLISH_SENT => true]]],
+    'a Threads container whose publish went unanswered' => [[PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'container', PublishCheckpoint::PUBLISH_SENT => true]]],
+    'an Instagram container written before the publish mark' => [[PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'container']]],
+    'a Threads container written before the publish mark' => [[PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'container']]],
+    'a published Threads post' => [[PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'container', 'media_id' => 'published-media']]],
     'an unanswered X create' => [[PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'abc', 'key' => 'x-post:key:0']]],
     'an unanswered Instagram comment' => [[PublishCheckpoint::INSTAGRAM_COMMENT_PENDING => true]],
     'an unanswered Pinterest Pin' => [[PublishCheckpoint::PINTEREST_PIN_PENDING => true]],
@@ -363,16 +363,16 @@ function dailyLimitFailedInstagramPost(object $test, array $workflow): Post
 
 test('a retried Instagram post whose publish went unanswered resumes its container on a channel at its daily limit, never a new one', function () {
     config()->set('trypost.platforms.instagram.daily_post_limit', 1);
-    $post = dailyLimitFailedInstagramPost($this, ['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'sent-container']);
+    $post = dailyLimitFailedInstagramPost($this, ['stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'sent-container']);
     $post->writePublication(['error_context' => [
-        PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'sent-container', PublishCheckpoint::PUBLISH_SENT => true],
+        PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'sent-container', PublishCheckpoint::PUBLISH_SENT => true],
         'category' => ErrorCategory::PlatformUnavailable->value,
     ]]);
     Post::factory()->forAccount($post->socialAccount)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
     $graph = Platform::Instagram->graphApiUrl();
     Http::fake(["{$graph}/sent-container?*" => Http::response(['status_code' => 'PUBLISHED'])]);
 
-    expect($post->fresh()->failedForDailyLimit())->toBeFalse()
+    expect($post->fresh()->isFailedForDailyLimit())->toBeFalse()
         ->and(app(RetryFailedPost::class)->execute($post->fresh()))->toBe(RetryOutcome::Queued);
 
     (new PublishToSocialPlatform($post->fresh()))->handle();
@@ -383,9 +383,9 @@ test('a retried Instagram post whose publish went unanswered resumes its contain
 });
 
 test('a limit-failed Instagram post whose container was still processing can be sent again', function () {
-    $post = dailyLimitFailedInstagramPost($this, ['stage' => PublishCheckpoint::FINAL_CONTAINER, 'container_id' => 'processing-container', PublishCheckpoint::PUBLISH_SENT => false]);
+    $post = dailyLimitFailedInstagramPost($this, ['stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'processing-container', PublishCheckpoint::PUBLISH_SENT => false]);
 
-    expect($post->failedForDailyLimit())->toBeTrue();
+    expect($post->isFailedForDailyLimit())->toBeTrue();
 });
 
 test('an edited limit-failed Instagram post builds a new container with its new caption', function () {
@@ -416,7 +416,7 @@ test('an edited limit-failed Instagram post builds a new container with its new 
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'old-container') || data_get($request->data(), 'creation_id') === 'old-container');
 });
 
-function dailyLimitFailedThreadsPost(object $test, string $stage = PublishCheckpoint::FINAL_CONTAINER, ErrorCategory $category = ErrorCategory::DailyLimit, array $workflow = []): Post
+function dailyLimitFailedThreadsPost(object $test, string $stage = PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, ErrorCategory $category = ErrorCategory::DailyLimit, array $workflow = []): Post
 {
     $channel = SocialAccount::factory()->threads()->create([
         'workspace_id' => $test->workspace->id,
@@ -462,7 +462,7 @@ test('a retried Threads post whose publish went unanswered publishes the contain
     Post::factory()->forAccount($post->socialAccount)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
     fakeThreadsForDailyLimitResume();
 
-    expect($post->failedForDailyLimit())->toBeFalse()
+    expect($post->isFailedForDailyLimit())->toBeFalse()
         ->and(app(RetryFailedPost::class)->execute($post))->toBe(RetryOutcome::Queued);
 
     (new PublishToSocialPlatform($post->fresh()))->handle();
@@ -505,7 +505,7 @@ test('Publish now while the channel is still at its limit fails again, and can b
         ->assertSessionHasNoErrors();
     (new PublishToSocialPlatform($post->fresh()))->handle();
 
-    expect($post->fresh()->failedForDailyLimit())->toBeTrue()
+    expect($post->fresh()->isFailedForDailyLimit())->toBeTrue()
         ->and(data_get($post->fresh()->error_context, DailyPostingLimit::FAILURE_LIMIT_KEY))->toBe(DailyLimit::Channel->value);
 
     $this->actingAs($this->user)
@@ -513,7 +513,7 @@ test('Publish now while the channel is still at its limit fails again, and can b
         ->assertSessionHasNoErrors();
 
     expect($post->fresh()->status)->toBe(PostStatus::Publishing);
-    dailyLimitExpectPublicationReset($post->fresh());
+    dailyLimitExpectPublicationPending($post->fresh());
 });
 
 test('a limit-failed post a member sends with Publish now waits for approval and publishes once approved', function () {
@@ -528,7 +528,7 @@ test('a limit-failed post a member sends with Publish now waits for approval and
         ->assertSessionHasNoErrors();
 
     expect($post->fresh()->status)->toBe(PostStatus::PendingApproval);
-    dailyLimitExpectPublicationReset($post->fresh());
+    dailyLimitExpectPublicationPending($post->fresh());
 
     $this->actingAs($this->user)
         ->put(route('app.posts.approve', $post), ['publish_now' => true])
@@ -549,7 +549,7 @@ test('a limit-failed post a member publishes through MCP waits for approval', fu
     TryPostServer::actingAs($member)->tool(PublishPostTool::class, ['post_id' => $post->id])->assertOk();
 
     expect($post->fresh()->status)->toBe(PostStatus::PendingApproval);
-    dailyLimitExpectPublicationReset($post->fresh());
+    dailyLimitExpectPublicationPending($post->fresh());
 });
 
 test('a limit-failed post dropped on a free queue slot takes it as a queue post', function () {
@@ -565,7 +565,7 @@ test('a limit-failed post dropped on a free queue slot takes it as a queue post'
     expect($post->status)->toBe(PostStatus::Scheduled)
         ->and($post->schedule_mode)->toBe(ScheduleMode::Queue)
         ->and($post->scheduled_at->toIso8601String())->toBe($slot->toIso8601String());
-    dailyLimitExpectPublicationReset($post);
+    dailyLimitExpectPublicationPending($post);
 });
 
 test('a limit-failed post moved to the top of the queue becomes a queue post', function () {
@@ -579,7 +579,7 @@ test('a limit-failed post moved to the top of the queue becomes a queue post', f
 
     expect($post->status)->toBe(PostStatus::Scheduled)
         ->and($post->schedule_mode)->toBe(ScheduleMode::Queue);
-    dailyLimitExpectPublicationReset($post);
+    dailyLimitExpectPublicationPending($post);
 });
 
 test('sending a limit-failed recurring post again schedules no extra occurrence', function () {
@@ -603,7 +603,7 @@ test('sending a limit-failed recurring post again schedules no extra occurrence'
 
     (new PublishToSocialPlatform($post))->handle();
 
-    expect($post->fresh()->failedForDailyLimit())->toBeTrue();
+    expect($post->fresh()->isFailedForDailyLimit())->toBeTrue();
     $occurrences = Post::query()->whereKeyNot([$post->id, $sent->id])->count();
 
     $sent->forceFill(['submitted_at' => now()->subDays(2), 'published_at' => now()->subDays(2)])->save();

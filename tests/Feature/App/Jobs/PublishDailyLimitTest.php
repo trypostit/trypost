@@ -107,7 +107,7 @@ test('a post over the limit fails with the daily limit category and the publishe
         ->and(data_get($post->error_context, DailyPostingLimit::FAILURE_LIMIT_KEY))->toBe(DailyLimit::Channel->value)
         ->and(data_get($post->error_context, 'limit'))->toBe(2)
         ->and(data_get($post->error_context, 'failed_at'))->toBe(now()->toIso8601String())
-        ->and(data_get($post->error_context, PublishCheckpoint::DAILY_LIMIT_PASSED))->toBeNull();
+        ->and(data_get($post->error_context, PublishCheckpoint::DAILY_LIMIT_CHECKED_AT))->toBeNull();
 });
 
 test('a post under the limit publishes and records the pass marker', function () {
@@ -120,7 +120,7 @@ test('a post under the limit publishes and records the pass marker', function ()
     $publisher->shouldReceive('publish')->once()->andReturnUsing(function (Post $publishing) use (&$markers): array {
         $markers[] = [
             $publishing->fresh()->publish_status,
-            data_get($publishing->fresh()->error_context, PublishCheckpoint::DAILY_LIMIT_PASSED),
+            data_get($publishing->fresh()->error_context, PublishCheckpoint::DAILY_LIMIT_CHECKED_AT),
         ];
 
         return ['id' => 'live-1', 'url' => 'https://example.test/live-1'];
@@ -147,7 +147,7 @@ test('a post that passed is not checked again on its outage retry', function () 
     (new PublishToSocialPlatform($post))->handle();
 
     expect($post->fresh()->publish_status)->toBe(PublishStatus::Retrying)
-        ->and(data_get($post->fresh()->error_context, PublishCheckpoint::DAILY_LIMIT_PASSED))->not->toBeNull();
+        ->and(data_get($post->fresh()->error_context, PublishCheckpoint::DAILY_LIMIT_CHECKED_AT))->not->toBeNull();
 
     dailyLimitSentPosts($account, 1);
     (new PublishToSocialPlatform($post->fresh()))->handle();
@@ -161,7 +161,7 @@ test('a post sent back to scheduled by a block is checked against the limit agai
     $account = dailyLimitAccount($this);
     dailyLimitSentPosts($account, 1);
     $post = dailyLimitDuePost($this, $account);
-    $post->writeErrorContext([PublishCheckpoint::DAILY_LIMIT_PASSED => now()->subHour()->toIso8601String()]);
+    $post->writeErrorContext([PublishCheckpoint::DAILY_LIMIT_CHECKED_AT => now()->subHour()->toIso8601String()]);
     $post->markPublicationPublishing();
     dailyLimitPublisherNeverCalled(LinkedInPublisher::class);
     $this->user->forceFill(['blocked_at' => now(), 'blocked_reason' => 'Spam'])->save();
@@ -169,7 +169,7 @@ test('a post sent back to scheduled by a block is checked against the limit agai
     (new PublishToSocialPlatform($post))->handle();
 
     expect($post->fresh()->status)->toBe(Status::Scheduled)
-        ->and(data_get($post->fresh()->error_context, PublishCheckpoint::DAILY_LIMIT_PASSED))->toBeNull();
+        ->and(data_get($post->fresh()->error_context, PublishCheckpoint::DAILY_LIMIT_CHECKED_AT))->toBeNull();
 
     $this->user->forceFill(['blocked_at' => null, 'blocked_reason' => null])->save();
     (new PublishToSocialPlatform($post->fresh()))->handle();
@@ -247,9 +247,9 @@ test('a final failure drops the pass marker', function (Throwable $failure, arra
 
     $post->refresh();
     expect($post->status)->toBe(Status::Failed)
-        ->and($post->error_context)->not->toHaveKey(PublishCheckpoint::DAILY_LIMIT_PASSED);
+        ->and($post->error_context)->not->toHaveKey(PublishCheckpoint::DAILY_LIMIT_CHECKED_AT);
 })->with([
-    'an outage past its retry budget' => fn () => [new PlatformUnavailableException('down'), ['retry_count' => 99, PublishCheckpoint::DAILY_LIMIT_PASSED => now()->subHour()->toIso8601String()]],
+    'an outage past its retry budget' => fn () => [new PlatformUnavailableException('down'), ['retry_count' => 99, PublishCheckpoint::DAILY_LIMIT_CHECKED_AT => now()->subHour()->toIso8601String()]],
     'an unexpected error on the first attempt' => fn () => [new RuntimeException('boom'), []],
 ]);
 

@@ -52,8 +52,6 @@ class ThreadsPublisher
 
     private const string WORKFLOW_CAROUSEL_CHILDREN = 'carousel_children';
 
-    private const string WORKFLOW_FINAL_CONTAINER = PublishCheckpoint::FINAL_CONTAINER;
-
     private string $baseUrl;
 
     private Post $post;
@@ -185,7 +183,7 @@ class ThreadsPublisher
         $stage = data_get($workflow, 'stage');
         $containerId = $this->workflowId($workflow, 'container_id');
 
-        if ($stage === self::WORKFLOW_FINAL_CONTAINER && filled($containerId)) {
+        if ($stage === PublishCheckpoint::WORKFLOW_FINAL_CONTAINER && filled($containerId)) {
             return $this->finishContainer($containerId, $segmentKey, self::RESUMED_STATUS_POLLS, PublishCheckpoint::containerPublishMayBeSent($workflow));
         }
 
@@ -386,7 +384,7 @@ class ThreadsPublisher
     {
         $workflow = [
             'segment' => $segmentKey,
-            'stage' => self::WORKFLOW_FINAL_CONTAINER,
+            'stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER,
             'container_id' => $containerId,
             PublishCheckpoint::PUBLISH_SENT => false,
         ];
@@ -596,7 +594,7 @@ class ThreadsPublisher
      */
     private function rememberNotPublished(array $workflow): void
     {
-        if (data_get($workflow, 'stage') !== self::WORKFLOW_FINAL_CONTAINER) {
+        if (data_get($workflow, 'stage') !== PublishCheckpoint::WORKFLOW_FINAL_CONTAINER) {
             return;
         }
 

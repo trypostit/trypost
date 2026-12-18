@@ -153,7 +153,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        if (! $this->claimDailyLimitOrFail()) {
+        if (! $this->startPublishingWithinDailyLimit()) {
             return;
         }
 
@@ -374,7 +374,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
      * counts this post as in flight. Returns false when the job must stop: the
      * post failed, or the lock was busy and the job was released to try again.
      */
-    private function claimDailyLimitOrFail(): bool
+    private function startPublishingWithinDailyLimit(): bool
     {
         if ($this->skipsDailyLimit()) {
             $this->post->markPublicationPublishing();
@@ -393,16 +393,16 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
         }
 
         try {
-            $limit = DailyPostingLimit::exceededBy($this->post);
+            $limit = DailyPostingLimit::reachedBy($this->post);
 
             if (blank($limit)) {
-                $this->post->writeErrorContext([PublishCheckpoint::DAILY_LIMIT_PASSED => now()->toIso8601String()]);
+                $this->post->writeErrorContext([PublishCheckpoint::DAILY_LIMIT_CHECKED_AT => now()->toIso8601String()]);
                 $this->post->markPublicationPublishing();
 
                 return true;
             }
 
-            $this->failForReachedDailyLimit($limit);
+            $this->failForDailyLimit($limit);
 
             return false;
         } finally {
@@ -416,14 +416,14 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
      */
     private function skipsDailyLimit(): bool
     {
-        if (PublishCheckpoint::passedDailyLimit($this->post->error_context)) {
+        if (PublishCheckpoint::checkedDailyLimit($this->post->error_context)) {
             return true;
         }
 
-        return PublishCheckpoint::reachedNetwork($this->post->error_context);
+        return PublishCheckpoint::mayHaveReachedNetwork($this->post->error_context);
     }
 
-    private function failForReachedDailyLimit(DailyLimit $limit): void
+    private function failForDailyLimit(DailyLimit $limit): void
     {
         $this->markFailedForDailyLimit($limit);
         $this->updatePostStatus();
@@ -438,7 +438,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
      */
     private function markFailedForNetworkQuota(): void
     {
-        $this->markFailedForDailyLimit(DailyLimit::NetworkQuota, forgetting: PublishCheckpoint::TIKTOK_PUBLISH);
+        $this->markFailedForDailyLimit(DailyLimit::NetworkQuota, forgetting: PublishCheckpoint::TIKTOK_PUBLISH_KEYS);
     }
 
     /**
@@ -614,7 +614,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
 
         $context = [
             ...Arr::except($previousContext, [
-                ...PublishCheckpoint::TIKTOK_PUBLISH,
+                ...PublishCheckpoint::TIKTOK_PUBLISH_KEYS,
                 PublishCheckpoint::X_MEDIA,
                 PublishCheckpoint::X_ALT_TEXT,
             ]),
@@ -727,7 +727,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             default => null,
         };
 
-        $failureContext = Arr::except([...$previousContext, ...($context ?? [])], PublishCheckpoint::DAILY_LIMIT_PASSED);
+        $failureContext = Arr::except([...$previousContext, ...($context ?? [])], PublishCheckpoint::DAILY_LIMIT_CHECKED_AT);
 
         if (PublishCheckpoint::instagramCommentIsUnconfirmed($failureContext)) {
             $message = __('posts.errors.instagram.comment_unconfirmed');
