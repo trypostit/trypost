@@ -10,13 +10,27 @@ use App\Models\Offer;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class SaveOffer
 {
     public function __construct(private readonly RecordAction $recordAction) {}
 
-    /** @param  array{slug?: string, stripe_coupon_id: ?string, trial_days: ?int, starts_at: string, ends_at: ?string, max_redemptions: ?int, allow_promotion_codes: bool, first_subscription_only: bool, show_banner: bool, requires_card: bool}  $data */
+    /** @param  array{slug?: string, stripe_coupon_id: ?string, trial_days: ?int, starts_at: string, ends_at: ?string, max_redemptions: ?int, allow_promotion_codes: bool, first_subscription_only: bool, show_banner: bool, requires_card: bool, is_default: bool}  $data */
     public function execute(User $admin, array $data, ?Offer $offer = null): Offer
+    {
+        return DB::transaction(function () use ($admin, $data, $offer): Offer {
+            if (data_get($data, 'is_default')) {
+                $this->takeDefaultFromOthers($admin, $offer);
+            }
+
+            return $this->save($admin, $data, $offer);
+        });
+    }
+
+    /** @param  array{slug?: string, stripe_coupon_id: ?string, trial_days: ?int, starts_at: string, ends_at: ?string, max_redemptions: ?int, allow_promotion_codes: bool, first_subscription_only: bool, show_banner: bool, requires_card: bool, is_default: bool}  $data */
+    private function save(User $admin, array $data, ?Offer $offer): Offer
     {
         $timezone = $admin->timezone;
         $attributes = [
@@ -40,6 +54,19 @@ class SaveOffer
         $this->recordAction->execute($admin, ActionType::UpdateOffer, $offer, ['slug' => $offer->slug, 'changes' => $offer->getChanges()]);
 
         return $offer;
+    }
+
+    private function takeDefaultFromOthers(User $admin, ?Offer $offer): void
+    {
+        Offer::query()
+            ->default()
+            ->when(filled($offer), fn (Builder $query): Builder => $query->whereKeyNot($offer->id))
+            ->lockForUpdate()
+            ->get()
+            ->each(function (Offer $previous) use ($admin): void {
+                $previous->update(['is_default' => false]);
+                $this->recordAction->execute($admin, ActionType::UpdateOffer, $previous, ['slug' => $previous->slug, 'changes' => $previous->getChanges()]);
+            });
     }
 
     private static function keepIfSameDay(?CarbonInterface $stored, ?CarbonImmutable $submitted, string $timezone): ?CarbonInterface

@@ -14,6 +14,7 @@ use App\Rules\Admin\StripeCouponExists;
 use App\Support\Admin\Billing\OfferCopy;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -98,6 +99,7 @@ function adminOfferForm(array $overrides = []): array
         'first_subscription_only' => true,
         'show_banner' => false,
         'requires_card' => true,
+        'is_default' => false,
         ...$overrides,
     ];
 }
@@ -527,4 +529,54 @@ test('the offers are listed the latest start first, each with its claims and red
             ->where('offers.3.claimed', 0)
             ->where('offers.3.redeemed', 0),
         );
+});
+
+test('marking an offer as the default takes the flag off the previous one, and both changes are recorded', function () {
+    $previous = Offer::factory()->asDefault()->create(['slug' => 'previous', 'stripe_coupon_id' => 'REAL']);
+    $offer = Offer::factory()->create(['slug' => 'next', 'stripe_coupon_id' => 'REAL']);
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.billing.offers.update', $offer), adminOfferForm(['starts_at' => $offer->starts_at->toDateString(), 'is_default' => true]))
+        ->assertSessionHasNoErrors();
+
+    $changes = fn (Offer $subject): array => Activity::query()->inLog(RecordAction::LOG)->forSubject($subject)->where('event', 'offer.updated')->sole()->getProperty('changes');
+
+    expect(Offer::query()->default()->sole()->is($offer))->toBeTrue()
+        ->and($previous->refresh()->is_default)->toBeFalse()
+        ->and($changes($offer))->toHaveKey('is_default')
+        ->and($changes($previous))->toHaveKey('is_default');
+});
+
+test('creating an offer as the default takes the flag off the previous one', function () {
+    Offer::factory()->asDefault()->create(['slug' => 'previous']);
+
+    $this->actingAs($this->admin)
+        ->post(route('admin.billing.offers.store'), adminOfferForm(['is_default' => true]))
+        ->assertSessionHasNoErrors();
+
+    expect(Offer::query()->default()->sole()->slug)->toBe('spring-sale');
+});
+
+test('turning the default off leaves no default', function () {
+    $offer = Offer::factory()->asDefault()->create(['stripe_coupon_id' => 'REAL']);
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.billing.offers.update', $offer), adminOfferForm(['starts_at' => $offer->starts_at->toDateString(), 'is_default' => false]))
+        ->assertSessionHasNoErrors();
+
+    expect(Offer::query()->default()->exists())->toBeFalse();
+});
+
+test('an offer must say whether it is the default', function () {
+    $this->actingAs($this->admin)
+        ->post(route('admin.billing.offers.store'), Arr::except(adminOfferForm(), 'is_default'))
+        ->assertSessionHasErrors('is_default');
+});
+
+test('the list says which offer is the default', function () {
+    Offer::factory()->asDefault()->create(['slug' => 'fm1']);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.billing.offers.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('offers.0.is_default', true));
 });

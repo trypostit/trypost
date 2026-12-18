@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\Admin\Offer\OfferState;
 use Database\Factories\OfferFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -36,6 +37,7 @@ class Offer extends Model
         'max_redemptions',
         'first_subscription_only',
         'show_banner',
+        'is_default',
     ];
 
     protected function casts(): array
@@ -50,6 +52,18 @@ class Offer extends Model
             'first_subscription_only' => 'boolean',
             'show_banner' => 'boolean',
         ];
+    }
+
+    /**
+     * Stored as true or null: the unique index allows many NULLs on both
+     * engines, so the database itself keeps a single default offer.
+     */
+    protected function isDefault(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?bool $value): bool => (bool) $value,
+            set: fn (bool $value): ?bool => $value ?: null,
+        );
     }
 
     public function accounts(): BelongsToMany
@@ -75,6 +89,11 @@ class Offer extends Model
             ->whereNowOrPast('offers.starts_at')
             ->where(fn (Builder $query): Builder => $query->whereNull('offers.ends_at')->orWhereFuture('offers.ends_at'))
             ->where(fn (Builder $query): Builder => $query->whereNull('offers.max_redemptions')->orHas('redemptions', '<', DB::raw('offers.max_redemptions')));
+    }
+
+    public function scopeDefault(Builder $query): Builder
+    {
+        return $query->where('offers.is_default', true);
     }
 
     /**
