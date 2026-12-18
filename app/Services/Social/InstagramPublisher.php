@@ -683,18 +683,33 @@ class InstagramPublisher
 
         return match ($status) {
             ContainerStatus::Finished, ContainerStatus::Published => $status,
-            ContainerStatus::Error => throw $this->mediaProcessingFailedException($statusResponse),
-            ContainerStatus::Expired => throw new InstagramPublishException(
+            ContainerStatus::Error => throw $this->containerNotPublished($workflow, $this->mediaProcessingFailedException($statusResponse)),
+            ContainerStatus::Expired => throw $this->containerNotPublished($workflow, new InstagramPublishException(
                 userMessage: 'Media container expired. Please try again in a few minutes.',
                 category: ErrorCategory::ServerError,
                 rawResponse: $this->redactResponseBody($statusResponse->body()),
-            ),
+            )),
             default => throw $this->pendingContainerException(
                 $containerId,
                 $workflow,
                 statusCode: $statusCode !== '' ? $statusCode : null,
             ),
         };
+    }
+
+    /**
+     * ERROR or EXPIRED is Instagram saying the container was never published,
+     * so a final container is marked not sent and a retry starts a new one.
+     *
+     * @param  array<string, mixed>  $workflow
+     */
+    private function containerNotPublished(array $workflow, InstagramPublishException $exception): InstagramPublishException
+    {
+        if (data_get($workflow, 'stage') === self::WORKFLOW_FINAL_CONTAINER) {
+            $this->rememberWorkflow([...$workflow, PublishCheckpoint::PUBLISH_SENT => false]);
+        }
+
+        return $exception;
     }
 
     /**

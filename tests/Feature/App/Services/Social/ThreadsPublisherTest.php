@@ -1498,6 +1498,27 @@ test('a resumed threads container already published is published again for the i
         ->and(threadsContainersSent())->toBeEmpty();
 });
 
+test('a resumed threads container that reports ERROR fails and is marked not sent', function (array $mark) {
+    $workflow = [
+        'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
+        'stage' => 'final_container',
+        'container_id' => 'container-123',
+    ];
+    $this->post->update(['error_context' => ['threads_workflow' => [...$workflow, ...$mark]]]);
+    $base = config('trypost.platforms.threads.graph_api');
+    Http::fake(["{$base}/container-123*" => Http::response(['status' => 'ERROR'])]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(ThreadsPublishException::class, 'Threads media processing failed');
+
+    expect(data_get($this->post->fresh()->error_context, 'threads_workflow'))
+        ->toEqual([...$workflow, PublishCheckpoint::PUBLISH_SENT => false]);
+    Http::assertNotSent(fn ($request): bool => Str::endsWith($request->url(), '/threads_publish'));
+})->with([
+    'publish sent' => [[PublishCheckpoint::PUBLISH_SENT => true]],
+    'checkpointed before the publish mark' => [[]],
+]);
+
 test('an expired threads container is replaced by a new one', function () {
     $this->post->update(['error_context' => ['threads_workflow' => [
         'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),

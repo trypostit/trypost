@@ -1816,13 +1816,13 @@ test('instagram publisher rejects an invalid workflow instead of starting over',
     'carousel without children' => [['stage' => 'carousel_children', 'child_container_ids' => []]],
 ]);
 
-test('instagram publisher fails a resumed container that reports ERROR', function () {
+test('instagram publisher fails a resumed container that reports ERROR and marks it not sent', function (array $mark) {
     $this->post->update([
         'error_context' => [
             'instagram_workflow' => [
                 'stage' => 'final_container',
                 'container_id' => 'container-123',
-                PublishCheckpoint::PUBLISH_SENT => false,
+                ...$mark,
             ],
         ],
     ]);
@@ -1840,17 +1840,27 @@ test('instagram publisher fails a resumed container that reports ERROR', functio
                 ->and($exception->rawResponse)->toContain('Media download has failed');
         });
 
+    expect(data_get($this->post->fresh()->error_context, 'instagram_workflow'))->toEqual([
+        'stage' => 'final_container',
+        'container_id' => 'container-123',
+        PublishCheckpoint::PUBLISH_SENT => false,
+    ]);
+
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/media_publish'));
     Http::assertNotSent(fn ($request) => $request->method() === 'POST' && str_contains($request->url(), '/media'));
-});
+})->with([
+    'never sent' => [[PublishCheckpoint::PUBLISH_SENT => false]],
+    'publish sent' => [[PublishCheckpoint::PUBLISH_SENT => true]],
+    'checkpointed before the publish mark' => [[]],
+]);
 
-test('instagram publisher fails an expired container instead of retrying it', function () {
+test('instagram publisher fails an expired container instead of retrying it and marks it not sent', function (array $mark) {
     $this->post->update([
         'error_context' => [
             'instagram_workflow' => [
                 'stage' => 'final_container',
                 'container_id' => 'container-123',
-                PublishCheckpoint::PUBLISH_SENT => false,
+                ...$mark,
             ],
         ],
     ]);
@@ -1865,9 +1875,19 @@ test('instagram publisher fails an expired container instead of retrying it', fu
                 ->and($exception->category)->toBe(ErrorCategory::ServerError);
         });
 
+    expect(data_get($this->post->fresh()->error_context, 'instagram_workflow'))->toEqual([
+        'stage' => 'final_container',
+        'container_id' => 'container-123',
+        PublishCheckpoint::PUBLISH_SENT => false,
+    ]);
+
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/media_publish'));
     Http::assertNotSent(fn ($request) => $request->method() === 'POST' && str_contains($request->url(), '/media'));
-});
+})->with([
+    'never sent' => [[PublishCheckpoint::PUBLISH_SENT => false]],
+    'publish sent' => [[PublishCheckpoint::PUBLISH_SENT => true]],
+    'checkpointed before the publish mark' => [[]],
+]);
 
 test('instagram publisher completes a published container without calling media_publish', function () {
     $this->post->update([

@@ -500,6 +500,8 @@ class ThreadsPublisher
             }
 
             if ($status === ContainerStatus::Error) {
+                $this->rememberNotPublished($workflow);
+
                 throw new ThreadsPublishException(
                     userMessage: 'Threads media processing failed. Please try a different file.',
                     category: ErrorCategory::ServerError,
@@ -584,6 +586,21 @@ class ThreadsPublisher
         $this->post->writePublication([
             'error_context' => [...($this->post->error_context ?? []), PublishCheckpoint::THREADS_WORKFLOW => $workflow],
         ]);
+    }
+
+    /**
+     * ERROR is Threads saying the container was never published, so a final
+     * container is marked not sent and a retry starts a new one.
+     *
+     * @param  array<string, mixed>  $workflow
+     */
+    private function rememberNotPublished(array $workflow): void
+    {
+        if (data_get($workflow, 'stage') !== self::WORKFLOW_FINAL_CONTAINER) {
+            return;
+        }
+
+        $this->rememberWorkflow([...$workflow, PublishCheckpoint::PUBLISH_SENT => false]);
     }
 
     /**
