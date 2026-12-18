@@ -17,7 +17,6 @@ import { truncatePreviewText } from '@/lib/app/previewText';
 import { filled } from '@/lib/helpers';
 import type { MediaItem } from '@/types/app/media';
 
-
 const props = withDefaults(
     defineProps<{
         account: PreviewAccount;

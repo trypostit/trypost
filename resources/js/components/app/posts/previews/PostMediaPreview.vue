@@ -78,17 +78,20 @@ const goToSlide = (index: number): void => {
             :total="media.length"
         />
 
-        <CarouselDots
+        <div
             v-if="showsDots"
             class="absolute bottom-2 left-1/2 -translate-x-1/2"
-            :media="media"
-            :active="currentIndex"
-            :active-class="dotActiveClass"
-            :inactive-class="dotInactiveClass"
-            selectable
             data-testid="preview-media-dots"
-            @select="goToSlide"
-        />
+        >
+            <CarouselDots
+                :media="media"
+                :active="currentIndex"
+                :active-class="dotActiveClass"
+                :inactive-class="dotInactiveClass"
+                selectable
+                @select="goToSlide"
+            />
+        </div>
     </template>
 
     <div v-else :class="placeholderClass">

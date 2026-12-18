@@ -95,11 +95,11 @@ const selectDot = (dot: CarouselDot): void => {
 <template>
     <TransitionGroup
         tag="div"
-        class="flex items-center justify-center gap-1"
+        class="relative flex items-center justify-center gap-1"
         move-class="transition-transform duration-200 ease-out"
         enter-active-class="transition-[opacity,transform] duration-200 ease-out"
         enter-from-class="scale-0 opacity-0"
-        leave-active-class="transition-opacity duration-150"
+        leave-active-class="absolute transition-opacity duration-150"
         leave-to-class="opacity-0"
     >
         <component
