@@ -184,7 +184,7 @@ enum Platform: string
             self::TikTok => 0,
             self::YouTube => 0,
             self::Facebook => 10,
-            self::Instagram, self::InstagramFacebook => 10,
+            self::Instagram, self::InstagramFacebook => 20,
             self::Threads => 10,
             self::Pinterest => 5,
             self::Bluesky => 4,

@@ -53,7 +53,7 @@ test('platform has correct max images', function () {
     expect(Platform::TikTok->maxImages())->toBe(0);
     expect(Platform::YouTube->maxImages())->toBe(0);
     expect(Platform::Facebook->maxImages())->toBe(10);
-    expect(Platform::Instagram->maxImages())->toBe(10);
+    expect(Platform::Instagram->maxImages())->toBe(20);
     expect(Platform::Threads->maxImages())->toBe(10);
     expect(Platform::Pinterest->maxImages())->toBe(5);
     expect(Platform::Bluesky->maxImages())->toBe(4);

@@ -132,7 +132,7 @@ test('instagram_carousel is not a content type — it is an AI generation format
 });
 
 test('content type has correct max media count', function () {
-    expect(ContentType::InstagramFeed->maxMediaCount())->toBe(10);
+    expect(ContentType::InstagramFeed->maxMediaCount())->toBe(20);
     expect(ContentType::InstagramReel->maxMediaCount())->toBe(1);
     expect(ContentType::LinkedInPost->maxMediaCount())->toBe(10);
     expect(ContentType::XPost->maxMediaCount())->toBe(4);
@@ -210,7 +210,7 @@ test('media rules preserve pre-centralization editor limits for mapped types', f
         'instagram_feed' => [
             'requires_media' => true,
             'accepts_gif' => false,
-            'max_files' => 10,
+            'max_files' => 20,
             'max_video_duration_sec' => 60,
             'max_image_bytes' => min(8 * $mb, $hardImage),
             'max_video_bytes' => min(100 * $mb, $hardVideo),
