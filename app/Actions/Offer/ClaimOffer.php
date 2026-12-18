@@ -6,6 +6,7 @@ namespace App\Actions\Offer;
 
 use App\Models\Account;
 use App\Models\Offer;
+use App\Support\Admin\Impersonation;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -46,6 +47,24 @@ class ClaimOffer
 
             return $offer;
         });
+    }
+
+    /** @param  list<?string>  $slugs */
+    public static function executeFirst(Account $account, array $slugs): ?Offer
+    {
+        foreach (collect($slugs)->filter() as $slug) {
+            $offer = self::execute($account, $slug);
+
+            if (filled($offer)) {
+                return $offer;
+            }
+        }
+
+        if (Impersonation::isActive()) {
+            return null;
+        }
+
+        return self::executeDefault($account);
     }
 
     public static function executeDefault(Account $account): ?Offer

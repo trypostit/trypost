@@ -475,9 +475,10 @@ end, no limit; `allow_promotion_codes`, `first_subscription_only` and
   page (owner decision December 2026): `offers.is_default` holds `true` or
   `null` under a unique index, so the database refuses a second one on both
   engines, and marking an offer takes the flag from the previous one in the same
-  save (`SaveOffer`, both changes in the activity log). After the link's offer
-  and the waiting one, `CaptureOffer` claims the default
-  (`ClaimOffer::executeDefault()`) for an owner left without a usable offer
+  save (`SaveOffer`, both changes in the activity log). `CaptureOffer` hands the
+  link's slug and the waiting one to `ClaimOffer::executeFirst()`, which claims
+  the first that works and otherwise the default (`executeDefault()`) for an
+  owner left without a usable offer
   (`currentOffer()` null), so someone who finds the app straight from Google
   still gets it; it follows every rule of a claim, and is never claimed while an
   admin impersonates the owner (a link's offer still is). Every claim locks the

@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware\App;
 
 use App\Actions\Offer\ClaimOffer;
-use App\Models\Account;
 use App\Models\Offer;
-use App\Support\Admin\Impersonation;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,8 +18,7 @@ class CaptureOffer
      * Claims an `?offer=` for a signed-in owner at once. A guest's slug waits
      * in the session until they sign in as the owner: signup (email, Google,
      * GitHub) and login all land on an authenticated request, so none of them
-     * handles it. When that request carries a slug of its own that cannot be
-     * claimed, the waiting one is claimed instead.
+     * handles it.
      *
      * @param  Closure(Request): (Response)  $next
      */
@@ -35,27 +32,10 @@ class CaptureOffer
                 $request->session()->put(self::SESSION_KEY, $slug);
             }
         } elseif ($user->isAccountOwner()) {
-            $this->claimForOwner($user->account, $slug, $request->session()->pull(self::SESSION_KEY));
+            ClaimOffer::executeFirst($user->account, [$slug, $request->session()->pull(self::SESSION_KEY)]);
         }
 
         return $next($request);
-    }
-
-    private function claimForOwner(Account $account, ?string $slug, ?string $pendingSlug): void
-    {
-        if (filled($slug) && filled(ClaimOffer::execute($account, $slug))) {
-            return;
-        }
-
-        if (filled($pendingSlug) && filled(ClaimOffer::execute($account, $pendingSlug))) {
-            return;
-        }
-
-        if (Impersonation::isActive()) {
-            return;
-        }
-
-        ClaimOffer::executeDefault($account);
     }
 
     /**
