@@ -116,6 +116,7 @@ class Account extends Model
             ->availableTo($this)
             ->unless($withTrial, fn (Builder $query): Builder => $query->withoutTrial())
             ->orderByPivot('claimed_at', 'desc')
+            ->defaultLast()
             ->first();
     }
 

@@ -342,3 +342,45 @@ test('an owner on a no-card trial does not get a default for first subscriptions
 
     expect($owner->account->offers()->pluck('offers.id')->all())->toBe([$trial->id]);
 });
+
+test('a link claimed in the same second as the default wins the tie', function () {
+    $campaign = Offer::factory()->create(['slug' => 'bf26']);
+    $owner = offerTestOwner();
+    $this->freezeSecond();
+
+    ClaimOffer::executeDefault($owner->account);
+    ClaimOffer::execute($owner->account, 'bf26');
+
+    expect($owner->account->currentOffer()->is($campaign))->toBeTrue();
+});
+
+test('a default claim locks the account inside a transaction of its own', function () {
+    $owner = offerTestOwner();
+    $baseline = DB::transactionLevel();
+    $lockLevel = null;
+    DB::listen(function (QueryExecuted $query) use (&$lockLevel): void {
+        $sql = Str::lower($query->sql);
+
+        if (blank($lockLevel) && Str::contains($sql, 'accounts') && Str::endsWith($sql, 'for update')) {
+            $lockLevel = DB::transactionLevel();
+        }
+    });
+
+    ClaimOffer::executeDefault($owner->account);
+
+    expect($lockLevel)->toBeGreaterThan($baseline);
+});
+
+test('an owner with a usable claim takes no lock on the account', function () {
+    $owner = offerTestOwner();
+    $owner->account->offers()->attach(Offer::factory()->create(['slug' => 'bf26']), ['claimed_at' => now()]);
+
+    expect(claimLocksAccount(fn () => ClaimOffer::executeDefault($owner->account)))->toBeFalse();
+});
+
+test('a default that is not available takes no lock on the account', function () {
+    $this->default->update(['ends_at' => now()->subMinute()]);
+    $owner = offerTestOwner();
+
+    expect(claimLocksAccount(fn () => ClaimOffer::executeDefault($owner->account)))->toBeFalse();
+});

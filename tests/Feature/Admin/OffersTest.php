@@ -652,3 +652,17 @@ test('an offer edit must say whether it is the default, so a form without the fi
 
     expect($offer->refresh()->is_default)->toBeTrue();
 });
+
+test('an offer default flag must be a boolean', function () {
+    $this->actingAs($this->admin)
+        ->post(route('admin.billing.offers.store'), adminOfferForm(['is_default' => 'yes']))
+        ->assertSessionHasErrors('is_default');
+
+    $offer = Offer::factory()->create(['stripe_coupon_id' => 'REAL']);
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.billing.offers.update', $offer), adminOfferForm(['starts_at' => $offer->starts_at->toDateString(), 'is_default' => 'yes']))
+        ->assertSessionHasErrors('is_default');
+
+    expect(Offer::query()->default()->exists())->toBeFalse();
+});

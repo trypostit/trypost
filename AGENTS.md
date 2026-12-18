@@ -389,7 +389,7 @@ There is no checkout env (owner decision October 2026; `REQUIRE_CARD_FOR_TRIAL` 
 Standing constraints:
 - Without an offer the checkout charges the full price at once, with no coupon and no trial, and shows the promotion code field (owner decision October 2026), so a code from support or a partner still works. With an offer, the field shows only when its row has `allow_promotion_codes`.
 - An offer applies what its row sets: `stripe_coupon_id` (the discount), `trial_days` (clamped to Stripe's 2-day minimum), `allow_promotion_codes` and `requires_card`. Stripe rejects a coupon and promotion codes on one session but accepts a trial with either, so a coupon wins and the field is left off; a trial goes with both.
-- There are no fm1 coupon or promotion code envs any more (`STRIPE_*_FIRST_MONTH_COUPON_ID` and `CASHIER_ALLOW_PROMOTION_CODES` were removed in October 2026). Every offer reaches an account through its link, or as the default offer (see "Offers"): the 7-day trial (`ft7d`, `trial_days` 8 because Stripe Checkout counts the trial one day short and shows 8 as 7 days, `first_subscription_only`), the 7-day trial without a card (`ft7dnc`, `first_subscription_only`, so a former customer can never take free days again, `trial_days` 7: it never opens Stripe, so the generic trial lasts exactly what the row says), the `$1` first month (`fm1`, `first_subscription_only`) and Black Friday (`bf26`). An owner who arrives without a link gets the default offer an admin marked; with no default, they pay the full price. Do not reintroduce a checkout env.
+- There are no fm1 coupon or promotion code envs any more (`STRIPE_*_FIRST_MONTH_COUPON_ID` and `CASHIER_ALLOW_PROMOTION_CODES` were removed in October 2026). Every offer reaches an account through its link, or as the default offer (see "Offers"): the 7-day trial (`ft7d`, `trial_days` 8 because Stripe Checkout counts the trial one day short and shows 8 as 7 days, `first_subscription_only`), the 7-day trial without a card (`ft7dnc`, `first_subscription_only`, so a former customer can never take free days again, `trial_days` 7: it never opens Stripe, so the generic trial lasts exactly what the row says), the `$1` first month (`fm1`, `first_subscription_only`) and Black Friday (`bf26`). An owner left without a usable offer (no link, or none they can still use) gets the default offer an admin marked; with no default, they pay the full price. Do not reintroduce a checkout env.
 - First-subscription offers skip an account with a prior real subscription (`incomplete` / `incomplete_expired` still qualify).
 - An owner without app access is always sent to the plan step (`EnsureAccountReady`, the old subscribe route): it sends them back to the first unanswered step, so a new owner still starts at persona while a former customer lands on the plan directly.
 - Welcome checkout is the last Welcome step, the plan step (`app.welcome.plan.store`): it shows only **Socials**, monthly, and always opens Stripe Checkout on the **Socials monthly** price. Offers apply there and, coupons only, at **Subscribe now** on billing. Yearly and Workspaces stay on the billing change-plan picker for existing subscribers (no offer).
@@ -479,11 +479,17 @@ end, no limit; `allow_promotion_codes`, `first_subscription_only` and
   and the waiting one, `CaptureOffer` claims the default
   (`ClaimOffer::executeDefault()`) for an owner left without a usable offer
   (`currentOffer()` null), so someone who finds the app straight from Google
-  still gets it; it follows every rule of a claim. A claim is never taken back:
+  still gets it; it follows every rule of a claim, and is never claimed while an
+  admin impersonates the owner (a link's offer still is). Every claim locks the
+  account row first, and the default's checks again under that lock, so a link
+  claimed in parallel is never followed by the default; the latest claim wins,
+  and a tie in the same second goes to the other offer (`Offer::scopeDefaultLast()`).
+  A claim is never taken back:
   turning the default off or moving it to another offer only changes what is
   claimed after that, and ending the offer is how to stop it for those who hold
-  it. The site sends its own fallback (`CURRENT_OFFER`) until it is set to
-  `null`, and that fallback is a link's offer, so it wins over the default.
+  it. The marketing site sends its own fallback (its `CURRENT_OFFER` env) until
+  it is set to `null`, and that fallback is a link's offer, so it wins over the
+  default.
 - **Who gets it.** Only an account owner whose account has no active
   subscription: new signups and former customers alike, unless the offer is
   `first_subscription_only`, which skips an account that was ever billed or
