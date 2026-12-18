@@ -1136,7 +1136,7 @@ return [
                 'token_expired' => 'La connessione del canale è scaduta. Ricollegalo per pubblicare di nuovo.',
                 'job_failed' => 'La pubblicazione si è interrotta prima che il social confermasse il post.',
                 'refused' => 'Il social ha rifiutato questo post a ogni tentativo. Per pubblicarlo, usa Duplica post e programmalo di nuovo.',
-                'daily_limit' => 'Questo canale ha raggiunto il limite giornaliero di post, quindi TryPost non ha inviato il post.',
+                'daily_limit' => 'Questo canale ha raggiunto il limite giornaliero di post.',
             ],
         ],
         'goal' => ':sent/:goal post inviati questa settimana',

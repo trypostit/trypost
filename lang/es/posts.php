@@ -1137,7 +1137,7 @@ return [
                 'token_expired' => 'La conexión del canal caducó. Vuelve a conectarlo para publicar de nuevo.',
                 'job_failed' => 'La publicación se detuvo antes de que la red la confirmara.',
                 'refused' => 'La red rechazó este post en todos los intentos. Para publicarlo, usa Duplicar post y prográmalo de nuevo.',
-                'daily_limit' => 'Este canal alcanzó su límite diario de publicaciones, así que TryPost no envió la publicación.',
+                'daily_limit' => 'Este canal alcanzó su límite diario de publicaciones.',
             ],
         ],
         'goal' => ':sent/:goal publicaciones enviadas esta semana',

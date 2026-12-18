@@ -1136,7 +1136,7 @@ return [
                 'token_expired' => 'Koneksi channel ini kedaluwarsa. Hubungkan kembali untuk menerbitkan lagi.',
                 'job_failed' => 'Penerbitan berhenti sebelum platform mengonfirmasi postingan.',
                 'refused' => 'Platform menolak postingan ini di setiap percobaan. Untuk menerbitkannya, gunakan Duplikat postingan dan jadwalkan lagi.',
-                'daily_limit' => 'Channel ini sudah mencapai batas posting harian, jadi TryPost tidak mengirim postingan ini.',
+                'daily_limit' => 'Channel ini sudah mencapai batas posting harian.',
             ],
         ],
         'goal' => ':sent/:goal postingan terkirim minggu ini',

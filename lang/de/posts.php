@@ -1136,7 +1136,7 @@ return [
                 'token_expired' => 'Die Verbindung des Kanals ist abgelaufen. Verbinde ihn neu, um wieder zu veröffentlichen.',
                 'job_failed' => 'Die Veröffentlichung wurde abgebrochen, bevor das Netzwerk den Beitrag bestätigt hat.',
                 'refused' => 'Das Netzwerk hat diesen Beitrag bei jedem Versuch abgelehnt. Nutze Beitrag duplizieren und plane ihn neu, um ihn zu veröffentlichen.',
-                'daily_limit' => 'Dieser Kanal hat sein tägliches Beitragslimit erreicht, deshalb hat TryPost den Beitrag nicht gesendet.',
+                'daily_limit' => 'Dieser Kanal hat sein tägliches Beitragslimit erreicht.',
             ],
         ],
         'goal' => ':sent/:goal Beiträge diese Woche gesendet',

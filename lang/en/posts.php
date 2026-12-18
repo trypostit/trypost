@@ -1136,7 +1136,7 @@ return [
                 'token_expired' => 'The channel\'s connection expired. Reconnect it to publish again.',
                 'job_failed' => 'Publishing stopped before the network confirmed the post.',
                 'refused' => 'The network refused this post every time we tried. To publish it, use Duplicate Post and schedule it again.',
-                'daily_limit' => 'This channel reached its daily posting limit, so TryPost didn\'t send the post.',
+                'daily_limit' => 'This channel reached its daily posting limit.',
             ],
         ],
         'goal' => ':sent/:goal posts sent this week',

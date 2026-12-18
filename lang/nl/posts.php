@@ -1136,7 +1136,7 @@ return [
                 'token_expired' => 'De verbinding van het kanaal is verlopen. Verbind het opnieuw om weer te publiceren.',
                 'job_failed' => 'Het publiceren stopte voordat het netwerk de post bevestigde.',
                 'refused' => 'Het netwerk heeft deze post bij elke poging geweigerd. Gebruik Post dupliceren en plan hem opnieuw om hem te publiceren.',
-                'daily_limit' => 'Dit kanaal heeft zijn dagelijkse limiet voor berichten bereikt, dus TryPost heeft het bericht niet verstuurd.',
+                'daily_limit' => 'Dit kanaal heeft zijn dagelijkse limiet voor berichten bereikt.',
             ],
         ],
         'goal' => ':sent/:goal berichten deze week verzonden',

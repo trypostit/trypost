@@ -1136,7 +1136,7 @@ return [
                 'token_expired' => 'Kanalın bağlantısının süresi doldu. Tekrar yayınlamak için yeniden bağlayın.',
                 'job_failed' => 'Yayınlama, ağ gönderiyi onaylamadan durdu.',
                 'refused' => 'Ağ bu gönderiyi her denemede reddetti. Yayınlamak için Gönderiyi çoğalt\'ı kullanıp yeniden planlayın.',
-                'daily_limit' => 'Bu kanal günlük paylaşım sınırına ulaştığı için TryPost gönderiyi göndermedi.',
+                'daily_limit' => 'Bu kanal günlük paylaşım sınırına ulaştı.',
             ],
         ],
         'goal' => ':sent/:goal gönderi bu hafta gönderildi',

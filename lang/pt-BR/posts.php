@@ -1136,7 +1136,7 @@ return [
                 'token_expired' => 'A conexão do canal expirou. Reconecte para publicar de novo.',
                 'job_failed' => 'A publicação parou antes de a rede confirmar o post.',
                 'refused' => 'A rede recusou este post em todas as tentativas. Para publicar, use Duplicar post e agende de novo.',
-                'daily_limit' => 'Este canal atingiu o limite diário de posts, então o TryPost não enviou o post.',
+                'daily_limit' => 'Este canal atingiu o limite diário de posts.',
             ],
         ],
         'goal' => ':sent/:goal posts enviados nesta semana',
