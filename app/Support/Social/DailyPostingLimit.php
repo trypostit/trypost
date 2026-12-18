@@ -12,6 +12,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Social\Meta\PublishingQuota;
 use App\Support\ThreadReplies;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 
@@ -20,6 +21,9 @@ class DailyPostingLimit
     public const string FAILURE_LIMIT_KEY = 'daily_limit';
 
     public const string FAILURE_CAP_KEY = 'limit';
+
+    /** The expression of the posts_social_account_id_attempted_at_index: a query only uses the index while the two match. */
+    public const string ATTEMPTED_AT = 'coalesce(posts.submitted_at, posts.published_at, posts.publication_updated_at)';
 
     private const int WINDOW_HOURS = 24;
 
@@ -112,12 +116,45 @@ class DailyPostingLimit
     {
         $now = now();
 
-        $rows = self::postsOnChannel($post, $limit)->attemptedOnNetworkBetween($now->subHours(self::WINDOW_HOURS), $now)
-            ->unionAll(self::postsOnChannel($post, $limit)->publishingSince($now->subHours(self::IN_FLIGHT_HOURS)))
-            ->unionAll(self::postsOnChannel($post, $limit)->retryingAfterDailyLimitCheck())
+        $rows = self::attemptedOnNetworkBetween(self::postsOnChannel($post, $limit), $now->subHours(self::WINDOW_HOURS), $now)
+            ->unionAll(self::publishingSince(self::postsOnChannel($post, $limit), $now->subHours(self::IN_FLIGHT_HOURS)))
+            ->unionAll(self::retryingAfterLimitCheck(self::postsOnChannel($post, $limit)))
             ->get();
 
         return $rows->sum(fn (Post $row): int => self::countOf($row));
+    }
+
+    /**
+     * A failed row is only a candidate here: whether it reached the network is read from its context.
+     *
+     * @param  Builder<Post>  $posts
+     * @return Builder<Post>
+     */
+    private static function attemptedOnNetworkBetween(Builder $posts, CarbonInterface $from, CarbonInterface $until): Builder
+    {
+        return $posts->publicationIn(PublishStatus::Published, PublishStatus::Deleted, PublishStatus::PendingReview, PublishStatus::Failed, PublishStatus::Rejected)
+            ->whereRaw(self::ATTEMPTED_AT.' > ?', [$from])
+            ->whereRaw(self::ATTEMPTED_AT.' <= ?', [$until]);
+    }
+
+    /**
+     * @param  Builder<Post>  $posts
+     * @return Builder<Post>
+     */
+    private static function publishingSince(Builder $posts, CarbonInterface $since): Builder
+    {
+        return $posts->publicationIn(PublishStatus::Publishing)
+            ->where('posts.publication_updated_at', '>=', $since);
+    }
+
+    /**
+     * @param  Builder<Post>  $posts
+     * @return Builder<Post>
+     */
+    private static function retryingAfterLimitCheck(Builder $posts): Builder
+    {
+        return $posts->publicationIn(PublishStatus::Retrying)
+            ->whereNotNull('posts.error_context->'.PublishCheckpoint::DAILY_LIMIT_CHECKED_AT);
     }
 
     /**

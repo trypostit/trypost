@@ -47,9 +47,6 @@ class Post extends Model
 
     public const int CONTENT_MAX_LENGTH = SocialAccount::X_LONG_POST_LENGTH;
 
-    /** The expression of the posts_social_account_id_attempted_at_index: a query only uses the index while the two match. */
-    public const string ATTEMPTED_AT = 'coalesce(posts.submitted_at, posts.published_at, posts.publication_updated_at)';
-
     protected $fillable = [
         'workspace_id',
         'post_group_id',
@@ -484,49 +481,6 @@ class Post extends Model
     public function scopePublicationRefusedBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
         return $query->publicationRefused()->exceptDailyLimitCategory()->whereBetween('posts.publication_updated_at', [$from, $until]);
-    }
-
-    /** A failed row is only a candidate here: whether it reached the network is read from its context. */
-    public function scopeAttemptedOnNetworkBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
-    {
-        return $query->publicationIn(PublishStatus::Published, PublishStatus::Deleted, PublishStatus::PendingReview, PublishStatus::Failed, PublishStatus::Rejected)
-            ->attemptedBetween($from, $until);
-    }
-
-    public function scopePublishingSince(Builder $query, CarbonInterface $since): Builder
-    {
-        return $query->publicationIn(PublishStatus::Publishing)
-            ->where('posts.publication_updated_at', '>=', $since);
-    }
-
-    public function scopeRetryingAfterDailyLimitCheck(Builder $query): Builder
-    {
-        return $query->publicationIn(PublishStatus::Retrying)
-            ->whereNotNull('posts.error_context->'.PublishCheckpoint::DAILY_LIMIT_CHECKED_AT);
-    }
-
-    public function scopeAttemptedBetween(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
-    {
-        return $query->whereRaw(self::ATTEMPTED_AT.' > ?', [$from])
-            ->whereRaw(self::ATTEMPTED_AT.' <= ?', [$until]);
-    }
-
-    public function scopeFailedWithDailyLimitCategory(Builder $query): Builder
-    {
-        return $query->where('posts.status', PostStatus::Failed)
-            ->where('posts.error_context->category', ErrorCategory::DailyLimit->value);
-    }
-
-    /**
-     * @param  list<string>  $failedForDailyLimit
-     */
-    public function scopeStillToPublish(Builder $query, array $failedForDailyLimit): Builder
-    {
-        return $query->where(fn (Builder $post): Builder => $post
-            ->publicationIn(PublishStatus::Pending, PublishStatus::Retrying)
-            ->orWhere(fn (Builder $failed): Builder => $failed
-                ->where('posts.status', PostStatus::Failed)
-                ->whereKey($failedForDailyLimit)));
     }
 
     public function scopeExceptDailyLimitCategory(Builder $query): Builder

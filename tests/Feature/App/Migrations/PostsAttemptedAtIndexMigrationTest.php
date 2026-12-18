@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Models\Post;
+use App\Support\Social\DailyPostingLimit;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -35,5 +35,5 @@ test('posts has the attempted-at index led by the channel', function () {
 });
 
 test('the attempted-at index is built on the expression the daily count queries', function () {
-    expect(withoutQuotingOrSpaces(attemptedAtIndexDefinition()))->toContain(withoutQuotingOrSpaces(Post::ATTEMPTED_AT));
+    expect(withoutQuotingOrSpaces(attemptedAtIndexDefinition()))->toContain(withoutQuotingOrSpaces(DailyPostingLimit::ATTEMPTED_AT));
 });

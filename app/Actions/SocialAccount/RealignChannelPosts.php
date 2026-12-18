@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Actions\SocialAccount;
 
+use App\Enums\Post\PublishStatus;
+use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
+use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -27,13 +31,13 @@ class RealignChannelPosts
             return;
         }
 
-        $failedForDailyLimit = $channel->posts()
-            ->failedWithDailyLimitCategory()
-            ->get(['posts.id', 'posts.status', 'posts.error_context'])
-            ->filter(fn (Post $post): bool => $post->isFailedForDailyLimit())
-            ->modelKeys();
+        $failedForDailyLimit = self::failedForDailyLimit($channel);
 
-        $stillToPublish = fn (): HasMany => $channel->posts()->stillToPublish($failedForDailyLimit);
+        $stillToPublish = fn (): HasMany => $channel->posts()->where(fn (Builder $post): Builder => $post
+            ->publicationIn(PublishStatus::Pending, PublishStatus::Retrying)
+            ->orWhere(fn (Builder $failed): Builder => $failed
+                ->where('posts.status', PostStatus::Failed)
+                ->whereKey($failedForDailyLimit)));
 
         $stillToPublish()
             ->whereNotIn('posts.content_type', ContentType::forPlatform($to))
@@ -43,5 +47,18 @@ class RealignChannelPosts
         $stillToPublish()
             ->toBase()
             ->update(['platform' => $to->value, 'publication_updated_at' => now()]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function failedForDailyLimit(SocialAccount $channel): array
+    {
+        return $channel->posts()
+            ->where('posts.status', PostStatus::Failed)
+            ->where('posts.error_context->category', ErrorCategory::DailyLimit->value)
+            ->get(['posts.id', 'posts.status', 'posts.error_context'])
+            ->filter(fn (Post $post): bool => $post->isFailedForDailyLimit())
+            ->modelKeys();
     }
 }
