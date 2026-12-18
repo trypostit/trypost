@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useMetaErrors } from '@/composables/app/useMetaErrors';
+import { blank } from '@/lib/helpers';
 import { ContentType } from '@/types/app/content-type';
 import {
     isTikTokPrivacyLevel,
@@ -144,13 +145,13 @@ const privacyOptions = computed<TikTokPrivacyLevelValue[]>(() => {
 });
 
 const publicUnavailable = computed(() => {
-    const fromApi = props.creatorInfo?.privacy_level_options ?? [];
+    const options = props.creatorInfo?.privacy_level_options ?? [];
 
-    if (fromApi.length === 0) {
+    if (blank(options)) {
         return false;
     }
 
-    return !fromApi.includes(TikTokPrivacyLevel.PublicToEveryone);
+    return !options.includes(TikTokPrivacyLevel.PublicToEveryone);
 });
 
 const isSelfOnlyDisabled = (option: TikTokPrivacyLevelValue): boolean =>
@@ -353,6 +354,7 @@ watch(
                     <p
                         v-if="duetDisabled"
                         class="ml-6 text-xs text-muted-foreground"
+                        data-testid="tiktok-duet-turned-off"
                     >
                         {{
                             $t(
@@ -373,6 +375,7 @@ watch(
                     <p
                         v-if="stitchDisabled"
                         class="ml-6 text-xs text-muted-foreground"
+                        data-testid="tiktok-stitch-turned-off"
                     >
                         {{
                             $t(

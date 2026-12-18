@@ -237,18 +237,42 @@ test('a new tiktok post starts public to everyone with comments allowed', functi
 });
 
 test('a new tiktok post leaves what the creator cannot use unset and says why', function () {
-    [$user, , , $tiktok] = composerSharedDataSetup(['comment_disabled' => true]);
+    [$user, , , $tiktok] = composerSharedDataSetup(['comment_disabled' => true, 'duet_disabled' => true, 'stitch_disabled' => true]);
     $this->actingAs($user);
 
     $page = visit(route('app.insights'));
     saveNewTikTokDraft($page, $tiktok, function (mixed $page): void {
         $page->assertSeeIn('@tiktok-public-unavailable', __('posts.form.tiktok.privacy_public_unavailable'))
-            ->assertSeeIn('@tiktok-comments-turned-off', __('posts.form.tiktok.interaction_disabled_by_creator'));
+            ->assertSeeIn('@tiktok-comments-turned-off', __('posts.form.tiktok.interaction_disabled_by_creator'))
+            ->assertSeeIn('@tiktok-duet-turned-off', __('posts.form.tiktok.interaction_disabled_by_creator'))
+            ->assertSeeIn('@tiktok-stitch-turned-off', __('posts.form.tiktok.interaction_disabled_by_creator'));
     });
 
     $meta = Post::query()->where('social_account_id', $tiktok->id)->sole()->meta;
     expect(data_get($meta, 'privacy_level'))->toBeNull()
         ->and(data_get($meta, 'allow_comments'))->toBeFalse();
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a new tiktok post saved with another network gets its defaults without opening its settings', function () {
+    [$user, , $pinterest, $tiktok] = composerSharedDataSetup(['privacy_level_options' => ['PUBLIC_TO_EVERYONE', 'SELF_ONLY']]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.insights'));
+    openComposerFromSidebar($page);
+
+    pickComposerAccount($page, $pinterest);
+    pickComposerAccount($page, $tiktok);
+    $page->keys('@composer-account-option-'.$tiktok->id, 'Escape');
+    waitFor($page, '@composer-next');
+    $page->click('@composer-next');
+    waitForState($page, "@composer-issues-{$tiktok->id}", "element.textContent.trim() === '1'");
+    $page->assertMissing('@tiktok-privacy-level')
+        ->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+
+    expect(Post::query()->where('social_account_id', $tiktok->id)->sole()->meta)
+        ->toMatchArray(['privacy_level' => 'PUBLIC_TO_EVERYONE', 'allow_comments' => true]);
     $page->assertNoJavaScriptErrors();
 });
 
