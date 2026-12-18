@@ -33,6 +33,8 @@ final class PublishCheckpoint
 
     public const string INSTAGRAM_WORKFLOW = 'instagram_workflow';
 
+    public const string FINAL_CONTAINER = 'final_container';
+
     public const string INSTAGRAM_STATUS = 'instagram_status';
 
     public const string INSTAGRAM_COMMENT_PENDING = 'instagram_comment_pending';
@@ -218,11 +220,11 @@ final class PublishCheckpoint
             return true;
         }
 
-        if (filled(data_get(self::instagramWorkflow($context), 'media_id'))) {
+        if (self::containerMayBeLive(self::instagramWorkflow($context))) {
             return true;
         }
 
-        if (filled(data_get(self::threadsWorkflow($context), 'media_id'))) {
+        if (self::containerMayBeLive(self::threadsWorkflow($context))) {
             return true;
         }
 
@@ -235,6 +237,21 @@ final class PublishCheckpoint
         }
 
         return self::pinterestPinIsUnconfirmed($context);
+    }
+
+    /**
+     * A final container whose publish went unanswered may already be live, so
+     * only a resume of that container, which reads its status first, may send it.
+     *
+     * @param  array<string, mixed>|null  $workflow
+     */
+    private static function containerMayBeLive(?array $workflow): bool
+    {
+        if (filled(data_get($workflow, 'media_id'))) {
+            return true;
+        }
+
+        return data_get($workflow, 'stage') === self::FINAL_CONTAINER && filled(data_get($workflow, 'container_id'));
     }
 
     /**

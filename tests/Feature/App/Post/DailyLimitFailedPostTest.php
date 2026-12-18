@@ -331,6 +331,8 @@ test('a daily limit failure on a post that already reached the network stays loc
     'a live thread root' => [[ThreadProgress::KEY => [['id' => 'live-root', 'hash' => 'abc']]]],
     'a TikTok publish id' => [[PublishCheckpoint::TIKTOK_PUBLISH_ID => 'publish-1']],
     'a published Instagram container' => [[PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => 'final_container', 'container_id' => 'container', 'media_id' => 'published-media']]],
+    'an Instagram container whose publish went unanswered' => [[PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => 'final_container', 'container_id' => 'container']]],
+    'a Threads container whose publish went unanswered' => [[PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => 'final_container', 'container_id' => 'container']]],
     'a published Threads post' => [[PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => 'final_container', 'container_id' => 'container', 'media_id' => 'published-media']]],
     'an unanswered X create' => [[PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'abc', 'key' => 'x-post:key:0']]],
     'an unanswered Instagram comment' => [[PublishCheckpoint::INSTAGRAM_COMMENT_PENDING => true]],
@@ -366,8 +368,29 @@ function dailyLimitFailedInstagramPost(object $test, array $workflow): Post
     return $post->refresh();
 }
 
+test('a retried Instagram post whose publish went unanswered resumes its container on a channel at its daily limit, never a new one', function () {
+    config()->set('trypost.platforms.instagram.daily_post_limit', 1);
+    $post = dailyLimitFailedInstagramPost($this, ['stage' => 'final_container', 'container_id' => 'sent-container']);
+    $post->writePublication(['error_context' => [
+        PublishCheckpoint::INSTAGRAM_WORKFLOW => ['stage' => 'final_container', 'container_id' => 'sent-container'],
+        'category' => ErrorCategory::PlatformUnavailable->value,
+    ]]);
+    Post::factory()->forAccount($post->socialAccount)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
+    $graph = Platform::Instagram->graphApiUrl();
+    Http::fake(["{$graph}/sent-container?*" => Http::response(['status_code' => 'PUBLISHED'])]);
+
+    expect($post->fresh()->failedForDailyLimit())->toBeFalse()
+        ->and(app(RetryFailedPost::class)->execute($post->fresh()))->toBe(RetryOutcome::Queued);
+
+    (new PublishToSocialPlatform($post->fresh()))->handle();
+
+    expect($post->fresh()->status)->toBe(PostStatus::Published)
+        ->and($post->fresh()->platform_post_id)->toBe('sent-container');
+    Http::assertNotSent(fn (Request $request): bool => $request->url() === "{$graph}/ig_123456789/media");
+});
+
 test('an edited limit-failed Instagram post builds a new container with its new caption', function () {
-    $post = dailyLimitFailedInstagramPost($this, ['stage' => 'final_container', 'container_id' => 'old-container']);
+    $post = dailyLimitFailedInstagramPost($this, ['stage' => 'carousel_children', 'child_container_ids' => ['old-container'], 'processing_child_container_ids' => []]);
 
     $this->actingAs($this->user)
         ->put(route('app.posts.update', $post), [
@@ -394,7 +417,7 @@ test('an edited limit-failed Instagram post builds a new container with its new 
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'old-container') || data_get($request->data(), 'creation_id') === 'old-container');
 });
 
-function dailyLimitFailedThreadsPost(object $test): Post
+function dailyLimitFailedThreadsPost(object $test, string $stage = 'final_container', ErrorCategory $category = ErrorCategory::DailyLimit): Post
 {
     $channel = SocialAccount::factory()->threads()->create([
         'workspace_id' => $test->workspace->id,
@@ -410,10 +433,11 @@ function dailyLimitFailedThreadsPost(object $test): Post
         'error_context' => [
             PublishCheckpoint::THREADS_WORKFLOW => [
                 'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
-                'stage' => 'final_container',
+                'stage' => $stage,
                 'container_id' => 'container-1',
+                'child_container_ids' => ['container-1'],
             ],
-            'category' => ErrorCategory::DailyLimit->value,
+            'category' => $category->value,
             PublishCheckpoint::DAILY_LIMIT => DailyLimit::Channel->value,
             PublishCheckpoint::DAILY_LIMIT_CAP => 250,
         ],
@@ -432,13 +456,14 @@ function fakeThreadsForDailyLimitResume(): void
     ]);
 }
 
-test('Publish now on an unedited limit-failed Threads post publishes the container it already made', function () {
-    $post = dailyLimitFailedThreadsPost($this);
+test('a retried Threads post whose publish went unanswered publishes the container it already made on a channel at its daily limit', function () {
+    config()->set('trypost.platforms.threads.daily_post_limit', 1);
+    $post = dailyLimitFailedThreadsPost($this, category: ErrorCategory::PlatformUnavailable);
+    Post::factory()->forAccount($post->socialAccount)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
     fakeThreadsForDailyLimitResume();
 
-    $this->actingAs($this->user)
-        ->put(route('app.posts.schedule.update', $post), ['action' => ScheduleAction::PublishNow->value])
-        ->assertSessionHasNoErrors();
+    expect($post->failedForDailyLimit())->toBeFalse()
+        ->and(app(RetryFailedPost::class)->execute($post))->toBe(RetryOutcome::Queued);
 
     (new PublishToSocialPlatform($post->fresh()))->handle();
 
@@ -448,7 +473,7 @@ test('Publish now on an unedited limit-failed Threads post publishes the contain
 });
 
 test('an edited limit-failed Threads post makes a new container with its new text', function () {
-    $post = dailyLimitFailedThreadsPost($this);
+    $post = dailyLimitFailedThreadsPost($this, 'carousel_children');
     fakeThreadsForDailyLimitResume();
 
     $this->actingAs($this->user)

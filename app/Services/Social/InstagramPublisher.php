@@ -52,7 +52,7 @@ class InstagramPublisher
 
     private const string WORKFLOW_CAROUSEL_CHILDREN = 'carousel_children';
 
-    private const string WORKFLOW_FINAL_CONTAINER = 'final_container';
+    private const string WORKFLOW_FINAL_CONTAINER = PublishCheckpoint::FINAL_CONTAINER;
 
     /** The result key of a post published without its first comment (`InstagramCommentSkippedException`). */
     public const string COMMENT_SKIPPED = 'instagram_comment_skipped';

@@ -52,7 +52,7 @@ class ThreadsPublisher
 
     private const string WORKFLOW_CAROUSEL_CHILDREN = 'carousel_children';
 
-    private const string WORKFLOW_FINAL_CONTAINER = 'final_container';
+    private const string WORKFLOW_FINAL_CONTAINER = PublishCheckpoint::FINAL_CONTAINER;
 
     private string $baseUrl;
 
