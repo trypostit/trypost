@@ -411,8 +411,9 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
     }
 
     /**
-     * A post that passed once, or that already reached the network, resumes:
-     * failing it now would strand what is live behind a limit it was sent under.
+     * A post already checked against the limit, or that already reached the
+     * network, resumes: failing it now would strand what is live behind a
+     * limit it was sent under.
      */
     private function skipsDailyLimit(): bool
     {

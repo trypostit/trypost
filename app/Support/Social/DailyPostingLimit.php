@@ -24,7 +24,7 @@ class DailyPostingLimit
 
     private const int IN_FLIGHT_HOURS = 1;
 
-    private const array THREAD_WEIGHT_PLATFORMS = [Platform::X, Platform::Bluesky, Platform::Mastodon];
+    private const array THREAD_SEGMENT_PLATFORMS = [Platform::X, Platform::Bluesky, Platform::Mastodon];
 
     /**
      * @param  array<string, mixed>  $meta
@@ -127,6 +127,6 @@ class DailyPostingLimit
 
     private static function countsThreadSegments(Platform $platform): bool
     {
-        return collect(self::THREAD_WEIGHT_PLATFORMS)->contains($platform);
+        return collect(self::THREAD_SEGMENT_PLATFORMS)->contains($platform);
     }
 }

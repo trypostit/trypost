@@ -380,7 +380,7 @@ class ThreadsPublisher
      *
      * @return array{id: string, url: ?string}
      */
-    private function finishContainer(string $containerId, string $segmentKey, int $statusPolls, bool $publishSent = false): array
+    private function finishContainer(string $containerId, string $segmentKey, int $statusPolls, bool $publishMayBeSent = false): array
     {
         $workflow = [
             'segment' => $segmentKey,
@@ -389,7 +389,7 @@ class ThreadsPublisher
             PublishCheckpoint::PUBLISH_SENT => false,
         ];
 
-        $this->waitForMediaProcessing($containerId, $publishSent ? $this->sentWorkflow($workflow) : $workflow, $statusPolls);
+        $this->waitForMediaProcessing($containerId, $publishMayBeSent ? PublishCheckpoint::markedSent($workflow) : $workflow, $statusPolls);
 
         return $this->publishContainer($containerId, $workflow);
     }
@@ -404,7 +404,7 @@ class ThreadsPublisher
      */
     private function publishContainer(string $containerId, array $workflow): array
     {
-        $sentWorkflow = $this->sentWorkflow($workflow);
+        $sentWorkflow = PublishCheckpoint::markedSent($workflow);
         $this->rememberWorkflow($sentWorkflow);
 
         try {
@@ -598,16 +598,7 @@ class ThreadsPublisher
             return;
         }
 
-        $this->rememberWorkflow([...$workflow, PublishCheckpoint::PUBLISH_SENT => false]);
-    }
-
-    /**
-     * @param  array<string, mixed>  $workflow
-     * @return array<string, mixed>
-     */
-    private function sentWorkflow(array $workflow): array
-    {
-        return [...$workflow, PublishCheckpoint::PUBLISH_SENT => true];
+        $this->rememberWorkflow(PublishCheckpoint::markedSent($workflow, false));
     }
 
     private function forgetWorkflow(): void

@@ -270,6 +270,15 @@ final class PublishCheckpoint
     }
 
     /**
+     * @param  array<string, mixed>  $workflow
+     * @return array<string, mixed>
+     */
+    public static function markedSent(array $workflow, bool $sent = true): array
+    {
+        return [...$workflow, self::PUBLISH_SENT => $sent];
+    }
+
+    /**
      * @param  array<string, mixed>|null  $context
      */
     public static function instagramStatus(?array $context): ?string
