@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Models\Account;
 use App\Models\Offer;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 
 test('an offer that started and has no end is available', function () {
     $offer = Offer::factory()->create();
@@ -134,3 +136,17 @@ test('a trial needs at least one day', function (?int $days, bool $hasTrial) {
     'zero days' => [0, false],
     'seven days' => [7, true],
 ]);
+
+test('a second default offer is refused by the database', function () {
+    Offer::factory()->asDefault()->create();
+
+    expect(fn () => Offer::factory()->asDefault()->create())->toThrow(UniqueConstraintViolationException::class);
+});
+
+test('offers that are not the default store no flag, so any number of them exist', function () {
+    Offer::factory()->count(2)->create(['is_default' => false]);
+
+    expect(DB::table('offers')->whereNull('is_default')->count())->toBe(2)
+        ->and(Offer::query()->default()->count())->toBe(0)
+        ->and(Offer::query()->firstOrFail()->is_default)->toBeFalse();
+});

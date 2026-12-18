@@ -18,8 +18,7 @@ class CaptureOffer
      * Claims an `?offer=` for a signed-in owner at once. A guest's slug waits
      * in the session until they sign in as the owner: signup (email, Google,
      * GitHub) and login all land on an authenticated request, so none of them
-     * handles it. When that request carries a slug of its own that cannot be
-     * claimed, the waiting one is claimed instead.
+     * handles it.
      *
      * @param  Closure(Request): (Response)  $next
      */
@@ -33,12 +32,7 @@ class CaptureOffer
                 $request->session()->put(self::SESSION_KEY, $slug);
             }
         } elseif ($user->isAccountOwner()) {
-            $pendingSlug = $request->session()->pull(self::SESSION_KEY);
-            $claimed = filled($slug) ? ClaimOffer::execute($user->account, $slug) : null;
-
-            if (blank($claimed) && filled($pendingSlug)) {
-                ClaimOffer::execute($user->account, $pendingSlug);
-            }
+            ClaimOffer::firstOrDefault($user->account, [$slug, $request->session()->pull(self::SESSION_KEY)]);
         }
 
         return $next($request);
