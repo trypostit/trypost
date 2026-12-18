@@ -678,7 +678,12 @@ class ConnectionVerifier
      */
     private function verifyInstagramFacebook(SocialAccount $account): bool
     {
-        $response = Http::get("{$account->platform->graphApiUrl()}/me", [
+        $identity = 'me';
+        if (data_get($account->meta, 'auth_flow') === 'instagram_unified') {
+            $identity = $account->platform_user_id;
+        }
+
+        $response = Http::get("{$account->platform->graphApiUrl()}/{$identity}", [
             'fields' => 'id,username',
             'access_token' => $account->access_token,
         ]);
