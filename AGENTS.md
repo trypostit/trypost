@@ -273,9 +273,11 @@ A function that decides between several outcomes is a list of early returns, one
 
 Each worktree Orca creates is set up by `orca.yaml` (owner decision December 2026) and gets its own state, so parallel work never touches the main checkout's:
 
-- **Its own databases:** `trypost_wt_<worktree>` (a clone of the main checkout's dev database, migrated with the worktree's branch) and `trypost_wt_<worktree>_test`, which the tests read from the gitignored `.env.testing.local` (`tests/bootstrap.php`). Archiving the worktree drops both and their parallel copies.
+- **Its own database:** `trypost_wt_<worktree>`, a clone of the main checkout's dev database, migrated with the worktree's branch and dropped when the worktree is archived. Tests keep the shared `trypost_test`.
 - **Its own Redis prefix** (`REDIS_PREFIX`, `HORIZON_PREFIX`), so the main checkout's Horizon never runs a worktree's job against the wrong database. A worktree's jobs run only with a worker started in it.
-- Setup copies `.env` from the main checkout, installs Composer and npm dependencies, and generates Wayfinder (`--with-form`). It never builds assets. The archive script, `issueCommand` and shared paths are read from the main checkout's `orca.yaml`, so a change to them only applies once merged.
+- **Its own site:** Herd serves it at `https://<branch>.trypost.test` (`herd workspace`, which sets `APP_URL`). Its pages load assets from a Vite started in the worktree (`npm run dev`); setup removes any `public/hot` that pointed at the main checkout's Vite.
+- Setup copies `.env` from the main checkout (keeping `APP_KEY`, which the cloned tokens need), installs Composer and npm dependencies and generates Wayfinder (`--with-form`). It never builds assets. The archive script and `issueCommand` are read from the main checkout's `orca.yaml`, so a change to them only applies once merged.
+- Broadcasting still goes through Herd's one Reverb app: an event from a worktree reaches the main checkout's open pages for records the clone shares with it (a note dropped from view until the page reloads). Each page reads its data from its own site, so no data changes.
 
 ## Inertia SSR
 

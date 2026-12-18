@@ -2,43 +2,22 @@ scripts:
   setup: |
     set -o pipefail
 
-    env_value() { grep -E "^$1=" "${2:-.env}" | tail -n 1 | cut -d= -f2- | tr -d '"' || true; }
-    set_env() {
-      if grep -qE "^$1=" .env; then
-        perl -pi -e "s|^$1=.*|$1=$2|" .env
-      else
-        printf '%s=%s\n' "$1" "$2" >> .env
-      fi
-    }
-    database_exists() { [ "$(psql -d postgres -tAc "select 1 from pg_database where datname = '$1'")" = 1 ]; }
+    eval "$(grep -E '^DB_(HOST|PORT|USERNAME|PASSWORD|DATABASE)=' "$ORCA_ROOT_PATH/.env")"
+    export PGHOST=$DB_HOST PGPORT=$DB_PORT PGUSER=$DB_USERNAME PGPASSWORD=$DB_PASSWORD
 
-    [ -f .env ] || cp "$ORCA_ROOT_PATH/.env" .env
+    database=trypost_wt_$(basename "$PWD" | tr -c 'a-zA-Z0-9\n' _ | tr A-Z a-z)
 
-    if [ "$(env_value DB_CONNECTION)" != pgsql ]; then
-      echo 'The worktree setup gives each worktree its own PostgreSQL database; .env must use DB_CONNECTION=pgsql.' >&2
-      exit 1
+    if createdb "$database" 2> /dev/null; then
+      pg_dump --no-owner --no-privileges "$DB_DATABASE" | psql -q -v ON_ERROR_STOP=1 -d "$database" > /dev/null \
+        || { dropdb "$database"; exit 1; }
     fi
 
-    name=$(printf '%s' "$(basename "$PWD")" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '_')
-    database="trypost_wt_${name}"
-    database="${database:0:50}"
+    grep -vE '^(DB_DATABASE|REDIS_PREFIX|HORIZON_PREFIX)=' "$ORCA_ROOT_PATH/.env" > .env
+    printf '%s\n' "DB_DATABASE=$database" "REDIS_PREFIX=${database}_" "HORIZON_PREFIX=${database}_horizon:" >> .env
 
-    export PGHOST=$(env_value DB_HOST) PGPORT=$(env_value DB_PORT) PGUSER=$(env_value DB_USERNAME) PGPASSWORD=$(env_value DB_PASSWORD)
-    source_database=$(env_value DB_DATABASE "$ORCA_ROOT_PATH/.env")
-
-    if ! database_exists "$database"; then
-      createdb "$database"
-      pg_dump --no-owner --no-privileges "$source_database" | psql -q -v ON_ERROR_STOP=1 -d "$database" > /dev/null \
-        || { dropdb --if-exists "$database"; exit 1; }
-    fi
-
-    test_database="${database}_test"
-    database_exists "$test_database" || createdb -O "$(env_value DB_USERNAME .env.testing)" "$test_database"
-    printf 'DB_DATABASE=%s\n' "$test_database" > .env.testing.local
-
-    set_env DB_DATABASE "$database"
-    set_env REDIS_PREFIX "${database}_database_"
-    set_env HORIZON_PREFIX "${database}_horizon:"
+    rm -f public/hot
+    herd workspace:delete --keep-files --keep-database --force --no-interaction > /dev/null 2>&1 || true
+    herd workspace --no-interaction > /dev/null
 
     composer install --no-interaction
     npm ci
@@ -46,17 +25,13 @@ scripts:
     php artisan wayfinder:generate --with-form
     php artisan storage:link
   archive: |
-    env_value() { grep -E "^$1=" .env | tail -n 1 | cut -d= -f2- | tr -d '"' || true; }
+    herd workspace:delete --keep-files --force --no-interaction > /dev/null || true
 
-    name=$(printf '%s' "$(basename "$PWD")" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '_')
-    database="trypost_wt_${name}"
-    database="${database:0:50}"
+    eval "$(grep -E '^DB_(HOST|PORT|USERNAME|PASSWORD|DATABASE)=' .env)"
 
-    export PGHOST=$(env_value DB_HOST) PGPORT=$(env_value DB_PORT) PGUSER=$(env_value DB_USERNAME) PGPASSWORD=$(env_value DB_PASSWORD)
-
-    for target in $(psql -d postgres -tAc "select datname from pg_database where datname = '$database' or datname ~ '^${database}_test(_test_[0-9]+)?$'" || true); do
-      dropdb --if-exists --force "$target" || true
-    done
+    if [[ $DB_DATABASE == trypost_wt_* ]]; then
+      PGHOST=$DB_HOST PGPORT=$DB_PORT PGUSER=$DB_USERNAME PGPASSWORD=$DB_PASSWORD dropdb --if-exists --force "$DB_DATABASE" || true
+    fi
 
 setupAgentStartupPolicy: wait-for-setup
 
