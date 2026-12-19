@@ -22,7 +22,7 @@ Nothing is uploaded anywhere.
 
 ```markdown
 ---
-title: Music, collaborators and trial reels for Instagram
+title: "First comments on Instagram: Keep your caption clean 💬"
 date: 2026-10-14
 tags: [new]         # optional, any of: new, improved, fixed, beta
 ---
@@ -49,9 +49,9 @@ files; never describe behaviour you have not confirmed.
 
 ### Step 2 — Write the copy
 
-Load the `in-app-copy` skill first, then write:
+Load the `changelog-copy` skill first and follow it for the **title** and the **body**: it holds
+the formula, the format and a worked example. Then pick the tags:
 
-- **title**: what the user can now do, in their words, sentence case, max ~60 characters.
 - **tags** (render above the title, each with a fixed color):
   - `new`: a capability users did not have before.
   - `improved`: something that already existed works better.
@@ -60,11 +60,7 @@ Load the `in-app-copy` skill first, then write:
 
   Adding a tag means a case in `App\Enums\Changelog\Tag` with its English `label()`, and its
   color in `ChangelogTagBadge.vue`. Tags are not translated, like the rest of the entry.
-- **body**: one short lead sentence on the benefit, then details. Use a bullet list when there
-  are several parts (bold the part's name). Use the names the user sees on screen. No internal
-  names, no PR or commit references, no apologies, 40–120 words.
-
-Run the text through the `humanizer` skill before saving.
+One entry announces one feature.
 
 ### Step 3 — Draw the cover
 
