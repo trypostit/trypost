@@ -178,7 +178,7 @@ test('social signup with an unsupported or missing language falls back to the de
     'google' => ['google', 'google-auth'],
     'github' => ['github', 'github'],
 ])->with([
-    'unsupported' => [['locale' => 'sv']],
+    'unsupported' => [['locale' => 'fi']],
     'missing' => [[]],
 ]);
 
