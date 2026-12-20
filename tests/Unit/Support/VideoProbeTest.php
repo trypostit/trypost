@@ -31,15 +31,18 @@ function probeTkhd(int $width, int $height, int $rotation = 0, int $version = 0)
         270 => [0, -1, 1, 0],
     };
 
-    $header = "\0\0\0\x03".str_repeat("\0", 20);
-
-    if ($version === 1) {
-        $header = "\x01\0\0\x03".str_repeat("\0", 32);
-    }
-
     $matrix = pack('N*', $a * 0x10000, $b * 0x10000, 0, $c * 0x10000, $d * 0x10000, 0, 0, 0, 0x40000000);
 
-    return probeAtom('tkhd', $header.str_repeat("\0", 16).$matrix.pack('N2', $width * 0x10000, $height * 0x10000));
+    return probeAtom('tkhd', probeTkhdHeader($version).str_repeat("\0", 16).$matrix.pack('N2', $width * 0x10000, $height * 0x10000));
+}
+
+function probeTkhdHeader(int $version): string
+{
+    if ($version === 1) {
+        return "\x01\0\0\x03".str_repeat("\0", 32);
+    }
+
+    return "\0\0\0\x03".str_repeat("\0", 20);
 }
 
 function probeTrak(string $tkhd): string
@@ -55,6 +58,18 @@ function probeMp4(string ...$atoms): string
 function probeReader(string $bytes): Closure
 {
     return fn (int $offset, int $length): string => substr($bytes, $offset, $length);
+}
+
+/**
+ * @param  list<array{int, int}>  $reads
+ */
+function recordingReader(string $bytes, array &$reads): Closure
+{
+    return function (int $offset, int $length) use ($bytes, &$reads): string {
+        $reads[] = [$offset, $length];
+
+        return substr($bytes, $offset, $length);
+    };
 }
 
 /**
@@ -170,16 +185,12 @@ test('reads only atom headers and the boxes it needs, never the mdat payload', f
         probeAtom('mdat', str_repeat('x', 1_000_000)),
         probeAtom('moov', probeMvhd(1, 12).probeTrak(probeTkhd(1080, 1920))),
     );
-    $bytesRead = 0;
+    $reads = [];
 
-    $meta = VideoProbe::fromReader(function (int $offset, int $length) use ($bytes, &$bytesRead): string {
-        $bytesRead += $length;
-
-        return substr($bytes, $offset, $length);
-    }, strlen($bytes));
+    $meta = VideoProbe::fromReader(recordingReader($bytes, $reads), strlen($bytes));
 
     expect($meta)->toBe(['duration' => 12.0, 'width' => 1080, 'height' => 1920])
-        ->and($bytesRead)->toBeLessThan(300);
+        ->and(array_sum(array_column($reads, 1)))->toBeLessThan(300);
 });
 
 test('takes the first mvhd and the first video track, and reads nothing after them', function () {
@@ -190,46 +201,34 @@ test('takes the first mvhd and the first video track, and reads nothing after th
         .probeMvhd(1, 99));
     $bytes = probeMp4(probeAtom('ftyp', 'isom'), $moov);
     $lastVideoTrack = strrpos($bytes, 'trak') - 4;
-    $offsets = [];
+    $reads = [];
 
-    $meta = VideoProbe::fromReader(function (int $offset, int $length) use ($bytes, &$offsets): string {
-        $offsets[] = $offset;
-
-        return substr($bytes, $offset, $length);
-    }, strlen($bytes));
+    $meta = VideoProbe::fromReader(recordingReader($bytes, $reads), strlen($bytes));
 
     expect($meta)->toBe(['duration' => 12.0, 'width' => 1080, 'height' => 1920])
-        ->and(max($offsets))->toBeLessThan($lastVideoTrack);
+        ->and(max(array_column($reads, 0)))->toBeLessThan($lastVideoTrack);
 });
 
 test('gives up after a bounded number of atoms so a padded upload cannot fan out into thousands of reads', function () {
     $padding = str_repeat(probeAtom('free', ''), 10_000);
     $bytes = probeMp4(probeAtom('ftyp', 'isom'), $padding, probeAtom('moov', probeMvhd(1, 12)));
-    $reads = 0;
+    $reads = [];
 
-    $meta = VideoProbe::fromReader(function (int $offset, int $length) use ($bytes, &$reads): string {
-        $reads++;
-
-        return substr($bytes, $offset, $length);
-    }, strlen($bytes));
+    $meta = VideoProbe::fromReader(recordingReader($bytes, $reads), strlen($bytes));
 
     expect($meta)->toBe([])
-        ->and($reads)->toBeLessThanOrEqual(64);
+        ->and(count($reads))->toBeLessThanOrEqual(64);
 });
 
 test('bounds the atoms walked inside moov too', function () {
     $padding = str_repeat(probeAtom('free', ''), 10_000);
     $bytes = probeVideo(probeMvhd(1, 12), $padding, probeTrak(probeTkhd(1080, 1920)));
-    $reads = 0;
+    $reads = [];
 
-    $meta = VideoProbe::fromReader(function (int $offset, int $length) use ($bytes, &$reads): string {
-        $reads++;
-
-        return substr($bytes, $offset, $length);
-    }, strlen($bytes));
+    $meta = VideoProbe::fromReader(recordingReader($bytes, $reads), strlen($bytes));
 
     expect($meta)->toBe(['duration' => 12.0])
-        ->and($reads)->toBeLessThanOrEqual(70);
+        ->and(count($reads))->toBeLessThanOrEqual(70);
 });
 
 test('reads nothing from an unreadable path', function () {

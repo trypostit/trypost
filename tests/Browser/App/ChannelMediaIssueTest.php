@@ -393,50 +393,37 @@ test('a post type that takes no media says so once, above the editor', function 
         ->assertNoJavaScriptErrors();
 });
 
-/**
- * @return array{Post}
- */
-function seedYouTubeShortPost(int $width, int $height): array
+function seedYouTubeShortPost(int $width, int $height): Post
 {
-    [$post] = seedInstagramFeedImagePost(imageCount: 1);
-    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $post->workspace_id]);
-
-    return [Post::factory()->forAccount($account, ContentType::YouTubeShort)->create([
-        'user_id' => $post->user_id,
+    return seedChannelMediaIssuePost(Platform::YouTube, ContentType::YouTubeShort, [
         'content' => 'A Short',
         'meta' => ['title' => 'A Short'],
-        'media' => [[
-            'id' => 'short-1',
+        'media' => [channelMediaIssueItem('short-1', [
             'type' => 'video',
             'mime_type' => 'video/mp4',
-            'path' => 'uploads/short.mp4',
-            'url' => 'https://cdn.test/short.mp4',
-            'size' => 1024,
+            'path' => 'uploads/short-1.mp4',
             'meta' => ['width' => $width, 'height' => $height, 'duration' => 10],
-        ]],
-    ])];
+        ])],
+    ]);
 }
 
 test('a horizontal video on a YouTube Short shows the server message and blocks submitting', function () {
-    [$post] = seedYouTubeShortPost(1920, 1080);
+    $post = seedYouTubeShortPost(1920, 1080);
 
     $page = visit(route('app.posts.edit', $post));
     waitFor($page, '@media-rules-warning');
-    waitForState($page, '@composer-submit', "element.getAttribute('aria-disabled') === 'true'");
 
-    $message = trans('posts.form.warnings.aspect_ratio_too_wide', [
+    $page->assertSeeIn('@media-rules-warning', trans('posts.form.warnings.aspect_ratio_too_wide', [
         'destination' => ContentType::YouTubeShort->destinationLabel(),
         'current' => '1.78',
         'max' => '0.60',
-    ]);
-
-    expect(trim((string) $page->script('document.querySelector("[data-testid=media-rules-warning] span")?.firstChild?.textContent')))
-        ->toBe($message);
-    $page->assertNoJavaScriptErrors();
+    ]))
+        ->assertDisabled('@composer-submit')
+        ->assertNoJavaScriptErrors();
 });
 
 test('a vertical 9:16 video on a YouTube Short shows no ratio warning and can be submitted', function () {
-    [$post] = seedYouTubeShortPost(1080, 1920);
+    $post = seedYouTubeShortPost(1080, 1920);
 
     $page = visit(route('app.posts.edit', $post));
     waitForState($page, '@composer-submit', "element.getAttribute('aria-disabled') !== 'true'");

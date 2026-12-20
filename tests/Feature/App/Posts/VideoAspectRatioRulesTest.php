@@ -7,12 +7,14 @@ use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Post\CreatePostTool;
+use App\Mcp\Tools\Post\PublishPostTool;
 use App\Mcp\Tools\Post\UpdatePostTool;
 use App\Models\Media;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\PostingSchedule;
 use App\Support\PostStatusRules;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -58,6 +60,25 @@ function videoRatioMeta(ContentType $contentType): array
     }
 
     return [];
+}
+
+function horizontalYouTubeShortMessage(): string
+{
+    return trans('posts.form.warnings.aspect_ratio_too_wide', [
+        'destination' => ContentType::YouTubeShort->destinationLabel(),
+        'current' => '1.78',
+        'max' => '0.60',
+    ]);
+}
+
+function horizontalYouTubeShortDraft(User $user, Workspace $workspace): Post
+{
+    $account = SocialAccount::factory()->youtube()->create([
+        'workspace_id' => $workspace->id,
+        'posting_schedule' => PostingSchedule::empty()->withTime(1, '09:00')->withTime(3, '09:00'),
+    ]);
+
+    return videoRatioDraft($workspace, $user, $account, videoRatioAsset($workspace, 1920, 1080), ContentType::YouTubeShort);
 }
 
 test('a video ratio the network accepts now schedules on web, api and mcp', function (string $accountState, ContentType $contentType, int $width, int $height) {
@@ -169,7 +190,9 @@ test('a horizontal video stays allowed in a youtube draft', function () {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $video = videoRatioAsset($this->workspace, 1920, 1080);
 
-    $this->withHeaders(['Authorization' => 'Bearer '.createApiTestToken(['workspace' => $this->workspace])['plain_token']])
+    $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
+
+    $this->withHeaders(['Authorization' => "Bearer {$token}"])
         ->postJson(route('api.posts.store'), [
             'content' => 'Video caption',
             'status' => 'draft',
@@ -209,7 +232,7 @@ test('a client-sent size never lets a horizontal video through to youtube', func
         'media' => [$item],
         'content_type' => ContentType::YouTubeShort->value,
         'meta' => $post->meta,
-    ])->assertSessionHasErrors('content_type');
+    ])->assertSessionHasErrors(['content_type' => horizontalYouTubeShortMessage()]);
 
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
@@ -219,20 +242,12 @@ test('a youtube post scheduled with a horizontal video is refused when it publis
     $post = videoRatioDraft($this->workspace, $this->user, $account, videoRatioAsset($this->workspace, 1920, 1080), ContentType::YouTubeShort);
 
     expect(fn () => PostStatusRules::assertStoredPostPublishable($post))
-        ->toThrow(ValidationException::class, trans('posts.form.warnings.aspect_ratio_too_wide', [
-            'destination' => ContentType::YouTubeShort->destinationLabel(),
-            'current' => '1.78',
-            'max' => '0.60',
-        ]));
+        ->toThrow(ValidationException::class, horizontalYouTubeShortMessage());
 });
 
 test('a new youtube post is refused on web and mcp when it is scheduled with a horizontal video', function () {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
-    $message = trans('posts.form.warnings.aspect_ratio_too_wide', [
-        'destination' => ContentType::YouTubeShort->destinationLabel(),
-        'current' => '1.78',
-        'max' => '0.60',
-    ]);
+    $message = horizontalYouTubeShortMessage();
 
     $this->actingAs($this->user)->post(route('app.posts.store'), [
         'status' => Status::Scheduled->value,
@@ -279,13 +294,50 @@ test('a new youtube post schedules on web and mcp with a 9:16 video', function (
     expect(Post::query()->where('social_account_id', $account->id)->pluck('status')->all())->toBe([Status::Scheduled, Status::Scheduled]);
 });
 
-test('publishing a youtube post with a horizontal video now from its card is refused', function () {
-    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
-    $post = videoRatioDraft($this->workspace, $this->user, $account, videoRatioAsset($this->workspace, 1920, 1080), ContentType::YouTubeShort);
+test('publishing now or queueing a youtube short with a horizontal video from its card is refused', function (string $action) {
+    $post = horizontalYouTubeShortDraft($this->user, $this->workspace);
 
     $this->actingAs($this->user)
-        ->put(route('app.posts.schedule.update', $post), ['action' => 'publish_now'])
-        ->assertSessionHasErrors();
+        ->put(route('app.posts.schedule.update', $post), ['action' => $action])
+        ->assertSessionHasErrors(['content_type' => horizontalYouTubeShortMessage()]);
 
     expect($post->fresh()->status)->toBe(Status::Draft);
+})->with(['publish_now', 'queue_next', 'queue_top']);
+
+test('scheduling a youtube short with a horizontal video through the api update is refused', function () {
+    $post = horizontalYouTubeShortDraft($this->user, $this->workspace);
+    $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
+
+    $this->withHeaders(['Authorization' => "Bearer {$token}"])
+        ->putJson(route('api.posts.update', $post), [
+            'status' => 'scheduled',
+            'scheduled_at' => now()->addDay()->toIso8601String(),
+        ])->assertUnprocessable()->assertJsonValidationErrors(['content_type' => horizontalYouTubeShortMessage()]);
+
+    expect($post->fresh()->status)->toBe(Status::Draft);
+});
+
+test('publishing a youtube short with a horizontal video through mcp is refused', function () {
+    $post = horizontalYouTubeShortDraft($this->user, $this->workspace);
+
+    TryPostServer::actingAs($this->user)->tool(PublishPostTool::class, ['post_id' => $post->id])
+        ->assertHasErrors([horizontalYouTubeShortMessage()]);
+
+    expect($post->fresh()->status)->toBe(Status::Draft);
+});
+
+test('approving a youtube short with a horizontal video is refused with the ratio message', function () {
+    $member = workspaceMember($this->workspace, 'approval');
+    $post = horizontalYouTubeShortDraft($member, $this->workspace);
+    $post->forceFill([
+        'status' => Status::PendingApproval,
+        'scheduled_at' => now()->addDay(),
+        'approval_requested_by' => $member->id,
+    ])->save();
+
+    $this->actingAs($this->user)
+        ->put(route('app.posts.approve', $post))
+        ->assertSessionHasErrors(['content_type' => horizontalYouTubeShortMessage()]);
+
+    expect($post->fresh()->status)->toBe(Status::PendingApproval);
 });

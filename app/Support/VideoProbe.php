@@ -104,7 +104,7 @@ final class VideoProbe
     {
         $moov = $this->payload('moov', [0, $this->size]);
 
-        if ($moov === null) {
+        if (blank($moov)) {
             return [];
         }
 
@@ -254,7 +254,7 @@ final class VideoProbe
      */
     private function dimensions(?array $bounds): array
     {
-        if ($bounds === null) {
+        if (blank($bounds)) {
             return [];
         }
 
