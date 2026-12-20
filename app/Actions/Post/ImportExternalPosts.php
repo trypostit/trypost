@@ -7,6 +7,7 @@ namespace App\Actions\Post;
 use App\Actions\Analytics\UpsertAnalyticsPublication;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\Analytics\PublicationOrigin;
+use App\Enums\Mastodon\Visibility;
 use App\Enums\Post\Origin;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status as PostStatus;
@@ -464,7 +465,27 @@ class ImportExternalPosts
             'publish_status' => PublishStatus::Published,
             'platform_post_id' => $publication->remote_id,
             'platform_url' => $publication->permalink,
-            'meta' => transform($contentType?->poll(), fn (string $poll): array => ['poll' => $poll::fromPublication($publication)], []),
+            'meta' => self::importedMeta($account, $publication, $contentType),
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function importedMeta(SocialAccount $account, AnalyticsPublication $publication, ?ContentType $contentType): array
+    {
+        $meta = transform($contentType?->poll(), fn (string $poll): array => ['poll' => $poll::fromPublication($publication)], []);
+
+        if ($account->platform !== Platform::Mastodon) {
+            return $meta;
+        }
+
+        $visibility = Visibility::tryFrom((string) data_get($publication->provider_metadata, 'visibility'));
+
+        if (blank($visibility)) {
+            return $meta;
+        }
+
+        return [...$meta, 'visibility' => $visibility->value];
     }
 }

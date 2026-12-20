@@ -1175,7 +1175,46 @@ test('imports a mastodon poll with its length from publishing to its end', funct
         ->and($poll->meta)->toEqual(['poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 2880, 'multiple' => true]]);
 });
 
-test('a poll found before its choices were read is imported as a plain post', function (string $platform, ContentType $expected) {
+test('an imported mastodon post keeps the visibility it has on mastodon', function (string $visibility, array $meta) {
+    $account = SocialAccount::factory()->mastodon()->create();
+    externalPublication($account, [
+        'remote_id' => "mastodon-{$visibility}",
+        'excerpt' => 'Hello',
+        'provider_metadata' => ['visibility' => $visibility],
+    ]);
+
+    ImportExternalPosts::execute($account);
+
+    expect(Post::query()->imported()->where('platform_post_id', "mastodon-{$visibility}")->sole()->meta)->toEqual($meta);
+})->with([
+    'public' => ['public', ['visibility' => 'public']],
+    'unlisted' => ['unlisted', ['visibility' => 'unlisted']],
+    'private' => ['private', ['visibility' => 'private']],
+    'direct' => ['direct', []],
+]);
+
+test('an imported mastodon poll keeps its visibility next to its poll', function () {
+    $account = SocialAccount::factory()->mastodon()->create();
+    externalPublication($account, [
+        'remote_id' => 'mastodon-private-poll',
+        'excerpt' => 'Tabs or spaces?',
+        'content_type' => PublicationContentType::Poll,
+        'provider_metadata' => ['visibility' => 'private', 'poll' => [
+            'options' => [['label' => 'Tabs', 'votes' => 2], ['label' => 'Spaces', 'votes' => 5]],
+            'voting_status' => 'open',
+            'end_datetime' => now()->addDay()->toIso8601ZuluString(),
+            'duration_minutes' => null,
+        ]],
+    ]);
+
+    ImportExternalPosts::execute($account);
+
+    expect(Post::query()->imported()->where('platform_post_id', 'mastodon-private-poll')->sole()->meta)
+        ->toHaveKey('visibility', 'private')
+        ->toHaveKey('poll');
+});
+
+test('a poll found before its choices were read is imported as a plain post', function (string $platform, ContentType $expected, array $meta) {
     $account = SocialAccount::factory()->{$platform}()->create();
     externalPublication($account, [
         'remote_id' => 'poll-old',
@@ -1189,11 +1228,11 @@ test('a poll found before its choices were read is imported as a plain post', fu
     $post = Post::query()->imported()->where('platform_post_id', 'poll-old')->sole();
 
     expect($post->content_type)->toBe($expected)
-        ->and($post->meta)->toBe([]);
+        ->and($post->meta)->toBe($meta);
 })->with([
-    'x' => ['x', ContentType::XPost],
-    'mastodon' => ['mastodon', ContentType::MastodonPost],
-    'threads' => ['threads', ContentType::ThreadsPost],
+    'x' => ['x', ContentType::XPost, []],
+    'mastodon' => ['mastodon', ContentType::MastodonPost, ['visibility' => 'public']],
+    'threads' => ['threads', ContentType::ThreadsPost, []],
 ]);
 
 test('imports a threads poll with its choices', function () {
