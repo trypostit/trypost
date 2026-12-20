@@ -2,6 +2,10 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { filled } from '@/lib/helpers';
 import { isImage, isVideo } from '@/lib/mediaType';
 import type { MediaItem } from '@/types/app/media';
+import type {
+    ComposerInitialChannel,
+    ComposerInitialDraft,
+} from '@/types/app/post-composition';
 import type { PostCard } from '@/types/app/publish';
 import { PostStatus } from '@/types/post-status';
 
@@ -79,3 +83,24 @@ export const postThumbnail = (post: PostCard): MediaItem | null => {
 
     return thumbnail;
 };
+
+const duplicateChannel = (post: PostCard): ComposerInitialChannel | undefined => {
+    if (!filled(post.social_account_id) || !filled(post.content_type)) {
+        return undefined;
+    }
+
+    return {
+        social_account_id: post.social_account_id,
+        content_type: post.content_type,
+        meta: post.meta ?? {},
+    };
+};
+
+/** A new post's starting point from a card: its text, media and labels, with its type and settings on its own channel. */
+export const duplicateDraft = (post: PostCard): ComposerInitialDraft => ({
+    content: post.content ?? '',
+    media: post.media ?? [],
+    scheduled_at: null,
+    label_ids: post.labels.map((label) => label.id),
+    channel: duplicateChannel(post),
+});

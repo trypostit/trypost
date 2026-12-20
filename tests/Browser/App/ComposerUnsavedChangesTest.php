@@ -1545,7 +1545,7 @@ test('manage posting times in the schedule menu of an edited post asks first ins
         ->assertNoJavaScriptErrors();
 });
 
-test('closing the copy of a post duplicated from the board goes back to the board, and one back reaches the page before', function () {
+test('closing the composer of a post duplicated from the board stays on the board, and one back reaches the page before', function () {
     $post = seedUnsavedChangesReel();
     $post->update(['status' => PostStatus::Draft]);
     subscribeAccount($post->user->account);
@@ -1563,6 +1563,8 @@ test('closing the copy of a post duplicated from the board goes back to the boar
     $page->assertPathIs((string) parse_url(route('app.posts.board'), PHP_URL_PATH))
         ->assertMissing('@post-composer-dialog')
         ->assertMissing('@unsaved-changes-dialog');
+
+    expect(Post::query()->count())->toBe(1);
 
     $page->back();
     waitForPath($page, (string) parse_url(route('app.settings.preferences'), PHP_URL_PATH));

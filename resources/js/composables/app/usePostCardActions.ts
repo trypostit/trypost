@@ -3,11 +3,10 @@ import { trans } from 'laravel-vue-i18n';
 import { inject, type InjectionKey, type Ref } from 'vue';
 import { toast } from 'vue-sonner';
 
-import { duplicate as duplicatePost } from '@/actions/App/Http/Controllers/App/PostController';
 import { update as updatePostLabels } from '@/actions/App/Http/Controllers/App/PostLabelController';
 import { update as updatePostSchedule } from '@/actions/App/Http/Controllers/App/PostScheduleController';
 import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
-import { rememberInAppPush } from '@/lib/app/inAppHistory';
+import { duplicateDraft } from '@/lib/app/postCard';
 import { postPermalink } from '@/lib/app/postNetwork';
 import { filled } from '@/lib/helpers';
 import { copyToClipboard } from '@/lib/utils';
@@ -86,12 +85,19 @@ export const schedulePostCard = (
     );
 };
 
+const duplicateAccountIds = (post: PostCard): string[] => {
+    if (!filled(post.social_account_id)) {
+        return [];
+    }
+
+    return [post.social_account_id];
+};
+
 export const duplicatePostCard = (post: PostCard): void => {
-    router.post(
-        duplicatePost.url(post.id),
-        {},
-        { onSuccess: rememberInAppPush },
-    );
+    openPostComposer({
+        socialAccountIds: duplicateAccountIds(post),
+        draft: duplicateDraft(post),
+    });
 };
 
 /** Opens the composer with the sent post's link and every channel of the workspace. */

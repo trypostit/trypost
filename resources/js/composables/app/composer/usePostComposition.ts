@@ -35,6 +35,33 @@ export const ACCOUNT_SCOPED_SETTINGS: readonly string[] = [
 const owns = (value: object, key: string): boolean =>
     Object.prototype.hasOwnProperty.call(value, key);
 
+const initialOverrides = (
+    initial?: ComposerInitialPost | null,
+    initialDraft?: ComposerInitialDraft | null,
+): Record<string, DestinationOverride> => {
+    if (initial) {
+        return {
+            [initial.social_account_id]: {
+                content_type: initial.content_type,
+                meta: initial.meta,
+            },
+        };
+    }
+
+    const channel = initialDraft?.channel;
+
+    if (!filled(channel)) {
+        return {};
+    }
+
+    return {
+        [channel.social_account_id]: {
+            content_type: channel.content_type,
+            meta: channel.meta,
+        },
+    };
+};
+
 export const usePostComposition = (
     accounts: () => ComposerAccount[],
     initial?: ComposerInitialPost | null,
@@ -51,14 +78,7 @@ export const usePostComposition = (
         initial ? [initial.social_account_id] : [],
     );
     const overrides = ref<Record<string, DestinationOverride>>(
-        initial
-            ? {
-                  [initial.social_account_id]: {
-                      content_type: initial.content_type,
-                      meta: initial.meta,
-                  },
-              }
-            : {},
+        initialOverrides(initial, initialDraft),
     );
 
     const selectedAccounts = computed(() =>
