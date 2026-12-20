@@ -35,6 +35,7 @@ beforeEach(function () {
         'user_id' => $this->user->id,
         'content' => 'Hello from Mastodon!',
         'content_type' => ContentType::MastodonPost,
+        'meta' => ['visibility' => 'public'],
     ]);
     $this->post->setRelation('socialAccount', $this->socialAccount);
 
@@ -631,7 +632,7 @@ test('mastodon publisher keeps links intact', function () {
 });
 
 test('mastodon content warning reaches the status payload', function () {
-    $this->post->update(['meta' => ['spoiler_text' => 'Spoilers for episode 3']]);
+    $this->post->update(['meta' => ['visibility' => 'public', 'spoiler_text' => 'Spoilers for episode 3']]);
     Http::fake(['https://mastodon.social/api/v1/statuses' => Http::response(['id' => '1', 'url' => 'https://mastodon.social/@t/1'])]);
 
     $this->publisher->publish($this->post->fresh());
@@ -643,8 +644,64 @@ test('mastodon content warning reaches the status payload', function () {
     ]);
 });
 
+test('a mastodon post goes out with its visibility, and every reply repeats it', function () {
+    $this->post->update(['meta' => ['visibility' => 'unlisted', 'thread_replies' => ['Two']]]);
+    $instance = data_get($this->socialAccount->meta, 'instance');
+    Http::fake(["{$instance}/api/v1/statuses" => Http::sequence()
+        ->push(['id' => '1', 'url' => "{$instance}/@t/1"])
+        ->push(['id' => '2', 'url' => "{$instance}/@t/2"])]);
+
+    $this->publisher->publish($this->post->fresh());
+
+    Http::assertSent(fn ($request): bool => $request->data() === ['status' => 'Hello from Mastodon!', 'visibility' => 'unlisted']);
+    Http::assertSent(fn ($request): bool => $request->data() === ['status' => 'Two', 'visibility' => 'unlisted', 'in_reply_to_id' => '1']);
+});
+
+test('a mastodon poll goes out with its visibility', function () {
+    $this->post->update([
+        'content' => 'Tabs or spaces?',
+        'content_type' => ContentType::MastodonPoll,
+        'meta' => ['visibility' => 'private', 'poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60]],
+    ]);
+    Http::fake(['https://mastodon.social/api/v1/statuses' => Http::response(['id' => '1', 'url' => 'https://mastodon.social/@t/1'])]);
+
+    $this->publisher->publish($this->post->fresh());
+
+    Http::assertSent(fn ($request): bool => $request['visibility'] === 'private' && filled($request['poll']));
+});
+
+test('a mastodon post without a visibility fails before calling mastodon', function (array $meta) {
+    $this->post->update(['meta' => $meta]);
+    Http::fake();
+
+    expect(fn () => $this->publisher->publish($this->post->fresh()))
+        ->toThrow(fn (MastodonPublishException $exception) => expect($exception->category)->toBe(ErrorCategory::ContentPolicy)
+            ->and($exception->userMessage)->toBe(__('posts.form.mastodon.visibility_required')));
+    Http::assertNothingSent();
+})->with([
+    'missing' => [[]],
+    'direct' => [['visibility' => 'direct']],
+]);
+
+test('a public mastodon post keeps the idempotency key it had before visibility was chosen', function () {
+    Http::fake(['https://mastodon.social/api/v1/statuses' => Http::response(['id' => '1', 'url' => 'https://mastodon.social/@t/1'])]);
+
+    $this->publisher->publish($this->post->fresh());
+
+    Http::assertSent(fn ($request): bool => $request->header('Idempotency-Key') === ["{$this->post->id}:".ThreadProgress::hash('Hello from Mastodon!')]);
+});
+
+test('changing the mastodon visibility gives the post a new idempotency key', function () {
+    $this->post->update(['meta' => ['visibility' => 'unlisted']]);
+    Http::fake(['https://mastodon.social/api/v1/statuses' => Http::response(['id' => '1', 'url' => 'https://mastodon.social/@t/1'])]);
+
+    $this->publisher->publish($this->post->fresh());
+
+    Http::assertSent(fn ($request): bool => $request->header('Idempotency-Key') === ["{$this->post->id}:".ThreadProgress::hash('Hello from Mastodon!', visibility: 'unlisted')]);
+});
+
 test('mastodon trims unicode space padding from the content warning like the composer does', function () {
-    $this->post->update(['meta' => ['spoiler_text' => "\u{3000}\u{200B}Spoilers\u{00A0}"]]);
+    $this->post->update(['meta' => ['visibility' => 'public', 'spoiler_text' => "\u{3000}\u{200B}Spoilers\u{00A0}"]]);
     Http::fake(['https://mastodon.social/api/v1/statuses' => Http::response(['id' => '1', 'url' => 'https://mastodon.social/@t/1'])]);
 
     $this->publisher->publish($this->post->fresh());
@@ -655,7 +712,7 @@ test('mastodon trims unicode space padding from the content warning like the com
 test('mastodon refuses a post whose content and content warning exceed the limit before any request', function () {
     $limit = Platform::Mastodon->maxContentLength();
     $this->post->update(['content' => str_repeat('b', $limit - 9)]);
-    $this->post->update(['meta' => ['spoiler_text' => str_repeat('a', 10)]]);
+    $this->post->update(['meta' => ['visibility' => 'public', 'spoiler_text' => str_repeat('a', 10)]]);
     Http::fake();
 
     expect(fn () => $this->publisher->publish($this->post->fresh()))
@@ -668,7 +725,7 @@ test('mastodon refuses a post whose content and content warning exceed the limit
 test('mastodon publisher sends plain text for a post and a reply that still hold editor html', function () {
     $this->post->update([
         'content' => '<p>Teste TryPost <strong>negrito</strong> e <em>itálico</em></p><p>Segunda linha #teste https://example.com</p>',
-        'meta' => ['thread_replies' => ['<p>Reply <strong>two</strong></p>', ['text' => '<p>Reply <em>three</em></p>', 'media' => []]]],
+        'meta' => ['visibility' => 'public', 'thread_replies' => ['<p>Reply <strong>two</strong></p>', ['text' => '<p>Reply <em>three</em></p>', 'media' => []]]],
     ]);
     $instance = data_get($this->socialAccount->meta, 'instance');
     Http::fake(["{$instance}/api/v1/statuses" => Http::sequence()
@@ -684,7 +741,7 @@ test('mastodon publisher sends plain text for a post and a reply that still hold
 });
 
 test('a mastodon thread chains each reply to the previous one with the root content warning', function () {
-    $this->post->update(['meta' => ['thread_replies' => ['Two', 'Three'], 'spoiler_text' => 'CW']]);
+    $this->post->update(['meta' => ['visibility' => 'public', 'thread_replies' => ['Two', 'Three'], 'spoiler_text' => 'CW']]);
     $instance = data_get($this->socialAccount->meta, 'instance');
     Http::fake(["{$instance}/api/v1/statuses" => Http::sequence()
         ->push(['id' => '1', 'url' => "{$instance}/@t/1"])
@@ -710,7 +767,7 @@ test('a mastodon thread chains each reply to the previous one with the root cont
 
 test('a mastodon thread attaches each reply media to that reply only', function () {
     $image = ['id' => 'reply-image', 'path' => 'media/2026-01/photo.jpg', 'url' => 'https://example.com/media/2026-01/photo.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'photo.jpg'];
-    $this->post->update(['meta' => ['thread_replies' => [['text' => 'Two', 'media' => [$image]], 'Three']]]);
+    $this->post->update(['meta' => ['visibility' => 'public', 'thread_replies' => [['text' => 'Two', 'media' => [$image]], 'Three']]]);
     $instance = data_get($this->socialAccount->meta, 'instance');
 
     $mockOptimizer = Mockery::mock(MediaOptimizer::class);
@@ -741,7 +798,7 @@ test('a mastodon thread attaches each reply media to that reply only', function 
 });
 
 test('a mastodon thread with a reply over the limit fails before posting anything', function () {
-    $this->post->update(['meta' => ['thread_replies' => [str_repeat('a', 495)], 'spoiler_text' => 'Ten chars!']]);
+    $this->post->update(['meta' => ['visibility' => 'public', 'thread_replies' => [str_repeat('a', 495)], 'spoiler_text' => 'Ten chars!']]);
     Http::fake();
 
     expect(fn () => $this->publisher->publish($this->post->fresh()))
@@ -754,7 +811,7 @@ test('a mastodon poll sends its choices, length in seconds and switches instead 
     $this->post->update([
         'content' => 'Tabs or spaces?',
         'content_type' => ContentType::MastodonPoll,
-        'meta' => ['poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 90, 'multiple' => true]],
+        'meta' => ['visibility' => 'public', 'poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 90, 'multiple' => true]],
     ]);
     $instance = data_get($this->socialAccount->meta, 'instance');
     Http::fake(["{$instance}/api/v1/statuses" => Http::response(['id' => '1', 'url' => "{$instance}/@t/1"])]);
@@ -772,7 +829,7 @@ test('a mastodon poll that cannot go fails before calling mastodon', function (a
     $this->post->update([
         'content' => 'Tabs or spaces?',
         'content_type' => ContentType::MastodonPoll,
-        'meta' => ['poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60]],
+        'meta' => ['visibility' => 'public', 'poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60]],
         ...$changes,
     ]);
     Http::fake();
@@ -781,14 +838,14 @@ test('a mastodon poll that cannot go fails before calling mastodon', function (a
     Http::assertNothingSent();
 })->with([
     'media' => [['media' => [['id' => 'm', 'type' => 'image', 'path' => 'm.jpg', 'url' => 'https://example.com/m.jpg', 'mime_type' => 'image/jpeg']]], 'posts.errors.media_not_accepted'],
-    'one choice' => [['meta' => ['poll' => ['options' => ['Tabs'], 'duration_minutes' => 60]]], 'posts.form.poll.options_required'],
-    'no length' => [['meta' => ['poll' => ['options' => ['Tabs', 'Spaces']]]], 'posts.form.poll.duration_required'],
+    'one choice' => [['meta' => ['visibility' => 'public', 'poll' => ['options' => ['Tabs'], 'duration_minutes' => 60]]], 'posts.form.poll.options_required'],
+    'no length' => [['meta' => ['visibility' => 'public', 'poll' => ['options' => ['Tabs', 'Spaces']]]], 'posts.form.poll.duration_required'],
     'no question' => [['content' => ''], 'posts.form.poll.question_required'],
 ]);
 
 test('a mastodon thread reply can be a poll, chained under the post before it', function () {
     $poll = ['options' => ['Yes', 'No'], 'duration_minutes' => 60, 'hide_totals' => true];
-    $this->post->update(['meta' => ['thread_replies' => [['text' => 'Which one?', 'poll' => $poll]]]]);
+    $this->post->update(['meta' => ['visibility' => 'public', 'thread_replies' => [['text' => 'Which one?', 'poll' => $poll]]]]);
     $instance = data_get($this->socialAccount->meta, 'instance');
     Http::fake(["{$instance}/api/v1/statuses" => Http::sequence()
         ->push(['id' => '1', 'url' => "{$instance}/@t/1"])
@@ -808,10 +865,10 @@ test('a mastodon thread reply can be a poll, chained under the post before it', 
 test('a mastodon poll changed before a retry gets a new idempotency key', function () {
     $instance = data_get($this->socialAccount->meta, 'instance');
     Http::fake(["{$instance}/api/v1/statuses" => Http::response(['id' => '1', 'url' => "{$instance}/@t/1"])]);
-    $this->post->update(['content' => 'Tabs or spaces?', 'content_type' => ContentType::MastodonPoll, 'meta' => ['poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60]]]);
+    $this->post->update(['content' => 'Tabs or spaces?', 'content_type' => ContentType::MastodonPoll, 'meta' => ['visibility' => 'public', 'poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60]]]);
 
     $this->publisher->publish($this->post->fresh());
-    $this->post->update(['meta' => ['poll' => ['options' => ['Tabs', 'Both'], 'duration_minutes' => 60]]]);
+    $this->post->update(['meta' => ['visibility' => 'public', 'poll' => ['options' => ['Tabs', 'Both'], 'duration_minutes' => 60]]]);
     $this->publisher->publish($this->post->fresh());
 
     $keys = collect(Http::recorded())->map(fn (array $pair): string => $pair[0]->header('Idempotency-Key')[0]);
@@ -830,7 +887,7 @@ test('a plain mastodon post keeps the idempotency key it had before polls', func
 });
 
 test('a mastodon reply poll that cannot go fails before posting anything', function (array $reply, string $message) {
-    $this->post->update(['meta' => ['thread_replies' => [$reply]]]);
+    $this->post->update(['meta' => ['visibility' => 'public', 'thread_replies' => [$reply]]]);
     Http::fake();
 
     expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(Exception::class, __($message, ['min' => 2]));
@@ -843,7 +900,7 @@ test('a mastodon reply poll that cannot go fails before posting anything', funct
 ]);
 
 test('a mastodon reply poll with media is refused at publish and never sent', function () {
-    $this->post->update(['meta' => ['thread_replies' => [[
+    $this->post->update(['meta' => ['visibility' => 'public', 'thread_replies' => [[
         'text' => 'Which one?',
         'poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60],
         'media' => [['id' => 'm', 'type' => 'image', 'path' => 'm.jpg', 'url' => 'https://example.com/m.jpg', 'mime_type' => 'image/jpeg']],
@@ -866,10 +923,10 @@ test('a mastodon reply poll changed before a retry is sent again under a new ide
         ->push(['id' => '5', 'url' => "{$instance}/@t/5"])]);
     $first = ['options' => ['Yes', 'No'], 'duration_minutes' => 60];
     $changed = ['options' => ['Yes', 'Maybe'], 'duration_minutes' => 60];
-    $this->post->update(['meta' => ['thread_replies' => [['text' => 'Which one?', 'poll' => $first], 'Thanks!']]]);
+    $this->post->update(['meta' => ['visibility' => 'public', 'thread_replies' => [['text' => 'Which one?', 'poll' => $first], 'Thanks!']]]);
 
     $this->publisher->publish($this->post->fresh());
-    $this->post->update(['meta' => ['thread_replies' => [['text' => 'Which one?', 'poll' => $changed], 'Thanks!']]]);
+    $this->post->update(['meta' => ['visibility' => 'public', 'thread_replies' => [['text' => 'Which one?', 'poll' => $changed], 'Thanks!']]]);
     $this->publisher->publish($this->post->fresh());
 
     $keys = collect(Http::recorded())->map(fn (array $pair): string => $pair[0]->header('Idempotency-Key')[0])->values();
@@ -888,7 +945,7 @@ test('a mastodon poll with a content warning sends both', function () {
     $this->post->update([
         'content' => 'Tabs or spaces?',
         'content_type' => ContentType::MastodonPoll,
-        'meta' => ['poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60], 'spoiler_text' => 'Holy war'],
+        'meta' => ['visibility' => 'public', 'poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60], 'spoiler_text' => 'Holy war'],
     ]);
     $instance = data_get($this->socialAccount->meta, 'instance');
     Http::fake(["{$instance}/api/v1/statuses" => Http::response(['id' => '1', 'url' => "{$instance}/@t/1"])]);
@@ -903,7 +960,7 @@ test('a mastodon poll followed by plain replies chains them without a poll', fun
     $this->post->update([
         'content' => 'Tabs or spaces?',
         'content_type' => ContentType::MastodonPoll,
-        'meta' => ['poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60], 'thread_replies' => ['Two', 'Three']],
+        'meta' => ['visibility' => 'public', 'poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60], 'thread_replies' => ['Two', 'Three']],
     ]);
     $instance = data_get($this->socialAccount->meta, 'instance');
     Http::fake(["{$instance}/api/v1/statuses" => Http::sequence()
