@@ -2108,6 +2108,10 @@ const submit: SubmitPostComposition = (
         () => {
             unsavedChanges.markSaved();
 
+            if (autosaveEnabled) {
+                autosave.clear();
+            }
+
             if (leavesApp) {
                 unsavedChanges.leave(() => onSaved?.());
 
@@ -2296,7 +2300,7 @@ const discardUnfinishedPost = (): void => {
 const closeComposer = (): void => emit('update:open', false);
 
 const unsavedChanges = useComposerUnsavedChanges({
-    editingSavedPost: Boolean(props.initialPost || props.postId),
+    guardsChanges: !autosaveEnabled,
     isOpen: () => props.open,
     close: closeComposer,
     composition,

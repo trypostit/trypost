@@ -592,6 +592,40 @@ test('a published post opens details with its metrics, go to post and the sent m
     $page->assertNoJavaScriptErrors();
 });
 
+test('duplicating from the post details opens the composer over them and saves the copy', function () {
+    Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
+    [$user, $linkedin, $x] = calendarPageSetup();
+    $post = Post::factory()->forAccount($linkedin)->published()->create([
+        'user_id' => $user->id,
+        'content' => 'Copy me from the calendar',
+        'published_at' => now()->subHour(),
+    ]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.calendar', ['view' => 'month']));
+    waitFor($page, "@calendar-post-{$post->id}");
+    $page->click("@calendar-post-{$post->id}");
+    waitFor($page, "@post-details-{$post->id}");
+    $page->click("@post-card-menu-details-{$post->id}");
+    waitFor($page, "@post-duplicate-details-{$post->id}");
+    $page->click("@post-duplicate-details-{$post->id}");
+    waitForOpen($page, '@post-composer-dialog');
+    waitFor($page, "@composer-account-{$linkedin->id}");
+
+    $page->assertSeeIn('@post-composer-dialog', 'Copy me from the calendar')
+        ->click('@composer-add-account')
+        ->click("@composer-account-option-{$x->id}");
+    waitFor($page, "@composer-account-{$x->id}");
+    $page->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+
+    $copies = Post::query()->whereKeyNot($post->id)->get();
+
+    expect($copies->pluck('social_account_id')->all())->toEqualCanonicalizing([$linkedin->id, $x->id])
+        ->and($copies->pluck('content')->unique()->all())->toBe(['Copy me from the calendar']);
+    $page->assertNoJavaScriptErrors();
+});
+
 test('an overflowing month day expands and collapses back, scrolling inside its cell', function () {
     [$user, $linkedin] = calendarPageSetup();
     $day = now('UTC')->addMonthNoOverflow()->startOfMonth()->addDays(12);

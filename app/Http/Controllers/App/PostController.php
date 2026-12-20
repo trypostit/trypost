@@ -8,7 +8,6 @@ use App\Actions\Post\BuildBoardPageProps;
 use App\Actions\Post\BuildCalendarPageProps;
 use App\Actions\Post\CreatePosts;
 use App\Actions\Post\DeletePost;
-use App\Actions\Post\DuplicatePost;
 use App\Actions\Post\RecoverEmptyDraft;
 use App\Actions\Post\UpdatePost;
 use App\Enums\Post\Action as PostAction;
@@ -222,16 +221,5 @@ class PostController extends Controller
         }
 
         return redirect($this->originPageUrl());
-    }
-
-    public function duplicate(Request $request, Post $post): RedirectResponse
-    {
-        $this->authorize('duplicate', $post);
-
-        $post->load(['socialAccount', 'labels']);
-
-        $copy = DuplicatePost::execute($post, $request->user());
-
-        return redirect($this->publishPageReturnUrl(['edit' => $copy->id]) ?? route('app.posts.edit', $copy));
     }
 }

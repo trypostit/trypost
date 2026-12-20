@@ -146,6 +146,31 @@ test('saving a draft clears the unfinished post', function () {
         ->assertNoJavaScriptErrors();
 });
 
+test('saving a duplicated post keeps the unfinished post', function () {
+    [$user, $workspace, $account] = composerAutosaveWorkspace();
+    $original = Post::factory()->forAccount($account)->create([
+        'user_id' => $user->id,
+        'content' => 'Post to copy',
+    ]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.posts.index', ['tab' => 'drafts']));
+    openComposerForAutosave($page);
+    writeUnfinishedPost($page, $account, 'Half written idea');
+    closeComposerForAutosave($page);
+
+    waitFor($page, "@post-card-menu-{$original->id}");
+    $page->click("@post-card-menu-{$original->id}");
+    waitFor($page, "@post-duplicate-{$original->id}");
+    $page->click("@post-duplicate-{$original->id}");
+    waitForOpen($page, '@post-composer-dialog');
+    $page->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+
+    expect($page->script(composerAutosaveJs($user, $workspace).'.content'))->toBe('Half written idea');
+    $page->assertNoJavaScriptErrors();
+});
+
 test('editing an existing post never offers the unfinished post', function () {
     [$user, $workspace, $account] = composerAutosaveWorkspace();
     $post = Post::factory()->draft()->create([

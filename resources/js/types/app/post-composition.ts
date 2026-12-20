@@ -69,7 +69,13 @@ export interface ComposerInitialDraft {
     media: MediaItem[];
     scheduled_at: string | null;
     label_ids: string[];
+    channel?: ComposerInitialChannel;
 }
+
+export type ComposerInitialChannel = Pick<
+    ComposerInitialPost,
+    'social_account_id' | 'content_type' | 'meta'
+>;
 
 export type DestinationOverride = Partial<
     Pick<DestinationDraft, 'content' | 'media' | 'content_type' | 'meta'> & {

@@ -15,6 +15,7 @@ import type { MediaItem } from '@/types/app/media';
 import { type QueuePositionValue } from '@/types/app/post';
 import type {
     ComposerAccount,
+    ComposerInitialChannel,
     ComposerInitialDraft,
     ComposerInitialPost,
     DestinationDraft,
@@ -35,6 +36,17 @@ export const ACCOUNT_SCOPED_SETTINGS: readonly string[] = [
 const owns = (value: object, key: string): boolean =>
     Object.prototype.hasOwnProperty.call(value, key);
 
+const initialChannel = (
+    initial?: ComposerInitialPost | null,
+    initialDraft?: ComposerInitialDraft | null,
+): ComposerInitialChannel | undefined => {
+    if (filled(initial)) {
+        return initial;
+    }
+
+    return initialDraft?.channel;
+};
+
 export const usePostComposition = (
     accounts: () => ComposerAccount[],
     initial?: ComposerInitialPost | null,
@@ -47,19 +59,19 @@ export const usePostComposition = (
         initial?.scheduled_at ?? initialDraft?.scheduled_at ?? '',
     );
     const labelIds = ref(initial?.label_ids ?? initialDraft?.label_ids ?? []);
-    const selectedAccountIds = ref<string[]>(
-        initial ? [initial.social_account_id] : [],
-    );
-    const overrides = ref<Record<string, DestinationOverride>>(
-        initial
-            ? {
-                  [initial.social_account_id]: {
-                      content_type: initial.content_type,
-                      meta: initial.meta,
-                  },
-              }
-            : {},
-    );
+    const channel = initialChannel(initial, initialDraft);
+    const selectedAccountIds = ref<string[]>([]);
+    const overrides = ref<Record<string, DestinationOverride>>({});
+
+    if (filled(channel)) {
+        selectedAccountIds.value = [channel.social_account_id];
+        overrides.value = {
+            [channel.social_account_id]: {
+                content_type: channel.content_type,
+                meta: channel.meta,
+            },
+        };
+    }
 
     const selectedAccounts = computed(() =>
         selectedAccountIds.value

@@ -118,19 +118,10 @@ test('the MCP batch tool gives its posts one group', function () {
         ->and($groups->first())->not->toBeNull();
 });
 
-test('a duplicate starts its own group and siblings stay independent', function () {
+test('deleting a post of a group leaves its siblings', function () {
     $groupId = '0190a3b2-0000-7000-8000-00000000000a';
     $original = groupedPost($this->channels[0], $this->user, $groupId);
     $sibling = groupedPost($this->channels[1], $this->user, $groupId);
-
-    $this->actingAs($this->user)
-        ->post(route('app.posts.duplicate', $original))
-        ->assertRedirect();
-
-    $copy = Post::whereNotIn('id', [$original->id, $sibling->id])->sole();
-
-    expect($copy->post_group_id)->not->toBeNull()
-        ->and($copy->post_group_id)->not->toBe($groupId);
 
     $this->actingAs($this->user)
         ->delete(route('app.posts.destroy', $original))

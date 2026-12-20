@@ -115,23 +115,6 @@ test('only discord posts look up a channel name', function () {
     ])->assertCreated();
 });
 
-test('duplicating a discord post reads its channel name from the cached list without asking discord', function () {
-    $this->mock(DiscordClient::class, function (MockInterface $discord): void {
-        $discord->shouldReceive('cachedChannels')->andReturn([['id' => '111', 'name' => 'general']]);
-        $discord->shouldNotReceive('channels');
-    });
-    $post = Post::factory()->forAccount($this->discord, ContentType::DiscordMessage)->create([
-        'user_id' => $this->user->id,
-        'content' => 'Release notes',
-        'meta' => ['channel_id' => '111', 'channel_name' => 'old-name'],
-    ]);
-
-    $this->actingAs($this->user)->post(route('app.posts.duplicate', $post))->assertRedirect();
-
-    $copy = Post::query()->where('id', '!=', $post->id)->sole();
-    expect($copy->meta)->toMatchArray(['channel_id' => '111', 'channel_name' => 'general']);
-});
-
 test('the channel list the web loads is the one a later save reads the name from', function () {
     config(['trypost.platforms.discord.bot_token' => 'BOTTOKEN', 'services.discord.client_id' => '999000111']);
     $guild = (string) $this->discord->platform_user_id;
