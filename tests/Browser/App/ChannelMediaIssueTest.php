@@ -423,34 +423,15 @@ test('a horizontal video on a YouTube Short shows the server message and blocks 
         ->assertNoJavaScriptErrors();
 });
 
-test('a vertical 9:16 video on a YouTube Short shows no ratio warning and can be submitted', function () {
-    $post = seedYouTubeShortPost(1080, 1920);
-
-    $page = visit(route('app.posts.edit', $post));
-    waitForState($page, '@composer-submit', "element.getAttribute('aria-disabled') !== 'true'");
-
-    $page->assertMissing('@media-rules-warning')
-        ->assertNoJavaScriptErrors();
-});
-
-test('a YouTube Short video whose ratio reads as 1.00 shows no ratio warning', function () {
-    $post = seedYouTubeShortPost(1081, 1080);
-
-    $page = visit(route('app.posts.edit', $post));
-    waitForState($page, '@composer-submit', "element.getAttribute('aria-disabled') !== 'true'");
-
-    $page->assertMissing('@media-rules-warning')
-        ->assertNoJavaScriptErrors();
-});
-
-test('a Facebook Reel video whose ratio reads as 0.50 shows no ratio warning', function () {
-    $post = seedChannelMediaIssuePost(Platform::Facebook, ContentType::FacebookReel, [
-        'content' => 'A Reel',
-        'media' => [channelMediaIssueItem('reel-1', [
+test('a video inside its network ratio shows no ratio warning and can be submitted', function (Platform $platform, ContentType $type, int $width, int $height) {
+    $post = seedChannelMediaIssuePost($platform, $type, [
+        'content' => 'A video',
+        'meta' => ['title' => 'A video'],
+        'media' => [channelMediaIssueItem('video-1', [
             'type' => 'video',
             'mime_type' => 'video/mp4',
-            'path' => 'uploads/reel-1.mp4',
-            'meta' => ['width' => 1000, 'height' => 2010, 'duration' => 10],
+            'path' => 'uploads/video-1.mp4',
+            'meta' => ['width' => $width, 'height' => $height, 'duration' => 10],
         ])],
     ]);
 
@@ -459,4 +440,8 @@ test('a Facebook Reel video whose ratio reads as 0.50 shows no ratio warning', f
 
     $page->assertMissing('@media-rules-warning')
         ->assertNoJavaScriptErrors();
-});
+})->with([
+    'YouTube Short 9:16' => [Platform::YouTube, ContentType::YouTubeShort, 1080, 1920],
+    'YouTube Short 1081x1080, read as 1.00' => [Platform::YouTube, ContentType::YouTubeShort, 1081, 1080],
+    'Facebook Reel 1000x2010, read as 0.50' => [Platform::Facebook, ContentType::FacebookReel, 1000, 2010],
+]);

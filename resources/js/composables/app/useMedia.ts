@@ -2,6 +2,7 @@ import { getMediaRulesForContentType } from '@/composables/app/useMediaRules';
 import date from '@/date';
 import { hundredths } from '@/lib/app/aspectRatio';
 import type { MediaRules } from '@/lib/app/contentTypeMediaRules';
+import { filled } from '@/lib/helpers';
 import { isDocument, isGif, isImage, isMov, isVideo } from '@/lib/mediaType';
 import type { MediaItem } from '@/types/app/media';
 
@@ -83,15 +84,13 @@ const itemConstraintWarning = (item: MediaItem, rules: MediaRules): MediaValidat
 
     const ratio = hundredths(width / height);
     const bounds = ratioBoundsFor(item, rules);
-    const min = hundredths(bounds.min ?? 0);
-    const max = hundredths(bounds.max ?? 0);
 
-    if (bounds.min && ratio < min) {
-        return warning('aspect_ratio_too_narrow', { current: formatAspect(ratio), min: formatAspect(min) });
+    if (filled(bounds.min) && ratio < hundredths(bounds.min)) {
+        return warning('aspect_ratio_too_narrow', { current: formatAspect(ratio), min: formatAspect(hundredths(bounds.min)) });
     }
 
-    if (bounds.max && ratio > max) {
-        return warning('aspect_ratio_too_wide', { current: formatAspect(ratio), max: formatAspect(max) });
+    if (filled(bounds.max) && ratio > hundredths(bounds.max)) {
+        return warning('aspect_ratio_too_wide', { current: formatAspect(ratio), max: formatAspect(hundredths(bounds.max)) });
     }
 
     if (! isImage(item)) {

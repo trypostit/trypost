@@ -29,8 +29,8 @@ class AppendPostMedia
      * again from the new media. Changing an approved, scheduled post goes back
      * through UpdatePost, so a member who needs approval sends it back for
      * approval like any other edit, even when the approval landed just before.
-     * A scheduled post keeps passing the media rules, and a poll, which takes no
-     * media, is refused.
+     * A scheduled post's media is checked again against its content type's rules
+     * (ContentTypeCompatibleWithMedia), and a poll, which takes no media, is refused.
      *
      * @param  list<array<string, mixed>>  $items
      *
@@ -46,11 +46,13 @@ class AppendPostMedia
                 $post->update(['content_type' => ContentType::forMedia($post->platform, $post->media ?? [])]);
             }
 
-            if ($post->status === PostStatus::Scheduled) {
-                ContentTypeCompatibleWithMedia::assertStoredPostCompatible($post);
+            if ($post->status !== PostStatus::Scheduled) {
+                return;
             }
 
-            if ($post->status === PostStatus::Scheduled && PostApproval::isRequired($post->workspace, $actor, $post->status->value)) {
+            ContentTypeCompatibleWithMedia::assertStoredPostCompatible($post);
+
+            if (PostApproval::isRequired($post->workspace, $actor, $post->status->value)) {
                 UpdatePost::execute($post->workspace, $post, ['status' => $post->status->value], $actor);
             }
         }));

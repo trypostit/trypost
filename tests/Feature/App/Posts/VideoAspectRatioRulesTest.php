@@ -7,6 +7,7 @@ use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Post\AttachMediaFromUploadTool;
+use App\Mcp\Tools\Post\AttachMediaFromUrlTool;
 use App\Mcp\Tools\Post\CreatePostTool;
 use App\Mcp\Tools\Post\PublishPostTool;
 use App\Mcp\Tools\Post\UpdatePostTool;
@@ -17,6 +18,8 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\PostingSchedule;
 use App\Support\PostStatusRules;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -241,9 +244,8 @@ test('a client-sent size never lets a horizontal video through to youtube', func
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
 
-test('a youtube post scheduled with a horizontal video is refused when it publishes', function () {
-    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
-    $post = videoRatioDraft($this->user, $account, videoRatioAsset($this->workspace, 1920, 1080), ContentType::YouTubeShort);
+test('a youtube draft with a horizontal video cannot be published', function () {
+    $post = horizontalYouTubeShortDraft($this->user, $this->workspace);
 
     expect(fn () => PostStatusRules::assertStoredPostPublishable($post))
         ->toThrow(ValidationException::class, horizontalYouTubeShortMessage());
@@ -388,11 +390,11 @@ test('attaching a 9:16 video to a scheduled youtube short goes through api and m
         ->tool(AttachMediaFromUploadTool::class, ['post_id' => $mcpPost->id, 'upload_token' => videoRatioAsset($this->workspace, 1080, 1920)->upload_token])
         ->assertOk();
 
-    expect($apiPost->fresh()->media)->toHaveCount(1)
-        ->and($mcpPost->fresh()->media)->toHaveCount(1);
+    expect($apiPost->fresh())->media->toHaveCount(1)->status->toBe(Status::Scheduled)
+        ->and($mcpPost->fresh())->media->toHaveCount(1)->status->toBe(Status::Scheduled);
 });
 
-test('attaching a horizontal video to a youtube draft is allowed', function () {
+test('attaching a horizontal video to a youtube draft is allowed through api and mcp', function () {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $draft = Post::factory()->forAccount($account, ContentType::YouTubeShort)->create([
         'user_id' => $this->user->id,
@@ -401,9 +403,76 @@ test('attaching a horizontal video to a youtube draft is allowed', function () {
         'media' => [],
     ]);
 
+    $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
+
+    $this->withHeaders(['Authorization' => "Bearer {$token}"])
+        ->postJson(route('api.posts.attach-media-from-upload', $draft), ['upload_token' => videoRatioAsset($this->workspace, 1920, 1080)->upload_token])
+        ->assertSuccessful();
+
     TryPostServer::actingAs($this->user)
         ->tool(AttachMediaFromUploadTool::class, ['post_id' => $draft->id, 'upload_token' => videoRatioAsset($this->workspace, 1920, 1080)->upload_token])
         ->assertOk();
 
-    expect($draft->fresh()->media)->toHaveCount(1);
+    expect($draft->fresh()->media)->toHaveCount(2);
+});
+
+test('uploading a horizontal video file to a scheduled youtube short through the api is refused and keeps no upload', function () {
+    $post = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
+    $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
+    $file = UploadedFile::fake()->createWithContent('clip.mp4', file_get_contents(base_path('tests/fixtures/sample-landscape.mp4')));
+    $file->mimeTypeToReport = 'video/mp4';
+
+    $this->withHeaders(['Authorization' => "Bearer {$token}", 'Accept' => 'application/json'])
+        ->post(route('api.posts.store-media', $post), ['media' => $file])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['content_type' => horizontalYouTubeShortMessage()]);
+
+    expect($post->fresh()->media)->toBe([])
+        ->and(Media::query()->count())->toBe(0);
+});
+
+test('attaching a horizontal video from a url to a scheduled youtube short is refused through api and mcp and keeps no upload', function () {
+    Http::fake(['example.com/clip.mp4' => fn () => Http::response(file_get_contents(base_path('tests/fixtures/sample-landscape.mp4')), 200, ['Content-Type' => 'video/mp4'])]);
+    $apiPost = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
+    $mcpPost = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
+    $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
+
+    $this->withHeaders(['Authorization' => "Bearer {$token}"])
+        ->postJson(route('api.posts.attach-media-from-url', $apiPost), ['urls' => [['url' => 'https://example.com/clip.mp4']]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['content_type' => horizontalYouTubeShortMessage()]);
+
+    TryPostServer::actingAs($this->user)
+        ->tool(AttachMediaFromUrlTool::class, ['post_id' => $mcpPost->id, 'urls' => [['url' => 'https://example.com/clip.mp4']]])
+        ->assertHasErrors([horizontalYouTubeShortMessage()]);
+
+    expect($apiPost->fresh()->media)->toBe([])
+        ->and($mcpPost->fresh()->media)->toBe([])
+        ->and(Media::query()->count())->toBe(0);
+});
+
+test('a member who needs approval attaching a horizontal video leaves the scheduled youtube short scheduled', function () {
+    $member = workspaceMember($this->workspace, 'approval');
+    $post = scheduledYouTubeShortWithoutMedia($member, $this->workspace);
+
+    TryPostServer::actingAs($member)
+        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $post->id, 'upload_token' => videoRatioAsset($this->workspace, 1920, 1080)->upload_token])
+        ->assertHasErrors([horizontalYouTubeShortMessage()]);
+
+    expect($post->fresh())->status->toBe(Status::Scheduled)->media->toBe([]);
+});
+
+test('attaching past the instagram carousel limit to a scheduled post is refused through mcp', function () {
+    $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
+    $images = collect(range(1, 20))
+        ->map(fn (): array => MediaItem::fromMedia(Media::factory()->temporaryUpload($this->workspace)->create(['meta' => ['width' => 1080, 'height' => 1080]]))->toArray())
+        ->all();
+    $post = Post::factory()->forAccount($account, ContentType::InstagramFeed)->scheduled()->create(['user_id' => $this->user->id, 'media' => $images]);
+    $extra = Media::factory()->temporaryUpload($this->workspace)->create(['meta' => ['width' => 1080, 'height' => 1080]]);
+
+    TryPostServer::actingAs($this->user)
+        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $post->id, 'upload_token' => $extra->upload_token])
+        ->assertHasErrors([trans('posts.form.warnings.max_files_exceeded', ['max' => 20, 'current' => 21])]);
+
+    expect($post->fresh()->media)->toHaveCount(20);
 });
