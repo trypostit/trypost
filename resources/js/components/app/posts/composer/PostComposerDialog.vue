@@ -152,6 +152,7 @@ import {
 } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import dayjs from '@/dayjs';
+import { getInstagramImageAspectIssues } from '@/lib/app/aspectRatio';
 import {
     channelPermissionKey,
     featureIsEnabled,
@@ -166,7 +167,6 @@ import {
     resolveGoogleBusinessTopicType,
 } from '@/lib/app/googleBusiness';
 import { countHashtags } from '@/lib/app/hashtags';
-import { getInstagramImageAspectIssues } from '@/lib/app/instagramImageAspect';
 import { linkPreviewDroppable, linkPreviewUrl } from '@/lib/app/linkPreview';
 import {
     editorTabsFor,
