@@ -540,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => 'Avertissement',
             'content_warning_placeholder' => 'Ajoutez un avertissement à votre post',
+            'visibility' => [
+                'label' => 'Visibilité',
+                'public' => 'Public',
+                'unlisted' => 'Public discret',
+                'private' => 'Abonnés seulement',
+            ],
+            'visibility_required' => 'Choisissez qui peut voir ce post sur Mastodon.',
         ],
         'thread' => [
             'start' => 'Lancer un fil',

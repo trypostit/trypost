@@ -540,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => 'İçerik uyarısı',
             'content_warning_placeholder' => 'Gönderine bir uyarı mesajı ekle',
+            'visibility' => [
+                'label' => 'Görünürlük',
+                'public' => 'Herkese açık',
+                'unlisted' => 'Sessizce herkese açık',
+                'private' => 'Yalnızca takipçiler',
+            ],
+            'visibility_required' => 'Bu gönderiyi Mastodon\'da kimlerin görebileceğini seçin.',
         ],
         'thread' => [
             'start' => 'Zincir başlat',

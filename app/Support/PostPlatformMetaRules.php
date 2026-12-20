@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Enums\GoogleBusiness\CtaAction;
 use App\Enums\GoogleBusiness\TopicType;
 use App\Enums\Instagram\TrialGraduation;
+use App\Enums\Mastodon\Visibility;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\TikTok\PrivacyLevel;
@@ -53,7 +54,7 @@ class PostPlatformMetaRules
      * clients by every tool that schedules or publishes, so a new rule is
      * written here once.
      */
-    public const SCHEDULING_REQUIREMENTS = 'Before a post can be scheduled or published it needs: TikTok meta.privacy_level (get-tiktok-creator-info-tool), Pinterest meta.board_id (list-pinterest-boards-tool), Discord meta.channel_id (list-discord-channels-tool), Google Business events and offers meta.event (title and dates), YouTube a title (meta.title, or the first line of the text), a poll (content_type x_poll, mastodon_poll or threads_poll) meta.poll with at least 2 options plus text as its question, and on X and Mastodon duration_minutes (a reply poll in meta.thread_replies on X or Mastodon needs the same, its text being the question; on Threads a reply poll needs only its options and text); list-content-types-tool lists the TikTok, Pinterest and Discord ones per platform as required_meta. A scheduled or published post also needs text or media; a poll needs text and takes no media.';
+    public const SCHEDULING_REQUIREMENTS = 'Before a post can be scheduled or published it needs: TikTok meta.privacy_level (get-tiktok-creator-info-tool), Mastodon meta.visibility (public, unlisted or private), Pinterest meta.board_id (list-pinterest-boards-tool), Discord meta.channel_id (list-discord-channels-tool), Google Business events and offers meta.event (title and dates), YouTube a title (meta.title, or the first line of the text), a poll (content_type x_poll, mastodon_poll or threads_poll) meta.poll with at least 2 options plus text as its question, and on X and Mastodon duration_minutes (a reply poll in meta.thread_replies on X or Mastodon needs the same, its text being the question; on Threads a reply poll needs only its options and text); list-content-types-tool lists the TikTok, Mastodon, Pinterest and Discord ones per platform as required_meta. A scheduled or published post also needs text or media; a poll needs text and takes no media.';
 
     private const string INSTAGRAM_FIRST_COMMENT_DOCUMENTATION = 'Instagram feed posts and reels take one text-only first comment up to 2,200 characters in meta.thread_replies. Stories do not take comments. The Instagram channel needs the comments permission for its login method.';
 
@@ -96,6 +97,7 @@ class PostPlatformMetaRules
             "{$prefix}.poll.hide_totals" => ['sometimes', 'nullable', 'boolean'],
 
             "{$prefix}.spoiler_text" => ['sometimes', 'nullable', 'string', 'max:500'],
+            "{$prefix}.visibility" => ['sometimes', 'nullable', 'string', Rule::enum(Visibility::class)],
 
             "{$prefix}.thread_replies" => ['sometimes', 'nullable', 'array', 'max:'.ThreadReplies::MAX_REPLIES],
             "{$prefix}.thread_replies.*" => ['nullable', function (string $attribute, mixed $value, Closure $fail): void {
@@ -260,7 +262,7 @@ class PostPlatformMetaRules
         return Arr::join([
             'Per-platform metadata. A thread on X, Bluesky, Mastodon or Threads, or a comment on LinkedIn or Instagram, is meta.thread_replies (see below).',
             'TikTok: privacy_level PUBLIC_TO_EVERYONE|MUTUAL_FOLLOW_FRIENDS|FOLLOWER_OF_CREATOR|SELF_ONLY (required to publish; call get-tiktok-creator-info-tool first and pick one of its privacy_level_options, and keep allow_comments/allow_duet/allow_stitch false when it reports them disabled) + flags allow_comments, disclose (commercial content), brand_content_toggle (paid partnership), brand_organic_toggle (your own brand); on tiktok_video also allow_duet, allow_stitch and is_aigc (AI-generated content label), on tiktok_photo also auto_add_music. SELF_ONLY cannot be combined with brand_content_toggle.',
-            'Mastodon: spoiler_text (content warning, ≤500; counts toward the 500-character post limit).',
+            'Mastodon: visibility public|unlisted|private (required to publish; unlisted keeps the post out of public timelines, private shows it to followers only; replies in meta.thread_replies take the same visibility) + spoiler_text (content warning, ≤500; counts toward the 500-character post limit).',
             'Pinterest: board_id (required to publish — call list-pinterest-boards-tool first, or create-pinterest-board-tool), title (≤100), link (destination URL). Pin description comes from the post content; a video pin cover frame is the media item meta.cover_offset_ms.',
             'Discord: channel_id (required to publish — call list-discord-channels-tool first), mentions ([{token,label}], e.g. {token: "@everyone"} or {token: "<@&roleId>"}), embeds (up to 10 [{title ≤256, description ≤4096, url, image (URL), color (#RRGGBB)}]).',
             'YouTube Shorts: title (≤100, no < or >; omitted, it is derived from the first non-empty line of the content with < and > removed, cut to 100 characters), description (plain text, at most 5000 bytes; omit or null to use the content), category_id (YouTube category id: '.collect(Category::cases())->map(fn (Category $category): string => "{$category->value}=".__($category->labelKey(), [], 'en'))->implode(', ').'; default '.Category::DEFAULT->value.'), privacy_status (public|unlisted|private, default public), license (youtube|creativeCommon), notify_subscribers (default true), embeddable (default true), made_for_kids (default false), is_ai_generated (discloses altered or synthetic content). A cover image is the media item meta.cover, set as the thumbnail once YouTube processes the video.',
@@ -456,6 +458,7 @@ class PostPlatformMetaRules
         return match (true) {
             $platform === Platform::YouTube => self::youtubeDescriptionViolation($meta) ?? YouTubeMetadata::violation($meta),
             $platform === Platform::TikTok => self::tiktokPrivacyViolation($meta),
+            $platform === Platform::Mastodon && Visibility::tryFrom((string) data_get($meta, 'visibility')) === null => ['visibility', trans('posts.form.mastodon.visibility_required')],
             $type === ContentType::InstagramReel => self::instagramReelViolation($platform, $meta),
             $type?->isPoll() === true => $type->poll()::firstViolation($meta),
             $platform === Platform::Pinterest && blank(data_get($meta, 'board_id')) => ['board_id', trans('posts.form.pinterest.board_required')],

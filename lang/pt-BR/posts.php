@@ -540,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => 'Aviso de conteúdo',
             'content_warning_placeholder' => 'Adicione um aviso ao seu post',
+            'visibility' => [
+                'label' => 'Visibilidade',
+                'public' => 'Público',
+                'unlisted' => 'Público silencioso',
+                'private' => 'Só seguidores',
+            ],
+            'visibility_required' => 'Escolha quem pode ver este post no Mastodon.',
         ],
         'thread' => [
             'start' => 'Iniciar sequência',

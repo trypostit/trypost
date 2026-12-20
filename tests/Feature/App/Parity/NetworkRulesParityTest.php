@@ -476,12 +476,12 @@ test('the mastodon content warning counts toward the 500 character limit through
     $account = netParityAccount(Platform::Mastodon);
 
     netParityRefused(
-        netParityPayload($account, ContentType::MastodonPost, ['content' => str_repeat('a', 499)], ['spoiler_text' => 'cw']),
+        netParityPayload($account, ContentType::MastodonPost, ['content' => str_repeat('a', 499)], ['visibility' => 'public', 'spoiler_text' => 'cw']),
         __('posts.form.content_exceeds_platform', ['platform' => Platform::Mastodon->label(), 'limit' => 500, 'over' => 1]),
         'destinations.0.content',
     );
 
-    $payload = fn () => netParityPayload($account, ContentType::MastodonPost, ['content' => str_repeat('a', 498)], ['spoiler_text' => 'cw']);
+    $payload = fn () => netParityPayload($account, ContentType::MastodonPost, ['content' => str_repeat('a', 498)], ['visibility' => 'public', 'spoiler_text' => 'cw']);
 
     [$api] = netParityAccepted($payload(), $payload());
 
