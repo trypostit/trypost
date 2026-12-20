@@ -43,7 +43,7 @@ return new class extends Migration
             });
     }
 
-    private function hasVisibility(mixed $meta): bool
+    private function hasVisibility(array $meta): bool
     {
         return filled(Visibility::tryFrom((string) data_get($meta, 'visibility')));
     }
@@ -92,7 +92,7 @@ return new class extends Migration
             return $destination;
         }
 
-        if ($this->hasVisibility(data_get($destination, 'meta'))) {
+        if ($this->hasVisibility((array) data_get($destination, 'meta', []))) {
             return $destination;
         }
 

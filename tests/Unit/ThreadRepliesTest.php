@@ -114,6 +114,13 @@ test('a segment without a poll keeps the checkpoint hash it had before polls, an
         ->and(ThreadProgress::hash('two', $media, $poll))->not->toBe(ThreadProgress::hash('two', $media));
 });
 
+test('a segment without a visibility keeps its checkpoint hash, and each visibility changes it', function () {
+    expect(ThreadProgress::hash('two', visibility: null))->toBe(ThreadProgress::hash('two'))
+        ->and(ThreadProgress::hash('two', visibility: 'unlisted'))->toBe(sha1((string) json_encode(['two', [], ['visibility' => 'unlisted']])))
+        ->and(ThreadProgress::hash('two', visibility: 'unlisted'))->not->toBe(ThreadProgress::hash('two'))
+        ->and(ThreadProgress::hash('two', visibility: 'unlisted'))->not->toBe(ThreadProgress::hash('two', visibility: 'private'));
+});
+
 test('thread_replies has a rule so validated() keeps it', function () {
     expect(PostPlatformMetaRules::rules())->toHaveKeys(['meta.thread_replies', 'meta.thread_replies.*'])
         ->and(ThreadReplies::supports(Platform::X))->toBeTrue()
