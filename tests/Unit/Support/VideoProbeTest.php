@@ -15,11 +15,11 @@ function probeAtom(string $type, string $payload, bool $largesize = false): stri
 
 function probeMvhd(int $timescale, int $duration, int $version = 0): string
 {
-    $payload = $version === 1
-        ? "\x01\0\0\0".pack('J', 0).pack('J', 0).pack('N', $timescale).pack('J', $duration)
-        : "\0\0\0\0".pack('N', 0).pack('N', 0).pack('N', $timescale).pack('N', $duration);
+    if ($version === 1) {
+        return probeAtom('mvhd', "\x01\0\0\0".pack('J', 0).pack('J', 0).pack('N', $timescale).pack('J', $duration).str_repeat("\0", 80));
+    }
 
-    return probeAtom('mvhd', $payload.str_repeat("\0", 80));
+    return probeAtom('mvhd', "\0\0\0\0".pack('N', 0).pack('N', 0).pack('N', $timescale).pack('N', $duration).str_repeat("\0", 80));
 }
 
 function probeTkhd(int $width, int $height, int $rotation = 0, int $version = 0): string
@@ -31,7 +31,12 @@ function probeTkhd(int $width, int $height, int $rotation = 0, int $version = 0)
         270 => [0, -1, 1, 0],
     };
 
-    $header = $version === 1 ? "\x01\0\0\x03".str_repeat("\0", 32) : "\0\0\0\x03".str_repeat("\0", 20);
+    $header = "\0\0\0\x03".str_repeat("\0", 20);
+
+    if ($version === 1) {
+        $header = "\x01\0\0\x03".str_repeat("\0", 32);
+    }
+
     $matrix = pack('N*', $a * 0x10000, $b * 0x10000, 0, $c * 0x10000, $d * 0x10000, 0, 0, 0, 0x40000000);
 
     return probeAtom('tkhd', $header.str_repeat("\0", 16).$matrix.pack('N2', $width * 0x10000, $height * 0x10000));

@@ -6,6 +6,7 @@ use App\Dto\MediaItem;
 use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
 use App\Mcp\Servers\TryPostServer;
+use App\Mcp\Tools\Post\CreatePostTool;
 use App\Mcp\Tools\Post\UpdatePostTool;
 use App\Models\Media;
 use App\Models\Post;
@@ -223,4 +224,68 @@ test('a youtube post scheduled with a horizontal video is refused when it publis
             'current' => '1.78',
             'max' => '0.60',
         ]));
+});
+
+test('a new youtube post is refused on web and mcp when it is scheduled with a horizontal video', function () {
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
+    $message = trans('posts.form.warnings.aspect_ratio_too_wide', [
+        'destination' => ContentType::YouTubeShort->destinationLabel(),
+        'current' => '1.78',
+        'max' => '0.60',
+    ]);
+
+    $this->actingAs($this->user)->post(route('app.posts.store'), [
+        'status' => Status::Scheduled->value,
+        'scheduled_at' => now()->addDay()->toIso8601String(),
+        'content' => 'Video caption',
+        'media' => [MediaItem::fromMedia(videoRatioAsset($this->workspace, 1920, 1080))->toArray()],
+        'destinations' => [['social_account_id' => $account->id, 'content_type' => ContentType::YouTubeShort->value, 'meta' => videoRatioMeta(ContentType::YouTubeShort)]],
+    ])->assertSessionHasErrors(['destinations.0.content_type' => $message]);
+
+    TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
+        'status' => 'scheduled',
+        'scheduled_at' => now()->addDay()->toIso8601String(),
+        'content' => 'Video caption',
+        'media' => [['id' => videoRatioAsset($this->workspace, 1920, 1080)->id]],
+        'social_account_id' => $account->id,
+        'content_type' => ContentType::YouTubeShort->value,
+        'meta' => videoRatioMeta(ContentType::YouTubeShort),
+    ])->assertHasErrors([$message]);
+
+    expect(Post::query()->where('social_account_id', $account->id)->exists())->toBeFalse();
+});
+
+test('a new youtube post schedules on web and mcp with a 9:16 video', function () {
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->actingAs($this->user)->post(route('app.posts.store'), [
+        'status' => Status::Scheduled->value,
+        'scheduled_at' => now()->addDay()->toIso8601String(),
+        'content' => 'Video caption',
+        'media' => [MediaItem::fromMedia(videoRatioAsset($this->workspace, 1080, 1920))->toArray()],
+        'destinations' => [['social_account_id' => $account->id, 'content_type' => ContentType::YouTubeShort->value, 'meta' => videoRatioMeta(ContentType::YouTubeShort)]],
+    ])->assertSessionHasNoErrors();
+
+    TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
+        'status' => 'scheduled',
+        'scheduled_at' => now()->addDay()->toIso8601String(),
+        'content' => 'Video caption',
+        'media' => [['id' => videoRatioAsset($this->workspace, 1080, 1920)->id]],
+        'social_account_id' => $account->id,
+        'content_type' => ContentType::YouTubeShort->value,
+        'meta' => videoRatioMeta(ContentType::YouTubeShort),
+    ])->assertOk();
+
+    expect(Post::query()->where('social_account_id', $account->id)->pluck('status')->all())->toBe([Status::Scheduled, Status::Scheduled]);
+});
+
+test('publishing a youtube post with a horizontal video now from its card is refused', function () {
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
+    $post = videoRatioDraft($this->workspace, $this->user, $account, videoRatioAsset($this->workspace, 1920, 1080), ContentType::YouTubeShort);
+
+    $this->actingAs($this->user)
+        ->put(route('app.posts.schedule.update', $post), ['action' => 'publish_now'])
+        ->assertSessionHasErrors();
+
+    expect($post->fresh()->status)->toBe(Status::Draft);
 });

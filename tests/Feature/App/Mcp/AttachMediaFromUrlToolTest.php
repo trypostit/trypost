@@ -68,9 +68,7 @@ test('attaches a video from url and stores its duration and displayed size', fun
         ])
         ->assertOk();
 
-    expect(Media::query()->where('mime_type', 'video/mp4')->get())
-        ->not->toBeEmpty()
-        ->each(fn ($media) => $media->meta->toMatchArray(['duration' => 0.5, 'width' => 18, 'height' => 32]));
+    expect(Media::sole()->meta)->toMatchArray(['duration' => 0.5, 'width' => 18, 'height' => 32]);
 });
 
 test('attaches an image from url with alt text and stores it in meta', function () {

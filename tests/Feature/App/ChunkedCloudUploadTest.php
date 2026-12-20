@@ -322,7 +322,10 @@ test('chunked upload reads the duration and size from the assembled file and ign
     Storage::fake('local');
     seedChunkedUploadWorkspace();
 
-    postChunkedAsset('clip.mp4', file_get_contents(base_path('tests/fixtures/sample.mp4')), uploadId: Str::uuid()->toString(), duration: '61.437')->assertSuccessful();
+    postChunkedAsset('clip.mp4', file_get_contents(base_path('tests/fixtures/sample.mp4')), uploadId: Str::uuid()->toString(), duration: '61.437')
+        ->assertSuccessful()
+        ->assertJsonPath('meta.width', 64)
+        ->assertJsonPath('meta.height', 64);
 
     expect(test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->first()->meta)->toEqual(['duration' => 1.0, 'width' => 64, 'height' => 64]);
 });

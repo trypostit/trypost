@@ -36,7 +36,7 @@ final class VideoProbe
      * A real file has a handful of atoms per level (`ftyp`, `moov`, `mdat`, a
      * few `trak`s). Each header is one read — a ranged GET on object storage —
      * so an upload padded with thousands of tiny atoms must not turn into
-     * thousands of requests. Past this many, the duration is simply unknown.
+     * thousands of requests. Past this many, the duration and size are simply unknown.
      */
     private const MAX_ATOMS_PER_LEVEL = 64;
 
@@ -87,7 +87,7 @@ final class VideoProbe
      */
     public static function durationMeta(?float $seconds): array
     {
-        if ($seconds === null || ! is_finite($seconds) || $seconds <= 0) {
+        if (blank($seconds) || ! is_finite($seconds) || $seconds <= 0) {
             return [];
         }
 
@@ -120,7 +120,7 @@ final class VideoProbe
                 $dimensions = $this->dimensions($this->payload('tkhd', $bounds));
             }
 
-            if ($mvhd !== null && filled($dimensions)) {
+            if (filled($mvhd) && filled($dimensions)) {
                 break;
             }
         }
@@ -228,9 +228,9 @@ final class VideoProbe
 
         $mvhd = $this->read($start, min($end - $start, self::MVHD_V1_BYTES));
 
-        [$needed, $format] = Str::startsWith($mvhd, "\x01")
-            ? [self::MVHD_V1_BYTES, 'x20/Ntimescale/Jduration']
-            : [self::MVHD_V0_BYTES, 'x12/Ntimescale/Nduration'];
+        $isVersion1 = Str::startsWith($mvhd, "\x01");
+        $needed = $isVersion1 ? self::MVHD_V1_BYTES : self::MVHD_V0_BYTES;
+        $format = $isVersion1 ? 'x20/Ntimescale/Jduration' : 'x12/Ntimescale/Nduration';
 
         if (strlen($mvhd) < $needed) {
             return null;
