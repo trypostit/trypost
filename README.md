@@ -16,6 +16,8 @@
   <a href="https://trypost.it/discord"><img src="https://img.shields.io/badge/discord-join-7c3aed?style=flat-square&labelColor=0a0a0a&logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-trypostit-trypost-b300228c/badge.svg)](https://www.tensorblock.co/mcp/servers/github-trypostit-trypost-b300228c)
+
 <p align="center">
   <a href="https://trypost.it"><b>Try TryPost Cloud</b></a> &nbsp;&bull;&nbsp;
   <a href="https://docs.trypost.it">Documentation</a> &nbsp;&bull;&nbsp;
