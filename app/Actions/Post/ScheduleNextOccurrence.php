@@ -85,7 +85,7 @@ class ScheduleNextOccurrence
                 $groupId = (string) Str::uuid7();
                 $occurrences = $plans->map(function (array $plan) use ($post, $user, $batch, $groupId, $frequency, $interval): Post {
                     $occurrence = CreateChannelPost::execute($post->workspace, $user, [
-                        ...self::copyOf($post),
+                        ...self::nextOccurrenceDestination($post),
                         'post_group_id' => $groupId,
                         'status' => PostStatus::Scheduled->value,
                         'scheduled_at' => $plan['next']->utc()->toIso8601String(),
@@ -142,7 +142,7 @@ class ScheduleNextOccurrence
     /**
      * @return array<string, mixed>
      */
-    private static function copyOf(Post $post): array
+    private static function nextOccurrenceDestination(Post $post): array
     {
         return [
             'content' => $post->content,
