@@ -19,6 +19,7 @@ use App\Services\Media\MediaOptimizer;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\PublishesThreads;
 use App\Services\Social\Mastodon\MastodonApi;
+use App\Support\PostPlatformMetaRules;
 use App\Support\Social\MastodonPoll;
 use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishContentValidator;
@@ -155,13 +156,13 @@ class MastodonPublisher
 
     private function visibility(Post $post): Visibility
     {
-        $visibility = Visibility::tryFrom((string) data_get($post->meta, 'visibility'));
+        $violation = PostPlatformMetaRules::requiredMetaViolation(Platform::Mastodon, $post->meta);
 
-        if ($visibility === null) {
-            throw new MastodonPublishException(userMessage: __('posts.form.mastodon.visibility_required'), category: ErrorCategory::ContentPolicy);
+        if (filled($violation)) {
+            throw new MastodonPublishException(userMessage: $violation[1], category: ErrorCategory::ContentPolicy);
         }
 
-        return $visibility;
+        return Visibility::from((string) data_get($post->meta, 'visibility'));
     }
 
     /**

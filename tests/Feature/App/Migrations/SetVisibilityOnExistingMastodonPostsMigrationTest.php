@@ -8,6 +8,7 @@ use App\Models\Post;
 use App\Models\Repurpose;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     $this->migration = require database_path('migrations/2026_12_20_205600_set_visibility_on_existing_mastodon_posts.php');
@@ -67,4 +68,26 @@ test('mastodon repurpose destinations without a visibility become public', funct
         ['social_account_id' => $this->mastodon->id, 'content_type' => ContentType::MastodonPost->value, 'meta' => ['spoiler_text' => 'CW', 'visibility' => 'public']],
         ['social_account_id' => $tiktok->id, 'content_type' => ContentType::TikTokVideo->value, 'meta' => ['privacy_level' => 'SELF_ONLY']],
     ]);
+});
+
+test('a mastodon post stored with null meta becomes public', function () {
+    $post = Post::factory()->forAccount($this->mastodon)->create(['user_id' => $this->workspace->user_id]);
+    DB::table('posts')->where('id', $post->id)->update(['meta' => null]);
+
+    $this->migration->up();
+
+    expect($post->refresh()->meta)->toEqual(['visibility' => 'public']);
+});
+
+test('a mastodon destination stored with null meta becomes public and a repurpose without destinations is left alone', function () {
+    $withNullMeta = Repurpose::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'destinations' => [['social_account_id' => $this->mastodon->id, 'content_type' => ContentType::MastodonPost->value, 'meta' => null]],
+    ]);
+    $empty = Repurpose::factory()->create(['workspace_id' => $this->workspace->id, 'destinations' => []]);
+
+    $this->migration->up();
+
+    expect(data_get($withNullMeta->refresh()->destinations, '0.meta'))->toEqual(['visibility' => 'public'])
+        ->and($empty->refresh()->destinations)->toEqual([]);
 });

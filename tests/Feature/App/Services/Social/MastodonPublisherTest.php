@@ -765,6 +765,45 @@ test('a mastodon thread chains each reply to the previous one with the root cont
     ] && $request->header('Idempotency-Key') === ["{$this->post->id}:2:".ThreadProgress::hash('Three')]);
 });
 
+test('an unlisted mastodon thread sends the visibility and the content warning on every reply', function () {
+    $this->post->update(['meta' => ['visibility' => 'unlisted', 'thread_replies' => ['Two'], 'spoiler_text' => 'CW']]);
+    $instance = data_get($this->socialAccount->meta, 'instance');
+    Http::fake(["{$instance}/api/v1/statuses" => Http::sequence()
+        ->push(['id' => '1', 'url' => "{$instance}/@t/1"])
+        ->push(['id' => '2', 'url' => "{$instance}/@t/2"])]);
+
+    $this->publisher->publish($this->post->fresh());
+
+    Http::assertSent(fn ($request): bool => $request->data() === [
+        'status' => 'Two',
+        'visibility' => 'unlisted',
+        'in_reply_to_id' => '1',
+        'spoiler_text' => 'CW',
+    ]);
+});
+
+test('a private mastodon thread resumed after a failed reply keeps its root and stays private', function () {
+    $this->post->update(['meta' => ['visibility' => 'private', 'thread_replies' => ['Two', 'Three']]]);
+    $instance = data_get($this->socialAccount->meta, 'instance');
+    Http::fake(["{$instance}/api/v1/statuses" => Http::sequence()
+        ->push(['id' => '1', 'url' => "{$instance}/@t/1"])
+        ->push(['id' => '2', 'url' => "{$instance}/@t/2"])
+        ->push(['error' => 'Server error'], 500)
+        ->push(['id' => '3', 'url' => "{$instance}/@t/3"])]);
+
+    expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(MastodonPublishException::class);
+
+    $result = $this->publisher->publish($this->post->fresh());
+
+    expect($result)->toBe(['id' => '1', 'url' => "{$instance}/@t/1", 'thread_reply_ids' => ['2', '3']])
+        ->and(collect(Http::recorded())->map(fn (array $pair): array => $pair[0]->data())->all())->toBe([
+            ['status' => 'Hello from Mastodon!', 'visibility' => 'private'],
+            ['status' => 'Two', 'visibility' => 'private', 'in_reply_to_id' => '1'],
+            ['status' => 'Three', 'visibility' => 'private', 'in_reply_to_id' => '2'],
+            ['status' => 'Three', 'visibility' => 'private', 'in_reply_to_id' => '2'],
+        ]);
+});
+
 test('a mastodon thread attaches each reply media to that reply only', function () {
     $image = ['id' => 'reply-image', 'path' => 'media/2026-01/photo.jpg', 'url' => 'https://example.com/media/2026-01/photo.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'photo.jpg'];
     $this->post->update(['meta' => ['visibility' => 'public', 'thread_replies' => [['text' => 'Two', 'media' => [$image]], 'Three']]]);

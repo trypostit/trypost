@@ -112,7 +112,6 @@ const threadReplies = computed((): ThreadReply[] =>
     shownReplies.value.map(({ reply }) => reply),
 );
 
-/** A reply repeats the post's visibility and content warning, and carries its own poll. */
 const replyMeta = (reply: ThreadReply): Record<string, any> => ({
     visibility: props.meta?.visibility,
     spoiler_text: props.meta?.spoiler_text,

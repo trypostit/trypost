@@ -146,6 +146,14 @@ test('tiktok privacy level is required to schedule and is refused with an unknow
     netParityRefused($payload(['privacy_level' => 'EVERYONE']), 'privacy_level', 'destinations.0.meta.privacy_level');
 });
 
+test('mastodon visibility is required to schedule and is refused with an unknown value by api and mcp', function () {
+    $account = netParityAccount(Platform::Mastodon);
+    $payload = fn (array $meta) => netParityPayload($account, ContentType::MastodonPost, [], $meta);
+
+    netParityRefused($payload([]), __('posts.form.mastodon.visibility_required'), 'destinations.0.meta.visibility');
+    netParityRefused($payload(['visibility' => 'direct']), 'visibility', 'destinations.0.meta.visibility');
+});
+
 test('tiktok private posts cannot be branded content through api and mcp', function () {
     $account = netParityAccount(Platform::TikTok);
     $meta = ['privacy_level' => 'SELF_ONLY', 'brand_content_toggle' => true];

@@ -458,7 +458,7 @@ class PostPlatformMetaRules
         return match (true) {
             $platform === Platform::YouTube => self::youtubeDescriptionViolation($meta) ?? YouTubeMetadata::violation($meta),
             $platform === Platform::TikTok => self::tiktokPrivacyViolation($meta),
-            $platform === Platform::Mastodon && Visibility::tryFrom((string) data_get($meta, 'visibility')) === null => ['visibility', trans('posts.form.mastodon.visibility_required')],
+            $platform === Platform::Mastodon && ! self::hasMastodonVisibility($meta) => ['visibility', trans('posts.form.mastodon.visibility_required')],
             $type === ContentType::InstagramReel => self::instagramReelViolation($platform, $meta),
             $type?->isPoll() === true => $type->poll()::firstViolation($meta),
             $platform === Platform::Pinterest && blank(data_get($meta, 'board_id')) => ['board_id', trans('posts.form.pinterest.board_required')],
@@ -606,6 +606,11 @@ class PostPlatformMetaRules
     /**
      * @return array{0: string, 1: string}|null
      */
+    private static function hasMastodonVisibility(mixed $meta): bool
+    {
+        return Visibility::tryFrom((string) data_get($meta, 'visibility')) !== null;
+    }
+
     private static function tiktokPrivacyViolation(mixed $meta): ?array
     {
         $privacyLevel = PrivacyLevel::tryFrom((string) data_get($meta, 'privacy_level'));

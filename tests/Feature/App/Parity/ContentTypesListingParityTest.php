@@ -103,6 +103,7 @@ test('platforms list the meta required to schedule or publish', function () {
     expect(contentTypesListingPlatform($platforms, 'tiktok')['required_meta'])->toBe(['privacy_level'])
         ->and(contentTypesListingPlatform($platforms, 'pinterest')['required_meta'])->toBe(['board_id'])
         ->and(contentTypesListingPlatform($platforms, 'discord')['required_meta'])->toBe(['channel_id'])
+        ->and(contentTypesListingPlatform($platforms, 'mastodon')['required_meta'])->toBe(['visibility'])
         ->and(contentTypesListingPlatform($platforms, 'linkedin')['required_meta'])->toBe([]);
 });
 
