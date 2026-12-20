@@ -540,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => '콘텐츠 경고',
             'content_warning_placeholder' => '게시물에 경고 메시지를 추가하세요',
+            'visibility' => [
+                'label' => '공개 범위',
+                'public' => '공개',
+                'unlisted' => '조용한 공개',
+                'private' => '팔로워만',
+            ],
+            'visibility_required' => 'Mastodon에서 이 게시물을 볼 수 있는 사람을 선택하세요.',
         ],
         'thread' => [
             'start' => '스레드 시작',

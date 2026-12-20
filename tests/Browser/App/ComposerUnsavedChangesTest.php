@@ -443,7 +443,7 @@ function seedHeldBackMastodonThread(int $channels = 1): Post
     $post = Post::factory()->forAccount($accounts->last(), ContentType::MastodonPost)->create([
         'user_id' => $user->id,
         'content' => 'Held back',
-        'meta' => ['thread_replies' => [['text' => 'Second post', 'media' => []]]],
+        'meta' => ['visibility' => 'public', 'thread_replies' => [['text' => 'Second post', 'media' => []]]],
     ]);
     test()->actingAs($user);
 

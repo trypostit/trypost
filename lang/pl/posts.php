@@ -540,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => 'Ostrzeżenie',
             'content_warning_placeholder' => 'Dodaj ostrzeżenie do posta',
+            'visibility' => [
+                'label' => 'Widoczność',
+                'public' => 'Publiczny',
+                'unlisted' => 'Cichy publiczny',
+                'private' => 'Tylko obserwujący',
+            ],
+            'visibility_required' => 'Wybierz, kto może zobaczyć ten post na Mastodonie.',
         ],
         'thread' => [
             'start' => 'Rozpocznij wątek',

@@ -2554,7 +2554,7 @@ test('a mastodon thread that fails midway is visible and its retry never posts a
     $account = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
     $this->post->update(['content' => 'Root']);
     $target = publishJobRetarget($this->post, $account, [
-        'meta' => ['thread_replies' => ['Two', 'Three']],
+        'meta' => ['visibility' => 'public', 'thread_replies' => ['Two', 'Three']],
     ]);
     $instance = data_get($account->meta, 'instance');
     Http::fake(["{$instance}/api/v1/statuses" => Http::sequence()
@@ -2588,7 +2588,7 @@ test('a thread retry still reports live segments when replies are disabled', fun
     Event::fake();
     $account = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
     $this->post->update(['content' => 'Root']);
-    $target = publishJobRetarget($this->post, $account, ['meta' => ['thread_replies' => ['Reply']]]);
+    $target = publishJobRetarget($this->post, $account, ['meta' => ['visibility' => 'public', 'thread_replies' => ['Reply']]]);
     $instance = data_get($account->meta, 'instance');
     Http::fake(["{$instance}/api/v1/statuses" => Http::sequence()
         ->push(['id' => '1', 'url' => "{$instance}/@t/1"])
@@ -2636,7 +2636,7 @@ test('a thread that stops on any error says how much of it is live', function ()
     $account = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
     $this->post->update(['content' => 'Root']);
     $target = publishJobRetarget($this->post, $account, [
-        'meta' => ['thread_replies' => ['Two', 'Three']],
+        'meta' => ['visibility' => 'public', 'thread_replies' => ['Two', 'Three']],
     ]);
     $instance = data_get($account->meta, 'instance');
     Http::fake(["{$instance}/api/v1/statuses" => Http::sequence()

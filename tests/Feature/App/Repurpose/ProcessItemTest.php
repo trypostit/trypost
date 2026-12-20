@@ -144,6 +144,21 @@ test('destination meta is carried onto the post', function () {
     expect($tiktokPost->meta)->toEqual(['privacy_level' => PrivacyLevel::PublicToEveryone->value]);
 });
 
+test('a mastodon destination carries its visibility onto the post', function () {
+    Bus::fake([PublishPost::class]);
+    fakeVideoDownload();
+    $item = repurposeWithTwoDestinations();
+    $mastodon = SocialAccount::factory()->for($item->repurpose->workspace)->mastodon()->create();
+    $item->repurpose->update(['destinations' => [
+        ['social_account_id' => $mastodon->id, 'content_type' => ContentType::MastodonPost->value, 'meta' => ['visibility' => 'unlisted']],
+    ]]);
+
+    processItem($item->fresh());
+
+    expect(Post::query()->where('repurpose_item_id', $item->id)->where('platform', Platform::Mastodon)->sole()->meta)
+        ->toEqual(['visibility' => 'unlisted']);
+});
+
 test('a destination stored with null meta creates its post with empty meta', function () {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();

@@ -540,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => 'Inhaltswarnung',
             'content_warning_placeholder' => 'Füge deinem Beitrag eine Warnung hinzu',
+            'visibility' => [
+                'label' => 'Sichtbarkeit',
+                'public' => 'Öffentlich',
+                'unlisted' => 'Still öffentlich',
+                'private' => 'Nur Follower',
+            ],
+            'visibility_required' => 'Wähle aus, wer diesen Beitrag auf Mastodon sehen kann.',
         ],
         'thread' => [
             'start' => 'Thread starten',

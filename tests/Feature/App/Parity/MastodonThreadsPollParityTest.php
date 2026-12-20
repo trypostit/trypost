@@ -389,7 +389,7 @@ test('a mastodon reply poll with media is refused even as a draft on the web, ap
     ]]]);
 
     assertPollParityRefused($surface, $response, ['meta.thread_replies.0.media' => __('posts.errors.media_not_accepted')]);
-    expect($post->fresh()->meta)->toBe([]);
+    expect($post->fresh()->meta)->toBe(['visibility' => 'public']);
 })->with(['web', 'api', 'mcp']);
 
 test('scheduling a reply poll with too many files gives it one media error on the web and api', function (string $surface) {
@@ -435,7 +435,7 @@ test('a mastodon poll switch that is not true or false is refused on the web and
     $response = pollParityUpdate($surface, $post, ['meta' => ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60, $switch => 'abc']]]);
 
     $response->assertUnprocessable()->assertJsonValidationErrors(["meta.poll.{$switch}"]);
-    expect($post->fresh()->meta)->toBe([]);
+    expect($post->fresh()->meta)->toBe(['visibility' => 'public']);
 })->with(['web', 'api'])->with(['multiple', 'hide_totals']);
 
 test('a threads post schedules a thread with text replies on the web, api and mcp', function (string $surface) {

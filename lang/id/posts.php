@@ -540,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => 'Peringatan konten',
             'content_warning_placeholder' => 'Tambahkan pesan peringatan ke postinganmu',
+            'visibility' => [
+                'label' => 'Visibilitas',
+                'public' => 'Publik',
+                'unlisted' => 'Publik senyap',
+                'private' => 'Hanya pengikut',
+            ],
+            'visibility_required' => 'Pilih siapa yang bisa melihat postingan ini di Mastodon.',
         ],
         'thread' => [
             'start' => 'Mulai thread',

@@ -146,6 +146,14 @@ test('tiktok privacy level is required to schedule and is refused with an unknow
     netParityRefused($payload(['privacy_level' => 'EVERYONE']), 'privacy_level', 'destinations.0.meta.privacy_level');
 });
 
+test('mastodon visibility is required to schedule and is refused with an unknown value by api and mcp', function () {
+    $account = netParityAccount(Platform::Mastodon);
+    $payload = fn (array $meta) => netParityPayload($account, ContentType::MastodonPost, [], $meta);
+
+    netParityRefused($payload([]), __('posts.form.mastodon.visibility_required'), 'destinations.0.meta.visibility');
+    netParityRefused($payload(['visibility' => 'direct']), 'visibility', 'destinations.0.meta.visibility');
+});
+
 test('tiktok private posts cannot be branded content through api and mcp', function () {
     $account = netParityAccount(Platform::TikTok);
     $meta = ['privacy_level' => 'SELF_ONLY', 'brand_content_toggle' => true];
@@ -493,12 +501,12 @@ test('the mastodon content warning counts toward the 500 character limit through
     $account = netParityAccount(Platform::Mastodon);
 
     netParityRefused(
-        netParityPayload($account, ContentType::MastodonPost, ['content' => str_repeat('a', 499)], ['spoiler_text' => 'cw']),
+        netParityPayload($account, ContentType::MastodonPost, ['content' => str_repeat('a', 499)], ['visibility' => 'public', 'spoiler_text' => 'cw']),
         __('posts.form.content_exceeds_platform', ['platform' => Platform::Mastodon->label(), 'limit' => 500, 'over' => 1]),
         'destinations.0.content',
     );
 
-    $payload = fn () => netParityPayload($account, ContentType::MastodonPost, ['content' => str_repeat('a', 498)], ['spoiler_text' => 'cw']);
+    $payload = fn () => netParityPayload($account, ContentType::MastodonPost, ['content' => str_repeat('a', 498)], ['visibility' => 'public', 'spoiler_text' => 'cw']);
 
     [$api] = netParityAccepted($payload(), $payload());
 
