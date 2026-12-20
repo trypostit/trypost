@@ -6,6 +6,7 @@ use App\Dto\MediaItem;
 use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
 use App\Mcp\Servers\TryPostServer;
+use App\Mcp\Tools\Post\AttachMediaFromUploadTool;
 use App\Mcp\Tools\Post\CreatePostTool;
 use App\Mcp\Tools\Post\PublishPostTool;
 use App\Mcp\Tools\Post\UpdatePostTool;
@@ -343,4 +344,66 @@ test('approving a youtube short with a horizontal video is refused with the rati
         ->assertSessionHasErrors(['content_type' => horizontalYouTubeShortMessage()]);
 
     expect($post->fresh()->status)->toBe(Status::PendingApproval);
+});
+
+function scheduledYouTubeShortWithoutMedia(User $user, Workspace $workspace): Post
+{
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $workspace->id]);
+
+    return Post::factory()->forAccount($account, ContentType::YouTubeShort)->scheduled()->create([
+        'user_id' => $user->id,
+        'media' => [],
+        'meta' => videoRatioMeta(ContentType::YouTubeShort),
+    ]);
+}
+
+test('attaching a horizontal video to a scheduled youtube short is refused through api and mcp', function () {
+    $apiPost = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
+    $mcpPost = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
+    $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
+
+    $this->withHeaders(['Authorization' => "Bearer {$token}"])
+        ->postJson(route('api.posts.attach-media-from-upload', $apiPost), ['upload_token' => videoRatioAsset($this->workspace, 1920, 1080)->upload_token])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['content_type' => horizontalYouTubeShortMessage()]);
+
+    TryPostServer::actingAs($this->user)
+        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $mcpPost->id, 'upload_token' => videoRatioAsset($this->workspace, 1920, 1080)->upload_token])
+        ->assertHasErrors([horizontalYouTubeShortMessage()]);
+
+    expect($apiPost->fresh()->media)->toBe([])
+        ->and($mcpPost->fresh()->media)->toBe([]);
+});
+
+test('attaching a 9:16 video to a scheduled youtube short goes through api and mcp', function () {
+    $apiPost = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
+    $mcpPost = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
+    $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
+
+    $this->withHeaders(['Authorization' => "Bearer {$token}"])
+        ->postJson(route('api.posts.attach-media-from-upload', $apiPost), ['upload_token' => videoRatioAsset($this->workspace, 1080, 1920)->upload_token])
+        ->assertSuccessful();
+
+    TryPostServer::actingAs($this->user)
+        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $mcpPost->id, 'upload_token' => videoRatioAsset($this->workspace, 1080, 1920)->upload_token])
+        ->assertOk();
+
+    expect($apiPost->fresh()->media)->toHaveCount(1)
+        ->and($mcpPost->fresh()->media)->toHaveCount(1);
+});
+
+test('attaching a horizontal video to a youtube draft is allowed', function () {
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
+    $draft = Post::factory()->forAccount($account, ContentType::YouTubeShort)->create([
+        'user_id' => $this->user->id,
+        'status' => Status::Draft,
+        'scheduled_at' => null,
+        'media' => [],
+    ]);
+
+    TryPostServer::actingAs($this->user)
+        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $draft->id, 'upload_token' => videoRatioAsset($this->workspace, 1920, 1080)->upload_token])
+        ->assertOk();
+
+    expect($draft->fresh()->media)->toHaveCount(1);
 });

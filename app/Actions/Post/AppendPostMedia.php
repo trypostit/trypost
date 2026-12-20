@@ -9,6 +9,7 @@ use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Models\Post;
 use App\Models\User;
+use App\Rules\ContentTypeCompatibleWithMedia;
 use App\Support\ChannelPermissions;
 use App\Support\Media\MediaCopyBatch;
 use App\Support\PostApproval;
@@ -28,7 +29,8 @@ class AppendPostMedia
      * again from the new media. Changing an approved, scheduled post goes back
      * through UpdatePost, so a member who needs approval sends it back for
      * approval like any other edit, even when the approval landed just before.
-     * A poll, which takes no media, is refused.
+     * A scheduled post keeps passing the media rules, and a poll, which takes no
+     * media, is refused.
      *
      * @param  list<array<string, mixed>>  $items
      *
@@ -42,6 +44,10 @@ class AppendPostMedia
 
             if ($post->hasDestination() && ContentType::derivesFromMedia($post->platform)) {
                 $post->update(['content_type' => ContentType::forMedia($post->platform, $post->media ?? [])]);
+            }
+
+            if ($post->status === PostStatus::Scheduled) {
+                ContentTypeCompatibleWithMedia::assertStoredPostCompatible($post);
             }
 
             if ($post->status === PostStatus::Scheduled && PostApproval::isRequired($post->workspace, $actor, $post->status->value)) {
