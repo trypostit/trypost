@@ -2108,6 +2108,10 @@ const submit: SubmitPostComposition = (
         () => {
             unsavedChanges.markSaved();
 
+            if (autosaveEnabled) {
+                autosave.clear();
+            }
+
             if (leavesApp) {
                 unsavedChanges.leave(() => onSaved?.());
 

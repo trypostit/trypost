@@ -6,11 +6,11 @@ import { toast } from 'vue-sonner';
 import { update as updatePostLabels } from '@/actions/App/Http/Controllers/App/PostLabelController';
 import { update as updatePostSchedule } from '@/actions/App/Http/Controllers/App/PostScheduleController';
 import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
-import { duplicateDraft } from '@/lib/app/postCard';
 import { postPermalink } from '@/lib/app/postNetwork';
-import { filled, transform } from '@/lib/helpers';
+import { filled } from '@/lib/helpers';
 import { copyToClipboard } from '@/lib/utils';
 import type { SidebarChannel } from '@/types/app/channel';
+import type { ComposerInitialChannel } from '@/types/app/post-composition';
 import type {
     PostCard,
     PostCardLabel,
@@ -85,16 +85,32 @@ export const schedulePostCard = (
     );
 };
 
-export const duplicatePostCard = (post: PostCard): void => {
-    const draft = duplicateDraft(post);
+const duplicatedChannel = (post: PostCard): ComposerInitialChannel | undefined => {
+    if (!filled(post.social_account_id)) {
+        return undefined;
+    }
 
+    if (!filled(post.content_type)) {
+        return undefined;
+    }
+
+    return {
+        social_account_id: post.social_account_id,
+        content_type: post.content_type,
+        meta: post.meta ?? {},
+    };
+};
+
+/** Opens the new-post composer filled from the card, on the card's channel with its post type and settings. */
+export const duplicatePostCard = (post: PostCard): void => {
     openPostComposer({
-        socialAccountIds: transform(
-            draft.channel,
-            (channel) => [channel.social_account_id],
-            [],
-        ),
-        draft,
+        draft: {
+            content: post.content ?? '',
+            media: post.media ?? [],
+            scheduled_at: null,
+            label_ids: post.labels.map((label) => label.id),
+            channel: duplicatedChannel(post),
+        },
     });
 };
 

@@ -3,14 +3,12 @@ import { router, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 
 import PostComposerDialog from '@/components/app/posts/composer/PostComposerDialog.vue';
-import { clearComposerAutosave } from '@/composables/app/useComposerAutosave';
 import { useComposerData } from '@/composables/app/useComposerData';
 import {
     closePostComposer,
     openPostComposer,
     postComposerRequest,
 } from '@/composables/app/useGlobalPostComposer';
-import { blank } from '@/lib/helpers';
 import { store as storePost } from '@/routes/app/posts';
 import type { SharedData } from '@/types';
 import type { PostComposition } from '@/types/app/post-composition';
@@ -77,18 +75,11 @@ const submitComposition = (
     }
 
     submitting.value = true;
-    const autosaved = blank(postComposerRequest.value?.draft);
     const payload: Record<string, any> = { ...composition };
     const options = {
         preserveScroll: true,
         only: [] as string[],
         onSuccess: () => {
-            if (autosaved) {
-                clearComposerAutosave(
-                    page.props.auth?.user?.id,
-                    page.props.auth?.currentWorkspace?.id,
-                );
-            }
             closePostComposer();
             if (createAnother) openPostComposer();
             onSaved?.();

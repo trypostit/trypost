@@ -47,24 +47,6 @@ const initialChannel = (
     return initialDraft?.channel;
 };
 
-const initialOverrides = (
-    initial?: ComposerInitialPost | null,
-    initialDraft?: ComposerInitialDraft | null,
-): Record<string, DestinationOverride> => {
-    const channel = initialChannel(initial, initialDraft);
-
-    if (!filled(channel)) {
-        return {};
-    }
-
-    return {
-        [channel.social_account_id]: {
-            content_type: channel.content_type,
-            meta: channel.meta,
-        },
-    };
-};
-
 export const usePostComposition = (
     accounts: () => ComposerAccount[],
     initial?: ComposerInitialPost | null,
@@ -77,12 +59,19 @@ export const usePostComposition = (
         initial?.scheduled_at ?? initialDraft?.scheduled_at ?? '',
     );
     const labelIds = ref(initial?.label_ids ?? initialDraft?.label_ids ?? []);
-    const selectedAccountIds = ref<string[]>(
-        initial ? [initial.social_account_id] : [],
-    );
-    const overrides = ref<Record<string, DestinationOverride>>(
-        initialOverrides(initial, initialDraft),
-    );
+    const channel = initialChannel(initial, initialDraft);
+    const selectedAccountIds = ref<string[]>([]);
+    const overrides = ref<Record<string, DestinationOverride>>({});
+
+    if (filled(channel)) {
+        selectedAccountIds.value = [channel.social_account_id];
+        overrides.value = {
+            [channel.social_account_id]: {
+                content_type: channel.content_type,
+                meta: channel.meta,
+            },
+        };
+    }
 
     const selectedAccounts = computed(() =>
         selectedAccountIds.value
