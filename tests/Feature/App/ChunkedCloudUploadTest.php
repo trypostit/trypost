@@ -317,16 +317,14 @@ test('chunked upload stores image on local disk', function () {
     Storage::disk('local')->assertExists(test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->first()->path);
 });
 
-// ─── Video duration (server probe, X-Media-Duration fallback) ───
-
-test('chunked upload reads the duration from the assembled file and ignores the browser value', function () {
+test('chunked upload reads the duration and size from the assembled file and ignores the browser duration', function () {
     config(['filesystems.default' => 'local']);
     Storage::fake('local');
     seedChunkedUploadWorkspace();
 
     postChunkedAsset('clip.mp4', file_get_contents(base_path('tests/fixtures/sample.mp4')), uploadId: Str::uuid()->toString(), duration: '61.437')->assertSuccessful();
 
-    expect(test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->first()->meta)->toEqual(['duration' => 1.0]);
+    expect(test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->first()->meta)->toEqual(['duration' => 1.0, 'width' => 64, 'height' => 64]);
 });
 
 test('chunked upload falls back to the browser duration when the file carries none', function () {
@@ -339,7 +337,7 @@ test('chunked upload falls back to the browser duration when the file carries no
     expect(test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->first()->meta)->toEqual(['duration' => 61.44]);
 });
 
-test('chunked upload probes the duration from object storage on the multipart path', function () {
+test('chunked upload probes the duration and size from object storage on the multipart path', function () {
     config(['filesystems.default' => 's3', 'filesystems.disks.s3.driver' => 's3']);
     Storage::fake('s3');
     seedChunkedUploadWorkspace();
@@ -358,7 +356,7 @@ test('chunked upload probes the duration from object storage on the multipart pa
 
     postChunkedAsset('clip.mp4', 'fake-video!!', uploadId: Str::uuid()->toString(), duration: '600')->assertSuccessful();
 
-    expect(test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->first()->meta)->toEqual(['duration' => 1.0]);
+    expect(test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->first()->meta)->toEqual(['duration' => 1.0, 'width' => 64, 'height' => 64]);
 });
 
 test('chunked upload never probes object storage for a non-video on the multipart path', function () {

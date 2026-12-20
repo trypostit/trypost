@@ -9,11 +9,12 @@ use Generator;
 use Illuminate\Support\Str;
 
 /**
- * Reads a video's duration from the `moov > mvhd` atom of an MP4 / MOV file.
- * Only atom headers are read, so a file whose `moov` sits after a large `mdat`
- * costs a handful of small reads rather than a full download.
+ * Reads a video's duration (`moov > mvhd`) and displayed size (`moov > trak >
+ * tkhd`) from an MP4 / MOV file. Only atom headers and those two boxes are
+ * read, so a file whose `moov` sits after a large `mdat` costs a handful of
+ * small reads rather than a full download.
  */
-final class VideoDurationProbe
+final class VideoProbe
 {
     private const ATOM_HEADER_BYTES = 8;
 
@@ -24,6 +25,12 @@ final class VideoDurationProbe
     private const MVHD_V1_BYTES = 32;
 
     private const MVHD_UNKNOWN_DURATION = 0xFFFFFFFF;
+
+    private const TKHD_V0_MATRIX_OFFSET = 40;
+
+    private const TKHD_V1_MATRIX_OFFSET = 52;
+
+    private const TKHD_MATRIX_AND_SIZE_BYTES = 44;
 
     /**
      * A real file has a handful of atoms per level (`ftyp`, `moov`, `mdat`, a
@@ -41,12 +48,15 @@ final class VideoDurationProbe
         private readonly int $size,
     ) {}
 
-    public static function fromFile(string $path): ?float
+    /**
+     * @return array{duration?: float, width?: int, height?: int}
+     */
+    public static function fromFile(string $path): array
     {
         $handle = @fopen($path, 'rb');
 
         if ($handle === false) {
-            return null;
+            return [];
         }
 
         try {
@@ -63,33 +73,59 @@ final class VideoDurationProbe
 
     /**
      * @param  Closure(int, int): string  $read  Returns up to `$length` bytes starting at `$offset`.
+     * @return array{duration?: float, width?: int, height?: int}
      */
-    public static function fromReader(Closure $read, int $totalSize): ?float
+    public static function fromReader(Closure $read, int $totalSize): array
     {
-        return (new self($read, max(0, $totalSize)))->duration();
+        return (new self($read, max(0, $totalSize)))->meta();
     }
 
     /**
-     * Writes a usable duration into `$meta`; nothing, zero, negative or
-     * non-finite (INF cannot be JSON-encoded) leaves it untouched.
+     * INF cannot be JSON-encoded, so a non-finite duration is left out like a missing one.
      *
-     * @param  array<string, mixed>  $meta
-     * @return array<string, mixed>
+     * @return array{duration?: float}
      */
-    public static function mergeInto(array $meta, ?float $duration): array
+    public static function durationMeta(?float $seconds): array
     {
-        return $duration === null || ! is_finite($duration) || $duration <= 0
-            ? $meta
-            : [...$meta, 'duration' => round($duration, 2)];
+        if ($seconds === null || ! is_finite($seconds) || $seconds <= 0) {
+            return [];
+        }
+
+        return ['duration' => round($seconds, 2)];
     }
 
     /**
-     * `moov` holds `mvhd`, and `mvhd` holds the duration. Each step returns
-     * null when its atom is missing, and the next step passes that through.
+     * One walk over `moov`: the first `mvhd`, and the first `trak` whose `tkhd`
+     * has a size (an audio track's is 0x0). It stops once it has both.
+     *
+     * @return array{duration?: float, width?: int, height?: int}
      */
-    private function duration(): ?float
+    private function meta(): array
     {
-        return $this->seconds($this->payload('mvhd', $this->payload('moov', [0, $this->size])));
+        $moov = $this->payload('moov', [0, $this->size]);
+
+        if ($moov === null) {
+            return [];
+        }
+
+        $mvhd = null;
+        $dimensions = [];
+
+        foreach ($this->atoms(...$moov) as $type => $bounds) {
+            if ($type === 'mvhd') {
+                $mvhd ??= $bounds;
+            }
+
+            if ($type === 'trak' && blank($dimensions)) {
+                $dimensions = $this->dimensions($this->payload('tkhd', $bounds));
+            }
+
+            if ($mvhd !== null && filled($dimensions)) {
+                break;
+            }
+        }
+
+        return [...self::durationMeta($this->seconds($mvhd)), ...$dimensions];
     }
 
     /**
@@ -205,6 +241,44 @@ final class VideoDurationProbe
         return $timescale > 0 && $duration > 0 && $duration !== self::MVHD_UNKNOWN_DURATION
             ? $duration / $timescale
             : null;
+    }
+
+    /**
+     * `tkhd` holds the track's display size as 16.16 fixed point after its
+     * transformation matrix; version 1 widens its times, moving the matrix from
+     * offset 40 to 52. A phone stores a portrait video landscape with a quarter
+     * turn in the matrix (a = d = 0), so the displayed size is the stored one swapped.
+     *
+     * @param  array{int, int}|null  $bounds
+     * @return array{width?: int, height?: int}
+     */
+    private function dimensions(?array $bounds): array
+    {
+        if ($bounds === null) {
+            return [];
+        }
+
+        [$start, $end] = $bounds;
+        $tkhd = $this->read($start, min($end - $start, self::TKHD_V1_MATRIX_OFFSET + self::TKHD_MATRIX_AND_SIZE_BYTES));
+        $matrixOffset = Str::startsWith($tkhd, "\x01") ? self::TKHD_V1_MATRIX_OFFSET : self::TKHD_V0_MATRIX_OFFSET;
+
+        if (strlen($tkhd) < $matrixOffset + self::TKHD_MATRIX_AND_SIZE_BYTES) {
+            return [];
+        }
+
+        ['a' => $a, 'd' => $d, 'width' => $width, 'height' => $height] = unpack('Na/x12/Nd/x16/Nwidth/Nheight', $tkhd, $matrixOffset);
+        $width >>= 16;
+        $height >>= 16;
+
+        if ($width === 0 || $height === 0) {
+            return [];
+        }
+
+        if ($a === 0 && $d === 0) {
+            return ['width' => $height, 'height' => $width];
+        }
+
+        return ['width' => $width, 'height' => $height];
     }
 
     private function read(int $offset, int $length): string

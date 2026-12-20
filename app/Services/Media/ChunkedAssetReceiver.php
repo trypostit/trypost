@@ -9,9 +9,8 @@ use App\Models\Media;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\HeicConverter;
-use App\Support\VideoDurationProbe;
+use App\Support\VideoProbe;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -71,13 +70,15 @@ final class ChunkedAssetReceiver
     }
 
     /**
-     * @return array<string, float>
+     * @return array{duration?: float}
      */
     private function videoMeta(string $fileName, ?float $duration): array
     {
-        return MediaType::classify(null, $fileName) === MediaType::Video
-            ? VideoDurationProbe::mergeInto([], $duration)
-            : [];
+        if (MediaType::classify(null, $fileName) !== MediaType::Video) {
+            return [];
+        }
+
+        return VideoProbe::durationMeta($duration);
     }
 
     /**
@@ -119,7 +120,7 @@ final class ChunkedAssetReceiver
                 $mimeType,
                 $size,
                 Media::COLLECTION_UPLOADS,
-                $this->withStoredVideoDuration($meta, $mimeType, $path, $size),
+                $this->withStoredVideoMeta($meta, $mimeType, $path, $size),
             );
         } catch (Throwable $exception) {
             Storage::delete($path);
@@ -137,22 +138,18 @@ final class ChunkedAssetReceiver
      * @param  array<string, mixed>  $meta
      * @return array<string, mixed>
      */
-    private function withStoredVideoDuration(array $meta, string $mimeType, string $path, int $size): array
+    private function withStoredVideoMeta(array $meta, string $mimeType, string $path, int $size): array
     {
         if (MediaType::classify($mimeType) !== MediaType::Video) {
             return $meta;
         }
 
-        try {
-            return VideoDurationProbe::mergeInto($meta, VideoDurationProbe::fromReader(
-                fn (int $offset, int $length): string => $this->cloud->readRange($path, $offset, $length),
-                $size,
-            ));
-        } catch (Throwable $exception) {
-            Log::warning('Could not probe video duration from object storage', ['path' => $path, 'error' => $exception->getMessage()]);
+        $probed = rescue(fn (): array => VideoProbe::fromReader(
+            fn (int $offset, int $length): string => $this->cloud->readRange($path, $offset, $length),
+            $size,
+        ), [], report: false);
 
-            return $meta;
-        }
+        return [...$meta, ...$probed];
     }
 
     /**

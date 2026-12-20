@@ -49,6 +49,30 @@ test('attaches an image from url and creates a media row', function () {
     expect($this->post->fresh()->media)->toHaveCount(1);
 });
 
+test('attaches a video from url and stores its duration and displayed size', function () {
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
+    $post = Post::factory()->forAccount($account, ContentType::YouTubeShort)->create(['user_id' => $this->user->id]);
+
+    Http::fake([
+        'example.com/clip.mp4' => Http::response(
+            file_get_contents(base_path('tests/fixtures/sample-rotated.mp4')),
+            200,
+            ['Content-Type' => 'video/mp4'],
+        ),
+    ]);
+
+    TryPostServer::actingAs($this->user)
+        ->tool(AttachMediaFromUrlTool::class, [
+            'post_id' => $post->id,
+            'urls' => [['url' => 'https://example.com/clip.mp4']],
+        ])
+        ->assertOk();
+
+    expect(Media::query()->where('mime_type', 'video/mp4')->get())
+        ->not->toBeEmpty()
+        ->each(fn ($media) => $media->meta->toMatchArray(['duration' => 0.5, 'width' => 18, 'height' => 32]));
+});
+
 test('attaches an image from url with alt text and stores it in meta', function () {
     Http::fake([
         'example.com/photo.jpg' => Http::response(
