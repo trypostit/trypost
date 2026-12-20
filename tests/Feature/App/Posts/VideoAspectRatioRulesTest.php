@@ -67,7 +67,7 @@ function horizontalYouTubeShortMessage(): string
     return trans('posts.form.warnings.aspect_ratio_too_wide', [
         'destination' => ContentType::YouTubeShort->destinationLabel(),
         'current' => '1.78',
-        'max' => '0.60',
+        'max' => '1.00',
     ]);
 }
 
@@ -126,8 +126,9 @@ test('a video ratio the network accepts now schedules on web, api and mcp', func
     'instagram story 1:1 video' => ['instagram', ContentType::InstagramStory, 1080, 1080],
     'instagram story 16:9 video' => ['instagram', ContentType::InstagramStory, 1920, 1080],
     'youtube short 9:16' => ['youtube', ContentType::YouTubeShort, 1080, 1920],
-    'youtube short at the narrowest 1:2' => ['youtube', ContentType::YouTubeShort, 1080, 2160],
-    'youtube short at the widest 3:5' => ['youtube', ContentType::YouTubeShort, 1080, 1800],
+    'youtube short 9:20 phone screen recording' => ['youtube', ContentType::YouTubeShort, 1080, 2400],
+    'youtube short 4:5' => ['youtube', ContentType::YouTubeShort, 1080, 1350],
+    'youtube short at the widest 1:1' => ['youtube', ContentType::YouTubeShort, 1080, 1080],
     'facebook reel 9:16' => ['facebook', ContentType::FacebookReel, 1080, 1920],
 ]);
 
@@ -179,11 +180,8 @@ test('a video ratio outside the documented range is still rejected with the per-
     'facebook reel 16:9' => ['facebook', ContentType::FacebookReel, 1920, 1080, 'aspect_ratio_too_wide', ['max' => '0.60']],
     'facebook story 1:1 video' => ['facebook', ContentType::FacebookStory, 1080, 1080, 'aspect_ratio_too_wide', ['max' => '0.60']],
     'facebook reel 9:21' => ['facebook', ContentType::FacebookReel, 1080, 2520, 'aspect_ratio_too_narrow', ['min' => '0.50']],
-    'youtube short 16:9' => ['youtube', ContentType::YouTubeShort, 1920, 1080, 'aspect_ratio_too_wide', ['max' => '0.60']],
-    'youtube short 1:1' => ['youtube', ContentType::YouTubeShort, 1080, 1080, 'aspect_ratio_too_wide', ['max' => '0.60']],
-    'youtube short 4:5' => ['youtube', ContentType::YouTubeShort, 1080, 1350, 'aspect_ratio_too_wide', ['max' => '0.60']],
-    'youtube short 9:21' => ['youtube', ContentType::YouTubeShort, 1080, 2520, 'aspect_ratio_too_narrow', ['min' => '0.50']],
-    'youtube short 9:20 phone screen recording' => ['youtube', ContentType::YouTubeShort, 1080, 2400, 'aspect_ratio_too_narrow', ['min' => '0.50']],
+    'youtube short 16:9' => ['youtube', ContentType::YouTubeShort, 1920, 1080, 'aspect_ratio_too_wide', ['max' => '1.00']],
+    'youtube short 5:4, just wider than square' => ['youtube', ContentType::YouTubeShort, 1350, 1080, 'aspect_ratio_too_wide', ['max' => '1.00']],
 ]);
 
 test('a horizontal video stays allowed in a youtube draft', function () {

@@ -416,7 +416,7 @@ test('a horizontal video on a YouTube Short shows the server message and blocks 
     $page->assertSeeIn('@media-rules-warning', trans('posts.form.warnings.aspect_ratio_too_wide', [
         'destination' => ContentType::YouTubeShort->destinationLabel(),
         'current' => '1.78',
-        'max' => '0.60',
+        'max' => '1.00',
     ]))
         ->assertDisabled('@composer-submit')
         ->assertNoJavaScriptErrors();

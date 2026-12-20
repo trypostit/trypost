@@ -69,7 +69,7 @@ test('media rules for frontend expose the full editor rule set keyed by content 
     expect($rules['instagram_feed'])->toMatchArray(['aspect_ratio_min' => 0.75, 'aspect_ratio_max' => 1.91, 'video_aspect_ratio_min' => 0.01, 'video_aspect_ratio_max' => 10.0]);
     expect($rules['instagram_story'])->toMatchArray(['aspect_ratio_min' => null, 'video_aspect_ratio_min' => 0.1, 'video_aspect_ratio_max' => 10.0]);
     expect($rules['facebook_reel'])->toMatchArray(['video_aspect_ratio_min' => 0.5, 'video_aspect_ratio_max' => 0.6]);
-    expect($rules['youtube_short'])->toMatchArray(['video_aspect_ratio_min' => 0.5, 'video_aspect_ratio_max' => 0.6]);
+    expect($rules['youtube_short'])->toMatchArray(['video_aspect_ratio_min' => 0.01, 'video_aspect_ratio_max' => 1.0]);
     expect($rules['discord_message']['accepts_gif'])->toBeTrue();
     expect($rules['telegram_post']['accepts_gif'])->toBeTrue();
     expect($rules['bluesky_post']['accepts_mov'])->toBeTrue();
@@ -506,7 +506,7 @@ test('video aspect ratio bounds are the ranges each network documents as accepte
     'instagram story' => [ContentType::InstagramStory, ['min' => 0.1, 'max' => 10.0]],
     'facebook reel' => [ContentType::FacebookReel, ['min' => 0.5, 'max' => 0.6]],
     'facebook story' => [ContentType::FacebookStory, ['min' => 0.5, 'max' => 0.6]],
-    'youtube short' => [ContentType::YouTubeShort, ['min' => 0.5, 'max' => 0.6]],
+    'youtube short' => [ContentType::YouTubeShort, ['min' => 0.01, 'max' => 1.0]],
     'tiktok video' => [ContentType::TikTokVideo, null],
     'pinterest video pin' => [ContentType::PinterestVideoPin, null],
     'threads' => [ContentType::ThreadsPost, null],

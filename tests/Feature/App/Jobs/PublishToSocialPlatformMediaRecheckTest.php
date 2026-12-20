@@ -153,7 +153,7 @@ test('a scheduled youtube short with a horizontal video fails without calling yo
         ->and($post->fresh()->error_message)->toBe(trans('posts.form.warnings.aspect_ratio_too_wide', [
             'destination' => ContentType::YouTubeShort->destinationLabel(),
             'current' => '1.78',
-            'max' => '0.60',
+            'max' => '1.00',
         ]))
         ->and($post->fresh()->status)->toBe(PostStatus::Failed);
 });
