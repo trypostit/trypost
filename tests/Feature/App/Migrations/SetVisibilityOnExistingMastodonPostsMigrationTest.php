@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\Post\Status as PostStatus;
+use App\Enums\PostPlatform\ContentType;
+use App\Models\Post;
+use App\Models\Repurpose;
+use App\Models\SocialAccount;
+use App\Models\Workspace;
+
+beforeEach(function () {
+    $this->migration = require database_path('migrations/2026_12_20_205600_set_visibility_on_existing_mastodon_posts.php');
+    $this->workspace = Workspace::factory()->create();
+    $this->mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
+});
+
+test('every mastodon post without a visibility becomes public, other keys and updated_at untouched', function (PostStatus $status) {
+    $post = Post::factory()->forAccount($this->mastodon)->create([
+        'user_id' => $this->workspace->user_id,
+        'status' => $status,
+        'meta' => ['spoiler_text' => 'CW'],
+    ]);
+    $updatedAt = $post->refresh()->updated_at;
+    $this->travel(1)->hour();
+
+    $this->migration->up();
+
+    expect($post->refresh())
+        ->meta->toEqual(['spoiler_text' => 'CW', 'visibility' => 'public'])
+        ->updated_at->toEqual($updatedAt);
+})->with([PostStatus::Draft, PostStatus::Scheduled, PostStatus::PendingApproval, PostStatus::Published]);
+
+test('a mastodon post that already has a visibility keeps it', function () {
+    $post = Post::factory()->forAccount($this->mastodon)->create([
+        'user_id' => $this->workspace->user_id,
+        'meta' => ['visibility' => 'private'],
+    ]);
+
+    $this->migration->up();
+
+    expect($post->refresh()->meta)->toEqual(['visibility' => 'private']);
+});
+
+test('posts of other networks are left alone', function () {
+    $bluesky = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id]);
+    $post = Post::factory()->forAccount($bluesky)->create(['user_id' => $this->workspace->user_id, 'meta' => []]);
+
+    $this->migration->up();
+
+    expect($post->refresh()->meta)->toEqual([]);
+});
+
+test('mastodon repurpose destinations without a visibility become public', function () {
+    $tiktok = SocialAccount::factory()->tiktok()->create(['workspace_id' => $this->workspace->id]);
+    $repurpose = Repurpose::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'destinations' => [
+            ['social_account_id' => $this->mastodon->id, 'content_type' => ContentType::MastodonPost->value, 'meta' => ['spoiler_text' => 'CW']],
+            ['social_account_id' => $tiktok->id, 'content_type' => ContentType::TikTokVideo->value, 'meta' => ['privacy_level' => 'SELF_ONLY']],
+        ],
+    ]);
+
+    $this->migration->up();
+
+    expect($repurpose->refresh()->destinations)->toEqual([
+        ['social_account_id' => $this->mastodon->id, 'content_type' => ContentType::MastodonPost->value, 'meta' => ['spoiler_text' => 'CW', 'visibility' => 'public']],
+        ['social_account_id' => $tiktok->id, 'content_type' => ContentType::TikTokVideo->value, 'meta' => ['privacy_level' => 'SELF_ONLY']],
+    ]);
+});
