@@ -12,8 +12,10 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\PostStatusRules;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
     Storage::fake(null, ['url' => 'https://cdn.example.com']);
@@ -41,8 +43,20 @@ function videoRatioDraft(Workspace $workspace, User $user, SocialAccount $accoun
         'scheduled_at' => null,
         'content' => 'Video caption',
         'media' => [MediaItem::fromMedia($video)->toArray()],
-        'meta' => $contentType === ContentType::YouTubeShort ? ['title' => 'Video title'] : [],
+        'meta' => videoRatioMeta($contentType),
     ]);
+}
+
+/**
+ * @return array<string, string>
+ */
+function videoRatioMeta(ContentType $contentType): array
+{
+    if ($contentType === ContentType::YouTubeShort) {
+        return ['title' => 'Video title'];
+    }
+
+    return [];
 }
 
 test('a video ratio the network accepts now schedules on web, api and mcp', function (string $accountState, ContentType $contentType, int $width, int $height) {
@@ -89,8 +103,10 @@ test('a video ratio the network accepts now schedules on web, api and mcp', func
     'instagram feed 16:9 video' => ['instagram', ContentType::InstagramFeed, 1920, 1080],
     'instagram story 1:1 video' => ['instagram', ContentType::InstagramStory, 1080, 1080],
     'instagram story 16:9 video' => ['instagram', ContentType::InstagramStory, 1920, 1080],
-    'youtube short 16:9' => ['youtube', ContentType::YouTubeShort, 1920, 1080],
-    'youtube short 1:1' => ['youtube', ContentType::YouTubeShort, 1080, 1080],
+    'youtube short 9:16' => ['youtube', ContentType::YouTubeShort, 1080, 1920],
+    'youtube short at the narrowest 1:2' => ['youtube', ContentType::YouTubeShort, 1080, 2160],
+    'youtube short at the widest 3:5' => ['youtube', ContentType::YouTubeShort, 1080, 1800],
+    'facebook reel 9:16' => ['facebook', ContentType::FacebookReel, 1080, 1920],
 ]);
 
 test('a video ratio outside the documented range is still rejected with the per-network message', function (string $accountState, ContentType $contentType, int $width, int $height, string $key, array $bound) {
@@ -102,6 +118,18 @@ test('a video ratio outside the documented range is still rejected with the per-
         ...$bound,
     ]);
 
+    $webPost = videoRatioDraft($this->workspace, $this->user, $account, $video, $contentType);
+
+    $this->actingAs($this->user)->put(route('app.posts.update', $webPost), [
+        'status' => Status::Scheduled->value,
+        'scheduled_at' => now()->addDay()->toIso8601String(),
+        'media' => [MediaItem::fromMedia($video)->toArray()],
+        'content_type' => $contentType->value,
+        'meta' => $webPost->meta,
+    ])->assertSessionHasErrors(['content_type' => $message]);
+
+    expect($webPost->fresh()->status)->toBe(Status::Draft);
+
     $this->withHeaders(['Authorization' => 'Bearer '.createApiTestToken(['workspace' => $this->workspace])['plain_token']])
         ->postJson(route('api.posts.store'), [
             'content' => 'Video caption',
@@ -110,6 +138,7 @@ test('a video ratio outside the documented range is still rejected with the per-
             'media' => [['id' => $video->id]],
             'social_account_id' => $account->id,
             'content_type' => $contentType->value,
+            'meta' => videoRatioMeta($contentType),
         ])->assertUnprocessable()->assertJsonValidationErrors(['content_type' => $message]);
 
     $post = videoRatioDraft($this->workspace, $this->user, $account, $video, $contentType);
@@ -127,4 +156,71 @@ test('a video ratio outside the documented range is still rejected with the per-
     'instagram story 1:20 video' => ['instagram', ContentType::InstagramStory, 100, 2000, 'aspect_ratio_too_narrow', ['min' => '0.10']],
     'facebook reel 16:9' => ['facebook', ContentType::FacebookReel, 1920, 1080, 'aspect_ratio_too_wide', ['max' => '0.60']],
     'facebook story 1:1 video' => ['facebook', ContentType::FacebookStory, 1080, 1080, 'aspect_ratio_too_wide', ['max' => '0.60']],
+    'facebook reel 9:21' => ['facebook', ContentType::FacebookReel, 1080, 2520, 'aspect_ratio_too_narrow', ['min' => '0.50']],
+    'youtube short 16:9' => ['youtube', ContentType::YouTubeShort, 1920, 1080, 'aspect_ratio_too_wide', ['max' => '0.60']],
+    'youtube short 1:1' => ['youtube', ContentType::YouTubeShort, 1080, 1080, 'aspect_ratio_too_wide', ['max' => '0.60']],
+    'youtube short 4:5' => ['youtube', ContentType::YouTubeShort, 1080, 1350, 'aspect_ratio_too_wide', ['max' => '0.60']],
+    'youtube short 9:21' => ['youtube', ContentType::YouTubeShort, 1080, 2520, 'aspect_ratio_too_narrow', ['min' => '0.50']],
+    'youtube short 9:20 phone screen recording' => ['youtube', ContentType::YouTubeShort, 1080, 2400, 'aspect_ratio_too_narrow', ['min' => '0.50']],
 ]);
+
+test('a horizontal video stays allowed in a youtube draft', function () {
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
+    $video = videoRatioAsset($this->workspace, 1920, 1080);
+
+    $this->withHeaders(['Authorization' => 'Bearer '.createApiTestToken(['workspace' => $this->workspace])['plain_token']])
+        ->postJson(route('api.posts.store'), [
+            'content' => 'Video caption',
+            'status' => 'draft',
+            'media' => [['id' => $video->id]],
+            'social_account_id' => $account->id,
+            'content_type' => ContentType::YouTubeShort->value,
+            'meta' => videoRatioMeta(ContentType::YouTubeShort),
+        ])->assertCreated();
+});
+
+test('a youtube video whose size could not be read still schedules', function () {
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
+    $video = Media::factory()->video()->temporaryUpload($this->workspace)->create(['size' => 5_000_000, 'meta' => ['duration' => 20]]);
+    $post = videoRatioDraft($this->workspace, $this->user, $account, $video, ContentType::YouTubeShort);
+
+    PostStatusRules::assertStoredPostPublishable($post);
+
+    TryPostServer::actingAs($this->user)->tool(UpdatePostTool::class, [
+        'post_id' => $post->id,
+        'status' => 'scheduled',
+        'scheduled_at' => now()->addDay()->toIso8601String(),
+    ])->assertOk();
+
+    expect($post->fresh()->status)->toBe(Status::Scheduled);
+});
+
+test('a client-sent size never lets a horizontal video through to youtube', function () {
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
+    $video = videoRatioAsset($this->workspace, 1920, 1080);
+    $post = videoRatioDraft($this->workspace, $this->user, $account, $video, ContentType::YouTubeShort);
+    $item = MediaItem::fromMedia($video)->toArray();
+    $item['meta'] = [...$item['meta'], 'width' => 1080, 'height' => 1920];
+
+    $this->actingAs($this->user)->put(route('app.posts.update', $post), [
+        'status' => Status::Scheduled->value,
+        'scheduled_at' => now()->addDay()->toIso8601String(),
+        'media' => [$item],
+        'content_type' => ContentType::YouTubeShort->value,
+        'meta' => $post->meta,
+    ])->assertSessionHasErrors('content_type');
+
+    expect($post->fresh()->status)->toBe(Status::Draft);
+});
+
+test('a youtube post scheduled with a horizontal video is refused when it publishes', function () {
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
+    $post = videoRatioDraft($this->workspace, $this->user, $account, videoRatioAsset($this->workspace, 1920, 1080), ContentType::YouTubeShort);
+
+    expect(fn () => PostStatusRules::assertStoredPostPublishable($post))
+        ->toThrow(ValidationException::class, trans('posts.form.warnings.aspect_ratio_too_wide', [
+            'destination' => ContentType::YouTubeShort->destinationLabel(),
+            'current' => '1.78',
+            'max' => '0.60',
+        ]));
+});
