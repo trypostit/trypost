@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\Account\LifecycleStage;
+use App\Enums\Billing\ChannelAllowance;
 use App\Models\Traits\BillsOwnerAsStripeCustomer;
 use App\Models\Traits\HasUsage;
 use App\Observers\AccountObserver;
@@ -294,6 +295,59 @@ class Account extends Model
         }
 
         return $this->workspaces()->count() < $limit;
+    }
+
+    public function billableChannelCount(): int
+    {
+        return $this->socialAccounts()->count();
+    }
+
+    public function includedChannels(): int
+    {
+        return $this->plan?->included_channels
+            ?? (int) Plan::active()->where('bills_extra_channels', true)->value('included_channels');
+    }
+
+    public function channelAllowance(int $adding): ChannelAllowance
+    {
+        if (config('trypost.self_hosted')) {
+            return ChannelAllowance::Unlimited;
+        }
+
+        $channels = $this->billableChannelCount() + $adding;
+
+        if ($channels <= $this->includedChannels()) {
+            return ChannelAllowance::Free;
+        }
+
+        $subscription = $this->validSubscription();
+
+        if (blank($subscription)) {
+            return ChannelAllowance::Subscribe;
+        }
+
+        if (! $this->plan?->bills_extra_channels) {
+            return ChannelAllowance::MovePlan;
+        }
+
+        if ($channels <= $subscription->quantity) {
+            return ChannelAllowance::Free;
+        }
+
+        return ChannelAllowance::Charge;
+    }
+
+    public function mustReviewChannels(): bool
+    {
+        if (config('trypost.self_hosted')) {
+            return false;
+        }
+
+        if ($this->plan === null || $this->plan->bills_extra_channels) {
+            return false;
+        }
+
+        return $this->billableChannelCount() > $this->includedChannels();
     }
 
     public function isPastDue(): bool
