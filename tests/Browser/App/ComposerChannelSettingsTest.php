@@ -892,6 +892,26 @@ test('the mastodon content warning counts against the post', function () {
     expect($post->fresh()->meta)->toEqual(['spoiler_text' => 'Spoilers']);
 });
 
+test('a duplicated followers-only mastodon post stays followers only', function () {
+    fakeChannelSettingsApis();
+    $post = seedChannelSettingsPost(Platform::Mastodon, ContentType::MastodonPost);
+    $post->update(['status' => Status::Draft, 'meta' => ['visibility' => 'private']]);
+
+    $page = visit(route('app.posts.board'))->resize(1280, 900);
+    waitFor($page, "@board-card-menu-{$post->id}");
+    $page->click("@board-card-menu-{$post->id}");
+    waitForOpen($page, "@post-card-menu-content-board-{$post->id}");
+    $page->click("@post-duplicate-board-{$post->id}");
+    waitFor($page, '@mastodon-visibility');
+
+    $page->assertSeeIn('@mastodon-visibility', __('posts.form.mastodon.visibility.private'))
+        ->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+
+    expect(Post::query()->whereKeyNot($post->id)->sole()->meta)->toEqual(['visibility' => 'private']);
+    $page->assertNoJavaScriptErrors();
+});
+
 test('a mastodon draft without a visibility asks for one until it is picked', function () {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Mastodon, ContentType::MastodonPost);
@@ -906,7 +926,8 @@ test('a mastodon draft without a visibility asks for one until it is picked', fu
     $page->click('@mastodon-visibility-private');
     waitForGone($page, "@composer-meta-warning-{$id}");
 
-    $page->click('@composer-save-draft')->assertMissing('@post-composer-dialog');
+    $page->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
 
     expect($post->fresh()->meta)->toEqual(['visibility' => 'private']);
     $page->assertNoJavaScriptErrors();

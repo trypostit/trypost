@@ -474,18 +474,43 @@ class ImportExternalPosts
      */
     private static function importedMeta(SocialAccount $account, AnalyticsPublication $publication, ?ContentType $contentType): array
     {
-        $meta = transform($contentType?->poll(), fn (string $poll): array => ['poll' => $poll::fromPublication($publication)], []);
+        return [
+            ...self::pollMeta($publication, $contentType),
+            ...self::networkMeta($account, $publication),
+        ];
+    }
 
-        if ($account->platform !== Platform::Mastodon) {
-            return $meta;
+    /**
+     * @return array<string, mixed>
+     */
+    private static function pollMeta(AnalyticsPublication $publication, ?ContentType $contentType): array
+    {
+        return transform($contentType?->poll(), fn (string $poll): array => ['poll' => $poll::fromPublication($publication)], []);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function networkMeta(SocialAccount $account, AnalyticsPublication $publication): array
+    {
+        if ($account->platform === Platform::Mastodon) {
+            return self::mastodonMeta($publication);
         }
 
+        return [];
+    }
+
+    /**
+     * @return array{visibility?: string}
+     */
+    private static function mastodonMeta(AnalyticsPublication $publication): array
+    {
         $visibility = Visibility::tryFrom((string) data_get($publication->provider_metadata, 'visibility'));
 
         if (blank($visibility)) {
-            return $meta;
+            return [];
         }
 
-        return [...$meta, 'visibility' => $visibility->value];
+        return ['visibility' => $visibility->value];
     }
 }

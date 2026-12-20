@@ -1191,6 +1191,7 @@ test('an imported mastodon post keeps the visibility it has on mastodon', functi
     'unlisted' => ['unlisted', ['visibility' => 'unlisted']],
     'private' => ['private', ['visibility' => 'private']],
     'direct' => ['direct', []],
+    'unknown' => ['', []],
 ]);
 
 test('an imported mastodon poll keeps its visibility next to its poll', function () {

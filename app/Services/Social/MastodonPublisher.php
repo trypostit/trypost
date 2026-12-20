@@ -159,7 +159,7 @@ class MastodonPublisher
         $violation = PostPlatformMetaRules::requiredMetaViolation(Platform::Mastodon, $post->meta);
 
         if (filled($violation)) {
-            throw new MastodonPublishException(userMessage: $violation[1], category: ErrorCategory::ContentPolicy);
+            throw new MastodonPublishException(userMessage: data_get($violation, 1), category: ErrorCategory::ContentPolicy);
         }
 
         return Visibility::from((string) data_get($post->meta, 'visibility'));

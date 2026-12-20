@@ -129,3 +129,29 @@ test('an imported mastodon post without its publication is left without a visibi
 
     expect($post->refresh()->meta)->toEqual([]);
 });
+
+test('a mastodon repurpose destination that already has a visibility keeps it', function () {
+    $destination = ['social_account_id' => $this->mastodon->id, 'content_type' => ContentType::MastodonPost->value, 'meta' => ['visibility' => 'private']];
+    $repurpose = Repurpose::factory()->create(['workspace_id' => $this->workspace->id, 'destinations' => [$destination]]);
+
+    $this->migration->up();
+
+    expect($repurpose->refresh()->destinations)->toEqual([$destination]);
+});
+
+test('a mastodon post or destination stored with a visibility mastodon posts cannot take becomes public', function (string $stored) {
+    $post = Post::factory()->forAccount($this->mastodon)->create([
+        'user_id' => $this->workspace->user_id,
+        'status' => PostStatus::Scheduled,
+        'meta' => ['visibility' => $stored],
+    ]);
+    $repurpose = Repurpose::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'destinations' => [['social_account_id' => $this->mastodon->id, 'content_type' => ContentType::MastodonPost->value, 'meta' => ['visibility' => $stored]]],
+    ]);
+
+    $this->migration->up();
+
+    expect($post->refresh()->meta)->toEqual(['visibility' => 'public'])
+        ->and(data_get($repurpose->refresh()->destinations, '0.meta'))->toEqual(['visibility' => 'public']);
+})->with(['direct', 'PUBLIC', 'followers']);

@@ -2,16 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Enums\Mastodon\Visibility;
+use App\Enums\Post\Origin;
+use App\Enums\SocialAccount\Platform;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
-    private const PUBLIC = 'public';
-
-    private const VISIBILITIES = ['public', 'unlisted', 'private'];
-
     public function up(): void
     {
         $this->setOnPosts();
@@ -23,13 +22,13 @@ return new class extends Migration
     private function setOnPosts(): void
     {
         DB::table('posts')
-            ->where('platform', 'mastodon')
+            ->where('platform', Platform::Mastodon->value)
             ->select(['id', 'meta', 'origin'])
             ->chunkById(500, function (Collection $posts): void {
                 foreach ($posts as $post) {
                     $meta = (array) json_decode((string) $post->meta, true);
 
-                    if (filled(data_get($meta, 'visibility'))) {
+                    if ($this->hasVisibility($meta)) {
                         continue;
                     }
 
@@ -44,25 +43,25 @@ return new class extends Migration
             });
     }
 
+    private function hasVisibility(mixed $meta): bool
+    {
+        return filled(Visibility::tryFrom((string) data_get($meta, 'visibility')));
+    }
+
     private function visibilityFor(object $post): ?string
     {
-        if ($post->origin !== 'network') {
-            return self::PUBLIC;
+        if ($post->origin !== Origin::Network->value) {
+            return Visibility::Public->value;
         }
 
         $providerMetadata = DB::table('analytics_publications')->where('post_id', $post->id)->value('provider_metadata');
-        $reported = data_get((array) json_decode((string) $providerMetadata, true), 'visibility');
 
-        if (! collect(self::VISIBILITIES)->containsStrict($reported)) {
-            return null;
-        }
-
-        return $reported;
+        return Visibility::tryFrom((string) data_get(json_decode((string) $providerMetadata, true), 'visibility'))?->value;
     }
 
     private function setOnRepurposeDestinations(): void
     {
-        $mastodonAccountIds = DB::table('social_accounts')->where('platform', 'mastodon')->pluck('id');
+        $mastodonAccountIds = DB::table('social_accounts')->where('platform', Platform::Mastodon->value)->pluck('id');
 
         DB::table('repurposes')
             ->select(['id', 'destinations'])
@@ -93,10 +92,10 @@ return new class extends Migration
             return $destination;
         }
 
-        if (filled(data_get($destination, 'meta.visibility'))) {
+        if ($this->hasVisibility(data_get($destination, 'meta'))) {
             return $destination;
         }
 
-        return [...$destination, 'meta' => [...(array) data_get($destination, 'meta', []), 'visibility' => self::PUBLIC]];
+        return [...$destination, 'meta' => [...(array) data_get($destination, 'meta', []), 'visibility' => Visibility::Public->value]];
     }
 };
