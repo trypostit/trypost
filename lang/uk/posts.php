@@ -540,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => 'Попередження',
             'content_warning_placeholder' => 'Додайте попередження до допису',
+            'visibility' => [
+                'label' => 'Видимість',
+                'public' => 'Публічний',
+                'unlisted' => 'Тихий публічний',
+                'private' => 'Лише підписники',
+            ],
+            'visibility_required' => 'Виберіть, хто може бачити цей допис у Mastodon.',
         ],
         'thread' => [
             'start' => 'Почати ланцюжок',

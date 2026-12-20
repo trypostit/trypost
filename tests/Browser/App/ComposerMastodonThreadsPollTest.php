@@ -12,7 +12,7 @@ use App\Support\Social\MastodonPoll;
 use Illuminate\Support\Str;
 
 test('a mastodon poll schedules with its length, multiple choice and hidden votes', function () {
-    $post = seedPollComposerPost(ContentType::MastodonPost, ['status' => Status::Scheduled, 'scheduled_at' => now()->addDay()]);
+    $post = seedPollComposerPost(ContentType::MastodonPost, ['status' => Status::Scheduled, 'scheduled_at' => now()->addDay(), 'meta' => ['visibility' => 'public']]);
     $id = $post->social_account_id;
     $page = openPollComposer($post);
 

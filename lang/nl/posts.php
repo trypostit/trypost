@@ -540,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => 'Inhoudswaarschuwing',
             'content_warning_placeholder' => 'Voeg een waarschuwing toe aan je bericht',
+            'visibility' => [
+                'label' => 'Zichtbaarheid',
+                'public' => 'Openbaar',
+                'unlisted' => 'Minder openbaar',
+                'private' => 'Alleen volgers',
+            ],
+            'visibility_required' => 'Kies wie dit bericht op Mastodon kan zien.',
         ],
         'thread' => [
             'start' => 'Thread starten',

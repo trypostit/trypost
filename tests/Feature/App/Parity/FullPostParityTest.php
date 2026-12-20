@@ -229,7 +229,7 @@ function fullPostCase(string $name): array
             'content_type' => 'mastodon_post',
             'content' => 'Root on mastodon',
             'media' => [['upload_token' => fullPostImage()->upload_token, 'alt' => 'Mastodon alt']],
-            'meta' => ['spoiler_text' => 'CW here', 'thread_replies' => ['Mastodon reply']],
+            'meta' => ['visibility' => 'public', 'spoiler_text' => 'CW here', 'thread_replies' => ['Mastodon reply']],
         ],
         'threads' => [
             'account' => $account('threads', ['platform_user_id' => 'threads_user']),
@@ -1405,7 +1405,7 @@ test('a batch with per-network caption, media and settings reaches each network 
         'label_ids' => [$label->id],
         'media' => [['upload_token' => fullPostImage()->upload_token, 'alt' => 'Shared alt']],
         'destinations' => [
-            ['social_account_id' => $mastodon->id, 'content_type' => 'mastodon_post', 'content' => 'Mastodon caption', 'media' => [], 'meta' => ['spoiler_text' => 'Spoilers']],
+            ['social_account_id' => $mastodon->id, 'content_type' => 'mastodon_post', 'content' => 'Mastodon caption', 'media' => [], 'meta' => ['visibility' => 'public', 'spoiler_text' => 'Spoilers']],
             ['social_account_id' => $bluesky->id, 'content_type' => 'bluesky_post', 'media' => [['upload_token' => fullPostImage()->upload_token, 'alt' => 'Bluesky only']]],
         ],
     ];
