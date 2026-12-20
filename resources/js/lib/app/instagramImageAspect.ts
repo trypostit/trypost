@@ -1,5 +1,5 @@
 import { getMediaRulesForContentType } from '@/composables/app/useMediaRules';
-import { hundredths } from '@/lib/app/aspectRatio';
+import { roundAspectRatio } from '@/lib/app/aspectRatio';
 import { isImage } from '@/lib/mediaType';
 import { ContentType } from '@/types/app/content-type';
 import type { MediaItem } from '@/types/app/media';
@@ -36,10 +36,10 @@ export const getInstagramImageAspectIssues = (
             return [];
         }
 
-        const ratio = hundredths(width / height);
+        const ratio = roundAspectRatio(width / height);
 
-        if (ratio < hundredths(min) || ratio > hundredths(max)) {
-            return [{ index, ratio: ratio / 100, min, max }];
+        if (ratio < roundAspectRatio(min) || ratio > roundAspectRatio(max)) {
+            return [{ index, ratio, min, max }];
         }
 
         return [];

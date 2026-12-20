@@ -35,7 +35,7 @@ beforeEach(function () {
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-function videoRatioAsset(Workspace $workspace, int $width, int $height): Media
+function uploadedVideo(Workspace $workspace, int $width, int $height): Media
 {
     return Media::factory()->video()->temporaryUpload($workspace)->create([
         'size' => 5_000_000,
@@ -43,7 +43,7 @@ function videoRatioAsset(Workspace $workspace, int $width, int $height): Media
     ]);
 }
 
-function videoRatioDraft(User $user, SocialAccount $account, Media $video, ContentType $contentType): Post
+function videoDraft(User $user, SocialAccount $account, Media $video, ContentType $contentType): Post
 {
     return Post::factory()->forAccount($account, $contentType)->create([
         'user_id' => $user->id,
@@ -51,14 +51,14 @@ function videoRatioDraft(User $user, SocialAccount $account, Media $video, Conte
         'scheduled_at' => null,
         'content' => 'Video caption',
         'media' => [MediaItem::fromMedia($video)->toArray()],
-        'meta' => videoRatioMeta($contentType),
+        'meta' => publishMetaFor($contentType),
     ]);
 }
 
 /**
  * @return array<string, string>
  */
-function videoRatioMeta(ContentType $contentType): array
+function publishMetaFor(ContentType $contentType): array
 {
     if ($contentType === ContentType::YouTubeShort) {
         return ['title' => 'Video title'];
@@ -67,7 +67,7 @@ function videoRatioMeta(ContentType $contentType): array
     return [];
 }
 
-function horizontalYouTubeShortMessage(): string
+function youTubeShortTooWideMessage(): string
 {
     return trans('posts.form.warnings.aspect_ratio_too_wide', [
         'destination' => ContentType::YouTubeShort->destinationLabel(),
@@ -83,15 +83,15 @@ function horizontalYouTubeShortDraft(User $user, Workspace $workspace): Post
         'posting_schedule' => PostingSchedule::empty()->withTime(1, '09:00')->withTime(3, '09:00'),
     ]);
 
-    return videoRatioDraft($user, $account, videoRatioAsset($workspace, 1920, 1080), ContentType::YouTubeShort);
+    return videoDraft($user, $account, uploadedVideo($workspace, 1920, 1080), ContentType::YouTubeShort);
 }
 
 test('a video ratio the network accepts now schedules on web, api and mcp', function (string $accountState, ContentType $contentType, int $width, int $height) {
     $account = SocialAccount::factory()->{$accountState}()->create(['workspace_id' => $this->workspace->id]);
-    $video = videoRatioAsset($this->workspace, $width, $height);
+    $video = uploadedVideo($this->workspace, $width, $height);
     $scheduledAt = now()->addDay()->toIso8601String();
 
-    $webPost = videoRatioDraft($this->user, $account, $video, $contentType);
+    $webPost = videoDraft($this->user, $account, $video, $contentType);
 
     $this->actingAs($this->user)->put(route('app.posts.update', $webPost), [
         'status' => Status::Scheduled->value,
@@ -108,13 +108,13 @@ test('a video ratio the network accepts now schedules on web, api and mcp', func
             'content' => 'Video caption',
             'status' => 'scheduled',
             'scheduled_at' => $scheduledAt,
-            'media' => [['id' => videoRatioAsset($this->workspace, $width, $height)->id]],
+            'media' => [['id' => uploadedVideo($this->workspace, $width, $height)->id]],
             'social_account_id' => $account->id,
             'content_type' => $contentType->value,
             'meta' => $webPost->meta,
         ])->assertCreated();
 
-    $mcpPost = videoRatioDraft($this->user, $account, videoRatioAsset($this->workspace, $width, $height), $contentType);
+    $mcpPost = videoDraft($this->user, $account, uploadedVideo($this->workspace, $width, $height), $contentType);
 
     TryPostServer::actingAs($this->user)->tool(UpdatePostTool::class, [
         'post_id' => $mcpPost->id,
@@ -142,14 +142,14 @@ test('a video ratio the network accepts now schedules on web, api and mcp', func
 
 test('a video ratio outside the documented range is still rejected with the per-network message', function (string $accountState, ContentType $contentType, int $width, int $height, string $key, array $bound) {
     $account = SocialAccount::factory()->{$accountState}()->create(['workspace_id' => $this->workspace->id]);
-    $video = videoRatioAsset($this->workspace, $width, $height);
+    $video = uploadedVideo($this->workspace, $width, $height);
     $message = trans("posts.form.warnings.{$key}", [
         'destination' => $contentType->destinationLabel(),
         'current' => number_format($width / $height, 2, '.', ''),
         ...$bound,
     ]);
 
-    $webPost = videoRatioDraft($this->user, $account, $video, $contentType);
+    $webPost = videoDraft($this->user, $account, $video, $contentType);
 
     $this->actingAs($this->user)->put(route('app.posts.update', $webPost), [
         'status' => Status::Scheduled->value,
@@ -169,10 +169,10 @@ test('a video ratio outside the documented range is still rejected with the per-
             'media' => [['id' => $video->id]],
             'social_account_id' => $account->id,
             'content_type' => $contentType->value,
-            'meta' => videoRatioMeta($contentType),
+            'meta' => publishMetaFor($contentType),
         ])->assertUnprocessable()->assertJsonValidationErrors(['content_type' => $message]);
 
-    $post = videoRatioDraft($this->user, $account, $video, $contentType);
+    $post = videoDraft($this->user, $account, $video, $contentType);
 
     TryPostServer::actingAs($this->user)->tool(UpdatePostTool::class, [
         'post_id' => $post->id,
@@ -196,7 +196,7 @@ test('a video ratio outside the documented range is still rejected with the per-
 
 test('a horizontal video stays allowed in a youtube draft', function () {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
-    $video = videoRatioAsset($this->workspace, 1920, 1080);
+    $video = uploadedVideo($this->workspace, 1920, 1080);
 
     $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
 
@@ -214,7 +214,7 @@ test('a horizontal video stays allowed in a youtube draft', function () {
 test('a youtube video whose size could not be read still schedules', function () {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $video = Media::factory()->video()->temporaryUpload($this->workspace)->create(['size' => 5_000_000, 'meta' => ['duration' => 20]]);
-    $post = videoRatioDraft($this->user, $account, $video, ContentType::YouTubeShort);
+    $post = videoDraft($this->user, $account, $video, ContentType::YouTubeShort);
 
     PostStatusRules::assertStoredPostPublishable($post);
 
@@ -229,8 +229,8 @@ test('a youtube video whose size could not be read still schedules', function ()
 
 test('a client-sent size never lets a horizontal video through to youtube', function () {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
-    $video = videoRatioAsset($this->workspace, 1920, 1080);
-    $post = videoRatioDraft($this->user, $account, $video, ContentType::YouTubeShort);
+    $video = uploadedVideo($this->workspace, 1920, 1080);
+    $post = videoDraft($this->user, $account, $video, ContentType::YouTubeShort);
     $item = MediaItem::fromMedia($video)->toArray();
     $item['meta'] = [...$item['meta'], 'width' => 1080, 'height' => 1920];
 
@@ -240,7 +240,7 @@ test('a client-sent size never lets a horizontal video through to youtube', func
         'media' => [$item],
         'content_type' => ContentType::YouTubeShort->value,
         'meta' => $post->meta,
-    ])->assertSessionHasErrors(['content_type' => horizontalYouTubeShortMessage()]);
+    ])->assertSessionHasErrors(['content_type' => youTubeShortTooWideMessage()]);
 
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
@@ -249,18 +249,18 @@ test('a youtube draft with a horizontal video cannot be published', function () 
     $post = horizontalYouTubeShortDraft($this->user, $this->workspace);
 
     expect(fn () => PostStatusRules::assertStoredPostPublishable($post))
-        ->toThrow(ValidationException::class, horizontalYouTubeShortMessage());
+        ->toThrow(ValidationException::class, youTubeShortTooWideMessage());
 });
 
 test('a new youtube post is refused on web and mcp when it is scheduled with a horizontal video', function () {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
-    $message = horizontalYouTubeShortMessage();
+    $message = youTubeShortTooWideMessage();
 
     $this->actingAs($this->user)->post(route('app.posts.store'), [
         'status' => Status::Scheduled->value,
         'scheduled_at' => now()->addDay()->toIso8601String(),
         'content' => 'Video caption',
-        'media' => [MediaItem::fromMedia(videoRatioAsset($this->workspace, 1920, 1080))->toArray()],
+        'media' => [MediaItem::fromMedia(uploadedVideo($this->workspace, 1920, 1080))->toArray()],
         'destinations' => [['social_account_id' => $account->id, 'content_type' => ContentType::YouTubeShort->value, 'meta' => ['title' => 'Video title']]],
     ])->assertSessionHasErrors(['destinations.0.content_type' => $message]);
 
@@ -268,7 +268,7 @@ test('a new youtube post is refused on web and mcp when it is scheduled with a h
         'status' => 'scheduled',
         'scheduled_at' => now()->addDay()->toIso8601String(),
         'content' => 'Video caption',
-        'media' => [['id' => videoRatioAsset($this->workspace, 1920, 1080)->id]],
+        'media' => [['id' => uploadedVideo($this->workspace, 1920, 1080)->id]],
         'social_account_id' => $account->id,
         'content_type' => ContentType::YouTubeShort->value,
         'meta' => ['title' => 'Video title'],
@@ -284,7 +284,7 @@ test('a new youtube post schedules on web and mcp with a 9:16 video', function (
         'status' => Status::Scheduled->value,
         'scheduled_at' => now()->addDay()->toIso8601String(),
         'content' => 'Video caption',
-        'media' => [MediaItem::fromMedia(videoRatioAsset($this->workspace, 1080, 1920))->toArray()],
+        'media' => [MediaItem::fromMedia(uploadedVideo($this->workspace, 1080, 1920))->toArray()],
         'destinations' => [['social_account_id' => $account->id, 'content_type' => ContentType::YouTubeShort->value, 'meta' => ['title' => 'Video title']]],
     ])->assertSessionHasNoErrors();
 
@@ -292,7 +292,7 @@ test('a new youtube post schedules on web and mcp with a 9:16 video', function (
         'status' => 'scheduled',
         'scheduled_at' => now()->addDay()->toIso8601String(),
         'content' => 'Video caption',
-        'media' => [['id' => videoRatioAsset($this->workspace, 1080, 1920)->id]],
+        'media' => [['id' => uploadedVideo($this->workspace, 1080, 1920)->id]],
         'social_account_id' => $account->id,
         'content_type' => ContentType::YouTubeShort->value,
         'meta' => ['title' => 'Video title'],
@@ -306,7 +306,7 @@ test('publishing now or queueing a youtube short with a horizontal video from it
 
     $this->actingAs($this->user)
         ->put(route('app.posts.schedule.update', $post), ['action' => $action])
-        ->assertSessionHasErrors(['content_type' => horizontalYouTubeShortMessage()]);
+        ->assertSessionHasErrors(['content_type' => youTubeShortTooWideMessage()]);
 
     expect($post->fresh()->status)->toBe(Status::Draft);
 })->with(['publish_now', 'queue_next', 'queue_top']);
@@ -319,7 +319,7 @@ test('scheduling a youtube short with a horizontal video through the api update 
         ->putJson(route('api.posts.update', $post), [
             'status' => 'scheduled',
             'scheduled_at' => now()->addDay()->toIso8601String(),
-        ])->assertUnprocessable()->assertJsonValidationErrors(['content_type' => horizontalYouTubeShortMessage()]);
+        ])->assertUnprocessable()->assertJsonValidationErrors(['content_type' => youTubeShortTooWideMessage()]);
 
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
@@ -328,7 +328,7 @@ test('publishing a youtube short with a horizontal video through mcp is refused'
     $post = horizontalYouTubeShortDraft($this->user, $this->workspace);
 
     TryPostServer::actingAs($this->user)->tool(PublishPostTool::class, ['post_id' => $post->id])
-        ->assertHasErrors([horizontalYouTubeShortMessage()]);
+        ->assertHasErrors([youTubeShortTooWideMessage()]);
 
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
@@ -344,7 +344,7 @@ test('approving a youtube short with a horizontal video is refused with the rati
 
     $this->actingAs($this->user)
         ->put(route('app.posts.approve', $post))
-        ->assertSessionHasErrors(['content_type' => horizontalYouTubeShortMessage()]);
+        ->assertSessionHasErrors(['content_type' => youTubeShortTooWideMessage()]);
 
     expect($post->fresh()->status)->toBe(Status::PendingApproval);
 });
@@ -366,13 +366,13 @@ test('attaching a horizontal video to a scheduled youtube short is refused throu
     $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
 
     $this->withHeaders(['Authorization' => "Bearer {$token}"])
-        ->postJson(route('api.posts.attach-media-from-upload', $apiPost), ['upload_token' => videoRatioAsset($this->workspace, 1920, 1080)->upload_token])
+        ->postJson(route('api.posts.attach-media-from-upload', $apiPost), ['upload_token' => uploadedVideo($this->workspace, 1920, 1080)->upload_token])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['content_type' => horizontalYouTubeShortMessage()]);
+        ->assertJsonValidationErrors(['content_type' => youTubeShortTooWideMessage()]);
 
     TryPostServer::actingAs($this->user)
-        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $mcpPost->id, 'upload_token' => videoRatioAsset($this->workspace, 1920, 1080)->upload_token])
-        ->assertHasErrors([horizontalYouTubeShortMessage()]);
+        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $mcpPost->id, 'upload_token' => uploadedVideo($this->workspace, 1920, 1080)->upload_token])
+        ->assertHasErrors([youTubeShortTooWideMessage()]);
 
     expect($apiPost->fresh()->media)->toBe([])
         ->and($mcpPost->fresh()->media)->toBe([]);
@@ -384,11 +384,11 @@ test('attaching a 9:16 video to a scheduled youtube short goes through api and m
     $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
 
     $this->withHeaders(['Authorization' => "Bearer {$token}"])
-        ->postJson(route('api.posts.attach-media-from-upload', $apiPost), ['upload_token' => videoRatioAsset($this->workspace, 1080, 1920)->upload_token])
+        ->postJson(route('api.posts.attach-media-from-upload', $apiPost), ['upload_token' => uploadedVideo($this->workspace, 1080, 1920)->upload_token])
         ->assertSuccessful();
 
     TryPostServer::actingAs($this->user)
-        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $mcpPost->id, 'upload_token' => videoRatioAsset($this->workspace, 1080, 1920)->upload_token])
+        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $mcpPost->id, 'upload_token' => uploadedVideo($this->workspace, 1080, 1920)->upload_token])
         ->assertOk();
 
     expect($apiPost->fresh())->media->toHaveCount(1)->status->toBe(Status::Scheduled)
@@ -407,11 +407,11 @@ test('attaching a horizontal video to a youtube draft is allowed through api and
     $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
 
     $this->withHeaders(['Authorization' => "Bearer {$token}"])
-        ->postJson(route('api.posts.attach-media-from-upload', $draft), ['upload_token' => videoRatioAsset($this->workspace, 1920, 1080)->upload_token])
+        ->postJson(route('api.posts.attach-media-from-upload', $draft), ['upload_token' => uploadedVideo($this->workspace, 1920, 1080)->upload_token])
         ->assertSuccessful();
 
     TryPostServer::actingAs($this->user)
-        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $draft->id, 'upload_token' => videoRatioAsset($this->workspace, 1920, 1080)->upload_token])
+        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $draft->id, 'upload_token' => uploadedVideo($this->workspace, 1920, 1080)->upload_token])
         ->assertOk();
 
     expect($draft->fresh()->media)->toHaveCount(2);
@@ -426,7 +426,7 @@ test('uploading a horizontal video file to a scheduled youtube short through the
     $this->withHeaders(['Authorization' => "Bearer {$token}", 'Accept' => 'application/json'])
         ->post(route('api.posts.store-media', $post), ['media' => $file])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['content_type' => horizontalYouTubeShortMessage()]);
+        ->assertJsonValidationErrors(['content_type' => youTubeShortTooWideMessage()]);
 
     expect($post->fresh()->media)->toBe([])
         ->and(Media::query()->count())->toBe(0);
@@ -441,11 +441,11 @@ test('attaching a horizontal video from a url to a scheduled youtube short is re
     $this->withHeaders(['Authorization' => "Bearer {$token}"])
         ->postJson(route('api.posts.attach-media-from-url', $apiPost), ['urls' => [['url' => 'https://example.com/clip.mp4']]])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['content_type' => horizontalYouTubeShortMessage()]);
+        ->assertJsonValidationErrors(['content_type' => youTubeShortTooWideMessage()]);
 
     TryPostServer::actingAs($this->user)
         ->tool(AttachMediaFromUrlTool::class, ['post_id' => $mcpPost->id, 'urls' => [['url' => 'https://example.com/clip.mp4']]])
-        ->assertHasErrors([horizontalYouTubeShortMessage()]);
+        ->assertHasErrors([youTubeShortTooWideMessage()]);
 
     expect($apiPost->fresh()->media)->toBe([])
         ->and($mcpPost->fresh()->media)->toBe([])
@@ -457,8 +457,8 @@ test('a member who needs approval attaching a horizontal video leaves the schedu
     $post = scheduledYouTubeShortWithoutMedia($member, $this->workspace);
 
     TryPostServer::actingAs($member)
-        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $post->id, 'upload_token' => videoRatioAsset($this->workspace, 1920, 1080)->upload_token])
-        ->assertHasErrors([horizontalYouTubeShortMessage()]);
+        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $post->id, 'upload_token' => uploadedVideo($this->workspace, 1920, 1080)->upload_token])
+        ->assertHasErrors([youTubeShortTooWideMessage()]);
 
     expect($post->fresh())->status->toBe(Status::Scheduled)->media->toBe([]);
 });
@@ -478,13 +478,13 @@ test('attaching past the instagram carousel limit to a scheduled post is refused
 
 test('a refused attach to a scheduled youtube short keeps the upload usable on a draft', function () {
     $scheduled = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
-    $draft = videoRatioDraft($this->user, $scheduled->socialAccount, videoRatioAsset($this->workspace, 1080, 1920), ContentType::YouTubeShort);
+    $draft = videoDraft($this->user, $scheduled->socialAccount, uploadedVideo($this->workspace, 1080, 1920), ContentType::YouTubeShort);
     $draft->update(['media' => []]);
-    $upload = videoRatioAsset($this->workspace, 1920, 1080);
+    $upload = uploadedVideo($this->workspace, 1920, 1080);
 
     TryPostServer::actingAs($this->user)
         ->tool(AttachMediaFromUploadTool::class, ['post_id' => $scheduled->id, 'upload_token' => $upload->upload_token])
-        ->assertHasErrors([horizontalYouTubeShortMessage()]);
+        ->assertHasErrors([youTubeShortTooWideMessage()]);
 
     TryPostServer::actingAs($this->user)
         ->tool(AttachMediaFromUploadTool::class, ['post_id' => $draft->id, 'upload_token' => $upload->upload_token])
@@ -498,7 +498,7 @@ test('a post scheduled before media checks still takes an attach its stored medi
     $post->forceFill(['scheduled_before_media_checks' => true])->save();
 
     TryPostServer::actingAs($this->user)
-        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $post->id, 'upload_token' => videoRatioAsset($this->workspace, 1920, 1080)->upload_token])
+        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $post->id, 'upload_token' => uploadedVideo($this->workspace, 1920, 1080)->upload_token])
         ->assertOk();
 
     expect($post->fresh()->media)->toHaveCount(1);

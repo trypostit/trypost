@@ -301,10 +301,10 @@ class ContentTypeCompatibleWithMedia implements DataAwareRule, ValidationRule
     {
         ['width' => $width, 'height' => $height] = $dimensions;
         $destination = $contentType->destinationLabel();
-        $ratioViolation = $this->ratioViolation($destination, $width / $height, $ratioBounds);
+        $aspectRatioViolation = $this->aspectRatioViolation($destination, $width / $height, $ratioBounds);
 
-        if (filled($ratioViolation)) {
-            return $ratioViolation;
+        if (filled($aspectRatioViolation)) {
+            return $aspectRatioViolation;
         }
 
         $pixelBounds = $contentType->imageDimensionBounds();
@@ -340,15 +340,15 @@ class ContentTypeCompatibleWithMedia implements DataAwareRule, ValidationRule
     /**
      * @param  array{min: float, max: float}|null  $ratioBounds
      */
-    private function ratioViolation(string $destination, float $ratio, ?array $ratioBounds): ?string
+    private function aspectRatioViolation(string $destination, float $ratio, ?array $ratioBounds): ?string
     {
         if (blank($ratioBounds)) {
             return null;
         }
 
-        $ratio = $this->hundredths($ratio);
-        $min = $this->hundredths($ratioBounds['min']);
-        $max = $this->hundredths($ratioBounds['max']);
+        $ratio = $this->roundAspectRatio($ratio);
+        $min = $this->roundAspectRatio($ratioBounds['min']);
+        $max = $this->roundAspectRatio($ratioBounds['max']);
 
         if ($ratio < $min) {
             return trans('posts.form.warnings.aspect_ratio_too_narrow', [
@@ -370,16 +370,18 @@ class ContentTypeCompatibleWithMedia implements DataAwareRule, ValidationRule
     }
 
     /**
-     * `floor(x + 0.5)`, not `round()`, so it rounds like `hundredths` in lib/app/aspectRatio.ts.
+     * Rounds to the two decimals the message shows, so a refusal never reads
+     * "0.60, max 0.60". `floor(x + 0.5)`, not `round()`, so it rounds exactly like
+     * `roundAspectRatio()` in lib/app/aspectRatio.ts.
      */
-    private function hundredths(float $ratio): int
+    private function roundAspectRatio(float $ratio): float
     {
-        return (int) floor($ratio * 100 + 0.5);
+        return floor($ratio * 100 + 0.5) / 100;
     }
 
-    private function formatAspect(int $hundredths): string
+    private function formatAspect(float $ratio): string
     {
-        return number_format($hundredths / 100, 2, '.', '');
+        return number_format($ratio, 2, '.', '');
     }
 
     /**

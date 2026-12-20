@@ -45,7 +45,7 @@ final class VideoProbe
      */
     private function __construct(
         private readonly Closure $reader,
-        private readonly int $size,
+        private readonly int $fileSize,
     ) {}
 
     /**
@@ -72,12 +72,12 @@ final class VideoProbe
     }
 
     /**
-     * @param  Closure(int, int): string  $read  Returns up to `$length` bytes starting at `$offset`.
+     * @param  Closure(int, int): string  $reader  Returns up to `$length` bytes starting at `$offset`.
      * @return array{duration?: float, width?: int, height?: int}
      */
-    public static function fromReader(Closure $read, int $totalSize): array
+    public static function fromReader(Closure $reader, int $fileSize): array
     {
-        return (new self($read, max(0, $totalSize)))->meta();
+        return (new self($reader, max(0, $fileSize)))->probe();
     }
 
     /**
@@ -100,49 +100,49 @@ final class VideoProbe
      *
      * @return array{duration?: float, width?: int, height?: int}
      */
-    private function meta(): array
+    private function probe(): array
     {
-        $moov = $this->payload('moov', [0, $this->size]);
+        $moovBounds = $this->findChildAtom('moov', [0, $this->fileSize]);
 
-        if (blank($moov)) {
+        if (blank($moovBounds)) {
             return [];
         }
 
-        $mvhd = null;
-        $dimensions = [];
+        $mvhdBounds = null;
+        $displaySize = [];
 
-        foreach ($this->atoms(...$moov) as $type => $bounds) {
+        foreach ($this->childAtoms(...$moovBounds) as $type => $bounds) {
             if ($type === 'mvhd') {
-                $mvhd ??= $bounds;
+                $mvhdBounds ??= $bounds;
             }
 
-            if ($type === 'trak' && blank($dimensions)) {
-                $dimensions = $this->dimensions($this->payload('tkhd', $bounds));
+            if ($type === 'trak' && blank($displaySize)) {
+                $displaySize = $this->displaySize($this->findChildAtom('tkhd', $bounds));
             }
 
-            if (filled($mvhd) && filled($dimensions)) {
+            if (filled($mvhdBounds) && filled($displaySize)) {
                 break;
             }
         }
 
-        return [...self::durationMeta($this->seconds($mvhd)), ...$dimensions];
+        return [...self::durationMeta($this->durationInSeconds($mvhdBounds)), ...$displaySize];
     }
 
     /**
-     * Payload bounds of the first `$type` atom laid out within `$within`.
+     * Payload bounds of the first `$type` atom laid out within `$parentBounds`.
      *
-     * @param  array{int, int}|null  $within
+     * @param  array{int, int}|null  $parentBounds
      * @return array{int, int}|null
      */
-    private function payload(string $type, ?array $within): ?array
+    private function findChildAtom(string $type, ?array $parentBounds): ?array
     {
-        if ($within === null) {
+        if (blank($parentBounds)) {
             return null;
         }
 
         // A plain loop, not Arr::first(): that would drain the generator first,
         // reading every sibling header (one ranged GET each on object storage).
-        foreach ($this->atoms(...$within) as $atomType => $bounds) {
+        foreach ($this->childAtoms(...$parentBounds) as $atomType => $bounds) {
             if ($atomType === $type) {
                 return $bounds;
             }
@@ -158,17 +158,17 @@ final class VideoProbe
      *
      * @return Generator<string, array{int, int}>
      */
-    private function atoms(int $from, int $to): Generator
+    private function childAtoms(int $from, int $to): Generator
     {
         $offset = $from;
-        $remaining = self::MAX_ATOMS_PER_LEVEL;
+        $atomsLeft = self::MAX_ATOMS_PER_LEVEL;
 
-        while ($remaining-- > 0 && $offset + self::ATOM_HEADER_BYTES <= $to && ($header = $this->header($offset, $to)) !== null) {
-            [$size, $type, $headerBytes] = $header;
+        while ($atomsLeft-- > 0 && $offset + self::ATOM_HEADER_BYTES <= $to && ($header = $this->readAtomHeader($offset, $to)) !== null) {
+            [$atomSize, $type, $headerSize] = $header;
 
-            yield $type => [$offset + $headerBytes, $offset + $size];
+            yield $type => [$offset + $headerSize, $offset + $atomSize];
 
-            $offset += $size;
+            $offset += $atomSize;
         }
     }
 
@@ -179,34 +179,33 @@ final class VideoProbe
      *
      * @return array{int, string, int}|null
      */
-    private function header(int $offset, int $to): ?array
+    private function readAtomHeader(int $offset, int $to): ?array
     {
-        $available = $to - $offset;
-        $bytes = $this->read($offset, min(self::ATOM_LARGE_HEADER_BYTES, $available));
+        $bytesLeft = $to - $offset;
+        $header = $this->read($offset, min(self::ATOM_LARGE_HEADER_BYTES, $bytesLeft));
 
-        if (strlen($bytes) < self::ATOM_HEADER_BYTES) {
+        if (strlen($header) < self::ATOM_HEADER_BYTES) {
             return null;
         }
 
-        ['size' => $size, 'type' => $type] = unpack('Nsize/a4type', $bytes);
-        $headerBytes = self::ATOM_HEADER_BYTES;
+        ['size' => $atomSize, 'type' => $type] = unpack('Nsize/a4type', $header);
+        $headerSize = self::ATOM_HEADER_BYTES;
 
-        if ($size === 1 && strlen($bytes) === self::ATOM_LARGE_HEADER_BYTES) {
-            [1 => $size] = unpack('J', $bytes, self::ATOM_HEADER_BYTES);
-            $headerBytes = self::ATOM_LARGE_HEADER_BYTES;
-        } elseif ($size === 0) {
-            $size = $available;
+        if ($atomSize === 1 && strlen($header) === self::ATOM_LARGE_HEADER_BYTES) {
+            [1 => $atomSize] = unpack('J', $header, self::ATOM_HEADER_BYTES);
+            $headerSize = self::ATOM_LARGE_HEADER_BYTES;
+        } elseif ($atomSize === 0) {
+            $atomSize = $bytesLeft;
         }
 
-        $size = min($size, $available);
+        $atomSize = min($atomSize, $bytesLeft);
 
-        return $size < $headerBytes ? null : [$size, $type, $headerBytes];
+        return $atomSize < $headerSize ? null : [$atomSize, $type, $headerSize];
     }
 
     /**
-     * `mvhd` starts with a version byte; version 1 widens the creation and
-     * modification times to 64 bits, which pushes `timescale` and `duration`
-     * from offsets 12 / 16 to 20 / 24 and makes `duration` 64-bit as well.
+     * Wide times (version 1) push `timescale` and `duration` from offsets
+     * 12 / 16 to 20 / 24 and make `duration` 64-bit as well.
      *
      * A duration of all 1s means "unknown" per ISO 14496-12. In version 1 that
      * reads back as -1 and fails the `> 0` check on its own; version 0 needs
@@ -214,29 +213,28 @@ final class VideoProbe
      *
      * @param  array{int, int}|null  $bounds
      */
-    private function seconds(?array $bounds): ?float
+    private function durationInSeconds(?array $mvhdBounds): ?float
     {
-        if ($bounds === null) {
+        if (blank($mvhdBounds)) {
             return null;
         }
 
-        [$start, $end] = $bounds;
+        [$start, $end] = $mvhdBounds;
 
         if ($end - $start < self::MVHD_V0_BYTES) {
             return null;
         }
 
         $mvhd = $this->read($start, min($end - $start, self::MVHD_V1_BYTES));
+        $hasWideTimes = $this->hasWideTimes($mvhd);
+        $bytesNeeded = $hasWideTimes ? self::MVHD_V1_BYTES : self::MVHD_V0_BYTES;
+        $layout = $hasWideTimes ? 'x20/Ntimescale/Jduration' : 'x12/Ntimescale/Nduration';
 
-        $isVersion1 = Str::startsWith($mvhd, "\x01");
-        $needed = $isVersion1 ? self::MVHD_V1_BYTES : self::MVHD_V0_BYTES;
-        $format = $isVersion1 ? 'x20/Ntimescale/Jduration' : 'x12/Ntimescale/Nduration';
-
-        if (strlen($mvhd) < $needed) {
+        if (strlen($mvhd) < $bytesNeeded) {
             return null;
         }
 
-        ['timescale' => $timescale, 'duration' => $duration] = unpack($format, $mvhd);
+        ['timescale' => $timescale, 'duration' => $duration] = unpack($layout, $mvhd);
 
         return $timescale > 0 && $duration > 0 && $duration !== self::MVHD_UNKNOWN_DURATION
             ? $duration / $timescale
@@ -245,28 +243,28 @@ final class VideoProbe
 
     /**
      * `tkhd` holds the track's display size as 16.16 fixed point after its
-     * transformation matrix; version 1 widens its times, moving the matrix from
+     * transformation matrix; wide times (version 1) move the matrix from
      * offset 40 to 52. A phone stores a portrait video landscape with a quarter
      * turn in the matrix (a = d = 0), so the displayed size is the stored one swapped.
      *
      * @param  array{int, int}|null  $bounds
      * @return array{width?: int, height?: int}
      */
-    private function dimensions(?array $bounds): array
+    private function displaySize(?array $tkhdBounds): array
     {
-        if (blank($bounds)) {
+        if (blank($tkhdBounds)) {
             return [];
         }
 
-        [$start, $end] = $bounds;
+        [$start, $end] = $tkhdBounds;
         $tkhd = $this->read($start, min($end - $start, self::TKHD_V1_MATRIX_OFFSET + self::TKHD_MATRIX_AND_SIZE_BYTES));
-        $matrixOffset = Str::startsWith($tkhd, "\x01") ? self::TKHD_V1_MATRIX_OFFSET : self::TKHD_V0_MATRIX_OFFSET;
+        $matrixOffset = $this->hasWideTimes($tkhd) ? self::TKHD_V1_MATRIX_OFFSET : self::TKHD_V0_MATRIX_OFFSET;
 
         if (strlen($tkhd) < $matrixOffset + self::TKHD_MATRIX_AND_SIZE_BYTES) {
             return [];
         }
 
-        ['a' => $a, 'd' => $d, 'width' => $width, 'height' => $height] = unpack('Na/x12/Nd/x16/Nwidth/Nheight', $tkhd, $matrixOffset);
+        ['a' => $matrixA, 'd' => $matrixD, 'width' => $width, 'height' => $height] = unpack('Na/x12/Nd/x16/Nwidth/Nheight', $tkhd, $matrixOffset);
         $width >>= 16;
         $height >>= 16;
 
@@ -274,11 +272,20 @@ final class VideoProbe
             return [];
         }
 
-        if ($a === 0 && $d === 0) {
+        if ($matrixA === 0 && $matrixD === 0) {
             return ['width' => $height, 'height' => $width];
         }
 
         return ['width' => $width, 'height' => $height];
+    }
+
+    /**
+     * Version 1 of `mvhd` and `tkhd` stores the creation and modification times
+     * as 64-bit values, which pushes every field after them further in.
+     */
+    private function hasWideTimes(string $box): bool
+    {
+        return Str::startsWith($box, "\x01");
     }
 
     private function read(int $offset, int $length): string

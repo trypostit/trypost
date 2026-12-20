@@ -120,7 +120,7 @@ final class ChunkedAssetReceiver
                 $mimeType,
                 $size,
                 Media::COLLECTION_UPLOADS,
-                $this->withStoredVideoMeta($meta, $mimeType, $path, $size),
+                $this->withCloudVideoMeta($meta, $mimeType, $path, $size),
             );
         } catch (Throwable $exception) {
             Storage::delete($path);
@@ -138,18 +138,18 @@ final class ChunkedAssetReceiver
      * @param  array<string, mixed>  $meta
      * @return array<string, mixed>
      */
-    private function withStoredVideoMeta(array $meta, string $mimeType, string $path, int $size): array
+    private function withCloudVideoMeta(array $meta, string $mimeType, string $path, int $fileSize): array
     {
         if (MediaType::classify($mimeType) !== MediaType::Video) {
             return $meta;
         }
 
-        $probed = rescue(fn (): array => VideoProbe::fromReader(
+        $videoMeta = rescue(fn (): array => VideoProbe::fromReader(
             fn (int $offset, int $length): string => $this->cloud->readRange($path, $offset, $length),
-            $size,
+            $fileSize,
         ), [], report: false);
 
-        return [...$meta, ...$probed];
+        return [...$meta, ...$videoMeta];
     }
 
     /**
