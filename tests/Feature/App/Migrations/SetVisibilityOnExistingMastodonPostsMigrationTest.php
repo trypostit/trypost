@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Enums\Post\Origin;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
+use App\Models\AnalyticsPublication;
 use App\Models\Post;
 use App\Models\Repurpose;
 use App\Models\SocialAccount;
@@ -90,4 +92,40 @@ test('a mastodon destination stored with null meta becomes public and a repurpos
 
     expect(data_get($withNullMeta->refresh()->destinations, '0.meta'))->toEqual(['visibility' => 'public'])
         ->and($empty->refresh()->destinations)->toEqual([]);
+});
+
+test('an imported mastodon post takes the visibility mastodon reported for it', function (?string $reported, array $meta) {
+    $post = Post::factory()->forAccount($this->mastodon)->create([
+        'user_id' => null,
+        'origin' => Origin::Network,
+        'meta' => [],
+    ]);
+    AnalyticsPublication::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'social_account_id' => $this->mastodon->id,
+        'post_id' => $post->id,
+        'provider_metadata' => ['visibility' => $reported],
+    ]);
+
+    $this->migration->up();
+
+    expect($post->refresh()->meta)->toEqual($meta);
+})->with([
+    'private' => ['private', ['visibility' => 'private']],
+    'unlisted' => ['unlisted', ['visibility' => 'unlisted']],
+    'public' => ['public', ['visibility' => 'public']],
+    'direct' => ['direct', []],
+    'unknown' => [null, []],
+]);
+
+test('an imported mastodon post without its publication is left without a visibility', function () {
+    $post = Post::factory()->forAccount($this->mastodon)->create([
+        'user_id' => null,
+        'origin' => Origin::Network,
+        'meta' => [],
+    ]);
+
+    $this->migration->up();
+
+    expect($post->refresh()->meta)->toEqual([]);
 });

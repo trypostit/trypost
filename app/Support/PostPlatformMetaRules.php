@@ -603,14 +603,14 @@ class PostPlatformMetaRules
         };
     }
 
+    private static function hasMastodonVisibility(mixed $meta): bool
+    {
+        return filled(Visibility::tryFrom((string) data_get($meta, 'visibility')));
+    }
+
     /**
      * @return array{0: string, 1: string}|null
      */
-    private static function hasMastodonVisibility(mixed $meta): bool
-    {
-        return Visibility::tryFrom((string) data_get($meta, 'visibility')) !== null;
-    }
-
     private static function tiktokPrivacyViolation(mixed $meta): ?array
     {
         $privacyLevel = PrivacyLevel::tryFrom((string) data_get($meta, 'privacy_level'));

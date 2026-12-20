@@ -10,6 +10,8 @@ return new class extends Migration
 {
     private const PUBLIC = 'public';
 
+    private const VISIBILITIES = ['public', 'unlisted', 'private'];
+
     public function up(): void
     {
         $this->setOnPosts();
@@ -22,7 +24,7 @@ return new class extends Migration
     {
         DB::table('posts')
             ->where('platform', 'mastodon')
-            ->select(['id', 'meta'])
+            ->select(['id', 'meta', 'origin'])
             ->chunkById(500, function (Collection $posts): void {
                 foreach ($posts as $post) {
                     $meta = (array) json_decode((string) $post->meta, true);
@@ -31,9 +33,31 @@ return new class extends Migration
                         continue;
                     }
 
-                    DB::table('posts')->where('id', $post->id)->update(['meta' => json_encode([...$meta, 'visibility' => self::PUBLIC])]);
+                    $visibility = $this->visibilityFor($post);
+
+                    if (blank($visibility)) {
+                        continue;
+                    }
+
+                    DB::table('posts')->where('id', $post->id)->update(['meta' => json_encode([...$meta, 'visibility' => $visibility])]);
                 }
             });
+    }
+
+    private function visibilityFor(object $post): ?string
+    {
+        if ($post->origin !== 'network') {
+            return self::PUBLIC;
+        }
+
+        $providerMetadata = DB::table('analytics_publications')->where('post_id', $post->id)->value('provider_metadata');
+        $reported = data_get((array) json_decode((string) $providerMetadata, true), 'visibility');
+
+        if (! collect(self::VISIBILITIES)->containsStrict($reported)) {
+            return null;
+        }
+
+        return $reported;
     }
 
     private function setOnRepurposeDestinations(): void
