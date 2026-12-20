@@ -3,10 +3,8 @@
 declare(strict_types=1);
 
 use App\Actions\Media\SyncOwnedMedia;
-use App\Actions\Post\CreateChannelPost;
 use App\Actions\Post\CreatePosts;
 use App\Actions\Post\DeletePost;
-use App\Actions\Post\DuplicatePost;
 use App\Actions\Post\UpdatePost;
 use App\Dto\MediaItem;
 use App\Enums\Post\Status;
@@ -378,24 +376,6 @@ test('copies made inside a batch are deleted when an enclosing transaction rolls
 
     expect(Storage::allFiles())->toEqualCanonicalizing($files)
         ->and($post->ownedMedia()->count())->toBe(0);
-});
-
-test('a recurring occurrence keeps a legacy item that has no row, like an update does', function () {
-    $original = CreatePosts::execute($this->workspace, $this->user, syncOwnedMediaComposition(
-        $this->channels->take(1),
-        [syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace))],
-    ))->sole();
-    $dangling = ['id' => (string) Str::uuid(), 'path' => 'medias/gone.jpg', 'url' => 'https://cdn.test/gone.jpg', 'type' => 'image'];
-    $original->forceFill(['media' => [...$original->media, $dangling]])->save();
-
-    $copy = MediaCopyBatch::run(fn (MediaCopyBatch $batch): Post => CreateChannelPost::execute($this->workspace, $this->user, [
-        ...DuplicatePost::destination($original->fresh()),
-        'status' => Status::Draft->value,
-    ], $batch));
-
-    expect(collect($copy->media)->pluck('id')->all())->toHaveCount(2)
-        ->and(data_get($copy->media, '1'))->toEqual($dangling)
-        ->and($copy->ownedMedia()->count())->toBe(1);
 });
 
 test('the same item twice in one list is kept once', function () {

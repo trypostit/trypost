@@ -8,7 +8,7 @@ import { update as updatePostSchedule } from '@/actions/App/Http/Controllers/App
 import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
 import { duplicateDraft } from '@/lib/app/postCard';
 import { postPermalink } from '@/lib/app/postNetwork';
-import { filled } from '@/lib/helpers';
+import { filled, transform } from '@/lib/helpers';
 import { copyToClipboard } from '@/lib/utils';
 import type { SidebarChannel } from '@/types/app/channel';
 import type {
@@ -85,18 +85,16 @@ export const schedulePostCard = (
     );
 };
 
-const duplicateAccountIds = (post: PostCard): string[] => {
-    if (!filled(post.social_account_id)) {
-        return [];
-    }
-
-    return [post.social_account_id];
-};
-
 export const duplicatePostCard = (post: PostCard): void => {
+    const draft = duplicateDraft(post);
+
     openPostComposer({
-        socialAccountIds: duplicateAccountIds(post),
-        draft: duplicateDraft(post),
+        socialAccountIds: transform(
+            draft.channel,
+            (channel) => [channel.social_account_id],
+            [],
+        ),
+        draft,
     });
 };
 

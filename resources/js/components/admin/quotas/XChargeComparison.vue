@@ -13,7 +13,7 @@ defineProps<{
 }>();
 
 const COLUMNS: TableColumn<Column>[] = [
-    { key: 'date', label: 'Day (UTC)' },
+    { key: 'date', label: 'Day (UTC)', newestFirst: true },
     { key: 'charged', label: 'Charged to balances', numeric: true },
     { key: 'charged_reads', label: 'Post reads charged', numeric: true },
     { key: 'x_debited', label: 'Post reads X counted', numeric: true },

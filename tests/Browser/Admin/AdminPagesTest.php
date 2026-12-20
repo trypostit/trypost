@@ -75,6 +75,20 @@ test('the quotas page shows the X read charges of the day next to what X counted
     $page->assertNoJavaScriptErrors();
 });
 
+test('the X charges table opens on the newest day', function () {
+    config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.quotas.index'));
+
+    waitFor($page, '@admin-quota-x-charges-row-0');
+    $dates = elementsMap($page, '@admin-quota-x-charges [data-testid$="-cell-date"]', 'element.textContent.trim()');
+
+    expect($dates[0])->toBe(now('UTC')->isoFormat('LL'))
+        ->and(count($dates))->toBeGreaterThan(1);
+    $page->assertNoJavaScriptErrors();
+});
+
 test('each tab of a user page opens its content', function () {
     $this->actingAs($this->admin);
 

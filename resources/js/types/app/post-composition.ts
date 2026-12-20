@@ -72,11 +72,10 @@ export interface ComposerInitialDraft {
     channel?: ComposerInitialChannel;
 }
 
-export interface ComposerInitialChannel {
-    social_account_id: string;
-    content_type: ContentTypeValue;
-    meta: Record<string, any>;
-}
+export type ComposerInitialChannel = Pick<
+    ComposerInitialPost,
+    'social_account_id' | 'content_type' | 'meta'
+>;
 
 export type DestinationOverride = Partial<
     Pick<DestinationDraft, 'content' | 'media' | 'content_type' | 'meta'> & {

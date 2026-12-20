@@ -89,23 +89,25 @@ test('a post saved with another post\'s media copies every file to each new post
     expect(Media::query()->whereKey($copyRowIds->all())->count())->toBe(2);
 });
 
-test('thread reply media of another post is copied, not shared', function () {
+test('thread reply media of another post is copied, not shared, to each network that takes it', function () {
     $replyImage = anotherPostUpload($this->workspace);
     $original = anotherPostOriginal($this, $this->x, ContentType::XPost, meta: [
         'thread_replies' => [['text' => 'Second', 'media' => [MediaItem::fromMedia($replyImage)->toArray()]]],
     ]);
+    $bluesky = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id]);
 
-    $this->actingAs($this->user)->post(route('app.posts.store'), anotherPostPayload([[
-        'social_account_id' => $this->x->id,
-        'content_type' => ContentType::XPost->value,
-        'meta' => $original->meta,
-    ]]))->assertSessionHasNoErrors();
+    $this->actingAs($this->user)->post(route('app.posts.store'), anotherPostPayload([
+        ['social_account_id' => $this->x->id, 'content_type' => ContentType::XPost->value, 'meta' => $original->meta],
+        ['social_account_id' => $bluesky->id, 'content_type' => ContentType::BlueskyPost->value, 'meta' => $original->meta],
+    ]))->assertSessionHasNoErrors();
 
-    $copy = Post::query()->whereKeyNot($original->id)->sole();
-    $copiedId = data_get($copy->meta, 'thread_replies.0.media.0.id');
+    $copies = Post::query()->whereKeyNot($original->id)->get();
+    $copiedIds = $copies->map(fn (Post $copy): string => data_get($copy->meta, 'thread_replies.0.media.0.id'));
 
-    expect($copiedId)->not->toBe($replyImage->id)
-        ->and(Media::query()->find($copiedId)->post_id)->toBe($copy->id)
+    expect($copies)->toHaveCount(2)
+        ->and($copiedIds->unique())->toHaveCount(2)
+        ->and($copiedIds)->not->toContain($replyImage->id)
+        ->and($copies->every(fn (Post $copy): bool => Media::query()->find(data_get($copy->meta, 'thread_replies.0.media.0.id'))->post_id === $copy->id))->toBeTrue()
         ->and(Media::query()->find($replyImage->id)->post_id)->toBe($original->id);
 });
 
@@ -125,7 +127,7 @@ test('a media item without a row is refused and nothing is created', function ()
     $this->actingAs($this->user)->post(route('app.posts.store'), anotherPostPayload(
         [['social_account_id' => $this->linkedin->id, 'content_type' => ContentType::LinkedInPost->value]],
         [['id' => (string) Str::uuid(), 'path' => 'medias/gone.jpg', 'url' => 'https://cdn.test/gone.jpg', 'type' => 'image']],
-    ))->assertSessionHasErrors();
+    ))->assertSessionHasErrors('destinations.0.media.0.id');
 
     expect(Post::query()->count())->toBe(0);
 });

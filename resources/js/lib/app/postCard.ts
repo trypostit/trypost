@@ -96,7 +96,6 @@ const duplicateChannel = (post: PostCard): ComposerInitialChannel | undefined =>
     };
 };
 
-/** A new post's starting point from a card: its text, media and labels, with its type and settings on its own channel. */
 export const duplicateDraft = (post: PostCard): ComposerInitialDraft => ({
     content: post.content ?? '',
     media: post.media ?? [],

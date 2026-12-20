@@ -216,6 +216,26 @@ test('duplicate opens the composer with the post on its channel, and saves a cop
     $page->assertNoJavaScriptErrors();
 });
 
+test('duplicating a draft without a channel opens the composer with no channel picked', function () {
+    [$user, $workspace, $channel] = cardActionsSetup();
+    $draft = Post::factory()->create([
+        'workspace_id' => $workspace->id,
+        'user_id' => $user->id,
+        'content' => 'A draft from before channels',
+    ]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.posts.index', ['tab' => 'drafts']));
+    openCardActionsMenu($page, $draft->id);
+    $page->click("@post-duplicate-{$draft->id}");
+    waitForOpen($page, '@post-composer-dialog');
+    waitForState($page, '@composer-base-content', "element.value === 'A draft from before channels'");
+
+    $page->assertMissing("@composer-account-{$channel->id}")
+        ->assertNoJavaScriptErrors();
+    expect(Post::query()->count())->toBe(1);
+});
+
 test('a duplicate keeps the original\'s settings on its own network only', function () {
     [$user, $workspace, $channel] = cardActionsSetup();
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id, 'timezone' => 'UTC']);

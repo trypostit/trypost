@@ -15,6 +15,7 @@ import type { MediaItem } from '@/types/app/media';
 import { type QueuePositionValue } from '@/types/app/post';
 import type {
     ComposerAccount,
+    ComposerInitialChannel,
     ComposerInitialDraft,
     ComposerInitialPost,
     DestinationDraft,
@@ -35,20 +36,22 @@ export const ACCOUNT_SCOPED_SETTINGS: readonly string[] = [
 const owns = (value: object, key: string): boolean =>
     Object.prototype.hasOwnProperty.call(value, key);
 
+const initialChannel = (
+    initial?: ComposerInitialPost | null,
+    initialDraft?: ComposerInitialDraft | null,
+): ComposerInitialChannel | undefined => {
+    if (filled(initial)) {
+        return initial;
+    }
+
+    return initialDraft?.channel;
+};
+
 const initialOverrides = (
     initial?: ComposerInitialPost | null,
     initialDraft?: ComposerInitialDraft | null,
 ): Record<string, DestinationOverride> => {
-    if (initial) {
-        return {
-            [initial.social_account_id]: {
-                content_type: initial.content_type,
-                meta: initial.meta,
-            },
-        };
-    }
-
-    const channel = initialDraft?.channel;
+    const channel = initialChannel(initial, initialDraft);
 
     if (!filled(channel)) {
         return {};

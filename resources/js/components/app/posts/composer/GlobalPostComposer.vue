@@ -10,6 +10,7 @@ import {
     openPostComposer,
     postComposerRequest,
 } from '@/composables/app/useGlobalPostComposer';
+import { blank } from '@/lib/helpers';
 import { store as storePost } from '@/routes/app/posts';
 import type { SharedData } from '@/types';
 import type { PostComposition } from '@/types/app/post-composition';
@@ -76,15 +77,18 @@ const submitComposition = (
     }
 
     submitting.value = true;
+    const autosaved = blank(postComposerRequest.value?.draft);
     const payload: Record<string, any> = { ...composition };
     const options = {
         preserveScroll: true,
         only: [] as string[],
         onSuccess: () => {
-            clearComposerAutosave(
-                page.props.auth?.user?.id,
-                page.props.auth?.currentWorkspace?.id,
-            );
+            if (autosaved) {
+                clearComposerAutosave(
+                    page.props.auth?.user?.id,
+                    page.props.auth?.currentWorkspace?.id,
+                );
+            }
             closePostComposer();
             if (createAnother) openPostComposer();
             onSaved?.();
