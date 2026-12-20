@@ -9,6 +9,7 @@ use App\Http\Controllers\App\BillingInvoiceController;
 use App\Http\Controllers\App\CanvaController;
 use App\Http\Controllers\App\ChangelogEntryReactionController;
 use App\Http\Controllers\App\ChangelogEntryViewController;
+use App\Http\Controllers\App\ChannelChargeController;
 use App\Http\Controllers\App\ChannelController;
 use App\Http\Controllers\App\ChannelPostingScheduleController;
 use App\Http\Controllers\App\ChannelQueueController;
@@ -444,6 +445,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::get('settings/account/billing/invoices/{invoice}', [BillingInvoiceController::class, 'show'])->name('app.billing.invoices.show');
     Route::post('settings/account/billing/change-plan', [BillingController::class, 'changePlan'])->name('app.billing.change-plan');
     Route::post('settings/account/billing/checkout', [BillingController::class, 'checkout'])->name('app.billing.checkout');
+    Route::get('settings/account/billing/channels/preview', [ChannelChargeController::class, 'show'])->middleware('throttle:30,1')->name('app.billing.channels.preview');
     Route::middleware(EnsureWalletEnabled::class)->group(function (): void {
         Route::post('settings/account/billing/wallet/top-up', [WalletTopUpController::class, 'store'])->name('app.billing.wallet.top-up.store');
         Route::put('settings/account/billing/wallet/auto-top-up', [WalletAutoTopUpController::class, 'update'])->name('app.billing.wallet.auto-top-up.update');
