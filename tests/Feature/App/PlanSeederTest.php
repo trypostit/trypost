@@ -6,34 +6,32 @@ use App\Enums\Plan\Slug;
 use App\Models\Plan;
 use Database\Seeders\PlanSeeder;
 
-test('seeder creates the two active plans and the archived legacy plan', function () {
-    expect(Plan::count())->toBe(3);
+test('seeder creates the per-channel plan as the only active one', function () {
+    $channels = Plan::where('slug', Slug::Channels)->firstOrFail();
 
-    $socials = Plan::where('slug', Slug::Socials)->first();
-    $workspaces = Plan::where('slug', Slug::Workspaces)->first();
-    $legacy = Plan::where('slug', Slug::Workspace)->first();
-
-    expect($socials->name)->toBe('Socials')
-        ->and($socials->workspace_limit)->toBe(1)
-        ->and($socials->is_archived)->toBeFalse()
-        ->and($workspaces->name)->toBe('Workspaces')
-        ->and($workspaces->workspace_limit)->toBeNull()
-        ->and($workspaces->is_archived)->toBeFalse()
-        ->and($legacy->name)->toBe('Workspace')
-        ->and($legacy->workspace_limit)->toBe(1)
-        ->and($legacy->is_archived)->toBeTrue();
+    expect($channels->name)->toBe('Socials')
+        ->and($channels->workspace_limit)->toBeNull()
+        ->and($channels->included_channels)->toBe(5)
+        ->and($channels->bills_extra_channels)->toBeTrue()
+        ->and($channels->is_archived)->toBeFalse()
+        ->and(Plan::active()->pluck('slug')->all())->toBe([Slug::Channels]);
 });
+
+test('seeder keeps the legacy plans archived with a 30 channel cap', function (Slug $slug, ?int $workspaceLimit) {
+    $legacy = Plan::where('slug', $slug)->firstOrFail();
+
+    expect($legacy->workspace_limit)->toBe($workspaceLimit)
+        ->and($legacy->included_channels)->toBe(30)
+        ->and($legacy->bills_extra_channels)->toBeFalse()
+        ->and($legacy->is_archived)->toBeTrue();
+})->with([
+    'socials' => [Slug::Socials, 1],
+    'workspaces' => [Slug::Workspaces, null],
+    'workspace' => [Slug::Workspace, 1],
+]);
 
 test('seeder is idempotent', function () {
     $this->seed(PlanSeeder::class);
 
-    expect(Plan::count())->toBe(3);
-});
-
-test('only the two new plans are active, ordered by sort', function () {
-    $active = Plan::active()->orderBy('sort')->get();
-
-    expect($active)->toHaveCount(2)
-        ->and($active->first()->slug)->toBe(Slug::Socials)
-        ->and($active->last()->slug)->toBe(Slug::Workspaces);
+    expect(Plan::count())->toBe(4);
 });

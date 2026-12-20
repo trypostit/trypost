@@ -9,6 +9,7 @@ enum Slug: string
     case Workspace = 'workspace';
     case Socials = 'socials';
     case Workspaces = 'workspaces';
+    case Channels = 'channels';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum Slug: string
             self::Workspace => 'Workspace',
             self::Socials => 'Socials',
             self::Workspaces => 'Workspaces',
+            self::Channels => 'Socials (per channel)',
         };
     }
 }

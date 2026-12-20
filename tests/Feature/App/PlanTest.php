@@ -30,7 +30,7 @@ test('plan slug is cast to enum', function () {
 test('active scope excludes archived plans', function () {
     $activeBefore = Plan::active()->count();
 
-    $plan = Plan::where('slug', Slug::Socials)->first();
+    $plan = Plan::where('slug', Slug::Channels)->first();
     $plan->update(['is_archived' => true]);
 
     expect(Plan::active()->count())->toBe($activeBefore - 1);

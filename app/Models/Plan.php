@@ -24,6 +24,8 @@ class Plan extends Model
         'stripe_monthly_price_id',
         'stripe_yearly_price_id',
         'workspace_limit',
+        'included_channels',
+        'bills_extra_channels',
         'sort',
         'is_archived',
     ];
@@ -34,6 +36,8 @@ class Plan extends Model
             'slug' => Slug::class,
             'is_archived' => 'boolean',
             'workspace_limit' => 'integer',
+            'included_channels' => 'integer',
+            'bills_extra_channels' => 'boolean',
             'sort' => 'integer',
         ];
     }
