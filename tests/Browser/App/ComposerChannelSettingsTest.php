@@ -892,6 +892,26 @@ test('the mastodon content warning counts against the post', function () {
     expect($post->fresh()->meta)->toEqual(['spoiler_text' => 'Spoilers']);
 });
 
+test('a mastodon draft without a visibility asks for one until it is picked', function () {
+    fakeChannelSettingsApis();
+    $post = seedChannelSettingsPost(Platform::Mastodon, ContentType::MastodonPost);
+    $id = $post->social_account_id;
+
+    $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
+    waitFor($page, "@composer-meta-warning-{$id}");
+
+    $page->assertSeeIn("@composer-meta-warning-{$id}", __('posts.form.mastodon.visibility_required'))
+        ->click('@mastodon-visibility');
+    waitFor($page, '@mastodon-visibility-private');
+    $page->click('@mastodon-visibility-private');
+    waitForGone($page, "@composer-meta-warning-{$id}");
+
+    $page->click('@composer-save-draft')->assertMissing('@post-composer-dialog');
+
+    expect($post->fresh()->meta)->toEqual(['visibility' => 'private']);
+    $page->assertNoJavaScriptErrors();
+});
+
 test('the threads card offers a topic and a ghost post drops the topic and the media tray', function () {
     fakeChannelSettingsApis();
     config(['services.unsplash.access_key' => 'test-unsplash-key']);
@@ -1181,6 +1201,24 @@ test('the mastodon preview hides the post behind its content warning on every po
     $page->assertDontSeeIn('@preview-thread', 'Channel settings')
         ->assertDontSeeIn('@preview-thread', 'Hidden reply')
         ->assertNoJavaScriptErrors();
+});
+
+test('the mastodon preview marks every post of the thread with its visibility', function () {
+    fakeChannelSettingsApis();
+    $post = seedChannelSettingsPost(Platform::Mastodon, ContentType::MastodonPost);
+    $post->update(['meta' => ['visibility' => 'private', 'thread_replies' => [['text' => 'Reply', 'media' => []]]]]);
+
+    $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
+    waitForCount($page, '@preview-thread @mastodon-preview-visibility', 2);
+
+    expect(elementsMap($page, '@preview-thread @mastodon-preview-visibility', 'element.dataset.visibility'))->toBe(['private', 'private']);
+
+    $page->click('@mastodon-visibility');
+    waitFor($page, '@mastodon-visibility-unlisted');
+    $page->click('@mastodon-visibility-unlisted');
+    waitForState($page, '@preview-thread @mastodon-preview-visibility', "element.dataset.visibility === 'unlisted'");
+
+    $page->assertNoJavaScriptErrors();
 });
 
 test('an x thread starts from the toolbar and counts each reply against the account limit', function (array $accountMeta, int $limit) {

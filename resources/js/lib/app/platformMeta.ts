@@ -11,6 +11,7 @@ import {
     resolveGoogleBusinessTopicType,
 } from '@/lib/app/googleBusiness';
 import { getYouTubeDescriptionIssue } from '@/lib/app/youtubeDescription';
+import { isMastodonVisibility } from '@/types/app/mastodon-visibility';
 import { isTikTokPrivacyLevel, TikTokPrivacyLevel } from '@/types/app/tiktok-privacy';
 import { Platform } from '@/types/platform';
 
@@ -48,6 +49,13 @@ const PLATFORM_META_RULES: Record<string, MetaRule> = {
             valid: !disclosureIncomplete && !privacyLevelMissing && !brandedPrivate,
             tooltipKey,
         };
+    },
+    [Platform.Mastodon]: (meta) => {
+        if (isMastodonVisibility(meta.visibility)) {
+            return { valid: true, tooltipKey: null };
+        }
+
+        return { valid: false, tooltipKey: 'posts.form.mastodon.visibility_required' };
     },
     [Platform.Pinterest]: (meta) => ({
         valid: Boolean(meta.board_id),
