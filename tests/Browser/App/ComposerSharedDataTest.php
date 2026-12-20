@@ -239,6 +239,8 @@ test('a new mastodon post starts public', function () {
     $page->click('@composer-save-draft');
     waitForGone($page, '@post-composer-dialog');
 
+    $mastodonPosts = Post::query()->where('social_account_id', $mastodon->id)->get();
+    expect($mastodonPosts)->toHaveCount(1, $mastodonPosts->map->only(['id', 'origin', 'status', 'content', 'meta', 'user_id', 'created_at', 'platform_post_id'])->toJson());
     expect(Post::query()->where('social_account_id', $mastodon->id)->sole()->meta)->toEqual(['visibility' => 'public']);
     $page->assertNoJavaScriptErrors();
 });
@@ -258,6 +260,8 @@ test('a new mastodon post keeps the visibility picked for it', function () {
     $page->click('@composer-save-draft');
     waitForGone($page, '@post-composer-dialog');
 
+    $mastodonPosts = Post::query()->where('social_account_id', $mastodon->id)->get();
+    expect($mastodonPosts)->toHaveCount(1, $mastodonPosts->map->only(['id', 'origin', 'status', 'content', 'meta', 'user_id', 'created_at', 'platform_post_id'])->toJson());
     expect(Post::query()->where('social_account_id', $mastodon->id)->sole()->meta)->toEqual(['visibility' => 'unlisted']);
     $page->assertNoJavaScriptErrors();
 });
