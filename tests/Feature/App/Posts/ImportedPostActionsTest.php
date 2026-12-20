@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 use App\Actions\Post\DeletePost;
 use App\Actions\Post\ImportExternalPosts;
-use App\Enums\Post\Origin;
-use App\Enums\Post\Status as PostStatus;
-use App\Enums\PostPlatform\ContentType;
 use App\Events\PostDeleted;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
@@ -59,20 +56,6 @@ test('an imported post opens in its read only post details', function () {
             ->loadDeferredProps(fn ($reload) => $reload
                 ->where('posts.data.0.id', $post->id))
         );
-});
-
-test('duplicating an imported post creates a trypost draft with its text', function () {
-    $post = importedActionPost($this->account);
-
-    $this->actingAs($this->user)->post(route('app.posts.duplicate', $post))->assertRedirect();
-
-    $copy = Post::query()->createdInTryPost()->sole();
-
-    expect($copy->status)->toBe(PostStatus::Draft)
-        ->and($copy->origin)->toBe(Origin::TryPost)
-        ->and($copy->content)->toBe('Straight from the app')
-        ->and($copy->user_id)->toBe($this->user->id)
-        ->and($copy->content_type)->toBe(ContentType::InstagramFeed);
 });
 
 test('a deleted imported post is never imported again', function () {

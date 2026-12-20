@@ -4,37 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions\Post;
 
-use App\Enums\Post\CreatedVia;
-use App\Enums\Post\Status as PostStatus;
 use App\Models\Post;
-use App\Models\User;
-use App\Support\Media\MediaCopyBatch;
 use App\Support\PostPlatformMetaRules;
 use Illuminate\Support\Arr;
-use Illuminate\Validation\ValidationException;
 
-/**
- * Duplicate a post into an independent draft for the same channel.
- */
 class DuplicatePost
 {
-    public static function execute(Post $original, User $user): Post
-    {
-        return MediaCopyBatch::run(function (MediaCopyBatch $batch) use ($original, $user): Post {
-            if (blank($original->socialAccount)) {
-                throw ValidationException::withMessages([
-                    'post' => __('posts.errors.choose_channel'),
-                ]);
-            }
-
-            return CreateChannelPost::execute($original->workspace, $user, [
-                ...self::destination($original),
-                'status' => PostStatus::Draft->value,
-                'created_via' => CreatedVia::Web,
-            ], $batch);
-        });
-    }
-
     /**
      * The original's content, media, labels, channel and settings, ready for
      * CreateChannelPost.
