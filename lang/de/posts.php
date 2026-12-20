@@ -885,7 +885,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => 'Vertikales Video bis zu 3 Minuten',
+            'description' => 'Quadratisches oder vertikales Video bis zu 3 Minuten',
         ],
         'x_post' => [
             'label' => 'Beitrag',

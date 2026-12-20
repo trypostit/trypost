@@ -394,37 +394,9 @@ test('a post type that takes no media says so once, above the editor', function 
         ->assertNoJavaScriptErrors();
 });
 
-function seedYouTubeShortPost(int $width, int $height): Post
+function seedChannelMediaIssueVideoPost(Platform $platform, ContentType $type, int $width, int $height): Post
 {
-    return seedChannelMediaIssuePost(Platform::YouTube, ContentType::YouTubeShort, [
-        'content' => 'A Short',
-        'meta' => ['title' => 'A Short'],
-        'media' => [channelMediaIssueItem('short-1', [
-            'type' => 'video',
-            'mime_type' => 'video/mp4',
-            'path' => 'uploads/short-1.mp4',
-            'meta' => ['width' => $width, 'height' => $height, 'duration' => 10],
-        ])],
-    ]);
-}
-
-test('a horizontal video on a YouTube Short shows the server message and blocks submitting', function () {
-    $post = seedYouTubeShortPost(1920, 1080);
-
-    $page = visit(route('app.posts.edit', $post));
-    waitFor($page, '@media-rules-warning');
-
-    $page->assertSeeIn('@media-rules-warning', trans('posts.form.warnings.aspect_ratio_too_wide', [
-        'destination' => ContentType::YouTubeShort->destinationLabel(),
-        'current' => '1.78',
-        'max' => '1.00',
-    ]))
-        ->assertDisabled('@composer-submit')
-        ->assertNoJavaScriptErrors();
-});
-
-test('a video inside its network ratio shows no ratio warning and can be submitted', function (Platform $platform, ContentType $type, int $width, int $height) {
-    $post = seedChannelMediaIssuePost($platform, $type, [
+    return seedChannelMediaIssuePost($platform, $type, [
         'content' => 'A video',
         'meta' => ['title' => 'A video'],
         'media' => [channelMediaIssueItem('video-1', [
@@ -434,6 +406,29 @@ test('a video inside its network ratio shows no ratio warning and can be submitt
             'meta' => ['width' => $width, 'height' => $height, 'duration' => 10],
         ])],
     ]);
+}
+
+test('a video outside its network ratio shows the server message and blocks submitting', function (Platform $platform, ContentType $type, int $width, int $height, string $key, array $bound) {
+    $post = seedChannelMediaIssueVideoPost($platform, $type, $width, $height);
+
+    $page = visit(route('app.posts.edit', $post));
+    waitFor($page, '@media-rules-warning');
+
+    $page->assertSeeIn('@media-rules-warning', trans("posts.form.warnings.{$key}", [
+        'destination' => $type->destinationLabel(),
+        'current' => number_format($width / $height, 2, '.', ''),
+        ...$bound,
+    ]))
+        ->assertDisabled('@composer-submit')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'YouTube Short 16:9' => [Platform::YouTube, ContentType::YouTubeShort, 1920, 1080, 'aspect_ratio_too_wide', ['max' => '1.00']],
+    'YouTube Short 1092x1080, read as 1.01' => [Platform::YouTube, ContentType::YouTubeShort, 1092, 1080, 'aspect_ratio_too_wide', ['max' => '1.00']],
+    'Facebook Reel 1000x2030, read as 0.49' => [Platform::Facebook, ContentType::FacebookReel, 1000, 2030, 'aspect_ratio_too_narrow', ['min' => '0.50']],
+]);
+
+test('a video inside its network ratio shows no ratio warning and can be submitted', function (Platform $platform, ContentType $type, int $width, int $height) {
+    $post = seedChannelMediaIssueVideoPost($platform, $type, $width, $height);
 
     $page = visit(route('app.posts.edit', $post));
     waitForState($page, '@composer-submit', "element.getAttribute('aria-disabled') !== 'true'");

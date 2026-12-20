@@ -885,7 +885,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => '最长 3 分钟的竖版视频',
+            'description' => '最长 3 分钟的方形或竖版视频',
         ],
         'x_post' => [
             'label' => '帖子',

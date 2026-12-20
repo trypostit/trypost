@@ -156,7 +156,7 @@ return [
                 'why_1' => '2 milyar kişilik bir kitleye ulaşın.',
                 'why_2' => 'Dünyanın en büyük ikinci arama motorunda bulunun.',
                 'why_3' => 'Her gün izlenen bir milyar saatten fazla videodan yararlanın.',
-                'tip' => 'Shorts, en fazla üç dakikalık dikey videolardır. Net bir başlık işe yarar, çünkü insanlar aramada ve Shorts akışında önce onu görür.',
+                'tip' => 'Shorts, en fazla üç dakikalık kare veya dikey videolardır. Net bir başlık işe yarar, çünkü insanlar aramada ve Shorts akışında önce onu görür.',
             ],
         ],
     ],

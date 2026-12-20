@@ -156,7 +156,7 @@ return [
                 'why_1' => 'Erreiche ein Publikum von 2 Milliarden Menschen.',
                 'why_2' => 'Werde in der zweitgrößten Suchmaschine der Welt gefunden.',
                 'why_3' => 'Nutze über eine Milliarde Stunden Video, die täglich angesehen werden.',
-                'tip' => 'Shorts sind Hochformat-Videos mit bis zu drei Minuten. Ein klarer Titel hilft, denn den sehen Menschen in der Suche und im Shorts-Feed zuerst.',
+                'tip' => 'Shorts sind quadratische oder Hochformat-Videos mit bis zu drei Minuten. Ein klarer Titel hilft, denn den sehen Menschen in der Suche und im Shorts-Feed zuerst.',
             ],
         ],
     ],

@@ -30,7 +30,9 @@ class AppendPostMedia
      * through UpdatePost, so a member who needs approval sends it back for
      * approval like any other edit, even when the approval landed just before.
      * A scheduled post's media is checked again against its content type's rules
-     * (ContentTypeCompatibleWithMedia), and a poll, which takes no media, is refused.
+     * (ContentTypeCompatibleWithMedia), except one scheduled before media checks,
+     * which the publish job does not check either. A poll, which takes no media,
+     * is refused.
      *
      * @param  list<array<string, mixed>>  $items
      *
@@ -50,7 +52,9 @@ class AppendPostMedia
                 return;
             }
 
-            ContentTypeCompatibleWithMedia::assertStoredPostCompatible($post);
+            if (! $post->scheduled_before_media_checks) {
+                ContentTypeCompatibleWithMedia::assertStoredPostCompatible($post);
+            }
 
             if (PostApproval::isRequired($post->workspace, $actor, $post->status->value)) {
                 UpdatePost::execute($post->workspace, $post, ['status' => $post->status->value], $actor);

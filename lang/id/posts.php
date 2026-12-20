@@ -885,7 +885,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => 'Video vertikal hingga 3 menit',
+            'description' => 'Video persegi atau vertikal hingga 3 menit',
         ],
         'x_post' => [
             'label' => 'Postingan',

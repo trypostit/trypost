@@ -19,6 +19,7 @@ use App\Models\Workspace;
 use App\Support\PostingSchedule;
 use App\Support\PostStatusRules;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -206,7 +207,7 @@ test('a horizontal video stays allowed in a youtube draft', function () {
             'media' => [['id' => $video->id]],
             'social_account_id' => $account->id,
             'content_type' => ContentType::YouTubeShort->value,
-            'meta' => videoRatioMeta(ContentType::YouTubeShort),
+            'meta' => ['title' => 'Video title'],
         ])->assertCreated();
 });
 
@@ -260,7 +261,7 @@ test('a new youtube post is refused on web and mcp when it is scheduled with a h
         'scheduled_at' => now()->addDay()->toIso8601String(),
         'content' => 'Video caption',
         'media' => [MediaItem::fromMedia(videoRatioAsset($this->workspace, 1920, 1080))->toArray()],
-        'destinations' => [['social_account_id' => $account->id, 'content_type' => ContentType::YouTubeShort->value, 'meta' => videoRatioMeta(ContentType::YouTubeShort)]],
+        'destinations' => [['social_account_id' => $account->id, 'content_type' => ContentType::YouTubeShort->value, 'meta' => ['title' => 'Video title']]],
     ])->assertSessionHasErrors(['destinations.0.content_type' => $message]);
 
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
@@ -270,7 +271,7 @@ test('a new youtube post is refused on web and mcp when it is scheduled with a h
         'media' => [['id' => videoRatioAsset($this->workspace, 1920, 1080)->id]],
         'social_account_id' => $account->id,
         'content_type' => ContentType::YouTubeShort->value,
-        'meta' => videoRatioMeta(ContentType::YouTubeShort),
+        'meta' => ['title' => 'Video title'],
     ])->assertHasErrors([$message]);
 
     expect(Post::query()->where('social_account_id', $account->id)->exists())->toBeFalse();
@@ -284,7 +285,7 @@ test('a new youtube post schedules on web and mcp with a 9:16 video', function (
         'scheduled_at' => now()->addDay()->toIso8601String(),
         'content' => 'Video caption',
         'media' => [MediaItem::fromMedia(videoRatioAsset($this->workspace, 1080, 1920))->toArray()],
-        'destinations' => [['social_account_id' => $account->id, 'content_type' => ContentType::YouTubeShort->value, 'meta' => videoRatioMeta(ContentType::YouTubeShort)]],
+        'destinations' => [['social_account_id' => $account->id, 'content_type' => ContentType::YouTubeShort->value, 'meta' => ['title' => 'Video title']]],
     ])->assertSessionHasNoErrors();
 
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
@@ -294,7 +295,7 @@ test('a new youtube post schedules on web and mcp with a 9:16 video', function (
         'media' => [['id' => videoRatioAsset($this->workspace, 1080, 1920)->id]],
         'social_account_id' => $account->id,
         'content_type' => ContentType::YouTubeShort->value,
-        'meta' => videoRatioMeta(ContentType::YouTubeShort),
+        'meta' => ['title' => 'Video title'],
     ])->assertOk();
 
     expect(Post::query()->where('social_account_id', $account->id)->pluck('status')->all())->toBe([Status::Scheduled, Status::Scheduled]);
@@ -355,7 +356,7 @@ function scheduledYouTubeShortWithoutMedia(User $user, Workspace $workspace): Po
     return Post::factory()->forAccount($account, ContentType::YouTubeShort)->scheduled()->create([
         'user_id' => $user->id,
         'media' => [],
-        'meta' => videoRatioMeta(ContentType::YouTubeShort),
+        'meta' => ['title' => 'Video title'],
     ]);
 }
 
@@ -464,9 +465,7 @@ test('a member who needs approval attaching a horizontal video leaves the schedu
 
 test('attaching past the instagram carousel limit to a scheduled post is refused through mcp', function () {
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
-    $images = collect(range(1, 20))
-        ->map(fn (): array => MediaItem::fromMedia(Media::factory()->temporaryUpload($this->workspace)->create(['meta' => ['width' => 1080, 'height' => 1080]]))->toArray())
-        ->all();
+    $images = Collection::times(20, fn (): array => MediaItem::fromMedia(Media::factory()->temporaryUpload($this->workspace)->create(['meta' => ['width' => 1080, 'height' => 1080]]))->toArray())->all();
     $post = Post::factory()->forAccount($account, ContentType::InstagramFeed)->scheduled()->create(['user_id' => $this->user->id, 'media' => $images]);
     $extra = Media::factory()->temporaryUpload($this->workspace)->create(['meta' => ['width' => 1080, 'height' => 1080]]);
 
@@ -475,4 +474,32 @@ test('attaching past the instagram carousel limit to a scheduled post is refused
         ->assertHasErrors([trans('posts.form.warnings.max_files_exceeded', ['max' => 20, 'current' => 21])]);
 
     expect($post->fresh()->media)->toHaveCount(20);
+});
+
+test('a refused attach to a scheduled youtube short keeps the upload usable on a draft', function () {
+    $scheduled = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
+    $draft = videoRatioDraft($this->user, $scheduled->socialAccount, videoRatioAsset($this->workspace, 1080, 1920), ContentType::YouTubeShort);
+    $draft->update(['media' => []]);
+    $upload = videoRatioAsset($this->workspace, 1920, 1080);
+
+    TryPostServer::actingAs($this->user)
+        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $scheduled->id, 'upload_token' => $upload->upload_token])
+        ->assertHasErrors([horizontalYouTubeShortMessage()]);
+
+    TryPostServer::actingAs($this->user)
+        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $draft->id, 'upload_token' => $upload->upload_token])
+        ->assertOk();
+
+    expect(data_get($draft->fresh()->media, '0.id'))->toBe($upload->id);
+});
+
+test('a post scheduled before media checks still takes an attach its stored media would refuse', function () {
+    $post = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
+    $post->forceFill(['scheduled_before_media_checks' => true])->save();
+
+    TryPostServer::actingAs($this->user)
+        ->tool(AttachMediaFromUploadTool::class, ['post_id' => $post->id, 'upload_token' => videoRatioAsset($this->workspace, 1920, 1080)->upload_token])
+        ->assertOk();
+
+    expect($post->fresh()->media)->toHaveCount(1);
 });

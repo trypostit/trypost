@@ -885,7 +885,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => '3 dakikaya kadar dikey video',
+            'description' => '3 dakikaya kadar kare veya dikey video',
         ],
         'x_post' => [
             'label' => 'Gönderi',
