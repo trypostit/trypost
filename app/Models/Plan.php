@@ -63,6 +63,11 @@ class Plan extends Model
         });
     }
 
+    public static function perChannel(): self
+    {
+        return self::active()->where('bills_extra_channels', true)->firstOrFail();
+    }
+
     public static function intervalForStripePrice(?string $stripePriceId): ?Interval
     {
         if (blank($stripePriceId)) {

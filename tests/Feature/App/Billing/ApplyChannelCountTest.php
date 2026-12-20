@@ -1,0 +1,140 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Actions\Billing\ApplyChannelCount;
+use App\Enums\Plan\Slug;
+use App\Exceptions\Billing\ChannelChargeRefused;
+use App\Models\Account;
+use App\Models\Plan;
+use App\Models\Subscription;
+use Laravel\Cashier\Cashier;
+use Laravel\Cashier\Exceptions\IncompletePayment;
+use Laravel\Cashier\Payment;
+use Stripe\PaymentIntent as StripePaymentIntent;
+
+beforeEach(function () {
+    config(['trypost.self_hosted' => false]);
+
+    Plan::where('slug', Slug::Channels)->update(['stripe_monthly_price_id' => 'price_channels']);
+    Cashier::useSubscriptionModel(RecordingChannelSubscription::class);
+    RecordingChannelSubscription::$calls = [];
+    RecordingChannelSubscription::$refuses = false;
+});
+
+afterEach(function () {
+    Cashier::useSubscriptionModel(Subscription::class);
+});
+
+function accountWithSubscription(Slug $slug, int $quantity): Account
+{
+    $account = Account::factory()->create(['plan_id' => Plan::where('slug', $slug)->value('id')]);
+    subscribeAccount($account, ['quantity' => $quantity, 'stripe_price' => "price_{$slug->value}"]);
+
+    return $account->fresh();
+}
+
+test('a growing per-channel subscription is invoiced at once and stays as it was when the card fails', function () {
+    app(ApplyChannelCount::class)->execute(accountWithSubscription(Slug::Channels, 5), 6);
+
+    expect(RecordingChannelSubscription::$calls)->toBe([
+        ['updateQuantity', 6, 'always_invoice', 'pending_if_incomplete'],
+    ]);
+});
+
+test('a shrinking per-channel subscription is credited on the next invoice', function () {
+    app(ApplyChannelCount::class)->execute(accountWithSubscription(Slug::Channels, 7), 6);
+
+    expect(RecordingChannelSubscription::$calls)->toBe([
+        ['updateQuantity', 6, 'create_prorations', 'default_incomplete'],
+    ]);
+});
+
+test('nothing reaches Stripe when the quantity already matches', function (int $quantity, int $channels) {
+    app(ApplyChannelCount::class)->execute(accountWithSubscription(Slug::Channels, $quantity), $channels);
+
+    expect(RecordingChannelSubscription::$calls)->toBe([]);
+})->with([
+    'same count' => [6, 6],
+    'no channel keeps one' => [1, 0],
+]);
+
+test('a legacy account past its cap moves to the per-channel price for every channel', function () {
+    $account = accountWithSubscription(Slug::Socials, 1);
+
+    app(ApplyChannelCount::class)->execute($account, 31);
+
+    expect(RecordingChannelSubscription::$calls)->toBe([
+        ['swap', ['price_channels' => ['quantity' => 31]], 'always_invoice', 'pending_if_incomplete'],
+    ])->and($account->fresh()->plan->slug)->toBe(Slug::Channels);
+});
+
+test('a legacy account within its cap is never charged', function () {
+    app(ApplyChannelCount::class)->execute(accountWithSubscription(Slug::Socials, 1), 30);
+
+    expect(RecordingChannelSubscription::$calls)->toBe([]);
+});
+
+test('a refused card keeps the plan and throws', function () {
+    RecordingChannelSubscription::$refuses = true;
+    $account = accountWithSubscription(Slug::Socials, 1);
+
+    expect(fn () => app(ApplyChannelCount::class)->execute($account, 31))->toThrow(ChannelChargeRefused::class)
+        ->and($account->fresh()->plan->slug)->toBe(Slug::Socials);
+});
+
+test('an account without a subscription has nothing to bill', function () {
+    $account = Account::factory()->create(['plan_id' => Plan::where('slug', Slug::Channels)->value('id')]);
+
+    app(ApplyChannelCount::class)->execute($account, 8);
+
+    expect(RecordingChannelSubscription::$calls)->toBe([]);
+});
+
+class RecordingChannelSubscription extends Subscription
+{
+    protected $table = 'subscriptions';
+
+    /**
+     * @var list<array<int, mixed>>
+     */
+    public static array $calls = [];
+
+    public static bool $refuses = false;
+
+    public function getForeignKey(): string
+    {
+        return 'subscription_id';
+    }
+
+    public function updateQuantity(int $quantity, ?string $price = null): static
+    {
+        self::$calls[] = ['updateQuantity', $quantity, $this->prorationBehavior, $this->paymentBehavior];
+        $this->refuseWhenAsked();
+
+        return $this;
+    }
+
+    public function swap(string|array $prices, array $options = []): static
+    {
+        self::$calls[] = ['swap', $prices, $this->prorationBehavior, $this->paymentBehavior];
+        $this->refuseWhenAsked();
+
+        return $this;
+    }
+
+    private function refuseWhenAsked(): void
+    {
+        if (! self::$refuses) {
+            return;
+        }
+
+        throw IncompletePayment::paymentMethodRequired(new Payment(StripePaymentIntent::constructFrom([
+            'id' => 'pi_refused',
+            'object' => 'payment_intent',
+            'amount' => 7800,
+            'currency' => 'usd',
+            'status' => StripePaymentIntent::STATUS_REQUIRES_PAYMENT_METHOD,
+        ])));
+    }
+}

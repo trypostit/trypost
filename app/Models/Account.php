@@ -304,8 +304,7 @@ class Account extends Model
 
     public function includedChannels(): int
     {
-        return $this->plan?->included_channels
-            ?? (int) Plan::active()->where('bills_extra_channels', true)->value('included_channels');
+        return $this->plan?->included_channels ?? Plan::perChannel()->included_channels;
     }
 
     public function channelAllowance(int $adding): ChannelAllowance
