@@ -1,4 +1,5 @@
 import { getMediaRulesForContentType } from '@/composables/app/useMediaRules';
+import { hundredths } from '@/lib/app/aspectRatio';
 import { isImage } from '@/lib/mediaType';
 import { ContentType } from '@/types/app/content-type';
 import type { MediaItem } from '@/types/app/media';
@@ -35,10 +36,12 @@ export const getInstagramImageAspectIssues = (
             return [];
         }
 
-        const ratio = width / height;
+        const ratio = hundredths(width / height);
 
-        return ratio < min - 0.0001 || ratio > max + 0.0001
-            ? [{ index, ratio, min, max }]
-            : [];
+        if (ratio < hundredths(min) || ratio > hundredths(max)) {
+            return [{ index, ratio: ratio / 100, min, max }];
+        }
+
+        return [];
     });
 };

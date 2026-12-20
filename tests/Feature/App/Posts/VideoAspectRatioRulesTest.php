@@ -38,7 +38,7 @@ function videoRatioAsset(Workspace $workspace, int $width, int $height): Media
     ]);
 }
 
-function videoRatioDraft(Workspace $workspace, User $user, SocialAccount $account, Media $video, ContentType $contentType): Post
+function videoRatioDraft(User $user, SocialAccount $account, Media $video, ContentType $contentType): Post
 {
     return Post::factory()->forAccount($account, $contentType)->create([
         'user_id' => $user->id,
@@ -78,7 +78,7 @@ function horizontalYouTubeShortDraft(User $user, Workspace $workspace): Post
         'posting_schedule' => PostingSchedule::empty()->withTime(1, '09:00')->withTime(3, '09:00'),
     ]);
 
-    return videoRatioDraft($workspace, $user, $account, videoRatioAsset($workspace, 1920, 1080), ContentType::YouTubeShort);
+    return videoRatioDraft($user, $account, videoRatioAsset($workspace, 1920, 1080), ContentType::YouTubeShort);
 }
 
 test('a video ratio the network accepts now schedules on web, api and mcp', function (string $accountState, ContentType $contentType, int $width, int $height) {
@@ -86,7 +86,7 @@ test('a video ratio the network accepts now schedules on web, api and mcp', func
     $video = videoRatioAsset($this->workspace, $width, $height);
     $scheduledAt = now()->addDay()->toIso8601String();
 
-    $webPost = videoRatioDraft($this->workspace, $this->user, $account, $video, $contentType);
+    $webPost = videoRatioDraft($this->user, $account, $video, $contentType);
 
     $this->actingAs($this->user)->put(route('app.posts.update', $webPost), [
         'status' => Status::Scheduled->value,
@@ -109,7 +109,7 @@ test('a video ratio the network accepts now schedules on web, api and mcp', func
             'meta' => $webPost->meta,
         ])->assertCreated();
 
-    $mcpPost = videoRatioDraft($this->workspace, $this->user, $account, videoRatioAsset($this->workspace, $width, $height), $contentType);
+    $mcpPost = videoRatioDraft($this->user, $account, videoRatioAsset($this->workspace, $width, $height), $contentType);
 
     TryPostServer::actingAs($this->user)->tool(UpdatePostTool::class, [
         'post_id' => $mcpPost->id,
@@ -144,7 +144,7 @@ test('a video ratio outside the documented range is still rejected with the per-
         ...$bound,
     ]);
 
-    $webPost = videoRatioDraft($this->workspace, $this->user, $account, $video, $contentType);
+    $webPost = videoRatioDraft($this->user, $account, $video, $contentType);
 
     $this->actingAs($this->user)->put(route('app.posts.update', $webPost), [
         'status' => Status::Scheduled->value,
@@ -167,7 +167,7 @@ test('a video ratio outside the documented range is still rejected with the per-
             'meta' => videoRatioMeta($contentType),
         ])->assertUnprocessable()->assertJsonValidationErrors(['content_type' => $message]);
 
-    $post = videoRatioDraft($this->workspace, $this->user, $account, $video, $contentType);
+    $post = videoRatioDraft($this->user, $account, $video, $contentType);
 
     TryPostServer::actingAs($this->user)->tool(UpdatePostTool::class, [
         'post_id' => $post->id,
@@ -209,7 +209,7 @@ test('a horizontal video stays allowed in a youtube draft', function () {
 test('a youtube video whose size could not be read still schedules', function () {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $video = Media::factory()->video()->temporaryUpload($this->workspace)->create(['size' => 5_000_000, 'meta' => ['duration' => 20]]);
-    $post = videoRatioDraft($this->workspace, $this->user, $account, $video, ContentType::YouTubeShort);
+    $post = videoRatioDraft($this->user, $account, $video, ContentType::YouTubeShort);
 
     PostStatusRules::assertStoredPostPublishable($post);
 
@@ -225,7 +225,7 @@ test('a youtube video whose size could not be read still schedules', function ()
 test('a client-sent size never lets a horizontal video through to youtube', function () {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $video = videoRatioAsset($this->workspace, 1920, 1080);
-    $post = videoRatioDraft($this->workspace, $this->user, $account, $video, ContentType::YouTubeShort);
+    $post = videoRatioDraft($this->user, $account, $video, ContentType::YouTubeShort);
     $item = MediaItem::fromMedia($video)->toArray();
     $item['meta'] = [...$item['meta'], 'width' => 1080, 'height' => 1920];
 
@@ -242,7 +242,7 @@ test('a client-sent size never lets a horizontal video through to youtube', func
 
 test('a youtube post scheduled with a horizontal video is refused when it publishes', function () {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
-    $post = videoRatioDraft($this->workspace, $this->user, $account, videoRatioAsset($this->workspace, 1920, 1080), ContentType::YouTubeShort);
+    $post = videoRatioDraft($this->user, $account, videoRatioAsset($this->workspace, 1920, 1080), ContentType::YouTubeShort);
 
     expect(fn () => PostStatusRules::assertStoredPostPublishable($post))
         ->toThrow(ValidationException::class, horizontalYouTubeShortMessage());

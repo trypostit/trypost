@@ -190,7 +190,7 @@ test('reads only atom headers and the boxes it needs, never the mdat payload', f
     $meta = VideoProbe::fromReader(recordingReader($bytes, $reads), strlen($bytes));
 
     expect($meta)->toBe(['duration' => 12.0, 'width' => 1080, 'height' => 1920])
-        ->and(array_sum(array_column($reads, 1)))->toBeLessThan(300);
+        ->and(collect($reads)->sum(1))->toBeLessThan(300);
 });
 
 test('takes the first mvhd and the first video track, and reads nothing after them', function () {
@@ -206,7 +206,7 @@ test('takes the first mvhd and the first video track, and reads nothing after th
     $meta = VideoProbe::fromReader(recordingReader($bytes, $reads), strlen($bytes));
 
     expect($meta)->toBe(['duration' => 12.0, 'width' => 1080, 'height' => 1920])
-        ->and(max(array_column($reads, 0)))->toBeLessThan($lastVideoTrack);
+        ->and(collect($reads)->max(0))->toBeLessThan($lastVideoTrack);
 });
 
 test('gives up after a bounded number of atoms so a padded upload cannot fan out into thousands of reads', function () {
@@ -217,7 +217,7 @@ test('gives up after a bounded number of atoms so a padded upload cannot fan out
     $meta = VideoProbe::fromReader(recordingReader($bytes, $reads), strlen($bytes));
 
     expect($meta)->toBe([])
-        ->and(count($reads))->toBeLessThanOrEqual(64);
+        ->and(collect($reads)->count())->toBeLessThanOrEqual(64);
 });
 
 test('bounds the atoms walked inside moov too', function () {
@@ -228,7 +228,7 @@ test('bounds the atoms walked inside moov too', function () {
     $meta = VideoProbe::fromReader(recordingReader($bytes, $reads), strlen($bytes));
 
     expect($meta)->toBe(['duration' => 12.0])
-        ->and(count($reads))->toBeLessThanOrEqual(70);
+        ->and(collect($reads)->count())->toBeLessThanOrEqual(70);
 });
 
 test('reads nothing from an unreadable path', function () {

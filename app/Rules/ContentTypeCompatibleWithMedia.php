@@ -300,23 +300,11 @@ class ContentTypeCompatibleWithMedia implements DataAwareRule, ValidationRule
     private function dimensionViolation(ContentType $contentType, array $dimensions, bool $isImage, ?array $ratioBounds): ?string
     {
         ['width' => $width, 'height' => $height] = $dimensions;
-        $ratio = $this->hundredths($width / $height);
         $destination = $contentType->destinationLabel();
+        $ratioViolation = $this->ratioViolation($destination, $width / $height, $ratioBounds);
 
-        if ($ratioBounds !== null && $ratio < $this->hundredths($ratioBounds['min'])) {
-            return trans('posts.form.warnings.aspect_ratio_too_narrow', [
-                'destination' => $destination,
-                'current' => $this->formatAspect($ratio),
-                'min' => $this->formatAspect($this->hundredths($ratioBounds['min'])),
-            ]);
-        }
-
-        if ($ratioBounds !== null && $ratio > $this->hundredths($ratioBounds['max'])) {
-            return trans('posts.form.warnings.aspect_ratio_too_wide', [
-                'destination' => $destination,
-                'current' => $this->formatAspect($ratio),
-                'max' => $this->formatAspect($this->hundredths($ratioBounds['max'])),
-            ]);
+        if (filled($ratioViolation)) {
+            return $ratioViolation;
         }
 
         $pixelBounds = $contentType->imageDimensionBounds();
@@ -350,9 +338,39 @@ class ContentTypeCompatibleWithMedia implements DataAwareRule, ValidationRule
     }
 
     /**
-     * A ratio is compared in the hundredths the message shows, so a refusal never
-     * reads "0.60, max 0.60". `floor(x + 0.5)` rather than `round()` keeps the
-     * same IEEE steps as `hundredths` in useMedia.ts, so both sides agree.
+     * @param  array{min: float, max: float}|null  $ratioBounds
+     */
+    private function ratioViolation(string $destination, float $ratio, ?array $ratioBounds): ?string
+    {
+        if (blank($ratioBounds)) {
+            return null;
+        }
+
+        $ratio = $this->hundredths($ratio);
+        $min = $this->hundredths($ratioBounds['min']);
+        $max = $this->hundredths($ratioBounds['max']);
+
+        if ($ratio < $min) {
+            return trans('posts.form.warnings.aspect_ratio_too_narrow', [
+                'destination' => $destination,
+                'current' => $this->formatAspect($ratio),
+                'min' => $this->formatAspect($min),
+            ]);
+        }
+
+        if ($ratio > $max) {
+            return trans('posts.form.warnings.aspect_ratio_too_wide', [
+                'destination' => $destination,
+                'current' => $this->formatAspect($ratio),
+                'max' => $this->formatAspect($max),
+            ]);
+        }
+
+        return null;
+    }
+
+    /**
+     * `floor(x + 0.5)`, not `round()`, so it rounds like `hundredths` in lib/app/aspectRatio.ts.
      */
     private function hundredths(float $ratio): int
     {

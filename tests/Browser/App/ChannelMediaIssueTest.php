@@ -136,6 +136,7 @@ test('supported Instagram original image keeps its own aspect and can publish', 
         ->assertNoJavaScriptErrors();
 })->with([
     '3:4, accepted by the Graph API although its docs still say 4:5' => [1440],
+    '1080x1449, whose ratio reads as 0.75' => [1449],
 ]);
 
 test('Instagram image adjustment offers supported crop presets and clears the original warning', function () {
@@ -434,6 +435,24 @@ test('a vertical 9:16 video on a YouTube Short shows no ratio warning and can be
 
 test('a YouTube Short video whose ratio reads as 1.00 shows no ratio warning', function () {
     $post = seedYouTubeShortPost(1081, 1080);
+
+    $page = visit(route('app.posts.edit', $post));
+    waitForState($page, '@composer-submit', "element.getAttribute('aria-disabled') !== 'true'");
+
+    $page->assertMissing('@media-rules-warning')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a Facebook Reel video whose ratio reads as 0.50 shows no ratio warning', function () {
+    $post = seedChannelMediaIssuePost(Platform::Facebook, ContentType::FacebookReel, [
+        'content' => 'A Reel',
+        'media' => [channelMediaIssueItem('reel-1', [
+            'type' => 'video',
+            'mime_type' => 'video/mp4',
+            'path' => 'uploads/reel-1.mp4',
+            'meta' => ['width' => 1000, 'height' => 2010, 'duration' => 10],
+        ])],
+    ]);
 
     $page = visit(route('app.posts.edit', $post));
     waitForState($page, '@composer-submit', "element.getAttribute('aria-disabled') !== 'true'");

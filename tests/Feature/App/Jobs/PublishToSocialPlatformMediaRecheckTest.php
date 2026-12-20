@@ -149,13 +149,15 @@ test('a scheduled youtube short with a horizontal video fails without calling yo
 
     (new PublishToSocialPlatform($post))->handle();
 
-    expect($post->fresh()->publish_status)->toBe(PlatformStatus::Failed)
-        ->and($post->fresh()->error_message)->toBe(trans('posts.form.warnings.aspect_ratio_too_wide', [
+    $post = $post->fresh();
+
+    expect($post->publish_status)->toBe(PlatformStatus::Failed)
+        ->and($post->error_message)->toBe(trans('posts.form.warnings.aspect_ratio_too_wide', [
             'destination' => ContentType::YouTubeShort->destinationLabel(),
             'current' => '1.78',
             'max' => '1.00',
         ]))
-        ->and($post->fresh()->status)->toBe(PostStatus::Failed);
+        ->and($post->status)->toBe(PostStatus::Failed);
 });
 
 test('a youtube short whose video size was never measured still reaches the publisher', function () {
