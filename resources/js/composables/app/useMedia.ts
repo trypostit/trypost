@@ -33,10 +33,10 @@ const sizeParams = (cap: number, size: number): Record<string, string> => {
     return { max: formatBytes(cap, decimal, 0), current: formatBytes(size, decimal, 1) };
 };
 
-const formatAspect = (ratio: number): string => ratio.toFixed(2);
+/** Mirrors ContentTypeCompatibleWithMedia::hundredths(): the ratio is compared as shown. */
+const hundredths = (ratio: number): number => Math.floor(ratio * 100 + 0.5);
 
-/** Same tolerance as ContentTypeCompatibleWithMedia::RATIO_TOLERANCE. */
-const RATIO_TOLERANCE = 0.0001;
+const formatAspect = (ratioInHundredths: number): string => (ratioInHundredths / 100).toFixed(2);
 
 const warning = (key: string, params: Record<string, string> = {}): MediaValidationWarning => ({ key, params });
 
@@ -83,15 +83,15 @@ const itemConstraintWarning = (item: MediaItem, rules: MediaRules): MediaValidat
         return null;
     }
 
-    const ratio = width / height;
+    const ratio = hundredths(width / height);
     const bounds = ratioBoundsFor(item, rules);
 
-    if (bounds.min && ratio < bounds.min - RATIO_TOLERANCE) {
-        return warning('aspect_ratio_too_narrow', { current: formatAspect(ratio), min: formatAspect(bounds.min) });
+    if (bounds.min && ratio < hundredths(bounds.min)) {
+        return warning('aspect_ratio_too_narrow', { current: formatAspect(ratio), min: formatAspect(hundredths(bounds.min)) });
     }
 
-    if (bounds.max && ratio > bounds.max + RATIO_TOLERANCE) {
-        return warning('aspect_ratio_too_wide', { current: formatAspect(ratio), max: formatAspect(bounds.max) });
+    if (bounds.max && ratio > hundredths(bounds.max)) {
+        return warning('aspect_ratio_too_wide', { current: formatAspect(ratio), max: formatAspect(hundredths(bounds.max)) });
     }
 
     if (! isImage(item)) {

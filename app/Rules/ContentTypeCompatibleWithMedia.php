@@ -25,11 +25,6 @@ use Illuminate\Validation\ValidationException;
 class ContentTypeCompatibleWithMedia implements DataAwareRule, ValidationRule
 {
     /**
-     * Float slack on ratio bounds, like `RATIO_TOLERANCE` in useMedia.ts.
-     */
-    private const float RATIO_TOLERANCE = 0.0001;
-
-    /**
      * @var array<string, mixed>
      */
     private array $data = [];
@@ -305,22 +300,22 @@ class ContentTypeCompatibleWithMedia implements DataAwareRule, ValidationRule
     private function dimensionViolation(ContentType $contentType, array $dimensions, bool $isImage, ?array $ratioBounds): ?string
     {
         ['width' => $width, 'height' => $height] = $dimensions;
-        $ratio = $width / $height;
+        $ratio = $this->hundredths($width / $height);
         $destination = $contentType->destinationLabel();
 
-        if ($ratioBounds !== null && $ratio < $ratioBounds['min'] - self::RATIO_TOLERANCE) {
+        if ($ratioBounds !== null && $ratio < $this->hundredths($ratioBounds['min'])) {
             return trans('posts.form.warnings.aspect_ratio_too_narrow', [
                 'destination' => $destination,
                 'current' => $this->formatAspect($ratio),
-                'min' => $this->formatAspect($ratioBounds['min']),
+                'min' => $this->formatAspect($this->hundredths($ratioBounds['min'])),
             ]);
         }
 
-        if ($ratioBounds !== null && $ratio > $ratioBounds['max'] + self::RATIO_TOLERANCE) {
+        if ($ratioBounds !== null && $ratio > $this->hundredths($ratioBounds['max'])) {
             return trans('posts.form.warnings.aspect_ratio_too_wide', [
                 'destination' => $destination,
                 'current' => $this->formatAspect($ratio),
-                'max' => $this->formatAspect($ratioBounds['max']),
+                'max' => $this->formatAspect($this->hundredths($ratioBounds['max'])),
             ]);
         }
 
@@ -355,11 +350,18 @@ class ContentTypeCompatibleWithMedia implements DataAwareRule, ValidationRule
     }
 
     /**
-     * Mirrors `formatAspect` in useMedia.ts.
+     * A ratio is compared in the hundredths the message shows, so a refusal never
+     * reads "0.60, max 0.60". `floor(x + 0.5)` rather than `round()` keeps the
+     * same IEEE steps as `hundredths` in useMedia.ts, so both sides agree.
      */
-    private function formatAspect(float $ratio): string
+    private function hundredths(float $ratio): int
     {
-        return number_format($ratio, 2, '.', '');
+        return (int) floor($ratio * 100 + 0.5);
+    }
+
+    private function formatAspect(int $hundredths): string
+    {
+        return number_format($hundredths / 100, 2, '.', '');
     }
 
     /**

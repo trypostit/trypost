@@ -431,3 +431,13 @@ test('a vertical 9:16 video on a YouTube Short shows no ratio warning and can be
     $page->assertMissing('@media-rules-warning')
         ->assertNoJavaScriptErrors();
 });
+
+test('a YouTube Short video whose ratio reads as 1.00 shows no ratio warning', function () {
+    $post = seedYouTubeShortPost(1081, 1080);
+
+    $page = visit(route('app.posts.edit', $post));
+    waitForState($page, '@composer-submit', "element.getAttribute('aria-disabled') !== 'true'");
+
+    $page->assertMissing('@media-rules-warning')
+        ->assertNoJavaScriptErrors();
+});
