@@ -1573,6 +1573,29 @@ test('closing the composer of a post duplicated from the board stays on the boar
         ->assertNoJavaScriptErrors();
 });
 
+test('closing a duplicated post after editing it asks before throwing the edit away', function () {
+    $post = seedUnsavedChangesReel();
+    $post->update(['status' => PostStatus::Draft]);
+    subscribeAccount($post->user->account);
+
+    $page = visit(route('app.posts.board'));
+    waitFor($page, "@board-card-menu-{$post->id}");
+    $page->click("@board-card-menu-{$post->id}");
+    waitForOpen($page, "@post-card-menu-content-board-{$post->id}");
+    $page->click("@post-duplicate-board-{$post->id}");
+    waitForOpen($page, '@post-composer-dialog');
+
+    $page->click("@composer-caption-{$post->social_account_id}")
+        ->type("@composer-caption-{$post->social_account_id}", ' edited copy');
+    $page->click('@composer-close');
+    waitFor($page, '@unsaved-changes-dialog');
+
+    $page->assertVisible('@unsaved-changes-dialog')
+        ->assertVisible('@post-composer-dialog')
+        ->assertNoJavaScriptErrors();
+    expect(Post::query()->count())->toBe(1);
+});
+
 /** The reel's draft turned into a feed post with one image, whose alt text the media editor changes. */
 function seedUnsavedChangesFeedImage(): Post
 {
