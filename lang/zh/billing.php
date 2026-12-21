@@ -66,8 +66,17 @@ return [
     ],
 
     'current_plan' => [
-        'channels_included' => '已连接 :count 个频道，含 :included 个',
+        'channels_connected' => '已连接 :count 个频道',
         'channels_capped' => '已连接 :count 个频道，最多 :included 个',
+        'breakdown' => [
+            'title' => '月费的计算方式',
+            'range' => '第 :from–:to 个频道',
+            'onward' => '第 :from 个频道起',
+            'flat' => '最多 :size 个频道的固定价格',
+            'each' => ':count × :price',
+            'next' => '每个频道 :price',
+            'total' => '每月合计',
+        ],
         'statuses' => [
             'active' => '生效中',
             'trial' => '免费试用',

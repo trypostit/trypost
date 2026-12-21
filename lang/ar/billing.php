@@ -66,8 +66,17 @@ return [
     ],
 
     'current_plan' => [
-        'channels_included' => ':count قناة مرتبطة، :included مضمّنة',
+        'channels_connected' => ':count قناة مرتبطة',
         'channels_capped' => ':count من أصل :included قناة مرتبطة',
+        'breakdown' => [
+            'title' => 'كيف يُحسب سعرك الشهري',
+            'range' => 'القنوات :from–:to',
+            'onward' => 'من القناة :from فصاعدًا',
+            'flat' => 'سعر ثابت حتى :size قنوات',
+            'each' => ':count × :price',
+            'next' => ':price لكل قناة',
+            'total' => 'الإجمالي شهريًا',
+        ],
         'statuses' => [
             'active' => 'نشطة',
             'trial' => 'تجربة مجانية',

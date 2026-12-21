@@ -14,7 +14,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class ChannelChargeResource extends JsonResource
 {
     /**
-     * @return array{due_now: string, monthly: string, tiers: list<array{from: int, up_to: ?int, price: string, flat: bool}>}
+     * @return array{due_now: string, monthly: string, tiers: list<array{from: int, up_to: ?int, price: string, flat: bool, channels: int, amount: ?string}>}
      */
     public function toArray(Request $request): array
     {

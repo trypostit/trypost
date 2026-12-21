@@ -66,8 +66,17 @@ return [
     ],
 
     'current_plan' => [
-        'channels_included' => ':count kanalen gekoppeld, :included inbegrepen',
+        'channels_connected' => ':count kanalen gekoppeld',
         'channels_capped' => ':count van maximaal :included kanalen gekoppeld',
+        'breakdown' => [
+            'title' => 'Zo is je maandprijs opgebouwd',
+            'range' => 'Kanalen :from–:to',
+            'onward' => 'Vanaf kanaal :from',
+            'flat' => 'Vaste prijs voor maximaal :size kanalen',
+            'each' => ':count × :price',
+            'next' => ':price per kanaal',
+            'total' => 'Totaal per maand',
+        ],
         'statuses' => [
             'active' => 'Actief',
             'trial' => 'Gratis proefperiode',

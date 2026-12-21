@@ -66,8 +66,17 @@ return [
     ],
 
     'current_plan' => [
-        'channels_included' => ':count canales conectados, :included incluidos',
+        'channels_connected' => ':count canales conectados',
         'channels_capped' => ':count de hasta :included canales conectados',
+        'breakdown' => [
+            'title' => 'Cómo se calcula tu precio mensual',
+            'range' => 'Canales :from a :to',
+            'onward' => 'Desde el canal :from',
+            'flat' => 'Precio fijo hasta :size canales',
+            'each' => ':count × :price',
+            'next' => ':price por canal',
+            'total' => 'Total al mes',
+        ],
         'statuses' => [
             'active' => 'Activo',
             'trial' => 'Prueba gratis',

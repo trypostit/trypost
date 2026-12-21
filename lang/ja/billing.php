@@ -66,8 +66,17 @@ return [
     ],
 
     'current_plan' => [
-        'channels_included' => '接続中のチャンネル :count件（:included件込み）',
+        'channels_connected' => '接続中のチャンネル :count件',
         'channels_capped' => '接続中のチャンネル :count件（上限:included件）',
+        'breakdown' => [
+            'title' => '月額料金の内訳',
+            'range' => 'チャンネル :from〜:to',
+            'onward' => ':from件目以降',
+            'flat' => ':size件までの固定料金',
+            'each' => ':count × :price',
+            'next' => '1チャンネルあたり:price',
+            'total' => '月額合計',
+        ],
         'statuses' => [
             'active' => '有効',
             'trial' => '無料トライアル',

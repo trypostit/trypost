@@ -66,8 +66,17 @@ return [
     ],
 
     'current_plan' => [
-        'channels_included' => ':count channels connected, :included included',
+        'channels_connected' => ':count channels connected',
         'channels_capped' => ':count of up to :included channels connected',
+        'breakdown' => [
+            'title' => 'How your monthly price adds up',
+            'range' => 'Channels :from–:to',
+            'onward' => 'Channel :from onward',
+            'flat' => 'Fixed price for up to :size channels',
+            'each' => ':count × :price',
+            'next' => ':price per channel',
+            'total' => 'Total per month',
+        ],
         'statuses' => [
             'active' => 'Active',
             'trial' => 'Free trial',

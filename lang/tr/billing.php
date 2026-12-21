@@ -66,8 +66,17 @@ return [
     ],
 
     'current_plan' => [
-        'channels_included' => ':count kanal bağlı, :included dahil',
+        'channels_connected' => ':count kanal bağlı',
         'channels_capped' => ':count / en fazla :included kanal bağlı',
+        'breakdown' => [
+            'title' => 'Aylık fiyatınız nasıl hesaplanır',
+            'range' => 'Kanal :from–:to',
+            'onward' => ':from. kanaldan itibaren',
+            'flat' => ':size kanala kadar sabit fiyat',
+            'each' => ':count × :price',
+            'next' => 'Kanal başına :price',
+            'total' => 'Aylık toplam',
+        ],
         'statuses' => [
             'active' => 'Aktif',
             'trial' => 'Ücretsiz deneme',

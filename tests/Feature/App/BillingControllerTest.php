@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Billing\PreviewChannelCharge;
 use App\Actions\Billing\StartSubscriptionCheckout;
 use App\Dto\Billing\ChannelCharge;
+use App\Dto\Billing\ChannelPriceTier;
 use App\Enums\Billing\CheckoutOrigin;
 use App\Enums\Plan\Slug;
 use App\Models\Account;
@@ -847,7 +848,7 @@ test('billing shows the channels connected against what the plan covers', functi
             ->where('channels.connected', 7)
             ->where('channels.included', $included)
             ->where('channels.bills_extra', $billsExtra)
-            ->missing('channelPrice'));
+            ->missing('channelCharge'));
 })->with([
     'per channel' => [Slug::Channels, 5, true],
     'legacy' => [Slug::Socials, 30, false],
@@ -860,11 +861,17 @@ test('the monthly price of a per-channel plan comes from Stripe after the page s
     SocialAccount::factory()->count(7)->create(['workspace_id' => $this->workspace->id]);
     $this->mock(PreviewChannelCharge::class)->shouldReceive('execute')
         ->withArgs(fn (Account $account, int $channels): bool => $channels === 7)
-        ->andReturn(new ChannelCharge('$0.00', '$25.00'));
+        ->andReturn(new ChannelCharge('$0.00', '$25.00', [
+            new ChannelPriceTier(from: 1, upTo: 5, price: '$19.00', flat: true, channels: 5, amount: '$19.00'),
+            new ChannelPriceTier(from: 6, upTo: 100, price: '$3.00', flat: false, channels: 2, amount: '$6.00'),
+        ]));
 
     $this->actingAs($this->user)
         ->get(route('app.billing.index'))
-        ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload->where('channelPrice', '$25.00')));
+        ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload
+            ->where('channelCharge.monthly', '$25.00')
+            ->where('channelCharge.tiers.1.channels', 2)
+            ->where('channelCharge.tiers.1.amount', '$6.00')));
 });
 
 test('a legacy plan keeps its flat price without asking Stripe', function () {
@@ -875,5 +882,5 @@ test('a legacy plan keeps its flat price without asking Stripe', function () {
 
     $this->actingAs($this->user)
         ->get(route('app.billing.index'))
-        ->assertInertia(fn ($page) => $page->missing('channelPrice'));
+        ->assertInertia(fn ($page) => $page->missing('channelCharge'));
 });

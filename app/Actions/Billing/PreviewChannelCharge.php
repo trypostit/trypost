@@ -46,7 +46,7 @@ class PreviewChannelCharge
         return new ChannelCharge(
             dueNow: $this->format($dueNow->rawAmountDue(), $currency),
             monthly: $this->format($monthly->rawAmountDue(), $currency),
-            tiers: $this->tiers($price, $currency),
+            tiers: $this->tiers($price, $currency, $quantity),
         );
     }
 
@@ -65,7 +65,7 @@ class PreviewChannelCharge
      *
      * @return list<ChannelPriceTier>
      */
-    private function tiers(string $priceId, string $currency): array
+    private function tiers(string $priceId, string $currency, int $channels): array
     {
         $lowerCurrency = Str::lower($currency);
 
@@ -79,14 +79,17 @@ class PreviewChannelCharge
 
         $from = 1;
 
-        return collect($this->tiersIn($price, $lowerCurrency))->map(function (mixed $tier) use (&$from, $currency): ChannelPriceTier {
+        return collect($this->tiersIn($price, $lowerCurrency))->map(function (mixed $tier) use (&$from, $currency, $channels): ChannelPriceTier {
             $flatAmount = (int) data_get($tier, 'flat_amount');
             $upTo = data_get($tier, 'up_to');
+            $inTier = $this->channelsInTier($from, $upTo, $channels);
             $priced = new ChannelPriceTier(
                 from: $from,
                 upTo: $upTo,
                 price: $this->format($this->tierAmount($tier), $currency),
                 flat: $flatAmount > 0,
+                channels: $inTier,
+                amount: $this->tierTotal($tier, $inTier, $currency),
             );
             $from = (int) $upTo + 1;
 
@@ -110,6 +113,24 @@ class PreviewChannelCharge
         }
 
         return data_get($price, 'tiers') ?? [];
+    }
+
+    private function channelsInTier(int $from, ?int $upTo, int $channels): int
+    {
+        $last = min($channels, $upTo ?? $channels);
+
+        return max(0, $last - $from + 1);
+    }
+
+    private function tierTotal(mixed $tier, int $channels, string $currency): ?string
+    {
+        if ($channels === 0) {
+            return null;
+        }
+
+        $cents = (int) data_get($tier, 'flat_amount') + ((int) data_get($tier, 'unit_amount') * $channels);
+
+        return $this->format($cents, $currency);
     }
 
     private function tierAmount(mixed $tier): int

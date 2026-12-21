@@ -9,10 +9,12 @@ use App\Actions\Billing\Invoice\ListAccountPayments;
 use App\Actions\Billing\ListAccountCards;
 use App\Actions\Billing\PreviewChannelCharge;
 use App\Actions\Billing\ShowSubscriptionDiscount;
+use App\Dto\Billing\ChannelCharge;
 use App\Enums\Billing\CheckoutOrigin;
 use App\Enums\Billing\Interval;
 use App\Http\Controllers\Concerns\LoadsTabProps;
 use App\Http\Requests\App\Billing\ChangePlanRequest;
+use App\Http\Resources\App\ChannelChargeResource;
 use App\Http\Resources\App\PaymentResource;
 use App\Http\Resources\App\PlanResource;
 use App\Http\Resources\App\WalletResource;
@@ -147,7 +149,10 @@ class BillingController extends Controller
         }
 
         return [
-            'channelPrice' => Inertia::defer(fn (): ?string => app(PreviewChannelCharge::class)->execute($account, $account->billableChannelCount())?->monthly),
+            'channelCharge' => Inertia::defer(fn (): ?array => transform(
+                app(PreviewChannelCharge::class)->execute($account, $account->billableChannelCount()),
+                fn (ChannelCharge $charge): array => ChannelChargeResource::make($charge)->resolve(),
+            )),
         ];
     }
 

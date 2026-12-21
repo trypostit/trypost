@@ -66,8 +66,17 @@ return [
     ],
 
     'current_plan' => [
-        'channels_included' => 'Підключено каналів: :count, включено: :included',
+        'channels_connected' => 'Підключено каналів: :count',
         'channels_capped' => 'Підключено каналів: :count з :included',
+        'breakdown' => [
+            'title' => 'Як складається щомісячна ціна',
+            'range' => 'Канали :from–:to',
+            'onward' => 'З каналу :from',
+            'flat' => 'Фіксована ціна до :size каналів',
+            'each' => ':count × :price',
+            'next' => ':price за канал',
+            'total' => 'Разом на місяць',
+        ],
         'statuses' => [
             'active' => 'Активний',
             'trial' => 'Пробний період',

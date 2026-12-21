@@ -7,6 +7,7 @@ import {
 } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 
+import ChannelPriceBreakdown from '@/components/app/billing/ChannelPriceBreakdown.vue';
 import PaymentsTable from '@/components/app/billing/PaymentsTable.vue';
 import PlanPicker from '@/components/app/billing/PlanPicker.vue';
 import AutoTopUpForm from '@/components/app/billing/wallet/AutoTopUpForm.vue';
@@ -41,6 +42,7 @@ import {
     deniedPlanIdsFor,
     isPricedPlanSlug,
     type PlanOption,
+    type ChannelCharge,
 } from '@/types/app/plan';
 import type { Wallet } from '@/types/app/wallet';
 import { DEFAULT_BILLING_INTERVAL, type BillingInterval } from '@/types/billing';
@@ -73,7 +75,7 @@ const props = defineProps<{
     plan: PlanOption | null;
     workspaceCount: number;
     channels: { connected: number; included: number; bills_extra: boolean };
-    channelPrice?: string | null;
+    channelCharge?: ChannelCharge | null;
     paymentMethods: PaymentMethod[];
     discount: SubscriptionDiscount | null;
     wallet: Wallet | null;
@@ -154,10 +156,24 @@ const priceKey = computed((): string | null => {
 
 const channelsKey = computed((): string => {
     if (props.channels.bills_extra) {
-        return 'billing.current_plan.channels_included';
+        return 'billing.current_plan.channels_connected';
     }
 
     return 'billing.current_plan.channels_capped';
+});
+
+const priceBreakdown = computed((): ChannelCharge | null => {
+    const charge = props.channelCharge;
+
+    if (!filled(charge)) {
+        return null;
+    }
+
+    if (blank(charge.tiers)) {
+        return null;
+    }
+
+    return charge;
 });
 
 const channelsReplacements = computed(
@@ -258,7 +274,7 @@ const selectPlan = (planId: string): void => {
                                     </div>
                                     <Deferred
                                         v-if="channels.bills_extra"
-                                        data="channelPrice"
+                                        data="channelCharge"
                                     >
                                         <template #fallback>
                                             <Skeleton class="h-8 w-24" />
@@ -270,7 +286,7 @@ const selectPlan = (planId: string): void => {
                                             <span
                                                 class="text-3xl leading-none font-emphasis tracking-tight text-foreground [word-spacing:-0.15em]"
                                             >
-                                                {{ channelPrice }}
+                                                {{ channelCharge?.monthly }}
                                             </span>
                                             <span
                                                 class="text-sm text-muted-foreground"
@@ -335,6 +351,18 @@ const selectPlan = (planId: string): void => {
                                     {{ $t('billing.current_plan.subscribe') }}
                                 </Button>
                             </div>
+                            <Deferred
+                                v-if="channels.bills_extra"
+                                data="channelCharge"
+                            >
+                                <template #fallback>
+                                    <Skeleton class="h-40 w-full" />
+                                </template>
+                                <ChannelPriceBreakdown
+                                    v-if="priceBreakdown"
+                                    :charge="priceBreakdown"
+                                />
+                            </Deferred>
                         </div>
                         <p
                             v-if="subscriptionStatus === 'trial' && trialEndsAt"

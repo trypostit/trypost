@@ -66,8 +66,17 @@ return [
     ],
 
     'current_plan' => [
-        'channels_included' => ':count kanal terhubung, :included termasuk',
+        'channels_connected' => ':count kanal terhubung',
         'channels_capped' => ':count dari maksimal :included kanal terhubung',
+        'breakdown' => [
+            'title' => 'Cara harga bulananmu dihitung',
+            'range' => 'Kanal :from–:to',
+            'onward' => 'Kanal :from dan seterusnya',
+            'flat' => 'Harga tetap hingga :size kanal',
+            'each' => ':count × :price',
+            'next' => ':price per kanal',
+            'total' => 'Total per bulan',
+        ],
         'statuses' => [
             'active' => 'Aktif',
             'trial' => 'Uji coba gratis',

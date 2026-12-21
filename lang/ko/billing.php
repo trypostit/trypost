@@ -66,8 +66,17 @@ return [
     ],
 
     'current_plan' => [
-        'channels_included' => '연결된 채널 :count개, :included개 포함',
+        'channels_connected' => '연결된 채널 :count개',
         'channels_capped' => '연결된 채널 :count개 / 최대 :included개',
+        'breakdown' => [
+            'title' => '월 요금 계산 방식',
+            'range' => '채널 :from~:to',
+            'onward' => '채널 :from부터',
+            'flat' => '최대 :size개 채널 고정 요금',
+            'each' => ':count × :price',
+            'next' => '채널당 :price',
+            'total' => '월 합계',
+        ],
         'statuses' => [
             'active' => '활성',
             'trial' => '무료 체험',

@@ -63,9 +63,9 @@ test('the preview reads what is due now, the next monthly total and the tiers fr
     $charge = app(PreviewChannelCharge::class)->execute(previewAccount(Slug::Channels), 7);
 
     expect($charge)->toEqual(new ChannelCharge(dueNow: '$4.50', monthly: '$25.00', tiers: [
-        new ChannelPriceTier(from: 1, upTo: 5, price: '$19.00', flat: true),
-        new ChannelPriceTier(from: 6, upTo: 100, price: '$3.00', flat: false),
-        new ChannelPriceTier(from: 101, upTo: null, price: '$1.00', flat: false),
+        new ChannelPriceTier(from: 1, upTo: 5, price: '$19.00', flat: true, channels: 5, amount: '$19.00'),
+        new ChannelPriceTier(from: 6, upTo: 100, price: '$3.00', flat: false, channels: 2, amount: '$6.00'),
+        new ChannelPriceTier(from: 101, upTo: null, price: '$1.00', flat: false, channels: 0, amount: null),
     ]))
         ->and(PreviewingChannelSubscription::$previews)->toBe([
             [['price_channels' => ['quantity' => 7]], StripeSubscription::PRORATION_BEHAVIOR_ALWAYS_INVOICE],
@@ -85,6 +85,19 @@ test('the tiers follow the currency the subscription is invoiced in', function (
         Number::currency(5, in: 'BRL', locale: app()->getLocale()),
     ]);
 });
+
+test('each tier counts the channels it bills and what they cost', function (int $channels, array $counts, array $amounts) {
+    fakeChannelPrice();
+
+    $charge = app(PreviewChannelCharge::class)->execute(previewAccount(Slug::Channels), $channels);
+
+    expect(collect($charge->tiers)->pluck('channels')->all())->toBe($counts)
+        ->and(collect($charge->tiers)->pluck('amount')->all())->toBe($amounts);
+})->with([
+    'within the first five' => [3, [3, 0, 0], ['$19.00', null, null]],
+    'thirty channels' => [30, [5, 25, 0], ['$19.00', '$75.00', null]],
+    'past the hundredth' => [102, [5, 95, 2], ['$19.00', '$285.00', '$2.00']],
+]);
 
 test('a price Stripe cannot read leaves the tiers out', function () {
     fakeStripeReads(down: true);
@@ -151,9 +164,9 @@ test('the owner reads the preview for a channel count', function () {
         ->getJson(route('app.billing.channels.preview', ['channels' => 7]))
         ->assertOk()
         ->assertExactJson(['due_now' => '$4.50', 'monthly' => '$25.00', 'tiers' => [
-            ['from' => 1, 'up_to' => 5, 'price' => '$19.00', 'flat' => true],
-            ['from' => 6, 'up_to' => 100, 'price' => '$3.00', 'flat' => false],
-            ['from' => 101, 'up_to' => null, 'price' => '$1.00', 'flat' => false],
+            ['from' => 1, 'up_to' => 5, 'price' => '$19.00', 'flat' => true, 'channels' => 5, 'amount' => '$19.00'],
+            ['from' => 6, 'up_to' => 100, 'price' => '$3.00', 'flat' => false, 'channels' => 2, 'amount' => '$6.00'],
+            ['from' => 101, 'up_to' => null, 'price' => '$1.00', 'flat' => false, 'channels' => 0, 'amount' => null],
         ]]);
 });
 

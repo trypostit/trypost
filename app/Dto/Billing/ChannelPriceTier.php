@@ -11,10 +11,12 @@ final readonly class ChannelPriceTier
         public ?int $upTo,
         public string $price,
         public bool $flat,
+        public int $channels = 0,
+        public ?string $amount = null,
     ) {}
 
     /**
-     * @return array{from: int, up_to: ?int, price: string, flat: bool}
+     * @return array{from: int, up_to: ?int, price: string, flat: bool, channels: int, amount: ?string}
      */
     public function toArray(): array
     {
@@ -23,6 +25,8 @@ final readonly class ChannelPriceTier
             'up_to' => $this->upTo,
             'price' => $this->price,
             'flat' => $this->flat,
+            'channels' => $this->channels,
+            'amount' => $this->amount,
         ];
     }
 }
