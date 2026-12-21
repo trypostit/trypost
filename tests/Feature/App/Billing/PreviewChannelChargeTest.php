@@ -28,6 +28,8 @@ beforeEach(function () {
     PreviewingChannelSubscription::$previews = [];
     PreviewingChannelSubscription::$currency = 'usd';
     PreviewingChannelSubscription::$fails = false;
+    PreviewingChannelSubscription::$pendingCredit = 0;
+    PreviewingChannelSubscription::$discount = 0;
 });
 
 afterEach(function () {
@@ -138,6 +140,10 @@ class PreviewingChannelSubscription extends Subscription
 
     public static bool $fails = false;
 
+    public static int $pendingCredit = 0;
+
+    public static int $discount = 0;
+
     public function getForeignKey(): string
     {
         return 'subscription_id';
@@ -151,14 +157,34 @@ class PreviewingChannelSubscription extends Subscription
 
         self::$previews[] = [$prices, $this->prorationBehavior];
 
-        $amountDue = $this->prorationBehavior === StripeSubscription::PRORATION_BEHAVIOR_NONE ? 2500 : 450;
+        if ($this->prorationBehavior !== StripeSubscription::PRORATION_BEHAVIOR_NONE) {
+            return $this->previewWithLines(450, []);
+        }
 
+        $lines = [
+            ['amount' => 1900, 'parent' => ['subscription_item_details' => ['proration' => false]], 'discount_amounts' => [['amount' => self::$discount]]],
+            ['amount' => 600, 'parent' => ['subscription_item_details' => ['proration' => false]], 'discount_amounts' => []],
+        ];
+
+        if (self::$pendingCredit !== 0) {
+            $lines[] = ['amount' => self::$pendingCredit, 'parent' => ['subscription_item_details' => ['proration' => true]], 'discount_amounts' => []];
+        }
+
+        return $this->previewWithLines(2500 - self::$discount + self::$pendingCredit, $lines);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $lines
+     */
+    private function previewWithLines(int $amountDue, array $lines): Invoice
+    {
         return new Invoice($this->owner, StripeInvoice::constructFrom([
             'id' => 'in_preview',
             'customer' => $this->owner->stripe_id,
             'currency' => self::$currency,
             'amount_due' => $amountDue,
             'total' => $amountDue,
+            'lines' => ['object' => 'list', 'data' => $lines, 'has_more' => false],
         ]));
     }
 }
@@ -179,6 +205,16 @@ test('the owner reads the preview for a channel count', function () {
             ['from' => 6, 'up_to' => 100, 'price' => '$3.00', 'flat' => false, 'channels' => 2, 'amount' => '$6.00', 'unit_price' => '$3.00'],
             ['from' => 101, 'up_to' => null, 'price' => '$1.00', 'flat' => false, 'channels' => 0, 'amount' => '$0.00', 'unit_price' => '$1.00'],
         ]]);
+});
+
+test('the monthly total is the price of the channels after its discount, without the credits of earlier changes', function () {
+    fakeChannelPrice();
+    PreviewingChannelSubscription::$pendingCredit = -1000;
+    PreviewingChannelSubscription::$discount = 500;
+
+    $charge = app(PreviewChannelCharge::class)->execute(previewAccount(Slug::Channels), 7);
+
+    expect($charge->monthly)->toBe('$20.00');
 });
 
 test('a preview Stripe cannot price is left out instead of failing', function () {

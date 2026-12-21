@@ -12,6 +12,7 @@ use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Laravel\Cashier\Cashier;
 use Stripe\Exception\ApiErrorException;
+use Stripe\Invoice as StripeInvoice;
 use Stripe\Price;
 use Stripe\StripeObject;
 use Throwable;
@@ -52,9 +53,20 @@ class PreviewChannelCharge
 
         return new ChannelCharge(
             dueNow: $this->format($dueNow->rawAmountDue(), $currency),
-            monthly: $this->format($monthly->rawAmountDue(), $currency),
+            monthly: $this->format($this->recurringAmount($monthly->asStripeInvoice()), $currency),
             tiers: $this->tiers($price, $currency, $quantity),
         );
+    }
+
+    /**
+     * The next invoice also carries the credits of earlier changes and the
+     * customer's balance, which are not what the channels cost each month.
+     */
+    private function recurringAmount(StripeInvoice $invoice): int
+    {
+        return (int) collect($invoice->lines->autoPagingIterator())
+            ->reject(fn (StripeObject $line): bool => (bool) data_get($line, 'parent.subscription_item_details.proration'))
+            ->sum(fn (StripeObject $line): int => $line->amount - (int) collect($line->discount_amounts)->sum('amount'));
     }
 
     private function perChannelPrice(Account $account): string
