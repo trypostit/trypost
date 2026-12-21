@@ -66,6 +66,8 @@ return [
     ],
 
     'current_plan' => [
+        'channels_included' => ':count kanal terhubung, :included termasuk',
+        'channels_capped' => ':count dari maksimal :included kanal terhubung',
         'statuses' => [
             'active' => 'Aktif',
             'trial' => 'Uji coba gratis',

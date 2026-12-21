@@ -66,6 +66,8 @@ return [
     ],
 
     'current_plan' => [
+        'channels_included' => ':count kanal bağlı, :included dahil',
+        'channels_capped' => ':count / en fazla :included kanal bağlı',
         'statuses' => [
             'active' => 'Aktif',
             'trial' => 'Ücretsiz deneme',

@@ -66,6 +66,8 @@ return [
     ],
 
     'current_plan' => [
+        'channels_included' => '已连接 :count 个频道，含 :included 个',
+        'channels_capped' => '已连接 :count 个频道，最多 :included 个',
         'statuses' => [
             'active' => '生效中',
             'trial' => '免费试用',

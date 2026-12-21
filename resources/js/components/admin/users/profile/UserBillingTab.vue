@@ -89,8 +89,28 @@ const subscriptionRows = computed((): AdminDetailRow[] => {
     return [];
 });
 
+const channelsSummary = computed((): string => {
+    const { connected, included, bills_extra: billsExtra } = props.data.channels;
+
+    if (billsExtra) {
+        return `${connected} connected, ${included} included`;
+    }
+
+    return `${connected} connected, up to ${included}`;
+});
+
+const billedChannels = computed((): string => {
+    if (!props.data.channels.bills_extra) {
+        return 'Flat price';
+    }
+
+    return String(props.data.channels.billed ?? MISSING_VALUE);
+});
+
 const planRows = computed((): AdminDetailRow[] => [
     { key: 'plan', label: 'Plan', value: planName(props.data.plan) },
+    { key: 'channels', label: 'Channels', value: channelsSummary.value },
+    { key: 'billed', label: 'Channels billed', value: billedChannels.value },
     { key: 'status', label: 'Subscription' },
     ...subscriptionRows.value,
     { key: 'generic-trial', label: 'Trial without a card ends', value: date.formatDateTime(props.data.account.generic_trial_ends_at) },
@@ -225,6 +245,17 @@ const usedDiscountLabel = (used: Stripe['used_discounts'][number]): string => {
                 <template #row-stripe-id>
                     <StripeCustomerLink v-if="filled(data.account.stripe_id)" :customer-id="data.account.stripe_id" />
                     <span v-else>{{ MISSING_VALUE }}</span>
+                </template>
+                <template #row-channels>
+                    <span class="inline-flex items-center gap-2">
+                        {{ channelsSummary }}
+                        <Badge
+                            v-if="data.channels.must_review"
+                            variant="destructive-subtle"
+                            data-testid="admin-user-billing-must-review"
+                            >Must review</Badge
+                        >
+                    </span>
                 </template>
                 <template #row-access>
                     <Badge v-if="data.account.has_app_access" variant="success">Yes</Badge>

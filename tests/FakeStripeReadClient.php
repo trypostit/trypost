@@ -13,7 +13,7 @@ final class FakeStripeReadClient implements ClientInterface
     public int $requests = 0;
 
     /**
-     * @param  array<string, array{0: int, 1: string, 2?: int}>  $prices
+     * @param  array<string, array{0: ?int, 1: string, 2?: int, tiers?: list<array{up_to: ?int, unit_amount: int, flat_amount?: int}>}>  $prices
      * @param  list<array<string, mixed>>  $subscriptions
      */
     public function __construct(
@@ -58,6 +58,9 @@ final class FakeStripeReadClient implements ClientInterface
         return $this->response([
             'id' => $id,
             'object' => 'price',
+            'billing_scheme' => filled(data_get($price, 'tiers')) ? 'tiered' : 'per_unit',
+            'tiers_mode' => filled(data_get($price, 'tiers')) ? 'graduated' : null,
+            'tiers' => data_get($price, 'tiers'),
             'unit_amount' => data_get($price, 0),
             'recurring' => [
                 'interval' => data_get($price, 1),

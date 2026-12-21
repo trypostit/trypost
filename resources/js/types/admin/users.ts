@@ -19,7 +19,11 @@ import type { WebhookStatusValue } from '@/types/webhook-status';
 export type UserStatusFilter = 'all' | 'active' | 'blocked';
 
 /** Mirrors `App\Enums\Admin\UserPlanFilter`. */
-export type UserPlanFilter = 'any' | 'with_plan' | 'no_plan';
+export type UserPlanFilter =
+    | 'any'
+    | 'with_plan'
+    | 'no_plan'
+    | 'must_review_channels';
 
 export interface AdminUser {
     id: string;
@@ -197,6 +201,13 @@ export interface AdminAccountBilling {
         generic_trial_ends_at: string | null;
     };
     plan: string | null;
+    channels: {
+        connected: number;
+        included: number;
+        billed: number | null;
+        bills_extra: boolean;
+        must_review: boolean;
+    };
     subscription: {
         state: string;
         interval: string | null;

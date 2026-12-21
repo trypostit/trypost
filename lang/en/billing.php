@@ -66,6 +66,8 @@ return [
     ],
 
     'current_plan' => [
+        'channels_included' => ':count channels connected, :included included',
+        'channels_capped' => ':count of up to :included channels connected',
         'statuses' => [
             'active' => 'Active',
             'trial' => 'Free trial',

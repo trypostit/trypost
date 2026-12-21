@@ -8,6 +8,7 @@ use App\Enums\Admin\UserPlanFilter;
 use App\Enums\Admin\UserStatusFilter;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class ListUsers
 {
@@ -49,6 +50,9 @@ class ListUsers
             UserPlanFilter::Any => $users,
             UserPlanFilter::WithPlan => $users->whereHas('account', $hasPlan),
             UserPlanFilter::NoPlan => $users->whereDoesntHave('account', $hasPlan),
+            UserPlanFilter::MustReviewChannels => $users->whereHas('account', fn (Builder $account): Builder => $account
+                ->whereHas('plan', fn (Builder $plan): Builder => $plan->where('bills_extra_channels', false))
+                ->has('socialAccounts', '>', DB::raw('(select included_channels from plans where plans.id = accounts.plan_id)'))),
         };
     }
 }

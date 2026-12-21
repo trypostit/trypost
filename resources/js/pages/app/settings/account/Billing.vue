@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { Deferred, Head, useForm, usePage } from '@inertiajs/vue3';
 import {
     IconCreditCard,
     IconDiscount,
@@ -23,6 +23,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { TabsContent } from '@/components/ui/tabs';
 import { useWalletTopUpReturn } from '@/composables/app/billing/useWalletTopUpReturn';
 import date from '@/date';
@@ -71,6 +72,8 @@ const props = defineProps<{
     subscription: Subscription | null;
     plan: PlanOption | null;
     workspaceCount: number;
+    channels: { connected: number; included: number; bills_extra: boolean };
+    channelPrice?: string | null;
     paymentMethods: PaymentMethod[];
     discount: SubscriptionDiscount | null;
     wallet: Wallet | null;
@@ -148,6 +151,21 @@ const priceKey = computed((): string | null => {
 
     return `billing.subscribe.prices.${props.plan.slug}.${currentInterval.value === 'yearly' ? 'yearly' : 'monthly'}`;
 });
+
+const channelsKey = computed((): string => {
+    if (props.channels.bills_extra) {
+        return 'billing.current_plan.channels_included';
+    }
+
+    return 'billing.current_plan.channels_capped';
+});
+
+const channelsReplacements = computed(
+    (): Record<string, string> => ({
+        count: String(props.channels.connected),
+        included: String(props.channels.included),
+    }),
+);
 
 const priceSuffixKey = computed((): string =>
     currentInterval.value === 'yearly'
@@ -238,8 +256,31 @@ const selectPlan = (planId: string): void => {
                                             }}
                                         </Badge>
                                     </div>
+                                    <Deferred
+                                        v-if="channels.bills_extra"
+                                        data="channelPrice"
+                                    >
+                                        <template #fallback>
+                                            <Skeleton class="h-8 w-24" />
+                                        </template>
+                                        <p
+                                            class="flex items-baseline gap-1 tabular-nums"
+                                            data-testid="billing-current-plan-price"
+                                        >
+                                            <span
+                                                class="text-3xl leading-none font-emphasis tracking-tight text-foreground [word-spacing:-0.15em]"
+                                            >
+                                                {{ channelPrice }}
+                                            </span>
+                                            <span
+                                                class="text-sm text-muted-foreground"
+                                            >
+                                                {{ $t('billing.plans.per_month') }}
+                                            </span>
+                                        </p>
+                                    </Deferred>
                                     <p
-                                        v-if="priceKey"
+                                        v-else-if="priceKey"
                                         class="flex items-baseline gap-1 tabular-nums"
                                         data-testid="billing-current-plan-price"
                                     >
@@ -251,6 +292,13 @@ const selectPlan = (planId: string): void => {
                                         <span class="text-sm text-muted-foreground">
                                             {{ $t(priceSuffixKey) }}
                                         </span>
+                                    </p>
+                                    <p
+                                        v-if="plan"
+                                        class="text-sm text-muted-foreground"
+                                        data-testid="billing-current-plan-channels"
+                                    >
+                                        {{ $t(channelsKey, channelsReplacements) }}
                                     </p>
                                     <p
                                         v-if="discount"

@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Actions\Billing\PreviewChannelCharge;
+use App\Dto\Billing\ChannelCharge;
 use App\Enums\Plan\Slug;
 use App\Models\Account;
 use App\Models\Invoice;
 use App\Models\Plan;
+use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use Stripe\ApiRequestor;
@@ -263,5 +266,21 @@ test('a trial cancelled in Stripe shows when it ends instead of the trial', func
 
     $page->assertSeeIn('@billing-current-plan-badge', 'Cancelled')
         ->assertDontSeeIn('@billing-current-plan-status', 'Trial until')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a per-channel plan shows its monthly price from Stripe and the channels it covers', function () {
+    config(['trypost.self_hosted' => false]);
+    $owner = billingPageOwner();
+    $owner->account->update(['plan_id' => Plan::query()->where('slug', Slug::Channels)->value('id')]);
+    SocialAccount::factory()->count(7)->create(['workspace_id' => $owner->current_workspace_id]);
+    $this->mock(PreviewChannelCharge::class)->shouldReceive('execute')->andReturn(new ChannelCharge('$0.00', '$25.00'));
+    $this->actingAs($owner);
+
+    $page = visit(route('app.billing.index'));
+    waitFor($page, '@billing-current-plan-price');
+
+    $page->assertSeeIn('@billing-current-plan-price', '$25.00')
+        ->assertSeeIn('@billing-current-plan-channels', __('billing.current_plan.channels_included', ['count' => 7, 'included' => 5]))
         ->assertNoJavaScriptErrors();
 });

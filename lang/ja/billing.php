@@ -66,6 +66,8 @@ return [
     ],
 
     'current_plan' => [
+        'channels_included' => '接続中のチャンネル :count件（:included件込み）',
+        'channels_capped' => '接続中のチャンネル :count件（上限:included件）',
         'statuses' => [
             'active' => '有効',
             'trial' => '無料トライアル',

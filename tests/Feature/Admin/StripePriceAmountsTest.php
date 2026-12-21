@@ -29,6 +29,22 @@ test('a subscription is worth its price times its quantity', function () {
         ->and(StripePriceAmounts::forSubscription(new Subscription(['stripe_price' => null])))->toBeNull();
 });
 
+test('a subscription on a graduated price is worth each tier up to its quantity', function (int $quantity, float $monthly) {
+    fakeStripeReads(['price_channels' => [null, 'month', 'tiers' => [
+        ['up_to' => 5, 'unit_amount' => 0, 'flat_amount' => 1900],
+        ['up_to' => 100, 'unit_amount' => 300],
+        ['up_to' => null, 'unit_amount' => 100],
+    ]]]);
+    $subscription = subscribeAccount(User::factory()->create()->account, ['stripe_price' => 'price_channels', 'quantity' => $quantity]);
+
+    expect(StripePriceAmounts::forSubscription($subscription))->toBe($monthly);
+})->with([
+    'within the included channels' => [3, 1900.0],
+    'at the included channels' => [5, 1900.0],
+    'past them' => [12, 4000.0],
+    'past the hundredth' => [102, 30600.0],
+]);
+
 test('a price is read from Stripe once and kept', function () {
     $stripe = fakeStripeReads(['price_any' => [1900, 'month']]);
 

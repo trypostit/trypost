@@ -23,13 +23,13 @@ final class StripePriceAmounts
             return null;
         }
 
-        $monthly = self::monthlyCents($subscription->stripe_price);
+        $price = self::price($subscription->stripe_price);
 
-        if (blank($monthly)) {
+        if (blank($price)) {
             return null;
         }
 
-        return $monthly * max(1, (int) $subscription->quantity);
+        return self::invoicedCents(data_get($price, 'tiers'), max(1, (int) $subscription->quantity)) / data_get($price, 'months');
     }
 
     /** @param  Collection<array-key, Subscription>  $subscriptions */
@@ -40,50 +40,118 @@ final class StripePriceAmounts
 
     public static function monthlyCents(string $priceId): ?float
     {
-        return once(fn (): ?float => self::read($priceId));
+        $price = self::price($priceId);
+
+        if (blank($price)) {
+            return null;
+        }
+
+        return self::invoicedCents(data_get($price, 'tiers'), 1) / data_get($price, 'months');
     }
 
-    private static function read(string $priceId): ?float
+    /**
+     * Every tier the quantity reaches is charged up to its own limit, as Stripe
+     * bills a graduated price; a flat price is one tier without a limit.
+     *
+     * @param  list<array{up_to: ?int, unit_amount: int, flat_amount: int}>  $tiers
+     */
+    private static function invoicedCents(array $tiers, int $quantity): float
     {
-        $key = "admin:stripe-price-monthly:{$priceId}";
+        $cents = 0.0;
+        $billed = 0;
+
+        foreach ($tiers as $tier) {
+            if ($billed >= $quantity) {
+                break;
+            }
+
+            $upTo = min($quantity, data_get($tier, 'up_to') ?? $quantity);
+            $cents += data_get($tier, 'flat_amount') + ($upTo - $billed) * data_get($tier, 'unit_amount');
+            $billed = $upTo;
+        }
+
+        return $cents;
+    }
+
+    /**
+     * @return array{months: float, tiers: list<array{up_to: ?int, unit_amount: int, flat_amount: int}>}|null
+     */
+    private static function price(string $priceId): ?array
+    {
+        return once(fn (): ?array => self::read($priceId));
+    }
+
+    /**
+     * @return array{months: float, tiers: list<array{up_to: ?int, unit_amount: int, flat_amount: int}>}|null
+     */
+    private static function read(string $priceId): ?array
+    {
+        $key = "admin:stripe-price:{$priceId}";
         $cached = Cache::get($key);
 
-        if (is_numeric($cached)) {
-            return (float) $cached;
+        if (is_array($cached)) {
+            return $cached;
         }
 
         if ($cached === self::UNKNOWN) {
             return null;
         }
 
-        $monthly = self::fromStripe($priceId);
+        $price = self::fromStripe($priceId);
 
-        if (blank($monthly)) {
+        if (blank($price)) {
             Cache::put($key, self::UNKNOWN, self::UNKNOWN_SECONDS);
 
             return null;
         }
 
-        Cache::forever($key, $monthly);
+        Cache::forever($key, $price);
 
-        return $monthly;
+        return $price;
     }
 
-    private static function fromStripe(string $priceId): ?float
+    /**
+     * @return array{months: float, tiers: list<array{up_to: ?int, unit_amount: int, flat_amount: int}>}|null
+     */
+    private static function fromStripe(string $priceId): ?array
     {
         try {
-            $price = Cashier::stripe()->prices->retrieve($priceId);
+            $price = Cashier::stripe()->prices->retrieve($priceId, ['expand' => ['tiers']]);
         } catch (Throwable) {
             return null;
         }
 
         $months = SubscriptionPlans::monthsPerInvoice($price);
-        $amount = data_get($price, 'unit_amount');
+        $tiers = self::tiers($price);
 
-        if (blank($months) || ! is_numeric($amount)) {
+        if (blank($months) || blank($tiers)) {
             return null;
         }
 
-        return (float) $amount / $months;
+        return ['months' => (float) $months, 'tiers' => $tiers];
+    }
+
+    /**
+     * @return list<array{up_to: ?int, unit_amount: int, flat_amount: int}>
+     */
+    private static function tiers(mixed $price): array
+    {
+        $tiers = data_get($price, 'tiers');
+
+        if (filled($tiers)) {
+            return collect($tiers)->map(fn (mixed $tier): array => [
+                'up_to' => data_get($tier, 'up_to'),
+                'unit_amount' => (int) data_get($tier, 'unit_amount', 0),
+                'flat_amount' => (int) data_get($tier, 'flat_amount', 0),
+            ])->values()->all();
+        }
+
+        $amount = data_get($price, 'unit_amount');
+
+        if (! is_numeric($amount)) {
+            return [];
+        }
+
+        return [['up_to' => null, 'unit_amount' => (int) $amount, 'flat_amount' => 0]];
     }
 }

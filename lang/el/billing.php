@@ -66,6 +66,8 @@ return [
     ],
 
     'current_plan' => [
+        'channels_included' => ':count κανάλια συνδεδεμένα, :included περιλαμβάνονται',
+        'channels_capped' => ':count από έως :included κανάλια συνδεδεμένα',
         'statuses' => [
             'active' => 'Ενεργό',
             'trial' => 'Δωρεάν δοκιμή',

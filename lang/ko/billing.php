@@ -66,6 +66,8 @@ return [
     ],
 
     'current_plan' => [
+        'channels_included' => '연결된 채널 :count개, :included개 포함',
+        'channels_capped' => '연결된 채널 :count개 / 최대 :included개',
         'statuses' => [
             'active' => '활성',
             'trial' => '무료 체험',

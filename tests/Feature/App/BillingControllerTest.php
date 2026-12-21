@@ -2,13 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Actions\Billing\PreviewChannelCharge;
 use App\Actions\Billing\StartSubscriptionCheckout;
+use App\Dto\Billing\ChannelCharge;
 use App\Enums\Billing\CheckoutOrigin;
 use App\Enums\Plan\Slug;
 use App\Models\Account;
 use App\Models\Invoice;
 use App\Models\Offer;
 use App\Models\Plan;
+use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Route;
@@ -830,4 +833,47 @@ test('billing index skips a default that is not a card and marks the subscriptio
             ->where('paymentMethods.0.is_default', true)
             ->where('paymentMethods.1.is_default', false)
         );
+});
+
+test('billing shows the channels connected against what the plan covers', function (Slug $slug, int $included, bool $billsExtra) {
+    config(['trypost.self_hosted' => false]);
+    $this->user->account->update(['plan_id' => Plan::where('slug', $slug)->value('id')]);
+    subscribeAccount($this->user->account);
+    SocialAccount::factory()->count(7)->create(['workspace_id' => $this->workspace->id]);
+
+    $this->actingAs($this->user)
+        ->get(route('app.billing.index'))
+        ->assertInertia(fn ($page) => $page
+            ->where('channels.connected', 7)
+            ->where('channels.included', $included)
+            ->where('channels.bills_extra', $billsExtra)
+            ->missing('channelPrice'));
+})->with([
+    'per channel' => [Slug::Channels, 5, true],
+    'legacy' => [Slug::Socials, 30, false],
+]);
+
+test('the monthly price of a per-channel plan comes from Stripe after the page shows', function () {
+    config(['trypost.self_hosted' => false]);
+    $this->user->account->update(['plan_id' => Plan::where('slug', Slug::Channels)->value('id')]);
+    subscribeAccount($this->user->account, ['quantity' => 7]);
+    SocialAccount::factory()->count(7)->create(['workspace_id' => $this->workspace->id]);
+    $this->mock(PreviewChannelCharge::class)->shouldReceive('execute')
+        ->withArgs(fn (Account $account, int $channels): bool => $channels === 7)
+        ->andReturn(new ChannelCharge('$0.00', '$25.00'));
+
+    $this->actingAs($this->user)
+        ->get(route('app.billing.index'))
+        ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload->where('channelPrice', '$25.00')));
+});
+
+test('a legacy plan keeps its flat price without asking Stripe', function () {
+    config(['trypost.self_hosted' => false]);
+    $this->user->account->update(['plan_id' => Plan::where('slug', Slug::Socials)->value('id')]);
+    subscribeAccount($this->user->account);
+    $this->mock(PreviewChannelCharge::class)->shouldNotReceive('execute');
+
+    $this->actingAs($this->user)
+        ->get(route('app.billing.index'))
+        ->assertInertia(fn ($page) => $page->missing('channelPrice'));
 });

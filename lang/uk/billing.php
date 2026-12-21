@@ -66,6 +66,8 @@ return [
     ],
 
     'current_plan' => [
+        'channels_included' => 'Підключено каналів: :count, включено: :included',
+        'channels_capped' => 'Підключено каналів: :count з :included',
         'statuses' => [
             'active' => 'Активний',
             'trial' => 'Пробний період',
