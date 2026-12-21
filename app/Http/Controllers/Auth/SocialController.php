@@ -5,17 +5,20 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\Analytics\PurgeYouTubeData;
+use App\Actions\Billing\ReserveChannels;
 use App\Actions\Post\DeleteChannelPosts;
 use App\Actions\Post\Queue\ReflowChannelQueue;
 use App\Enums\Repurpose\Status as RepurposeStatus;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Enums\SocialAccount\Status;
+use App\Exceptions\Billing\ChannelChargeRefused;
 use App\Exceptions\Post\QueueBusyException;
 use App\Exceptions\SocialAccount\ConnectFlowException;
 use App\Exceptions\SocialAccount\NetworkAlreadyConnectedException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\FinishSocialConnectionRequest;
+use App\Jobs\Billing\ShrinkChannelQuantity;
 use App\Jobs\PostHog\TrackSocialAccountConnected;
 use App\Jobs\PostHog\TrackSocialAccountRemoved;
 use App\Jobs\RevokeGoogleGrant;
@@ -83,6 +86,8 @@ class SocialController extends Controller
             return back()->with('flash.error', $exception->getMessage());
         }
 
+        ShrinkChannelQuantity::queueFor($workspace->account_id);
+
         rescue(function () use ($request, $account): void {
             TrackSocialAccountRemoved::dispatchIf(
                 PostHogService::isEnabled(),
@@ -145,6 +150,17 @@ class SocialController extends Controller
         }
 
         $reconnect = $this->reconnectAccount($workspace);
+
+        try {
+            app(ReserveChannels::class)->execute(
+                $workspace->account,
+                $request->user(),
+                $pending->newIdentityCount($request->validated('identities')),
+                $request->boolean('confirm_charge'),
+            );
+        } catch (ChannelChargeRefused $e) {
+            return back()->withErrors(['confirm_charge' => $e->getMessage()]);
+        }
 
         try {
             $accounts = $this->connectIdentities($workspace, $pending->selected($request->validated('identities')), $reconnect);

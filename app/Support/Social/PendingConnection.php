@@ -152,10 +152,33 @@ final class PendingConnection
      */
     public function lockedIdentityKeys(): array
     {
-        $platform = $this->platform();
-        $keys = $this->identityKeys();
+        if ($this->reconnectId() !== null) {
+            return [];
+        }
 
-        if ($this->reconnectId() !== null || $platform === null || $keys === []) {
+        return $this->connectedIdentityKeys($this->identityKeys());
+    }
+
+    /**
+     * The picked identities that become new channels of the workspace: a
+     * reconnect or a refresh of one already there adds none.
+     *
+     * @param  array<int, string>  $keys
+     */
+    public function newIdentityCount(array $keys): int
+    {
+        return count($keys) - count($this->connectedIdentityKeys($keys));
+    }
+
+    /**
+     * @param  array<int, string>  $keys
+     * @return list<string>
+     */
+    private function connectedIdentityKeys(array $keys): array
+    {
+        $platform = $this->platform();
+
+        if ($platform === null || $keys === []) {
             return [];
         }
 

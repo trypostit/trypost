@@ -315,7 +315,7 @@ class Account extends Model
 
         $channels = $this->billableChannelCount() + $adding;
 
-        if ($channels <= $this->includedChannels()) {
+        if ($adding <= 0 || $channels <= $this->includedChannels()) {
             return ChannelAllowance::Free;
         }
 

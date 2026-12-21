@@ -95,3 +95,7 @@ test('self-hosted never reviews channels', function () {
 
     expect($account->mustReviewChannels())->toBeFalse();
 });
+
+test('adding no channel is always free, even above the included ones', function () {
+    expect(accountOnPlan(Slug::Socials, 31)->channelAllowance(0))->toBe(ChannelAllowance::Free);
+});

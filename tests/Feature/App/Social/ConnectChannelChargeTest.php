@@ -1,0 +1,191 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Actions\Billing\ApplyChannelCount;
+use App\Enums\Plan\Slug;
+use App\Enums\SocialAccount\Platform;
+use App\Exceptions\Billing\ChannelChargeRefused;
+use App\Models\Plan;
+use App\Models\SocialAccount;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Support\Social\PendingConnection;
+use Illuminate\Testing\TestResponse;
+use Laravel\Cashier\Exceptions\IncompletePayment;
+use Laravel\Cashier\Payment;
+use Stripe\PaymentIntent as StripePaymentIntent;
+use Stripe\Subscription as StripeSubscription;
+
+beforeEach(function () {
+    config(['trypost.self_hosted' => false]);
+
+    $this->owner = User::factory()->create();
+    $this->account = $this->owner->account;
+    $this->account->update(['owner_id' => $this->owner->id]);
+    $this->workspace = Workspace::factory()->create(['user_id' => $this->owner->id, 'account_id' => $this->account->id]);
+    $this->workspace->members()->attach($this->owner->id, membershipPivot('admin'));
+    $this->owner->update(['current_workspace_id' => $this->workspace->id]);
+});
+
+function chargedChannelsAccount(Slug $slug, int $channels, int $quantity = 1, string $status = StripeSubscription::STATUS_ACTIVE): void
+{
+    test()->account->update(['plan_id' => Plan::where('slug', $slug)->value('id')]);
+    subscribeAccount(test()->account, ['quantity' => $quantity, 'stripe_status' => $status]);
+    SocialAccount::factory()->count($channels)->create(['workspace_id' => test()->workspace->id]);
+}
+
+function offerOnePage(?SocialAccount $reconnect = null, string $id = 'p-new'): void
+{
+    startSocialConnect(test()->workspace, Platform::Facebook, $reconnect)->offer([
+        PendingConnection::identity(Platform::Facebook, $id, 'Page', null, null, 'page', [
+            'display_name' => 'Page',
+            'access_token' => 'page-token',
+            'refresh_token' => null,
+            'token_expires_at' => null,
+            'scopes' => ['pages_manage_posts'],
+            'meta' => ['page_id' => $id],
+        ]),
+    ]);
+}
+
+function finishOnePage(User $user, bool $confirmed = false, string $id = 'p-new'): TestResponse
+{
+    return test()->actingAs($user)
+        ->from(route('app.social.connect.show', Platform::Facebook))
+        ->post(route('app.social.connect.finish', Platform::Facebook), [
+            'identities' => ["facebook:{$id}"],
+            'confirm_charge' => $confirmed,
+        ]);
+}
+
+test('a channel within the included ones connects without touching Stripe', function () {
+    chargedChannelsAccount(Slug::Channels, 4, quantity: 5);
+    offerOnePage();
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+
+    finishOnePage($this->owner)->assertRedirect();
+
+    expect($this->workspace->socialAccounts()->count())->toBe(5);
+});
+
+test('a channel that costs more needs the owner to confirm the new price', function () {
+    chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
+    offerOnePage();
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+
+    finishOnePage($this->owner)->assertSessionHasErrors(['confirm_charge' => __('billing.channels.errors.confirm')]);
+
+    expect($this->workspace->socialAccounts()->count())->toBe(5)
+        ->and(PendingConnection::current())->not->toBeNull();
+});
+
+test('a confirmed channel charges the new count before connecting', function () {
+    chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
+    offerOnePage();
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
+        ->withArgs(fn ($account, int $channels): bool => $account->is($this->account) && $channels === 6);
+
+    finishOnePage($this->owner, confirmed: true)->assertSessionHasNoErrors();
+
+    expect($this->workspace->socialAccounts()->count())->toBe(6);
+});
+
+test('a legacy account confirming its 31st channel moves for all 31', function () {
+    chargedChannelsAccount(Slug::Socials, 30);
+    offerOnePage();
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
+        ->withArgs(fn ($account, int $channels): bool => $channels === 31);
+
+    finishOnePage($this->owner, confirmed: true)->assertSessionHasNoErrors();
+
+    expect($this->workspace->socialAccounts()->count())->toBe(31);
+});
+
+test('a refused card connects nothing', function () {
+    chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
+    offerOnePage();
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->andThrow(ChannelChargeRefused::from(
+        IncompletePayment::paymentMethodRequired(new Payment(StripePaymentIntent::constructFrom(['id' => 'pi_1', 'status' => 'requires_payment_method']))),
+    ));
+
+    finishOnePage($this->owner, confirmed: true)->assertSessionHasErrors(['confirm_charge' => __('billing.channels.errors.charge_refused')]);
+
+    expect($this->workspace->socialAccounts()->count())->toBe(5);
+});
+
+test('a member who cannot pay is told the owner has to add the channel', function () {
+    chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
+    $member = User::factory()->create(['account_id' => $this->account->id]);
+    $this->workspace->members()->attach($member->id, membershipPivot('admin'));
+    $member->update(['current_workspace_id' => $this->workspace->id]);
+    offerOnePage();
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+
+    finishOnePage($member->fresh(), confirmed: true)
+        ->assertSessionHasErrors(['confirm_charge' => __('billing.channels.errors.owner_must_add', ['owner' => $this->owner->name])]);
+
+    expect($this->workspace->socialAccounts()->count())->toBe(5);
+});
+
+test('an account without a subscription has to subscribe past the included channels', function () {
+    SocialAccount::factory()->count(5)->create(['workspace_id' => $this->workspace->id]);
+    offerOnePage();
+
+    finishOnePage($this->owner, confirmed: true)->assertSessionHasErrors(['confirm_charge' => __('billing.channels.errors.subscribe')]);
+
+    expect($this->workspace->socialAccounts()->count())->toBe(5);
+});
+
+test('a past due account cannot add a paid channel', function () {
+    chargedChannelsAccount(Slug::Channels, 5, quantity: 5, status: StripeSubscription::STATUS_PAST_DUE);
+    offerOnePage();
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+
+    finishOnePage($this->owner, confirmed: true)->assertSessionHasErrors(['confirm_charge' => __('billing.channels.errors.past_due')]);
+});
+
+test('reconnecting a channel never asks to pay', function () {
+    chargedChannelsAccount(Slug::Socials, 30);
+    $existing = SocialAccount::factory()->facebook()->create([
+        'workspace_id' => $this->workspace->id,
+        'platform_user_id' => 'p-old',
+    ]);
+    offerOnePage($existing, 'p-old');
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+
+    finishOnePage($this->owner, id: 'p-old')->assertSessionHasNoErrors();
+
+    expect($this->workspace->socialAccounts()->count())->toBe(31);
+});
+
+test('telegram reserves a paid channel before issuing its code', function () {
+    chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
+        ->withArgs(fn ($account, int $channels): bool => $channels === 6);
+
+    $this->actingAs($this->owner)
+        ->postJson(route('app.social.telegram.connect'), ['confirm_charge' => true])
+        ->assertOk()
+        ->assertJsonStructure(['code', 'nonce']);
+});
+
+test('telegram needs the new price confirmed before issuing its code', function () {
+    chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+
+    $this->actingAs($this->owner)
+        ->postJson(route('app.social.telegram.connect'))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['confirm_charge' => __('billing.channels.errors.confirm')]);
+});
+
+test('reconnecting telegram never asks to pay', function () {
+    chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
+    $telegram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Telegram]);
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+
+    $this->actingAs($this->owner)
+        ->postJson(route('app.social.telegram.connect', ['reconnect' => $telegram->id]))
+        ->assertOk();
+});

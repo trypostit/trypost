@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Billing\ReserveChannels;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
+use App\Exceptions\Billing\ChannelChargeRefused;
+use App\Http\Requests\Auth\StartTelegramConnectionRequest;
 use App\Services\Social\Telegram\TelegramApi;
 use App\Services\Social\Telegram\TelegramConnectCode;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class TelegramController extends SocialController
@@ -21,7 +24,7 @@ class TelegramController extends SocialController
      * can link the channel without any persisted state. The returned `nonce` lets
      * the UI recognise its own connection on the broadcast channel.
      */
-    public function connect(Request $request): JsonResponse
+    public function connect(StartTelegramConnectionRequest $request): JsonResponse
     {
         $this->ensurePlatformEnabled();
 
@@ -30,8 +33,21 @@ class TelegramController extends SocialController
 
         $this->authorize('manageAccounts', $workspace);
 
+        $reconnectId = $this->validatedReconnectId($request, $workspace);
+
+        try {
+            app(ReserveChannels::class)->execute(
+                $workspace->account,
+                $request->user(),
+                blank($reconnectId) ? 1 : 0,
+                $request->boolean('confirm_charge'),
+            );
+        } catch (ChannelChargeRefused $e) {
+            throw ValidationException::withMessages(['confirm_charge' => $e->getMessage()]);
+        }
+
         $expiresAt = now()->addMinutes(15);
-        $code = TelegramConnectCode::issue($workspace->id, $expiresAt, $this->validatedReconnectId($request, $workspace));
+        $code = TelegramConnectCode::issue($workspace->id, $expiresAt, $reconnectId);
 
         return response()->json([
             'code' => $code,
