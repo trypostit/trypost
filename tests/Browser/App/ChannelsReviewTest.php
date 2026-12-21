@@ -140,7 +140,7 @@ test('a declined card on the move keeps the review screen and says the plan did 
         ->assertNoJavaScriptErrors();
 });
 
-test('a member above the cap is told the owner decides', function () {
+test('a member above the cap is told the owner decides, without being asked to choose', function () {
     $owner = channelsReviewOwner(31);
     $member = User::factory()->create(['account_id' => $owner->account_id]);
     $owner->currentWorkspace->members()->attach($member->id, membershipPivot('member'));
@@ -151,6 +151,8 @@ test('a member above the cap is told the owner decides', function () {
     waitFor($page, '@channels-review-member');
 
     $page->assertSeeIn('@channels-review-member', __('billing.channels.review.member_body', ['owner' => $owner->name]))
+        ->assertSee(__('billing.channels.review.member_description', ['count' => 31, 'included' => 30]))
+        ->assertDontSee(__('billing.channels.review.description', ['count' => 31, 'included' => 30]))
         ->assertMissing('@channels-review-move')
         ->assertNoJavaScriptErrors();
 });

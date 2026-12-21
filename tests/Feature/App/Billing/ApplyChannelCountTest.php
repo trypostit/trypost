@@ -175,6 +175,11 @@ class RecordingChannelSubscription extends Subscription
         return $this;
     }
 
+    public function asStripeSubscription(array $expand = []): StripeSubscription
+    {
+        return StripeSubscription::constructFrom(['id' => $this->stripe_id, 'pending_update' => null]);
+    }
+
     public function swap(string|array $prices, array $options = []): static
     {
         self::$calls[] = ['swap', $prices, $this->prorationBehavior, $this->paymentBehavior];

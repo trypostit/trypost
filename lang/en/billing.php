@@ -182,6 +182,7 @@ return [
         'review' => [
             'title' => 'Your channels outgrew your plan',
             'description' => 'You have :count channels, and your plan covers :included. Choose how to continue.',
+            'member_description' => 'You have :count channels, and your plan covers :included.',
             'move_heading' => 'Keep all :count channels',
             'move_body' => 'Switch to per-channel pricing and lose nothing.',
             'move_button' => 'See the new price',

@@ -32,6 +32,14 @@ class ChannelChargeRefused extends RuntimeException
         return $refusal;
     }
 
+    public static function pendingPayment(): self
+    {
+        $refusal = new self(__('billing.channels.errors.charge_refused'));
+        $refusal->reason = ChannelRefusalReason::ChargeRefused;
+
+        return $refusal;
+    }
+
     public static function unconfirmed(PendingChannelCharge $charge): self
     {
         $exception = new self('The owner has not confirmed the new price yet.');

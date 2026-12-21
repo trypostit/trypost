@@ -182,6 +182,7 @@ return [
         'review' => [
             'title' => 'Je hebt meer kanalen dan je abonnement',
             'description' => 'Je hebt :count kanalen en je abonnement dekt er :included. Kies hoe je verdergaat.',
+            'member_description' => 'Je hebt :count kanalen en je abonnement dekt er :included.',
             'move_heading' => 'Alle :count kanalen houden',
             'move_body' => 'Stap over op prijs per kanaal en verlies niets.',
             'move_button' => 'Nieuwe prijs bekijken',

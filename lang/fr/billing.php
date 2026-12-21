@@ -182,6 +182,7 @@ return [
         'review' => [
             'title' => 'Vos canaux dépassent votre forfait',
             'description' => 'Vous avez :count canaux et votre forfait en couvre :included. Choisissez comment continuer.',
+            'member_description' => 'Vous avez :count canaux et votre forfait en couvre :included.',
             'move_heading' => 'Garder les :count canaux',
             'move_body' => 'Passez au prix par canal sans rien perdre.',
             'move_button' => 'Voir le nouveau prix',

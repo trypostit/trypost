@@ -182,6 +182,7 @@ return [
         'review' => [
             'title' => 'I tuoi canali superano il piano',
             'description' => 'Hai :count canali e il tuo piano ne copre :included. Scegli come continuare.',
+            'member_description' => 'Hai :count canali e il tuo piano ne copre :included.',
             'move_heading' => 'Mantieni tutti i :count canali',
             'move_body' => 'Passa al prezzo per canale senza perdere nulla.',
             'move_button' => 'Vedi il nuovo prezzo',

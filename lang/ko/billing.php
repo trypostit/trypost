@@ -182,6 +182,7 @@ return [
         'review' => [
             'title' => '채널 수가 플랜 한도를 넘었습니다',
             'description' => '연결된 채널은 :count개, 플랜 한도는 :included개입니다. 계속할 방법을 선택하세요.',
+            'member_description' => '연결된 채널은 :count개, 플랜 한도는 :included개입니다.',
             'move_heading' => '채널 :count개 모두 유지',
             'move_body' => '채널당 요금으로 바꾸면 아무것도 잃지 않습니다.',
             'move_button' => '새 요금 보기',

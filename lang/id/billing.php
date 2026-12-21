@@ -182,6 +182,7 @@ return [
         'review' => [
             'title' => 'Kanalmu melebihi paketmu',
             'description' => 'Kamu punya :count kanal, paketmu mencakup :included. Pilih cara melanjutkan.',
+            'member_description' => 'Kamu punya :count kanal, paketmu mencakup :included.',
             'move_heading' => 'Pertahankan semua :count kanal',
             'move_body' => 'Beralih ke harga per kanal tanpa kehilangan apa pun.',
             'move_button' => 'Lihat harga baru',

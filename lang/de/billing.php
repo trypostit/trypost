@@ -182,6 +182,7 @@ return [
         'review' => [
             'title' => 'Du hast mehr Kanäle als dein Tarif',
             'description' => 'Du hast :count Kanäle, dein Tarif umfasst :included. Wähle, wie es weitergeht.',
+            'member_description' => 'Du hast :count Kanäle, dein Tarif umfasst :included.',
             'move_heading' => 'Alle :count Kanäle behalten',
             'move_body' => 'Wechsle zum Preis pro Kanal und verliere nichts.',
             'move_button' => 'Neuen Preis ansehen',

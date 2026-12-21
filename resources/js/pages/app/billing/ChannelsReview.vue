@@ -101,6 +101,14 @@ const choicesClass = computed((): string | undefined => {
     return 'lg:col-span-2 lg:mx-auto lg:w-xl';
 });
 
+const descriptionKey = computed((): string => {
+    if (props.canAct) {
+        return 'billing.channels.review.description';
+    }
+
+    return 'billing.channels.review.member_description';
+});
+
 const showsActions = computed((): boolean => {
     if (!props.canAct) {
         return false;
@@ -350,7 +358,7 @@ const proceed = (): void => {
 
     <WelcomeLayout
         :title="$t('billing.channels.review.title')"
-        :description="$t('billing.channels.review.description', replacements)"
+        :description="$t(descriptionKey, replacements)"
         :size="layoutSize"
         actions-size="xl"
     >

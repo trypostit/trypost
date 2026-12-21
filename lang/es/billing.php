@@ -182,6 +182,7 @@ return [
         'review' => [
             'title' => 'Tus canales superan tu plan',
             'description' => 'Tienes :count canales y tu plan cubre :included. Elige cómo continuar.',
+            'member_description' => 'Tienes :count canales y tu plan cubre :included.',
             'move_heading' => 'Mantener los :count canales',
             'move_body' => 'Pasa al precio por canal y no pierdas nada.',
             'move_button' => 'Ver el nuevo precio',

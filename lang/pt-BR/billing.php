@@ -182,6 +182,7 @@ return [
         'review' => [
             'title' => 'Seus canais passaram do seu plano',
             'description' => 'Você tem :count canais, e seu plano cobre :included. Escolha como continuar.',
+            'member_description' => 'Você tem :count canais, e seu plano cobre :included.',
             'move_heading' => 'Manter os :count canais',
             'move_body' => 'Mude para o preço por canal e não perca nada.',
             'move_button' => 'Ver o novo valor',

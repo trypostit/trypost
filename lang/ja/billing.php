@@ -182,6 +182,7 @@ return [
         'review' => [
             'title' => 'チャンネル数がプランの上限を超えています',
             'description' => '接続中のチャンネルは:count件、プランの上限は:included件です。続け方を選んでください。',
+            'member_description' => '接続中のチャンネルは:count件、プランの上限は:included件です。',
             'move_heading' => ':count件すべてを残す',
             'move_body' => 'チャンネルごとの料金に切り替えれば、何も失いません。',
             'move_button' => '新しい料金を見る',

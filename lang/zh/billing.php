@@ -182,6 +182,7 @@ return [
         'review' => [
             'title' => '你的频道数超出了套餐',
             'description' => '你有 :count 个频道，套餐包含 :included 个。选择如何继续。',
+            'member_description' => '你有 :count 个频道，套餐包含 :included 个。',
             'move_heading' => '保留全部 :count 个频道',
             'move_body' => '改为按频道计费，什么都不会丢失。',
             'move_button' => '查看新价格',

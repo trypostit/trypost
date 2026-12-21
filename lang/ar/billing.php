@@ -182,6 +182,7 @@ return [
         'review' => [
             'title' => 'قنواتك تتجاوز خطتك',
             'description' => 'لديك :count قناة، وخطتك تغطي :included. اختر كيف تتابع.',
+            'member_description' => 'لديك :count قناة، وخطتك تغطي :included.',
             'move_heading' => 'احتفظ بجميع القنوات (:count)',
             'move_body' => 'انتقل إلى السعر لكل قناة دون أن تخسر شيئًا.',
             'move_button' => 'اعرض السعر الجديد',

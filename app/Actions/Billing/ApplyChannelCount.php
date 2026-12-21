@@ -83,10 +83,33 @@ class ApplyChannelCount
         if ($quantity < $previous) {
             $subscription->updateQuantity($quantity);
         } else {
-            $subscription->alwaysInvoice()->pendingIfPaymentFails()->updateQuantity($quantity);
+            $this->growQuantity($subscription, $quantity);
         }
 
         TrackChannelBilling::capture($account, ChannelBillingEvent::ChannelsChanged, ['from' => $previous, 'to' => $quantity]);
+    }
+
+    /**
+     * Stripe takes a pending update only on the subscription item, and a
+     * declined card leaves it pending on an active subscription instead of
+     * failing the request. Its open invoice is voided, so Stripe never
+     * charges it later for a channel that was not connected.
+     *
+     * @throws ChannelChargeRefused
+     */
+    private function growQuantity(Subscription $subscription, int $quantity): void
+    {
+        $subscription->alwaysInvoice()->pendingIfPaymentFails()->updateQuantity($quantity, $subscription->stripe_price);
+
+        $stripeSubscription = $subscription->asStripeSubscription();
+
+        if (blank($stripeSubscription->pending_update)) {
+            return;
+        }
+
+        $subscription->owner->stripe()->invoices->voidInvoice($stripeSubscription->latest_invoice);
+
+        throw ChannelChargeRefused::pendingPayment();
     }
 
     private function moveToPerChannelPlan(Account $account, Subscription $subscription, int $quantity): void

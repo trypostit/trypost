@@ -182,6 +182,7 @@ return [
         'review' => [
             'title' => 'Kanallarınız planınızı aştı',
             'description' => ':count kanalınız var, planınız :included kanalı kapsıyor. Nasıl devam edeceğinizi seçin.',
+            'member_description' => ':count kanalınız var, planınız :included kanalı kapsıyor.',
             'move_heading' => ':count kanalın hepsini koruyun',
             'move_body' => 'Kanal başına fiyata geçin, hiçbir şey kaybetmeyin.',
             'move_button' => 'Yeni fiyatı gör',

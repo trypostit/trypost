@@ -182,6 +182,7 @@ return [
         'review' => [
             'title' => 'Kanałów jest więcej, niż obejmuje plan',
             'description' => 'Kanały: :count, plan obejmuje :included. Wybierz, co dalej.',
+            'member_description' => 'Kanały: :count, plan obejmuje :included.',
             'move_heading' => 'Zachowaj wszystkie kanały (:count)',
             'move_body' => 'Przejdź na cenę za kanał i nic nie trać.',
             'move_button' => 'Zobacz nową cenę',
