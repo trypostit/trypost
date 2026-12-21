@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Billing\ApplyChannelCount;
+use App\Enums\Billing\ChannelRefusalReason;
 use App\Enums\Plan\Slug;
 use App\Enums\SocialAccount\Platform;
 use App\Events\TelegramChannelConnected;
@@ -27,6 +28,7 @@ use Illuminate\Support\Facades\Storage;
 use Laravel\Cashier\Exceptions\IncompletePayment;
 use Laravel\Cashier\Payment;
 use Stripe\PaymentIntent as StripePaymentIntent;
+use Stripe\Subscription as StripeSubscription;
 
 beforeEach(function () {
     config([
@@ -660,6 +662,31 @@ it('reports a refused card when the code is posted', function () {
     expect($this->workspace->socialAccounts()->count())->toBe(6);
     Event::assertDispatched(TelegramConnectFailed::class, fn (TelegramConnectFailed $event): bool => $event->reason === 'charge_refused');
 });
+
+it('refuses a new channel when the code is posted on an account that cannot pay for it', function (Closure $setUp, ChannelRefusalReason $reason) {
+    Http::fake();
+    Event::fake([TelegramConnectFailed::class]);
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+    $setUp($this->workspace);
+    $before = $this->workspace->socialAccounts()->count();
+    $code = TelegramConnectCode::issue($this->workspace->id, now()->addMinutes(15));
+
+    $this->withHeader('X-Telegram-Bot-Api-Secret-Token', 'shh-secret')
+        ->postJson(route('telegram.webhook'), telegramUpdate($code))
+        ->assertNoContent();
+
+    expect($this->workspace->socialAccounts()->count())->toBe($before);
+    Event::assertDispatched(TelegramConnectFailed::class, fn (TelegramConnectFailed $event): bool => $event->reason === $reason->value);
+})->with([
+    'a past due subscription' => [function (Workspace $workspace): void {
+        telegramBilledAccount($workspace, 6, 6);
+        $workspace->account->subscription('default')->update(['stripe_status' => StripeSubscription::STATUS_PAST_DUE]);
+    }, ChannelRefusalReason::PastDue],
+    'no subscription past the included channels' => [function (Workspace $workspace): void {
+        config(['trypost.self_hosted' => false]);
+        SocialAccount::factory()->count(5)->create(['workspace_id' => $workspace->id]);
+    }, ChannelRefusalReason::NotCovered],
+]);
 
 it('refuses a legacy account at its cap when the code is posted', function () {
     Http::fake();

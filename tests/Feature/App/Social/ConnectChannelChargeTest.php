@@ -10,6 +10,7 @@ use App\Models\Plan;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Admin\Impersonation;
 use App\Support\Social\PendingConnection;
 use Illuminate\Testing\TestResponse;
 use Laravel\Cashier\Exceptions\IncompletePayment;
@@ -239,4 +240,88 @@ test('reconnecting an Instagram card through the other login is not charged as a
 
     expect($this->workspace->socialAccounts()->count())->toBe(6)
         ->and($instagram->fresh()->platform)->toBe(Platform::InstagramFacebook);
+});
+
+function chargeAdminMember(): User
+{
+    $member = User::factory()->create(['account_id' => test()->account->id]);
+    test()->workspace->members()->attach($member->id, membershipPivot('admin'));
+    $member->update(['current_workspace_id' => test()->workspace->id]);
+
+    return $member->fresh();
+}
+
+function offerPages(array $ids): void
+{
+    startSocialConnect(test()->workspace, Platform::Facebook)->offer(array_map(
+        fn (string $id): array => PendingConnection::identity(Platform::Facebook, $id, "Page {$id}", null, null, 'page', [
+            'display_name' => "Page {$id}",
+            'access_token' => 'page-token',
+            'refresh_token' => null,
+            'token_expires_at' => null,
+            'scopes' => ['pages_manage_posts'],
+            'meta' => ['page_id' => $id],
+        ]),
+        $ids,
+    ));
+}
+
+test('telegram refuses a code before issuing it when the channel cannot be added', function (Closure $setUp, Closure $actor, string $message) {
+    $setUp();
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+
+    $actor()
+        ->postJson(route('app.social.telegram.connect'), ['confirm_charge' => true])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['confirm_charge' => __($message, ['owner' => test()->owner->name])]);
+})->with([
+    'a member at a legacy cap' => [
+        fn () => chargedChannelsAccount(Slug::Socials, 30),
+        fn () => test()->actingAs(chargeAdminMember()),
+        'billing.channels.errors.owner_must_move',
+    ],
+    'an admin impersonating the owner' => [
+        fn () => chargedChannelsAccount(Slug::Channels, 5, quantity: 5),
+        fn () => test()->actingAs(test()->owner)->withSession([Impersonation::SESSION_KEY => 'admin-id']),
+        'billing.channels.errors.owner_must_add',
+    ],
+    'a past due account' => [
+        fn () => chargedChannelsAccount(Slug::Channels, 5, quantity: 5, status: StripeSubscription::STATUS_PAST_DUE),
+        fn () => test()->actingAs(test()->owner),
+        'billing.channels.errors.past_due',
+    ],
+    'an account without a subscription past the included channels' => [
+        fn () => SocialAccount::factory()->count(5)->create(['workspace_id' => test()->workspace->id]),
+        fn () => test()->actingAs(test()->owner),
+        'billing.channels.errors.subscribe',
+    ],
+]);
+
+test('an admin impersonating the owner never adds a paid channel', function () {
+    chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
+    offerOnePage();
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+
+    $this->withSession([Impersonation::SESSION_KEY => 'admin-id']);
+
+    finishOnePage($this->owner, confirmed: true)
+        ->assertSessionHasErrors(['confirm_charge' => __('billing.channels.errors.owner_must_add', ['owner' => $this->owner->name])]);
+
+    expect($this->workspace->socialAccounts()->count())->toBe(5);
+});
+
+test('picking several new pages charges each of them at once', function () {
+    chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
+    offerPages(['p-1', 'p-2', 'p-3']);
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
+        ->withArgs(fn ($account, int $channels): bool => $channels === 8);
+
+    $this->actingAs($this->owner)
+        ->from(route('app.social.connect.show', Platform::Facebook))
+        ->post(route('app.social.connect.finish', Platform::Facebook), [
+            'identities' => ['facebook:p-1', 'facebook:p-2', 'facebook:p-3'],
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($this->workspace->socialAccounts()->count())->toBe(8);
 });

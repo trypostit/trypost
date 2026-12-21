@@ -65,12 +65,11 @@ return [
     ],
 
     'current_plan' => [
-        'channels_connected' => ':count channels connected',
+        'monthly_price' => 'Your monthly price',
         'channels_capped' => ':count of up to :included channels connected',
         'move_per_channel' => 'Switch to per-channel pricing',
         'breakdown' => [
             'title' => 'How your monthly price adds up',
-            'bar_label' => ':count channels billed across the price tiers',
             'flat' => 'Fixed price for up to :size channels',
             'each' => ':count × :price',
             'total' => 'Total per month',

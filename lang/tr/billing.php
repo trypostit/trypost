@@ -65,12 +65,11 @@ return [
     ],
 
     'current_plan' => [
-        'channels_connected' => ':count kanal bağlı',
+        'monthly_price' => 'Aylık ücretiniz',
         'channels_capped' => ':count / en fazla :included kanal bağlı',
         'move_per_channel' => 'Kanal başına fiyata geçin',
         'breakdown' => [
             'title' => 'Aylık fiyatınız nasıl hesaplanır',
-            'bar_label' => 'Fiyat kademelerine göre :count kanal ücretlendirildi',
             'flat' => ':size kanala kadar sabit fiyat',
             'each' => ':count × :price',
             'total' => 'Aylık toplam',

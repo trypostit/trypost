@@ -137,13 +137,21 @@ const priceKey = computed((): string | null => {
     return `billing.subscribe.prices.${props.plan.slug}.${currentInterval.value === 'yearly' ? 'yearly' : 'monthly'}`;
 });
 
-const channelsKey = computed((): string => {
+const showsPlanName = computed((): boolean => {
     if (props.channels.bills_extra) {
-        return 'billing.current_plan.channels_connected';
+        return false;
     }
 
-    return 'billing.current_plan.channels_capped';
+    return filled(props.plan);
 });
+
+const planTitle = ($t: (key: string) => string): string => {
+    if (filled(props.plan) && showsPlanName.value) {
+        return props.plan.name;
+    }
+
+    return $t('billing.current_plan.monthly_price');
+};
 
 const priceBreakdown = computed((): ChannelCharge | null => {
     const charge = props.channelCharge;
@@ -229,92 +237,99 @@ const openMove = (): void => {
                         class="overflow-hidden rounded-xl border border-border bg-card"
                         data-testid="billing-current-plan"
                     >
-                        <div class="flex flex-col gap-5 p-5 sm:p-6">
-                            <div class="flex flex-wrap items-start justify-between gap-4">
-                                <div class="flex min-w-0 flex-col gap-3">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <p
-                                            class="text-lg leading-tight font-emphasis text-foreground"
-                                            data-testid="billing-current-plan-name"
-                                        >
-                                            {{ plan?.name }}
-                                        </p>
-                                        <Badge
-                                            v-if="subscriptionStatus"
-                                            :variant="STATUS_BADGES[subscriptionStatus]"
-                                            data-testid="billing-current-plan-badge"
-                                        >
-                                            {{
-                                                $t(
-                                                    `billing.current_plan.statuses.${subscriptionStatus}`,
-                                                )
-                                            }}
-                                        </Badge>
-                                    </div>
-                                    <Deferred
-                                        v-if="channels.bills_extra"
-                                        data="channelCharge"
-                                    >
-                                        <template #fallback>
-                                            <Skeleton class="h-8 w-24" />
-                                        </template>
-                                        <p
-                                            class="flex items-baseline gap-1 tabular-nums"
-                                            data-testid="billing-current-plan-price"
-                                        >
-                                            <span
-                                                class="text-3xl leading-none font-emphasis tracking-tight text-foreground [word-spacing:-0.15em]"
-                                            >
-                                                {{ channelCharge?.monthly }}
-                                            </span>
-                                            <span
-                                                class="text-sm text-muted-foreground"
-                                            >
-                                                {{ $t('billing.plans.per_month') }}
-                                            </span>
-                                        </p>
-                                    </Deferred>
+                        <div
+                            class="flex flex-col gap-6 p-6 sm:flex-row sm:items-end sm:justify-between"
+                        >
+                            <div class="flex min-w-0 flex-col gap-1.5">
+                                <div class="flex flex-wrap items-center gap-2">
                                     <p
-                                        v-else-if="priceKey"
-                                        class="flex items-baseline gap-1 tabular-nums"
+                                        class="text-lg leading-tight font-medium text-foreground"
+                                        data-testid="billing-current-plan-name"
+                                    >
+                                        {{ planTitle($t) }}
+                                    </p>
+                                    <Badge
+                                        v-if="subscriptionStatus"
+                                        :variant="STATUS_BADGES[subscriptionStatus]"
+                                        data-testid="billing-current-plan-badge"
+                                    >
+                                        {{
+                                            $t(
+                                                `billing.current_plan.statuses.${subscriptionStatus}`,
+                                            )
+                                        }}
+                                    </Badge>
+                                </div>
+                                <p
+                                    v-if="showsPlanName"
+                                    class="text-sm text-muted-foreground"
+                                    data-testid="billing-current-plan-channels"
+                                >
+                                    {{
+                                        $t(
+                                            'billing.current_plan.channels_capped',
+                                            channelsReplacements,
+                                        )
+                                    }}
+                                </p>
+                                <p
+                                    v-if="discount"
+                                    class="flex items-center gap-1.5 text-sm text-muted-foreground"
+                                    data-testid="billing-current-plan-discount"
+                                >
+                                    <IconDiscount
+                                        class="size-4 shrink-0 text-success-text"
+                                    />
+                                    {{
+                                        $t(discountKey, {
+                                            discount: discount.value,
+                                            date: date.formatDate(discount.ends_at),
+                                        })
+                                    }}
+                                </p>
+                            </div>
+                            <div
+                                class="flex flex-col items-start gap-4 sm:items-end"
+                            >
+                                <Deferred
+                                    v-if="channels.bills_extra"
+                                    data="channelCharge"
+                                >
+                                    <template #fallback>
+                                        <Skeleton class="h-9 w-32" />
+                                    </template>
+                                    <p
+                                        class="flex items-baseline gap-1.5 tabular-nums"
                                         data-testid="billing-current-plan-price"
                                     >
                                         <span
-                                            class="text-3xl leading-none font-emphasis tracking-tight text-foreground [word-spacing:-0.15em]"
+                                            class="text-3xl leading-9 font-strong tracking-tight text-foreground [word-spacing:-0.15em]"
                                         >
-                                            {{ $t(priceKey) }}
+                                            {{ channelCharge?.monthly }}
                                         </span>
-                                        <span class="text-sm text-muted-foreground">
-                                            {{ $t(priceSuffixKey) }}
+                                        <span class="text-base text-foreground">
+                                            {{ $t('billing.plans.per_month') }}
                                         </span>
                                     </p>
-                                    <p
-                                        v-if="plan"
-                                        class="text-sm text-muted-foreground"
-                                        data-testid="billing-current-plan-channels"
+                                </Deferred>
+                                <p
+                                    v-else-if="priceKey"
+                                    class="flex items-baseline gap-1.5 tabular-nums"
+                                    data-testid="billing-current-plan-price"
+                                >
+                                    <span
+                                        class="text-3xl leading-9 font-strong tracking-tight text-foreground [word-spacing:-0.15em]"
                                     >
-                                        {{ $t(channelsKey, channelsReplacements) }}
-                                    </p>
-                                    <p
-                                        v-if="discount"
-                                        class="flex items-center gap-1.5 text-sm text-muted-foreground"
-                                        data-testid="billing-current-plan-discount"
-                                    >
-                                        <IconDiscount
-                                            class="size-4 shrink-0 text-success-text"
-                                        />
-                                        {{
-                                            $t(discountKey, {
-                                                discount: discount.value,
-                                                date: date.formatDate(discount.ends_at),
-                                            })
-                                        }}
-                                    </p>
-                                </div>
+                                        {{ $t(priceKey) }}
+                                    </span>
+                                    <span class="text-base text-foreground">
+                                        {{ $t(priceSuffixKey) }}
+                                    </span>
+                                </p>
                                 <Button
                                     v-if="canMoveToPerChannel"
                                     variant="outline"
-                                    class="shrink-0"
+                                    class="bg-card"
                                     data-testid="billing-move-per-channel"
                                     @click="openMove"
                                 >
@@ -322,7 +337,6 @@ const openMove = (): void => {
                                 </Button>
                                 <Button
                                     v-else-if="!hasSubscription"
-                                    class="shrink-0"
                                     :loading="checkoutForm.processing"
                                     data-testid="billing-subscribe"
                                     @click="subscribe"
@@ -336,10 +350,8 @@ const openMove = (): void => {
                             data="channelCharge"
                         >
                             <template #fallback>
-                                <div
-                                    class="border-t border-border bg-muted/40 px-5 py-4 sm:px-6"
-                                >
-                                    <Skeleton class="h-20 w-full" />
+                                <div class="px-6 pb-6">
+                                    <Skeleton class="h-32 w-full rounded-xl" />
                                 </div>
                             </template>
                             <ChannelPriceBreakdown
@@ -349,7 +361,7 @@ const openMove = (): void => {
                         </Deferred>
                         <p
                             v-if="subscriptionStatus === 'trial' && trialEndsAt"
-                            class="flex items-center gap-1.5 border-t border-border bg-muted/40 px-5 py-3 text-sm text-muted-foreground sm:px-6"
+                            class="flex items-center gap-1.5 border-t border-border px-6 py-3.5 text-sm text-muted-foreground"
                             data-testid="billing-current-plan-status"
                         >
                             <IconSparkles
@@ -367,7 +379,7 @@ const openMove = (): void => {
                                 subscriptionStatus === 'cancelling' &&
                                 subscription?.ends_at
                             "
-                            class="border-t border-border bg-muted/40 px-5 py-3 text-sm text-muted-foreground sm:px-6"
+                            class="border-t border-border px-6 py-3.5 text-sm text-muted-foreground"
                             data-testid="billing-current-plan-status"
                         >
                             {{
@@ -378,7 +390,7 @@ const openMove = (): void => {
                         </p>
                         <p
                             v-else-if="subscriptionStatus === 'past_due'"
-                            class="border-t border-border bg-muted/40 px-5 py-3 text-sm text-muted-foreground sm:px-6"
+                            class="border-t border-border px-6 py-3.5 text-sm text-muted-foreground"
                             data-testid="billing-current-plan-status"
                         >
                             {{ $t('billing.past_due_notice.description') }}

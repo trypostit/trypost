@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Actions\Billing\ApplyChannelCount;
+use App\Actions\SocialAccount\DisconnectChannel;
 use App\Enums\Plan\Slug;
 use App\Enums\PostHog\ChannelBillingEvent;
 use App\Exceptions\Billing\ChannelChargeRefused;
+use App\Exceptions\Post\QueueBusyException;
 use App\Jobs\PostHog\CaptureAccountEvent;
 use App\Models\Plan;
 use App\Models\Post;
@@ -131,6 +133,22 @@ test('removing channels deletes them with their posts', function () {
 
     expect($this->workspace->socialAccounts()->count())->toBe(29)
         ->and(Post::find($post->id))->toBeNull();
+});
+
+test('removing channels while their queue is busy keeps them and says why', function () {
+    reviewLegacyAccount(31);
+    Bus::fake([CaptureAccountEvent::class]);
+    $channels = $this->workspace->socialAccounts()->take(2)->get();
+    $this->mock(DisconnectChannel::class)->shouldReceive('execute')->andThrow(new QueueBusyException);
+
+    $this->actingAs($this->owner)
+        ->from(route('app.billing.channels.review'))
+        ->delete(route('app.billing.channels.review.destroy'), ['channels' => $channels->pluck('id')->all()])
+        ->assertRedirect(route('app.billing.channels.review'))
+        ->assertSessionHasErrors(['channels' => __('posts.errors.queue_busy')]);
+
+    expect($this->workspace->socialAccounts()->count())->toBe(31);
+    Bus::assertNotDispatched(CaptureAccountEvent::class);
 });
 
 test('removing a channel of another account is refused', function () {

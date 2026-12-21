@@ -65,12 +65,11 @@ return [
     ],
 
     'current_plan' => [
-        'channels_connected' => ':count κανάλια συνδεδεμένα',
+        'monthly_price' => 'Η μηνιαία τιμή σας',
         'channels_capped' => ':count από έως :included κανάλια συνδεδεμένα',
         'move_per_channel' => 'Μετάβαση σε τιμή ανά κανάλι',
         'breakdown' => [
             'title' => 'Πώς υπολογίζεται η μηνιαία τιμή σας',
-            'bar_label' => ':count κανάλια χρεωμένα στις κλίμακες τιμών',
             'flat' => 'Σταθερή τιμή έως :size κανάλια',
             'each' => ':count × :price',
             'total' => 'Σύνολο ανά μήνα',

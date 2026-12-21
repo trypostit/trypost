@@ -65,12 +65,11 @@ return [
     ],
 
     'current_plan' => [
-        'channels_connected' => 'Підключено каналів: :count',
+        'monthly_price' => 'Ваша щомісячна ціна',
         'channels_capped' => 'Підключено каналів: :count з :included',
         'move_per_channel' => 'Перейти на оплату за канал',
         'breakdown' => [
             'title' => 'Як складається щомісячна ціна',
-            'bar_label' => 'Каналів за ціновими рівнями: :count',
             'flat' => 'Фіксована ціна до :size каналів',
             'each' => ':count × :price',
             'total' => 'Разом на місяць',

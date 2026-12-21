@@ -65,12 +65,11 @@ return [
     ],
 
     'current_plan' => [
-        'channels_connected' => '已连接 :count 个频道',
+        'monthly_price' => '你的月费',
         'channels_capped' => '已连接 :count 个频道，最多 :included 个',
         'move_per_channel' => '改为按频道计费',
         'breakdown' => [
             'title' => '月费的计算方式',
-            'bar_label' => '按价格档位计费的频道：:count 个',
             'flat' => '最多 :size 个频道的固定价格',
             'each' => ':count × :price',
             'total' => '每月合计',

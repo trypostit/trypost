@@ -58,7 +58,7 @@ class ConnectTelegramChannel
                 fn (): ?SocialAccount => self::link($workspace, $chat, $chatId, $username, $nonce, $reconnect),
             );
         } catch (ChannelChargeRefused $refusal) {
-            TelegramConnectFailed::dispatch($workspace->id, $nonce, $refusal->telegramReason());
+            TelegramConnectFailed::dispatch($workspace->id, $nonce, $refusal->reason()->value);
 
             return null;
         }

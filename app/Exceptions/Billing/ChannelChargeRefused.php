@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Exceptions\Billing;
 
 use App\Dto\Billing\PendingChannelCharge;
+use App\Enums\Billing\ChannelRefusalReason;
 use Laravel\Cashier\Exceptions\IncompletePayment;
 use RuntimeException;
 use Stripe\Exception\CardException;
@@ -13,12 +14,12 @@ class ChannelChargeRefused extends RuntimeException
 {
     public ?PendingChannelCharge $awaitingConsent = null;
 
-    private string $telegramReason = 'not_covered';
+    private ChannelRefusalReason $reason = ChannelRefusalReason::NotCovered;
 
     public static function from(IncompletePayment $exception): self
     {
         $refusal = new self(__('billing.channels.errors.charge_refused'), previous: $exception);
-        $refusal->telegramReason = 'charge_refused';
+        $refusal->reason = ChannelRefusalReason::ChargeRefused;
 
         return $refusal;
     }
@@ -26,7 +27,7 @@ class ChannelChargeRefused extends RuntimeException
     public static function declined(CardException $exception): self
     {
         $refusal = new self(__('billing.channels.errors.charge_refused'), previous: $exception);
-        $refusal->telegramReason = 'charge_refused';
+        $refusal->reason = ChannelRefusalReason::ChargeRefused;
 
         return $refusal;
     }
@@ -57,7 +58,7 @@ class ChannelChargeRefused extends RuntimeException
     public static function pastDue(): self
     {
         $refusal = new self(__('billing.channels.errors.past_due'));
-        $refusal->telegramReason = 'past_due';
+        $refusal->reason = ChannelRefusalReason::PastDue;
 
         return $refusal;
     }
@@ -67,8 +68,8 @@ class ChannelChargeRefused extends RuntimeException
         return new self(__('billing.channels.errors.subscribe'));
     }
 
-    public function telegramReason(): string
+    public function reason(): ChannelRefusalReason
     {
-        return $this->telegramReason;
+        return $this->reason;
     }
 }

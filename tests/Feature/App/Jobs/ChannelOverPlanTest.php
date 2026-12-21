@@ -105,3 +105,31 @@ test('the owner retries a held-back post once the account moved', function () {
     expect($post->refresh()->publish_status)->toBe(PublishStatus::Pending);
     Queue::assertPushed(PublishToSocialPlatform::class);
 });
+
+test('a post past the plan that may already be on the network resumes instead of being held', function () {
+    expectLinkedInPublishes(1);
+    $post = overPlanPost($this->channels[30]);
+    $post->writePublication(['error_context' => ['thread_progress' => [['id' => 'urn:li:share:1', 'hash' => 'root-hash']]]]);
+
+    (new PublishToSocialPlatform($post->refresh()))->handle();
+
+    expect(ErrorCategory::tryFromContext($post->refresh()->error_context))->not->toBe(ErrorCategory::ChannelOverPlan)
+        ->and($post->publish_status)->toBe(PublishStatus::Published);
+});
+
+test('the channels a legacy plan covers are its oldest across every workspace of the account', function () {
+    $second = Workspace::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->user->account_id]);
+    $older = SocialAccount::factory()->linkedin()->create(['workspace_id' => $second->id, 'created_at' => now()->subDays(60)]);
+    $newer = SocialAccount::factory()->linkedin()->create(['workspace_id' => $second->id, 'created_at' => now()]);
+    expectLinkedInPublishes(1);
+    $covered = overPlanPost($older);
+    $held = overPlanPost($newer);
+
+    (new PublishToSocialPlatform($covered))->handle();
+    (new PublishToSocialPlatform($held))->handle();
+
+    expect($covered->refresh()->publish_status)->toBe(PublishStatus::Published)
+        ->and(ErrorCategory::tryFromContext($held->refresh()->error_context))->toBe(ErrorCategory::ChannelOverPlan)
+        ->and($this->user->account->channelsWithinPlan())->not->toContain($this->channels[29]->id)
+        ->and($this->user->account->channelsWithinPlan())->toContain($older->id);
+});

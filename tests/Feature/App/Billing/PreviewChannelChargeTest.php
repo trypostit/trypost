@@ -12,8 +12,11 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Number;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Cashier\Cashier;
 use Laravel\Cashier\Invoice;
+use Stripe\ApiRequestor;
+use Stripe\Exception\ApiConnectionException;
 use Stripe\Invoice as StripeInvoice;
 use Stripe\Subscription as StripeSubscription;
 
@@ -24,10 +27,12 @@ beforeEach(function () {
     Cashier::useSubscriptionModel(PreviewingChannelSubscription::class);
     PreviewingChannelSubscription::$previews = [];
     PreviewingChannelSubscription::$currency = 'usd';
+    PreviewingChannelSubscription::$fails = false;
 });
 
 afterEach(function () {
     Cashier::useSubscriptionModel(Subscription::class);
+    ApiRequestor::setHttpClient(null);
 });
 
 function previewAccount(Slug $slug): Account
@@ -131,6 +136,8 @@ class PreviewingChannelSubscription extends Subscription
 
     public static string $currency = 'usd';
 
+    public static bool $fails = false;
+
     public function getForeignKey(): string
     {
         return 'subscription_id';
@@ -138,6 +145,10 @@ class PreviewingChannelSubscription extends Subscription
 
     public function previewInvoice(string|array $prices, array $options = []): ?Invoice
     {
+        if (self::$fails) {
+            throw ApiConnectionException::factory('Stripe is unreachable.');
+        }
+
         self::$previews[] = [$prices, $this->prorationBehavior];
 
         $amountDue = $this->prorationBehavior === StripeSubscription::PRORATION_BEHAVIOR_NONE ? 2500 : 450;
@@ -168,6 +179,43 @@ test('the owner reads the preview for a channel count', function () {
             ['from' => 6, 'up_to' => 100, 'price' => '$3.00', 'flat' => false, 'channels' => 2, 'amount' => '$6.00', 'unit_price' => '$3.00'],
             ['from' => 101, 'up_to' => null, 'price' => '$1.00', 'flat' => false, 'channels' => 0, 'amount' => null, 'unit_price' => '$1.00'],
         ]]);
+});
+
+test('a preview Stripe cannot price is left out instead of failing', function () {
+    PreviewingChannelSubscription::$fails = true;
+
+    expect(app(PreviewChannelCharge::class)->execute(previewAccount(Slug::Channels), 7))->toBeNull();
+});
+
+test('the preview endpoint answers not found when Stripe cannot price it', function () {
+    PreviewingChannelSubscription::$fails = true;
+    $account = previewAccount(Slug::Channels);
+    $owner = User::factory()->create(['account_id' => $account->id]);
+    $account->update(['owner_id' => $owner->id]);
+    $workspace = Workspace::factory()->create(['account_id' => $account->id, 'user_id' => $owner->id]);
+    $owner->update(['current_workspace_id' => $workspace->id]);
+
+    $this->actingAs($owner->fresh())
+        ->getJson(route('app.billing.channels.preview', ['channels' => 7]))
+        ->assertNotFound();
+});
+
+test('the billing page still opens without the monthly price when Stripe cannot price it', function () {
+    PreviewingChannelSubscription::$fails = true;
+    $account = previewAccount(Slug::Channels);
+    $owner = User::factory()->create(['account_id' => $account->id]);
+    $account->update(['owner_id' => $owner->id]);
+    $workspace = Workspace::factory()->create(['account_id' => $account->id, 'user_id' => $owner->id]);
+    $workspace->members()->attach($owner->id, membershipPivot('admin'));
+    $owner->update(['current_workspace_id' => $workspace->id]);
+    fakeStripeBilling($account);
+
+    $this->actingAs($owner->fresh())
+        ->get(route('app.billing.index'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps(
+            fn (AssertableInertia $reload) => $reload->where('channelCharge', null),
+        ));
 });
 
 test('a member cannot read the preview', function () {

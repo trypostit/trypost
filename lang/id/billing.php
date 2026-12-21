@@ -65,12 +65,11 @@ return [
     ],
 
     'current_plan' => [
-        'channels_connected' => ':count kanal terhubung',
+        'monthly_price' => 'Harga bulanan Anda',
         'channels_capped' => ':count dari maksimal :included kanal terhubung',
         'move_per_channel' => 'Beralih ke harga per kanal',
         'breakdown' => [
             'title' => 'Cara harga bulananmu dihitung',
-            'bar_label' => ':count kanal ditagih di tingkatan harga',
             'flat' => 'Harga tetap hingga :size kanal',
             'each' => ':count × :price',
             'total' => 'Total per bulan',

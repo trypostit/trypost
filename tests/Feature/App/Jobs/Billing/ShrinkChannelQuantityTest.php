@@ -103,3 +103,23 @@ test('purging a workspace queues the shrink for its account', function () {
 
     Queue::assertPushed(ShrinkChannelQuantity::class, fn (ShrinkChannelQuantity $job): bool => $job->accountId === $workspace->account_id);
 });
+
+test('a self-hosted install never queues a shrink', function () {
+    config(['trypost.self_hosted' => true]);
+    Queue::fake();
+
+    ShrinkChannelQuantity::queueFor(shrinkingAccount(Slug::Channels, 2, quantity: 5)->id);
+
+    Queue::assertNotPushed(ShrinkChannelQuantity::class);
+});
+
+test('an account deleted before the shrink runs changes nothing', function () {
+    $account = shrinkingAccount(Slug::Channels, 2, quantity: 5);
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+    $id = $account->id;
+    $account->subscriptions()->delete();
+    $account->workspaces()->each(fn (Workspace $workspace) => $workspace->socialAccounts()->delete());
+    Account::query()->whereKey($id)->delete();
+
+    (new ShrinkChannelQuantity($id))->handle(app(ApplyChannelCount::class));
+});

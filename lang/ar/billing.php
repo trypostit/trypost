@@ -65,12 +65,11 @@ return [
     ],
 
     'current_plan' => [
-        'channels_connected' => ':count قناة مرتبطة',
+        'monthly_price' => 'سعرك الشهري',
         'channels_capped' => ':count من أصل :included قناة مرتبطة',
         'move_per_channel' => 'الانتقال إلى السعر لكل قناة',
         'breakdown' => [
             'title' => 'كيف يُحسب سعرك الشهري',
-            'bar_label' => ':count قناة محسوبة عبر شرائح السعر',
             'flat' => 'سعر ثابت حتى :size قنوات',
             'each' => ':count × :price',
             'total' => 'الإجمالي شهريًا',

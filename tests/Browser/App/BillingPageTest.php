@@ -55,6 +55,7 @@ test('a legacy plan shows its price and switches to per-channel pricing from bil
     waitFor($page, '@billing-current-plan');
 
     $page->assertSeeIn('@billing-current-plan-name', 'Socials')
+        ->assertSeeIn('@billing-current-plan-channels', __('billing.current_plan.channels_capped', ['count' => 0, 'included' => 30]))
         ->assertSeeIn('@billing-current-plan-price', '$19')
         ->assertSeeIn('@billing-current-plan-price', '/month')
         ->assertSeeIn('@billing-current-plan-badge', 'Active')
@@ -306,7 +307,9 @@ test('a per-channel plan shows its monthly price from Stripe and how each tier a
     waitFor($page, '@channel-price-breakdown');
 
     $page->assertSeeIn('@billing-current-plan-price', '$25.00')
-        ->assertSeeIn('@billing-current-plan-channels', __('billing.current_plan.channels_connected', ['count' => 7]))
+        ->assertSeeIn('@billing-current-plan-name', 'Your monthly price')
+        ->assertDontSeeIn('@billing-current-plan-name', 'Socials')
+        ->assertMissing('@billing-current-plan-channels')
         ->assertSeeIn('@channel-price-breakdown-tier-1', __('billing.current_plan.breakdown.each', ['count' => 5, 'price' => '$3.80']))
         ->assertSeeIn('@channel-price-breakdown-tier-1', '$19.00')
         ->assertSeeIn('@channel-price-breakdown-tier-6', __('billing.current_plan.breakdown.each', ['count' => 2, 'price' => '$3.00']))

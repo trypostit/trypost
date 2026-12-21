@@ -11,6 +11,7 @@ use App\Models\Plan;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Laravel\Cashier\Cashier;
+use Stripe\Exception\ApiErrorException;
 use Stripe\Price;
 use Stripe\StripeObject;
 use Throwable;
@@ -22,7 +23,8 @@ class PreviewChannelCharge
     /**
      * Stripe prices the change, coupon and currency included: what is invoiced
      * now, the next month's invoice once the account has that many channels,
-     * and the price's tiers in the subscription's currency.
+     * and the price's tiers in the subscription's currency. A preview Stripe
+     * cannot give is no preview: the page and the dialog show it as missing.
      */
     public function execute(Account $account, int $channels): ?ChannelCharge
     {
@@ -35,8 +37,12 @@ class PreviewChannelCharge
         $price = $this->perChannelPrice($account);
         $quantity = max(1, $channels);
 
-        $dueNow = $subscription->alwaysInvoice()->previewInvoice([$price => ['quantity' => $quantity]]);
-        $monthly = $subscription->noProrate()->previewInvoice([$price => ['quantity' => $quantity]]);
+        try {
+            $dueNow = $subscription->alwaysInvoice()->previewInvoice([$price => ['quantity' => $quantity]]);
+            $monthly = $subscription->noProrate()->previewInvoice([$price => ['quantity' => $quantity]]);
+        } catch (ApiErrorException) {
+            return null;
+        }
 
         if (blank($dueNow) || blank($monthly)) {
             return null;

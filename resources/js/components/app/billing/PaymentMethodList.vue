@@ -56,7 +56,7 @@ const expiryClass = (paymentMethod: PaymentMethod): string => {
         <li
             v-for="paymentMethod in paymentMethods"
             :key="paymentMethod.id"
-            class="flex items-center gap-4 px-5 py-4"
+            class="flex items-center gap-4 px-5 py-3.5"
             :data-testid="`billing-card-${paymentMethod.id}`"
         >
             <CardBrandLogo
@@ -86,7 +86,6 @@ const expiryClass = (paymentMethod: PaymentMethod): string => {
             </Badge>
             <Badge
                 v-else-if="paymentMethod.is_default"
-                variant="secondary"
                 data-testid="billing-card-default"
             >
                 {{ $t('billing.subscription.default') }}

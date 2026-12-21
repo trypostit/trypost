@@ -65,12 +65,11 @@ return [
     ],
 
     'current_plan' => [
-        'channels_connected' => ':count kanalen gekoppeld',
+        'monthly_price' => 'Je maandprijs',
         'channels_capped' => ':count van maximaal :included kanalen gekoppeld',
         'move_per_channel' => 'Overstappen op prijs per kanaal',
         'breakdown' => [
             'title' => 'Zo is je maandprijs opgebouwd',
-            'bar_label' => ':count kanalen gefactureerd over de prijsniveaus',
             'flat' => 'Vaste prijs voor maximaal :size kanalen',
             'each' => ':count × :price',
             'total' => 'Totaal per maand',

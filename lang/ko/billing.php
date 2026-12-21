@@ -65,12 +65,11 @@ return [
     ],
 
     'current_plan' => [
-        'channels_connected' => '연결된 채널 :count개',
+        'monthly_price' => '월 요금',
         'channels_capped' => '연결된 채널 :count개 / 최대 :included개',
         'move_per_channel' => '채널당 요금으로 전환',
         'breakdown' => [
             'title' => '월 요금 계산 방식',
-            'bar_label' => '요금 구간별로 청구된 채널 :count개',
             'flat' => '최대 :size개 채널 고정 요금',
             'each' => ':count × :price',
             'total' => '월 합계',

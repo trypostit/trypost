@@ -8,6 +8,7 @@ use App\Dto\Billing\ChannelCharge;
 use App\Dto\Billing\ChannelPriceTier;
 use App\Enums\Plan\Slug;
 use App\Exceptions\Billing\ChannelChargeRefused;
+use App\Http\Controllers\App\ChannelConnectCheckController;
 use App\Models\Account;
 use App\Models\Plan;
 use App\Models\SocialAccount;
@@ -215,4 +216,106 @@ test('telegram shows why a channel cannot be added when the last payment failed'
     waitForText($page, '@telegram-connect-error', __('billing.channels.errors.past_due'));
 
     $page->assertMissing('@telegram-connect-command')->assertNoJavaScriptErrors();
+});
+
+function finishFacebookPageFrom(User $owner): mixed
+{
+    test()->actingAs($owner);
+    channelChargeFacebookPage();
+
+    $page = visit(route('app.social.facebook.connect', ['return_to' => (string) parse_url(route('app.workspace.channels'), PHP_URL_PATH)]));
+    waitFor($page, '@connect-finish');
+    $page->click('@connect-finish');
+
+    return $page;
+}
+
+test('the move dialog says when the price could not load and loads it again on retry', function () {
+    $owner = legacyOwnerAtCap();
+    test()->mock(PreviewChannelCharge::class)->shouldReceive('execute')->andReturn(
+        null,
+        new ChannelCharge('$74.80', '$94.00', [new ChannelPriceTier(1, 5, '$19.00', true)]),
+    );
+
+    $page = openConnectFromChannels($owner);
+    waitForOpen($page, '@channel-charge-dialog');
+    waitFor($page, '@channel-charge-load-failed');
+
+    $page->assertMissing('@channel-charge-monthly');
+    waitForState($page, '@channel-charge-confirm', 'element.disabled');
+
+    $page->click('@channel-charge-retry');
+    waitFor($page, '@channel-charge-monthly');
+
+    $page->assertSeeIn('@channel-charge-monthly', '$94.00')
+        ->assertMissing('@channel-charge-load-failed')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a legacy plan at its cap reached straight from the network login asks on the confirmation page and connects once agreed', function () {
+    $owner = legacyOwnerAtCap();
+    channelChargePreview();
+    test()->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
+        ->withArgs(fn (Account $account, int $channels): bool => $account->is($owner->account) && $channels === 31)
+        ->andReturnUsing(fn () => $owner->account->forceFill(['plan_id' => Plan::perChannel()->id])->save() && $owner->account->load('plan'));
+
+    $page = finishFacebookPageFrom($owner);
+    waitForOpen($page, '@channel-charge-dialog');
+    waitFor($page, '@channel-charge-monthly');
+
+    $page->click('@channel-charge-acknowledge');
+    waitForState($page, '@channel-charge-confirm', '! element.disabled');
+    $page->click('@channel-charge-confirm');
+    waitFor($page, '@goal-flow');
+
+    $page->assertNoJavaScriptErrors();
+
+    expect($owner->currentWorkspace->socialAccounts()->count())->toBe(31);
+});
+
+test('a refused card on the confirmation page says why and connects nothing', function () {
+    $owner = channelChargeOwner(5);
+    test()->mock(ApplyChannelCount::class)->shouldReceive('execute')->andThrow(ChannelChargeRefused::declined(
+        CardException::factory('Your card was declined.', 402, null, null, null, 'card_declined'),
+    ));
+
+    $page = finishFacebookPageFrom($owner);
+    waitForText($page, '@connect-charge-error', __('billing.channels.errors.charge_refused'));
+
+    $page->assertNoJavaScriptErrors();
+
+    expect($owner->currentWorkspace->socialAccounts()->count())->toBe(5);
+});
+
+test('a past due account on the confirmation page is told to update its card', function () {
+    $owner = channelChargeOwner(5);
+    $owner->account->subscription('default')->update(['stripe_status' => StripeSubscription::STATUS_PAST_DUE]);
+    test()->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+
+    $page = finishFacebookPageFrom($owner);
+    waitForText($page, '@connect-charge-error', __('billing.channels.errors.past_due'));
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a connect check that fails still opens the networks, and telegram then asks before moving a legacy plan', function () {
+    config()->set('trypost.platforms.telegram.bot_username', 'TryPost_Bot');
+    $owner = legacyOwnerAtCap();
+    channelChargePreview();
+    app()->bind(ChannelConnectCheckController::class, fn () => throw new RuntimeException('check unavailable'));
+    test()->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
+        ->withArgs(fn (Account $account, int $channels): bool => $channels === 31);
+
+    $page = openConnectFromChannels($owner);
+    waitFor($page, '@connect-channel-telegram');
+    $page->click('@connect-channel-telegram');
+    waitForOpen($page, '@channel-charge-dialog');
+    waitFor($page, '@channel-charge-monthly');
+
+    $page->click('@channel-charge-acknowledge');
+    waitForState($page, '@channel-charge-confirm', '! element.disabled');
+    $page->click('@channel-charge-confirm');
+    waitFor($page, '@telegram-connect-command');
+
+    $page->assertNoJavaScriptErrors();
 });
