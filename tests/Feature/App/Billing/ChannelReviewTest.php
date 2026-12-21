@@ -1,0 +1,190 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Actions\Billing\ApplyChannelCount;
+use App\Enums\Plan\Slug;
+use App\Exceptions\Billing\ChannelChargeRefused;
+use App\Models\Plan;
+use App\Models\Post;
+use App\Models\SocialAccount;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Support\Admin\Impersonation;
+use Inertia\Testing\AssertableInertia;
+use Stripe\ApiRequestor;
+use Stripe\HttpClient\ClientInterface;
+
+afterEach(function () {
+    ApiRequestor::setHttpClient(null);
+});
+
+beforeEach(function () {
+    config(['trypost.self_hosted' => false]);
+
+    $this->owner = User::factory()->create();
+    $this->account = $this->owner->account;
+    $this->account->update(['owner_id' => $this->owner->id]);
+    $this->workspace = Workspace::factory()->create(['user_id' => $this->owner->id, 'account_id' => $this->account->id]);
+    $this->workspace->members()->attach($this->owner->id, membershipPivot('admin'));
+    $this->owner->update(['current_workspace_id' => $this->workspace->id]);
+    subscribeAccount($this->account);
+});
+
+function reviewLegacyAccount(int $channels): void
+{
+    test()->account->update(['plan_id' => Plan::where('slug', Slug::Socials)->value('id')]);
+    SocialAccount::factory()->count($channels)->create(['workspace_id' => test()->workspace->id]);
+}
+
+function reviewMember(): User
+{
+    $member = User::factory()->create(['account_id' => test()->account->id]);
+    test()->workspace->members()->attach($member->id, membershipPivot('member'));
+    $member->update(['current_workspace_id' => test()->workspace->id]);
+
+    return $member->fresh();
+}
+
+test('a legacy account above its cap is sent to the review screen', function () {
+    reviewLegacyAccount(31);
+
+    $this->actingAs($this->owner)->get(route('app.calendar'))->assertRedirect(route('app.billing.channels.review'));
+});
+
+test('a legacy account at its cap keeps using the app', function () {
+    reviewLegacyAccount(30);
+
+    $this->actingAs($this->owner)->get(route('app.calendar'))->assertOk();
+});
+
+test('billing stays open while channels need review', function () {
+    reviewLegacyAccount(31);
+
+    $this->actingAs($this->owner)->get(route('app.billing.index'))->assertOk();
+});
+
+test('the review screen lists every channel by workspace for the owner', function () {
+    reviewLegacyAccount(31);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.channels.review'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('app/billing/ChannelsReview')
+            ->where('included', 30)
+            ->where('channelCount', 31)
+            ->where('canAct', true)
+            ->has('workspaces', 1)
+            ->has('workspaces.0.channels', 31));
+});
+
+test('a member sees the review screen naming the owner and cannot act', function () {
+    reviewLegacyAccount(31);
+
+    $this->actingAs(reviewMember())
+        ->get(route('app.billing.channels.review'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('canAct', false)
+            ->where('ownerName', $this->owner->name));
+});
+
+test('the review screen leaves for billing once nothing needs review', function () {
+    reviewLegacyAccount(30);
+
+    $this->actingAs($this->owner)->get(route('app.billing.channels.review'))->assertRedirect(route('app.billing.index'));
+});
+
+test('moving charges every channel on the per-channel plan', function () {
+    reviewLegacyAccount(31);
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
+        ->withArgs(fn ($account, int $channels): bool => $account->is($this->account) && $channels === 31);
+
+    $this->actingAs($this->owner)
+        ->post(route('app.billing.channels.review.move'))
+        ->assertRedirect(route('app.billing.index'));
+});
+
+test('a refused card on the move stays on the review screen with the reason', function () {
+    reviewLegacyAccount(31);
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->andThrow(ChannelChargeRefused::pastDue());
+
+    $this->actingAs($this->owner)
+        ->from(route('app.billing.channels.review'))
+        ->post(route('app.billing.channels.review.move'))
+        ->assertRedirect(route('app.billing.channels.review'))
+        ->assertSessionHasErrors(['channels' => __('billing.channels.errors.past_due')]);
+});
+
+test('removing channels deletes them with their posts', function () {
+    reviewLegacyAccount(31);
+    $channels = $this->workspace->socialAccounts()->take(2)->get();
+    $post = Post::factory()->create(['workspace_id' => $this->workspace->id, 'social_account_id' => $channels->first()->id]);
+
+    $this->actingAs($this->owner)
+        ->delete(route('app.billing.channels.review.destroy'), ['channels' => $channels->pluck('id')->all()])
+        ->assertRedirect(route('app.billing.channels.review'));
+
+    expect($this->workspace->socialAccounts()->count())->toBe(29)
+        ->and(Post::find($post->id))->toBeNull();
+});
+
+test('removing a channel of another account is refused', function () {
+    reviewLegacyAccount(31);
+    $other = SocialAccount::factory()->create();
+
+    $this->actingAs($this->owner)
+        ->delete(route('app.billing.channels.review.destroy'), ['channels' => [$other->id]])
+        ->assertSessionHasErrors('channels.0');
+
+    expect($other->fresh())->not->toBeNull();
+});
+
+test('cancelling opens the billing portal on the cancel-now flow', function () {
+    config(['cashier.secret' => 'sk_test_fake', 'services.stripe.portal_cancel_now' => 'bpc_cancel_now']);
+    reviewLegacyAccount(31);
+    $this->account->forceFill(['stripe_id' => 'cus_review'])->save();
+    $subscription = $this->account->subscription();
+    $client = new class implements ClientInterface
+    {
+        /** @var array<string, mixed> */
+        public array $params = [];
+
+        public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
+        {
+            $this->params = $params;
+
+            return [json_encode(['id' => 'bps_1', 'object' => 'billing_portal.session', 'url' => 'https://billing.stripe.test/session']), 200, []];
+        }
+    };
+    ApiRequestor::setHttpClient($client);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.channels.review.cancel'))
+        ->assertRedirect('https://billing.stripe.test/session');
+
+    expect(data_get($client->params, 'configuration'))->toBe('bpc_cancel_now')
+        ->and(data_get($client->params, 'flow_data.type'))->toBe('subscription_cancel')
+        ->and(data_get($client->params, 'flow_data.subscription_cancel.subscription'))->toBe($subscription->stripe_id)
+        ->and(data_get($client->params, 'return_url'))->toBe(route('app.billing.index'));
+});
+
+test('a member cannot move, remove or cancel', function () {
+    reviewLegacyAccount(31);
+    $member = reviewMember();
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+
+    $this->actingAs($member)->post(route('app.billing.channels.review.move'))->assertForbidden();
+    $this->actingAs($member)->delete(route('app.billing.channels.review.destroy'), ['channels' => []])->assertForbidden();
+    $this->actingAs($member)->get(route('app.billing.channels.review.cancel'))->assertForbidden();
+});
+
+test('an admin impersonating the owner never acts', function () {
+    reviewLegacyAccount(31);
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+
+    $this->actingAs($this->owner)
+        ->withSession([Impersonation::SESSION_KEY => 'admin-id'])
+        ->post(route('app.billing.channels.review.move'))
+        ->assertForbidden();
+});

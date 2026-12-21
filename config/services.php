@@ -177,4 +177,8 @@ return [
         'client_secret' => env('BITLY_CLIENT_SECRET'),
         'redirect' => env('BITLY_CLIENT_REDIRECT'),
     ],
+
+    'stripe' => [
+        'portal_cancel_now' => env('STRIPE_PORTAL_CANCEL_NOW'),
+    ],
 ];

@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
-use App\Actions\Analytics\PurgeYouTubeData;
 use App\Actions\Billing\ReserveChannels;
-use App\Actions\Post\DeleteChannelPosts;
-use App\Actions\Post\Queue\ReflowChannelQueue;
+use App\Actions\SocialAccount\DisconnectChannel;
 use App\Enums\Repurpose\Status as RepurposeStatus;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
@@ -75,13 +73,7 @@ class SocialController extends Controller
         $before = $this->repurposeStatesFor($account);
 
         try {
-            ReflowChannelQueue::withLock([$account->id], fn () => DB::transaction(function () use ($account): void {
-                PurgeYouTubeData::forChannel($account);
-                DeleteChannelPosts::forAccount($account);
-                RevokeGoogleGrant::queueFor($account);
-
-                $account->delete();
-            }));
+            app(DisconnectChannel::class)->execute($account);
         } catch (QueueBusyException $exception) {
             return back()->with('flash.error', $exception->getMessage());
         }

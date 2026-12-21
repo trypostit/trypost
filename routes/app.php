@@ -13,6 +13,7 @@ use App\Http\Controllers\App\ChannelChargeController;
 use App\Http\Controllers\App\ChannelController;
 use App\Http\Controllers\App\ChannelPostingScheduleController;
 use App\Http\Controllers\App\ChannelQueueController;
+use App\Http\Controllers\App\ChannelReviewController;
 use App\Http\Controllers\App\ChannelXAnalyticsController;
 use App\Http\Controllers\App\ComposerAccountDataController;
 use App\Http\Controllers\App\ComposerLiveDataController;
@@ -89,6 +90,7 @@ use App\Http\Controllers\Auth\TikTokController;
 use App\Http\Controllers\Auth\XController;
 use App\Http\Controllers\Auth\YouTubeController;
 use App\Http\Middleware\App\EnsureAccountReady;
+use App\Http\Middleware\App\EnsureChannelsReviewed;
 use App\Http\Middleware\App\EnsureHasWorkspace;
 use App\Http\Middleware\EnsureWalletEnabled;
 use App\Support\TemplateLibrary;
@@ -190,7 +192,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('accounts/google-business/callback', [GoogleBusinessController::class, 'callback'])->name('app.social.google-business.callback');
 });
 
-Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class])->group(function () {
+Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class, EnsureChannelsReviewed::class])->group(function () {
     Route::get('favicon/{domain}', FaviconController::class)->where('domain', '.*')->name('app.favicon');
 
     // Discord — live lookups for the composer (channel picker + mention autocomplete).
@@ -446,6 +448,10 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::post('settings/account/billing/change-plan', [BillingController::class, 'changePlan'])->name('app.billing.change-plan');
     Route::post('settings/account/billing/checkout', [BillingController::class, 'checkout'])->name('app.billing.checkout');
     Route::get('settings/account/billing/channels/preview', [ChannelChargeController::class, 'show'])->middleware('throttle:30,1')->name('app.billing.channels.preview');
+    Route::get('settings/account/billing/channels/review', [ChannelReviewController::class, 'show'])->name('app.billing.channels.review');
+    Route::post('settings/account/billing/channels/review/move', [ChannelReviewController::class, 'move'])->name('app.billing.channels.review.move');
+    Route::delete('settings/account/billing/channels/review', [ChannelReviewController::class, 'destroy'])->name('app.billing.channels.review.destroy');
+    Route::get('settings/account/billing/channels/review/cancel', [ChannelReviewController::class, 'cancel'])->name('app.billing.channels.review.cancel');
     Route::middleware(EnsureWalletEnabled::class)->group(function (): void {
         Route::post('settings/account/billing/wallet/top-up', [WalletTopUpController::class, 'store'])->name('app.billing.wallet.top-up.store');
         Route::put('settings/account/billing/wallet/auto-top-up', [WalletAutoTopUpController::class, 'update'])->name('app.billing.wallet.auto-top-up.update');
