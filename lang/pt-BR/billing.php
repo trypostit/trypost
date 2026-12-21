@@ -14,7 +14,7 @@ return [
     'subscribe' => [
         'billed_monthly' => 'Cobrança mensal',
         'prices' => [
-            'channels' => ['monthly' => 'R$ 99'],
+            'channels' => ['monthly' => 'R$ 95'],
             'socials' => ['monthly' => 'R$ 99', 'yearly_per_month' => 'R$ 82,50', 'yearly' => 'R$ 990'],
             'workspaces' => ['monthly' => 'R$ 499', 'yearly_per_month' => 'R$ 415,83', 'yearly' => 'R$ 4.990'],
         ],
