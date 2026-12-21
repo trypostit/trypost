@@ -12,7 +12,6 @@ return [
     ],
 
     'subscribe' => [
-        'billed_monthly' => 'Billed monthly',
         'prices' => [
             'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
@@ -21,24 +20,9 @@ return [
     ],
 
     'plans' => [
-        'monthly' => 'Monthly',
-        'yearly' => 'Yearly',
-        'save_two_months' => '2 months free',
         'per_month' => '/month',
         'per_year' => '/year',
-        'workspaces_one' => 'One workspace',
-        'workspaces_unlimited' => 'Unlimited workspaces',
-        'workspaces_tooltip' => 'A workspace is one brand or client, kept separate from the rest: its own social accounts, signatures, labels, analytics, member permissions, and MCP connection.',
         'current' => 'Current plan',
-        'switch_to_yearly' => 'Switch to yearly',
-        'switch_to_monthly' => 'Switch to monthly',
-        'select' => 'Choose :plan',
-        'upgrade' => 'Upgrade to :plan',
-        'downgrade' => 'Downgrade to :plan',
-        'billed_yearly_total' => 'Billed annually · :price (2 months free)',
-        'channels_tagline' => 'Pay only for the channels you connect.',
-        'socials_tagline' => 'Best for creators and small brands.',
-        'workspaces_tagline' => 'Best for agencies and larger businesses.',
         'everything_included' => 'Everything included',
         'features' => [
             'networks_all' => 'All social networks included',
@@ -65,7 +49,7 @@ return [
     ],
 
     'current_plan' => [
-        'monthly_price' => 'Your monthly price',
+        'monthly_subscription' => 'Monthly subscription',
         'channels_capped' => ':count of up to :included channels connected',
         'move_per_channel' => 'Switch to per-channel pricing',
         'breakdown' => [
@@ -128,9 +112,7 @@ return [
     ],
 
     'flash' => [
-        'plan_changed' => 'You are now on the :plan plan.',
         'cannot_manage' => 'Only the account owner can manage billing.',
-        'too_many_workspaces' => 'You have :count workspaces. This plan includes :limit — delete the extras before switching.',
         'subscription_required' => 'An active subscription is required to use AI features.',
     ],
 

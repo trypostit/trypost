@@ -53,18 +53,6 @@ test('subscribe redirects to welcome', function () {
     $response->assertRedirect(route('app.welcome.plan'));
 });
 
-test('changePlan redirects to calendar in self hosted mode', function () {
-    config(['trypost.self_hosted' => true]);
-
-    $response = $this->actingAs($this->user)
-        ->post(route('app.billing.change-plan'), [
-            'plan_id' => Plan::where('slug', 'channels')->value('id'),
-            'interval' => 'yearly',
-        ]);
-
-    $response->assertRedirect(route('app.calendar'));
-});
-
 test('portal redirects to calendar in self hosted mode', function () {
     config(['trypost.self_hosted' => true]);
 
@@ -261,65 +249,6 @@ test('member cannot access billing index', function () {
     $this->actingAs($member)->get(route('app.billing.index'))->assertForbidden();
 });
 
-test('changePlan forbids a non-owner', function () {
-    config(['trypost.self_hosted' => false]);
-
-    $member = User::factory()->create(['account_id' => $this->account->id]);
-    $this->workspace->members()->attach($member->id, membershipPivot('member'));
-    $member->update(['current_workspace_id' => $this->workspace->id]);
-
-    $this->account->subscriptions()->create([
-        'type' => Account::SUBSCRIPTION_NAME,
-        'stripe_id' => 'sub_test_'.fake()->uuid(),
-        'stripe_status' => 'active',
-        'stripe_price' => 'price_monthly',
-    ]);
-
-    $this->actingAs($member)
-        ->post(route('app.billing.change-plan'), [
-            'plan_id' => Plan::where('slug', 'channels')->value('id'),
-            'interval' => 'yearly',
-        ])
-        ->assertForbidden();
-});
-
-test('changePlan writes plan_id and flashes when already on that price', function () {
-    config(['trypost.self_hosted' => false]);
-
-    $plan = Plan::where('slug', 'channels')->first();
-    $plan->update([
-        'stripe_monthly_price_id' => 'price_monthly',
-        'stripe_yearly_price_id' => 'price_yearly',
-    ]);
-    $this->account->update(['plan_id' => $plan->id]);
-
-    $this->account->subscriptions()->create([
-        'type' => Account::SUBSCRIPTION_NAME,
-        'stripe_id' => 'sub_test_'.fake()->uuid(),
-        'stripe_status' => 'active',
-        'stripe_price' => 'price_yearly',
-    ]);
-    $this->user->unsetRelation('account');
-
-    $this->actingAs($this->user)
-        ->post(route('app.billing.change-plan'), [
-            'plan_id' => $plan->id,
-            'interval' => 'yearly',
-        ])
-        ->assertRedirect(route('app.billing.index'))
-        ->assertSessionHas('flash.success', __('billing.flash.plan_changed', [
-            'plan' => $plan->name,
-        ]));
-
-    expect($this->account->fresh()->plan_id)->toBe($plan->id);
-});
-
-test('changePlan requires authentication', function () {
-    $response = $this->post(route('app.billing.change-plan'));
-
-    $response->assertRedirect(route('login'));
-});
-
 test('billing index exposes the plan and no account details', function (string $slug) {
     config(['trypost.self_hosted' => false]);
 
@@ -336,7 +265,6 @@ test('billing index exposes the plan and no account details', function (string $
             ->missing('account')
             ->where('plan.slug', $slug)
             ->where('workspaceCount', 1)
-            ->missing('workspaceLimit')
             ->where('subscription.ends_at', null)
         );
 })->with([
@@ -697,37 +625,6 @@ test('billing does not show the discount of a subscription that ended', function
     $this->actingAs($this->user->fresh())
         ->get(route('app.billing.index'))
         ->assertInertia(fn ($page) => $page->where('discount', null)->where('onTrial', true));
-});
-
-test('changing plan during a generic trial subscribes to the picked plan through Checkout', function () {
-    config(['trypost.self_hosted' => false]);
-    $legacy = Plan::where('slug', Slug::Socials)->firstOrFail();
-    $perChannel = Plan::where('slug', Slug::Channels)->firstOrFail();
-    $perChannel->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
-    $this->account->update(['plan_id' => $legacy->id, 'trial_ends_at' => now()->addDays(5)]);
-
-    $this->mock(StartSubscriptionCheckout::class)
-        ->shouldReceive('redirect')
-        ->once()
-        ->withArgs(fn ($account, $priceId, $cancelUrl, $plan, $offer, $origin): bool => $priceId === 'price_channels_monthly'
-            && $plan->is($perChannel)
-            && $origin === CheckoutOrigin::Billing)
-        ->andReturn(redirect('https://checkout.stripe.test/session'));
-
-    $this->actingAs($this->user->fresh())
-        ->post(route('app.billing.change-plan'), ['plan_id' => $perChannel->id, 'interval' => 'monthly'])
-        ->assertRedirect('https://checkout.stripe.test/session');
-});
-
-test('changing plan without a subscription or a trial sends the owner to Welcome', function () {
-    config(['trypost.self_hosted' => false]);
-    $workspaces = Plan::where('slug', Slug::Workspaces)->firstOrFail();
-
-    $this->mock(StartSubscriptionCheckout::class)->shouldReceive('redirect')->never();
-
-    $this->actingAs($this->user->fresh())
-        ->post(route('app.billing.change-plan'), ['plan_id' => $workspaces->id, 'interval' => 'monthly'])
-        ->assertRedirect(route('app.welcome.plan'));
 });
 
 test('processing is ready at once for a trial without a card from Welcome', function () {

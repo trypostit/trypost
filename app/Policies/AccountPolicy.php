@@ -57,16 +57,6 @@ class AccountPolicy
             return Response::deny(__('billing.flash.subscription_required'));
         }
 
-        $limit = $target->workspace_limit;
-        $count = $account->workspaces()->count();
-
-        if ($limit !== null && $count > $limit) {
-            return Response::deny(__('billing.flash.too_many_workspaces', [
-                'count' => $count,
-                'limit' => $limit,
-            ]));
-        }
-
         return Response::allow();
     }
 }

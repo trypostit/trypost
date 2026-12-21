@@ -291,7 +291,7 @@ test('a trial cancelled in Stripe shows when it ends instead of the trial', func
         ->assertNoJavaScriptErrors();
 });
 
-test('a per-channel plan shows its monthly price from Stripe and how each tier adds to it', function () {
+test('a per-channel plan shows every tier of its Stripe price, with its total on the last line', function () {
     config(['trypost.self_hosted' => false]);
     $owner = billingPageOwner();
     $owner->account->update(['plan_id' => Plan::query()->where('slug', Slug::Channels)->value('id')]);
@@ -299,22 +299,22 @@ test('a per-channel plan shows its monthly price from Stripe and how each tier a
     $this->mock(PreviewChannelCharge::class)->shouldReceive('execute')->andReturn(new ChannelCharge('$0.00', '$25.00', [
         new ChannelPriceTier(from: 1, upTo: 5, price: '$19.00', flat: true, channels: 5, amount: '$19.00', unitPrice: '$3.80'),
         new ChannelPriceTier(from: 6, upTo: 100, price: '$3.00', flat: false, channels: 2, amount: '$6.00', unitPrice: '$3.00'),
-        new ChannelPriceTier(from: 101, upTo: null, price: '$1.00', flat: false, unitPrice: '$1.00'),
+        new ChannelPriceTier(from: 101, upTo: null, price: '$1.00', flat: false, amount: '$0.00', unitPrice: '$1.00'),
     ]));
     $this->actingAs($owner);
 
     $page = visit(route('app.billing.index'));
     waitFor($page, '@channel-price-breakdown');
 
-    $page->assertSeeIn('@billing-current-plan-price', '$25.00')
-        ->assertSeeIn('@billing-current-plan-name', 'Your monthly price')
-        ->assertDontSeeIn('@billing-current-plan-name', 'Socials')
+    $page->assertSeeIn('@billing-current-plan-name', 'Monthly subscription')
+        ->assertMissing('@billing-current-plan-price')
         ->assertMissing('@billing-current-plan-channels')
         ->assertSeeIn('@channel-price-breakdown-tier-1', __('billing.current_plan.breakdown.each', ['count' => 5, 'price' => '$3.80']))
         ->assertSeeIn('@channel-price-breakdown-tier-1', '$19.00')
         ->assertSeeIn('@channel-price-breakdown-tier-6', __('billing.current_plan.breakdown.each', ['count' => 2, 'price' => '$3.00']))
         ->assertSeeIn('@channel-price-breakdown-tier-6', '$6.00')
-        ->assertMissing('@channel-price-breakdown-tier-101')
+        ->assertSeeIn('@channel-price-breakdown-tier-101', __('billing.current_plan.breakdown.each', ['count' => 0, 'price' => '$1.00']))
+        ->assertSeeIn('@channel-price-breakdown-tier-101', '$0.00')
         ->assertMissing('@billing-move-per-channel')
         ->assertSeeIn('@channel-price-breakdown-total', '$25.00')
         ->assertNoJavaScriptErrors();

@@ -12,7 +12,6 @@ return [
     ],
 
     'subscribe' => [
-        'billed_monthly' => 'Rozliczane miesięcznie',
         'prices' => [
             'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
@@ -21,24 +20,9 @@ return [
     ],
 
     'plans' => [
-        'monthly' => 'Miesięcznie',
-        'yearly' => 'Rocznie',
-        'save_two_months' => '2 miesiące gratis',
         'per_month' => '/miesiąc',
         'per_year' => '/rok',
-        'workspaces_one' => 'Jeden workspace',
-        'workspaces_unlimited' => 'Nielimitowane workspace’y',
-        'workspaces_tooltip' => 'Workspace to jedna marka lub klient, oddzielony od pozostałych: własne konta społecznościowe, podpisy, etykiety, analityka, uprawnienia członków i połączenie MCP.',
         'current' => 'Aktualny plan',
-        'switch_to_yearly' => 'Przełącz na roczny',
-        'switch_to_monthly' => 'Przełącz na miesięczny',
-        'select' => 'Wybierz :plan',
-        'upgrade' => 'Przejdź na :plan',
-        'downgrade' => 'Zmień na :plan',
-        'billed_yearly_total' => 'Rozliczane rocznie · :price (2 miesiące gratis)',
-        'channels_tagline' => 'Płacisz tylko za podłączone kanały.',
-        'socials_tagline' => 'Dla twórców i małych marek.',
-        'workspaces_tagline' => 'Dla agencji i większych firm.',
         'everything_included' => 'Wszystko w cenie',
         'features' => [
             'networks_all' => 'Wszystkie sieci społecznościowe w cenie',
@@ -65,7 +49,7 @@ return [
     ],
 
     'current_plan' => [
-        'monthly_price' => 'Twoja cena miesięczna',
+        'monthly_subscription' => 'Subskrypcja miesięczna',
         'channels_capped' => 'Podłączone kanały: :count z maksymalnie :included',
         'move_per_channel' => 'Przejdź na cenę za kanał',
         'breakdown' => [
@@ -128,9 +112,7 @@ return [
     ],
 
     'flash' => [
-        'plan_changed' => 'Korzystasz teraz z planu :plan.',
         'cannot_manage' => 'Tylko właściciel konta może zarządzać rozliczeniami.',
-        'too_many_workspaces' => 'Masz :count workspace’ów. Ten plan obejmuje :limit — usuń nadmiar przed zmianą.',
         'subscription_required' => 'Aby korzystać z funkcji AI, wymagana jest aktywna subskrypcja.',
     ],
 

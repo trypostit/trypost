@@ -12,7 +12,6 @@ return [
     ],
 
     'subscribe' => [
-        'billed_monthly' => 'فوترة شهرية',
         'prices' => [
             'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
@@ -21,24 +20,9 @@ return [
     ],
 
     'plans' => [
-        'monthly' => 'شهري',
-        'yearly' => 'سنوي',
-        'save_two_months' => 'شهران مجانًا',
         'per_month' => '/شهر',
         'per_year' => '/سنة',
-        'workspaces_one' => 'مساحة عمل واحدة',
-        'workspaces_unlimited' => 'مساحات عمل غير محدودة',
-        'workspaces_tooltip' => 'مساحة العمل هي علامة تجارية أو عميل واحد، منفصلة عن البقية: بحساباتها الاجتماعية وتوقيعاتها وتصنيفاتها وتحليلاتها وصلاحيات أعضائها واتصال MCP الخاص بها.',
         'current' => 'الخطة الحالية',
-        'switch_to_yearly' => 'التبديل إلى السنوي',
-        'switch_to_monthly' => 'التبديل إلى الشهري',
-        'select' => 'اختر :plan',
-        'upgrade' => 'الترقية إلى :plan',
-        'downgrade' => 'الرجوع إلى :plan',
-        'billed_yearly_total' => 'فوترة سنوية · :price (شهران مجانًا)',
-        'channels_tagline' => 'ادفع فقط مقابل القنوات التي تربطها.',
-        'socials_tagline' => 'مناسب لمنشئي المحتوى والعلامات الصغيرة.',
-        'workspaces_tagline' => 'مناسب للوكالات والأعمال الكبيرة.',
         'everything_included' => 'كل شيء مشمول',
         'features' => [
             'networks_all' => 'جميع الشبكات الاجتماعية مشمولة',
@@ -65,7 +49,7 @@ return [
     ],
 
     'current_plan' => [
-        'monthly_price' => 'سعرك الشهري',
+        'monthly_subscription' => 'الاشتراك الشهري',
         'channels_capped' => ':count من أصل :included قناة مرتبطة',
         'move_per_channel' => 'الانتقال إلى السعر لكل قناة',
         'breakdown' => [
@@ -128,9 +112,7 @@ return [
     ],
 
     'flash' => [
-        'plan_changed' => 'أنت الآن على خطة :plan.',
         'cannot_manage' => 'يمكن لمالك الحساب فقط إدارة الفوترة.',
-        'too_many_workspaces' => 'لديك :count من مساحات العمل. تتضمن هذه الخطة :limit — احذف الزائدة قبل التبديل.',
         'subscription_required' => 'يلزم وجود اشتراك نشط لاستخدام ميزات الذكاء الاصطناعي.',
     ],
 

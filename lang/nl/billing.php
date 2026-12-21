@@ -12,7 +12,6 @@ return [
     ],
 
     'subscribe' => [
-        'billed_monthly' => 'Maandelijks gefactureerd',
         'prices' => [
             'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
@@ -21,24 +20,9 @@ return [
     ],
 
     'plans' => [
-        'monthly' => 'Maandelijks',
-        'yearly' => 'Jaarlijks',
-        'save_two_months' => '2 maanden gratis',
         'per_month' => '/maand',
         'per_year' => '/jaar',
-        'workspaces_one' => 'Eén workspace',
-        'workspaces_unlimited' => 'Onbeperkte workspaces',
-        'workspaces_tooltip' => 'Een workspace is één merk of klant, gescheiden van de rest: met eigen social-media-accounts, handtekeningen, labels, analytics, ledenrechten en MCP-verbinding.',
         'current' => 'Huidig plan',
-        'switch_to_yearly' => 'Overschakelen naar jaarlijks',
-        'switch_to_monthly' => 'Overschakelen naar maandelijks',
-        'select' => 'Kies :plan',
-        'upgrade' => 'Upgrade naar :plan',
-        'downgrade' => 'Downgrade naar :plan',
-        'billed_yearly_total' => 'Jaarlijks gefactureerd · :price (2 maanden gratis)',
-        'channels_tagline' => 'Betaal alleen voor de kanalen die je koppelt.',
-        'socials_tagline' => 'Ideaal voor creators en kleine merken.',
-        'workspaces_tagline' => 'Ideaal voor bureaus en grotere bedrijven.',
         'everything_included' => 'Alles inbegrepen',
         'features' => [
             'networks_all' => 'Alle sociale netwerken inbegrepen',
@@ -65,7 +49,7 @@ return [
     ],
 
     'current_plan' => [
-        'monthly_price' => 'Je maandprijs',
+        'monthly_subscription' => 'Maandabonnement',
         'channels_capped' => ':count van maximaal :included kanalen gekoppeld',
         'move_per_channel' => 'Overstappen op prijs per kanaal',
         'breakdown' => [
@@ -128,9 +112,7 @@ return [
     ],
 
     'flash' => [
-        'plan_changed' => 'Je zit nu op het :plan-abonnement.',
         'cannot_manage' => 'Alleen de accounteigenaar kan de facturatie beheren.',
-        'too_many_workspaces' => 'Je hebt :count workspaces. Dit plan bevat er :limit — verwijder de extra\'s voordat je wisselt.',
         'subscription_required' => 'Een actief abonnement is vereist om AI-functies te gebruiken.',
     ],
 

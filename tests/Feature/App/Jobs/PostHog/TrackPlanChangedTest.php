@@ -18,7 +18,7 @@ beforeEach(function () {
     Plan::query()->delete();
     $this->legacy = Plan::factory()->create(['slug' => Slug::Workspace, 'name' => 'Workspace', 'stripe_monthly_price_id' => 'price_legacy_monthly']);
     $this->socials = Plan::factory()->create(['slug' => Slug::Socials, 'stripe_monthly_price_id' => 'price_socials_monthly', 'stripe_yearly_price_id' => 'price_socials_yearly']);
-    $this->workspaces = Plan::factory()->unlimited()->create(['slug' => Slug::Workspaces, 'name' => 'Workspaces', 'stripe_monthly_price_id' => 'price_workspaces_monthly']);
+    $this->workspaces = Plan::factory()->create(['slug' => Slug::Workspaces, 'name' => 'Workspaces', 'stripe_monthly_price_id' => 'price_workspaces_monthly']);
 
     $this->account = Account::factory()->create(['plan_id' => $this->workspaces->id]);
     $this->user = User::factory()->create(['account_id' => $this->account->id]);

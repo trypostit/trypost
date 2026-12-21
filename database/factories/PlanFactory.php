@@ -25,7 +25,6 @@ class PlanFactory extends Factory
             'name' => 'Socials',
             'stripe_monthly_price_id' => null,
             'stripe_yearly_price_id' => null,
-            'workspace_limit' => 1,
             'included_channels' => 30,
             'bills_extra_channels' => false,
             'sort' => 0,
@@ -33,18 +32,10 @@ class PlanFactory extends Factory
         ];
     }
 
-    public function unlimited(): static
-    {
-        return $this->state(fn (array $attributes): array => [
-            'workspace_limit' => null,
-        ]);
-    }
-
     public function perChannel(): static
     {
         return $this->state(fn (array $attributes): array => [
             'slug' => Slug::Channels,
-            'workspace_limit' => null,
             'included_channels' => 5,
             'bills_extra_channels' => true,
         ]);

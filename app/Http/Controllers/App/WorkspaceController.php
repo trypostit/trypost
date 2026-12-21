@@ -8,11 +8,9 @@ use App\Actions\Workspace\CreateWorkspace;
 use App\Actions\Workspace\DeleteWorkspace;
 use App\Http\Requests\App\Workspace\StoreWorkspaceRequest;
 use App\Http\Requests\App\Workspace\UpdateWorkspaceRequest;
-use App\Jobs\PostHog\TrackWorkspaceLimitHit;
 use App\Models\Invite;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Services\PostHogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -47,15 +45,6 @@ class WorkspaceController extends Controller
             return $redirect;
         }
 
-        if ($user->atWorkspaceLimit() && $user->currentWorkspace) {
-            rescue(function () use ($user): void {
-                TrackWorkspaceLimitHit::dispatchIf(PostHogService::isEnabled(), (string) $user->id, $user->account?->plan?->slug->value, $user->account?->workspaceLimit(), now());
-            });
-
-            return redirect()->route('app.workspaces.index')
-                ->with('flash.error', __('workspaces.limit_reached'));
-        }
-
         return Inertia::render('app/workspaces/Create');
     }
 
@@ -66,7 +55,7 @@ class WorkspaceController extends Controller
             abort(403);
         }
 
-        if (! $user->workspaceLimitApplies()) {
+        if (! $user->createsAdditionalWorkspace()) {
             return null;
         }
 
@@ -82,20 +71,11 @@ class WorkspaceController extends Controller
     {
         $user = $request->user();
 
-        $limitReached = false;
-
-        $redirect = DB::transaction(function () use ($user, $request, &$limitReached): ?RedirectResponse {
+        $redirect = DB::transaction(function () use ($user, $request): ?RedirectResponse {
             $user->account?->lock();
 
             if ($redirect = $this->denyAdditionalWorkspace($user)) {
                 return $redirect;
-            }
-
-            if ($user->atWorkspaceLimit()) {
-                $limitReached = true;
-
-                return redirect()->route('app.workspaces.index')
-                    ->with('flash.error', __('workspaces.limit_reached'));
             }
 
             CreateWorkspace::execute($user, $request->validated());
@@ -104,10 +84,6 @@ class WorkspaceController extends Controller
         });
 
         if ($redirect) {
-            rescue(function () use ($user, $limitReached): void {
-                TrackWorkspaceLimitHit::dispatchIf(PostHogService::isEnabled() && $limitReached, (string) $user->id, $user->account?->plan?->slug->value, $user->account?->workspaceLimit(), now());
-            });
-
             return $redirect;
         }
 

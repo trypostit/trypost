@@ -12,7 +12,6 @@ return [
     ],
 
     'subscribe' => [
-        'billed_monthly' => '월간 결제',
         'prices' => [
             'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
@@ -21,24 +20,9 @@ return [
     ],
 
     'plans' => [
-        'monthly' => '월간',
-        'yearly' => '연간',
-        'save_two_months' => '2개월 무료',
         'per_month' => '/월',
         'per_year' => '/년',
-        'workspaces_one' => '워크스페이스 하나',
-        'workspaces_unlimited' => '무제한 워크스페이스',
-        'workspaces_tooltip' => '워크스페이스는 브랜드나 고객 하나를 나머지와 분리한 공간입니다. 소셜 계정, 서명, 라벨, 분석, 멤버 권한, MCP 연결을 각각 따로 가집니다.',
         'current' => '현재 요금제',
-        'switch_to_yearly' => '연간으로 전환',
-        'switch_to_monthly' => '월간으로 전환',
-        'select' => ':plan 선택',
-        'upgrade' => ':plan(으)로 업그레이드',
-        'downgrade' => ':plan(으)로 다운그레이드',
-        'billed_yearly_total' => '연간 결제 · :price (2개월 무료)',
-        'channels_tagline' => '연결한 채널만큼만 결제하세요.',
-        'socials_tagline' => '크리에이터와 소규모 브랜드에 적합.',
-        'workspaces_tagline' => '에이전시와 대규모 비즈니스에 적합.',
         'everything_included' => '모두 포함',
         'features' => [
             'networks_all' => '모든 소셜 네트워크 포함',
@@ -65,7 +49,7 @@ return [
     ],
 
     'current_plan' => [
-        'monthly_price' => '월 요금',
+        'monthly_subscription' => '월간 구독',
         'channels_capped' => '연결된 채널 :count개 / 최대 :included개',
         'move_per_channel' => '채널당 요금으로 전환',
         'breakdown' => [
@@ -128,9 +112,7 @@ return [
     ],
 
     'flash' => [
-        'plan_changed' => '이제 :plan 요금제를 사용 중입니다.',
         'cannot_manage' => '계정 소유자만 결제를 관리할 수 있습니다.',
-        'too_many_workspaces' => '워크스페이스가 :count개 있습니다. 이 요금제는 :limit개까지입니다. 전환하기 전에 나머지를 삭제하세요.',
         'subscription_required' => 'AI 기능을 사용하려면 활성 구독이 필요합니다.',
     ],
 

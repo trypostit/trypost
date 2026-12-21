@@ -1,19 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-
 import { tierRange } from '@/lib/app/channelPriceTiers';
 import { filled } from '@/lib/helpers';
 import type { ChannelCharge, ChannelPriceTier } from '@/types/app/plan';
 
 type Translate = (key: string, replacements?: Record<string, string>) => string;
 
-const props = defineProps<{
+defineProps<{
     charge: ChannelCharge;
 }>();
-
-const billedTiers = computed((): ChannelPriceTier[] =>
-    props.charge.tiers.filter((tier) => tier.channels > 0),
-);
 
 const isPartialFlatTier = (tier: ChannelPriceTier): boolean => {
     if (!tier.flat) {
@@ -43,15 +37,17 @@ const tierDetail = ($t: Translate, tier: ChannelPriceTier): string => {
 </script>
 
 <template>
-    <div class="px-6 pb-6" data-testid="channel-price-breakdown">
-        <div class="rounded-xl bg-muted p-5">
+    <div
+        class="px-8 pt-2 pb-6"
+        data-testid="channel-price-breakdown"
+    >
         <p class="text-sm font-medium text-foreground">
             {{ $t('billing.current_plan.breakdown.title') }}
         </p>
 
         <ul class="mt-2 divide-y divide-border">
             <li
-                v-for="tier in billedTiers"
+                v-for="tier in charge.tiers"
                 :key="tier.from"
                 class="grid grid-cols-[1fr_auto] gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[1fr_auto_7rem] sm:items-baseline"
                 :data-testid="`channel-price-breakdown-tier-${tier.from}`"
@@ -73,18 +69,17 @@ const tierDetail = ($t: Translate, tier: ChannelPriceTier): string => {
         </ul>
 
         <div
-            class="flex items-baseline justify-between gap-4 border-t border-border-strong pt-4"
+            class="flex items-baseline justify-between gap-4 border-t border-border-strong pt-3.5"
         >
             <span class="text-sm font-medium text-foreground">
                 {{ $t('billing.current_plan.breakdown.total') }}
             </span>
             <span
-                class="text-base font-strong text-foreground tabular-nums [word-spacing:-0.15em]"
+                class="text-sm font-medium text-foreground tabular-nums"
                 data-testid="channel-price-breakdown-total"
             >
                 {{ charge.monthly }}
             </span>
-        </div>
         </div>
     </div>
 </template>

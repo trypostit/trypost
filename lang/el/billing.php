@@ -12,7 +12,6 @@ return [
     ],
 
     'subscribe' => [
-        'billed_monthly' => 'Μηνιαία χρέωση',
         'prices' => [
             'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
@@ -21,24 +20,9 @@ return [
     ],
 
     'plans' => [
-        'monthly' => 'Μηνιαία',
-        'yearly' => 'Ετήσια',
-        'save_two_months' => '2 μήνες δωρεάν',
         'per_month' => '/μήνα',
         'per_year' => '/έτος',
-        'workspaces_one' => 'Ένα workspace',
-        'workspaces_unlimited' => 'Απεριόριστα workspaces',
-        'workspaces_tooltip' => 'Ένα workspace είναι ένα brand ή ένας πελάτης, ξεχωριστά από τα υπόλοιπα: με δικούς του λογαριασμούς social, υπογραφές, ετικέτες, analytics, δικαιώματα μελών και σύνδεση MCP.',
         'current' => 'Τρέχον πλάνο',
-        'switch_to_yearly' => 'Μετάβαση σε ετήσιο',
-        'switch_to_monthly' => 'Μετάβαση σε μηνιαίο',
-        'select' => 'Επιλέξτε :plan',
-        'upgrade' => 'Αναβάθμιση σε :plan',
-        'downgrade' => 'Υποβάθμιση σε :plan',
-        'billed_yearly_total' => 'Ετήσια χρέωση · :price (2 μήνες δωρεάν)',
-        'channels_tagline' => 'Πληρώνετε μόνο για τα κανάλια που συνδέετε.',
-        'socials_tagline' => 'Ιδανικό για creators και μικρά brands.',
-        'workspaces_tagline' => 'Ιδανικό για agencies και μεγαλύτερες επιχειρήσεις.',
         'everything_included' => 'Όλα περιλαμβάνονται',
         'features' => [
             'networks_all' => 'Όλα τα κοινωνικά δίκτυα περιλαμβάνονται',
@@ -65,7 +49,7 @@ return [
     ],
 
     'current_plan' => [
-        'monthly_price' => 'Η μηνιαία τιμή σας',
+        'monthly_subscription' => 'Μηνιαία συνδρομή',
         'channels_capped' => ':count από έως :included κανάλια συνδεδεμένα',
         'move_per_channel' => 'Μετάβαση σε τιμή ανά κανάλι',
         'breakdown' => [
@@ -128,9 +112,7 @@ return [
     ],
 
     'flash' => [
-        'plan_changed' => 'Είστε πλέον στο πρόγραμμα :plan.',
         'cannot_manage' => 'Μόνο ο κάτοχος του λογαριασμού μπορεί να διαχειρίζεται τη χρέωση.',
-        'too_many_workspaces' => 'Έχετε :count workspaces. Αυτό το πλάνο περιλαμβάνει :limit — διαγράψτε τα επιπλέον πριν αλλάξετε.',
         'subscription_required' => 'Απαιτείται ενεργή συνδρομή για τη χρήση των λειτουργιών AI.',
     ],
 

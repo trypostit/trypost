@@ -71,7 +71,6 @@ use App\Http\Controllers\App\WalletTopUpController;
 use App\Http\Controllers\App\WebhookController;
 use App\Http\Controllers\App\WelcomeController;
 use App\Http\Controllers\App\WorkspaceController;
-use App\Http\Controllers\App\WorkspaceCreationCheckController;
 use App\Http\Controllers\App\WorkspaceInviteController;
 use App\Http\Controllers\App\WorkspaceLabelController;
 use App\Http\Controllers\App\WorkspaceSignatureController;
@@ -130,9 +129,6 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('workspaces/create', [WorkspaceController::class, 'create'])->name('app.workspaces.create');
     Route::post('workspaces', [WorkspaceController::class, 'store'])->name('app.workspaces.store');
-    Route::post('workspaces/creation-check', [WorkspaceCreationCheckController::class, 'store'])
-        ->middleware('throttle:30,1')
-        ->name('app.workspaces.creation-check.store');
 });
 
 Route::middleware(['auth'])->group(function () {
@@ -448,7 +444,6 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class,
     Route::get('settings/account/billing', [BillingController::class, 'index'])->name('app.billing.index');
     Route::get('settings/account/billing/portal', [BillingController::class, 'portal'])->name('app.billing.portal');
     Route::get('settings/account/billing/invoices/{invoice}', [BillingInvoiceController::class, 'show'])->name('app.billing.invoices.show');
-    Route::post('settings/account/billing/change-plan', [BillingController::class, 'changePlan'])->name('app.billing.change-plan');
     Route::post('settings/account/billing/checkout', [BillingController::class, 'checkout'])->name('app.billing.checkout');
     Route::get('settings/account/billing/channels/preview', [ChannelChargeController::class, 'show'])->middleware('throttle:30,1')->name('app.billing.channels.preview');
     Route::post('settings/account/billing/channels/move', [ChannelPlanController::class, 'store'])->name('app.billing.channels.move.store');

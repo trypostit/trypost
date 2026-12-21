@@ -39,12 +39,6 @@ test('active scope excludes archived plans', function () {
 test('integer fields are cast correctly', function () {
     $plan = Plan::where('slug', Slug::Socials)->first();
 
-    expect($plan->workspace_limit)->toBeInt()
-        ->and($plan->sort)->toBeInt();
-});
-
-test('an unlimited plan stores a null workspace limit', function () {
-    $plan = Plan::where('slug', Slug::Workspaces)->first();
-
-    expect($plan->workspace_limit)->toBeNull();
+    expect($plan->sort)->toBeInt()
+        ->and($plan->included_channels)->toBeInt();
 });

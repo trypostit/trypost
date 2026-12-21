@@ -12,7 +12,6 @@ return [
     ],
 
     'subscribe' => [
-        'billed_monthly' => 'Ditagih bulanan',
         'prices' => [
             'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
@@ -21,24 +20,9 @@ return [
     ],
 
     'plans' => [
-        'monthly' => 'Bulanan',
-        'yearly' => 'Tahunan',
-        'save_two_months' => 'Gratis 2 bulan',
         'per_month' => '/bulan',
         'per_year' => '/tahun',
-        'workspaces_one' => 'Satu workspace',
-        'workspaces_unlimited' => 'Workspace tanpa batas',
-        'workspaces_tooltip' => 'Workspace adalah satu brand atau klien yang terpisah dari yang lain, dengan akun media sosial, tanda tangan, label, analitik, izin anggota, dan koneksi MCP-nya sendiri.',
         'current' => 'Paket saat ini',
-        'switch_to_yearly' => 'Beralih ke tahunan',
-        'switch_to_monthly' => 'Beralih ke bulanan',
-        'select' => 'Pilih :plan',
-        'upgrade' => 'Upgrade ke :plan',
-        'downgrade' => 'Downgrade ke :plan',
-        'billed_yearly_total' => 'Ditagih tahunan · :price (gratis 2 bulan)',
-        'channels_tagline' => 'Bayar hanya untuk kanal yang kamu hubungkan.',
-        'socials_tagline' => 'Paling cocok untuk kreator dan brand kecil.',
-        'workspaces_tagline' => 'Paling cocok untuk agensi dan bisnis yang lebih besar.',
         'everything_included' => 'Semua sudah termasuk',
         'features' => [
             'networks_all' => 'Termasuk semua media sosial',
@@ -65,7 +49,7 @@ return [
     ],
 
     'current_plan' => [
-        'monthly_price' => 'Harga bulanan Anda',
+        'monthly_subscription' => 'Langganan bulanan',
         'channels_capped' => ':count dari maksimal :included kanal terhubung',
         'move_per_channel' => 'Beralih ke harga per kanal',
         'breakdown' => [
@@ -128,9 +112,7 @@ return [
     ],
 
     'flash' => [
-        'plan_changed' => 'Kamu sekarang memakai paket :plan.',
         'cannot_manage' => 'Hanya pemilik akun yang bisa mengelola tagihan.',
-        'too_many_workspaces' => 'Kamu punya :count workspace. Paket ini mencakup :limit — hapus kelebihannya sebelum beralih.',
         'subscription_required' => 'Kamu perlu langganan aktif untuk memakai fitur AI.',
     ],
 

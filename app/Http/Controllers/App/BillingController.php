@@ -13,7 +13,6 @@ use App\Dto\Billing\ChannelCharge;
 use App\Enums\Billing\CheckoutOrigin;
 use App\Enums\Billing\Interval;
 use App\Http\Controllers\Concerns\LoadsTabProps;
-use App\Http\Requests\App\Billing\ChangePlanRequest;
 use App\Http\Resources\App\ChannelChargeResource;
 use App\Http\Resources\App\PaymentResource;
 use App\Http\Resources\App\PlanResource;
@@ -88,19 +87,6 @@ class BillingController extends Controller
                 'payments' => fn (): AnonymousResourceCollection => PaymentResource::collection(ListAccountPayments::execute($account)),
             ]),
         ]);
-    }
-
-    public function changePlan(ChangePlanRequest $request, ChangePlan $changePlan): SymfonyResponse
-    {
-        if (config('trypost.self_hosted')) {
-            return redirect()->route('app.calendar');
-        }
-
-        return $changePlan->execute(
-            $request->user()->account,
-            Plan::active()->findOrFail($request->validated('plan_id')),
-            Interval::from($request->validated('interval')),
-        );
     }
 
     /**

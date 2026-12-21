@@ -22,7 +22,6 @@ class PlanResource extends JsonResource
             'id' => $this->id,
             'slug' => $this->slug->value,
             'name' => $this->name,
-            'workspace_limit' => $this->workspace_limit,
             'included_channels' => $this->included_channels,
             'bills_extra_channels' => $this->bills_extra_channels,
             'has_yearly_price' => filled($this->stripe_yearly_price_id),

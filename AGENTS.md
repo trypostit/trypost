@@ -404,23 +404,23 @@ Standing constraints:
 - There are no fm1 coupon or promotion code envs any more (`STRIPE_*_FIRST_MONTH_COUPON_ID` and `CASHIER_ALLOW_PROMOTION_CODES` were removed in October 2026). Every offer reaches an account through its link, or as the default offer (see "Offers"): the 7-day trial (`ft7d`, `trial_days` 8 because Stripe Checkout counts the trial one day short and shows 8 as 7 days, `first_subscription_only`), the 7-day trial without a card (`ft7dnc`, `first_subscription_only`, so a former customer can never take free days again, `trial_days` 7: it never opens Stripe, so the generic trial lasts exactly what the row says), the `$1` first month (`fm1`, `first_subscription_only`) and Black Friday (`bf26`). An owner left without a usable offer (no link, or none they can still use) gets the default offer an admin marked; with no default, they pay the full price. Do not reintroduce a checkout env.
 - First-subscription offers skip an account with a prior real subscription (`incomplete` / `incomplete_expired` still qualify).
 - An owner without app access is always sent to the plan step (`EnsureAccountReady`, the old subscribe route): it sends them back to the first unanswered step, so a new owner still starts at persona while a former customer lands on the plan directly.
-- Welcome checkout is the last Welcome step, the plan step (`app.welcome.plan.store`): it shows only the per-channel plan and always opens Stripe Checkout on its monthly price (see "Plans, channels and the workspace limit"). Offers apply there and, coupons only, at **Subscribe now** on billing.
-- An offer with `requires_card = false` and `trial_days` (`Offer::startsWithoutCard()`) never opens Stripe: the Welcome plan step starts Cashier's generic trial (`StartGenericTrial`: `accounts.trial_ends_at`, the per-channel `plan_id`, the redemption, `trial.started`) and goes on to Processing (owner decision October 2026). The account has app access while it lasts (`Account::hasAppAccess()` = subscribed or `onGenericTrial()`), billing shows the trial and **Subscribe now** (`app.billing.checkout`), a Checkout on the plan's monthly price charged at once, without carrying the days left of the trial (owner decision October 2026), applies a coupon offer claimed meanwhile (never a trial) and returns to billing after paying (`app.billing.processing?from=billing`, read through `CheckoutOrigin`). Changing plan during the trial (the workspace upgrade picker; billing shows only Subscribe now) opens the same Checkout on the picked plan and interval, under the same `swapPlan` rules, which allow a generic trial. Only the per-channel plan gets an offer (`StartSubscriptionCheckout::qualifiesForOffer()`). An old subscription ending during the trial leaves its plan alone, and a second submit of the no-card trial starts nothing. The Welcome no-card trial goes through Processing too (`from=welcome`, ready at once), which opens the schedule like a paid checkout. Cashier's `customer.subscription.created` handler clears `trial_ends_at`. When the trial ends without a subscription, access stops and the owner is back at Welcome. Every other offer goes through Stripe Checkout and asks for a card.
+- Welcome checkout is the last Welcome step, the plan step (`app.welcome.plan.store`): it shows only the per-channel plan and always opens Stripe Checkout on its monthly price (see "Plans, channels and workspaces"). Offers apply there and, coupons only, at **Subscribe now** on billing.
+- An offer with `requires_card = false` and `trial_days` (`Offer::startsWithoutCard()`) never opens Stripe: the Welcome plan step starts Cashier's generic trial (`StartGenericTrial`: `accounts.trial_ends_at`, the per-channel `plan_id`, the redemption, `trial.started`) and goes on to Processing (owner decision October 2026). The account has app access while it lasts (`Account::hasAppAccess()` = subscribed or `onGenericTrial()`), billing shows the trial and **Subscribe now** (`app.billing.checkout`), a Checkout on the plan's monthly price charged at once, without carrying the days left of the trial (owner decision October 2026), applies a coupon offer claimed meanwhile (never a trial) and returns to billing after paying (`app.billing.processing?from=billing`, read through `CheckoutOrigin`). Only the per-channel plan gets an offer (`StartSubscriptionCheckout::qualifiesForOffer()`). An old subscription ending during the trial leaves its plan alone, and a second submit of the no-card trial starts nothing. The Welcome no-card trial goes through Processing too (`from=welcome`, ready at once), which opens the schedule like a paid checkout. Cashier's `customer.subscription.created` handler clears `trial_ends_at`. When the trial ends without a subscription, access stops and the owner is back at Welcome. Every other offer goes through Stripe Checkout and asks for a card.
 - Prefer documenting durable billing decisions here (and in `AGENTS.md`) — do **not** create a `.ai/` rules folder for this project.
 
-## Plans, channels and the workspace limit
+## Plans, channels and workspaces
 
 TryPost sells one plan, billed per channel (ENG-53, owner decision December
 2026): $19/month with 5 channels, $3 for each channel from the 6th to the 100th,
 $1 from the 101st on. Workspaces and members are unlimited, and there is no
 yearly price. The older flat plans stay for the subscribers already on them.
 
-| slug | name | price | included_channels | bills_extra_channels | workspace_limit |
-| --- | --- | --- | --- | --- | --- |
-| `channels` | Socials | graduated: 5 for $19, then $3, then $1 | 5 | true | `null` (unlimited) |
-| `socials` | Socials (legacy) | $19/mo, $190/yr | 30 | false | 1 |
-| `workspaces` | Workspaces (legacy) | $99/mo, $990/yr | 30 | false | `null` |
-| `workspace` | Workspace (legacy, archived) | $12/mo per workspace | 30 | false | 1 |
+| slug | name | price | included_channels | bills_extra_channels |
+| --- | --- | --- | --- | --- |
+| `channels` | Socials | graduated: 5 for $19, then $3, then $1 | 5 | true |
+| `socials` | Socials (legacy) | $19/mo, $190/yr | 30 | false |
+| `workspaces` | Workspaces (legacy) | $99/mo, $990/yr | 30 | false |
+| `workspace` | Workspace (legacy, archived) | $12/mo per workspace | 30 | false |
 
 - **Plans differ by data, never by slug.** Two columns decide everything:
   `plans.included_channels` (what the price covers) and
@@ -483,41 +483,22 @@ yearly price. The older flat plans stay for the subscribers already on them.
 - **Tracking:** `billing.channels_changed` (from, to) and `billing.legacy_moved`
   from `ApplyChannelCount`, and the review's `billing.channels_review_moved`,
   `_reduced` and `_cancelled` (`ChannelBillingEvent`, `TrackChannelBilling`).
-- **The workspace cap** still lives in `plans.workspace_limit` (`null` is
-  unlimited), read through `Account::workspaceLimit()` /
-  `Account::canCreateWorkspace()`. A **missing** `plan_id` is not unlimited: it
-  may create only the signup workspace (`count === 0`).
-- `WorkspacePolicy::create()` is owner-only. The cap is not a permission and the
-  server decides it, never the browser's shared props (owner decision October
-  2026), through `User::atWorkspaceLimit()` (`workspaceLimitApplies()`: never
-  self-hosted, never the first workspace).
-  - Every "new workspace" entry point (sidebar workspace menu, workspaces list)
-    asks first with a non-navigating `useHttp` POST to
-    `app.workspaces.creation-check.store` (`useWorkspaceLimit().createOrUpgrade`).
-    `{ allowed: false }` opens the `WorkspaceUpgradeDialog` in place, on the page
-    the user is on; `allowed: true` (or a failed check) visits
-    `app.workspaces.create`. A refused check tracks `workspace.limit_hit`.
-  - GET `/workspaces/create` is never shown at the cap: it tracks
-    `workspace.limit_hit` and redirects to `app.workspaces.index` with
-    `workspaces.limit_reached`. Without a subscription it still goes to billing.
-  - POST at the cap is refused the same way (to the list, not 403'd, never to create),
-    tracked once by `store` itself after its transaction.
+- **Workspaces are unlimited on every plan**, legacy included (owner decision
+  December 2026): the channel count is the only limit. `plans.workspace_limit`,
+  the workspace upgrade dialog and its creation check were removed; do not
+  bring a workspace cap back. `WorkspacePolicy::create()` is owner-only, and a
+  workspace after the first needs a subscription
+  (`User::createsAdditionalWorkspace()`: never self-hosted), else creating one
+  sends the owner to billing.
 - Welcome's plan step (`app.welcome.plan`, after the current-tool step) shows
   only the per-channel plan and checks it out on the account's channel count
   (the first tier charges $19 for up to 5, so nobody pays less), so an offer's
-  price is always about it. The same
-  `PlanPicker` drives plan changes in the workspace upgrade dialog
-  (`app.billing.change-plan`); archived plans never appear in it. The billing
-  page offers no plan picker: a legacy subscriber switches through "Switch to
-  per-channel pricing" (`ChannelChargeDialog`, `app.billing.channels.move.store`),
-  and the per-channel plan has nothing to change to.
-  A change is a `swap()` to another price id (with the channel quantity on the
-  per-channel plan). A swap to a yearly price drops the subscription's discount
-  (`ChangePlan`, `discounts: ''`; owner decision October 2026): an offer's
-  coupon would otherwise take its percentage off a whole year. A monthly swap
-  keeps it. `accounts.plan_id` is written by `changePlan` after a successful
-  `swap()` only when the subscription is `active` or `trialing` (so create
-  works before the webhook). Welcome checkout never writes it —
+  price is always about it. There is no plan picker anywhere: a legacy
+  subscriber switches through "Switch to per-channel pricing"
+  (`ChannelChargeDialog`, `app.billing.channels.move.store`), and the
+  per-channel plan has nothing to change to. Subscribe now on billing
+  (`ChangePlan`, under `AccountPolicy::swapPlan`) only opens a Checkout for a
+  generic trial. Welcome checkout never writes `plan_id` —
   `StartSubscriptionCheckout` **clears** a leftover `plan_id` so Processing
   cannot treat a stale row as paid. The `customer.subscription.created` /
   `updated` webhook maps the price to its plan (`Plan::forStripePrices`) and

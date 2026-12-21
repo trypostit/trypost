@@ -149,3 +149,25 @@ test('store creates an additional workspace with no count limit', function () {
     $response->assertRedirect(route('app.posts.index'));
     expect($this->account->workspaces()->count())->toBe(2);
 });
+
+test('a subscriber on any plan creates as many workspaces as it wants', function (PlanSlug $slug) {
+    config(['trypost.self_hosted' => false]);
+    $this->account->update(['plan_id' => Plan::where('slug', $slug)->value('id')]);
+    subscribeAccount($this->account);
+
+    foreach (['Second workspace', 'Third workspace'] as $name) {
+        $this->actingAs($this->user->fresh())
+            ->get(route('app.workspaces.create'))
+            ->assertOk();
+
+        $this->actingAs($this->user->fresh())
+            ->post(route('app.workspaces.store'), ['name' => $name])
+            ->assertRedirect(route('app.posts.index'));
+    }
+
+    expect($this->account->workspaces()->count())->toBe(3);
+})->with([
+    'per channel' => [PlanSlug::Channels],
+    'socials (legacy)' => [PlanSlug::Socials],
+    'workspace (legacy, archived)' => [PlanSlug::Workspace],
+]);

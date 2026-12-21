@@ -12,7 +12,6 @@ return [
     ],
 
     'subscribe' => [
-        'billed_monthly' => 'Aylık faturalandırılır',
         'prices' => [
             'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
@@ -21,24 +20,9 @@ return [
     ],
 
     'plans' => [
-        'monthly' => 'Aylık',
-        'yearly' => 'Yıllık',
-        'save_two_months' => '2 ay ücretsiz',
         'per_month' => '/ay',
         'per_year' => '/yıl',
-        'workspaces_one' => 'Bir workspace',
-        'workspaces_unlimited' => 'Sınırsız workspace',
-        'workspaces_tooltip' => 'Workspace, diğerlerinden ayrı tutulan tek bir marka veya müşteridir: kendi sosyal medya hesapları, imzaları, etiketleri, analizleri, üye izinleri ve MCP bağlantısı vardır.',
         'current' => 'Mevcut plan',
-        'switch_to_yearly' => 'Yıllığa geç',
-        'switch_to_monthly' => 'Aylığa geç',
-        'select' => ':plan seç',
-        'upgrade' => ':plan’e yükselt',
-        'downgrade' => ':plan’e düşür',
-        'billed_yearly_total' => 'Yıllık faturalandırılır · :price (2 ay bedava)',
-        'channels_tagline' => 'Yalnızca bağladığınız kanallar için ödeyin.',
-        'socials_tagline' => 'İçerik üreticileri ve küçük markalar için.',
-        'workspaces_tagline' => 'Ajanslar ve büyük işletmeler için.',
         'everything_included' => 'Her şey dahil',
         'features' => [
             'networks_all' => 'Tüm sosyal ağlar dahil',
@@ -65,7 +49,7 @@ return [
     ],
 
     'current_plan' => [
-        'monthly_price' => 'Aylık ücretiniz',
+        'monthly_subscription' => 'Aylık abonelik',
         'channels_capped' => ':count / en fazla :included kanal bağlı',
         'move_per_channel' => 'Kanal başına fiyata geçin',
         'breakdown' => [
@@ -128,9 +112,7 @@ return [
     ],
 
     'flash' => [
-        'plan_changed' => 'Artık :plan planındasınız.',
         'cannot_manage' => 'Faturalandırmayı yalnızca hesap sahibi yönetebilir.',
-        'too_many_workspaces' => ':count workspace\'iniz var. Bu plan :limit içeriyor — geçmeden önce fazlaları silin.',
         'subscription_required' => 'AI özelliklerini kullanmak için etkin bir abonelik gereklidir.',
     ],
 

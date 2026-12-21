@@ -12,7 +12,6 @@ return [
     ],
 
     'subscribe' => [
-        'billed_monthly' => 'Facturé mensuellement',
         'prices' => [
             'channels' => ['monthly' => '19 $'],
             'socials' => ['monthly' => '19 $', 'yearly_per_month' => '15,83 $', 'yearly' => '190 $'],
@@ -21,24 +20,9 @@ return [
     ],
 
     'plans' => [
-        'monthly' => 'Mensuel',
-        'yearly' => 'Annuel',
-        'save_two_months' => '2 mois offerts',
         'per_month' => '/mois',
         'per_year' => '/an',
-        'workspaces_one' => 'Un espace de travail',
-        'workspaces_unlimited' => 'Espaces de travail illimités',
-        'workspaces_tooltip' => 'Un espace de travail correspond à une marque ou un client, séparé des autres : ses propres réseaux sociaux, signatures, libellés, statistiques, permissions des membres et connexion MCP.',
         'current' => 'Offre actuelle',
-        'switch_to_yearly' => 'Passer à l’annuel',
-        'switch_to_monthly' => 'Passer au mensuel',
-        'select' => 'Choisir :plan',
-        'upgrade' => 'Passer à :plan',
-        'downgrade' => 'Revenir à :plan',
-        'billed_yearly_total' => 'Facturé annuellement · :price (2 mois offerts)',
-        'channels_tagline' => 'Payez seulement les canaux que vous connectez.',
-        'socials_tagline' => 'Idéal pour les créateurs et petites marques.',
-        'workspaces_tagline' => 'Idéal pour les agences et grandes entreprises.',
         'everything_included' => 'Tout est inclus',
         'features' => [
             'networks_all' => 'Tous les réseaux sociaux inclus',
@@ -65,7 +49,7 @@ return [
     ],
 
     'current_plan' => [
-        'monthly_price' => 'Votre prix mensuel',
+        'monthly_subscription' => 'Abonnement mensuel',
         'channels_capped' => ':count canaux connectés sur :included maximum',
         'move_per_channel' => 'Passer au prix par canal',
         'breakdown' => [
@@ -128,9 +112,7 @@ return [
     ],
 
     'flash' => [
-        'plan_changed' => 'Vous êtes maintenant sur le forfait :plan.',
         'cannot_manage' => 'Seul le propriétaire du compte peut gérer la facturation.',
-        'too_many_workspaces' => 'Vous avez :count espaces de travail. Cette offre en inclut :limit — supprimez les extras avant de changer.',
         'subscription_required' => 'Un abonnement actif est requis pour utiliser les fonctionnalités d\'IA.',
     ],
 

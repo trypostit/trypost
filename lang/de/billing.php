@@ -12,7 +12,6 @@ return [
     ],
 
     'subscribe' => [
-        'billed_monthly' => 'Monatlich abgerechnet',
         'prices' => [
             'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
@@ -21,24 +20,9 @@ return [
     ],
 
     'plans' => [
-        'monthly' => 'Monatlich',
-        'yearly' => 'Jährlich',
-        'save_two_months' => '2 Monate gratis',
         'per_month' => '/Monat',
         'per_year' => '/Jahr',
-        'workspaces_one' => 'Ein Workspace',
-        'workspaces_unlimited' => 'Unbegrenzte Workspaces',
-        'workspaces_tooltip' => 'Ein Workspace ist eine Marke oder ein Kunde, getrennt von allen anderen: mit eigenen Social-Media-Konten, Signaturen, Labels, Analytics, Mitgliederrechten und MCP-Verbindung.',
         'current' => 'Aktueller Tarif',
-        'switch_to_yearly' => 'Zu jährlich wechseln',
-        'switch_to_monthly' => 'Zu monatlich wechseln',
-        'select' => ':plan wählen',
-        'upgrade' => 'Auf :plan upgraden',
-        'downgrade' => 'Auf :plan downgraden',
-        'billed_yearly_total' => 'Jährlich abgerechnet · :price (2 Monate gratis)',
-        'channels_tagline' => 'Zahle nur für die Kanäle, die du verbindest.',
-        'socials_tagline' => 'Ideal für Creator und kleine Marken.',
-        'workspaces_tagline' => 'Ideal für Agenturen und größere Unternehmen.',
         'everything_included' => 'Alles inklusive',
         'features' => [
             'networks_all' => 'Alle sozialen Netzwerke inklusive',
@@ -65,7 +49,7 @@ return [
     ],
 
     'current_plan' => [
-        'monthly_price' => 'Dein Monatspreis',
+        'monthly_subscription' => 'Monatsabo',
         'channels_capped' => ':count von bis zu :included Kanälen verbunden',
         'move_per_channel' => 'Zum Preis pro Kanal wechseln',
         'breakdown' => [
@@ -128,9 +112,7 @@ return [
     ],
 
     'flash' => [
-        'plan_changed' => 'Du nutzt jetzt den Tarif :plan.',
         'cannot_manage' => 'Nur der Kontoinhaber kann die Abrechnung verwalten.',
-        'too_many_workspaces' => 'Du hast :count Workspaces. Dieser Tarif umfasst :limit — lösche die überzähligen, bevor du wechselst.',
         'subscription_required' => 'Für die Nutzung der KI-Funktionen ist ein aktives Abonnement erforderlich.',
     ],
 

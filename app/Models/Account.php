@@ -283,34 +283,6 @@ class Account extends Model
         return $this->subscribed(self::SUBSCRIPTION_NAME) || $this->onGenericTrial();
     }
 
-    public function workspaceLimit(): ?int
-    {
-        if (config('trypost.self_hosted')) {
-            return null;
-        }
-
-        if ($this->plan === null) {
-            return 1;
-        }
-
-        return $this->plan->workspace_limit;
-    }
-
-    public function canCreateWorkspace(): bool
-    {
-        if (config('trypost.self_hosted')) {
-            return true;
-        }
-
-        $limit = $this->workspaceLimit();
-
-        if ($limit === null) {
-            return true;
-        }
-
-        return $this->workspaces()->count() < $limit;
-    }
-
     public function billableChannelCount(): int
     {
         return $this->socialAccounts()->count();

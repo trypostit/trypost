@@ -12,7 +12,6 @@ return [
     ],
 
     'subscribe' => [
-        'billed_monthly' => 'Щомісячна оплата',
         'prices' => [
             'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
@@ -21,24 +20,9 @@ return [
     ],
 
     'plans' => [
-        'monthly' => 'Щомісяця',
-        'yearly' => 'Щороку',
-        'save_two_months' => '2 місяці безкоштовно',
         'per_month' => '/місяць',
         'per_year' => '/рік',
-        'workspaces_one' => 'Один workspace',
-        'workspaces_unlimited' => 'Необмежена кількість workspace',
-        'workspaces_tooltip' => 'Workspace — це один бренд або клієнт, відокремлений від інших: власні соцмережі, підписи, мітки, аналітика, права учасників і підключення MCP.',
         'current' => 'Поточний план',
-        'switch_to_yearly' => 'Перейти на річний',
-        'switch_to_monthly' => 'Перейти на місячний',
-        'select' => 'Обрати :plan',
-        'upgrade' => 'Перейти на :plan',
-        'downgrade' => 'Понизити до :plan',
-        'billed_yearly_total' => 'Оплата раз на рік · :price (2 місяці безкоштовно)',
-        'channels_tagline' => 'Платіть лише за підключені канали.',
-        'socials_tagline' => 'Для авторів і невеликих брендів.',
-        'workspaces_tagline' => 'Для агентств і великого бізнесу.',
         'everything_included' => 'Усе включено',
         'features' => [
             'networks_all' => 'Усі соцмережі включено',
@@ -65,7 +49,7 @@ return [
     ],
 
     'current_plan' => [
-        'monthly_price' => 'Ваша щомісячна ціна',
+        'monthly_subscription' => 'Щомісячна підписка',
         'channels_capped' => 'Підключено каналів: :count з :included',
         'move_per_channel' => 'Перейти на оплату за канал',
         'breakdown' => [
@@ -128,9 +112,7 @@ return [
     ],
 
     'flash' => [
-        'plan_changed' => 'Ви перейшли на план :plan.',
         'cannot_manage' => 'Лише власник облікового запису може керувати оплатою.',
-        'too_many_workspaces' => 'У вас :count workspace. Цей план включає :limit — видаліть зайві перед зміною.',
         'subscription_required' => 'Для використання AI-функцій потрібна активна підписка.',
     ],
 

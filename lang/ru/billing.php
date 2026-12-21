@@ -12,7 +12,6 @@ return [
     ],
 
     'subscribe' => [
-        'billed_monthly' => 'Ежемесячная оплата',
         'prices' => [
             'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
@@ -21,24 +20,9 @@ return [
     ],
 
     'plans' => [
-        'monthly' => 'Ежемесячно',
-        'yearly' => 'Ежегодно',
-        'save_two_months' => '2 месяца бесплатно',
         'per_month' => '/месяц',
         'per_year' => '/год',
-        'workspaces_one' => 'Один workspace',
-        'workspaces_unlimited' => 'Неограниченное число workspace',
-        'workspaces_tooltip' => 'Workspace — это один бренд или клиент, отделённый от остальных: свои соцсети, подписи, метки, аналитика, права участников и подключение MCP.',
         'current' => 'Текущий план',
-        'switch_to_yearly' => 'Перейти на годовой',
-        'switch_to_monthly' => 'Перейти на месячный',
-        'select' => 'Выбрать :plan',
-        'upgrade' => 'Перейти на :plan',
-        'downgrade' => 'Понизить до :plan',
-        'billed_yearly_total' => 'Оплата раз в год · :price (2 месяца бесплатно)',
-        'channels_tagline' => 'Платите только за подключённые каналы.',
-        'socials_tagline' => 'Для авторов и небольших брендов.',
-        'workspaces_tagline' => 'Для агентств и крупного бизнеса.',
         'everything_included' => 'Всё включено',
         'features' => [
             'networks_all' => 'Все соцсети включены',
@@ -65,7 +49,7 @@ return [
     ],
 
     'current_plan' => [
-        'monthly_price' => 'Ваша ежемесячная цена',
+        'monthly_subscription' => 'Ежемесячная подписка',
         'channels_capped' => 'Подключено каналов: :count из :included',
         'move_per_channel' => 'Перейти на оплату за канал',
         'breakdown' => [
@@ -128,9 +112,7 @@ return [
     ],
 
     'flash' => [
-        'plan_changed' => 'Вы перешли на тариф :plan.',
         'cannot_manage' => 'Управлять оплатой может только владелец аккаунта.',
-        'too_many_workspaces' => 'У вас :count workspace. Этот план включает :limit — удалите лишние перед сменой.',
         'subscription_required' => 'Для использования функций ИИ требуется активная подписка.',
     ],
 

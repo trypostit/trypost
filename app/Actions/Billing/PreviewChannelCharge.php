@@ -130,10 +130,10 @@ class PreviewChannelCharge
         return max(0, $last - $from + 1);
     }
 
-    private function tierTotal(StripeObject $tier, int $channels, string $currency): ?string
+    private function tierTotal(StripeObject $tier, int $channels, string $currency): string
     {
         if ($channels === 0) {
-            return null;
+            return $this->format(0, $currency);
         }
 
         $cents = (int) data_get($tier, 'flat_amount') + ((int) data_get($tier, 'unit_amount') * $channels);

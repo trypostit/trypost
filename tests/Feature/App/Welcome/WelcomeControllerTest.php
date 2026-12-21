@@ -197,7 +197,6 @@ test('plan shows the per-channel plan', function () {
         ->assertInertia(fn ($page) => $page
             ->component('app/welcome/Plan', false)
             ->where('plan.slug', Slug::Channels->value)
-            ->where('plan.workspace_limit', null)
             ->where('plan.included_channels', 5)
             ->where('plan.bills_extra_channels', true)
         );

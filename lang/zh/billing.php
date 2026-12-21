@@ -12,7 +12,6 @@ return [
     ],
 
     'subscribe' => [
-        'billed_monthly' => '按月计费',
         'prices' => [
             'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
@@ -21,24 +20,9 @@ return [
     ],
 
     'plans' => [
-        'monthly' => '按月',
-        'yearly' => '按年',
-        'save_two_months' => '免两个月',
         'per_month' => '/月',
         'per_year' => '/年',
-        'workspaces_one' => '一个工作区',
-        'workspaces_unlimited' => '无限工作区',
-        'workspaces_tooltip' => '一个工作区对应一个品牌或客户，与其他工作区相互隔离：拥有自己的社交账号、签名、标签、数据分析、成员权限和 MCP 连接。',
         'current' => '当前套餐',
-        'switch_to_yearly' => '切换到年付',
-        'switch_to_monthly' => '切换到月付',
-        'select' => '选择 :plan',
-        'upgrade' => '升级到 :plan',
-        'downgrade' => '降级到 :plan',
-        'billed_yearly_total' => '按年计费 · :price（免两个月）',
-        'channels_tagline' => '只为连接的频道付费。',
-        'socials_tagline' => '适合创作者和小品牌。',
-        'workspaces_tagline' => '适合代理商和大型业务。',
         'everything_included' => '全部包含',
         'features' => [
             'networks_all' => '包含所有社交平台',
@@ -65,7 +49,7 @@ return [
     ],
 
     'current_plan' => [
-        'monthly_price' => '你的月费',
+        'monthly_subscription' => '月度订阅',
         'channels_capped' => '已连接 :count 个频道，最多 :included 个',
         'move_per_channel' => '改为按频道计费',
         'breakdown' => [
@@ -128,9 +112,7 @@ return [
     ],
 
     'flash' => [
-        'plan_changed' => '你现在使用的是 :plan 套餐。',
         'cannot_manage' => '只有账户所有者才能管理账单。',
-        'too_many_workspaces' => '你有 :count 个工作区。此套餐包含 :limit 个 — 切换前请先删除多余的。',
         'subscription_required' => '使用 AI 功能需要有效的订阅。',
     ],
 

@@ -12,7 +12,6 @@ return [
     ],
 
     'subscribe' => [
-        'billed_monthly' => '月払い',
         'prices' => [
             'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
@@ -21,24 +20,9 @@ return [
     ],
 
     'plans' => [
-        'monthly' => '月額',
-        'yearly' => '年額',
-        'save_two_months' => '2か月分無料',
         'per_month' => '/月',
         'per_year' => '/年',
-        'workspaces_one' => 'ワークスペース 1 つ',
-        'workspaces_unlimited' => '無制限のワークスペース',
-        'workspaces_tooltip' => 'ワークスペースは 1 つのブランドや顧客ごとの独立した領域です。SNS アカウント、署名、ラベル、アナリティクス、メンバー権限、MCP 接続をそれぞれ個別に持ちます。',
         'current' => '現在のプラン',
-        'switch_to_yearly' => '年払いに切り替え',
-        'switch_to_monthly' => '月払いに切り替え',
-        'select' => ':plan を選ぶ',
-        'upgrade' => ':plan にアップグレード',
-        'downgrade' => ':plan にダウングレード',
-        'billed_yearly_total' => '年払い · :price（2か月分無料）',
-        'channels_tagline' => '接続したチャンネルの分だけお支払い。',
-        'socials_tagline' => 'クリエイターや小規模ブランド向け。',
-        'workspaces_tagline' => '代理店や大規模ビジネス向け。',
         'everything_included' => 'すべて含まれます',
         'features' => [
             'networks_all' => 'すべてのSNSに対応',
@@ -65,7 +49,7 @@ return [
     ],
 
     'current_plan' => [
-        'monthly_price' => '月額料金',
+        'monthly_subscription' => '月額プラン',
         'channels_capped' => '接続中のチャンネル :count件（上限:included件）',
         'move_per_channel' => 'チャンネルごとの料金に切り替え',
         'breakdown' => [
@@ -128,9 +112,7 @@ return [
     ],
 
     'flash' => [
-        'plan_changed' => ':plan プランに変更されました。',
         'cannot_manage' => 'お支払いを管理できるのはアカウントのオーナーのみです。',
-        'too_many_workspaces' => 'ワークスペースが :count あります。このプランは :limit までです。切り替える前に余分なものを削除してください。',
         'subscription_required' => 'AI 機能を使用するには有効なサブスクリプションが必要です。',
     ],
 

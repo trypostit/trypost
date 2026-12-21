@@ -145,14 +145,6 @@ const showsPlanName = computed((): boolean => {
     return filled(props.plan);
 });
 
-const planTitle = ($t: (key: string) => string): string => {
-    if (filled(props.plan) && showsPlanName.value) {
-        return props.plan.name;
-    }
-
-    return $t('billing.current_plan.monthly_price');
-};
-
 const priceBreakdown = computed((): ChannelCharge | null => {
     const charge = props.channelCharge;
 
@@ -238,15 +230,27 @@ const openMove = (): void => {
                         data-testid="billing-current-plan"
                     >
                         <div
-                            class="flex flex-col gap-6 p-6 sm:flex-row sm:items-end sm:justify-between"
+                            class="m-3 flex flex-col gap-4 rounded-lg bg-muted p-5 sm:flex-row sm:items-center sm:justify-between"
                         >
                             <div class="flex min-w-0 flex-col gap-1.5">
-                                <div class="flex flex-wrap items-center gap-2">
+                                <div class="flex flex-wrap items-center gap-3">
                                     <p
+                                        v-if="channels.bills_extra"
                                         class="text-lg leading-tight font-medium text-foreground"
                                         data-testid="billing-current-plan-name"
                                     >
-                                        {{ planTitle($t) }}
+                                        {{
+                                            $t(
+                                                'billing.current_plan.monthly_subscription',
+                                            )
+                                        }}
+                                    </p>
+                                    <p
+                                        v-else-if="showsPlanName"
+                                        class="text-lg leading-tight font-medium text-foreground"
+                                        data-testid="billing-current-plan-name"
+                                    >
+                                        {{ plan?.name }}
                                     </p>
                                     <Badge
                                         v-if="subscriptionStatus"
@@ -291,29 +295,8 @@ const openMove = (): void => {
                             <div
                                 class="flex flex-col items-start gap-4 sm:items-end"
                             >
-                                <Deferred
-                                    v-if="channels.bills_extra"
-                                    data="channelCharge"
-                                >
-                                    <template #fallback>
-                                        <Skeleton class="h-9 w-32" />
-                                    </template>
-                                    <p
-                                        class="flex items-baseline gap-1.5 tabular-nums"
-                                        data-testid="billing-current-plan-price"
-                                    >
-                                        <span
-                                            class="text-3xl leading-9 font-strong tracking-tight text-foreground [word-spacing:-0.15em]"
-                                        >
-                                            {{ channelCharge?.monthly }}
-                                        </span>
-                                        <span class="text-base text-foreground">
-                                            {{ $t('billing.plans.per_month') }}
-                                        </span>
-                                    </p>
-                                </Deferred>
                                 <p
-                                    v-else-if="priceKey"
+                                    v-if="priceKey"
                                     class="flex items-baseline gap-1.5 tabular-nums"
                                     data-testid="billing-current-plan-price"
                                 >
@@ -350,8 +333,8 @@ const openMove = (): void => {
                             data="channelCharge"
                         >
                             <template #fallback>
-                                <div class="px-6 pb-6">
-                                    <Skeleton class="h-32 w-full rounded-xl" />
+                                <div class="px-8 pt-2 pb-6">
+                                    <Skeleton class="h-28 w-full" />
                                 </div>
                             </template>
                             <ChannelPriceBreakdown

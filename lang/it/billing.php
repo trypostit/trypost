@@ -12,7 +12,6 @@ return [
     ],
 
     'subscribe' => [
-        'billed_monthly' => 'Fatturazione mensile',
         'prices' => [
             'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
@@ -21,24 +20,9 @@ return [
     ],
 
     'plans' => [
-        'monthly' => 'Mensile',
-        'yearly' => 'Annuale',
-        'save_two_months' => '2 mesi gratis',
         'per_month' => '/mese',
         'per_year' => '/anno',
-        'workspaces_one' => 'Un workspace',
-        'workspaces_unlimited' => 'Workspace illimitati',
-        'workspaces_tooltip' => 'Un workspace è un brand o un cliente, separato dagli altri: con i propri account social, firme, etichette, analytics, permessi dei membri e connessione MCP.',
         'current' => 'Piano attuale',
-        'switch_to_yearly' => 'Passa all’annuale',
-        'switch_to_monthly' => 'Passa al mensile',
-        'select' => 'Scegli :plan',
-        'upgrade' => 'Fai upgrade a :plan',
-        'downgrade' => 'Fai downgrade a :plan',
-        'billed_yearly_total' => 'Fatturato annualmente · :price (2 mesi gratis)',
-        'channels_tagline' => 'Paghi solo i canali che colleghi.',
-        'socials_tagline' => 'Ideale per creator e piccole marche.',
-        'workspaces_tagline' => 'Ideale per agenzie e grandi attività.',
         'everything_included' => 'Tutto incluso',
         'features' => [
             'networks_all' => 'Tutti i social network inclusi',
@@ -65,7 +49,7 @@ return [
     ],
 
     'current_plan' => [
-        'monthly_price' => 'Il tuo prezzo mensile',
+        'monthly_subscription' => 'Abbonamento mensile',
         'channels_capped' => ':count canali collegati su un massimo di :included',
         'move_per_channel' => 'Passa al prezzo per canale',
         'breakdown' => [
@@ -128,9 +112,7 @@ return [
     ],
 
     'flash' => [
-        'plan_changed' => 'Ora sei sul piano :plan.',
         'cannot_manage' => 'Solo il proprietario dell\'account può gestire la fatturazione.',
-        'too_many_workspaces' => 'Hai :count workspace. Questo piano ne include :limit — elimina quelli extra prima di cambiare.',
         'subscription_required' => 'È richiesto un abbonamento attivo per usare le funzioni IA.',
     ],
 

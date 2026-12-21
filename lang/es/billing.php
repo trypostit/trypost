@@ -12,7 +12,6 @@ return [
     ],
 
     'subscribe' => [
-        'billed_monthly' => 'Facturado mensualmente',
         'prices' => [
             'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
@@ -21,24 +20,9 @@ return [
     ],
 
     'plans' => [
-        'monthly' => 'Mensual',
-        'yearly' => 'Anual',
-        'save_two_months' => '2 meses gratis',
         'per_month' => '/mes',
         'per_year' => '/año',
-        'workspaces_one' => 'Un workspace',
-        'workspaces_unlimited' => 'Workspaces ilimitados',
-        'workspaces_tooltip' => 'Un workspace es una marca o cliente, separado del resto: con sus propias redes sociales, firmas, etiquetas, analíticas, permisos de miembros y conexión MCP.',
         'current' => 'Plan actual',
-        'switch_to_yearly' => 'Cambiar a anual',
-        'switch_to_monthly' => 'Cambiar a mensual',
-        'select' => 'Elegir :plan',
-        'upgrade' => 'Mejorar a :plan',
-        'downgrade' => 'Bajar a :plan',
-        'billed_yearly_total' => 'Facturación anual · :price (2 meses gratis)',
-        'channels_tagline' => 'Paga solo por los canales que conectes.',
-        'socials_tagline' => 'Ideal para creadores y marcas pequeñas.',
-        'workspaces_tagline' => 'Ideal para agencias y negocios grandes.',
         'everything_included' => 'Todo incluido',
         'features' => [
             'networks_all' => 'Todas las redes sociales incluidas',
@@ -65,7 +49,7 @@ return [
     ],
 
     'current_plan' => [
-        'monthly_price' => 'Tu precio mensual',
+        'monthly_subscription' => 'Suscripción mensual',
         'channels_capped' => ':count de hasta :included canales conectados',
         'move_per_channel' => 'Pasar al precio por canal',
         'breakdown' => [
@@ -128,9 +112,7 @@ return [
     ],
 
     'flash' => [
-        'plan_changed' => 'Ahora estás en el plan :plan.',
         'cannot_manage' => 'Solo el propietario de la cuenta puede gestionar la facturación.',
-        'too_many_workspaces' => 'Tienes :count workspaces. Este plan incluye :limit — elimina los extra antes de cambiar.',
         'subscription_required' => 'Se requiere una suscripción activa para usar las funciones de IA.',
     ],
 
