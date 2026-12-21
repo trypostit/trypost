@@ -36,6 +36,7 @@ const props = withDefaults(
         step?: WelcomeStep;
         size?: MaxWidthSize;
         actionsSize?: MaxWidthSize;
+        stickyActions?: boolean;
     }>(),
     {
         title: undefined,
@@ -43,10 +44,19 @@ const props = withDefaults(
         step: undefined,
         size: '3xl',
         actionsSize: 'sm',
+        stickyActions: false,
     },
 );
 
 const page = usePage<SharedData>();
+
+const stickyActionsClass = computed((): string | undefined => {
+    if (!props.stickyActions) {
+        return undefined;
+    }
+
+    return 'sm:sticky sm:bottom-0 sm:z-10 sm:-mt-4 sm:border-t sm:border-border sm:bg-muted sm:py-4';
+});
 
 const languages = computed((): Language[] => {
     if (filled(page.props.languages)) {
@@ -202,6 +212,7 @@ const previousStep = computed(() =>
                     :class="[
                         'flex w-full flex-col items-center gap-3 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-10 max-sm:max-w-none max-sm:border-t max-sm:border-border max-sm:bg-card max-sm:px-4 max-sm:pt-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]',
                         maxWidthClass[actionsSize],
+                        stickyActionsClass,
                     ]"
                     data-testid="welcome-actions"
                 >

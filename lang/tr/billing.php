@@ -186,6 +186,7 @@ return [
             'move_button' => 'Yeni fiyatı gör',
             'remove_heading' => 'Kanalları kaldır',
             'remove_body' => 'Mevcut planınızda :included kanala kadar tutun. Gönderileri de onlarla birlikte silinir.',
+            'remove_pick' => 'Kaldırılacak kanalları seç',
             'remove_needed' => 'Kaldırmak için :count tane daha seçin',
             'remove_button' => 'Seçilenleri kaldır',
             'remove_confirm_title' => ':count kanal kaldırılsın mı?',

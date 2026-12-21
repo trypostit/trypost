@@ -186,6 +186,7 @@ return [
             'move_button' => 'Vedi il nuovo prezzo',
             'remove_heading' => 'Rimuovi canali',
             'remove_body' => 'Mantieni fino a :included canali nel piano attuale. I loro post vengono eliminati con loro.',
+            'remove_pick' => 'Scegli i canali da rimuovere',
             'remove_needed' => 'Selezionane altri :count',
             'remove_button' => 'Rimuovi selezionati',
             'remove_confirm_title' => 'Rimuovere :count canali?',

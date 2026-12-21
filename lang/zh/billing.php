@@ -186,6 +186,7 @@ return [
             'move_button' => '查看新价格',
             'remove_heading' => '移除频道',
             'remove_body' => '在当前套餐中最多保留 :included 个频道。被移除频道的帖子会一并删除。',
+            'remove_pick' => '选择要移除的频道',
             'remove_needed' => '再选择 :count 个进行移除',
             'remove_button' => '移除所选',
             'remove_confirm_title' => '移除 :count 个频道？',

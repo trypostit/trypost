@@ -186,6 +186,7 @@ return [
             'move_button' => 'Nieuwe prijs bekijken',
             'remove_heading' => 'Kanalen verwijderen',
             'remove_body' => 'Houd tot :included kanalen op je huidige abonnement. Hun berichten worden mee verwijderd.',
+            'remove_pick' => 'Kies de kanalen die je verwijdert',
             'remove_needed' => 'Kies er nog :count om te verwijderen',
             'remove_button' => 'Selectie verwijderen',
             'remove_confirm_title' => ':count kanalen verwijderen?',

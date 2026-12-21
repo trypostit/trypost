@@ -186,6 +186,7 @@ return [
             'move_button' => '新しい料金を見る',
             'remove_heading' => 'チャンネルを削除',
             'remove_body' => '現在のプランで:included件まで残せます。削除したチャンネルの投稿も削除されます。',
+            'remove_pick' => '削除するチャンネルを選択',
             'remove_needed' => 'あと:count件選択してください',
             'remove_button' => '選択したものを削除',
             'remove_confirm_title' => ':count件のチャンネルを削除しますか？',

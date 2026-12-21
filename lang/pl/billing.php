@@ -186,6 +186,7 @@ return [
             'move_button' => 'Zobacz nową cenę',
             'remove_heading' => 'Usuń kanały',
             'remove_body' => 'Zachowaj maksymalnie :included kanałów w obecnym planie. Ich posty zostaną usunięte razem z nimi.',
+            'remove_pick' => 'Wybierz kanały do usunięcia',
             'remove_needed' => 'Wybierz jeszcze :count do usunięcia',
             'remove_button' => 'Usuń zaznaczone',
             'remove_confirm_title' => 'Usunąć kanały (:count)?',

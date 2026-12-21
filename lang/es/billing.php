@@ -186,6 +186,7 @@ return [
             'move_button' => 'Ver el nuevo precio',
             'remove_heading' => 'Quitar canales',
             'remove_body' => 'Mantén hasta :included canales en tu plan actual. Sus publicaciones se eliminan con ellos.',
+            'remove_pick' => 'Elige los canales que vas a quitar',
             'remove_needed' => 'Selecciona :count más para quitar',
             'remove_button' => 'Quitar seleccionados',
             'remove_confirm_title' => '¿Quitar :count canales?',

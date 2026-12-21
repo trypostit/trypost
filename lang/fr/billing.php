@@ -186,6 +186,7 @@ return [
             'move_button' => 'Voir le nouveau prix',
             'remove_heading' => 'Retirer des canaux',
             'remove_body' => 'Gardez jusqu’à :included canaux sur votre forfait actuel. Leurs publications sont supprimées avec eux.',
+            'remove_pick' => 'Choisissez les canaux à retirer',
             'remove_needed' => 'Sélectionnez-en :count de plus',
             'remove_button' => 'Retirer la sélection',
             'remove_confirm_title' => 'Retirer :count canaux ?',

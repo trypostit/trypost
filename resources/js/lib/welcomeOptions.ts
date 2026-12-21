@@ -1,6 +1,8 @@
 import { IconCircleOff, IconDots } from '@tabler/icons-vue';
 import type { Component } from 'vue';
 
+import { getPlatformLogo } from '@/composables/usePlatformLogo';
+
 /**
  * A welcome option is drawn in a 36px tile: an emoji on a soft tint, or a
  * brand logo or a muted icon on a white tile that keeps its colors readable
@@ -83,6 +85,17 @@ export const softwareArt: Record<string, WelcomeOptionArt> = {
     none: icon(IconCircleOff),
     other: icon(IconDots),
 };
+
+export const channelsReviewArt: Record<string, WelcomeOptionArt> = {
+    move: emoji('🚀', 'violet'),
+    remove: emoji('✂️', 'amber'),
+    cancel: emoji('👋', 'slate'),
+};
+
+export const platformArt = (platform: string): WelcomeOptionArt => ({
+    logo: getPlatformLogo(platform),
+    tint: WHITE_TILE,
+});
 
 export const welcomeOptionArt = (
     options: Record<string, WelcomeOptionArt>,

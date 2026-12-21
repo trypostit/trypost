@@ -186,6 +186,7 @@ return [
             'move_button' => 'اعرض السعر الجديد',
             'remove_heading' => 'أزل قنوات',
             'remove_body' => 'احتفظ بما يصل إلى :included قناة في خطتك الحالية. تُحذف منشوراتها معها.',
+            'remove_pick' => 'اختر القنوات التي ستزيلها',
             'remove_needed' => 'اختر :count أخرى للإزالة',
             'remove_button' => 'أزل المحدد',
             'remove_confirm_title' => 'إزالة :count قناة؟',

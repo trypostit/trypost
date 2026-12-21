@@ -186,6 +186,7 @@ return [
             'move_button' => '새 요금 보기',
             'remove_heading' => '채널 삭제',
             'remove_body' => '현재 플랜에서 채널을 :included개까지 유지하세요. 해당 게시물도 함께 삭제됩니다.',
+            'remove_pick' => '삭제할 채널을 선택하세요',
             'remove_needed' => ':count개 더 선택하세요',
             'remove_button' => '선택 항목 삭제',
             'remove_confirm_title' => '채널 :count개를 삭제할까요?',

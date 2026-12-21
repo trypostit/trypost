@@ -186,6 +186,7 @@ return [
             'move_button' => 'See the new price',
             'remove_heading' => 'Remove channels',
             'remove_body' => 'Keep up to :included channels on your current plan. Their posts are deleted with them.',
+            'remove_pick' => 'Choose the channels to remove',
             'remove_needed' => 'Select :count more to remove',
             'remove_button' => 'Remove selected',
             'remove_confirm_title' => 'Remove :count channels?',

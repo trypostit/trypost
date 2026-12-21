@@ -186,6 +186,7 @@ return [
             'move_button' => 'Neuen Preis ansehen',
             'remove_heading' => 'Kanäle entfernen',
             'remove_body' => 'Behalte bis zu :included Kanäle in deinem aktuellen Tarif. Ihre Beiträge werden mit ihnen gelöscht.',
+            'remove_pick' => 'Wähle die Kanäle, die du entfernst',
             'remove_needed' => 'Noch :count zum Entfernen wählen',
             'remove_button' => 'Auswahl entfernen',
             'remove_confirm_title' => ':count Kanäle entfernen?',

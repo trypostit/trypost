@@ -186,6 +186,7 @@ return [
             'move_button' => 'Lihat harga baru',
             'remove_heading' => 'Hapus kanal',
             'remove_body' => 'Pertahankan hingga :included kanal di paketmu saat ini. Postingannya ikut terhapus.',
+            'remove_pick' => 'Pilih kanal yang akan dihapus',
             'remove_needed' => 'Pilih :count lagi untuk dihapus',
             'remove_button' => 'Hapus yang dipilih',
             'remove_confirm_title' => 'Hapus :count kanal?',

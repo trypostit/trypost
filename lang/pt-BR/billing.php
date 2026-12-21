@@ -186,6 +186,7 @@ return [
             'move_button' => 'Ver o novo valor',
             'remove_heading' => 'Remover canais',
             'remove_body' => 'Mantenha até :included canais no plano atual. Os posts deles são excluídos junto.',
+            'remove_pick' => 'Escolha os canais para remover',
             'remove_needed' => 'Selecione mais :count para remover',
             'remove_button' => 'Remover selecionados',
             'remove_confirm_title' => 'Remover :count canais?',
