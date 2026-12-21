@@ -3,12 +3,14 @@ name: Publish Docker image
 # Builds the production image and publishes it to GitHub Container Registry
 # (GHCR) on every version tag. amd64 and arm64 are built on native runners,
 # then stitched into one multi-arch manifest — no QEMU emulation.
+#
+# release/1.2 only publishes the 1.x → 2.x upgrade bridge as
+# ghcr.io/trypostit/trypost:1.2.0. It must never move latest, 1, 1.2 or 2.
 
 on:
   push:
     tags:
-      - 'v*.*.*'
-  workflow_dispatch:
+      - 'v1.2.0'
 
 env:
   REGISTRY: ghcr.io
@@ -65,8 +67,8 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             VITE_REVERB_APP_KEY=trypost-reverb-key
-          cache-from: type=gha,scope=${{ env.PLATFORM_PAIR }}
-          cache-to: type=gha,mode=max,scope=${{ env.PLATFORM_PAIR }}
+          cache-from: type=gha,scope=bridge-${{ env.PLATFORM_PAIR }}
+          cache-to: type=gha,mode=max,scope=bridge-${{ env.PLATFORM_PAIR }}
           outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
 
       - name: Export digest
@@ -106,11 +108,20 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          flavor: |
+            latest=false
           tags: |
             type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
-            type=raw,value=latest
+
+      - name: Refuse any tag but the bridge's
+        run: |
+          expected="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:1.2.0"
+          tags="$(jq -cr '.tags | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON")"
+          echo "Tags: ${tags}"
+          if [ "${tags}" != "${expected}" ]; then
+            echo "::error::Expected only ${expected}"
+            exit 1
+          fi
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
