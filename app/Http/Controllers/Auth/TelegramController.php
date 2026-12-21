@@ -41,6 +41,7 @@ class TelegramController extends SocialController
                 $request->user(),
                 blank($reconnectId) ? 1 : 0,
                 $request->boolean('confirm_charge'),
+                fn (): null => null,
             );
         } catch (ChannelChargeRefused $e) {
             throw ValidationException::withMessages(['confirm_charge' => $e->getMessage()]);

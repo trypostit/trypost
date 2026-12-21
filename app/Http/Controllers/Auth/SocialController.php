@@ -151,19 +151,18 @@ class SocialController extends Controller
 
         $reconnect = $this->reconnectAccount($workspace);
 
+        $identities = $request->validated('identities');
+
         try {
-            app(ReserveChannels::class)->execute(
+            $accounts = app(ReserveChannels::class)->execute(
                 $workspace->account,
                 $request->user(),
-                $pending->newIdentityCount($request->validated('identities')),
+                $pending->newIdentityCount($identities),
                 $request->boolean('confirm_charge'),
+                fn (): Collection => $this->connectIdentities($workspace, $pending->selected($identities), $reconnect),
             );
         } catch (ChannelChargeRefused $e) {
             return back()->withErrors(['confirm_charge' => $e->getMessage()]);
-        }
-
-        try {
-            $accounts = $this->connectIdentities($workspace, $pending->selected($request->validated('identities')), $reconnect);
         } catch (ConnectFlowException|NetworkAlreadyConnectedException $e) {
             return $this->failConnection($e->messageKey);
         } catch (Exception $e) {

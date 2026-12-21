@@ -6,20 +6,52 @@ namespace App\Actions\Billing;
 
 use App\Enums\Billing\ChannelAllowance;
 use App\Exceptions\Billing\ChannelChargeRefused;
+use App\Jobs\Billing\ShrinkChannelQuantity;
 use App\Models\Account;
 use App\Models\User;
+use Closure;
+use Illuminate\Support\Facades\Cache;
+use Throwable;
 
 class ReserveChannels
 {
+    private const int LOCK_SECONDS = 60;
+
+    private const int WAIT_SECONDS = 15;
+
     public function __construct(private ApplyChannelCount $applyChannelCount) {}
 
     /**
-     * Runs before new channels are stored: a channel that changes the price is
-     * charged first, so a refusal leaves nothing connected.
+     * Counting, charging and storing the new channels happen under one lock per
+     * account, so two tabs connecting at once can never both pass on one charge.
+     * A refused charge stores nothing.
+     *
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $connect
+     * @return TResult
      *
      * @throws ChannelChargeRefused
      */
-    public function execute(Account $account, User $user, int $adding, bool $confirmed): void
+    public function execute(Account $account, User $user, int $adding, bool $confirmed, Closure $connect): mixed
+    {
+        return Cache::lock("channel_reservation:{$account->id}", self::LOCK_SECONDS)
+            ->block(self::WAIT_SECONDS, function () use ($account, $user, $adding, $confirmed, $connect): mixed {
+                $charged = $this->charge($account->fresh(), $user, $adding, $confirmed);
+
+                try {
+                    return $connect();
+                } catch (Throwable $exception) {
+                    if ($charged) {
+                        ShrinkChannelQuantity::queueFor($account->id);
+                    }
+
+                    throw $exception;
+                }
+            });
+    }
+
+    private function charge(Account $account, User $user, int $adding, bool $confirmed): bool
     {
         $allowance = $account->channelAllowance($adding);
 
@@ -28,7 +60,7 @@ class ReserveChannels
         }
 
         if (! $allowance->needsConsent()) {
-            return;
+            return false;
         }
 
         if ($user->cannot('manageBilling', $account)) {
@@ -44,5 +76,7 @@ class ReserveChannels
         }
 
         $this->applyChannelCount->execute($account, $account->billableChannelCount() + $adding);
+
+        return true;
     }
 }
