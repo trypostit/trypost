@@ -268,6 +268,26 @@ test('a trial without a card shows when it ends and offers to subscribe', functi
         ->assertNoJavaScriptErrors();
 });
 
+test('a per-channel trial without a card waits on no price from Stripe', function () {
+    config(['trypost.self_hosted' => false]);
+
+    $user = billingPageOwner(subscribed: false);
+    $user->account->update([
+        'plan_id' => Plan::query()->where('slug', Slug::Channels)->value('id'),
+        'trial_ends_at' => now()->addDays(7),
+    ]);
+    $this->actingAs($user->fresh());
+
+    $page = visit(route('app.billing.index'));
+    waitFor($page, '@billing-subscribe');
+    letPageRun($page, 1500);
+
+    $page->assertSeeIn('@billing-current-plan-name', 'Monthly subscription')
+        ->assertMissing('[data-slot="skeleton"]')
+        ->assertMissing('@channel-price-breakdown')
+        ->assertNoJavaScriptErrors();
+});
+
 test('a trial cancelled in Stripe shows when it ends instead of the trial', function () {
     config(['trypost.self_hosted' => false]);
 

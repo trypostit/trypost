@@ -126,12 +126,19 @@ class BillingController extends Controller
     }
 
     /**
-     * @return array<string, DeferProp>
+     * Without a subscription Stripe has no price to preview, and the page is
+     * told so instead of waiting on a deferred prop that never comes.
+     *
+     * @return array<string, DeferProp|null>
      */
     private function channelPriceProp(Account $account, ?Subscription $subscription): array
     {
-        if (blank($subscription) || ! $account->plan?->bills_extra_channels) {
+        if (! $account->plan?->bills_extra_channels) {
             return [];
+        }
+
+        if (blank($subscription)) {
+            return ['channelCharge' => null];
         }
 
         return [
