@@ -14,6 +14,7 @@ return [
     'subscribe' => [
         'billed_monthly' => 'Facturé mensuellement',
         'prices' => [
+            'channels' => ['monthly' => '19 $'],
             'socials' => ['monthly' => '19 $', 'yearly_per_month' => '15,83 $', 'yearly' => '190 $'],
             'workspaces' => ['monthly' => '99 $', 'yearly_per_month' => '82,50 $', 'yearly' => '990 $'],
         ],
@@ -36,14 +37,17 @@ return [
         'upgrade' => 'Passer à :plan',
         'downgrade' => 'Revenir à :plan',
         'billed_yearly_total' => 'Facturé annuellement · :price (2 mois offerts)',
+        'channels_tagline' => 'Ne payez que les comptes que vous connectez.',
         'socials_tagline' => 'Idéal pour les créateurs et petites marques.',
         'workspaces_tagline' => 'Idéal pour les agences et grandes entreprises.',
         'everything_included' => 'Tout est inclus',
         'features' => [
             'networks_all' => 'Tous les réseaux sociaux inclus',
             'networks_all_tooltip' => 'Publiez sur tous depuis un seul endroit.',
-            'accounts_unlimited' => 'Comptes sociaux illimités',
-            'accounts_unlimited_tooltip' => 'Connectez autant de comptes que vous voulez, même plusieurs du même réseau. Trois Instagram, par exemple.',
+            'channels_included' => ':count comptes sociaux inclus',
+            'channels_included_tooltip' => 'Besoin de plus ? Chaque compte en plus s’ajoute à votre prix mensuel, et vous voyez le nouveau prix avant de confirmer.',
+            'channels_capped' => 'Jusqu’à :count comptes sociaux',
+            'channels_capped_tooltip' => 'Votre forfait couvre jusqu’à :count comptes. Pour en connecter plus, vous passez au forfait facturé par compte.',
             'calendar' => 'Calendrier de contenu',
             'ideas' => 'Planification de contenu',
             'ideas_tooltip' => 'Notez vos idées, organisez-les au même endroit et transformez les meilleures en contenu quand vous voulez.',

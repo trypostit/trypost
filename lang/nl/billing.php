@@ -14,6 +14,7 @@ return [
     'subscribe' => [
         'billed_monthly' => 'Maandelijks gefactureerd',
         'prices' => [
+            'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -36,14 +37,17 @@ return [
         'upgrade' => 'Upgrade naar :plan',
         'downgrade' => 'Downgrade naar :plan',
         'billed_yearly_total' => 'Jaarlijks gefactureerd · :price (2 maanden gratis)',
+        'channels_tagline' => 'Betaal alleen voor de accounts die je koppelt.',
         'socials_tagline' => 'Ideaal voor creators en kleine merken.',
         'workspaces_tagline' => 'Ideaal voor bureaus en grotere bedrijven.',
         'everything_included' => 'Alles inbegrepen',
         'features' => [
             'networks_all' => 'Alle sociale netwerken inbegrepen',
             'networks_all_tooltip' => 'Post op allemaal vanaf één plek.',
-            'accounts_unlimited' => 'Onbeperkt sociale accounts',
-            'accounts_unlimited_tooltip' => 'Koppel zoveel accounts als je wilt, ook meerdere van hetzelfde netwerk. Drie Instagrams, bijvoorbeeld.',
+            'channels_included' => ':count social accounts inbegrepen',
+            'channels_included_tooltip' => 'Meer nodig? Elk extra account komt bij je maandprijs, en je ziet de nieuwe prijs voordat je bevestigt.',
+            'channels_capped' => 'Tot :count social accounts',
+            'channels_capped_tooltip' => 'Je abonnement dekt tot :count accounts. Om er meer te koppelen, stap je over op het abonnement met een prijs per account.',
             'calendar' => 'Contentkalender',
             'ideas' => 'Contentplanning',
             'ideas_tooltip' => 'Noteer je ideeën, houd ze op één plek bij elkaar en maak van de beste content wanneer je wilt.',

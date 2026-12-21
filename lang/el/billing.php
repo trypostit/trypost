@@ -14,6 +14,7 @@ return [
     'subscribe' => [
         'billed_monthly' => 'Μηνιαία χρέωση',
         'prices' => [
+            'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -36,14 +37,17 @@ return [
         'upgrade' => 'Αναβάθμιση σε :plan',
         'downgrade' => 'Υποβάθμιση σε :plan',
         'billed_yearly_total' => 'Ετήσια χρέωση · :price (2 μήνες δωρεάν)',
+        'channels_tagline' => 'Πληρώνετε μόνο τους λογαριασμούς που συνδέετε.',
         'socials_tagline' => 'Ιδανικό για creators και μικρά brands.',
         'workspaces_tagline' => 'Ιδανικό για agencies και μεγαλύτερες επιχειρήσεις.',
         'everything_included' => 'Όλα περιλαμβάνονται',
         'features' => [
             'networks_all' => 'Όλα τα κοινωνικά δίκτυα περιλαμβάνονται',
             'networks_all_tooltip' => 'Δημοσιεύστε σε όλα από ένα σημείο.',
-            'accounts_unlimited' => 'Απεριόριστοι λογαριασμοί',
-            'accounts_unlimited_tooltip' => 'Συνδέστε όσους λογαριασμούς θέλετε, ακόμη και πολλούς από το ίδιο δίκτυο. Τρία Instagram, για παράδειγμα.',
+            'channels_included' => ':count λογαριασμοί περιλαμβάνονται',
+            'channels_included_tooltip' => 'Χρειάζεστε περισσότερους; Κάθε επιπλέον λογαριασμός προστίθεται στη μηνιαία τιμή, και βλέπετε τη νέα τιμή πριν επιβεβαιώσετε.',
+            'channels_capped' => 'Έως :count λογαριασμοί',
+            'channels_capped_tooltip' => 'Το πρόγραμμά σας καλύπτει έως :count λογαριασμούς. Για να συνδέσετε περισσότερους, μεταβαίνετε στο πρόγραμμα με χρέωση ανά λογαριασμό.',
             'calendar' => 'Ημερολόγιο περιεχομένου',
             'ideas' => 'Σχεδιασμός περιεχομένου',
             'ideas_tooltip' => 'Σημειώστε τις ιδέες σας, οργανώστε τες σε ένα σημείο και κάντε τις καλύτερες περιεχόμενο όποτε θέλετε.',

@@ -35,7 +35,7 @@ function billingPageOwner(bool $subscribed = true): User
     return $user->fresh();
 }
 
-test('the billing page shows the current plan and changes plans in a dialog', function () {
+test('the billing page shows the current plan and offers the per-channel plan in a dialog', function () {
     config(['trypost.self_hosted' => false]);
 
     $this->actingAs(billingPageOwner());
@@ -55,21 +55,15 @@ test('the billing page shows the current plan and changes plans in a dialog', fu
         ->assertMissing('@plan-card-socials');
 
     $page->click('@billing-change-plan');
-    waitFor($page, '@plan-card-workspaces');
+    waitFor($page, '@plan-card-channels');
 
     $page->assertVisible('@billing-plan-dialog')
-        ->assertVisible('@plan-card-socials')
-        ->assertVisible('@plan-card-workspaces')
-        ->assertSeeIn('@plan-select-socials', 'Current plan')
-        ->assertSeeIn('@plan-select-workspaces', 'Upgrade to Workspaces')
-        ->assertSeeIn('@plan-price-socials', '$19');
-
-    $page->click('@plan-interval-yearly');
-    waitFor($page, '@plan-save-two-months');
-
-    $page->assertSeeIn('@plan-price-socials', '$15.83')
-        ->assertSeeIn('@plan-select-socials', 'Switch to yearly')
-        ->assertVisible('@billing-plan-dialog')
+        ->assertMissing('@plan-card-socials')
+        ->assertMissing('@plan-card-workspaces')
+        ->assertMissing('@plan-interval-yearly')
+        ->assertSeeIn('@plan-select-channels', 'Choose Socials')
+        ->assertSeeIn('@plan-price-channels', '$19')
+        ->assertSeeIn('@plan-feature-label-channels-channels', '5 social accounts included')
         ->assertRoute('app.billing.index')
         ->assertNoJavaScriptErrors();
 });

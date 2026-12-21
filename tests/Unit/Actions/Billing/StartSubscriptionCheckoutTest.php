@@ -12,6 +12,7 @@ use App\Jobs\PostHog\CaptureAccountEvent;
 use App\Models\Account;
 use App\Models\Offer;
 use App\Models\Plan;
+use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -49,6 +50,7 @@ function fakeStripeCustomerClient(): ClientInterface
 function checkoutCustomerBuilder(): SubscriptionBuilder
 {
     $builder = Mockery::mock(SubscriptionBuilder::class);
+    $builder->shouldReceive('quantity')->andReturnSelf();
     $builder->shouldReceive('allowPromotionCodes')->andReturnSelf();
     $builder->shouldReceive('withMetadata')->andReturnSelf();
     $builder->shouldReceive('trialDays')->andReturnSelf();
@@ -88,6 +90,7 @@ test('redirect keeps the attribution metadata on the stripe customer, not on the
     $cancelUrl = route('app.welcome');
 
     $builder = Mockery::mock(SubscriptionBuilder::class);
+    $builder->shouldReceive('quantity')->andReturnSelf();
     $builder->shouldReceive('withMetadata')->once()->with([])->andReturnSelf();
     $builder->shouldReceive('trialDays')->never();
     $builder->shouldReceive('withCoupon')->never();
@@ -150,6 +153,7 @@ test('redirect sends no metadata for an account whose owner left every field emp
     $cancelUrl = route('app.welcome');
 
     $builder = Mockery::mock(SubscriptionBuilder::class);
+    $builder->shouldReceive('quantity')->andReturnSelf();
     $builder->shouldReceive('allowPromotionCodes')->once()->andReturnSelf();
     $builder->shouldReceive('withMetadata')->once()->with([])->andReturnSelf();
     $builder->shouldReceive('trialDays')->never();
@@ -202,6 +206,7 @@ test('checkout session carries the plan and interval of a yearly price', functio
     $account->refresh();
 
     $builder = Mockery::mock(SubscriptionBuilder::class);
+    $builder->shouldReceive('quantity')->andReturnSelf();
     $builder->shouldReceive('allowPromotionCodes')->once()->andReturnSelf();
     $builder->shouldReceive('withMetadata')->once()->andReturnSelf();
     $builder->shouldReceive('trialDays')->never();
@@ -236,6 +241,7 @@ test('redirect clears a leftover plan_id before opening checkout', function () {
     $account->refresh();
 
     $builder = Mockery::mock(SubscriptionBuilder::class);
+    $builder->shouldReceive('quantity')->andReturnSelf();
     $builder->shouldReceive('allowPromotionCodes')->once()->andReturnSelf();
     $builder->shouldReceive('withMetadata')->once()->andReturnSelf();
     $builder->shouldReceive('trialDays')->never();
@@ -324,8 +330,8 @@ test('redirect updates an existing stripe customer with the current details and 
 
 test('stores the offer id and slug in subscription and checkout metadata', function () {
 
-    $plan = Plan::where('slug', Slug::Socials)->firstOrFail();
-    $plan->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $plan->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
 
     $account = Account::factory()->create();
     Workspace::factory()->create(['account_id' => $account->id]);
@@ -335,6 +341,7 @@ test('stores the offer id and slug in subscription and checkout metadata', funct
     $account->refresh();
 
     $builder = Mockery::mock(SubscriptionBuilder::class);
+    $builder->shouldReceive('quantity')->andReturnSelf();
     $builder->shouldReceive('withCoupon')->once()->with('BLACK_FRIDAY_50')->andReturnUsing(function () use ($builder): SubscriptionBuilder {
         $builder->couponId = 'BLACK_FRIDAY_50';
 
@@ -356,7 +363,7 @@ test('stores the offer id and slug in subscription and checkout metadata', funct
 
     app(StartSubscriptionCheckout::class)->redirect(
         $accountMock,
-        'price_socials_monthly',
+        'price_channels_monthly',
         route('app.welcome.plan'),
         $plan,
         $offer,
@@ -365,8 +372,8 @@ test('stores the offer id and slug in subscription and checkout metadata', funct
 
 test('redirect uses the offer it is given and never looks one up', function () {
 
-    $plan = Plan::where('slug', Slug::Socials)->firstOrFail();
-    $plan->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $plan->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
 
     $account = Account::factory()->create();
     Workspace::factory()->create(['account_id' => $account->id]);
@@ -375,6 +382,7 @@ test('redirect uses the offer it is given and never looks one up', function () {
     $account->refresh();
 
     $builder = Mockery::mock(SubscriptionBuilder::class);
+    $builder->shouldReceive('quantity')->andReturnSelf();
     $builder->shouldReceive('withCoupon')->once()->with('BLACK_FRIDAY_50')->andReturnUsing(function () use ($builder): SubscriptionBuilder {
         $builder->couponId = 'BLACK_FRIDAY_50';
 
@@ -394,7 +402,7 @@ test('redirect uses the offer it is given and never looks one up', function () {
 
     app(StartSubscriptionCheckout::class)->redirect(
         $accountMock,
-        'price_socials_monthly',
+        'price_channels_monthly',
         route('app.welcome.plan'),
         $plan,
         $offer,
@@ -403,10 +411,10 @@ test('redirect uses the offer it is given and never looks one up', function () {
 
 test('redirect skips the offer on a yearly price', function () {
 
-    $plan = Plan::where('slug', Slug::Socials)->firstOrFail();
+    $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
     $plan->update([
-        'stripe_monthly_price_id' => 'price_socials_monthly',
-        'stripe_yearly_price_id' => 'price_socials_yearly',
+        'stripe_monthly_price_id' => 'price_channels_monthly',
+        'stripe_yearly_price_id' => 'price_channels_yearly',
     ]);
 
     $account = Account::factory()->create();
@@ -415,6 +423,7 @@ test('redirect skips the offer on a yearly price', function () {
     $account->refresh();
 
     $builder = Mockery::mock(SubscriptionBuilder::class);
+    $builder->shouldReceive('quantity')->andReturnSelf();
     $builder->shouldReceive('allowPromotionCodes')->once()->andReturnSelf();
     $builder->shouldReceive('withMetadata')->once()->with([])->andReturnSelf();
     $builder->shouldReceive('withCoupon')->never();
@@ -428,7 +437,7 @@ test('redirect skips the offer on a yearly price', function () {
 
     app(StartSubscriptionCheckout::class)->redirect(
         $accountMock,
-        'price_socials_yearly',
+        'price_channels_yearly',
         route('app.welcome.plan'),
         $plan,
         Offer::factory()->create(),
@@ -436,8 +445,8 @@ test('redirect skips the offer on a yearly price', function () {
 });
 
 test('redirect gives the trial of the offer it is given', function () {
-    $plan = Plan::where('slug', Slug::Socials)->firstOrFail();
-    $plan->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $plan->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
 
     $account = Account::factory()->create();
     User::factory()->create(['account_id' => $account->id, 'referral_source' => null]);
@@ -445,6 +454,7 @@ test('redirect gives the trial of the offer it is given', function () {
     $account->refresh();
 
     $builder = Mockery::mock(SubscriptionBuilder::class);
+    $builder->shouldReceive('quantity')->andReturnSelf();
     $builder->shouldReceive('trialDays')->once()->with(8)->andReturnSelf();
     $builder->shouldReceive('withCoupon')->never();
     $builder->shouldReceive('withMetadata')
@@ -458,12 +468,12 @@ test('redirect gives the trial of the offer it is given', function () {
     $accountMock->shouldReceive('syncOrCreateStripeCustomer')->once()->andReturnNull();
     $accountMock->shouldReceive('newSubscription')->once()->andReturn($builder);
 
-    app(StartSubscriptionCheckout::class)->redirect($accountMock, 'price_socials_monthly', route('app.welcome.plan'), $plan, $offer);
+    app(StartSubscriptionCheckout::class)->redirect($accountMock, 'price_channels_monthly', route('app.welcome.plan'), $plan, $offer);
 });
 
 test('redirect from a generic trial charges at once and keeps the trial plan', function () {
-    $plan = Plan::where('slug', Slug::Socials)->firstOrFail();
-    $plan->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $plan->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
     $trialEndsAt = now()->addDays(4)->startOfSecond();
 
     $account = Account::factory()->create(['plan_id' => $plan->id, 'trial_ends_at' => $trialEndsAt]);
@@ -471,6 +481,7 @@ test('redirect from a generic trial charges at once and keeps the trial plan', f
     $account->refresh();
 
     $builder = Mockery::mock(SubscriptionBuilder::class);
+    $builder->shouldReceive('quantity')->andReturnSelf();
     $builder->shouldReceive('allowPromotionCodes')->once()->andReturnSelf();
     $builder->shouldReceive('trialUntil')->never();
     $builder->shouldReceive('trialDays')->never();
@@ -482,7 +493,7 @@ test('redirect from a generic trial charges at once and keeps the trial plan', f
     $accountMock->shouldReceive('syncOrCreateStripeCustomer')->once()->andReturnNull();
     $accountMock->shouldReceive('newSubscription')->once()->andReturn($builder);
 
-    app(StartSubscriptionCheckout::class)->redirect($accountMock, 'price_socials_monthly', route('app.billing.index'), $plan);
+    app(StartSubscriptionCheckout::class)->redirect($accountMock, 'price_channels_monthly', route('app.billing.index'), $plan);
 
     expect($account->fresh()->plan_id)->toBe($plan->id);
 });
@@ -490,8 +501,8 @@ test('redirect from a generic trial charges at once and keeps the trial plan', f
 test('redirect tracks checkout.started on the owner with the plan, interval and offer', function () {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test']);
     Bus::fake([CaptureAccountEvent::class]);
-    $plan = Plan::where('slug', Slug::Socials)->firstOrFail();
-    $plan->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $plan->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
 
     $account = Account::factory()->create();
     $owner = User::factory()->create(['account_id' => $account->id, 'referral_source' => null]);
@@ -500,6 +511,7 @@ test('redirect tracks checkout.started on the owner with the plan, interval and 
     $account->refresh();
 
     $builder = Mockery::mock(SubscriptionBuilder::class);
+    $builder->shouldReceive('quantity')->andReturnSelf();
     $builder->shouldReceive('withCoupon')->once()->andReturnSelf();
     $builder->shouldReceive('withMetadata')->once()->andReturnSelf();
     $builder->shouldReceive('checkout')->once()->andReturn((object) ['url' => 'https://checkout.stripe.test/session']);
@@ -509,14 +521,14 @@ test('redirect tracks checkout.started on the owner with the plan, interval and 
     $accountMock->shouldReceive('syncOrCreateStripeCustomer')->once()->andReturnNull();
     $accountMock->shouldReceive('newSubscription')->once()->andReturn($builder);
 
-    app(StartSubscriptionCheckout::class)->redirect($accountMock, 'price_socials_monthly', route('app.welcome.plan'), $plan, $offer);
+    app(StartSubscriptionCheckout::class)->redirect($accountMock, 'price_channels_monthly', route('app.welcome.plan'), $plan, $offer);
 
     Bus::assertDispatched(CaptureAccountEvent::class, fn (CaptureAccountEvent $job): bool => $job->event === CheckoutEvent::Started
         && $job->distinctId === (string) $owner->id
         && $job->properties === ['plan_name' => 'Socials', 'interval' => 'monthly', 'offer' => 'bf26']);
 });
 
-test('redirect gives no offer to a plan other than Socials monthly', function () {
+test('redirect gives no offer to a plan that does not bill per channel', function () {
     $workspaces = Plan::where('slug', Slug::Workspaces)->firstOrFail();
     $workspaces->update(['stripe_monthly_price_id' => 'price_workspaces_monthly']);
 
@@ -525,6 +537,7 @@ test('redirect gives no offer to a plan other than Socials monthly', function ()
     $account->refresh();
 
     $builder = Mockery::mock(SubscriptionBuilder::class);
+    $builder->shouldReceive('quantity')->andReturnSelf();
     $builder->shouldReceive('allowPromotionCodes')->once()->andReturnSelf();
     $builder->shouldReceive('withCoupon')->never();
     $builder->shouldReceive('withMetadata')->once()->with([])->andReturnSelf();
@@ -547,6 +560,7 @@ test('checkout session carries the affiliate referral from the affonso cookie', 
     $account->refresh();
 
     $builder = Mockery::mock(SubscriptionBuilder::class);
+    $builder->shouldReceive('quantity')->andReturnSelf();
     $builder->shouldReceive('allowPromotionCodes')->andReturnSelf();
     $builder->shouldReceive('withMetadata')->andReturnSelf();
     $builder->shouldReceive('checkout')
@@ -573,6 +587,7 @@ test('checkout session carries the owner id affonso matches to the signup lead',
     $account->update(['owner_id' => $owner->id]);
 
     $builder = Mockery::mock(SubscriptionBuilder::class);
+    $builder->shouldReceive('quantity')->andReturnSelf();
     $builder->shouldReceive('allowPromotionCodes')->andReturnSelf();
     $builder->shouldReceive('withMetadata')->andReturnSelf();
     $builder->shouldReceive('checkout')
@@ -586,4 +601,52 @@ test('checkout session carries the owner id affonso matches to the signup lead',
     $accountMock->shouldReceive('newSubscription')->once()->andReturn($builder);
 
     app(StartSubscriptionCheckout::class)->redirect($accountMock, 'price_monthly_test', route('app.welcome.plan'));
+});
+
+test('a per-channel plan checks out every channel the account already holds', function () {
+    $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $plan->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
+
+    $account = Account::factory()->create();
+    $workspace = Workspace::factory()->create(['account_id' => $account->id]);
+    SocialAccount::factory()->count(7)->create(['workspace_id' => $workspace->id]);
+    User::factory()->create(['account_id' => $account->id, 'referral_source' => null]);
+    $account->refresh();
+
+    $builder = Mockery::mock(SubscriptionBuilder::class);
+    $builder->shouldReceive('quantity')->once()->with(7, 'price_channels_monthly')->andReturnSelf();
+    $builder->shouldReceive('allowPromotionCodes')->andReturnSelf();
+    $builder->shouldReceive('withMetadata')->andReturnSelf();
+    $builder->shouldReceive('checkout')->once()->andReturn((object) ['url' => 'https://checkout.stripe.test/session']);
+
+    /** @var Account&MockInterface $accountMock */
+    $accountMock = Mockery::mock($account)->makePartial();
+    $accountMock->shouldReceive('syncOrCreateStripeCustomer')->once()->andReturnNull();
+    $accountMock->shouldReceive('newSubscription')->once()->andReturn($builder);
+
+    app(StartSubscriptionCheckout::class)->redirect($accountMock, 'price_channels_monthly', route('app.welcome.plan'), $plan);
+});
+
+test('a legacy plan checks out a single seat', function () {
+    $plan = Plan::where('slug', Slug::Socials)->firstOrFail();
+    $plan->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+
+    $account = Account::factory()->create();
+    $workspace = Workspace::factory()->create(['account_id' => $account->id]);
+    SocialAccount::factory()->count(7)->create(['workspace_id' => $workspace->id]);
+    User::factory()->create(['account_id' => $account->id, 'referral_source' => null]);
+    $account->refresh();
+
+    $builder = Mockery::mock(SubscriptionBuilder::class);
+    $builder->shouldReceive('quantity')->never();
+    $builder->shouldReceive('allowPromotionCodes')->andReturnSelf();
+    $builder->shouldReceive('withMetadata')->andReturnSelf();
+    $builder->shouldReceive('checkout')->once()->andReturn((object) ['url' => 'https://checkout.stripe.test/session']);
+
+    /** @var Account&MockInterface $accountMock */
+    $accountMock = Mockery::mock($account)->makePartial();
+    $accountMock->shouldReceive('syncOrCreateStripeCustomer')->once()->andReturnNull();
+    $accountMock->shouldReceive('newSubscription')->once()->andReturn($builder);
+
+    app(StartSubscriptionCheckout::class)->redirect($accountMock, 'price_socials_monthly', route('app.billing.index'), $plan);
 });

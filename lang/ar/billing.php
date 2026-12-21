@@ -14,6 +14,7 @@ return [
     'subscribe' => [
         'billed_monthly' => 'فوترة شهرية',
         'prices' => [
+            'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -36,14 +37,17 @@ return [
         'upgrade' => 'الترقية إلى :plan',
         'downgrade' => 'الرجوع إلى :plan',
         'billed_yearly_total' => 'فوترة سنوية · :price (شهران مجانًا)',
+        'channels_tagline' => 'ادفع فقط مقابل الحسابات التي تربطها.',
         'socials_tagline' => 'مناسب لمنشئي المحتوى والعلامات الصغيرة.',
         'workspaces_tagline' => 'مناسب للوكالات والأعمال الكبيرة.',
         'everything_included' => 'كل شيء مشمول',
         'features' => [
             'networks_all' => 'جميع الشبكات الاجتماعية مشمولة',
             'networks_all_tooltip' => 'انشر عليها كلها من مكان واحد.',
-            'accounts_unlimited' => 'حسابات اجتماعية غير محدودة',
-            'accounts_unlimited_tooltip' => 'اربط أي عدد من الحسابات، حتى عدة حسابات من الشبكة نفسها. ثلاثة حسابات Instagram مثلًا.',
+            'channels_included' => ':count حسابات اجتماعية مضمّنة',
+            'channels_included_tooltip' => 'تحتاج إلى المزيد؟ يُضاف كل حساب إضافي إلى سعرك الشهري، وترى السعر الجديد قبل التأكيد.',
+            'channels_capped' => 'حتى :count حسابات اجتماعية',
+            'channels_capped_tooltip' => 'تغطي خطتك حتى :count حسابات. لربط المزيد، تنتقل إلى الخطة التي تُحتسب لكل حساب.',
             'calendar' => 'تقويم المحتوى',
             'ideas' => 'تخطيط المحتوى',
             'ideas_tooltip' => 'دوّن أفكارك ونظّمها في مكان واحد وحوّل أفضلها إلى محتوى متى شئت.',

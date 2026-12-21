@@ -14,6 +14,7 @@ return [
     'subscribe' => [
         'billed_monthly' => 'Fatturazione mensile',
         'prices' => [
+            'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -36,14 +37,17 @@ return [
         'upgrade' => 'Fai upgrade a :plan',
         'downgrade' => 'Fai downgrade a :plan',
         'billed_yearly_total' => 'Fatturato annualmente · :price (2 mesi gratis)',
+        'channels_tagline' => 'Paghi solo gli account che colleghi.',
         'socials_tagline' => 'Ideale per creator e piccole marche.',
         'workspaces_tagline' => 'Ideale per agenzie e grandi attività.',
         'everything_included' => 'Tutto incluso',
         'features' => [
             'networks_all' => 'Tutti i social network inclusi',
             'networks_all_tooltip' => 'Pubblica su tutti da un unico posto.',
-            'accounts_unlimited' => 'Account social illimitati',
-            'accounts_unlimited_tooltip' => 'Collega tutti gli account che vuoi, anche più di uno dello stesso social. Tre Instagram, per esempio.',
+            'channels_included' => ':count account social inclusi',
+            'channels_included_tooltip' => 'Te ne servono di più? Ogni account in più si aggiunge al prezzo mensile, e vedi il nuovo prezzo prima di confermare.',
+            'channels_capped' => 'Fino a :count account social',
+            'channels_capped_tooltip' => 'Il tuo piano copre fino a :count account. Per collegarne altri, passi al piano con prezzo per account.',
             'calendar' => 'Calendario dei contenuti',
             'ideas' => 'Pianificazione dei contenuti',
             'ideas_tooltip' => 'Annota le tue idee, organizzale in un unico posto e trasforma le migliori in contenuti quando vuoi.',

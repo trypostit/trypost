@@ -18,6 +18,9 @@ use Stripe\PaymentIntent as StripePaymentIntent;
 beforeEach(function () {
     config(['trypost.self_hosted' => false]);
 
+    Plan::where('slug', Slug::Channels)->update(['is_archived' => true]);
+    Plan::whereIn('slug', [Slug::Socials, Slug::Workspaces])->update(['is_archived' => false]);
+
     $this->socials = Plan::where('slug', Slug::Socials)->firstOrFail();
     $this->socials->update([
         'stripe_monthly_price_id' => 'price_socials_monthly',

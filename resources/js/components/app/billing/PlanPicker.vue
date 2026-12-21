@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { IconBuilding } from '@tabler/icons-vue';
 import { trans } from 'laravel-vue-i18n';
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 
 import PlanFeatureInfo from '@/components/app/billing/PlanFeatureInfo.vue';
 import PlanFeatureList from '@/components/app/billing/PlanFeatureList.vue';
@@ -67,7 +67,29 @@ const isDisabled = (plan: PlanOption): boolean =>
     isCurrentSelection(plan) ||
     props.disabledPlanIds.includes(plan.id);
 
-const isFeatured = (plan: PlanOption): boolean => plan.slug === 'workspaces';
+const isFeatured = (plan: PlanOption): boolean => plan.bills_extra_channels;
+
+const offersYearly = computed((): boolean =>
+    props.plans.some((plan) => plan.has_yearly_price),
+);
+
+const gridClass = computed((): string => {
+    if (props.plans.length === 1) {
+        return 'mx-auto w-full max-w-md';
+    }
+
+    return '@2xl:grid-cols-2';
+});
+
+watch(
+    offersYearly,
+    (yearly) => {
+        if (!yearly && props.interval === 'yearly') {
+            emit('update:interval', 'monthly');
+        }
+    },
+    { immediate: true },
+);
 
 const billingNote = (plan: PlanOption): string =>
     props.interval === 'yearly'
@@ -106,7 +128,10 @@ const workspaceLabel = (plan: PlanOption): string =>
 
 <template>
     <div class="@container space-y-6">
-        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-x-4">
+        <div
+            v-if="offersYearly"
+            class="grid grid-cols-[1fr_auto_1fr] items-center gap-x-4"
+        >
             <div
                 class="col-start-2 inline-flex gap-1 justify-self-center rounded-lg border border-border-strong bg-card p-[3px]"
             >
@@ -136,7 +161,7 @@ const workspaceLabel = (plan: PlanOption): string =>
             </Badge>
         </div>
 
-        <div class="grid items-stretch gap-4 @2xl:grid-cols-2">
+        <div class="grid items-stretch gap-4" :class="gridClass">
             <article
                 v-for="plan in plans"
                 :key="plan.id"
@@ -216,7 +241,7 @@ const workspaceLabel = (plan: PlanOption): string =>
                 </div>
 
                 <PlanFeatureList
-                    :scope="plan.slug"
+                    :plan="plan"
                     class="flex-1 border-t border-border pt-4"
                 />
             </article>

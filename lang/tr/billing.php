@@ -14,6 +14,7 @@ return [
     'subscribe' => [
         'billed_monthly' => 'Aylık faturalandırılır',
         'prices' => [
+            'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -36,14 +37,17 @@ return [
         'upgrade' => ':plan’e yükselt',
         'downgrade' => ':plan’e düşür',
         'billed_yearly_total' => 'Yıllık faturalandırılır · :price (2 ay bedava)',
+        'channels_tagline' => 'Yalnızca bağladığınız hesaplar için ödeyin.',
         'socials_tagline' => 'İçerik üreticileri ve küçük markalar için.',
         'workspaces_tagline' => 'Ajanslar ve büyük işletmeler için.',
         'everything_included' => 'Her şey dahil',
         'features' => [
             'networks_all' => 'Tüm sosyal ağlar dahil',
             'networks_all_tooltip' => 'Hepsinde tek bir yerden paylaş.',
-            'accounts_unlimited' => 'Sınırsız sosyal hesap',
-            'accounts_unlimited_tooltip' => 'İstediğiniz kadar hesap bağlayın, aynı ağdan birkaç tane bile. Örneğin üç Instagram.',
+            'channels_included' => ':count sosyal hesap dahil',
+            'channels_included_tooltip' => 'Daha fazlası mı gerekiyor? Her ek hesap aylık fiyatınıza eklenir ve yeni fiyatı onaylamadan önce görürsünüz.',
+            'channels_capped' => ':count sosyal hesaba kadar',
+            'channels_capped_tooltip' => 'Planınız :count hesaba kadar kapsar. Daha fazlasını bağlamak için hesap başına ücretlendirilen plana geçersiniz.',
             'calendar' => 'İçerik takvimi',
             'ideas' => 'İçerik planlama',
             'ideas_tooltip' => 'Fikirlerini not al, hepsini tek yerde düzenle ve en iyilerini istediğin zaman içeriğe dönüştür.',

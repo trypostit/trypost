@@ -14,6 +14,7 @@ return [
     'subscribe' => [
         'billed_monthly' => 'Monatlich abgerechnet',
         'prices' => [
+            'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -36,14 +37,17 @@ return [
         'upgrade' => 'Auf :plan upgraden',
         'downgrade' => 'Auf :plan downgraden',
         'billed_yearly_total' => 'Jährlich abgerechnet · :price (2 Monate gratis)',
+        'channels_tagline' => 'Zahl nur für die Konten, die du verbindest.',
         'socials_tagline' => 'Ideal für Creator und kleine Marken.',
         'workspaces_tagline' => 'Ideal für Agenturen und größere Unternehmen.',
         'everything_included' => 'Alles inklusive',
         'features' => [
             'networks_all' => 'Alle sozialen Netzwerke inklusive',
             'networks_all_tooltip' => 'Poste überall von einem Ort aus.',
-            'accounts_unlimited' => 'Unbegrenzt viele Konten',
-            'accounts_unlimited_tooltip' => 'Verbinde so viele Konten, wie du willst, auch mehrere vom selben Netzwerk. Zum Beispiel drei Instagram-Konten.',
+            'channels_included' => ':count Social-Konten inklusive',
+            'channels_included_tooltip' => 'Brauchst du mehr? Jedes weitere Konto kommt zu deinem Monatspreis hinzu, und du siehst den neuen Preis vor dem Bestätigen.',
+            'channels_capped' => 'Bis zu :count Social-Konten',
+            'channels_capped_tooltip' => 'Dein Tarif umfasst bis zu :count Konten. Um mehr zu verbinden, wechselst du zum Tarif mit Preis pro Konto.',
             'calendar' => 'Content-Kalender',
             'ideas' => 'Content-Planung',
             'ideas_tooltip' => 'Halte deine Ideen fest, behalte sie an einem Ort im Blick und mach aus den besten Content, wann du willst.',

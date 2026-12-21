@@ -10,11 +10,12 @@ import {
     IconUsers,
     IconWorld,
 } from '@tabler/icons-vue';
-import type { Component } from 'vue';
+import { computed, type Component } from 'vue';
 
 import PlanFeatureInfo from '@/components/app/billing/PlanFeatureInfo.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
+import type { PlanOption } from '@/types/app/plan';
 import { Platform } from '@/types/platform';
 
 interface PlanFeature {
@@ -22,13 +23,29 @@ interface PlanFeature {
     icon: Component;
 }
 
-withDefaults(
+const props = withDefaults(
     defineProps<{
-        scope: string;
+        plan: PlanOption;
         spacious?: boolean;
     }>(),
     { spacious: false },
 );
+
+const scope = computed((): string => props.plan.slug);
+
+const channelsKey = computed((): string => {
+    if (props.plan.bills_extra_channels) {
+        return 'billing.plans.features.channels_included';
+    }
+
+    return 'billing.plans.features.channels_capped';
+});
+
+const channelsTooltipKey = computed((): string => `${channelsKey.value}_tooltip`);
+
+const channelsReplacements = computed((): { count: string } => ({
+    count: String(props.plan.included_channels),
+}));
 
 const PLAN_NETWORKS = [
     Platform.Instagram,
@@ -51,7 +68,6 @@ const PLAN_NETWORKS = [
  * loads asynchronously and `trans()` in a computed would cache the raw keys.
  */
 const SHARED_FEATURES: PlanFeature[] = [
-    { key: 'accounts_unlimited', icon: IconShare },
     { key: 'ideas', icon: IconBulb },
     { key: 'ai', icon: IconSparkles },
     { key: 'calendar', icon: IconCalendarEvent },
@@ -128,6 +144,34 @@ const SHARED_FEATURES: PlanFeature[] = [
                             </li>
                         </ul>
                     </PlanFeatureInfo>
+                </span>
+            </li>
+
+            <li
+                :class="[
+                    'flex items-start gap-2 text-foreground',
+                    spacious
+                        ? 'text-sm leading-5 sm:text-base sm:leading-6'
+                        : 'text-sm leading-5',
+                ]"
+            >
+                <IconShare
+                    :class="[
+                        'shrink-0 text-muted-foreground',
+                        spacious ? 'mt-0.5 size-4 sm:size-5' : 'mt-0.5 size-4',
+                    ]"
+                />
+                <span class="inline-flex items-start gap-1.5">
+                    <span :data-testid="`plan-feature-label-${scope}-channels`">{{
+                        $t(channelsKey, channelsReplacements)
+                    }}</span>
+                    <PlanFeatureInfo
+                        :label="
+                            $t(channelsTooltipKey, channelsReplacements)
+                        "
+                        :testid="`plan-feature-info-${scope}-channels`"
+                        :spacious="spacious"
+                    />
                 </span>
             </li>
 

@@ -14,6 +14,7 @@ return [
     'subscribe' => [
         'billed_monthly' => 'Billed monthly',
         'prices' => [
+            'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -36,14 +37,17 @@ return [
         'upgrade' => 'Upgrade to :plan',
         'downgrade' => 'Downgrade to :plan',
         'billed_yearly_total' => 'Billed annually · :price (2 months free)',
+        'channels_tagline' => 'Pay only for the accounts you connect.',
         'socials_tagline' => 'Best for creators and small brands.',
         'workspaces_tagline' => 'Best for agencies and larger businesses.',
         'everything_included' => 'Everything included',
         'features' => [
             'networks_all' => 'All social networks included',
             'networks_all_tooltip' => 'Post to all of them from one place.',
-            'accounts_unlimited' => 'Unlimited social accounts',
-            'accounts_unlimited_tooltip' => 'Connect as many accounts as you want, even several from the same network. Three Instagrams, for example.',
+            'channels_included' => ':count social accounts included',
+            'channels_included_tooltip' => 'Need more? Each extra account is added to your monthly price, and you see the new price before you confirm.',
+            'channels_capped' => 'Up to :count social accounts',
+            'channels_capped_tooltip' => 'Your plan covers up to :count accounts. To connect more, you move to the plan that charges per account.',
             'calendar' => 'Content calendar',
             'ideas' => 'Content planning',
             'ideas_tooltip' => 'Jot down your ideas, keep them organized in one place and turn the best ones into content whenever you want.',

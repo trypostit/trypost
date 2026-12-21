@@ -14,6 +14,7 @@ return [
     'subscribe' => [
         'billed_monthly' => 'Ditagih bulanan',
         'prices' => [
+            'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -36,14 +37,17 @@ return [
         'upgrade' => 'Upgrade ke :plan',
         'downgrade' => 'Downgrade ke :plan',
         'billed_yearly_total' => 'Ditagih tahunan · :price (gratis 2 bulan)',
+        'channels_tagline' => 'Bayar hanya untuk akun yang kamu hubungkan.',
         'socials_tagline' => 'Paling cocok untuk kreator dan brand kecil.',
         'workspaces_tagline' => 'Paling cocok untuk agensi dan bisnis yang lebih besar.',
         'everything_included' => 'Semua sudah termasuk',
         'features' => [
             'networks_all' => 'Termasuk semua media sosial',
             'networks_all_tooltip' => 'Posting ke semuanya dari satu tempat.',
-            'accounts_unlimited' => 'Akun media sosial tanpa batas',
-            'accounts_unlimited_tooltip' => 'Hubungkan akun sebanyak yang kamu mau, bahkan beberapa dari platform yang sama. Misalnya, tiga akun Instagram.',
+            'channels_included' => ':count akun media sosial termasuk',
+            'channels_included_tooltip' => 'Butuh lebih? Setiap akun tambahan masuk ke harga bulananmu, dan kamu melihat harga barunya sebelum mengonfirmasi.',
+            'channels_capped' => 'Hingga :count akun media sosial',
+            'channels_capped_tooltip' => 'Paketmu mencakup hingga :count akun. Untuk menghubungkan lebih banyak, kamu pindah ke paket yang dihitung per akun.',
             'calendar' => 'Kalender konten',
             'ideas' => 'Perencanaan konten',
             'ideas_tooltip' => 'Catat idemu, simpan rapi di satu tempat, dan ubah yang terbaik jadi konten kapan pun kamu mau.',

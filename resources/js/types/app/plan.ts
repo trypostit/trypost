@@ -5,6 +5,9 @@ export interface PlanOption {
     slug: string;
     name: string;
     workspace_limit: number | null;
+    included_channels: number;
+    bills_extra_channels: boolean;
+    has_yearly_price: boolean;
 }
 
 export const PRICED_PLAN_SLUGS = ['socials', 'workspaces'] as const;

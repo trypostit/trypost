@@ -14,6 +14,7 @@ return [
     'subscribe' => [
         'billed_monthly' => 'Ежемесячная оплата',
         'prices' => [
+            'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -36,14 +37,17 @@ return [
         'upgrade' => 'Перейти на :plan',
         'downgrade' => 'Понизить до :plan',
         'billed_yearly_total' => 'Оплата раз в год · :price (2 месяца бесплатно)',
+        'channels_tagline' => 'Платите только за подключённые аккаунты.',
         'socials_tagline' => 'Для авторов и небольших брендов.',
         'workspaces_tagline' => 'Для агентств и крупного бизнеса.',
         'everything_included' => 'Всё включено',
         'features' => [
             'networks_all' => 'Все соцсети включены',
             'networks_all_tooltip' => 'Публикуйте во всех из одного места.',
-            'accounts_unlimited' => 'Неограниченное число аккаунтов',
-            'accounts_unlimited_tooltip' => 'Подключайте сколько угодно аккаунтов, даже несколько из одной соцсети. Например, три Instagram.',
+            'channels_included' => 'Включено аккаунтов: :count',
+            'channels_included_tooltip' => 'Нужно больше? Каждый дополнительный аккаунт добавляется к ежемесячной цене, а новую цену видно до подтверждения.',
+            'channels_capped' => 'До :count аккаунтов',
+            'channels_capped_tooltip' => 'Тариф охватывает до :count аккаунтов. Чтобы подключить больше, нужно перейти на тариф с оплатой за аккаунт.',
             'calendar' => 'Контент-календарь',
             'ideas' => 'Планирование контента',
             'ideas_tooltip' => 'Записывайте идеи, держите их в одном месте и превращайте лучшие в контент, когда захотите.',

@@ -188,7 +188,7 @@ test('plan redirects to software until a tool is selected', function () {
         ->assertRedirect(route('app.welcome.software'));
 });
 
-test('plan shows the Socials plan', function () {
+test('plan shows the per-channel plan', function () {
     completeWelcomeThroughSoftware($this->user);
 
     $this->actingAs($this->user->fresh())
@@ -196,8 +196,10 @@ test('plan shows the Socials plan', function () {
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('app/welcome/Plan', false)
-            ->where('plan.slug', Slug::Socials->value)
-            ->where('plan.workspace_limit', 1)
+            ->where('plan.slug', Slug::Channels->value)
+            ->where('plan.workspace_limit', null)
+            ->where('plan.included_channels', 5)
+            ->where('plan.bills_extra_channels', true)
         );
 });
 
@@ -238,9 +240,9 @@ test('plan sends a claimed trial offer only to an account that may use it', func
 
 test('plan store sends the owner to Stripe checkout on the Socials monthly price', function () {
     completeWelcomeThroughSoftware($this->user);
-    $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
-    $socials->update([
-        'stripe_monthly_price_id' => 'price_socials_monthly',
+    $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $plan->update([
+        'stripe_monthly_price_id' => 'price_channels_monthly',
         'stripe_yearly_price_id' => 'price_socials_yearly',
     ]);
 
@@ -248,9 +250,9 @@ test('plan store sends the owner to Stripe checkout on the Socials monthly price
         ->shouldReceive('redirect')
         ->once()
         ->withArgs(fn ($account, $priceId, $cancelUrl, $plan): bool => $account->is($this->user->account)
-            && $priceId === 'price_socials_monthly'
+            && $priceId === 'price_channels_monthly'
             && $cancelUrl === route('app.welcome.plan')
-            && $plan->is($socials))
+            && $plan->is($plan))
         ->andReturn(redirect('https://checkout.stripe.test/session'));
 
     $this->actingAs($this->user->fresh())
@@ -260,7 +262,7 @@ test('plan store sends the owner to Stripe checkout on the Socials monthly price
 
 test('plan store fails loudly when the Socials price is not configured', function () {
     completeWelcomeThroughSoftware($this->user);
-    Plan::where('slug', Slug::Socials)->update(['stripe_monthly_price_id' => null]);
+    Plan::where('slug', Slug::Channels)->update(['stripe_monthly_price_id' => null]);
 
     $this->mock(StartSubscriptionCheckout::class)->shouldNotReceive('redirect');
 
@@ -316,7 +318,7 @@ test('welcome funnel captures every step up to the plan, in order', function () 
     $workspace = attachCurrentWorkspace($this->user);
     SocialAccount::factory()->linkedin()->create(['workspace_id' => $workspace->id]);
 
-    $plan = Plan::where('slug', Slug::Socials)->firstOrFail();
+    $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
     $plan->update([
         'stripe_monthly_price_id' => 'price_monthly_test',
     ]);
@@ -561,7 +563,7 @@ test('the plan step sends no offer once it expired', function () {
 
 test('plan store hands checkout the offer it tracked', function () {
     completeWelcomeThroughSoftware($this->user);
-    Plan::where('slug', Slug::Socials)->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    Plan::where('slug', Slug::Channels)->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
     $offer = Offer::factory()->create();
     $this->user->account->offers()->attach($offer, ['claimed_at' => now()]);
 
@@ -578,7 +580,7 @@ test('plan store hands checkout the offer it tracked', function () {
 
 test('an owner who arrived without an offer link sees the default on the plan step and checks out with it', function () {
     completeWelcomeThroughSoftware($this->user);
-    Plan::where('slug', Slug::Socials)->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    Plan::where('slug', Slug::Channels)->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
     $default = Offer::factory()->firstMonth()->asDefault()->create();
 
     $this->actingAs($this->user->fresh())
@@ -638,7 +640,7 @@ test('a trial without a card starts in the app, without Stripe', function () {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test']);
     Bus::fake();
     completeWelcomeThroughSoftware($this->user);
-    Plan::where('slug', Slug::Socials)->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    Plan::where('slug', Slug::Channels)->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
     $offer = Offer::factory()->trial(7)->withoutCard()->create(['slug' => 'ft7dnc']);
     $this->user->account->offers()->attach($offer, ['claimed_at' => now()]);
 
@@ -650,7 +652,7 @@ test('a trial without a card starts in the app, without Stripe', function () {
 
     $account = $this->user->account->fresh();
 
-    expect($account->plan->slug)->toBe(Slug::Socials)
+    expect($account->plan->slug)->toBe(Slug::Channels)
         ->and($account->trial_ends_at->toDateString())->toBe(now()->addDays(7)->toDateString())
         ->and($account->hasAppAccess())->toBeTrue()
         ->and($account->stripe_id)->toBeNull()
@@ -666,20 +668,20 @@ test('a second submit does not start the trial without a card again', function (
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test']);
     Bus::fake();
     completeWelcomeThroughSoftware($this->user);
-    $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
-    $socials->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $plan->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
     $offer = Offer::factory()->trial(7)->withoutCard()->create(['slug' => 'ft7dnc']);
     $this->user->account->offers()->attach($offer, ['claimed_at' => now()]);
 
-    StartGenericTrial::execute($this->user->fresh(), $socials, $offer);
-    StartGenericTrial::execute($this->user->fresh(), $socials, $offer);
+    StartGenericTrial::execute($this->user->fresh(), $plan, $offer);
+    StartGenericTrial::execute($this->user->fresh(), $plan, $offer);
 
     Bus::assertDispatchedTimes(CaptureAccountEvent::class, 1);
 });
 
 test('a trial without a card whose last place went opens the full price checkout instead of a free trial', function () {
     completeWelcomeThroughSoftware($this->user);
-    Plan::where('slug', Slug::Socials)->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    Plan::where('slug', Slug::Channels)->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
     $offer = Offer::factory()->trial(7)->withoutCard()->limitedTo(1)->create();
     $this->user->account->offers()->attach($offer, ['claimed_at' => now()]);
     Account::factory()->create()->offers()->attach($offer, ['claimed_at' => now(), 'redeemed_at' => now()]);
@@ -700,7 +702,7 @@ test('a trial without a card whose last place went opens the full price checkout
 
 test('an offer that ends before the plan is submitted opens the full price checkout', function () {
     completeWelcomeThroughSoftware($this->user);
-    Plan::where('slug', Slug::Socials)->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    Plan::where('slug', Slug::Channels)->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
     $offer = Offer::factory()->create(['ends_at' => now()->addHour()]);
     $this->user->account->offers()->attach($offer, ['claimed_at' => now()]);
 
@@ -719,10 +721,10 @@ test('an offer that ends before the plan is submitted opens the full price check
 
 test('when a trial without a card ends the owner loses access and is back at the plan step', function () {
     completeWelcomeThroughSoftware($this->user);
-    $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
+    $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
     $offer = Offer::factory()->trial(7)->withoutCard()->create();
     $this->user->account->offers()->attach($offer, ['claimed_at' => now()]);
-    StartGenericTrial::execute($this->user->fresh(), $socials, $offer);
+    StartGenericTrial::execute($this->user->fresh(), $plan, $offer);
 
     $this->travel(8)->days();
 
@@ -739,11 +741,11 @@ test('when a trial without a card ends the owner loses access and is back at the
 
 test('an owner on a trial without a card never reaches checkout or a second trial from Welcome', function () {
     completeWelcomeThroughSoftware($this->user);
-    $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
-    $socials->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $plan->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
     $offer = Offer::factory()->trial(7)->withoutCard()->create();
     $this->user->account->offers()->attach($offer, ['claimed_at' => now()]);
-    StartGenericTrial::execute($this->user->fresh(), $socials, $offer);
+    StartGenericTrial::execute($this->user->fresh(), $plan, $offer);
     $trialEndsAt = $this->user->account->fresh()->trial_ends_at;
     $this->user->account->offers()->attach(Offer::factory()->trial(14)->withoutCard()->create(), ['claimed_at' => now()->addMinute()]);
 

@@ -14,6 +14,7 @@ return [
     'subscribe' => [
         'billed_monthly' => '按月计费',
         'prices' => [
+            'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -36,14 +37,17 @@ return [
         'upgrade' => '升级到 :plan',
         'downgrade' => '降级到 :plan',
         'billed_yearly_total' => '按年计费 · :price（免两个月）',
+        'channels_tagline' => '只为你连接的账号付费。',
         'socials_tagline' => '适合创作者和小品牌。',
         'workspaces_tagline' => '适合代理商和大型业务。',
         'everything_included' => '全部包含',
         'features' => [
             'networks_all' => '包含所有社交平台',
             'networks_all_tooltip' => '在一个地方发布到所有平台。',
-            'accounts_unlimited' => '不限社交账号数量',
-            'accounts_unlimited_tooltip' => '想连接多少账号都可以，同一平台的多个账号也行。比如三个 Instagram。',
+            'channels_included' => '包含 :count 个社交账号',
+            'channels_included_tooltip' => '需要更多？每个额外账号都会计入月费，确认前你会看到新的价格。',
+            'channels_capped' => '最多 :count 个社交账号',
+            'channels_capped_tooltip' => '你的套餐最多包含 :count 个账号。要连接更多，需要切换到按账号计费的套餐。',
             'calendar' => '内容日历',
             'ideas' => '内容规划',
             'ideas_tooltip' => '随手记下点子，集中整理，好点子随时变成内容。',

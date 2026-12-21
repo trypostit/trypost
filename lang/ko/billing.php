@@ -14,6 +14,7 @@ return [
     'subscribe' => [
         'billed_monthly' => '월간 결제',
         'prices' => [
+            'channels' => ['monthly' => '$19'],
             'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
             'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
         ],
@@ -36,14 +37,17 @@ return [
         'upgrade' => ':plan(으)로 업그레이드',
         'downgrade' => ':plan(으)로 다운그레이드',
         'billed_yearly_total' => '연간 결제 · :price (2개월 무료)',
+        'channels_tagline' => '연결한 계정만큼만 결제하세요.',
         'socials_tagline' => '크리에이터와 소규모 브랜드에 적합.',
         'workspaces_tagline' => '에이전시와 대규모 비즈니스에 적합.',
         'everything_included' => '모두 포함',
         'features' => [
             'networks_all' => '모든 소셜 네트워크 포함',
             'networks_all_tooltip' => '한 곳에서 모두에 게시하세요.',
-            'accounts_unlimited' => '소셜 계정 무제한',
-            'accounts_unlimited_tooltip' => '원하는 만큼 계정을 연결할 수 있고, 같은 네트워크 여러 개도 가능합니다. 예를 들어 인스타그램 3개.',
+            'channels_included' => '소셜 계정 :count개 포함',
+            'channels_included_tooltip' => '더 필요하신가요? 추가 계정마다 월 요금에 더해지며, 확정하기 전에 새 요금을 확인할 수 있습니다.',
+            'channels_capped' => '소셜 계정 최대 :count개',
+            'channels_capped_tooltip' => '현재 플랜은 계정 :count개까지 포함합니다. 더 연결하려면 계정당 요금이 부과되는 플랜으로 전환하세요.',
             'calendar' => '콘텐츠 캘린더',
             'ideas' => '콘텐츠 기획',
             'ideas_tooltip' => '아이디어를 적어 두고 한곳에서 정리한 뒤, 좋은 아이디어는 언제든 콘텐츠로 만드세요.',

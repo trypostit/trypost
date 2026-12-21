@@ -54,7 +54,7 @@ test('changePlan redirects to calendar in self hosted mode', function () {
 
     $response = $this->actingAs($this->user)
         ->post(route('app.billing.change-plan'), [
-            'plan_id' => Plan::where('slug', 'socials')->value('id'),
+            'plan_id' => Plan::where('slug', 'channels')->value('id'),
             'interval' => 'yearly',
         ]);
 
@@ -273,7 +273,7 @@ test('changePlan forbids a non-owner', function () {
 
     $this->actingAs($member)
         ->post(route('app.billing.change-plan'), [
-            'plan_id' => Plan::where('slug', 'socials')->value('id'),
+            'plan_id' => Plan::where('slug', 'channels')->value('id'),
             'interval' => 'yearly',
         ])
         ->assertForbidden();
@@ -282,7 +282,7 @@ test('changePlan forbids a non-owner', function () {
 test('changePlan writes plan_id and flashes when already on that price', function () {
     config(['trypost.self_hosted' => false]);
 
-    $plan = Plan::where('slug', 'socials')->first();
+    $plan = Plan::where('slug', 'channels')->first();
     $plan->update([
         'stripe_monthly_price_id' => 'price_monthly',
         'stripe_yearly_price_id' => 'price_yearly',
@@ -336,8 +336,9 @@ test('billing index exposes the plan and no account details', function (string $
             ->where('subscription.ends_at', null)
         );
 })->with([
-    'socials' => ['socials'],
-    'workspaces' => ['workspaces'],
+    'per channel' => ['channels'],
+    'socials (legacy)' => ['socials'],
+    'workspaces (legacy)' => ['workspaces'],
 ]);
 
 test('billing index exposes the end date of a cancelled subscription', function () {
@@ -534,15 +535,15 @@ test('billing index lists no cards without any', function () {
 
 test('an owner on a generic trial subscribes through Checkout on the monthly price', function () {
     config(['trypost.self_hosted' => false]);
-    $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
-    $socials->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    $socials = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $socials->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
     $this->account->update(['plan_id' => $socials->id, 'trial_ends_at' => now()->addDays(5)]);
 
     $this->mock(StartSubscriptionCheckout::class)
         ->shouldReceive('redirect')
         ->once()
         ->withArgs(fn ($account, $priceId, $cancelUrl, $plan, $offer, $origin): bool => $account->is($this->account)
-            && $priceId === 'price_socials_monthly'
+            && $priceId === 'price_channels_monthly'
             && $cancelUrl === route('app.billing.index')
             && $plan->is($socials)
             && $offer === null
@@ -570,7 +571,7 @@ test('a member cannot open the billing checkout', function () {
     $member = User::factory()->create(['account_id' => $this->account->id]);
     $this->workspace->members()->attach($member->id, membershipPivot('member'));
     $member->update(['current_workspace_id' => $this->workspace->id]);
-    $this->account->update(['plan_id' => Plan::where('slug', Slug::Socials)->value('id'), 'trial_ends_at' => now()->addDays(5)]);
+    $this->account->update(['plan_id' => Plan::where('slug', Slug::Channels)->value('id'), 'trial_ends_at' => now()->addDays(5)]);
 
     $this->actingAs($member->fresh())
         ->post(route('app.billing.checkout'))
@@ -579,8 +580,8 @@ test('a member cannot open the billing checkout', function () {
 
 test('subscribing from a generic trial applies an offer claimed meanwhile', function () {
     config(['trypost.self_hosted' => false]);
-    $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
-    $socials->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    $socials = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $socials->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
     $this->account->update(['plan_id' => $socials->id, 'trial_ends_at' => now()->addDays(5)]);
     $blackFriday = Offer::factory()->blackFriday()->create();
     $this->account->offers()->attach($blackFriday, ['claimed_at' => now()]);
@@ -647,8 +648,8 @@ test('loading the payments asks Stripe nothing', function () {
 
 test('subscribing from a generic trial never adds another trial', function () {
     config(['trypost.self_hosted' => false]);
-    $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
-    $socials->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    $socials = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $socials->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
     $this->account->update(['plan_id' => $socials->id, 'trial_ends_at' => now()->addDays(5)]);
     $this->account->offers()->attach(Offer::factory()->trial(14)->create(), ['claimed_at' => now()]);
 
@@ -665,8 +666,8 @@ test('subscribing from a generic trial never adds another trial', function () {
 
 test('subscribing from a generic trial picks the newest coupon offer over a newer trial claim', function () {
     config(['trypost.self_hosted' => false]);
-    $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
-    $socials->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    $socials = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $socials->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
     $this->account->update(['plan_id' => $socials->id, 'trial_ends_at' => now()->addDays(5)]);
     $blackFriday = Offer::factory()->blackFriday()->create();
     $this->account->offers()->attach($blackFriday, ['claimed_at' => now()->subDay()]);
@@ -696,21 +697,21 @@ test('billing does not show the discount of a subscription that ended', function
 
 test('changing plan during a generic trial subscribes to the picked plan through Checkout', function () {
     config(['trypost.self_hosted' => false]);
-    $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
-    $workspaces = Plan::where('slug', Slug::Workspaces)->firstOrFail();
-    $workspaces->update(['stripe_yearly_price_id' => 'price_workspaces_yearly']);
-    $this->account->update(['plan_id' => $socials->id, 'trial_ends_at' => now()->addDays(5)]);
+    $legacy = Plan::where('slug', Slug::Socials)->firstOrFail();
+    $perChannel = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $perChannel->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
+    $this->account->update(['plan_id' => $legacy->id, 'trial_ends_at' => now()->addDays(5)]);
 
     $this->mock(StartSubscriptionCheckout::class)
         ->shouldReceive('redirect')
         ->once()
-        ->withArgs(fn ($account, $priceId, $cancelUrl, $plan, $offer, $origin): bool => $priceId === 'price_workspaces_yearly'
-            && $plan->is($workspaces)
+        ->withArgs(fn ($account, $priceId, $cancelUrl, $plan, $offer, $origin): bool => $priceId === 'price_channels_monthly'
+            && $plan->is($perChannel)
             && $origin === CheckoutOrigin::Billing)
         ->andReturn(redirect('https://checkout.stripe.test/session'));
 
     $this->actingAs($this->user->fresh())
-        ->post(route('app.billing.change-plan'), ['plan_id' => $workspaces->id, 'interval' => 'yearly'])
+        ->post(route('app.billing.change-plan'), ['plan_id' => $perChannel->id, 'interval' => 'monthly'])
         ->assertRedirect('https://checkout.stripe.test/session');
 });
 
@@ -790,7 +791,7 @@ test('a trial without a card shows the trial, not the ended subscription before 
         'stripe_price' => 'price_123',
         'ends_at' => now()->subMonth(),
     ]);
-    $this->account->update(['plan_id' => Plan::where('slug', Slug::Socials)->value('id'), 'trial_ends_at' => now()->addDays(7)]);
+    $this->account->update(['plan_id' => Plan::where('slug', Slug::Channels)->value('id'), 'trial_ends_at' => now()->addDays(7)]);
 
     $this->actingAs($this->user->fresh())
         ->get(route('app.billing.index'))
@@ -801,15 +802,21 @@ test('a trial without a card shows the trial, not the ended subscription before 
         );
 });
 
-test('subscribe now never opens a checkout on an archived plan', function () {
+test('subscribe now never opens a checkout on an archived plan: it checks out the per-channel plan', function () {
     config(['trypost.self_hosted' => false]);
+    $perChannel = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $perChannel->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
     $this->account->update(['plan_id' => Plan::where('slug', Slug::Workspace)->value('id'), 'trial_ends_at' => now()->addDays(5)]);
 
-    $this->mock(StartSubscriptionCheckout::class)->shouldReceive('redirect')->never();
+    $this->mock(StartSubscriptionCheckout::class)
+        ->shouldReceive('redirect')
+        ->once()
+        ->withArgs(fn ($account, $priceId, $cancelUrl, $plan): bool => $priceId === 'price_channels_monthly' && $plan->is($perChannel))
+        ->andReturn(redirect('https://checkout.stripe.test/session'));
 
     $this->actingAs($this->user->fresh())
         ->post(route('app.billing.checkout'))
-        ->assertRedirect(route('app.billing.index'));
+        ->assertRedirect('https://checkout.stripe.test/session');
 });
 
 test('billing index skips a default that is not a card and marks the subscription card', function () {

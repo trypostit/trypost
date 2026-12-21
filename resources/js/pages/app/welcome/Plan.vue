@@ -27,17 +27,19 @@ interface PriceCopy {
     terms: string;
 }
 
-const FULL_PRICE_COPY: PriceCopy = {
-    price: 'billing.subscribe.prices.socials.monthly',
-    unit: 'billing.plans.per_month',
-    period: null,
-    checkoutButton: 'welcome.plan_checkout_button',
-    terms: 'welcome.plan_cancel_anytime',
-};
+const fullPriceKey = computed(
+    (): string => `billing.subscribe.prices.${props.plan.slug}.monthly`,
+);
 
 const priceCopy = computed((): PriceCopy => {
     if (!props.offer?.has_checkout_copy) {
-        return FULL_PRICE_COPY;
+        return {
+            price: fullPriceKey.value,
+            unit: 'billing.plans.per_month',
+            period: null,
+            checkoutButton: 'welcome.plan_checkout_button',
+            terms: 'welcome.plan_cancel_anytime',
+        };
     }
 
     const offerCopy = `offers.${props.offer.key}`;
@@ -170,8 +172,7 @@ const submit = (): void => {
                         v-if="priceCopy.period"
                         class="text-sm text-muted-foreground"
                         :data-testid="`plan-price-original-${plan.slug}`"
-                        >{{ $t('billing.subscribe.prices.socials.monthly')
-                        }}{{ $t('billing.plans.per_month') }}</s
+                        >{{ $t(fullPriceKey) }}{{ $t('billing.plans.per_month') }}</s
                     >
                     <p class="flex items-baseline gap-1 whitespace-nowrap">
                         <span
@@ -196,7 +197,7 @@ const submit = (): void => {
             </div>
 
             <PlanFeatureList
-                :scope="plan.slug"
+                :plan="plan"
                 spacious
                 class="rounded-b-xl border border-border bg-card p-5 max-sm:border-t-0 sm:rounded-e-xl sm:rounded-es-none sm:border-s-0 sm:p-6"
             />
@@ -218,7 +219,7 @@ const submit = (): void => {
             >
                 {{
                     $t(priceCopy.terms, {
-                        price: $t('billing.subscribe.prices.socials.monthly'),
+                        price: $t(fullPriceKey),
                     })
                 }}
             </p>

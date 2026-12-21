@@ -94,7 +94,7 @@ class BillingController extends Controller
 
     /**
      * Subscribe now on billing: a generic trial subscribes to its plan's
-     * monthly price.
+     * monthly price, or to the per-channel plan once its own was archived.
      */
     public function checkout(Request $request, ChangePlan $changePlan): SymfonyResponse
     {
@@ -104,11 +104,11 @@ class BillingController extends Controller
 
         $account = $request->user()->accountOrFail();
 
-        $plan = Plan::active()->find($account->plan_id);
-
-        if ($account->subscribed(Account::SUBSCRIPTION_NAME) || blank($plan)) {
+        if ($account->subscribed(Account::SUBSCRIPTION_NAME)) {
             return redirect()->route('app.billing.index');
         }
+
+        $plan = Plan::active()->find($account->plan_id) ?? Plan::perChannel();
 
         return $changePlan->execute($account, $plan, Interval::Monthly);
     }
