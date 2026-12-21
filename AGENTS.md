@@ -404,26 +404,74 @@ Standing constraints:
 - There are no fm1 coupon or promotion code envs any more (`STRIPE_*_FIRST_MONTH_COUPON_ID` and `CASHIER_ALLOW_PROMOTION_CODES` were removed in October 2026). Every offer reaches an account through its link, or as the default offer (see "Offers"): the 7-day trial (`ft7d`, `trial_days` 8 because Stripe Checkout counts the trial one day short and shows 8 as 7 days, `first_subscription_only`), the 7-day trial without a card (`ft7dnc`, `first_subscription_only`, so a former customer can never take free days again, `trial_days` 7: it never opens Stripe, so the generic trial lasts exactly what the row says), the `$1` first month (`fm1`, `first_subscription_only`) and Black Friday (`bf26`). An owner left without a usable offer (no link, or none they can still use) gets the default offer an admin marked; with no default, they pay the full price. Do not reintroduce a checkout env.
 - First-subscription offers skip an account with a prior real subscription (`incomplete` / `incomplete_expired` still qualify).
 - An owner without app access is always sent to the plan step (`EnsureAccountReady`, the old subscribe route): it sends them back to the first unanswered step, so a new owner still starts at persona while a former customer lands on the plan directly.
-- Welcome checkout is the last Welcome step, the plan step (`app.welcome.plan.store`): it shows only **Socials**, monthly, and always opens Stripe Checkout on the **Socials monthly** price. Offers apply there and, coupons only, at **Subscribe now** on billing. Yearly and Workspaces stay on the billing change-plan picker for existing subscribers (no offer).
-- An offer with `requires_card = false` and `trial_days` (`Offer::startsWithoutCard()`) never opens Stripe: the Welcome plan step starts Cashier's generic trial (`StartGenericTrial`: `accounts.trial_ends_at`, the Socials `plan_id`, the redemption, `trial.started`) and goes on to Processing (owner decision October 2026). The account has app access while it lasts (`Account::hasAppAccess()` = subscribed or `onGenericTrial()`), billing shows the trial and **Subscribe now** (`app.billing.checkout`), a Checkout on the plan's monthly price charged at once, without carrying the days left of the trial (owner decision October 2026), applies a coupon offer claimed meanwhile (never a trial) and returns to billing after paying (`app.billing.processing?from=billing`, read through `CheckoutOrigin`). Changing plan during the trial (the workspace upgrade picker; billing shows only Subscribe now) opens the same Checkout on the picked plan and interval, under the same `swapPlan` rules, which allow a generic trial. Only Socials monthly gets an offer (`StartSubscriptionCheckout::qualifiesForOffer()`). An old subscription ending during the trial leaves its plan alone, and a second submit of the no-card trial starts nothing. The Welcome no-card trial goes through Processing too (`from=welcome`, ready at once), which opens the schedule like a paid checkout. Cashier's `customer.subscription.created` handler clears `trial_ends_at`. When the trial ends without a subscription, access stops and the owner is back at Welcome. Every other offer goes through Stripe Checkout and asks for a card.
+- Welcome checkout is the last Welcome step, the plan step (`app.welcome.plan.store`): it shows only the per-channel plan and always opens Stripe Checkout on its monthly price (see "Plans, channels and the workspace limit"). Offers apply there and, coupons only, at **Subscribe now** on billing.
+- An offer with `requires_card = false` and `trial_days` (`Offer::startsWithoutCard()`) never opens Stripe: the Welcome plan step starts Cashier's generic trial (`StartGenericTrial`: `accounts.trial_ends_at`, the per-channel `plan_id`, the redemption, `trial.started`) and goes on to Processing (owner decision October 2026). The account has app access while it lasts (`Account::hasAppAccess()` = subscribed or `onGenericTrial()`), billing shows the trial and **Subscribe now** (`app.billing.checkout`), a Checkout on the plan's monthly price charged at once, without carrying the days left of the trial (owner decision October 2026), applies a coupon offer claimed meanwhile (never a trial) and returns to billing after paying (`app.billing.processing?from=billing`, read through `CheckoutOrigin`). Changing plan during the trial (the workspace upgrade picker; billing shows only Subscribe now) opens the same Checkout on the picked plan and interval, under the same `swapPlan` rules, which allow a generic trial. Only the per-channel plan gets an offer (`StartSubscriptionCheckout::qualifiesForOffer()`). An old subscription ending during the trial leaves its plan alone, and a second submit of the no-card trial starts nothing. The Welcome no-card trial goes through Processing too (`from=welcome`, ready at once), which opens the schedule like a paid checkout. Cashier's `customer.subscription.created` handler clears `trial_ends_at`. When the trial ends without a subscription, access stops and the owner is back at Welcome. Every other offer goes through Stripe Checkout and asks for a card.
 - Prefer documenting durable billing decisions here (and in `AGENTS.md`) — do **not** create a `.ai/` rules folder for this project.
 
-## Plans and the workspace limit
+## Plans, channels and the workspace limit
 
-TryPost sells two plans. Both are flat: Stripe subscription **quantity is never
-used** — `syncWorkspaceQuantity()` was removed with the per-workspace model.
+TryPost sells one plan, billed per channel (ENG-53, owner decision December
+2026): $19/month with 5 channels, $3 for each channel from the 6th to the 100th,
+$1 from the 101st on. Workspaces and members are unlimited, and there is no
+yearly price. The older flat plans stay for the subscribers already on them.
 
-| slug | name | price | workspace_limit |
-| --- | --- | --- | --- |
-| `socials` | Socials | $19/mo, $190/yr | 1 |
-| `workspaces` | Workspaces | $99/mo, $990/yr | `null` (unlimited) |
-| `workspace` | Workspace (legacy, archived) | $12/mo per workspace | 1 |
+| slug | name | price | included_channels | bills_extra_channels | workspace_limit |
+| --- | --- | --- | --- | --- | --- |
+| `channels` | Socials | graduated: 5 for $19, then $3, then $1 | 5 | true | `null` (unlimited) |
+| `socials` | Socials (legacy) | $19/mo, $190/yr | 30 | false | 1 |
+| `workspaces` | Workspaces (legacy) | $99/mo, $990/yr | 30 | false | `null` |
+| `workspace` | Workspace (legacy, archived) | $12/mo per workspace | 30 | false | 1 |
 
-- The cap lives in `plans.workspace_limit`, **not** in code. `null` on that
-  column means unlimited. Read it through `Account::workspaceLimit()` /
-  `Account::canCreateWorkspace()` — never compare `plan->slug` to decide what
-  an account may do. A **missing** `plan_id` is not unlimited: it may create
-  only the signup workspace (`count === 0`).
+- **Plans differ by data, never by slug.** Two columns decide everything:
+  `plans.included_channels` (what the price covers) and
+  `plans.bills_extra_channels` (the subscription's quantity is its channel
+  count). `Plan::perChannel()` is the plan new owners get. Never compare
+  `plan->slug`. A legacy plan's cap (30) is its `included_channels`, changed in
+  the data at any time, never in code.
+- **The per-channel price** is one graduated Stripe price
+  (`STRIPE_CHANNELS_MONTHLY`: up to 5 flat $19, up to 100 at $3, then $1), and
+  the subscription quantity is the account's channel count
+  (`Account::billableChannelCount()`, every channel of every workspace, at
+  least 1). A legacy subscription keeps a flat price with quantity 1. Every
+  price shown to a user comes from Stripe (`PreviewChannelCharge`, an invoice
+  preview), never computed in code; the admin's MRR sums the price's tiers
+  (`StripePriceAmounts`).
+- **`Account::channelAllowance($adding)` is the one rule** for connecting
+  (`ChannelAllowance`): within the plan is `Free`; past it, `Charge` on the
+  per-channel plan, `MovePlan` on a legacy one (the 31st channel moves the
+  account to the per-channel plan, priced on all its channels), `Subscribe`
+  without a subscription (a no-card trial included); self-hosted is
+  `Unlimited`.
+- **Connecting a channel past the plan asks first.** `ReserveChannels` (under
+  `channel_reservation:{account}`) refuses with `ChannelChargeRefused::unconfirmed()`
+  carrying a `PendingChannelCharge`; the connect page (`channelCharge` flash) and
+  Telegram (409) open `ChannelChargeDialog`, which shows the Stripe preview, and
+  the owner confirms with `confirm_charge`. Only the owner may confirm; a member
+  is told the owner must add it.
+- **`ApplyChannelCount` is the one writer of the quantity** (under
+  `channel_billing:{account}`): growth is invoiced at once and left pending
+  when the card fails (`ChannelChargeRefused`, nothing connected); a removal is
+  credited by Stripe on the next invoice. Disconnecting queues
+  `ShrinkChannelQuantity`, and `billing:sync-channel-quantity` (daily) lowers a
+  quantity above the count, never raises one, and logs one below it.
+- **Legacy accounts above their cap** (`Account::mustReviewChannels()`) are
+  sent to `app.billing.channels.review` by `EnsureChannelsReviewed` on every
+  app page until they move (`ApplyChannelCount`), remove channels down to the
+  cap (`DisconnectChannel`) or cancel at once in the Stripe portal
+  (`STRIPE_PORTAL_CANCEL_NOW`, a portal configuration that cancels
+  immediately; the credit stays on the Stripe customer). Only the owner acts
+  there. Meanwhile the publish job holds back posts on the channels past the
+  cap (`ErrorCategory::ChannelOverPlan`, retryable; the oldest channels stay
+  covered, `Account::channelsWithinPlan()`). The review screen, its middleware
+  and this guard are temporary: ENG-77 removes them once no legacy account is
+  above its cap. Every other cancellation is unchanged.
+- **Tracking:** `billing.channels_changed` (from, to) and `billing.legacy_moved`
+  from `ApplyChannelCount`, and the review's `billing.channels_review_moved`,
+  `_reduced` and `_cancelled` (`ChannelBillingEvent`, `TrackChannelBilling`).
+- **The workspace cap** still lives in `plans.workspace_limit` (`null` is
+  unlimited), read through `Account::workspaceLimit()` /
+  `Account::canCreateWorkspace()`. A **missing** `plan_id` is not unlimited: it
+  may create only the signup workspace (`count === 0`).
 - `WorkspacePolicy::create()` is owner-only. The cap is not a permission and the
   server decides it, never the browser's shared props (owner decision October
   2026), through `User::atWorkspaceLimit()` (`workspaceLimitApplies()`: never
@@ -439,26 +487,25 @@ used** — `syncWorkspaceQuantity()` was removed with the per-workspace model.
     `workspaces.limit_reached`. Without a subscription it still goes to billing.
   - POST at the cap is refused the same way (to the list, not 403'd, never to create),
     tracked once by `store` itself after its transaction.
-- Welcome checks out Socials monthly only, so an offer's price is always about
-  Socials monthly. Billing keeps yearly and Workspaces for subscribers changing
-  plan.
-- The legacy plan is archived: it never appears in the picker, so nobody can move
-  back to it. Its `workspace_limit` is 1 because it costs less than Socials.
 - Welcome's plan step (`app.welcome.plan`, after the current-tool step) shows
-  only Socials (owner decision October 2026): new owners always start on
-  Socials. The same `PlanPicker` drives upgrade/downgrade on the billing page
-  (`app.billing.change-plan`).
-  A change is a `swap()` to another price id. A swap to a yearly price drops the
-  subscription's discount (`ChangePlan`, `discounts: ''`; owner decision October
-  2026): an offer's coupon would otherwise take its percentage off a whole year.
-  A monthly swap keeps it, so an owner who upgrades mid-offer keeps what is left. `accounts.plan_id` is written by
-  `changePlan` after a successful `swap()` only when the subscription is
-  `active` or `trialing` (so create works before the webhook). Welcome checkout
-  never writes it — `StartSubscriptionCheckout` **clears** a leftover `plan_id`
-  so Processing cannot treat a stale Workspaces row as paid. The
-  `customer.subscription.created` / `updated` webhook writes on `active` /
-  `trialing`, **clears** on `unpaid` / `canceled` / `incomplete_expired`, and
-  leaves `past_due` / `incomplete` alone. `deleted` always clears.
+  only the per-channel plan and checks it out on the account's channel count
+  (the first tier charges $19 for up to 5, so nobody pays less), so an offer's
+  price is always about it. The same
+  `PlanPicker` drives plan changes on the billing page
+  (`app.billing.change-plan`); archived plans never appear in it.
+  A change is a `swap()` to another price id (with the channel quantity on the
+  per-channel plan). A swap to a yearly price drops the subscription's discount
+  (`ChangePlan`, `discounts: ''`; owner decision October 2026): an offer's
+  coupon would otherwise take its percentage off a whole year. A monthly swap
+  keeps it. `accounts.plan_id` is written by `changePlan` after a successful
+  `swap()` only when the subscription is `active` or `trialing` (so create
+  works before the webhook). Welcome checkout never writes it —
+  `StartSubscriptionCheckout` **clears** a leftover `plan_id` so Processing
+  cannot treat a stale row as paid. The `customer.subscription.created` /
+  `updated` webhook maps the price to its plan (`Plan::forStripePrices`) and
+  writes on `active` / `trialing`, **clears** on `unpaid` / `canceled` /
+  `incomplete_expired`, and leaves `past_due` / `incomplete` alone. `deleted`
+  always clears.
 - **AI usage is not recorded or metered.** There are no credits, no usage log
   (`workspace_ai_usages` was dropped in September 2026) and no ceiling.
   `AccountPolicy::useAi` checks app access and nothing else. Do not
@@ -527,7 +574,7 @@ end, no limit; `allow_promotion_codes`, `first_subscription_only` and
   the session metadata; the `customer.subscription.created` / `updated` webhook
   writes `redeemed_at` (`RedeemOffer`) only once the subscription is `active` or
   `trialing`, so an incomplete checkout never uses up a place. Offers apply at the
-  Welcome checkout (Socials monthly) and, coupons only, at Subscribe now on
+  Welcome checkout (the per-channel plan) and, coupons only, at Subscribe now on
   billing (`currentOffer(withTrial: false)`).
 - **Revenue is counted once.** `conversion_*` goes on the event of the charge: `checkout.completed` for a Checkout charged at once, `trial.converted` for a trial charged when it ends. A trial without a card that subscribes active sends both events, and its `trial.converted` carries no `conversion_*` (`TrackTrialConverted` `withRevenue: false`).
 - **Tracking.** `checkout.started` is sent by `StartSubscriptionCheckout` itself, on the owner, for every Checkout (Welcome, Subscribe now, plan change), never by a controller. The offer goes to PostHog only with the checkout, as the property
