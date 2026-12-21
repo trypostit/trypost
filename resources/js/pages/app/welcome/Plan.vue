@@ -10,6 +10,7 @@ import WelcomeOfferBanner from '@/components/app/welcome/WelcomeOfferBanner.vue'
 import { useAutoRotate } from '@/composables/app/useAutoRotate';
 import WelcomeLayout from '@/layouts/WelcomeLayout.vue';
 import { REVIEWS } from '@/lib/app/reviews';
+import { filled } from '@/lib/helpers';
 import { store } from '@/routes/app/welcome/plan';
 import type { Offer } from '@/types/app/offer';
 import type { PlanOption } from '@/types/app/plan';
@@ -51,16 +52,28 @@ const priceCopy = computed((): PriceCopy => {
         checkoutButton: `${offerCopy}.checkout_button`,
         terms: props.offer.has_terms
             ? `${offerCopy}.terms`
-            : 'welcome.plan_terms',
+            : 'welcome.plan_cancel_anytime',
     };
 });
 
 type Translate = (key: string, replacements?: Record<string, string>) => string;
 
+const includedChannelsLine = ($t: Translate): string => {
+    const channels = $t('welcome.plan_up_to_channels', {
+        count: String(props.plan.included_channels),
+    });
+    const period = priceCopy.value.period;
+
+    if (filled(period)) {
+        return $t('welcome.plan_offer_period', { period: $t(period), channels });
+    }
+
+    return channels;
+};
+
 const extraChannelsLine = ($t: Translate): string => {
     return $t('welcome.plan_extra_channels', {
         price: $t(`billing.subscribe.prices.${props.plan.slug}.extra_channel`),
-        count: String(props.plan.included_channels),
     });
 };
 
@@ -197,10 +210,9 @@ const submit = (): void => {
                         >
                     </p>
                     <span
-                        v-if="priceCopy.period"
                         class="text-base text-foreground"
                         :data-testid="`plan-price-suffix-${plan.slug}`"
-                        >{{ $t(priceCopy.period) }}</span
+                        >{{ includedChannelsLine($t) }}</span
                     >
                     <span
                         class="text-sm text-muted-foreground"
@@ -230,11 +242,7 @@ const submit = (): void => {
                 class="text-center text-sm text-muted-foreground"
                 data-testid="welcome-plan-terms"
             >
-                {{
-                    $t(priceCopy.terms, {
-                        price: $t(fullPriceKey),
-                    })
-                }}
+                {{ $t(priceCopy.terms) }}
             </p>
         </template>
     </WelcomeLayout>

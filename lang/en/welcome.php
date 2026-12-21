@@ -47,8 +47,9 @@ return [
     ],
     'plan_title' => 'Activate your account',
     'plan_description' => 'Connect your channels and schedule your first post today.',
-    'plan_terms' => 'Then :price/month. Cancel anytime',
     'plan_checkout_button' => 'Activate my account',
     'plan_cancel_anytime' => 'Cancel anytime',
-    'plan_extra_channels' => '+:price/month for each channel after the first :count',
+    'plan_up_to_channels' => 'up to :count channels',
+    'plan_offer_period' => ':period, :channels',
+    'plan_extra_channels' => '+:price/month per extra channel',
 ];

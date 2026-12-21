@@ -47,8 +47,9 @@ return [
     ],
     'plan_title' => 'Активируйте аккаунт',
     'plan_description' => 'Подключите каналы и запланируйте первый пост уже сегодня.',
-    'plan_terms' => 'Затем :price/мес. Отмена в любой момент',
     'plan_checkout_button' => 'Активировать мой аккаунт',
     'plan_cancel_anytime' => 'Отмена в любой момент',
-    'plan_extra_channels' => '+:price/мес. за каждый канал сверх первых :count',
+    'plan_up_to_channels' => 'до :count каналов',
+    'plan_offer_period' => ':period, :channels',
+    'plan_extra_channels' => '+:price/мес. за доп. канал',
 ];

@@ -47,8 +47,9 @@ return [
     ],
     'plan_title' => 'Hesabını etkinleştir',
     'plan_description' => 'Kanallarını bağla ve ilk gönderini bugün planla.',
-    'plan_terms' => 'Sonra :price/ay. İstediğin zaman iptal et',
     'plan_checkout_button' => 'Hesabımı etkinleştir',
     'plan_cancel_anytime' => 'İstediğin zaman iptal et',
-    'plan_extra_channels' => 'İlk :count kanaldan sonra kanal başına +:price/ay',
+    'plan_up_to_channels' => ':count kanala kadar',
+    'plan_offer_period' => ':period, :channels',
+    'plan_extra_channels' => 'Ek kanal başına +:price/ay',
 ];

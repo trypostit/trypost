@@ -47,8 +47,9 @@ return [
     ],
     'plan_title' => '계정을 활성화하세요',
     'plan_description' => '채널을 연결하고 오늘 첫 게시물을 예약하세요.',
-    'plan_terms' => '이후 :price/월. 언제든지 해지 가능',
     'plan_checkout_button' => '내 계정 활성화',
     'plan_cancel_anytime' => '언제든지 해지 가능',
-    'plan_extra_channels' => '처음 :count개 이후 채널당 +:price/월',
+    'plan_up_to_channels' => '채널 최대 :count개',
+    'plan_offer_period' => ':period, :channels',
+    'plan_extra_channels' => '추가 채널당 +:price/월',
 ];

@@ -591,7 +591,9 @@ end, no limit; `allow_promotion_codes`, `first_subscription_only` and
   the `$1` first month has none, so their copy decides it, never the code), in all
   16 locales, plus an optional `terms` for the line under the button (a trial
   without a card says no card is needed; without it the line is
-  `welcome.plan_terms`, "Then :price/month"); the price is display text per locale, like
+  `welcome.plan_cancel_anytime`); the step adds "up to :count channels" to the
+  period (`welcome.plan_offer_period`) and the extra channel price under it, so
+  an offer's copy never names channels; the price is display text per locale, like
   `billing.subscribe.prices.socials.monthly`. Nothing about the discount is
   stored in the database, and the banner (`name`, `headline`) is optional: an
   offer has both or neither, while `price`, `period` and `checkout_button` are required

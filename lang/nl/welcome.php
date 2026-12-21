@@ -47,8 +47,9 @@ return [
     ],
     'plan_title' => 'Activeer je account',
     'plan_description' => 'Koppel je kanalen en plan vandaag je eerste post.',
-    'plan_terms' => 'Daarna :price/maand. Altijd opzegbaar',
     'plan_checkout_button' => 'Mijn account activeren',
     'plan_cancel_anytime' => 'Altijd opzegbaar',
-    'plan_extra_channels' => '+:price/maand per kanaal na de eerste :count',
+    'plan_up_to_channels' => 'tot :count kanalen',
+    'plan_offer_period' => ':period, :channels',
+    'plan_extra_channels' => '+:price/maand per extra kanaal',
 ];

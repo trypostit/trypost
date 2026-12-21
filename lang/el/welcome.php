@@ -47,8 +47,9 @@ return [
     ],
     'plan_title' => 'Ενεργοποιήστε τον λογαριασμό σας',
     'plan_description' => 'Συνδέστε τα κανάλια σας και προγραμματίστε την πρώτη σας ανάρτηση σήμερα.',
-    'plan_terms' => 'Μετά :price/μήνα. Ακύρωση οποτεδήποτε',
     'plan_checkout_button' => 'Ενεργοποίηση λογαριασμού',
     'plan_cancel_anytime' => 'Ακύρωση οποτεδήποτε',
-    'plan_extra_channels' => '+:price/μήνα για κάθε κανάλι μετά τα πρώτα :count',
+    'plan_up_to_channels' => 'έως :count κανάλια',
+    'plan_offer_period' => ':period, :channels',
+    'plan_extra_channels' => '+:price/μήνα ανά επιπλέον κανάλι',
 ];
