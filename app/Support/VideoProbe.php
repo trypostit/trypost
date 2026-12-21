@@ -6,6 +6,7 @@ namespace App\Support;
 
 use Closure;
 use Generator;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
 /**
@@ -61,14 +62,24 @@ final class VideoProbe
 
         try {
             return self::fromReader(
-                static fn (int $offset, int $length): string => fseek($handle, $offset) === 0
-                    ? (string) fread($handle, $length)
-                    : '',
+                static fn (int $offset, int $length): string => self::readFromHandle($handle, $offset, $length),
                 (int) data_get(fstat($handle), 'size', 0),
             );
         } finally {
             fclose($handle);
         }
+    }
+
+    /**
+     * @param  resource  $handle
+     */
+    private static function readFromHandle($handle, int $offset, int $length): string
+    {
+        if (fseek($handle, $offset) !== 0) {
+            return '';
+        }
+
+        return (string) fread($handle, $length);
     }
 
     /**
@@ -140,15 +151,10 @@ final class VideoProbe
             return null;
         }
 
-        // A plain loop, not Arr::first(): that would drain the generator first,
-        // reading every sibling header (one ranged GET each on object storage).
-        foreach ($this->childAtoms(...$parentBounds) as $atomType => $bounds) {
-            if ($atomType === $type) {
-                return $bounds;
-            }
-        }
-
-        return null;
+        return Arr::first(
+            $this->childAtoms(...$parentBounds),
+            fn (array $bounds, string $atomType): bool => $atomType === $type,
+        );
     }
 
     /**
@@ -211,7 +217,7 @@ final class VideoProbe
      * reads back as -1 and fails the `> 0` check on its own; version 0 needs
      * the explicit sentinel, or a live capture would report ~49 days.
      *
-     * @param  array{int, int}|null  $bounds
+     * @param  array{int, int}|null  $mvhdBounds
      */
     private function durationInSeconds(?array $mvhdBounds): ?float
     {
@@ -236,9 +242,11 @@ final class VideoProbe
 
         ['timescale' => $timescale, 'duration' => $duration] = unpack($layout, $mvhd);
 
-        return $timescale > 0 && $duration > 0 && $duration !== self::MVHD_UNKNOWN_DURATION
-            ? $duration / $timescale
-            : null;
+        if ($timescale <= 0 || $duration <= 0 || $duration === self::MVHD_UNKNOWN_DURATION) {
+            return null;
+        }
+
+        return $duration / $timescale;
     }
 
     /**
@@ -247,7 +255,7 @@ final class VideoProbe
      * offset 40 to 52. A phone stores a portrait video landscape with a quarter
      * turn in the matrix (a = d = 0), so the displayed size is the stored one swapped.
      *
-     * @param  array{int, int}|null  $bounds
+     * @param  array{int, int}|null  $tkhdBounds
      * @return array{width?: int, height?: int}
      */
     private function displaySize(?array $tkhdBounds): array

@@ -443,9 +443,8 @@ test('instagram feed refuses an image whose ratio reads just past a bound throug
     ]));
 })->with([
     'link card 1200x628, 1.9108, rounded up' => [1200, 628, 'aspect_ratio_too_wide', '1.92'],
-    'landscape 1913x1000, rounded up' => [1913, 1000, 'aspect_ratio_too_wide', '1.92'],
+    'landscape 2200x1000, whose ratio carries float noise' => [2200, 1000, 'aspect_ratio_too_wide', '2.20'],
     'portrait 1080x1449, 0.7453, rounded down' => [1080, 1449, 'aspect_ratio_too_narrow', '0.74'],
-    'portrait 1080x1460, rounded down' => [1080, 1460, 'aspect_ratio_too_narrow', '0.73'],
 ]);
 
 test('facebook and instagram stories accept a photo through api and mcp', function (Platform $platform, ContentType $type) {

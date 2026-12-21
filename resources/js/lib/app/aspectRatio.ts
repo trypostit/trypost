@@ -1,15 +1,33 @@
 import { getMediaRulesForContentType } from '@/composables/app/useMediaRules';
+import { filled } from '@/lib/helpers';
 import { isImage } from '@/lib/mediaType';
 import { ContentType } from '@/types/app/content-type';
 import type { MediaItem } from '@/types/app/media';
 
-/**
- * Mirror ContentTypeCompatibleWithMedia::ceilAspectRatio() / floorAspectRatio(): the check is exact,
- * the warning rounds away from the bound, and toFixed(6) drops float noise before rounding.
- */
-export const ceilAspectRatio = (ratio: number): number => Math.ceil(Number((ratio * 100).toFixed(6))) / 100;
+/** Mirror of ContentTypeCompatibleWithMedia::ceilAspectRatio() / floorAspectRatio(). */
+const ceilAspectRatio = (ratio: number): number => Math.ceil(Number((ratio * 100).toFixed(6))) / 100;
 
-export const floorAspectRatio = (ratio: number): number => Math.floor(Number((ratio * 100).toFixed(6))) / 100;
+const floorAspectRatio = (ratio: number): number => Math.floor(Number((ratio * 100).toFixed(6))) / 100;
+
+export interface AspectRatioIssue {
+    key: 'aspect_ratio_too_narrow' | 'aspect_ratio_too_wide';
+    current: number;
+    boundName: 'min' | 'max';
+    bound: number;
+}
+
+/** Mirror of ContentTypeCompatibleWithMedia::aspectRatioViolation(). */
+export const aspectRatioIssue = (ratio: number, min?: number, max?: number): AspectRatioIssue | null => {
+    if (filled(min) && ratio < min) {
+        return { key: 'aspect_ratio_too_narrow', current: floorAspectRatio(ratio), boundName: 'min', bound: min };
+    }
+
+    if (filled(max) && ratio > max) {
+        return { key: 'aspect_ratio_too_wide', current: ceilAspectRatio(ratio), boundName: 'max', bound: max };
+    }
+
+    return null;
+};
 
 export interface InstagramImageAspectIssue {
     index: number;
@@ -29,7 +47,11 @@ export const getInstagramImageAspectIssues = (
     const { aspectRatioMin: min, aspectRatioMax: max } =
         getMediaRulesForContentType(contentType);
 
-    if (min === undefined || max === undefined) {
+    if (!filled(min)) {
+        return [];
+    }
+
+    if (!filled(max)) {
         return [];
     }
 
@@ -43,14 +65,10 @@ export const getInstagramImageAspectIssues = (
             return [];
         }
 
-        const ratio = width / height;
+        const issue = aspectRatioIssue(width / height, min, max);
 
-        if (ratio < min) {
-            return [{ index, ratio: floorAspectRatio(ratio), min, max }];
-        }
-
-        if (ratio > max) {
-            return [{ index, ratio: ceilAspectRatio(ratio), min, max }];
+        if (filled(issue)) {
+            return [{ index, ratio: issue.current, min, max }];
         }
 
         return [];

@@ -135,6 +135,8 @@ test('a video ratio the network accepts now schedules on web, api and mcp', func
     'youtube short 4:5' => ['youtube', ContentType::YouTubeShort, 1080, 1350],
     'youtube short at the widest 1:1' => ['youtube', ContentType::YouTubeShort, 1080, 1080],
     'facebook reel 9:16' => ['facebook', ContentType::FacebookReel, 1080, 1920],
+    'facebook reel at the widest 0.60' => ['facebook', ContentType::FacebookReel, 600, 1000],
+    'facebook reel at the narrowest 0.50' => ['facebook', ContentType::FacebookReel, 1000, 2000],
 ]);
 
 test('a video ratio outside the documented range is still rejected with the per-network message', function (string $accountState, ContentType $contentType, int $width, int $height, string $key, array $bound) {
@@ -187,9 +189,8 @@ test('a video ratio outside the documented range is still rejected with the per-
     'facebook reel 720x1199, just wider than 0.60, rounded up' => ['facebook', ContentType::FacebookReel, 720, 1199, 'aspect_ratio_too_wide', ['current' => '0.61', 'max' => '0.60']],
     'facebook reel 1000x2010, just narrower than 0.50, rounded down' => ['facebook', ContentType::FacebookReel, 1000, 2010, 'aspect_ratio_too_narrow', ['current' => '0.49', 'min' => '0.50']],
     'youtube short 16:9' => ['youtube', ContentType::YouTubeShort, 1920, 1080, 'aspect_ratio_too_wide', ['current' => '1.78', 'max' => '1.00']],
-    'youtube short 5:4' => ['youtube', ContentType::YouTubeShort, 1350, 1080, 'aspect_ratio_too_wide', ['current' => '1.25', 'max' => '1.00']],
     'youtube short 1081x1080, just wider than square, rounded up' => ['youtube', ContentType::YouTubeShort, 1081, 1080, 'aspect_ratio_too_wide', ['current' => '1.01', 'max' => '1.00']],
-    'youtube short 1092x1080, rounded up' => ['youtube', ContentType::YouTubeShort, 1092, 1080, 'aspect_ratio_too_wide', ['current' => '1.02', 'max' => '1.00']],
+    'youtube short 1100x1000, whose ratio carries float noise' => ['youtube', ContentType::YouTubeShort, 1100, 1000, 'aspect_ratio_too_wide', ['current' => '1.10', 'max' => '1.00']],
 ]);
 
 test('a horizontal video stays allowed in a youtube draft', function () {
@@ -499,5 +500,7 @@ test('a post scheduled before media checks still takes an attach its stored medi
         ->tool(AttachMediaFromUploadTool::class, ['post_id' => $post->id, 'upload_token' => uploadedVideo($this->workspace, 1920, 1080)->upload_token])
         ->assertOk();
 
-    expect($post->fresh()->media)->toHaveCount(1);
+    expect($post->fresh())
+        ->media->toHaveCount(1)
+        ->status->toBe(Status::Scheduled);
 });

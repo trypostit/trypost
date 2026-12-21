@@ -369,7 +369,7 @@ class ContentTypeCompatibleWithMedia implements DataAwareRule, ValidationRule
      * The networks compare the exact ratio (Instagram refuses 1200×628, 1.9108,
      * against its 1.91), so the check never rounds. The message rounds away from
      * the bound instead, so a refusal never reads "0.60, max 0.60". The inner
-     * round() drops float noise (1.92 × 100 is 192.00000000000003). Mirrored by
+     * round() drops float noise (1.1 × 100 is 110.00000000000001). Mirrored by
      * ceilAspectRatio() / floorAspectRatio() in lib/app/aspectRatio.ts.
      */
     private function ceilAspectRatio(float $ratio): float

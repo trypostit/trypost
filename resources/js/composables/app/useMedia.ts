@@ -1,6 +1,6 @@
 import { getMediaRulesForContentType } from '@/composables/app/useMediaRules';
 import date from '@/date';
-import { ceilAspectRatio, floorAspectRatio } from '@/lib/app/aspectRatio';
+import { aspectRatioIssue } from '@/lib/app/aspectRatio';
 import type { MediaRules } from '@/lib/app/contentTypeMediaRules';
 import { filled } from '@/lib/helpers';
 import { isDocument, isGif, isImage, isMov, isVideo } from '@/lib/mediaType';
@@ -82,15 +82,14 @@ const itemConstraintWarning = (item: MediaItem, rules: MediaRules): MediaValidat
         return null;
     }
 
-    const ratio = width / height;
     const bounds = ratioBoundsFor(item, rules);
+    const ratioIssue = aspectRatioIssue(width / height, bounds.min, bounds.max);
 
-    if (filled(bounds.min) && ratio < bounds.min) {
-        return warning('aspect_ratio_too_narrow', { current: formatAspectRatio(floorAspectRatio(ratio)), min: formatAspectRatio(bounds.min) });
-    }
-
-    if (filled(bounds.max) && ratio > bounds.max) {
-        return warning('aspect_ratio_too_wide', { current: formatAspectRatio(ceilAspectRatio(ratio)), max: formatAspectRatio(bounds.max) });
+    if (filled(ratioIssue)) {
+        return warning(ratioIssue.key, {
+            current: formatAspectRatio(ratioIssue.current),
+            [ratioIssue.boundName]: formatAspectRatio(ratioIssue.bound),
+        });
     }
 
     if (! isImage(item)) {
