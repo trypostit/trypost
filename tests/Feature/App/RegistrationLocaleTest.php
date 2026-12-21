@@ -46,7 +46,7 @@ test('the locale is required, since the register form always submits one', funct
 });
 
 test('an unsupported locale is rejected rather than stored', function () {
-    registerWithLocale(['locale' => 'sv'])->assertSessionHasErrors('locale');
+    registerWithLocale(['locale' => 'fi'])->assertSessionHasErrors('locale');
 
     expect(User::where('email', 'test@example.com')->exists())->toBeFalse();
 });

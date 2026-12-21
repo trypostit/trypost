@@ -25,11 +25,6 @@ use Illuminate\Validation\ValidationException;
 class ContentTypeCompatibleWithMedia implements DataAwareRule, ValidationRule
 {
     /**
-     * Float slack on ratio bounds, like `RATIO_TOLERANCE` in useMedia.ts.
-     */
-    private const float RATIO_TOLERANCE = 0.0001;
-
-    /**
      * @var array<string, mixed>
      */
     private array $data = [];
@@ -305,23 +300,11 @@ class ContentTypeCompatibleWithMedia implements DataAwareRule, ValidationRule
     private function dimensionViolation(ContentType $contentType, array $dimensions, bool $isImage, ?array $ratioBounds): ?string
     {
         ['width' => $width, 'height' => $height] = $dimensions;
-        $ratio = $width / $height;
         $destination = $contentType->destinationLabel();
+        $aspectRatioViolation = $this->aspectRatioViolation($destination, $width / $height, $ratioBounds);
 
-        if ($ratioBounds !== null && $ratio < $ratioBounds['min'] - self::RATIO_TOLERANCE) {
-            return trans('posts.form.warnings.aspect_ratio_too_narrow', [
-                'destination' => $destination,
-                'current' => $this->formatAspect($ratio),
-                'min' => $this->formatAspect($ratioBounds['min']),
-            ]);
-        }
-
-        if ($ratioBounds !== null && $ratio > $ratioBounds['max'] + self::RATIO_TOLERANCE) {
-            return trans('posts.form.warnings.aspect_ratio_too_wide', [
-                'destination' => $destination,
-                'current' => $this->formatAspect($ratio),
-                'max' => $this->formatAspect($ratioBounds['max']),
-            ]);
+        if (filled($aspectRatioViolation)) {
+            return $aspectRatioViolation;
         }
 
         $pixelBounds = $contentType->imageDimensionBounds();
@@ -355,9 +338,51 @@ class ContentTypeCompatibleWithMedia implements DataAwareRule, ValidationRule
     }
 
     /**
-     * Mirrors `formatAspect` in useMedia.ts.
+     * @param  array{min: float, max: float}|null  $ratioBounds
      */
-    private function formatAspect(float $ratio): string
+    private function aspectRatioViolation(string $destination, float $ratio, ?array $ratioBounds): ?string
+    {
+        if (blank($ratioBounds)) {
+            return null;
+        }
+
+        if ($ratio < $ratioBounds['min']) {
+            return trans('posts.form.warnings.aspect_ratio_too_narrow', [
+                'destination' => $destination,
+                'current' => $this->formatAspectRatio($this->floorAspectRatio($ratio)),
+                'min' => $this->formatAspectRatio($ratioBounds['min']),
+            ]);
+        }
+
+        if ($ratio > $ratioBounds['max']) {
+            return trans('posts.form.warnings.aspect_ratio_too_wide', [
+                'destination' => $destination,
+                'current' => $this->formatAspectRatio($this->ceilAspectRatio($ratio)),
+                'max' => $this->formatAspectRatio($ratioBounds['max']),
+            ]);
+        }
+
+        return null;
+    }
+
+    /**
+     * The networks compare the exact ratio (Instagram refuses 1200×628, 1.9108,
+     * against its 1.91), so the check never rounds. The message rounds away from
+     * the bound instead, so a refusal never reads "0.60, max 0.60". The inner
+     * round() drops float noise (1.1 × 100 is 110.00000000000001). Mirrored by
+     * ceilAspectRatio() / floorAspectRatio() in lib/app/aspectRatio.ts.
+     */
+    private function ceilAspectRatio(float $ratio): float
+    {
+        return ceil(round($ratio * 100, 6)) / 100;
+    }
+
+    private function floorAspectRatio(float $ratio): float
+    {
+        return floor(round($ratio * 100, 6)) / 100;
+    }
+
+    private function formatAspectRatio(float $ratio): string
     {
         return number_format($ratio, 2, '.', '');
     }

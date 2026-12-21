@@ -540,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => 'Предупреждение',
             'content_warning_placeholder' => 'Добавьте предупреждение к публикации',
+            'visibility' => [
+                'label' => 'Видимость',
+                'public' => 'Публичный',
+                'unlisted' => 'Тихий публичный',
+                'private' => 'Только подписчики',
+            ],
+            'visibility_required' => 'Выберите, кто может видеть этот пост в Mastodon.',
         ],
         'thread' => [
             'start' => 'Начать цепочку',
@@ -885,7 +892,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => 'Вертикальное видео до 3 минут',
+            'description' => 'Квадратное или вертикальное видео до 3 минут',
         ],
         'x_post' => [
             'label' => 'Пост',

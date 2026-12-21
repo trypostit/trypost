@@ -18,18 +18,22 @@ final class ThreadProgress
     public const string KEY = 'thread_progress';
 
     /**
-     * A reply poll is part of the segment, so changing it is a new segment;
-     * a segment without one keeps the hash it always had.
+     * A poll or a visibility is part of the segment, so changing it is a new
+     * segment; a segment without them keeps the hash it always had.
      *
      * @param  Collection<int, MediaItem>|null  $media
      * @param  array<string, mixed>|null  $poll
      */
-    public static function hash(string $text, ?Collection $media = null, ?array $poll = null): string
+    public static function hash(string $text, ?Collection $media = null, ?array $poll = null, ?string $visibility = null): string
     {
         $segment = [$text, $media?->map(fn (MediaItem $item): string => $item->id)->all() ?? []];
 
         if (filled($poll)) {
             $segment[] = $poll;
+        }
+
+        if (filled($visibility)) {
+            $segment[] = ['visibility' => $visibility];
         }
 
         return sha1((string) json_encode($segment));

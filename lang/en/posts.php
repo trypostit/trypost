@@ -540,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => 'Content warning',
             'content_warning_placeholder' => 'Add a warning message to your post',
+            'visibility' => [
+                'label' => 'Visibility',
+                'public' => 'Public',
+                'unlisted' => 'Quiet public',
+                'private' => 'Followers only',
+            ],
+            'visibility_required' => 'Choose who can see this post on Mastodon.',
         ],
         'thread' => [
             'start' => 'Start thread',
@@ -885,7 +892,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => 'Vertical video up to 3 minutes',
+            'description' => 'Square or vertical video up to 3 minutes',
         ],
         'x_post' => [
             'label' => 'Post',

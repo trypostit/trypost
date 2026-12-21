@@ -540,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => 'Inhoudswaarschuwing',
             'content_warning_placeholder' => 'Voeg een waarschuwing toe aan je bericht',
+            'visibility' => [
+                'label' => 'Zichtbaarheid',
+                'public' => 'Openbaar',
+                'unlisted' => 'Minder openbaar',
+                'private' => 'Alleen volgers',
+            ],
+            'visibility_required' => 'Kies wie dit bericht op Mastodon kan zien.',
         ],
         'thread' => [
             'start' => 'Thread starten',
@@ -885,7 +892,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => 'Verticale video tot 3 minuten',
+            'description' => 'Vierkante of verticale video tot 3 minuten',
         ],
         'x_post' => [
             'label' => 'Post',

@@ -152,6 +152,25 @@ test('the web schedule accepts a 4:5 instagram feed image', function () {
     expect($post->fresh()->status)->toBe(Status::Scheduled);
 });
 
+test('the web schedule refuses an instagram feed image a hair wider than 1.91', function () {
+    $upload = uploadAspectTestImage($this->user, 1200, 628);
+    $post = aspectTestPost($this->workspace, $this->user, $this->instagram, $upload, ContentType::InstagramFeed);
+
+    $this->actingAs($this->user)->put(route('app.posts.update', $post), [
+        'status' => Status::Scheduled->value,
+        'scheduled_at' => now()->addDay()->toIso8601String(),
+        'media' => [MediaItem::fromMedia($upload)->toArray()],
+        'content_type' => ContentType::InstagramFeed->value,
+    ]);
+
+    expect(sessionErrorMessages())->toContain(trans('posts.form.warnings.aspect_ratio_too_wide', [
+        'destination' => ContentType::InstagramFeed->destinationLabel(),
+        'current' => '1.92',
+        'max' => '1.91',
+    ]))
+        ->and($post->fresh()->status)->toBe(Status::Draft);
+});
+
 test('client-sent dimensions never override the stored row', function () {
     $upload = uploadAspectTestImage($this->user, 2000, 1000);
     $post = aspectTestPost($this->workspace, $this->user, $this->instagram, $upload, ContentType::InstagramFeed);

@@ -341,7 +341,7 @@ test('a thread refused for a limit midway resumes after the live segments withou
     $target = limitRetryTarget($this, Platform::Mastodon, [
         'content' => 'Root',
         'content_type' => ContentType::MastodonPost,
-        'meta' => ['thread_replies' => ['Two', 'Three']],
+        'meta' => ['visibility' => 'public', 'thread_replies' => ['Two', 'Three']],
     ]);
     $instance = data_get($target->socialAccount->meta, 'instance');
     $limited = ['error' => 'Too many requests'];

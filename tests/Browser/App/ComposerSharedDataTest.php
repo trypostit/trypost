@@ -218,6 +218,54 @@ function saveNewTikTokDraft(mixed $page, SocialAccount $tiktok, ?Closure $before
     waitForGone($page, '@post-composer-dialog');
 }
 
+function openNewMastodonPost(mixed $page, SocialAccount $mastodon): void
+{
+    openComposerFromSidebar($page);
+    $page->click('@composer-add-account');
+    waitFor($page, "@composer-account-option-{$mastodon->id}");
+    $page->click("@composer-account-option-{$mastodon->id}");
+    waitFor($page, '@mastodon-visibility');
+}
+
+test('a new mastodon post starts public', function () {
+    [$user, $workspace] = composerSharedDataSetup();
+    $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $workspace->id, 'timezone' => 'UTC']);
+    $this->actingAs($user);
+
+    $page = visit(route('app.insights'));
+    openNewMastodonPost($page, $mastodon);
+    $page->assertSeeIn('@mastodon-visibility', __('posts.form.mastodon.visibility.public'));
+
+    $page->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+
+    $mastodonPosts = Post::query()->where('social_account_id', $mastodon->id)->get();
+    expect($mastodonPosts)->toHaveCount(1, $mastodonPosts->map->only(['id', 'origin', 'status', 'content', 'meta', 'user_id', 'created_at', 'platform_post_id'])->toJson());
+    expect(Post::query()->where('social_account_id', $mastodon->id)->sole()->meta)->toEqual(['visibility' => 'public']);
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a new mastodon post keeps the visibility picked for it', function () {
+    [$user, $workspace] = composerSharedDataSetup();
+    $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $workspace->id, 'timezone' => 'UTC']);
+    $this->actingAs($user);
+
+    $page = visit(route('app.insights'));
+    openNewMastodonPost($page, $mastodon);
+    $page->click('@mastodon-visibility');
+    waitFor($page, '@mastodon-visibility-unlisted');
+    $page->click('@mastodon-visibility-unlisted');
+    waitForText($page, '@mastodon-visibility', __('posts.form.mastodon.visibility.unlisted'));
+
+    $page->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+
+    $mastodonPosts = Post::query()->where('social_account_id', $mastodon->id)->get();
+    expect($mastodonPosts)->toHaveCount(1, $mastodonPosts->map->only(['id', 'origin', 'status', 'content', 'meta', 'user_id', 'created_at', 'platform_post_id'])->toJson());
+    expect(Post::query()->where('social_account_id', $mastodon->id)->sole()->meta)->toEqual(['visibility' => 'unlisted']);
+    $page->assertNoJavaScriptErrors();
+});
+
 test('a new tiktok post starts public to everyone with comments allowed', function () {
     [$user, , , $tiktok] = composerSharedDataSetup(['privacy_level_options' => ['PUBLIC_TO_EVERYONE', 'FOLLOWER_OF_CREATOR', 'SELF_ONLY']]);
     $this->actingAs($user);

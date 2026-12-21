@@ -540,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => 'コンテンツ警告',
             'content_warning_placeholder' => '投稿に警告メッセージを追加',
+            'visibility' => [
+                'label' => '公開範囲',
+                'public' => '公開',
+                'unlisted' => 'ひかえめな公開',
+                'private' => 'フォロワーのみ',
+            ],
+            'visibility_required' => 'Mastodon でこの投稿を見られる人を選んでください。',
         ],
         'thread' => [
             'start' => 'スレッドを開始',
@@ -885,7 +892,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'ショート',
-            'description' => '最大 3 分の縦型動画',
+            'description' => '最大 3 分の正方形または縦型動画',
         ],
         'x_post' => [
             'label' => '投稿',

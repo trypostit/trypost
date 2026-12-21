@@ -582,7 +582,7 @@ test('a rejected language change pushes nothing to PostHog', function () {
     $user = User::factory()->create(['locale' => Locale::English]);
 
     $this->actingAs($user)
-        ->put(route('app.profile.language'), ['locale' => 'sv'])
+        ->put(route('app.profile.language'), ['locale' => 'fi'])
         ->assertSessionHasErrors('locale');
 
     Queue::assertNotPushed(SyncUser::class);

@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Social\InstagramPublisher;
 use App\Services\Social\PinterestPublisher;
+use App\Services\Social\YouTubePublisher;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -122,3 +123,51 @@ test('a too-wide image fails the recheck even with a legacy aspect ratio', funct
 
     expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Failed);
 })->with(['1:1', '4:5', 'original']);
+
+/**
+ * @param  array<string, int>  $videoMeta
+ */
+function scheduledYouTubeShort(User $user, Workspace $workspace, array $videoMeta): Post
+{
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $workspace->id]);
+    $post = Post::factory()->forAccount($account, ContentType::YouTubeShort)->scheduled()->create([
+        'user_id' => $user->id,
+        'meta' => ['title' => 'A Short'],
+    ]);
+    $video = Media::factory()->stored()->video()->ownedByPost($post)->create(['meta' => $videoMeta]);
+    $post->update(['media' => [MediaItem::fromMedia($video)->toArray()]]);
+
+    return $post->fresh();
+}
+
+test('a scheduled youtube short with a horizontal video fails without calling youtube', function () {
+    $post = scheduledYouTubeShort($this->user, $this->workspace, ['width' => 1920, 'height' => 1080, 'duration' => 20]);
+
+    $publisher = Mockery::mock(YouTubePublisher::class);
+    $publisher->shouldNotReceive('publish');
+    $this->app->instance(YouTubePublisher::class, $publisher);
+
+    (new PublishToSocialPlatform($post))->handle();
+
+    $post = $post->fresh();
+
+    expect($post->publish_status)->toBe(PlatformStatus::Failed)
+        ->and($post->error_message)->toBe(trans('posts.form.warnings.aspect_ratio_too_wide', [
+            'destination' => ContentType::YouTubeShort->destinationLabel(),
+            'current' => '1.78',
+            'max' => '1.00',
+        ]))
+        ->and($post->status)->toBe(PostStatus::Failed);
+});
+
+test('a youtube short whose video size was never measured still reaches the publisher', function () {
+    $post = scheduledYouTubeShort($this->user, $this->workspace, ['duration' => 20]);
+
+    $publisher = Mockery::mock(YouTubePublisher::class);
+    $publisher->shouldReceive('publish')->once()->andReturn(['id' => 'yt-1', 'url' => 'https://youtube.com/shorts/yt-1']);
+    $this->app->instance(YouTubePublisher::class, $publisher);
+
+    (new PublishToSocialPlatform($post))->handle();
+
+    expect($post->fresh()->publish_status)->toBe(PlatformStatus::Published);
+});

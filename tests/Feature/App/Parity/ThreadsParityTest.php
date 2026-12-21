@@ -119,14 +119,14 @@ test('a scheduled thread with text replies is stored the same way on every threa
         'status' => 'scheduled',
         'scheduled_at' => now()->addDay()->toIso8601String(),
         'content' => 'Root',
-        'destinations' => [['social_account_id' => $account->id, 'content_type' => $contentType, 'meta' => ['thread_replies' => $replies]]],
+        'destinations' => [['social_account_id' => $account->id, 'content_type' => $contentType, 'meta' => [...requiredPublishMeta($platform), 'thread_replies' => $replies]]],
     ])->assertCreated();
 
     TryPostServer::actingAs($this->user)->tool(CreatePostsTool::class, [
         'status' => 'scheduled',
         'scheduled_at' => now()->addDay()->toIso8601String(),
         'content' => 'Root',
-        'destinations' => [['social_account_id' => $account->id, 'content_type' => $contentType, 'meta' => ['thread_replies' => $replies]]],
+        'destinations' => [['social_account_id' => $account->id, 'content_type' => $contentType, 'meta' => [...requiredPublishMeta($platform), 'thread_replies' => $replies]]],
     ])->assertOk();
 
     $stored = Post::query()->where('social_account_id', $account->id)->get();

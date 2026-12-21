@@ -9,6 +9,7 @@ use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Models\Post;
 use App\Models\User;
+use App\Rules\ContentTypeCompatibleWithMedia;
 use App\Support\ChannelPermissions;
 use App\Support\Media\MediaCopyBatch;
 use App\Support\PostApproval;
@@ -44,7 +45,15 @@ class AppendPostMedia
                 $post->update(['content_type' => ContentType::forMedia($post->platform, $post->media ?? [])]);
             }
 
-            if ($post->status === PostStatus::Scheduled && PostApproval::isRequired($post->workspace, $actor, $post->status->value)) {
+            if ($post->status !== PostStatus::Scheduled) {
+                return;
+            }
+
+            if (! $post->scheduled_before_media_checks) {
+                ContentTypeCompatibleWithMedia::assertStoredPostCompatible($post);
+            }
+
+            if (PostApproval::isRequired($post->workspace, $actor, $post->status->value)) {
                 UpdatePost::execute($post->workspace, $post, ['status' => $post->status->value], $actor);
             }
         }));

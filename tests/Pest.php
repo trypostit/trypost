@@ -1092,8 +1092,20 @@ function pollParityPost(ContentType $type, array $meta = [], array $accountMeta 
         'content' => 'Tabs or spaces?',
         'status' => PostStatus::Draft,
         'media' => [],
-        'meta' => $meta,
+        'meta' => [...requiredPublishMeta($type->platform()), ...$meta],
     ]);
+}
+
+/**
+ * @return array<string, string>
+ */
+function requiredPublishMeta(Platform $platform): array
+{
+    if ($platform === Platform::Mastodon) {
+        return ['visibility' => 'public'];
+    }
+
+    return [];
 }
 
 /**

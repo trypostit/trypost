@@ -540,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => 'Inhaltswarnung',
             'content_warning_placeholder' => 'Füge deinem Beitrag eine Warnung hinzu',
+            'visibility' => [
+                'label' => 'Sichtbarkeit',
+                'public' => 'Öffentlich',
+                'unlisted' => 'Still öffentlich',
+                'private' => 'Nur Follower',
+            ],
+            'visibility_required' => 'Wähle aus, wer diesen Beitrag auf Mastodon sehen kann.',
         ],
         'thread' => [
             'start' => 'Thread starten',
@@ -885,7 +892,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => 'Vertikales Video bis zu 3 Minuten',
+            'description' => 'Quadratisches oder vertikales Video bis zu 3 Minuten',
         ],
         'x_post' => [
             'label' => 'Beitrag',

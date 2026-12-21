@@ -141,6 +141,7 @@ test('a destination that cannot publish without meta blocks activation', functio
         [Platform::TikTok, ContentType::TikTokVideo],
         [Platform::Pinterest, ContentType::PinterestVideoPin],
         [Platform::Discord, ContentType::DiscordMessage],
+        [Platform::Mastodon, ContentType::MastodonPost],
     ] as [$platform, $contentType]) {
         $destination = SocialAccount::factory()->for($workspace)->create(['platform' => $platform]);
 

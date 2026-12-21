@@ -125,6 +125,7 @@ import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDial
 import { trackPostComposerOpen } from '@/composables/app/useGlobalPostComposer';
 import { useLinkCard } from '@/composables/app/useLinkCard';
 import {
+    getInstagramImageAspectIssues,
     getMediaValidationWarning,
     mediaWarningParams,
     type MediaValidationWarning,
@@ -166,8 +167,8 @@ import {
     resolveGoogleBusinessTopicType,
 } from '@/lib/app/googleBusiness';
 import { countHashtags } from '@/lib/app/hashtags';
-import { getInstagramImageAspectIssues } from '@/lib/app/instagramImageAspect';
 import { linkPreviewDroppable, linkPreviewUrl } from '@/lib/app/linkPreview';
+import { mastodonDefaultMeta } from '@/lib/app/mastodonDefaults';
 import {
     editorTabsFor,
     rulesFor,
@@ -293,6 +294,10 @@ trackPostComposerOpen(() => props.open);
 const defaultMetaFor = (account: ComposerAccount): Record<string, unknown> => {
     if (account.platform === Platform.TikTok) {
         return tiktokDefaultMeta(props.tiktokCreatorInfos[account.id]);
+    }
+
+    if (account.platform === Platform.Mastodon) {
+        return mastodonDefaultMeta();
     }
 
     return {};

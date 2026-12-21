@@ -566,6 +566,53 @@ test('an x destination offers no poll, while a threads destination still offers 
         ->assertNoJavaScriptErrors();
 });
 
+test('a mastodon destination starts public and keeps the visibility picked for it', function () {
+    [$user, $workspace, $source] = repurposeOwnerWithAccounts();
+    $mastodon = SocialAccount::factory()->for($workspace)->mastodon()->create();
+    $repurpose = Repurpose::factory()->create([
+        'workspace_id' => $workspace->id,
+        'user_id' => $user->id,
+        'source_social_account_id' => $source->id,
+        'destinations' => [],
+    ]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.repurposes.show', $repurpose))->resize(1440, 1000);
+    waitFor($page, "@channel-{$mastodon->id}");
+    $page->click("@channel-{$mastodon->id}");
+    waitFor($page, '@mastodon-visibility');
+
+    $page->assertSeeIn('@mastodon-visibility', __('posts.form.mastodon.visibility.public'))
+        ->assertMissing("@channel-issue-{$mastodon->id}");
+    waitForDatabase($page, fn (): bool => data_get($repurpose->fresh()->destinations, '0.meta.visibility') === 'public');
+
+    $page->click('@mastodon-visibility');
+    waitFor($page, '@mastodon-visibility-private');
+    $page->click('@mastodon-visibility-private');
+    waitForText($page, '@mastodon-visibility', __('posts.form.mastodon.visibility.private'));
+    waitForDatabase($page, fn (): bool => data_get($repurpose->fresh()->destinations, '0.meta.visibility') === 'private');
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a mastodon destination saved without a visibility is flagged on the repurpose page', function () {
+    [$user, $workspace, $source] = repurposeOwnerWithAccounts();
+    $mastodon = SocialAccount::factory()->for($workspace)->mastodon()->create();
+    $repurpose = Repurpose::factory()->create([
+        'workspace_id' => $workspace->id,
+        'user_id' => $user->id,
+        'source_social_account_id' => $source->id,
+        'destinations' => [['social_account_id' => $mastodon->id, 'content_type' => ContentType::MastodonPost->value, 'meta' => []]],
+    ]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.repurposes.show', $repurpose))->resize(1440, 1000);
+    waitFor($page, "@channel-issue-{$mastodon->id}");
+
+    $page->assertSeeIn("@channel-issue-{$mastodon->id}", __('posts.form.mastodon.visibility_required'))
+        ->assertNoJavaScriptErrors();
+});
+
 test('mastodon and threads destinations offer no poll', function () {
     [$user, $workspace, $source] = repurposeOwnerWithAccounts();
     $mastodon = SocialAccount::factory()->for($workspace)->mastodon()->create();

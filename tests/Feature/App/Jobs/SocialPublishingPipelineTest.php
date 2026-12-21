@@ -212,10 +212,12 @@ function scheduledPipelineTarget(Platform $platform): Post
 
     if ($contentType->requiresMedia()) {
         $factory = Media::factory()->ownedByPost($post)->stored();
+        $meta = ['width' => 1080, 'height' => 1080, 'duration' => 15];
         if (in_array($platform, [Platform::TikTok, Platform::YouTube], true)) {
             $factory = $factory->video();
+            $meta = [...$meta, 'height' => 1920];
         }
-        $media = $factory->create(['meta' => ['width' => 1080, 'height' => 1080, 'duration' => 15]]);
+        $media = $factory->create(['meta' => $meta]);
         $post->update(['media' => [$media->toArray()]]);
     }
 

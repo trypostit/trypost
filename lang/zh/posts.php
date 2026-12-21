@@ -540,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => '内容警告',
             'content_warning_placeholder' => '为你的帖子添加警告信息',
+            'visibility' => [
+                'label' => '可见范围',
+                'public' => '公开',
+                'unlisted' => '悄悄公开',
+                'private' => '仅关注者',
+            ],
+            'visibility_required' => '选择谁可以在 Mastodon 上看到这条帖子。',
         ],
         'thread' => [
             'start' => '开始帖子串',
@@ -885,7 +892,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => '最长 3 分钟的竖版视频',
+            'description' => '最长 3 分钟的方形或竖版视频',
         ],
         'x_post' => [
             'label' => '帖子',

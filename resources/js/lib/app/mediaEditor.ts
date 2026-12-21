@@ -607,6 +607,26 @@ export const imageTransform = (
     };
 };
 
+/**
+ * The networks check the exact ratio of the saved pixels (Instagram refuses
+ * 1920×1005, 1.9104, against its 1.91), so a fixed ratio rounds its height
+ * toward square: up for a wide ratio, down for a tall one. toFixed(6) drops float
+ * noise, or 1910 / 1.91 would round up to 1001.
+ */
+const outputHeight = (width: number, exactHeight: number, ratio: number | null): number => {
+    if (ratio === null) {
+        return Math.max(1, Math.round(exactHeight));
+    }
+
+    const height = Number((width / ratio).toFixed(6));
+
+    if (ratio > 1) {
+        return Math.ceil(height);
+    }
+
+    return Math.max(1, Math.floor(height));
+};
+
 export type RenderedImage = { file: File; width: number; height: number };
 
 /**
@@ -628,7 +648,7 @@ export const renderImageEdit = (
             ? output.outputSide / longestSide
             : Math.min(1, MAX_OUTPUT_SIDE / longestSide);
     const width = Math.max(1, Math.round(crop.sw * scale));
-    const height = Math.max(1, Math.round(crop.sh * scale));
+    const height = outputHeight(width, crop.sh * scale, presetRatio(edit.preset, size));
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;

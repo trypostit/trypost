@@ -413,7 +413,7 @@ enum ContentType: string
      * Aspect-ratio window (width / height) enforced by the editor and by
      * ContentTypeCompatibleWithMedia at save and publish, per kind of media. Only
      * the ratios each network documents as accepted are enforced; a ratio it only
-     * recommends (9:16 for Reels, Stories and Shorts) is not. GIFs and still
+     * recommends (9:16 for Instagram Reels and Stories) is not. GIFs and still
      * images the publisher fits into the story frame (autoFitsImage) are never
      * checked. Sources (checked 2026-10-06):
      *
@@ -423,8 +423,8 @@ enum ContentType: string
      *   story videos 0.1:1 to 10:1.
      * - Facebook Reels (https://developers.facebook.com/docs/video-api/guides/reels-publishing) and
      *   Page Stories (https://developers.facebook.com/docs/page-stories-api): video 9 x 16.
-     * - YouTube publishes a wider video as a regular video, not a Short
-     *   (https://support.google.com/youtube/answer/15424877), so no limit.
+     * - YouTube Shorts (https://support.google.com/youtube/answer/15424877): a square or
+     *   vertical video; a wider one is published as a regular video, not a Short.
      * - Threads images 10:1 (https://developers.facebook.com/docs/threads/overview) and Telegram
      *   sendPhoto at most 20 (https://core.telegram.org/bots/api#sendphoto).
      *
@@ -465,6 +465,7 @@ enum ContentType: string
             self::InstagramFeed, self::InstagramReel => ['min' => 0.01, 'max' => 10.0],
             self::InstagramStory => ['min' => 0.1, 'max' => 10.0],
             self::FacebookReel, self::FacebookStory => ['min' => 0.5, 'max' => 0.6],
+            self::YouTubeShort => ['min' => 0.01, 'max' => 1.0],
             default => null,
         };
     }

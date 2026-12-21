@@ -540,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => 'Προειδοποίηση',
             'content_warning_placeholder' => 'Προσθέστε μια προειδοποίηση στη δημοσίευση',
+            'visibility' => [
+                'label' => 'Ορατότητα',
+                'public' => 'Δημόσιο',
+                'unlisted' => 'Ήσυχα δημόσιο',
+                'private' => 'Μόνο ακόλουθοι',
+            ],
+            'visibility_required' => 'Επιλέξτε ποιος μπορεί να δει αυτή την ανάρτηση στο Mastodon.',
         ],
         'thread' => [
             'start' => 'Έναρξη νήματος',
@@ -885,7 +892,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => 'Κατακόρυφο βίντεο έως 3 λεπτά',
+            'description' => 'Τετράγωνο ή κατακόρυφο βίντεο έως 3 λεπτά',
         ],
         'x_post' => [
             'label' => 'Δημοσίευση',

@@ -156,7 +156,7 @@ return [
                 'why_1' => 'Llega a una audiencia de 2000 millones de personas.',
                 'why_2' => 'Haz que te encuentren en el segundo buscador más grande del mundo.',
                 'why_3' => 'Aprovecha más de mil millones de horas de vídeo vistas cada día.',
-                'tip' => 'Los Shorts son vídeos verticales de hasta tres minutos. Un título claro ayuda, porque es lo primero que se ve en la búsqueda y en el feed de Shorts.',
+                'tip' => 'Los Shorts son vídeos cuadrados o verticales de hasta tres minutos. Un título claro ayuda, porque es lo primero que se ve en la búsqueda y en el feed de Shorts.',
             ],
         ],
     ],

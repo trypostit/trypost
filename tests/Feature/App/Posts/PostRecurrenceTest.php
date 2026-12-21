@@ -49,7 +49,7 @@ function recurringPost(SocialAccount $channel, User $user, array $attributes = [
         'status' => PostStatus::Scheduled,
         'schedule_mode' => ScheduleMode::Custom,
         'scheduled_at' => now()->addDays(2),
-        'meta' => ['visibility' => 'PUBLIC'],
+        'meta' => ['visibility' => 'public'],
     ], $attributes))->refresh();
 }
 
@@ -255,7 +255,7 @@ test('publishing a recurring post schedules exactly one next occurrence', functi
         ->and($next->post_group_id)->not->toBe($post->post_group_id)
         ->and($next->social_account_id)->toBe($this->channel->id)
         ->and($next->publish_status)->toBe(PublishStatus::Pending)
-        ->and($next->meta)->toEqual(['visibility' => 'PUBLIC'])
+        ->and($next->meta)->toEqual(['visibility' => 'public'])
         ->and($next->labels->pluck('id')->all())->toBe([$label->id]);
 })->with([
     'day' => [RecurrenceFrequency::Day, '2026-10-05 09:00', '2026-10-06 09:00:00'],
@@ -707,11 +707,11 @@ test('the next occurrence does not inherit the reactions of the published one', 
         'recurrence_frequency' => RecurrenceFrequency::Day,
         'recurrence_remaining' => 2,
     ]);
-    $post->forceFill(['meta' => ['visibility' => 'PUBLIC', 'reactions' => [['type' => '👍', 'count' => 3]]]])->save();
+    $post->forceFill(['meta' => ['visibility' => 'public', 'reactions' => [['type' => '👍', 'count' => 3]]]])->save();
 
     publishRecurringPost($post);
 
-    expect(nextOccurrence($post)->meta)->toEqual(['visibility' => 'PUBLIC']);
+    expect(nextOccurrence($post)->meta)->toEqual(['visibility' => 'public']);
 });
 
 test('an author who left the workspace hands the next occurrence to the workspace owner', function () {

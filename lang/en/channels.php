@@ -156,7 +156,7 @@ return [
                 'why_1' => 'Reach an audience of 2 billion people.',
                 'why_2' => 'Get found on the world’s second-largest search engine.',
                 'why_3' => 'Tap into more than a billion hours of video watched every day.',
-                'tip' => 'Shorts are vertical videos of up to three minutes. A clear title helps, since it is what people see first in search and in the Shorts feed.',
+                'tip' => 'Shorts are square or vertical videos of up to three minutes. A clear title helps, since it is what people see first in search and in the Shorts feed.',
             ],
         ],
     ],

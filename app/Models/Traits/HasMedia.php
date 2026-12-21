@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\HeicConverter;
 use App\Support\Media\ImageDimensions;
-use App\Support\VideoDurationProbe;
+use App\Support\VideoProbe;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
@@ -95,7 +95,7 @@ trait HasMedia
 
         $filename = Str::uuid().'.'.$normalizedExt;
         $path = "medias/{$filename}";
-        $meta = $this->withVideoDuration($meta, $type, $file->getPathname());
+        $meta = $this->withVideoMeta($meta, $type, $file->getPathname());
 
         Storage::put($path, $normalizedBytes);
 
@@ -133,7 +133,7 @@ trait HasMedia
 
         $type = $this->getMediaType($mimeType);
         $extension = File::extension($originalFilename);
-        $meta = $this->withVideoDuration($meta, $type, $filePath);
+        $meta = $this->withVideoMeta($meta, $type, $filePath);
 
         $stored = $type === Type::Image
             ? $this->storeImageFromPath($filePath, $mimeType, $type, $extension, $meta)
@@ -293,11 +293,13 @@ trait HasMedia
      * @param  array<string, mixed>  $meta
      * @return array<string, mixed>
      */
-    private function withVideoDuration(array $meta, Type $type, string $filePath): array
+    private function withVideoMeta(array $meta, Type $type, string $filePath): array
     {
-        return $type === Type::Video
-            ? VideoDurationProbe::mergeInto($meta, VideoDurationProbe::fromFile($filePath))
-            : $meta;
+        if ($type !== Type::Video) {
+            return $meta;
+        }
+
+        return [...$meta, ...VideoProbe::fromFile($filePath)];
     }
 
     /**

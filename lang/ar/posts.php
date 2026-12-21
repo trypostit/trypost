@@ -540,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => 'تحذير المحتوى',
             'content_warning_placeholder' => 'أضف رسالة تحذير إلى منشورك',
+            'visibility' => [
+                'label' => 'الظهور',
+                'public' => 'عام',
+                'unlisted' => 'عام بهدوء',
+                'private' => 'للمتابعين فقط',
+            ],
+            'visibility_required' => 'اختر من يمكنه رؤية هذا المنشور على Mastodon.',
         ],
         'thread' => [
             'start' => 'بدء سلسلة',
@@ -885,7 +892,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'مقطع قصير',
-            'description' => 'فيديو عمودي حتى 3 دقائق',
+            'description' => 'فيديو مربع أو عمودي حتى 3 دقائق',
         ],
         'x_post' => [
             'label' => 'منشور',

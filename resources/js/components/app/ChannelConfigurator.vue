@@ -7,6 +7,7 @@ import ChannelMediaWarnings from '@/components/app/posts/editor/ChannelMediaWarn
 import ContentTypeRadioGroup from '@/components/app/posts/editor/ContentTypeRadioGroup.vue';
 import DiscordSettings from '@/components/app/posts/editor/DiscordSettings.vue';
 import LinkedInSettings from '@/components/app/posts/editor/LinkedInSettings.vue';
+import MastodonSettings from '@/components/app/posts/editor/MastodonSettings.vue';
 import PinterestSettings from '@/components/app/posts/editor/PinterestSettings.vue';
 import TikTokSettings from '@/components/app/posts/editor/TikTokSettings.vue';
 import YouTubeSettings from '@/components/app/posts/editor/YouTubeSettings.vue';
@@ -53,6 +54,7 @@ const selectedChannels = computed(() =>
 
 const SETTINGS_PLATFORMS: string[] = [
     Platform.TikTok,
+    Platform.Mastodon,
     Platform.Pinterest,
     Platform.YouTube,
     Platform.Discord,
@@ -220,6 +222,13 @@ const settingsIndex = (channel: Channel): number =>
                         :platform-index="settingsIndex(channel)"
                         :publish-config="channel.publishConfig ?? null"
                         :meta="channel.meta"
+                        :disabled="disabled"
+                        @update:meta="updateMeta(channel, $event)"
+                    />
+                    <MastodonSettings
+                        v-else-if="channel.platform === Platform.Mastodon"
+                        :meta="channel.meta"
+                        :platform-index="settingsIndex(channel)"
                         :disabled="disabled"
                         @update:meta="updateMeta(channel, $event)"
                     />

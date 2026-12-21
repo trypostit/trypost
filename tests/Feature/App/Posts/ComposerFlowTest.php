@@ -268,14 +268,14 @@ test('the mastodon content warning counts against the 500 characters in the comp
 
     $this->actingAs($this->owner)
         ->post(route('app.posts.store'), composerFlowPayload(
-            [composerFlowDestination($mastodon, ContentType::MastodonPost, ['spoiler_text' => 'cw'])],
+            [composerFlowDestination($mastodon, ContentType::MastodonPost, ['visibility' => 'public', 'spoiler_text' => 'cw'])],
             ['content' => str_repeat('a', 499)],
         ))
         ->assertSessionHasErrors(['destinations.0.content']);
 
     $this->actingAs($this->owner)
         ->post(route('app.posts.store'), composerFlowPayload(
-            [composerFlowDestination($mastodon, ContentType::MastodonPost, ['spoiler_text' => 'cw'])],
+            [composerFlowDestination($mastodon, ContentType::MastodonPost, ['visibility' => 'public', 'spoiler_text' => 'cw'])],
             ['content' => str_repeat('a', 498)],
         ))
         ->assertSessionHasNoErrors();
