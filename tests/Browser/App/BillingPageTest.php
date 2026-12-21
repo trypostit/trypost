@@ -48,7 +48,8 @@ test('a legacy plan shows its price and switches to per-channel pricing from bil
         new ChannelPriceTier(from: 1, upTo: 5, price: '$19.00', flat: true, channels: 1, amount: '$19.00', unitPrice: '$3.80'),
     ]));
     $this->mock(ApplyChannelCount::class)->shouldReceive('movePlan')->once()
-        ->withArgs(fn (Account $account): bool => $account->is($owner->account));
+        ->withArgs(fn (Account $account): bool => $account->is($owner->account))
+        ->andReturnUsing(fn () => auth()->user()->account->forceFill(['plan_id' => Plan::perChannel()->id])->save() && auth()->user()->account->unsetRelation('plan'));
     $this->actingAs($owner);
 
     $page = visit(route('app.billing.index'));
@@ -73,8 +74,11 @@ test('a legacy plan shows its price and switches to per-channel pricing from bil
     waitForState($page, '@channel-charge-confirm', '! element.disabled');
     $page->click('@channel-charge-confirm');
     waitForGone($page, '@channel-charge-dialog');
+    waitFor($page, '@channel-price-breakdown');
 
-    $page->assertRoute('app.billing.index')->assertNoJavaScriptErrors();
+    $page->assertRoute('app.billing.index')
+        ->assertMissing('@billing-move-per-channel')
+        ->assertNoJavaScriptErrors();
 });
 
 test('self-hosted settings show neither an account nor a billing item', function () {
@@ -337,5 +341,27 @@ test('a per-channel plan shows every tier of its Stripe price, with its total on
         ->assertSeeIn('@channel-price-breakdown-tier-101', '$0.00')
         ->assertMissing('@billing-move-per-channel')
         ->assertSeeIn('@channel-price-breakdown-total', '$25.00')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a per-channel plan below its five channels shows the flat price for up to five, not a price per channel', function () {
+    config(['trypost.self_hosted' => false]);
+    $owner = billingPageOwner();
+    $owner->account->update(['plan_id' => Plan::query()->where('slug', Slug::Channels)->value('id')]);
+    SocialAccount::factory()->count(3)->create(['workspace_id' => $owner->current_workspace_id]);
+    $this->mock(PreviewChannelCharge::class)->shouldReceive('execute')->andReturn(new ChannelCharge('$0.00', '$19.00', [
+        new ChannelPriceTier(from: 1, upTo: 5, price: '$19.00', flat: true, channels: 3, amount: '$19.00', unitPrice: '$6.33'),
+        new ChannelPriceTier(from: 6, upTo: 100, price: '$3.00', flat: false, amount: '$0.00', unitPrice: '$3.00'),
+        new ChannelPriceTier(from: 101, upTo: null, price: '$1.00', flat: false, amount: '$0.00', unitPrice: '$1.00'),
+    ]));
+    $this->actingAs($owner);
+
+    $page = visit(route('app.billing.index'));
+    waitFor($page, '@channel-price-breakdown');
+
+    $page->assertSeeIn('@channel-price-breakdown-tier-1', __('billing.current_plan.breakdown.flat', ['size' => 5]))
+        ->assertDontSeeIn('@channel-price-breakdown-tier-1', '$6.33')
+        ->assertSeeIn('@channel-price-breakdown-tier-1', '$19.00')
+        ->assertSeeIn('@channel-price-breakdown-total', '$19.00')
         ->assertNoJavaScriptErrors();
 });

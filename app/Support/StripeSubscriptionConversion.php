@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Enums\Billing\Interval;
 use App\Models\Account;
 use App\Support\Billing\ConfigureSubscriptionCheckout;
+use App\Support\Billing\StripePriceAmounts;
 use App\Support\Billing\StripeValue;
 
 final class StripeSubscriptionConversion
@@ -41,7 +42,11 @@ final class StripeSubscriptionConversion
         $properties = self::baseProperties($account, $payload);
 
         $currency = StripeValue::currency(data_get($payload, 'data.object.items.data.0.price.currency'));
-        $conversionValue = StripeValue::amount(data_get($payload, 'data.object.items.data.0.price.unit_amount'));
+        $conversionValue = StripeValue::amount(StripePriceAmounts::itemCents(
+            data_get($payload, 'data.object.items.data.0.price.id'),
+            StripeValue::cents(data_get($payload, 'data.object.items.data.0.price.unit_amount')),
+            (int) data_get($payload, 'data.object.items.data.0.quantity', 1),
+        ));
 
         if (filled($conversionValue) && filled($currency)) {
             $properties['conversion_value'] = $conversionValue;

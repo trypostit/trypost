@@ -23,49 +23,11 @@ interface PlanFeature {
     icon: Component;
 }
 
-const props = withDefaults(
-    defineProps<{
-        plan: PlanOption;
-        spacious?: boolean;
-    }>(),
-    { spacious: false },
-);
+const props = defineProps<{
+    plan: PlanOption;
+}>();
 
 const scope = computed((): string => props.plan.slug);
-
-const listClass = computed((): string => {
-    if (props.spacious) {
-        return 'flex flex-col gap-1 sm:gap-2.5';
-    }
-
-    return 'flex flex-col gap-1';
-});
-
-const itemClass = computed((): string => {
-    if (props.spacious) {
-        return 'flex items-start gap-2 text-foreground text-sm leading-5 sm:text-base sm:leading-6';
-    }
-
-    return 'flex items-start gap-2 text-foreground text-sm leading-5';
-});
-
-const iconSize = computed((): string => {
-    if (props.spacious) {
-        return 'mt-0.5 size-4 sm:size-5';
-    }
-
-    return 'mt-0.5 size-4';
-});
-
-const channelsKey = computed((): string => {
-    if (props.plan.bills_extra_channels) {
-        return 'billing.plans.features.channels_included';
-    }
-
-    return 'billing.plans.features.channels_capped';
-});
-
-const channelsTooltipKey = computed((): string => `${channelsKey.value}_tooltip`);
 
 const channelsReplacements = computed((): { count: string } => ({
     count: String(props.plan.included_channels),
@@ -100,6 +62,17 @@ const SHARED_FEATURES: PlanFeature[] = [
     { key: 'repurpose', icon: IconRefresh },
     { key: 'team', icon: IconUsers },
 ];
+
+const networkItemClass = (index: number): string => {
+    const lastAlone =
+        index === PLAN_NETWORKS.length - 1 && PLAN_NETWORKS.length % 2 === 1;
+
+    if (lastAlone) {
+        return 'col-span-2 flex min-w-0 items-center gap-2 text-sm text-foreground';
+    }
+
+    return 'flex min-w-0 items-center gap-2 text-sm text-foreground';
+};
 </script>
 
 <template>
@@ -111,15 +84,12 @@ const SHARED_FEATURES: PlanFeature[] = [
             {{ $t('billing.plans.everything_included') }}
         </p>
 
-        <ul :class="listClass">
+        <ul class="flex flex-col gap-1 sm:gap-2.5">
             <li
-                :class="itemClass"
+                class="flex items-start gap-2 text-sm leading-5 text-foreground sm:text-base sm:leading-6"
             >
                 <IconWorld
-                    :class="[
-                        'shrink-0 text-muted-foreground',
-                        iconSize,
-                    ]"
+                    class="mt-0.5 size-4 shrink-0 text-muted-foreground sm:size-5"
                 />
                 <span class="inline-flex items-start gap-1.5">
                     <span
@@ -131,7 +101,6 @@ const SHARED_FEATURES: PlanFeature[] = [
                     <PlanFeatureInfo
                         :label="$t('billing.plans.features.networks_all_tooltip')"
                         :testid="`plan-networks-info-${scope}`"
-                        :spacious="spacious"
                         content-class="w-80 max-w-none space-y-3 p-4"
                     >
                         <p class="font-medium text-foreground">
@@ -144,13 +113,7 @@ const SHARED_FEATURES: PlanFeature[] = [
                             <li
                                 v-for="(network, index) in PLAN_NETWORKS"
                                 :key="network"
-                                :class="[
-                                    'flex min-w-0 items-center gap-2 text-sm text-foreground',
-                                    index === PLAN_NETWORKS.length - 1 &&
-                                    PLAN_NETWORKS.length % 2 === 1
-                                        ? 'col-span-2'
-                                        : '',
-                                ]"
+                                :class="networkItemClass(index)"
                             >
                                 <PlatformLogo
                                     :platform="network"
@@ -167,24 +130,20 @@ const SHARED_FEATURES: PlanFeature[] = [
             </li>
 
             <li
-                :class="itemClass"
+                class="flex items-start gap-2 text-sm leading-5 text-foreground sm:text-base sm:leading-6"
             >
                 <IconShare
-                    :class="[
-                        'shrink-0 text-muted-foreground',
-                        iconSize,
-                    ]"
+                    class="mt-0.5 size-4 shrink-0 text-muted-foreground sm:size-5"
                 />
                 <span class="inline-flex items-start gap-1.5">
                     <span :data-testid="`plan-feature-label-${scope}-channels`">{{
-                        $t(channelsKey, channelsReplacements)
+                        $t('billing.plans.features.channels_included', channelsReplacements)
                     }}</span>
                     <PlanFeatureInfo
                         :label="
-                            $t(channelsTooltipKey, channelsReplacements)
+                            $t('billing.plans.features.channels_included_tooltip', channelsReplacements)
                         "
                         :testid="`plan-feature-info-${scope}-channels`"
-                        :spacious="spacious"
                     />
                 </span>
             </li>
@@ -192,14 +151,11 @@ const SHARED_FEATURES: PlanFeature[] = [
             <li
                 v-for="feature in SHARED_FEATURES"
                 :key="feature.key"
-                :class="itemClass"
+                class="flex items-start gap-2 text-sm leading-5 text-foreground sm:text-base sm:leading-6"
             >
                 <component
                     :is="feature.icon"
-                    :class="[
-                        'shrink-0 text-muted-foreground',
-                        iconSize,
-                    ]"
+                    class="mt-0.5 size-4 shrink-0 text-muted-foreground sm:size-5"
                 />
                 <span class="inline-flex items-start gap-1.5">
                     <span
@@ -211,7 +167,6 @@ const SHARED_FEATURES: PlanFeature[] = [
                     <PlanFeatureInfo
                         :label="$t(`billing.plans.features.${feature.key}_tooltip`)"
                         :testid="`plan-feature-info-${scope}-${feature.key}`"
-                        :spacious="spacious"
                     />
                 </span>
             </li>

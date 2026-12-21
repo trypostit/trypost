@@ -6,7 +6,6 @@ export interface PlanOption {
     name: string;
     included_channels: number;
     bills_extra_channels: boolean;
-    has_yearly_price: boolean;
 }
 
 export const PRICED_PLAN_SLUGS = ['socials', 'workspaces'] as const;
@@ -25,7 +24,6 @@ export interface AuthPlan {
 
 export interface PendingChannelCharge {
     channels: number;
-    included: number;
 }
 
 export interface ChannelCharge {
@@ -49,5 +47,4 @@ export interface ChannelConnectCheck {
     can_move: boolean;
     owner_name: string;
     channels: number;
-    included: number;
 }

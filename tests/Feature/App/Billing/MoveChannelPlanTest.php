@@ -51,7 +51,6 @@ test('a legacy account at its cap is asked to move before connecting, priced wit
             'can_move' => true,
             'owner_name' => 'Olivia Owner',
             'channels' => 31,
-            'included' => 30,
         ]);
 });
 
@@ -78,6 +77,17 @@ test('an admin who is not the owner cannot move the plan from the check', functi
         ->assertJsonPath('owner_name', 'Olivia Owner');
 });
 
+test('an admin impersonating the owner is told only the owner can move the plan', function () {
+    moveChannelPlanAccount(Slug::Socials, 30);
+
+    $this->actingAs($this->owner)
+        ->withSession([Impersonation::SESSION_KEY => 'admin-id'])
+        ->postJson(route('app.channels.connect-check.store'))
+        ->assertOk()
+        ->assertJsonPath('allowed', false)
+        ->assertJsonPath('can_move', false);
+});
+
 test('a member who cannot manage channels cannot run the check', function () {
     $this->actingAs(moveChannelPlanMember('member'))
         ->postJson(route('app.channels.connect-check.store'))
@@ -97,7 +107,7 @@ test('the owner moves the plan', function () {
 test('a declined card keeps the plan and says why', function () {
     moveChannelPlanAccount(Slug::Socials, 30);
     $this->mock(ApplyChannelCount::class)->shouldReceive('movePlan')
-        ->andThrow(ChannelChargeRefused::declined(CardException::factory('Your card was declined.', 402)));
+        ->andThrow(ChannelChargeRefused::chargeRefused(CardException::factory('Your card was declined.', 402)));
 
     $this->actingAs($this->owner)
         ->postJson(route('app.billing.channels.move.store'))

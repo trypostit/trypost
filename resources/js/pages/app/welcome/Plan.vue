@@ -198,7 +198,6 @@ const submit = (): void => {
 
             <PlanFeatureList
                 :plan="plan"
-                spacious
                 class="rounded-b-xl border border-border bg-card p-5 max-sm:border-t-0 sm:rounded-e-xl sm:rounded-es-none sm:border-s-0 sm:p-6"
             />
         </article>

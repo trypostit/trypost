@@ -207,7 +207,10 @@ const updateAcknowledged = (value: CheckboxCheckedState): void => {
                             )
                         }}
                     </p>
-                    <p class="mt-1 text-sm text-muted-foreground">
+                    <p
+                        class="mt-1 text-sm text-muted-foreground"
+                        data-testid="channel-charge-monthly-detail"
+                    >
                         {{
                             $t(
                                 'billing.channels.dialog.monthly_detail',

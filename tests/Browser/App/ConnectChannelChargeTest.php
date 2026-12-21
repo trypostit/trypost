@@ -133,9 +133,17 @@ test('a legacy plan at its cap is asked to move before picking a network, and mo
         ->assertSeeIn('@channel-charge-title', __('billing.channels.dialog.title'))
         ->assertSeeIn('@channel-charge-monthly', '$94.00')
         ->assertSeeIn('@channel-charge-due-now', '$74.80')
-        ->assertSeeIn('@channel-charge-tier-101', '$1.00')
+        ->assertSeeIn('@channel-charge-monthly-detail', __('billing.channels.dialog.monthly_detail', ['count' => 31]))
+        ->assertSee(__('billing.channels.dialog.due_now_detail'))
+        ->assertSeeIn('@channel-charge-tier-1', __('billing.channels.dialog.tier_range', ['from' => 1, 'to' => 5]))
+        ->assertSeeIn('@channel-charge-tier-1', __('billing.channels.dialog.tier_flat', ['amount' => '$19.00']))
+        ->assertSeeIn('@channel-charge-tier-6', __('billing.channels.dialog.tier_each', ['amount' => '$3.00']))
+        ->assertSeeIn('@channel-charge-tier-101', __('billing.channels.dialog.tier_onward', ['from' => 101]))
+        ->assertSeeIn('@channel-charge-tier-101', __('billing.channels.dialog.tier_each', ['amount' => '$1.00']))
         ->assertSeeIn('@channel-charge-acknowledge', __('billing.channels.dialog.acknowledge', ['amount' => '$94.00']));
     waitFor($page, '@channel-charge-tier-6 @channel-charge-current-tier');
+    $page->assertMissing('@channel-charge-tier-1 @channel-charge-current-tier')
+        ->assertMissing('@channel-charge-tier-101 @channel-charge-current-tier');
     waitForState($page, '@channel-charge-confirm', 'element.disabled');
 
     $page->click('@channel-charge-acknowledge');
@@ -165,7 +173,7 @@ test('a declined card on the move says the plan did not change', function () {
     channelChargePreview();
     test()->mock(ApplyChannelCount::class)
         ->shouldReceive('movePlan')
-        ->andThrow(ChannelChargeRefused::declined(CardException::factory('Your card was declined.', 402)));
+        ->andThrow(ChannelChargeRefused::chargeRefused(CardException::factory('Your card was declined.', 402)));
 
     $page = openConnectFromChannels($owner);
     waitFor($page, '@channel-charge-monthly');
@@ -275,7 +283,7 @@ test('a legacy plan at its cap reached straight from the network login asks on t
 
 test('a refused card on the confirmation page says why and connects nothing', function () {
     $owner = channelChargeOwner(5);
-    test()->mock(ApplyChannelCount::class)->shouldReceive('execute')->andThrow(ChannelChargeRefused::declined(
+    test()->mock(ApplyChannelCount::class)->shouldReceive('execute')->andThrow(ChannelChargeRefused::chargeRefused(
         CardException::factory('Your card was declined.', 402, null, null, null, 'card_declined'),
     ));
 

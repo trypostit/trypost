@@ -14,8 +14,8 @@ return [
     'subscribe' => [
         'prices' => [
             'channels' => ['monthly' => '$19'],
-            'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
-            'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
+            'socials' => ['monthly' => '$19', 'yearly' => '$190'],
+            'workspaces' => ['monthly' => '$99', 'yearly' => '$990'],
         ],
     ],
 
@@ -29,8 +29,6 @@ return [
             'networks_all_tooltip' => 'Публікуйте в усіх з одного місця.',
             'channels_included' => 'Включено каналів: :count',
             'channels_included_tooltip' => 'Потрібно більше? Кожен додатковий канал автоматично додається до щомісячної ціни.',
-            'channels_capped' => 'До :count каналів',
-            'channels_capped_tooltip' => 'Тариф покриває до :count каналів. Щоб підключити більше, перейдіть на оплату за канал.',
             'calendar' => 'Контент-календар',
             'ideas' => 'Планування контенту',
             'ideas_tooltip' => 'Записуйте ідеї, тримайте їх в одному місці й перетворюйте найкращі на контент, коли захочете.',

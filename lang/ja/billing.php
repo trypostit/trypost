@@ -14,8 +14,8 @@ return [
     'subscribe' => [
         'prices' => [
             'channels' => ['monthly' => '$19'],
-            'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
-            'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
+            'socials' => ['monthly' => '$19', 'yearly' => '$190'],
+            'workspaces' => ['monthly' => '$99', 'yearly' => '$990'],
         ],
     ],
 
@@ -29,8 +29,6 @@ return [
             'networks_all_tooltip' => 'すべてに1か所から投稿できます。',
             'channels_included' => 'チャンネル:count件込み',
             'channels_included_tooltip' => 'さらに必要ですか？追加のチャンネルは月額料金に自動で加算されます。',
-            'channels_capped' => '最大:count件のチャンネル',
-            'channels_capped_tooltip' => 'このプランは最大:count件のチャンネルに対応します。さらに接続するには、チャンネルごとの料金に切り替えてください。',
             'calendar' => 'コンテンツカレンダー',
             'ideas' => 'コンテンツ企画',
             'ideas_tooltip' => 'アイデアをメモして1か所にまとめ、いいものはいつでもコンテンツにできます。',

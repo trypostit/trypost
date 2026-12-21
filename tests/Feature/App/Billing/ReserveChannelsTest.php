@@ -97,7 +97,7 @@ test('a charge Stripe stops answering midway gives the channel back, in case the
 test('a refused charge queues nothing to give back', function () {
     Queue::fake([ShrinkChannelQuantity::class]);
     $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
-        ->andThrow(ChannelChargeRefused::pendingPayment());
+        ->andThrow(ChannelChargeRefused::chargeRefused());
 
     expect(fn () => app(ReserveChannels::class)->execute(
         $this->account->fresh(),

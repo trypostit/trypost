@@ -237,7 +237,7 @@ test('plan sends a claimed trial offer only to an account that may use it', func
     ]), true, false],
 ]);
 
-test('plan store sends the owner to Stripe checkout on the Socials monthly price', function () {
+test('plan store sends the owner to Stripe checkout on the per-channel monthly price', function () {
     completeWelcomeThroughSoftware($this->user);
     $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
     $plan->update([
@@ -248,10 +248,11 @@ test('plan store sends the owner to Stripe checkout on the Socials monthly price
     $this->mock(StartSubscriptionCheckout::class)
         ->shouldReceive('redirect')
         ->once()
-        ->withArgs(fn ($account, $priceId, $cancelUrl, $plan): bool => $account->is($this->user->account)
+        ->withArgs(fn ($account, $priceId, $cancelUrl, $checkoutPlan): bool => $account->is($this->user->account)
             && $priceId === 'price_channels_monthly'
             && $cancelUrl === route('app.welcome.plan')
-            && $plan->is($plan))
+            && $checkoutPlan->is($plan)
+            && $checkoutPlan->bills_extra_channels)
         ->andReturn(redirect('https://checkout.stripe.test/session'));
 
     $this->actingAs($this->user->fresh())
@@ -259,7 +260,7 @@ test('plan store sends the owner to Stripe checkout on the Socials monthly price
         ->assertRedirect('https://checkout.stripe.test/session');
 });
 
-test('plan store fails loudly when the Socials price is not configured', function () {
+test('plan store fails loudly when the per-channel price is not configured', function () {
     completeWelcomeThroughSoftware($this->user);
     Plan::where('slug', Slug::Channels)->update(['stripe_monthly_price_id' => null]);
 

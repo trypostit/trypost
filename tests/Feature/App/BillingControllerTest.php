@@ -94,7 +94,7 @@ test('billing index shows billing dashboard', function () {
         ->component('app/settings/account/Billing', false)
         ->has('hasSubscription')
         ->has('plan')
-        ->has('workspaceCount')
+        ->missing('workspaceCount')
     );
 });
 
@@ -273,7 +273,6 @@ test('billing index exposes the plan and no account details', function (string $
             ->component('app/settings/account/Billing', false)
             ->missing('account')
             ->where('plan.slug', $slug)
-            ->where('workspaceCount', 1)
             ->where('subscription.ends_at', null)
         );
 })->with([

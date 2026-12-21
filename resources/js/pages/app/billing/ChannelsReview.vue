@@ -40,7 +40,6 @@ interface ReviewedChannel {
     platform: string;
     display_label: string | null;
     handle_label: string | null;
-    avatar_url: string | null;
 }
 
 interface ReviewedWorkspace {
@@ -284,10 +283,7 @@ const toggleChannel = (channel: ReviewedChannel): void => {
 };
 
 const openMove = (): void => {
-    pendingCharge.value = {
-        channels: props.channelCount,
-        included: props.included,
-    };
+    pendingCharge.value = { channels: props.channelCount };
 };
 
 const closeMove = (): void => {

@@ -181,7 +181,7 @@ class ReserveChannels
         }
 
         if (! $confirmed) {
-            throw ChannelChargeRefused::unconfirmed(new PendingChannelCharge($account->billableChannelCount() + $adding, $account->includedChannels()));
+            throw ChannelChargeRefused::unconfirmed(new PendingChannelCharge($account->billableChannelCount() + $adding));
         }
 
         return $allowance;

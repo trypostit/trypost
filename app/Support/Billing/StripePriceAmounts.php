@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Support\Admin\Billing;
+namespace App\Support\Billing;
 
 use App\Models\Subscription;
 use Illuminate\Support\Collection;
@@ -19,6 +19,8 @@ final class StripePriceAmounts
 
     private const string UNKNOWN = 'unknown';
 
+    private const array MONTHS_PER_INTERVAL = ['day' => 12 / 365, 'week' => 12 / 52, 'month' => 1, 'year' => 12];
+
     public static function forSubscription(Subscription $subscription): ?float
     {
         if (blank($subscription->stripe_price)) {
@@ -32,6 +34,41 @@ final class StripePriceAmounts
         }
 
         return self::invoicedCents(data_get($price, 'tiers'), max(1, (int) $subscription->quantity)) / data_get($price, 'months');
+    }
+
+    /**
+     * What one subscription item is invoiced, in the price's own currency: a
+     * flat price carries its unit amount, a tiered one (null unit amount) is
+     * priced on its tiers.
+     */
+    public static function itemCents(?string $priceId, ?int $unitAmount, int $quantity): ?int
+    {
+        if (filled($unitAmount)) {
+            return $unitAmount * $quantity;
+        }
+
+        if (blank($priceId)) {
+            return null;
+        }
+
+        $price = self::price($priceId);
+
+        if (blank($price)) {
+            return null;
+        }
+
+        return (int) round(self::invoicedCents(data_get($price, 'tiers'), max(1, $quantity)));
+    }
+
+    public static function monthsPerInvoice(?object $price): ?float
+    {
+        $months = data_get(self::MONTHS_PER_INTERVAL, (string) data_get($price, 'recurring.interval'));
+
+        if (blank($months)) {
+            return null;
+        }
+
+        return $months * (int) data_get($price, 'recurring.interval_count', 1);
     }
 
     /** @param  Collection<array-key, Subscription>  $subscriptions */
@@ -123,7 +160,7 @@ final class StripePriceAmounts
             return null;
         }
 
-        $months = SubscriptionPlans::monthsPerInvoice($price);
+        $months = self::monthsPerInvoice($price);
         $tiers = self::tiers($price);
 
         if (blank($months) || blank($tiers)) {

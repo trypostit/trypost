@@ -85,7 +85,6 @@ return [
     'billing.channels.review.remove_button' => 20,
     'billing.channels.review.cancel_button' => 21,
     'billing.channels.review.remove_confirm_button' => 11,
-    'billing.plans.features.channels_capped' => 18,
     'billing.plans.features.channels_included' => 27,
     'billing.plans.features.ai' => 30,
     'billing.plans.features.analytics' => 25,

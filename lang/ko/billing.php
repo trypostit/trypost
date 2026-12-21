@@ -14,8 +14,8 @@ return [
     'subscribe' => [
         'prices' => [
             'channels' => ['monthly' => '$19'],
-            'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
-            'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
+            'socials' => ['monthly' => '$19', 'yearly' => '$190'],
+            'workspaces' => ['monthly' => '$99', 'yearly' => '$990'],
         ],
     ],
 
@@ -29,8 +29,6 @@ return [
             'networks_all_tooltip' => '한 곳에서 모두에 게시하세요.',
             'channels_included' => '채널 :count개 포함',
             'channels_included_tooltip' => '더 필요하신가요? 추가 채널은 월 요금에 자동으로 더해집니다.',
-            'channels_capped' => '최대 채널 :count개',
-            'channels_capped_tooltip' => '요금제는 최대 :count개 채널을 지원합니다. 더 연결하려면 채널당 요금으로 전환하세요.',
             'calendar' => '콘텐츠 캘린더',
             'ideas' => '콘텐츠 기획',
             'ideas_tooltip' => '아이디어를 적어 두고 한곳에서 정리한 뒤, 좋은 아이디어는 언제든 콘텐츠로 만드세요.',

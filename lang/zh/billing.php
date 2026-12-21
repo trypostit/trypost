@@ -14,8 +14,8 @@ return [
     'subscribe' => [
         'prices' => [
             'channels' => ['monthly' => '$19'],
-            'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
-            'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
+            'socials' => ['monthly' => '$19', 'yearly' => '$190'],
+            'workspaces' => ['monthly' => '$99', 'yearly' => '$990'],
         ],
     ],
 
@@ -29,8 +29,6 @@ return [
             'networks_all_tooltip' => '在一个地方发布到所有平台。',
             'channels_included' => '包含 :count 个频道',
             'channels_included_tooltip' => '需要更多？每个额外频道会自动计入月费。',
-            'channels_capped' => '最多 :count 个频道',
-            'channels_capped_tooltip' => '你的套餐最多支持 :count 个频道。如需连接更多，请改为按频道计费。',
             'calendar' => '内容日历',
             'ideas' => '内容规划',
             'ideas_tooltip' => '随手记下点子，集中整理，好点子随时变成内容。',

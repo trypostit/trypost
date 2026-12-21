@@ -14,8 +14,8 @@ return [
     'subscribe' => [
         'prices' => [
             'channels' => ['monthly' => '$19'],
-            'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
-            'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
+            'socials' => ['monthly' => '$19', 'yearly' => '$190'],
+            'workspaces' => ['monthly' => '$99', 'yearly' => '$990'],
         ],
     ],
 
@@ -29,8 +29,6 @@ return [
             'networks_all_tooltip' => 'Posting ke semuanya dari satu tempat.',
             'channels_included' => ':count kanal termasuk',
             'channels_included_tooltip' => 'Butuh lebih? Setiap kanal tambahan otomatis masuk ke harga bulananmu.',
-            'channels_capped' => 'Hingga :count kanal',
-            'channels_capped_tooltip' => 'Paketmu mencakup hingga :count kanal. Untuk menghubungkan lebih banyak, beralih ke harga per kanal.',
             'calendar' => 'Kalender konten',
             'ideas' => 'Perencanaan konten',
             'ideas_tooltip' => 'Catat idemu, simpan rapi di satu tempat, dan ubah yang terbaik jadi konten kapan pun kamu mau.',

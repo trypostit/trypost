@@ -101,6 +101,15 @@ test('the owner moving the plan for the channels they have is charged on every c
     ])->and($account->fresh()->plan->slug)->toBe(Slug::Channels);
 });
 
+test('moving the plan reaches Stripe only for a legacy subscription', function (Closure $account) {
+    app(ApplyChannelCount::class)->movePlan($account());
+
+    expect(RecordingChannelSubscription::$calls)->toBe([]);
+})->with([
+    'already per channel' => [fn (): Account => accountWithSubscription(Slug::Channels, 7)],
+    'no subscription' => [fn (): Account => Account::factory()->create(['plan_id' => Plan::where('slug', Slug::Socials)->value('id')])],
+]);
+
 test('a card declined on moving the plan keeps it and throws', function () {
     RecordingChannelSubscription::$refuses = true;
     $account = accountWithSubscription(Slug::Socials, 1);

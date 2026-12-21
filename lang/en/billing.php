@@ -14,8 +14,8 @@ return [
     'subscribe' => [
         'prices' => [
             'channels' => ['monthly' => '$19'],
-            'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
-            'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
+            'socials' => ['monthly' => '$19', 'yearly' => '$190'],
+            'workspaces' => ['monthly' => '$99', 'yearly' => '$990'],
         ],
     ],
 
@@ -29,8 +29,6 @@ return [
             'networks_all_tooltip' => 'Post to all of them from one place.',
             'channels_included' => ':count channels included',
             'channels_included_tooltip' => 'Need more? Each extra channel is added to your monthly price automatically.',
-            'channels_capped' => 'Up to :count channels',
-            'channels_capped_tooltip' => 'Your plan covers up to :count channels. To connect more, switch to per-channel pricing.',
             'calendar' => 'Content calendar',
             'ideas' => 'Content planning',
             'ideas_tooltip' => 'Jot down your ideas, keep them organized in one place and turn the best ones into content whenever you want.',

@@ -14,8 +14,8 @@ return [
     'subscribe' => [
         'prices' => [
             'channels' => ['monthly' => '$19'],
-            'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
-            'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
+            'socials' => ['monthly' => '$19', 'yearly' => '$190'],
+            'workspaces' => ['monthly' => '$99', 'yearly' => '$990'],
         ],
     ],
 
@@ -29,8 +29,6 @@ return [
             'networks_all_tooltip' => 'Δημοσιεύστε σε όλα από ένα σημείο.',
             'channels_included' => 'Περιλαμβάνονται :count κανάλια',
             'channels_included_tooltip' => 'Χρειάζεστε περισσότερα; Κάθε επιπλέον κανάλι προστίθεται αυτόματα στη μηνιαία τιμή.',
-            'channels_capped' => 'Έως :count κανάλια',
-            'channels_capped_tooltip' => 'Το πρόγραμμά σας καλύπτει έως :count κανάλια. Για να συνδέσετε περισσότερα, περάστε σε τιμή ανά κανάλι.',
             'calendar' => 'Ημερολόγιο περιεχομένου',
             'ideas' => 'Σχεδιασμός περιεχομένου',
             'ideas_tooltip' => 'Σημειώστε τις ιδέες σας, οργανώστε τες σε ένα σημείο και κάντε τις καλύτερες περιεχόμενο όποτε θέλετε.',

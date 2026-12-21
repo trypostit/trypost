@@ -14,8 +14,8 @@ return [
     'subscribe' => [
         'prices' => [
             'channels' => ['monthly' => '$19'],
-            'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
-            'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
+            'socials' => ['monthly' => '$19', 'yearly' => '$190'],
+            'workspaces' => ['monthly' => '$99', 'yearly' => '$990'],
         ],
     ],
 
@@ -29,8 +29,6 @@ return [
             'networks_all_tooltip' => 'Post op allemaal vanaf één plek.',
             'channels_included' => ':count kanalen inbegrepen',
             'channels_included_tooltip' => 'Meer nodig? Elk extra kanaal komt automatisch bij je maandprijs.',
-            'channels_capped' => 'Tot :count kanalen',
-            'channels_capped_tooltip' => 'Je abonnement dekt tot :count kanalen. Stap over op prijs per kanaal om er meer te koppelen.',
             'calendar' => 'Contentkalender',
             'ideas' => 'Contentplanning',
             'ideas_tooltip' => 'Noteer je ideeën, houd ze op één plek bij elkaar en maak van de beste content wanneer je wilt.',

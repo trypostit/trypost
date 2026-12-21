@@ -10,7 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class ChannelConnectCheckResource extends JsonResource
 {
     /**
-     * @return array{allowed: bool, can_move: bool, owner_name: string, channels: int, included: int}
+     * @return array{allowed: bool, can_move: bool, owner_name: string, channels: int}
      */
     public function toArray(Request $request): array
     {
@@ -19,7 +19,6 @@ class ChannelConnectCheckResource extends JsonResource
             'can_move' => (bool) data_get($this->resource, 'can_move'),
             'owner_name' => (string) data_get($this->resource, 'owner_name'),
             'channels' => (int) data_get($this->resource, 'channels'),
-            'included' => (int) data_get($this->resource, 'included'),
         ];
     }
 }

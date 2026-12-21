@@ -14,8 +14,8 @@ return [
     'subscribe' => [
         'prices' => [
             'channels' => ['monthly' => '$19'],
-            'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
-            'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
+            'socials' => ['monthly' => '$19', 'yearly' => '$190'],
+            'workspaces' => ['monthly' => '$99', 'yearly' => '$990'],
         ],
     ],
 
@@ -29,8 +29,6 @@ return [
             'networks_all_tooltip' => 'Hepsinde tek bir yerden paylaş.',
             'channels_included' => ':count kanal dahil',
             'channels_included_tooltip' => 'Daha fazlası mı gerekiyor? Her ek kanal aylık fiyatınıza otomatik olarak eklenir.',
-            'channels_capped' => 'En fazla :count kanal',
-            'channels_capped_tooltip' => 'Planınız en fazla :count kanalı kapsar. Daha fazlasını bağlamak için kanal başına fiyata geçin.',
             'calendar' => 'İçerik takvimi',
             'ideas' => 'İçerik planlama',
             'ideas_tooltip' => 'Fikirlerini not al, hepsini tek yerde düzenle ve en iyilerini istediğin zaman içeriğe dönüştür.',

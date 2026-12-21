@@ -14,8 +14,8 @@ return [
     'subscribe' => [
         'prices' => [
             'channels' => ['monthly' => '$19'],
-            'socials' => ['monthly' => '$19', 'yearly_per_month' => '$15.83', 'yearly' => '$190'],
-            'workspaces' => ['monthly' => '$99', 'yearly_per_month' => '$82.50', 'yearly' => '$990'],
+            'socials' => ['monthly' => '$19', 'yearly' => '$190'],
+            'workspaces' => ['monthly' => '$99', 'yearly' => '$990'],
         ],
     ],
 
@@ -29,8 +29,6 @@ return [
             'networks_all_tooltip' => 'Pubblica su tutti da un unico posto.',
             'channels_included' => ':count canali inclusi',
             'channels_included_tooltip' => 'Ti servono più canali? Ogni canale in più si aggiunge automaticamente al prezzo mensile.',
-            'channels_capped' => 'Fino a :count canali',
-            'channels_capped_tooltip' => 'Il tuo piano copre fino a :count canali. Per collegarne altri, passa al prezzo per canale.',
             'calendar' => 'Calendario dei contenuti',
             'ideas' => 'Pianificazione dei contenuti',
             'ideas_tooltip' => 'Annota le tue idee, organizzale in un unico posto e trasforma le migliori in contenuti quando vuoi.',

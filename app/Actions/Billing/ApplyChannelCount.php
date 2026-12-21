@@ -76,7 +76,7 @@ class ApplyChannelCount
                 $this->moveToPerChannelPlan($account, $subscription, $quantity);
             }
         } catch (IncompletePayment $exception) {
-            throw ChannelChargeRefused::from($exception);
+            throw ChannelChargeRefused::chargeRefused($exception);
         }
     }
 
@@ -117,7 +117,7 @@ class ApplyChannelCount
 
         $subscription->owner->stripe()->invoices->voidInvoice($stripeSubscription->latest_invoice);
 
-        throw ChannelChargeRefused::pendingPayment();
+        throw ChannelChargeRefused::chargeRefused();
     }
 
     private function moveToPerChannelPlan(Account $account, Subscription $subscription, int $quantity): void
@@ -129,7 +129,7 @@ class ApplyChannelCount
                 $plan->stripe_monthly_price_id => ['quantity' => $quantity],
             ]);
         } catch (CardException $exception) {
-            throw ChannelChargeRefused::declined($exception);
+            throw ChannelChargeRefused::chargeRefused($exception);
         }
 
         if (SubscriptionPlanSync::allows($subscription->stripe_status)) {

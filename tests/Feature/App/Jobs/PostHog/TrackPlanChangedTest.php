@@ -73,6 +73,26 @@ test('socials to workspaces is an upgrade even with the local plan already updat
     });
 });
 
+test('a legacy plan moving to the per-channel price is an upgrade priced on its channels', function () {
+    Queue::fake();
+    Plan::factory()->create(['slug' => Slug::Channels, 'name' => 'Socials', 'stripe_monthly_price_id' => 'price_channels', 'included_channels' => 5, 'bills_extra_channels' => true]);
+    fakeStripeReads(['price_channels' => [null, 'month', 'tiers' => [
+        ['up_to' => 5, 'unit_amount' => 0, 'flat_amount' => 1900],
+        ['up_to' => 100, 'unit_amount' => 300],
+        ['up_to' => null, 'unit_amount' => 100],
+    ]]]);
+    $payload = planChangePayload('price_socials_monthly', 1900, 'month', 'price_channels', 0, 'month');
+    data_set($payload, 'data.object.items.data.0.price.unit_amount', null);
+    data_set($payload, 'data.object.items.data.0.quantity', 31);
+
+    runPlanChanged($this->account, $payload);
+
+    Queue::assertPushed(SendEvent::class, fn (SendEvent $job): bool => $job->payload['event'] === PlanEvent::Upgraded->value
+        && $job->payload['properties']['plan_to'] === 'channels'
+        && $job->payload['properties']['monthly_amount_from'] === 19.0
+        && $job->payload['properties']['monthly_amount_to'] === 97.0);
+});
+
 test('workspaces to socials is a downgrade', function () {
     Queue::fake();
 

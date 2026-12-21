@@ -125,7 +125,7 @@ test('a declined card on the move keeps the review screen and says the plan did 
     $this->actingAs($owner);
     $this->mock(PreviewChannelCharge::class)->shouldReceive('execute')->andReturn(new ChannelCharge('$80.00', '$97.00'));
     $this->mock(ApplyChannelCount::class)->shouldReceive('execute')
-        ->andThrow(ChannelChargeRefused::declined(CardException::factory('Your card was declined.', 402)));
+        ->andThrow(ChannelChargeRefused::chargeRefused(CardException::factory('Your card was declined.', 402)));
 
     $page = visit(route('app.billing.channels.review'));
     waitFor($page, '@channels-review-move');

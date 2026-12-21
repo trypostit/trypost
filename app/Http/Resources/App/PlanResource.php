@@ -24,7 +24,6 @@ class PlanResource extends JsonResource
             'name' => $this->name,
             'included_channels' => $this->included_channels,
             'bills_extra_channels' => $this->bills_extra_channels,
-            'has_yearly_price' => filled($this->stripe_yearly_price_id),
         ];
     }
 }

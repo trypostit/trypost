@@ -25,6 +25,7 @@ import {
 } from '@/composables/app/useConnectChannelDialog';
 import { useMoveChannelPlan } from '@/composables/app/useMoveChannelPlan';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
+import { filled } from '@/lib/helpers';
 import { settings as channelSettings } from '@/routes/app/channels';
 import { store as checkChannelConnect } from '@/routes/app/channels/connect-check';
 import type { ChannelConnectCheck } from '@/types/app/plan';
@@ -62,13 +63,13 @@ const askToMovePlan = (check: ChannelConnectCheck): void => {
         return;
     }
 
-    askToMove({ channels: check.channels, included: check.included });
+    askToMove({ channels: check.channels });
 };
 
 const checkBeforeConnecting = async (
     next: ConnectChannelState | null,
 ): Promise<void> => {
-    if (!next) {
+    if (!filled(next)) {
         return;
     }
 

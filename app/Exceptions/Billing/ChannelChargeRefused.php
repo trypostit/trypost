@@ -6,9 +6,8 @@ namespace App\Exceptions\Billing;
 
 use App\Dto\Billing\PendingChannelCharge;
 use App\Enums\Billing\ChannelRefusalReason;
-use Laravel\Cashier\Exceptions\IncompletePayment;
 use RuntimeException;
-use Stripe\Exception\CardException;
+use Throwable;
 
 class ChannelChargeRefused extends RuntimeException
 {
@@ -16,25 +15,9 @@ class ChannelChargeRefused extends RuntimeException
 
     private ChannelRefusalReason $reason = ChannelRefusalReason::NotCovered;
 
-    public static function from(IncompletePayment $exception): self
+    public static function chargeRefused(?Throwable $previous = null): self
     {
-        $refusal = new self(__('billing.channels.errors.charge_refused'), previous: $exception);
-        $refusal->reason = ChannelRefusalReason::ChargeRefused;
-
-        return $refusal;
-    }
-
-    public static function declined(CardException $exception): self
-    {
-        $refusal = new self(__('billing.channels.errors.charge_refused'), previous: $exception);
-        $refusal->reason = ChannelRefusalReason::ChargeRefused;
-
-        return $refusal;
-    }
-
-    public static function pendingPayment(): self
-    {
-        $refusal = new self(__('billing.channels.errors.charge_refused'));
+        $refusal = new self(__('billing.channels.errors.charge_refused'), previous: $previous);
         $refusal->reason = ChannelRefusalReason::ChargeRefused;
 
         return $refusal;

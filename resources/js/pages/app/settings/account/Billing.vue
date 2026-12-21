@@ -63,7 +63,6 @@ const props = defineProps<{
     trialEndsAt: string | null;
     subscription: Subscription | null;
     plan: PlanOption | null;
-    workspaceCount: number;
     channels: { connected: number; included: number; bills_extra: boolean };
     channelCharge?: ChannelCharge | null;
     paymentMethods: PaymentMethod[];
@@ -165,11 +164,13 @@ const channelsReplacements = computed(
     }),
 );
 
-const priceSuffixKey = computed((): string =>
-    currentInterval.value === 'yearly'
-        ? 'billing.plans.per_year'
-        : 'billing.plans.per_month',
-);
+const priceSuffixKey = computed((): string => {
+    if (currentInterval.value === 'yearly') {
+        return 'billing.plans.per_year';
+    }
+
+    return 'billing.plans.per_month';
+});
 
 const checkoutForm = useForm({});
 
@@ -197,10 +198,7 @@ const channelsToMove = computed((): number => {
 });
 
 const openMove = (): void => {
-    askToMove({
-        channels: channelsToMove.value,
-        included: props.channels.included,
-    });
+    askToMove({ channels: channelsToMove.value });
 };
 </script>
 

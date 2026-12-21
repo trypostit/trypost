@@ -8,17 +8,15 @@ final readonly class PendingChannelCharge
 {
     public function __construct(
         public int $channels,
-        public int $included,
     ) {}
 
     /**
-     * @return array{channels: int, included: int}
+     * @return array{channels: int}
      */
     public function toArray(): array
     {
         return [
             'channels' => $this->channels,
-            'included' => $this->included,
         ];
     }
 }

@@ -115,7 +115,7 @@ test('moving charges every channel on the per-channel plan', function () {
 
 test('a refused card on the move stays on the review screen with the reason', function () {
     reviewLegacyAccount(31);
-    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->andThrow(ChannelChargeRefused::declined(CardException::factory('Your card was declined.', 402)));
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->andThrow(ChannelChargeRefused::chargeRefused(CardException::factory('Your card was declined.', 402)));
 
     $this->actingAs($this->owner)
         ->from(route('app.billing.channels.review'))
@@ -163,6 +163,22 @@ test('removing channels while their queue is busy keeps them and says why', func
 
     expect($this->workspace->socialAccounts()->count())->toBe(31);
     Bus::assertNotDispatched(CaptureAccountEvent::class);
+});
+
+test('a busy queue on a later channel still gives back the channels already removed', function () {
+    Queue::fake([ShrinkChannelQuantity::class]);
+    reviewLegacyAccount(31);
+    $channels = $this->workspace->socialAccounts()->take(2)->get();
+    $disconnect = $this->mock(DisconnectChannel::class);
+    $disconnect->shouldReceive('execute')->once()->ordered();
+    $disconnect->shouldReceive('execute')->once()->ordered()->andThrow(new QueueBusyException);
+
+    $this->actingAs($this->owner)
+        ->from(route('app.billing.channels.review'))
+        ->delete(route('app.billing.channels.review.destroy'), ['channels' => $channels->pluck('id')->all()])
+        ->assertSessionHasErrors(['channels' => __('posts.errors.queue_busy')]);
+
+    Queue::assertPushed(ShrinkChannelQuantity::class, fn (ShrinkChannelQuantity $job): bool => $job->accountId === $this->owner->account_id);
 });
 
 test('removing a channel of another account is refused', function () {

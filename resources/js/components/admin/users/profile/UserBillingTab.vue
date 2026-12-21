@@ -104,7 +104,11 @@ const billedChannels = computed((): string => {
         return 'Flat price';
     }
 
-    return String(props.data.channels.billed ?? MISSING_VALUE);
+    if (blank(props.data.channels.billed)) {
+        return MISSING_VALUE;
+    }
+
+    return String(props.data.channels.billed);
 });
 
 const planRows = computed((): AdminDetailRow[] => [

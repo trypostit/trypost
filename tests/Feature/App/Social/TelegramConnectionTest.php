@@ -650,7 +650,7 @@ it('reports a refused card when the code is posted', function () {
     Http::fake();
     Event::fake([TelegramConnectFailed::class]);
     telegramBilledAccount($this->workspace, 6, 6);
-    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->andThrow(ChannelChargeRefused::from(
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->andThrow(ChannelChargeRefused::chargeRefused(
         IncompletePayment::paymentMethodRequired(new Payment(StripePaymentIntent::constructFrom(['id' => 'pi_1', 'status' => 'requires_payment_method']))),
     ));
     $code = TelegramConnectCode::issue($this->workspace->id, now()->addMinutes(15));

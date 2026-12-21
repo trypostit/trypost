@@ -106,6 +106,19 @@ test('each tier counts the channels it bills and what they cost, zero for a tier
     'past the hundredth' => [102, [5, 95, 2], ['$19.00', '$285.00', '$2.00']],
 ]);
 
+test('a price without tiers in the subscription currency leaves the tiers out instead of showing them in another', function () {
+    fakeStripeReads(['price_channels' => [null, 'month', 'tiers' => [
+        ['up_to' => 5, 'unit_amount' => 0, 'flat_amount' => 1900],
+        ['up_to' => null, 'unit_amount' => 300],
+    ]]]);
+    PreviewingChannelSubscription::$currency = 'brl';
+
+    $charge = app(PreviewChannelCharge::class)->execute(previewAccount(Slug::Channels), 7);
+
+    expect($charge->tiers)->toBe([])
+        ->and($charge->monthly)->not->toBeEmpty();
+});
+
 test('a price Stripe cannot read leaves the tiers out', function () {
     fakeStripeReads(down: true);
 

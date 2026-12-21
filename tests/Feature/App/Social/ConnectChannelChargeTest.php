@@ -88,7 +88,7 @@ test('a legacy account at its cap is asked to move to the per-channel plan', fun
     offerOnePage();
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
 
-    finishOnePage($this->owner)->assertInertiaFlash('channelCharge', ['channels' => 31, 'included' => 30]);
+    finishOnePage($this->owner)->assertInertiaFlash('channelCharge', ['channels' => 31]);
 });
 
 test('a legacy account confirming its 31st channel moves for all 31', function () {
@@ -105,7 +105,7 @@ test('a legacy account confirming its 31st channel moves for all 31', function (
 test('a refused card connects nothing', function () {
     chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
     offerOnePage();
-    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->andThrow(ChannelChargeRefused::from(
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->andThrow(ChannelChargeRefused::chargeRefused(
         IncompletePayment::paymentMethodRequired(new Payment(StripePaymentIntent::constructFrom(['id' => 'pi_1', 'status' => 'requires_payment_method']))),
     ));
 
@@ -168,9 +168,12 @@ test('reconnecting a channel never asks to pay', function () {
     offerOnePage($existing, 'p-old');
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
 
-    finishOnePage($this->owner, id: 'p-old')->assertSessionHasNoErrors();
+    finishOnePage($this->owner, id: 'p-old')
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('app.channels.publish', $existing));
 
-    expect($this->workspace->socialAccounts()->count())->toBe(31);
+    expect($this->workspace->socialAccounts()->count())->toBe(31)
+        ->and($existing->fresh()->access_token)->toBe('page-token');
 });
 
 test('telegram issues a code past the subscription and charges when it links', function () {
@@ -190,7 +193,7 @@ test('telegram on a legacy cap needs the move confirmed before issuing its code'
     $this->actingAs($this->owner)
         ->postJson(route('app.social.telegram.connect'))
         ->assertConflict()
-        ->assertExactJson(['charge' => ['channels' => 31, 'included' => 30]]);
+        ->assertExactJson(['charge' => ['channels' => 31]]);
 });
 
 test('telegram on a legacy cap moves the plan on the channels it has once confirmed, and charges the new one when it links', function () {

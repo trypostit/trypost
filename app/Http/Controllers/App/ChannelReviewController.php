@@ -79,9 +79,9 @@ class ChannelReviewController extends Controller
             $channels->each(fn (SocialAccount $channel) => $disconnectChannel->execute($channel));
         } catch (QueueBusyException $exception) {
             return back()->withErrors(['channels' => $exception->getMessage()]);
+        } finally {
+            ShrinkChannelQuantity::queueFor($request->user()->account_id);
         }
-
-        ShrinkChannelQuantity::queueFor($request->user()->account_id);
 
         TrackChannelBilling::capture($request->user()->account, ChannelBillingEvent::ReviewReduced, ['removed' => $channels->count()]);
 

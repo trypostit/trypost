@@ -14,7 +14,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class ReviewedChannelResource extends JsonResource
 {
     /**
-     * @return array{id: string, platform: string, display_label: ?string, handle_label: ?string, avatar_url: ?string}
+     * @return array{id: string, platform: string, display_label: ?string, handle_label: ?string}
      */
     public function toArray(Request $request): array
     {
@@ -23,7 +23,6 @@ class ReviewedChannelResource extends JsonResource
             'platform' => $this->platform->value,
             'display_label' => $this->display_label,
             'handle_label' => $this->handle_label,
-            'avatar_url' => $this->avatar_url,
         ];
     }
 }
