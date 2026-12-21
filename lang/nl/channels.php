@@ -156,7 +156,7 @@ return [
                 'why_1' => 'Bereik een publiek van 2 miljard mensen.',
                 'why_2' => 'Word gevonden op de op één na grootste zoekmachine ter wereld.',
                 'why_3' => 'Speel in op meer dan een miljard uur video die elke dag wordt bekeken.',
-                'tip' => 'Shorts zijn verticale video’s van maximaal drie minuten. Een duidelijke titel helpt, want die zien mensen als eerste in de zoekresultaten en de Shorts-feed.',
+                'tip' => 'Shorts zijn vierkante of verticale video’s van maximaal drie minuten. Een duidelijke titel helpt, want die zien mensen als eerste in de zoekresultaten en de Shorts-feed.',
             ],
         ],
     ],

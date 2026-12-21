@@ -156,7 +156,7 @@ return [
                 'why_1' => 'Alcance um público de 2 bilhões de pessoas.',
                 'why_2' => 'Seja encontrado no segundo maior mecanismo de busca do mundo.',
                 'why_3' => 'Aproveite mais de um bilhão de horas de vídeo assistidas todos os dias.',
-                'tip' => 'Shorts são vídeos verticais de até três minutos. Um título claro ajuda, porque é a primeira coisa que as pessoas veem na busca e no feed de Shorts.',
+                'tip' => 'Shorts são vídeos quadrados ou verticais de até três minutos. Um título claro ajuda, porque é a primeira coisa que as pessoas veem na busca e no feed de Shorts.',
             ],
         ],
     ],

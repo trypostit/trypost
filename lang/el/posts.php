@@ -892,7 +892,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => 'Κατακόρυφο βίντεο έως 3 λεπτά',
+            'description' => 'Τετράγωνο ή κατακόρυφο βίντεο έως 3 λεπτά',
         ],
         'x_post' => [
             'label' => 'Δημοσίευση',

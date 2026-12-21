@@ -156,7 +156,7 @@ return [
                 'why_1' => 'Touchez une audience de 2 milliards de personnes.',
                 'why_2' => 'Soyez trouvé sur le deuxième moteur de recherche au monde.',
                 'why_3' => 'Profitez de plus d’un milliard d’heures de vidéo regardées chaque jour.',
-                'tip' => 'Les Shorts sont des vidéos verticales de trois minutes maximum. Un titre clair aide, car c’est ce que les gens voient en premier dans la recherche et le fil Shorts.',
+                'tip' => 'Les Shorts sont des vidéos carrées ou verticales de trois minutes maximum. Un titre clair aide, car c’est ce que les gens voient en premier dans la recherche et le fil Shorts.',
             ],
         ],
     ],

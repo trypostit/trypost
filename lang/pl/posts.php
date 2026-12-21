@@ -892,7 +892,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => 'Pionowy film do 3 minut',
+            'description' => 'Kwadratowy lub pionowy film do 3 minut',
         ],
         'x_post' => [
             'label' => 'Post',

@@ -892,7 +892,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'مقطع قصير',
-            'description' => 'فيديو عمودي حتى 3 دقائق',
+            'description' => 'فيديو مربع أو عمودي حتى 3 دقائق',
         ],
         'x_post' => [
             'label' => 'منشور',

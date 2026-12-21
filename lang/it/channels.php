@@ -156,7 +156,7 @@ return [
                 'why_1' => 'Raggiungi un pubblico di 2 miliardi di persone.',
                 'why_2' => 'Fatti trovare sul secondo motore di ricerca più grande al mondo.',
                 'why_3' => 'Sfrutta oltre un miliardo di ore di video guardate ogni giorno.',
-                'tip' => 'Gli Shorts sono video verticali fino a tre minuti. Un titolo chiaro aiuta, perché è la prima cosa che le persone vedono nella ricerca e nel feed Shorts.',
+                'tip' => 'Gli Shorts sono video quadrati o verticali fino a tre minuti. Un titolo chiaro aiuta, perché è la prima cosa che le persone vedono nella ricerca e nel feed Shorts.',
             ],
         ],
     ],

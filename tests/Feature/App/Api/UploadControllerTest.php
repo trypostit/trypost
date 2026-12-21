@@ -176,14 +176,14 @@ test('stores a video upload via the streaming path', function () {
         ->and(Storage::exists($media->path))->toBeTrue();
 });
 
-test('stores the duration read from the video file on the signed upload path', function () {
+test('stores the duration and size read from the video file on the signed upload path', function () {
     $token = (string) Str::uuid();
     $file = UploadedFile::fake()->createWithContent('clip.mp4', file_get_contents(base_path('tests/fixtures/sample.mp4')));
     $file->mimeTypeToReport = 'video/mp4';
 
     $this->post(signedUploadUrl($this->workspace, $token), ['media' => $file])->assertCreated();
 
-    expect(Media::where('upload_token', $token)->sole()->meta)->toEqual(['duration' => 1.0]);
+    expect(Media::where('upload_token', $token)->sole()->meta)->toEqual(['duration' => 1.0, 'width' => 64, 'height' => 64]);
 });
 
 test('releases the upload token when media persistence fails', function () {

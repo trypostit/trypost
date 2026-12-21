@@ -156,7 +156,7 @@ return [
                 'why_1' => 'Jangkau audiens sebesar 2 miliar orang.',
                 'why_2' => 'Ditemukan di mesin pencari terbesar kedua di dunia.',
                 'why_3' => 'Manfaatkan lebih dari satu miliar jam video yang ditonton setiap hari.',
-                'tip' => 'Shorts adalah video vertikal hingga tiga menit. Judul yang jelas membantu, karena itulah yang pertama dilihat orang di pencarian dan feed Shorts.',
+                'tip' => 'Shorts adalah video persegi atau vertikal hingga tiga menit. Judul yang jelas membantu, karena itulah yang pertama dilihat orang di pencarian dan feed Shorts.',
             ],
         ],
     ],

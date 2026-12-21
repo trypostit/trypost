@@ -125,6 +125,7 @@ import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDial
 import { trackPostComposerOpen } from '@/composables/app/useGlobalPostComposer';
 import { useLinkCard } from '@/composables/app/useLinkCard';
 import {
+    getInstagramImageAspectIssues,
     getMediaValidationWarning,
     mediaWarningParams,
     type MediaValidationWarning,
@@ -166,7 +167,6 @@ import {
     resolveGoogleBusinessTopicType,
 } from '@/lib/app/googleBusiness';
 import { countHashtags } from '@/lib/app/hashtags';
-import { getInstagramImageAspectIssues } from '@/lib/app/instagramImageAspect';
 import { linkPreviewDroppable, linkPreviewUrl } from '@/lib/app/linkPreview';
 import { mastodonDefaultMeta } from '@/lib/app/mastodonDefaults';
 import {

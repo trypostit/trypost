@@ -892,7 +892,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'ショート',
-            'description' => '最大 3 分の縦型動画',
+            'description' => '最大 3 分の正方形または縦型動画',
         ],
         'x_post' => [
             'label' => '投稿',

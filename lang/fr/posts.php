@@ -892,7 +892,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => 'Vidéo verticale jusqu\'à 3 minutes',
+            'description' => 'Vidéo carrée ou verticale jusqu\'à 3 minutes',
         ],
         'x_post' => [
             'label' => 'Publication',

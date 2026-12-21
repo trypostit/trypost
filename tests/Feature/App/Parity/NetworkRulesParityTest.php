@@ -431,6 +431,22 @@ test('instagram feed accepts the boundary ratios through api and mcp', function 
     'landscape 1.91:1' => [1910, 1000],
 ]);
 
+test('instagram feed refuses an image whose ratio reads just past a bound through api and mcp', function (int $width, int $height, string $key, string $current) {
+    $account = netParityAccount(Platform::Instagram);
+    $payload = netParityPayload($account, ContentType::InstagramFeed, ['media' => [netParityImage($width, $height)]]);
+
+    netParityRefused($payload, trans("posts.form.warnings.{$key}", [
+        'destination' => ContentType::InstagramFeed->destinationLabel(),
+        'current' => $current,
+        'min' => '0.75',
+        'max' => '1.91',
+    ]));
+})->with([
+    'link card 1200x628, 1.9108, rounded up' => [1200, 628, 'aspect_ratio_too_wide', '1.92'],
+    'landscape 2200x1000, whose ratio carries float noise' => [2200, 1000, 'aspect_ratio_too_wide', '2.20'],
+    'portrait 1080x1449, 0.7453, rounded down' => [1080, 1449, 'aspect_ratio_too_narrow', '0.74'],
+]);
+
 test('facebook and instagram stories accept a photo through api and mcp', function (Platform $platform, ContentType $type) {
     $account = netParityAccount($platform);
     $payload = fn () => netParityPayload($account, $type, ['media' => [netParityImage(1920, 1080)]]);

@@ -156,7 +156,7 @@ return [
                 'why_1' => 'Dotrzyj do 2 mld osób.',
                 'why_2' => 'Daj się znaleźć w drugiej co do wielkości wyszukiwarce na świecie.',
                 'why_3' => 'Wykorzystaj ponad miliard godzin wideo oglądanych każdego dnia.',
-                'tip' => 'Shorts to pionowe filmy trwające do trzech minut. Jasny tytuł pomaga, bo to pierwsze, co ludzie widzą w wyszukiwarce i w feedzie Shorts.',
+                'tip' => 'Shorts to kwadratowe lub pionowe filmy trwające do trzech minut. Jasny tytuł pomaga, bo to pierwsze, co ludzie widzą w wyszukiwarce i w feedzie Shorts.',
             ],
         ],
     ],
