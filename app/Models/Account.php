@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Collection;
 use Laravel\Cashier\Cashier;
 
 #[ObservedBy([AccountObserver::class])]
@@ -334,6 +335,22 @@ class Account extends Model
         }
 
         return ChannelAllowance::Charge;
+    }
+
+    /**
+     * The oldest channels the plan's price covers. Temporary: it only holds back
+     * a legacy account above its cap until it moves, reduces or cancels (ENG-77).
+     *
+     * @return Collection<int, string>
+     */
+    public function channelsWithinPlan(): Collection
+    {
+        return $this->socialAccounts()
+            ->reorder()
+            ->oldest('social_accounts.created_at')
+            ->oldest('social_accounts.id')
+            ->limit($this->includedChannels())
+            ->pluck('social_accounts.id');
     }
 
     public function mustReviewChannels(): bool

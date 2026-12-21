@@ -149,6 +149,10 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             return;
         }
 
+        if ($this->failForChannelOverPlan()) {
+            return;
+        }
+
         if ($this->failForInvalidMedia()) {
             return;
         }
@@ -291,6 +295,38 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
     private function refreshAccountToken(): void
     {
         app(ConnectionVerifier::class)->verify($this->post->socialAccount);
+    }
+
+    /**
+     * Temporary (ENG-77): a legacy account above its cap publishes only on the
+     * channels its plan covers until it moves, reduces or cancels. A post that
+     * may already be on the network resumes, so nothing live is stranded.
+     */
+    private function failForChannelOverPlan(): bool
+    {
+        $account = $this->post->socialAccount->workspace->account;
+
+        if (! $account->mustReviewChannels()) {
+            return false;
+        }
+
+        if (PublishCheckpoint::mayHaveReachedNetwork($this->post->error_context)) {
+            return false;
+        }
+
+        if ($account->channelsWithinPlan()->contains($this->post->social_account_id)) {
+            return false;
+        }
+
+        $this->failAndFinalize(
+            __('posts.errors.channel_over_plan', ['limit' => $account->includedChannels()]),
+            [
+                'category' => ErrorCategory::ChannelOverPlan->value,
+                'failed_at' => now()->toIso8601String(),
+            ],
+        );
+
+        return true;
     }
 
     private function failForMissingScopes(): bool
