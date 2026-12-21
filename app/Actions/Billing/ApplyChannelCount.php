@@ -27,6 +27,10 @@ class ApplyChannelCount
      */
     public function execute(Account $account, int $channels): void
     {
+        if (config('trypost.self_hosted')) {
+            return;
+        }
+
         Cache::lock("channel_billing:{$account->id}", self::LOCK_SECONDS)
             ->block(self::WAIT_SECONDS, fn () => $this->apply($account->fresh(), max(1, $channels)));
     }
@@ -36,6 +40,10 @@ class ApplyChannelCount
      */
     public function movePlan(Account $account): void
     {
+        if (config('trypost.self_hosted')) {
+            return;
+        }
+
         Cache::lock("channel_billing:{$account->id}", self::LOCK_SECONDS)
             ->block(self::WAIT_SECONDS, function () use ($account): void {
                 $account = $account->fresh();

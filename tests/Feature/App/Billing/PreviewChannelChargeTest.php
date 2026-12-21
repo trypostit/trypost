@@ -278,3 +278,10 @@ test('the preview needs a channel count', function () {
         ->assertUnprocessable()
         ->assertJsonValidationErrors('channels');
 });
+
+test('a self-hosted install has no price to preview, even with a subscription on record', function () {
+    config(['trypost.self_hosted' => true]);
+
+    expect(app(PreviewChannelCharge::class)->execute(previewAccount(Slug::Channels), 7))->toBeNull()
+        ->and(PreviewingChannelSubscription::$previews)->toBe([]);
+});

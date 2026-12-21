@@ -325,3 +325,31 @@ test('picking several new pages charges each of them at once', function () {
 
     expect($this->workspace->socialAccounts()->count())->toBe(8);
 });
+
+test('a self-hosted install connects past any plan without charging', function (?Slug $slug) {
+    config(['trypost.self_hosted' => true]);
+    $this->account->update(['plan_id' => Plan::where('slug', $slug)->value('id')]);
+    SocialAccount::factory()->count(35)->create(['workspace_id' => $this->workspace->id]);
+    offerOnePage();
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute', 'movePlan');
+
+    finishOnePage($this->owner)->assertSessionHasNoErrors();
+
+    expect($this->workspace->socialAccounts()->count())->toBe(36);
+})->with([
+    'no plan' => [null],
+    'a legacy plan' => [Slug::Socials],
+    'the per-channel plan' => [Slug::Channels],
+]);
+
+test('a self-hosted install issues the telegram code past any plan without asking', function () {
+    config(['trypost.self_hosted' => true]);
+    $this->account->update(['plan_id' => Plan::where('slug', Slug::Socials)->value('id')]);
+    SocialAccount::factory()->count(30)->create(['workspace_id' => $this->workspace->id]);
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute', 'movePlan');
+
+    $this->actingAs($this->owner)
+        ->postJson(route('app.social.telegram.connect'))
+        ->assertOk()
+        ->assertJsonStructure(['code', 'nonce']);
+});

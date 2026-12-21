@@ -29,6 +29,10 @@ class PreviewChannelCharge
      */
     public function execute(Account $account, int $channels): ?ChannelCharge
     {
+        if (config('trypost.self_hosted')) {
+            return null;
+        }
+
         $subscription = $account->subscription(Account::SUBSCRIPTION_NAME);
 
         if (blank($subscription)) {

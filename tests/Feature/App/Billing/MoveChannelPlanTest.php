@@ -121,3 +121,13 @@ test('an admin impersonating the owner cannot move the plan', function () {
         ->postJson(route('app.billing.channels.move.store'))
         ->assertForbidden();
 });
+
+test('a self-hosted install always lets a channel connect', function () {
+    config(['trypost.self_hosted' => true]);
+    moveChannelPlanAccount(Slug::Socials, 30);
+
+    $this->actingAs($this->owner)
+        ->postJson(route('app.channels.connect-check.store'))
+        ->assertOk()
+        ->assertJsonPath('allowed', true);
+});

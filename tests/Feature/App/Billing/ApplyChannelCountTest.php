@@ -206,3 +206,17 @@ class RecordingChannelSubscription extends Subscription
         ])));
     }
 }
+
+test('a self-hosted install never reaches Stripe, even with a subscription on record', function () {
+    config(['trypost.self_hosted' => true]);
+    $perChannel = accountWithSubscription(Slug::Channels, 5);
+    $legacy = accountWithSubscription(Slug::Socials, 1);
+    SocialAccount::factory()->count(31)->create(['workspace_id' => Workspace::factory()->create(['account_id' => $legacy->id])->id]);
+
+    app(ApplyChannelCount::class)->execute($perChannel, 9);
+    app(ApplyChannelCount::class)->execute($legacy, 31);
+    app(ApplyChannelCount::class)->movePlan($legacy);
+
+    expect(RecordingChannelSubscription::$calls)->toBe([])
+        ->and($legacy->fresh()->plan->slug)->toBe(Slug::Socials);
+});

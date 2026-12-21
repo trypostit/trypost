@@ -248,3 +248,11 @@ test('each review choice is tracked', function (string $method, string $route, a
     'reduced' => ['DELETE', 'app.billing.channels.review.destroy', ['channels'], ChannelBillingEvent::ReviewReduced, ['removed' => 2]],
     'cancelled' => ['GET', 'app.billing.channels.review.cancel', [], ChannelBillingEvent::ReviewCancelled, ['channels' => 31]],
 ]);
+
+test('a self-hosted install above a legacy cap is never sent to review', function () {
+    config(['trypost.self_hosted' => true]);
+    reviewLegacyAccount(35);
+
+    $this->actingAs($this->owner)->get(route('app.calendar'))->assertOk();
+    $this->actingAs($this->owner)->get(route('app.billing.channels.review'))->assertRedirect(route('app.billing.index'));
+});
