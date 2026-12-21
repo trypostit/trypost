@@ -156,7 +156,7 @@ return [
                 'why_1' => 'Nå en publik på 2 miljarder människor.',
                 'why_2' => 'Bli hittad i världens näst största sökmotor.',
                 'why_3' => 'Ta del av över en miljard timmar video som ses varje dag.',
-                'tip' => 'Shorts är vertikala videor på upp till tre minuter. En tydlig titel hjälper mycket, eftersom det är det första folk ser i sökningar och i Shorts-flödet.',
+                'tip' => 'Shorts är kvadratiska eller vertikala videor på upp till tre minuter. En tydlig titel hjälper mycket, eftersom det är det första folk ser i sökningar och i Shorts-flödet.',
             ],
         ],
     ],

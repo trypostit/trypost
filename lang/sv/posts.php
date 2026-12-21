@@ -540,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => 'Innehållsvarning',
             'content_warning_placeholder' => 'Lägg till en innehållsvarning på ditt inlägg',
+            'visibility' => [
+                'label' => 'Synlighet',
+                'public' => 'Offentlig',
+                'unlisted' => 'Tyst offentlig',
+                'private' => 'Endast följare',
+            ],
+            'visibility_required' => 'Välj vem som kan se det här inlägget på Mastodon.',
         ],
         'thread' => [
             'start' => 'Starta tråd',
@@ -885,7 +892,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => 'Vertikal video upp till 3 minuter',
+            'description' => 'Kvadratisk eller vertikal video upp till 3 minuter',
         ],
         'x_post' => [
             'label' => 'Inlägg',
