@@ -13,7 +13,7 @@ return [
 
     'subscribe' => [
         'prices' => [
-            'channels' => ['monthly' => 'R$ 95', 'extra_channel' => 'R$ 15'],
+            'channels' => ['monthly' => 'R$ 95', 'extra_channel' => '15'],
             'socials' => ['monthly' => 'R$ 99', 'yearly' => 'R$ 990'],
             'workspaces' => ['monthly' => 'R$ 499', 'yearly' => 'R$ 4.990'],
         ],

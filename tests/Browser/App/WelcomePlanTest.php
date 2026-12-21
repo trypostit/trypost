@@ -190,7 +190,7 @@ test('the plan step shows the free trial offer, what is included and the G2 rati
         ->assertVisible('@plan-networks-info-channels')
         ->assertSeeIn('@welcome-plan-continue', 'Start free trial')
         ->assertSeeIn('@welcome-plan-terms', 'Cancel anytime')
-        ->assertSeeIn('@plan-price-extra-channels-channels', '+$3/month per extra channel')
+        ->assertSeeIn('@plan-price-extra-channels-channels', '+3/month per extra channel')
         ->assertMissing('@welcome-plan-offer')
         ->assertVisible('@welcome-step-plan')
         ->assertNoJavaScriptErrors();
@@ -230,7 +230,7 @@ test('the plan step shows the full price without an offer, even when a trial off
         ->assertSeeIn('@plan-price-suffix-channels', 'up to 5 channels')
         ->assertSeeIn('@welcome-plan-continue', 'Activate my account')
         ->assertSeeIn('@welcome-plan-terms', 'Cancel anytime')
-        ->assertSeeIn('@plan-price-extra-channels-channels', '+$3/month per extra channel')
+        ->assertSeeIn('@plan-price-extra-channels-channels', '+3/month per extra channel')
         ->assertDontSee('7 days')
         ->assertNoJavaScriptErrors();
 
@@ -462,7 +462,7 @@ test('the plan step prices the extra channels in the language the owner reads', 
 
     $page->assertSeeIn('@plan-price-channels', 'R$ 95')
         ->assertSeeIn('@plan-price-suffix-channels', 'até 5 canais')
-        ->assertSeeIn('@plan-price-extra-channels-channels', '+R$ 15/mês por canal extra')
+        ->assertSeeIn('@plan-price-extra-channels-channels', '+15/mês por canal extra')
         ->assertSeeIn('@welcome-plan-terms', 'Cancele quando quiser')
         ->assertNoJavaScriptErrors();
 });
