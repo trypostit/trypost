@@ -155,12 +155,12 @@ useWorkspaceEcho<{ nonce: string; reason: string }>(
     },
 );
 
-const start = async (confirmCharge = false) => {
+const start = async (withConfirmedCharge = false): Promise<void> => {
     phase.value = 'loading';
     errorMessage.value = '';
     code.value = '';
     pendingCharge.value = null;
-    httpConnect.confirm_charge = confirmCharge;
+    httpConnect.confirm_charge = withConfirmedCharge;
 
     try {
         const response = await httpConnect.post(

@@ -67,9 +67,6 @@ trait HasWorkspace
         return Workspace::where('user_id', $this->id)->count();
     }
 
-    /**
-     * A workspace after the first needs a subscription, except self-hosted.
-     */
     public function createsAdditionalWorkspace(): bool
     {
         return ! config('trypost.self_hosted') && $this->ownedWorkspacesCount() > 0;

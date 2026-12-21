@@ -41,6 +41,14 @@ const listClass = computed((): string => {
     return 'flex flex-col gap-1';
 });
 
+const itemClass = computed((): string => {
+    if (props.spacious) {
+        return 'flex items-start gap-2 text-foreground text-sm leading-5 sm:text-base sm:leading-6';
+    }
+
+    return 'flex items-start gap-2 text-foreground text-sm leading-5';
+});
+
 const iconSize = computed((): string => {
     if (props.spacious) {
         return 'mt-0.5 size-4 sm:size-5';
@@ -105,12 +113,7 @@ const SHARED_FEATURES: PlanFeature[] = [
 
         <ul :class="listClass">
             <li
-                :class="[
-                    'flex items-start gap-2 text-foreground',
-                    spacious
-                        ? 'text-sm leading-5 sm:text-base sm:leading-6'
-                        : 'text-sm leading-5',
-                ]"
+                :class="itemClass"
             >
                 <IconWorld
                     :class="[
@@ -164,12 +167,7 @@ const SHARED_FEATURES: PlanFeature[] = [
             </li>
 
             <li
-                :class="[
-                    'flex items-start gap-2 text-foreground',
-                    spacious
-                        ? 'text-sm leading-5 sm:text-base sm:leading-6'
-                        : 'text-sm leading-5',
-                ]"
+                :class="itemClass"
             >
                 <IconShare
                     :class="[
@@ -194,12 +192,7 @@ const SHARED_FEATURES: PlanFeature[] = [
             <li
                 v-for="feature in SHARED_FEATURES"
                 :key="feature.key"
-                :class="[
-                    'flex items-start gap-2 text-foreground',
-                    spacious
-                        ? 'text-sm leading-5 sm:text-base sm:leading-6'
-                        : 'text-sm leading-5',
-                ]"
+                :class="itemClass"
             >
                 <component
                     :is="feature.icon"

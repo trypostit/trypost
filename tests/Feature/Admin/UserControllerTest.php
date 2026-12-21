@@ -107,15 +107,20 @@ test('the plan filter keeps the users with or without a plan, inside the tab pic
     'active without a plan' => ['active', 'no_plan', ['Admin']],
 ]);
 
-test('the plan filter finds the legacy accounts with more channels than their plan covers', function () {
+test('the plan filter finds the subscribed legacy accounts with more channels than their plan covers', function () {
     $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
     $channels = Plan::where('slug', Slug::Channels)->firstOrFail();
-    $accountWith = function (string $name, Plan $plan, int $count): void {
+    $accountWith = function (string $name, Plan $plan, int $count, bool $subscribed = true): void {
         $user = workspaceOwner(['name' => $name]);
         $user->account->update(['plan_id' => $plan->id]);
         SocialAccount::factory()->count($count)->create(['workspace_id' => $user->current_workspace_id]);
+
+        if ($subscribed) {
+            subscribeAccount($user->account);
+        }
     };
     $accountWith('Above the cap', $socials, 31);
+    $accountWith('Above the cap without a subscription', $socials, 31, subscribed: false);
     $accountWith('At the cap', $socials, 30);
     $accountWith('Per channel', $channels, 40);
 

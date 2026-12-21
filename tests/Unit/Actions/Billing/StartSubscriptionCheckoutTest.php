@@ -603,18 +603,18 @@ test('checkout session carries the owner id affonso matches to the signup lead',
     app(StartSubscriptionCheckout::class)->redirect($accountMock, 'price_monthly_test', route('app.welcome.plan'));
 });
 
-test('a per-channel plan checks out every channel the account already holds', function () {
+test('a per-channel plan checks out every channel the account already holds, and at least one', function (int $channels, int $quantity) {
     $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
     $plan->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
 
     $account = Account::factory()->create();
     $workspace = Workspace::factory()->create(['account_id' => $account->id]);
-    SocialAccount::factory()->count(7)->create(['workspace_id' => $workspace->id]);
+    SocialAccount::factory()->count($channels)->create(['workspace_id' => $workspace->id]);
     User::factory()->create(['account_id' => $account->id, 'referral_source' => null]);
     $account->refresh();
 
     $builder = Mockery::mock(SubscriptionBuilder::class);
-    $builder->shouldReceive('quantity')->once()->with(7, 'price_channels_monthly')->andReturnSelf();
+    $builder->shouldReceive('quantity')->once()->with($quantity, 'price_channels_monthly')->andReturnSelf();
     $builder->shouldReceive('allowPromotionCodes')->andReturnSelf();
     $builder->shouldReceive('withMetadata')->andReturnSelf();
     $builder->shouldReceive('checkout')->once()->andReturn((object) ['url' => 'https://checkout.stripe.test/session']);
@@ -625,7 +625,10 @@ test('a per-channel plan checks out every channel the account already holds', fu
     $accountMock->shouldReceive('newSubscription')->once()->andReturn($builder);
 
     app(StartSubscriptionCheckout::class)->redirect($accountMock, 'price_channels_monthly', route('app.welcome.plan'), $plan);
-});
+})->with([
+    'no channel yet' => [0, 1],
+    'seven channels' => [7, 7],
+]);
 
 test('a legacy plan checks out a single seat', function () {
     $plan = Plan::where('slug', Slug::Socials)->firstOrFail();

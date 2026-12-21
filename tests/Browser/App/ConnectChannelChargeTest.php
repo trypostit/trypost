@@ -107,7 +107,7 @@ test('connecting a channel past the included ones on the per-channel plan charge
     test()->actingAs($owner);
     channelChargeFacebookPage();
 
-    $page = visit(route('app.social.facebook.connect', ['return_to' => (string) parse_url(route('app.workspace.channels'), PHP_URL_PATH)]));
+    $page = visit(route('app.social.facebook.connect', ['return_to' => route('app.workspace.channels', absolute: false)]));
     waitFor($page, '@connect-finish');
     $page->click('@connect-finish');
     waitFor($page, '@goal-flow');
@@ -223,7 +223,7 @@ function finishFacebookPageFrom(User $owner): mixed
     test()->actingAs($owner);
     channelChargeFacebookPage();
 
-    $page = visit(route('app.social.facebook.connect', ['return_to' => (string) parse_url(route('app.workspace.channels'), PHP_URL_PATH)]));
+    $page = visit(route('app.social.facebook.connect', ['return_to' => route('app.workspace.channels', absolute: false)]));
     waitFor($page, '@connect-finish');
     $page->click('@connect-finish');
 
@@ -303,8 +303,8 @@ test('a connect check that fails still opens the networks, and telegram then ask
     $owner = legacyOwnerAtCap();
     channelChargePreview();
     app()->bind(ChannelConnectCheckController::class, fn () => throw new RuntimeException('check unavailable'));
-    test()->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
-        ->withArgs(fn (Account $account, int $channels): bool => $channels === 31);
+    test()->mock(ApplyChannelCount::class)->shouldReceive('movePlan')->once()
+        ->withArgs(fn (Account $account): bool => $account->is($owner->account));
 
     $page = openConnectFromChannels($owner);
     waitFor($page, '@connect-channel-telegram');

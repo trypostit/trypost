@@ -8,6 +8,7 @@ use App\Enums\Plan\Slug;
 use App\Enums\PostHog\ChannelBillingEvent;
 use App\Exceptions\Billing\ChannelChargeRefused;
 use App\Exceptions\Post\QueueBusyException;
+use App\Jobs\Billing\ShrinkChannelQuantity;
 use App\Jobs\PostHog\CaptureAccountEvent;
 use App\Models\Plan;
 use App\Models\Post;
@@ -16,6 +17,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Admin\Impersonation;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 use Stripe\ApiRequestor;
 use Stripe\Exception\CardException;
@@ -133,6 +135,18 @@ test('removing channels deletes them with their posts', function () {
 
     expect($this->workspace->socialAccounts()->count())->toBe(29)
         ->and(Post::find($post->id))->toBeNull();
+});
+
+test('removing channels gives back what a move from another tab already charged', function () {
+    Queue::fake([ShrinkChannelQuantity::class]);
+    reviewLegacyAccount(31);
+    $channels = $this->workspace->socialAccounts()->take(2)->get();
+
+    $this->actingAs($this->owner)
+        ->delete(route('app.billing.channels.review.destroy'), ['channels' => $channels->pluck('id')->all()])
+        ->assertRedirect(route('app.billing.channels.review'));
+
+    Queue::assertPushed(ShrinkChannelQuantity::class, fn (ShrinkChannelQuantity $job): bool => $job->accountId === $this->owner->account_id);
 });
 
 test('removing channels while their queue is busy keeps them and says why', function () {

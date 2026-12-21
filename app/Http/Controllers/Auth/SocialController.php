@@ -149,7 +149,7 @@ class SocialController extends Controller
             $accounts = app(ReserveChannels::class)->execute(
                 $workspace->account,
                 $request->user(),
-                $pending->newIdentityCount($identities),
+                fn (): int => $pending->newIdentityCount($identities),
                 $request->boolean('confirm_charge'),
                 fn (): Collection => $this->connectIdentities($workspace, $pending->selected($identities), $reconnect),
             );

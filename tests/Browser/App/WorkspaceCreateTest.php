@@ -21,7 +21,7 @@ test('a workspace is created from its name alone', function () {
 
     $page->fill('@workspaces-create-name', 'Second')
         ->click('@workspaces-create-submit')
-        ->assertPathIs(parse_url(route('app.posts.index'), PHP_URL_PATH))
+        ->assertPathIs(route('app.posts.index', absolute: false))
         ->assertNoJavaScriptErrors();
 
     expect(Workspace::where('name', 'Second')->exists())->toBeTrue();
@@ -50,7 +50,7 @@ test('a legacy subscriber opens new workspace from the menu and creates a second
 
     $page->fill('@workspaces-create-name', 'Second')
         ->click('@workspaces-create-submit')
-        ->assertPathIs(parse_url(route('app.posts.index'), PHP_URL_PATH))
+        ->assertPathIs(route('app.posts.index', absolute: false))
         ->assertNoJavaScriptErrors();
 
     expect($user->account->workspaces()->count())->toBe(2);

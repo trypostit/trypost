@@ -6,12 +6,14 @@ use App\Actions\Billing\ApplyChannelCount;
 use App\Enums\Plan\Slug;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Billing\ChannelChargeRefused;
+use App\Jobs\Billing\ShrinkChannelQuantity;
 use App\Models\Plan;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Admin\Impersonation;
 use App\Support\Social\PendingConnection;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Laravel\Cashier\Exceptions\IncompletePayment;
 use Laravel\Cashier\Payment;
@@ -191,14 +193,18 @@ test('telegram on a legacy cap needs the move confirmed before issuing its code'
         ->assertExactJson(['charge' => ['channels' => 31, 'included' => 30]]);
 });
 
-test('telegram on a legacy cap moves the plan once confirmed', function () {
+test('telegram on a legacy cap moves the plan on the channels it has once confirmed, and charges the new one when it links', function () {
+    Queue::fake([ShrinkChannelQuantity::class]);
     chargedChannelsAccount(Slug::Socials, 30);
-    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
-        ->withArgs(fn ($account, int $channels): bool => $channels === 31);
+    $applyChannelCount = $this->mock(ApplyChannelCount::class);
+    $applyChannelCount->shouldReceive('movePlan')->once();
+    $applyChannelCount->shouldNotReceive('execute');
 
     $this->actingAs($this->owner)
         ->postJson(route('app.social.telegram.connect'), ['confirm_charge' => true])
         ->assertOk();
+
+    Queue::assertNotPushed(ShrinkChannelQuantity::class);
 });
 
 test('reconnecting telegram never asks to pay', function () {

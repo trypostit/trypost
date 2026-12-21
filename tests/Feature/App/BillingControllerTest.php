@@ -61,6 +61,15 @@ test('portal redirects to calendar in self hosted mode', function () {
     $response->assertRedirect(route('app.calendar'));
 });
 
+test('subscribe now redirects to calendar in self hosted mode without opening a checkout', function () {
+    config(['trypost.self_hosted' => true]);
+    $this->mock(StartSubscriptionCheckout::class)->shouldNotReceive('redirect');
+
+    $this->actingAs($this->user)
+        ->post(route('app.billing.checkout'))
+        ->assertRedirect(route('app.calendar'));
+});
+
 // Index tests
 test('billing index requires authentication', function () {
     $response = $this->get(route('app.billing.index'));

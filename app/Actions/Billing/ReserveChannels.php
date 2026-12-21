@@ -30,14 +30,17 @@ class ReserveChannels
      *
      * @template TResult
      *
+     * @param  Closure(): int  $countAdding
      * @param  Closure(): TResult  $connect
      * @return TResult
      *
      * @throws ChannelChargeRefused
      */
-    public function execute(Account $account, User $user, int $adding, bool $confirmed, Closure $connect): mixed
+    public function execute(Account $account, User $user, Closure $countAdding, bool $confirmed, Closure $connect): mixed
     {
-        return $this->reserved($account, $connect, function (Account $account) use ($user, $adding, $confirmed): bool {
+        return $this->reserved($account, $connect, function (Account $account) use ($user, $countAdding, $confirmed): bool {
+            $adding = $countAdding();
+
             $this->refuseUnlessAllowed($account, $user, $adding, $confirmed);
 
             return $this->charge($account, $adding);
@@ -46,8 +49,8 @@ class ReserveChannels
 
     /**
      * Before a Telegram code is issued: refuses what the code could never
-     * link, and moves a legacy plan the owner confirmed. The channel itself is
-     * charged when the code links it.
+     * link, and moves a legacy plan the owner confirmed on the channels it
+     * already has. The new channel is charged when the code links it.
      *
      * @throws ChannelChargeRefused
      */
@@ -56,11 +59,11 @@ class ReserveChannels
         $this->reserved($account, fn (): null => null, function (Account $account) use ($user, $adding, $confirmed): bool {
             $allowance = $this->refuseUnlessAllowed($account, $user, $adding, $confirmed);
 
-            if ($allowance !== ChannelAllowance::MovePlan) {
-                return false;
+            if ($allowance === ChannelAllowance::MovePlan) {
+                $this->applyChannelCount->movePlan($account);
             }
 
-            return $this->charge($account, $adding);
+            return false;
         });
     }
 
@@ -107,16 +110,19 @@ class ReserveChannels
     private function reserved(Account $account, Closure $connect, Closure $charge): mixed
     {
         $charged = false;
+        $charging = false;
 
         try {
             $connected = Cache::lock("channel_reservation:{$account->id}", self::LOCK_SECONDS)
-                ->block(self::WAIT_SECONDS, function () use ($account, $connect, $charge, &$charged): mixed {
+                ->block(self::WAIT_SECONDS, function () use ($account, $connect, $charge, &$charged, &$charging): mixed {
+                    $charging = true;
                     $charged = $charge($account->fresh());
+                    $charging = false;
 
                     return $connect();
                 });
         } catch (Throwable $exception) {
-            if ($charged) {
+            if ($charged || $this->mayHaveCharged($charging, $exception)) {
                 ShrinkChannelQuantity::queueFor($account->id);
             }
 
@@ -128,6 +134,19 @@ class ReserveChannels
         }
 
         return $connected;
+    }
+
+    /**
+     * A charge Stripe stopped answering midway may already have raised the
+     * quantity; one it refused never did.
+     */
+    private function mayHaveCharged(bool $charging, Throwable $exception): bool
+    {
+        if (! $charging) {
+            return false;
+        }
+
+        return ! $exception instanceof ChannelChargeRefused;
     }
 
     /**

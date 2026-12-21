@@ -38,7 +38,7 @@ test('an owner above the cap removes channels until the plan covers them and goe
     $page = visit(route('app.calendar'));
     waitFor($page, '@channels-review');
 
-    $page->assertPathIs((string) parse_url(route('app.billing.channels.review'), PHP_URL_PATH))
+    $page->assertPathIs(route('app.billing.channels.review', absolute: false))
         ->assertMissing('@channels-review-channels');
     waitForState($page, '@channels-review-continue', 'element.disabled');
 
@@ -58,7 +58,7 @@ test('an owner above the cap removes channels until the plan covers them and goe
     $page->assertSee(__('billing.channels.review.remove_confirm_title', ['count' => 2]));
 
     $page->click('@channels-review-remove-confirm');
-    waitForPath($page, (string) parse_url(route('app.billing.index'), PHP_URL_PATH));
+    waitForPath($page, route('app.billing.index', absolute: false));
 
     expect($owner->currentWorkspace->socialAccounts()->count())->toBe(30);
 
@@ -86,7 +86,7 @@ test('an owner above the cap moves to the plan billed per channel after seeing t
     $page->click('@channel-charge-acknowledge');
     waitForState($page, '@channel-charge-confirm', '! element.disabled');
     $page->click('@channel-charge-confirm');
-    waitForPath($page, (string) parse_url(route('app.billing.index'), PHP_URL_PATH));
+    waitForPath($page, route('app.billing.index', absolute: false));
 
     $page->assertNoJavaScriptErrors();
 });
@@ -136,7 +136,7 @@ test('a declined card on the move keeps the review screen and says the plan did 
     $page->click('@channel-charge-confirm');
     waitForText($page, '@channels-review-error', __('billing.channels.errors.move_refused'));
 
-    $page->assertPathIs((string) parse_url(route('app.billing.channels.review'), PHP_URL_PATH))
+    $page->assertPathIs(route('app.billing.channels.review', absolute: false))
         ->assertNoJavaScriptErrors();
 });
 

@@ -8,6 +8,7 @@ use App\Models\Account;
 use App\Models\Plan;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
+use Stripe\Subscription as StripeSubscription;
 
 beforeEach(function () {
     config(['trypost.self_hosted' => false]);
@@ -43,6 +44,16 @@ test('the per-channel plan is free within its included channels', function () {
 
 test('the per-channel plan charges past its included channels', function () {
     expect(accountOnPlan(Slug::Channels, 5, quantity: 5)->channelAllowance(1))->toBe(ChannelAllowance::Charge);
+});
+
+test('a subscription still in its Stripe trial is charged past its included channels like a paying one', function () {
+    $account = accountOnPlan(Slug::Channels, 5, quantity: 5);
+    $account->subscription(Account::SUBSCRIPTION_NAME)->update([
+        'stripe_status' => StripeSubscription::STATUS_TRIALING,
+        'trial_ends_at' => now()->addDays(7),
+    ]);
+
+    expect($account->fresh()->channelAllowance(1))->toBe(ChannelAllowance::Charge);
 });
 
 test('the per-channel plan does not charge again for channels the quantity already covers', function () {

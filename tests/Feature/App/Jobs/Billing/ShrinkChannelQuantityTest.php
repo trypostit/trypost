@@ -62,7 +62,7 @@ test('a charge that fails to connect lowers the quantity after the reservation i
             $account->subscription()->update(['quantity' => $channels]);
         });
 
-    expect(fn () => app(ReserveChannels::class)->execute($owner->account, $owner, 1, true, fn () => throw new RuntimeException('connect failed')))
+    expect(fn () => app(ReserveChannels::class)->execute($owner->account, $owner, fn (): int => 1, true, fn () => throw new RuntimeException('connect failed')))
         ->toThrow(RuntimeException::class);
 
     expect($applied)->toBe([7, 6]);

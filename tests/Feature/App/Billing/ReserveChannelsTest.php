@@ -14,6 +14,7 @@ use App\Models\Workspace;
 use App\Support\Admin\Impersonation;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
+use Stripe\Exception\ApiConnectionException;
 
 beforeEach(function () {
     config(['trypost.self_hosted' => false]);
@@ -35,12 +36,31 @@ test('the channels are stored while no other connection of the account can count
     $lockedDuringConnect = app(ReserveChannels::class)->execute(
         $this->account->fresh(),
         $this->owner,
-        1,
+        fn (): int => 1,
         true,
         fn (): bool => ! Cache::lock("channel_reservation:{$this->account->id}", 5)->get(),
     );
 
     expect($lockedDuringConnect)->toBeTrue();
+});
+
+test('the new channels are counted while no other connection of the account can store one', function () {
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+    $countedUnderLock = null;
+
+    app(ReserveChannels::class)->execute(
+        $this->account->fresh(),
+        $this->owner,
+        function () use (&$countedUnderLock): int {
+            $countedUnderLock = ! Cache::lock("channel_reservation:{$this->account->id}", 5)->get();
+
+            return 0;
+        },
+        true,
+        fn (): bool => true,
+    );
+
+    expect($countedUnderLock)->toBeTrue();
 });
 
 test('a connection that fails after the charge gives the channel back', function () {
@@ -50,12 +70,44 @@ test('a connection that fails after the charge gives the channel back', function
     expect(fn () => app(ReserveChannels::class)->execute(
         $this->account->fresh(),
         $this->owner,
-        1,
+        fn (): int => 1,
         true,
         fn () => throw new RuntimeException('network refused'),
     ))->toThrow(RuntimeException::class, 'network refused');
 
     Queue::assertPushed(ShrinkChannelQuantity::class, fn (ShrinkChannelQuantity $job): bool => $job->accountId === $this->account->id);
+});
+
+test('a charge Stripe stops answering midway gives the channel back, in case the quantity went up', function () {
+    Queue::fake([ShrinkChannelQuantity::class]);
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
+        ->andThrow(new ApiConnectionException('Could not connect to Stripe.'));
+
+    expect(fn () => app(ReserveChannels::class)->execute(
+        $this->account->fresh(),
+        $this->owner,
+        fn (): int => 1,
+        true,
+        fn (): bool => true,
+    ))->toThrow(ApiConnectionException::class);
+
+    Queue::assertPushed(ShrinkChannelQuantity::class, fn (ShrinkChannelQuantity $job): bool => $job->accountId === $this->account->id);
+});
+
+test('a refused charge queues nothing to give back', function () {
+    Queue::fake([ShrinkChannelQuantity::class]);
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
+        ->andThrow(ChannelChargeRefused::pendingPayment());
+
+    expect(fn () => app(ReserveChannels::class)->execute(
+        $this->account->fresh(),
+        $this->owner,
+        fn (): int => 1,
+        true,
+        fn (): bool => true,
+    ))->toThrow(ChannelChargeRefused::class);
+
+    Queue::assertNotPushed(ShrinkChannelQuantity::class);
 });
 
 test('a free channel that fails to connect leaves Stripe alone', function () {
@@ -66,7 +118,7 @@ test('a free channel that fails to connect leaves Stripe alone', function () {
     expect(fn () => app(ReserveChannels::class)->execute(
         $this->account->fresh(),
         $this->owner,
-        1,
+        fn (): int => 1,
         false,
         fn () => throw new RuntimeException('network refused'),
     ))->toThrow(RuntimeException::class);
@@ -78,6 +130,6 @@ test('an admin impersonating the owner cannot charge the card', function () {
     session([Impersonation::SESSION_KEY => admin()->id]);
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
 
-    expect(fn () => app(ReserveChannels::class)->execute($this->account->fresh(), $this->owner, 1, true, fn (): bool => true))
+    expect(fn () => app(ReserveChannels::class)->execute($this->account->fresh(), $this->owner, fn (): int => 1, true, fn (): bool => true))
         ->toThrow(ChannelChargeRefused::class, __('billing.channels.errors.owner_must_add', ['owner' => $this->owner->name]));
 });

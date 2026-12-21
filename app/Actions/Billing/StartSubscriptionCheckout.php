@@ -76,9 +76,6 @@ class StartSubscriptionCheckout
         return Inertia::location($session->url);
     }
 
-    /**
-     * Offers are written for the per-channel plan's monthly price, so no other price gets one.
-     */
     private function qualifiesForOffer(?Plan $plan, string $priceId): bool
     {
         if (! $plan?->bills_extra_channels) {

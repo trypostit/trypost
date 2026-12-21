@@ -207,7 +207,7 @@ final class PendingConnection
     {
         $platform = $this->platform();
 
-        if ($platform === null || $keys === []) {
+        if (blank($platform) || blank($keys)) {
             return [];
         }
 

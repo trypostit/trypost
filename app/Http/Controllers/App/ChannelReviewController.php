@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\App\Billing\RemoveReviewedChannelsRequest;
 use App\Http\Requests\App\Billing\ReviewChannelsRequest;
 use App\Http\Resources\App\Billing\ReviewedWorkspaceResource;
+use App\Jobs\Billing\ShrinkChannelQuantity;
 use App\Models\Account;
 use App\Models\SocialAccount;
 use App\Support\Admin\Impersonation;
@@ -79,6 +80,8 @@ class ChannelReviewController extends Controller
         } catch (QueueBusyException $exception) {
             return back()->withErrors(['channels' => $exception->getMessage()]);
         }
+
+        ShrinkChannelQuantity::queueFor($request->user()->account_id);
 
         TrackChannelBilling::capture($request->user()->account, ChannelBillingEvent::ReviewReduced, ['removed' => $channels->count()]);
 

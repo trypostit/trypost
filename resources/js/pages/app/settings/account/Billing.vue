@@ -128,7 +128,6 @@ const subscriptionStatus = computed((): SubscriptionStatus | null => {
     return null;
 });
 
-
 const priceKey = computed((): string | null => {
     if (!props.plan || !isPricedPlanSlug(props.plan.slug)) {
         return null;
@@ -171,7 +170,6 @@ const priceSuffixKey = computed((): string =>
         ? 'billing.plans.per_year'
         : 'billing.plans.per_month',
 );
-
 
 const checkoutForm = useForm({});
 
@@ -333,7 +331,10 @@ const openMove = (): void => {
                             data="channelCharge"
                         >
                             <template #fallback>
-                                <div class="px-8 pt-2 pb-6">
+                                <div
+                                    class="px-8 pt-2 pb-6"
+                                    data-testid="channel-price-breakdown-loading"
+                                >
                                     <Skeleton class="h-28 w-full" />
                                 </div>
                             </template>

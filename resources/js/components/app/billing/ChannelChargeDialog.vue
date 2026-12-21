@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useHttp } from '@inertiajs/vue3';
 import { IconCheck } from '@tabler/icons-vue';
+import type { CheckboxCheckedState } from 'reka-ui';
 import { computed, ref, watch } from 'vue';
 
 import { Button } from '@/components/ui/button';
@@ -121,7 +122,6 @@ const tierPrice = ($t: Translate, tier: ChannelPriceTier): string => {
     return $t('billing.channels.dialog.tier_each', { amount: tier.price });
 };
 
-
 const isCurrentTier = (tier: ChannelPriceTier): boolean =>
     tierIncludes(tier, chargedChannels.value);
 
@@ -149,7 +149,7 @@ const cancel = (): void => {
     emit('cancel');
 };
 
-const updateAcknowledged = (value: boolean | 'indeterminate'): void => {
+const updateAcknowledged = (value: CheckboxCheckedState): void => {
     acknowledged.value = value === true;
 };
 </script>

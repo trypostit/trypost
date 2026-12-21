@@ -69,7 +69,7 @@ test('a self-hosted install past every plan opens the app with no review and no 
     $page = visit(route('app.calendar'));
     waitFor($page, '@app-content-shell');
 
-    $page->assertPathIs((string) parse_url(route('app.calendar'), PHP_URL_PATH))
+    $page->assertPathIs(route('app.calendar', absolute: false))
         ->assertDontSee(__('billing.past_due_notice.title'))
         ->assertNoJavaScriptErrors();
 });
@@ -106,7 +106,7 @@ test('a self-hosted install past every plan connects straight from the network l
     $this->actingAs($owner);
     selfHostedFacebookPage();
 
-    $page = visit(route('app.social.facebook.connect', ['return_to' => (string) parse_url(route('app.workspace.channels'), PHP_URL_PATH)]));
+    $page = visit(route('app.social.facebook.connect', ['return_to' => route('app.workspace.channels', absolute: false)]));
     waitFor($page, '@connect-finish');
     $page->click('@connect-finish');
     waitFor($page, '@goal-flow');

@@ -209,7 +209,11 @@ const channelName = (channel: ReviewedChannel): string => {
         return channel.display_label;
     }
 
-    return channel.handle_label ?? '';
+    if (filled(channel.handle_label)) {
+        return channel.handle_label;
+    }
+
+    return '';
 };
 
 const channelDetail = (channel: ReviewedChannel): string => {

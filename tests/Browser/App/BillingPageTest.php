@@ -283,7 +283,7 @@ test('a per-channel trial without a card waits on no price from Stripe', functio
     letPageRun($page, 1500);
 
     $page->assertSeeIn('@billing-current-plan-name', 'Monthly subscription')
-        ->assertMissing('[data-slot="skeleton"]')
+        ->assertMissing('@channel-price-breakdown-loading')
         ->assertMissing('@channel-price-breakdown')
         ->assertNoJavaScriptErrors();
 });

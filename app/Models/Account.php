@@ -157,14 +157,18 @@ class Account extends Model
     }
 
     /**
-     * The query twin of `mustReviewChannels()`: a legacy plan with more
-     * channels than it includes. The builder cannot compare a relation count
-     * to a column of another table, hence the one raw subquery.
+     * The query twin of `mustReviewChannels()`: a valid subscription on a
+     * legacy plan with more channels than it includes. The builder cannot
+     * compare a relation count to a column of another table, hence the one
+     * raw subquery.
      */
     public function scopeAboveLegacyChannelCap(Builder $query): Builder
     {
         return $query
             ->whereHas('plan', fn (Builder $plan): Builder => $plan->where('bills_extra_channels', false))
+            ->whereHas('subscriptions', fn (Builder $subscriptions): Builder => $subscriptions
+                ->where('type', self::SUBSCRIPTION_NAME)
+                ->active())
             ->has('socialAccounts', '>', DB::raw('(select included_channels from plans where plans.id = accounts.plan_id)'));
     }
 

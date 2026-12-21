@@ -24,8 +24,7 @@ class PreviewChannelCharge
     /**
      * Stripe prices the change, coupon and currency included: what is invoiced
      * now, the next month's invoice once the account has that many channels,
-     * and the price's tiers in the subscription's currency. A preview Stripe
-     * cannot give is no preview: the page and the dialog show it as missing.
+     * and the price's tiers in the subscription's currency.
      */
     public function execute(Account $account, int $channels): ?ChannelCharge
     {
