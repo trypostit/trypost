@@ -164,4 +164,23 @@ return [
             'failed' => 'Son otomatik yüklemeniz gerçekleşmedi, bu yüzden kapattık. Kartınızı kontrol edin ya da başka bir kartla bakiye yükleyin, sonra tekrar açmak için kaydedin.',
         ],
     ],
+    'channels' => [
+        'dialog' => [
+            'add_title' => 'Planınıza kanal ekleyin',
+            'move_title' => 'Kanal başına ücretlendirilen plana geçin',
+            'add_description' => 'Planınız :included kanal içeriyor. Bununla :count kanalınız olur, aylık :monthly.',
+            'move_description' => 'Planınız :included kanala kadar kapsar. Daha fazlasını bağlamak için kanal başına ücretlendirilen plana geçersiniz: :count kanal, aylık :monthly.',
+            'due_now' => 'Bu dönemin kalanı için bugün :amount ödersiniz.',
+            'load_failed' => 'Yeni fiyat yüklenemedi. Tekrar deneyin.',
+            'retry' => 'Tekrar dene',
+            'add_confirm' => 'Ekle ve öde',
+            'move_confirm' => 'Planı değiştir',
+        ],
+        'errors' => [
+            'charge_refused' => 'Kartınız reddedildi, bu yüzden kanal bağlanmadı. Faturalandırma\'da kartınızı güncelleyip tekrar deneyin.',
+            'owner_must_add' => 'Planınızda başka bir kanal için yer yok. Daha fazlasını bağlamak için :owner bağlamalı.',
+            'past_due' => 'Son ödemeniz başarısız oldu, bu yüzden henüz kanal ekleyemezsiniz. Faturalandırma\'da kartınızı güncelleyip tekrar deneyin.',
+            'subscribe' => 'Kanal bağlamak için önce bir plana abone olun.',
+        ],
+    ],
 ];

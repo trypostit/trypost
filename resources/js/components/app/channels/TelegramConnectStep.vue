@@ -10,6 +10,7 @@ import {
 import { trans } from 'laravel-vue-i18n';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
+import ChannelChargeDialog from '@/components/app/billing/ChannelChargeDialog.vue';
 import ConnectHelpMenu, {
     type ConnectHelpLink,
 } from '@/components/app/channels/ConnectHelpMenu.vue';
@@ -18,7 +19,9 @@ import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useWorkspaceEcho } from '@/composables/app/echo/useWorkspaceEcho';
 import dayjs from '@/dayjs';
+import { filled, isString } from '@/lib/helpers';
 import { connect as connectTelegram } from '@/routes/app/social/telegram';
+import type { PendingChannelCharge } from '@/types/app/plan';
 
 const props = defineProps<{
     reconnectId?: string;
@@ -26,6 +29,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     connected: [{ accountId: string | null; created: boolean }];
+    cancel: [];
 }>();
 
 type Phase = 'loading' | 'ready' | 'expired' | 'error';
@@ -39,6 +43,8 @@ interface ConnectResponse {
 }
 
 const BOT_PLACEHOLDER = '{bot}';
+
+const HTTP_CONFLICT = 409;
 
 const HELP_LINKS: readonly ConnectHelpLink[] = [
     {
@@ -65,7 +71,33 @@ const botUsername = ref('');
 const botUrl = ref<string | null>(null);
 const errorMessage = ref('');
 
-const httpConnect = useHttp<Record<string, never>, ConnectResponse>({});
+interface ConnectErrorBody {
+    message?: string;
+    charge?: PendingChannelCharge;
+}
+
+const errorBody = (error: unknown): ConnectErrorBody => {
+    const data = (error as { response?: { data?: unknown } })?.response?.data;
+
+    if (!isString(data)) {
+        return {};
+    }
+
+    try {
+        return JSON.parse(data) as ConnectErrorBody;
+    } catch {
+        return {};
+    }
+};
+
+const errorStatus = (error: unknown): number | undefined =>
+    (error as { response?: { status?: number } })?.response?.status;
+
+const httpConnect = useHttp<{ confirm_charge: boolean }, ConnectResponse>({
+    confirm_charge: false,
+});
+
+const pendingCharge = ref<PendingChannelCharge | null>(null);
 
 let expiryTimer: ReturnType<typeof setTimeout> | null = null;
 let isUnmounted = false;
@@ -112,10 +144,12 @@ useWorkspaceEcho<{ nonce: string; reason: string }>(
     },
 );
 
-const start = async () => {
+const start = async (confirmCharge = false) => {
     phase.value = 'loading';
     errorMessage.value = '';
     code.value = '';
+    pendingCharge.value = null;
+    httpConnect.confirm_charge = confirmCharge;
 
     try {
         const response = await httpConnect.post(
@@ -145,11 +179,31 @@ const start = async () => {
             Math.max(0, dayjs(response.expires_at).diff(dayjs())),
         );
     } catch (error) {
+        const body = errorBody(error);
+
+        if (errorStatus(error) === HTTP_CONFLICT && filled(body.charge)) {
+            pendingCharge.value = body.charge;
+
+            return;
+        }
+
         phase.value = 'error';
         errorMessage.value =
-            (error as { response?: { data?: { message?: string } } })?.response
-                ?.data?.message ?? trans('accounts.telegram.error_generic');
+            body.message ?? trans('accounts.telegram.error_generic');
     }
+};
+
+const regenerate = (): void => {
+    start();
+};
+
+const confirmCharge = (): void => {
+    start(true);
+};
+
+const cancelCharge = (): void => {
+    pendingCharge.value = null;
+    emit('cancel');
 };
 
 const command = computed(() => `/connect ${code.value}`);
@@ -165,7 +219,7 @@ const splitAroundBot = (text: string): [string, string] => {
     return [before, after.join('')];
 };
 
-onMounted(start);
+onMounted(regenerate);
 
 onUnmounted(() => {
     isUnmounted = true;
@@ -378,10 +432,17 @@ onUnmounted(() => {
                 size="lg"
                 :variant="phase === 'ready' ? 'outline' : 'default'"
                 data-testid="telegram-connect-regenerate"
-                @click="start"
+                @click="regenerate"
             >
                 {{ $t('accounts.telegram.new_command') }}
             </Button>
         </footer>
+
+        <ChannelChargeDialog
+            :charge="pendingCharge"
+            :processing="httpConnect.processing"
+            @confirm="confirmCharge"
+            @cancel="cancelCharge"
+        />
     </div>
 </template>

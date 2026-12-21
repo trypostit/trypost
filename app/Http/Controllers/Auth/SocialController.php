@@ -162,7 +162,7 @@ class SocialController extends Controller
                 fn (): Collection => $this->connectIdentities($workspace, $pending->selected($identities), $reconnect),
             );
         } catch (ChannelChargeRefused $e) {
-            return back()->withErrors(['confirm_charge' => $e->getMessage()]);
+            return $this->askForChannelCharge($e);
         } catch (ConnectFlowException|NetworkAlreadyConnectedException $e) {
             return $this->failConnection($e->messageKey);
         } catch (Exception $e) {
@@ -196,6 +196,17 @@ class SocialController extends Controller
         ]);
 
         return redirect()->route('app.channels.publish', $channel);
+    }
+
+    private function askForChannelCharge(ChannelChargeRefused $refusal): RedirectResponse
+    {
+        if (blank($refusal->awaitingConsent)) {
+            return back()->withErrors(['confirm_charge' => $refusal->getMessage()]);
+        }
+
+        Inertia::flash('channelCharge', $refusal->awaitingConsent->toArray());
+
+        return back();
     }
 
     /**

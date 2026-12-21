@@ -79,3 +79,14 @@ export interface AuthPlan {
 export interface Features {
     workspaceLimit: number | null;
 }
+
+export interface PendingChannelCharge {
+    channels: number;
+    included: number;
+    moves_plan: boolean;
+}
+
+export interface ChannelCharge {
+    due_now: string;
+    monthly: string;
+}

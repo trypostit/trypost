@@ -129,6 +129,7 @@ const selectInstagramMethod = (method: string): void => {
                 v-else-if="state.step === 'telegram'"
                 :reconnect-id="state.reconnectId"
                 @connected="(result) => emit('connected', result)"
+                @cancel="back"
             />
         </template>
     </div>

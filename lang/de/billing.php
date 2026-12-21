@@ -164,4 +164,23 @@ return [
             'failed' => 'Deine letzte automatische Aufladung ist nicht durchgegangen, deshalb haben wir sie ausgeschaltet. Prüfe deine Karte oder lade mit einer anderen auf und speichere dann, um sie wieder einzuschalten.',
         ],
     ],
+    'channels' => [
+        'dialog' => [
+            'add_title' => 'Kanal zu deinem Tarif hinzufügen',
+            'move_title' => 'Zum Tarif mit Preis pro Kanal wechseln',
+            'add_description' => 'Dein Tarif enthält :included Kanäle. Mit diesem hast du :count, für :monthly im Monat.',
+            'move_description' => 'Dein Tarif umfasst bis zu :included Kanäle. Um mehr zu verbinden, wechselst du zum Tarif mit Preis pro Kanal: :count Kanäle für :monthly im Monat.',
+            'due_now' => 'Du zahlst heute :amount für den Rest dieses Zeitraums.',
+            'load_failed' => 'Der neue Preis konnte nicht geladen werden. Versuch es noch einmal.',
+            'retry' => 'Erneut versuchen',
+            'add_confirm' => 'Hinzufügen und zahlen',
+            'move_confirm' => 'Tarif wechseln',
+        ],
+        'errors' => [
+            'charge_refused' => 'Deine Karte wurde abgelehnt, daher wurde der Kanal nicht verbunden. Aktualisiere deine Karte unter Abrechnung und versuch es noch einmal.',
+            'owner_must_add' => 'Dein Tarif hat keinen Platz für einen weiteren Kanal. Um mehr zu verbinden, muss :owner ihn verbinden.',
+            'past_due' => 'Deine letzte Zahlung ist fehlgeschlagen, daher kannst du noch keine Kanäle hinzufügen. Aktualisiere deine Karte unter Abrechnung und versuch es noch einmal.',
+            'subscribe' => 'Um Kanäle zu verbinden, schließ zuerst einen Tarif ab.',
+        ],
+    ],
 ];

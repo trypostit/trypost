@@ -74,7 +74,9 @@ test('a channel that costs more needs the owner to confirm the new price', funct
     offerOnePage();
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
 
-    finishOnePage($this->owner)->assertSessionHasErrors(['confirm_charge' => __('billing.channels.errors.confirm')]);
+    finishOnePage($this->owner)
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('channelCharge', ['channels' => 6, 'included' => 5, 'moves_plan' => false]);
 
     expect($this->workspace->socialAccounts()->count())->toBe(5)
         ->and(PendingConnection::current())->not->toBeNull();
@@ -89,6 +91,14 @@ test('a confirmed channel charges the new count before connecting', function () 
     finishOnePage($this->owner, confirmed: true)->assertSessionHasNoErrors();
 
     expect($this->workspace->socialAccounts()->count())->toBe(6);
+});
+
+test('a legacy account at its cap is asked to move to the per-channel plan', function () {
+    chargedChannelsAccount(Slug::Socials, 30);
+    offerOnePage();
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+
+    finishOnePage($this->owner)->assertInertiaFlash('channelCharge', ['channels' => 31, 'included' => 30, 'moves_plan' => true]);
 });
 
 test('a legacy account confirming its 31st channel moves for all 31', function () {
@@ -176,8 +186,8 @@ test('telegram needs the new price confirmed before issuing its code', function 
 
     $this->actingAs($this->owner)
         ->postJson(route('app.social.telegram.connect'))
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors(['confirm_charge' => __('billing.channels.errors.confirm')]);
+        ->assertConflict()
+        ->assertExactJson(['charge' => ['channels' => 6, 'included' => 5, 'moves_plan' => false]]);
 });
 
 test('reconnecting telegram never asks to pay', function () {

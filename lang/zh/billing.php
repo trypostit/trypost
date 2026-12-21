@@ -164,4 +164,23 @@ return [
             'failed' => '上一次自动充值未成功，已为你关闭。检查你的银行卡或用其他银行卡充值，然后保存即可重新开启。',
         ],
     ],
+    'channels' => [
+        'dialog' => [
+            'add_title' => '为套餐添加频道',
+            'move_title' => '切换到按频道计费的套餐',
+            'add_description' => '你的套餐包含 :included 个频道。加上这个后你将有 :count 个，每月 :monthly。',
+            'move_description' => '你的套餐最多包含 :included 个频道。要连接更多，需要切换到按频道计费的套餐：:count 个频道，每月 :monthly。',
+            'due_now' => '你今天需支付 :amount，用于本计费周期的剩余时间。',
+            'load_failed' => '无法加载新价格。请重试。',
+            'retry' => '重试',
+            'add_confirm' => '添加并付款',
+            'move_confirm' => '更换套餐',
+        ],
+        'errors' => [
+            'charge_refused' => '你的卡被拒绝，因此频道未连接。请在账单页面更新卡片后重试。',
+            'owner_must_add' => '你的套餐已没有空间添加频道。要连接更多，需要由 :owner 来连接。',
+            'past_due' => '你的上一次付款失败，因此暂时无法添加频道。请在账单页面更新卡片后重试。',
+            'subscribe' => '要连接频道，请先订阅一个套餐。',
+        ],
+    ],
 ];

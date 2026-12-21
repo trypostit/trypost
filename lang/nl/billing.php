@@ -164,4 +164,23 @@ return [
             'failed' => 'Je laatste automatische opwaardering is niet gelukt, dus we hebben automatisch opwaarderen uitgezet. Controleer je kaart of waardeer op met een andere en sla op om het weer aan te zetten.',
         ],
     ],
+    'channels' => [
+        'dialog' => [
+            'add_title' => 'Kanaal aan je abonnement toevoegen',
+            'move_title' => 'Overstappen op het abonnement per kanaal',
+            'add_description' => 'Je abonnement bevat :included kanalen. Met deze heb je er :count, voor :monthly per maand.',
+            'move_description' => 'Je abonnement dekt tot :included kanalen. Om er meer te koppelen, stap je over op het abonnement per kanaal: :count kanalen voor :monthly per maand.',
+            'due_now' => 'Je betaalt vandaag :amount voor de rest van deze periode.',
+            'load_failed' => 'De nieuwe prijs kon niet worden geladen. Probeer het opnieuw.',
+            'retry' => 'Opnieuw proberen',
+            'add_confirm' => 'Toevoegen en betalen',
+            'move_confirm' => 'Abonnement wijzigen',
+        ],
+        'errors' => [
+            'charge_refused' => 'Je kaart is geweigerd, dus het kanaal is niet gekoppeld. Werk je kaart bij onder Facturering en probeer het opnieuw.',
+            'owner_must_add' => 'Je abonnement heeft geen ruimte voor nog een kanaal. Om er meer te koppelen, moet :owner het koppelen.',
+            'past_due' => 'Je laatste betaling is mislukt, dus je kunt nog geen kanalen toevoegen. Werk je kaart bij onder Facturering en probeer het opnieuw.',
+            'subscribe' => 'Neem eerst een abonnement om kanalen te koppelen.',
+        ],
+    ],
 ];

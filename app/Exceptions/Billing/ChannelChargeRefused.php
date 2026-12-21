@@ -4,19 +4,25 @@ declare(strict_types=1);
 
 namespace App\Exceptions\Billing;
 
+use App\Dto\Billing\PendingChannelCharge;
 use Laravel\Cashier\Exceptions\IncompletePayment;
 use RuntimeException;
 
 class ChannelChargeRefused extends RuntimeException
 {
+    public ?PendingChannelCharge $awaitingConsent = null;
+
     public static function from(IncompletePayment $exception): self
     {
         return new self(__('billing.channels.errors.charge_refused'), previous: $exception);
     }
 
-    public static function unconfirmed(): self
+    public static function unconfirmed(PendingChannelCharge $charge): self
     {
-        return new self(__('billing.channels.errors.confirm'));
+        $exception = new self('The owner has not confirmed the new price yet.');
+        $exception->awaitingConsent = $charge;
+
+        return $exception;
     }
 
     public static function ownerMustAdd(string $owner): self

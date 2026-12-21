@@ -164,4 +164,23 @@ return [
             'failed' => 'Isi ulang otomatis terakhirmu tidak berhasil, jadi kami mematikannya. Periksa kartumu atau tambah saldo dengan kartu lain, lalu simpan untuk menyalakannya lagi.',
         ],
     ],
+    'channels' => [
+        'dialog' => [
+            'add_title' => 'Tambahkan kanal ke paketmu',
+            'move_title' => 'Pindah ke paket yang dihitung per kanal',
+            'add_description' => 'Paketmu mencakup :included kanal. Dengan ini kamu punya :count, seharga :monthly per bulan.',
+            'move_description' => 'Paketmu mencakup hingga :included kanal. Untuk menghubungkan lebih banyak, kamu pindah ke paket yang dihitung per kanal: :count kanal seharga :monthly per bulan.',
+            'due_now' => 'Kamu membayar :amount hari ini untuk sisa periode ini.',
+            'load_failed' => 'Harga baru tidak bisa dimuat. Coba lagi.',
+            'retry' => 'Coba lagi',
+            'add_confirm' => 'Tambah dan bayar',
+            'move_confirm' => 'Ganti paket',
+        ],
+        'errors' => [
+            'charge_refused' => 'Kartumu ditolak, jadi kanal tidak terhubung. Perbarui kartu di Penagihan lalu coba lagi.',
+            'owner_must_add' => 'Paketmu tidak punya ruang untuk kanal lain. Untuk menghubungkan lebih banyak, :owner yang harus menghubungkannya.',
+            'past_due' => 'Pembayaran terakhirmu gagal, jadi kamu belum bisa menambah kanal. Perbarui kartu di Penagihan lalu coba lagi.',
+            'subscribe' => 'Untuk menghubungkan kanal, berlangganan paket dulu.',
+        ],
+    ],
 ];

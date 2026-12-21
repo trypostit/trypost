@@ -164,4 +164,23 @@ return [
             'failed' => 'Sua última recarga automática não foi concluída, então a desativamos. Confira seu cartão ou adicione saldo com outro, depois salve para reativá-la.',
         ],
     ],
+    'channels' => [
+        'dialog' => [
+            'add_title' => 'Adicionar um canal ao seu plano',
+            'move_title' => 'Mudar para o plano cobrado por canal',
+            'add_description' => 'Seu plano inclui :included canais. Com este, você terá :count, por :monthly ao mês.',
+            'move_description' => 'Seu plano cobre até :included canais. Para conectar mais, você muda para o plano cobrado por canal: :count canais por :monthly ao mês.',
+            'due_now' => 'Você paga :amount hoje pelo restante deste período.',
+            'load_failed' => 'Não foi possível carregar o novo valor. Tente de novo.',
+            'retry' => 'Tentar de novo',
+            'add_confirm' => 'Adicionar e pagar',
+            'move_confirm' => 'Mudar de plano',
+        ],
+        'errors' => [
+            'charge_refused' => 'Seu cartão foi recusado, então o canal não foi conectado. Atualize o cartão em Cobrança e tente de novo.',
+            'owner_must_add' => 'Seu plano não tem espaço para outro canal. Para conectar mais, :owner precisa conectá-lo.',
+            'past_due' => 'Seu último pagamento falhou, então ainda não dá para adicionar canais. Atualize o cartão em Cobrança e tente de novo.',
+            'subscribe' => 'Para conectar canais, assine um plano primeiro.',
+        ],
+    ],
 ];

@@ -164,4 +164,23 @@ return [
             'failed' => 'Your last auto top-up didn\'t go through, so we turned it off. Check your card or add funds with another one, then save to turn it back on.',
         ],
     ],
+    'channels' => [
+        'dialog' => [
+            'add_title' => 'Add a channel to your plan',
+            'move_title' => 'Move to the plan billed per channel',
+            'add_description' => 'Your plan includes :included channels. With this one you\'ll have :count, for :monthly a month.',
+            'move_description' => 'Your plan covers up to :included channels. To connect more, you move to the plan billed per channel: :count channels for :monthly a month.',
+            'due_now' => 'You pay :amount today for the rest of this billing period.',
+            'load_failed' => 'Couldn\'t load the new price. Try again.',
+            'retry' => 'Try again',
+            'add_confirm' => 'Add and pay',
+            'move_confirm' => 'Move plan',
+        ],
+        'errors' => [
+            'charge_refused' => 'Your card was declined, so the channel wasn\'t connected. Update your card in Billing and try again.',
+            'owner_must_add' => 'Your plan has no room for another channel. To connect more, :owner needs to connect it.',
+            'past_due' => 'Your last payment failed, so you can\'t add channels yet. Update your card in Billing and try again.',
+            'subscribe' => 'To connect channels, subscribe to a plan first.',
+        ],
+    ],
 ];

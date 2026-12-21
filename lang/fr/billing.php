@@ -164,4 +164,23 @@ return [
             'failed' => 'Votre dernière recharge automatique n\'a pas abouti, nous l\'avons donc désactivée. Vérifiez votre carte ou ajoutez des fonds avec une autre, puis enregistrez pour la réactiver.',
         ],
     ],
+    'channels' => [
+        'dialog' => [
+            'add_title' => 'Ajouter un canal à votre forfait',
+            'move_title' => 'Passer au forfait facturé par canal',
+            'add_description' => 'Votre forfait inclut :included canaux. Avec celui-ci, vous en aurez :count, pour :monthly par mois.',
+            'move_description' => 'Votre forfait couvre jusqu’à :included canaux. Pour en connecter plus, vous passez au forfait facturé par canal : :count canaux pour :monthly par mois.',
+            'due_now' => 'Vous payez :amount aujourd’hui pour le reste de cette période.',
+            'load_failed' => 'Impossible de charger le nouveau prix. Réessayez.',
+            'retry' => 'Réessayer',
+            'add_confirm' => 'Ajouter et payer',
+            'move_confirm' => 'Changer de forfait',
+        ],
+        'errors' => [
+            'charge_refused' => 'Votre carte a été refusée, le canal n’a donc pas été connecté. Mettez à jour votre carte dans Facturation et réessayez.',
+            'owner_must_add' => 'Votre forfait n’a plus de place pour un autre canal. Pour en connecter plus, :owner doit le connecter.',
+            'past_due' => 'Votre dernier paiement a échoué, vous ne pouvez donc pas encore ajouter de canaux. Mettez à jour votre carte dans Facturation et réessayez.',
+            'subscribe' => 'Pour connecter des canaux, abonnez-vous d’abord à un forfait.',
+        ],
+    ],
 ];

@@ -44,6 +44,10 @@ class TelegramController extends SocialController
                 fn (): null => null,
             );
         } catch (ChannelChargeRefused $e) {
+            if (filled($e->awaitingConsent)) {
+                return response()->json(['charge' => $e->awaitingConsent->toArray()], SymfonyResponse::HTTP_CONFLICT);
+            }
+
             throw ValidationException::withMessages(['confirm_charge' => $e->getMessage()]);
         }
 

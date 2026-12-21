@@ -164,4 +164,23 @@ return [
             'failed' => 'La tua ultima ricarica automatica non è andata a buon fine, quindi l\'abbiamo disattivata. Controlla la carta o aggiungi credito con un\'altra, poi salva per riattivarla.',
         ],
     ],
+    'channels' => [
+        'dialog' => [
+            'add_title' => 'Aggiungi un canale al tuo piano',
+            'move_title' => 'Passa al piano con prezzo per canale',
+            'add_description' => 'Il tuo piano include :included canali. Con questo ne avrai :count, a :monthly al mese.',
+            'move_description' => 'Il tuo piano copre fino a :included canali. Per collegarne altri, passi al piano con prezzo per canale: :count canali a :monthly al mese.',
+            'due_now' => 'Paghi :amount oggi per il resto di questo periodo.',
+            'load_failed' => 'Impossibile caricare il nuovo prezzo. Riprova.',
+            'retry' => 'Riprova',
+            'add_confirm' => 'Aggiungi e paga',
+            'move_confirm' => 'Cambia piano',
+        ],
+        'errors' => [
+            'charge_refused' => 'La tua carta è stata rifiutata, quindi il canale non è stato collegato. Aggiorna la carta in Fatturazione e riprova.',
+            'owner_must_add' => 'Il tuo piano non ha spazio per un altro canale. Per collegarne altri, deve collegarlo :owner.',
+            'past_due' => 'Il tuo ultimo pagamento non è andato a buon fine, quindi non puoi ancora aggiungere canali. Aggiorna la carta in Fatturazione e riprova.',
+            'subscribe' => 'Per collegare canali, abbonati prima a un piano.',
+        ],
+    ],
 ];

@@ -164,4 +164,23 @@ return [
             'failed' => 'Ostatnie automatyczne doładowanie nie powiodło się, więc je wyłączyliśmy. Sprawdź kartę lub doładuj saldo inną, a potem zapisz, aby włączyć je ponownie.',
         ],
     ],
+    'channels' => [
+        'dialog' => [
+            'add_title' => 'Dodaj kanał do planu',
+            'move_title' => 'Przejdź na plan rozliczany za kanał',
+            'add_description' => 'Plan obejmuje kanały: :included. Z tym będzie ich :count, za :monthly miesięcznie.',
+            'move_description' => 'Plan obejmuje maksymalnie :included kanałów. Aby podłączyć więcej, trzeba przejść na plan rozliczany za kanał: kanały: :count za :monthly miesięcznie.',
+            'due_now' => 'Dziś płacisz :amount za resztę tego okresu.',
+            'load_failed' => 'Nie udało się wczytać nowej ceny. Spróbuj ponownie.',
+            'retry' => 'Spróbuj ponownie',
+            'add_confirm' => 'Dodaj i zapłać',
+            'move_confirm' => 'Zmień plan',
+        ],
+        'errors' => [
+            'charge_refused' => 'Karta została odrzucona, więc kanał nie został podłączony. Zaktualizuj kartę w Rozliczeniach i spróbuj ponownie.',
+            'owner_must_add' => 'W planie nie ma miejsca na kolejny kanał. Aby podłączyć więcej, musi to zrobić :owner.',
+            'past_due' => 'Ostatnia płatność się nie powiodła, więc nie można jeszcze dodać kanałów. Zaktualizuj kartę w Rozliczeniach i spróbuj ponownie.',
+            'subscribe' => 'Aby podłączać kanały, najpierw wykup plan.',
+        ],
+    ],
 ];

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Billing;
 
+use App\Dto\Billing\PendingChannelCharge;
 use App\Enums\Billing\ChannelAllowance;
 use App\Exceptions\Billing\ChannelChargeRefused;
 use App\Jobs\Billing\ShrinkChannelQuantity;
@@ -71,11 +72,13 @@ class ReserveChannels
             throw ChannelChargeRefused::pastDue();
         }
 
+        $channels = $account->billableChannelCount() + $adding;
+
         if (! $confirmed) {
-            throw ChannelChargeRefused::unconfirmed();
+            throw ChannelChargeRefused::unconfirmed(new PendingChannelCharge($channels, $account->includedChannels(), $allowance === ChannelAllowance::MovePlan));
         }
 
-        $this->applyChannelCount->execute($account, $account->billableChannelCount() + $adding);
+        $this->applyChannelCount->execute($account, $channels);
 
         return true;
     }
