@@ -4,6 +4,7 @@ import { aspectRatioIssue } from '@/lib/app/aspectRatio';
 import type { MediaRules } from '@/lib/app/contentTypeMediaRules';
 import { filled } from '@/lib/helpers';
 import { isDocument, isGif, isImage, isMov, isVideo } from '@/lib/mediaType';
+import { ContentType } from '@/types/app/content-type';
 import type { MediaItem } from '@/types/app/media';
 
 export type { MediaItem } from '@/types/app/media';
@@ -185,4 +186,50 @@ export const getMediaItemIssue = (item: MediaItem, contentType: string): string 
         isMov(item) && ! rules.acceptsMov && warning('mov_not_allowed'),
         itemConstraintWarning(item, rules),
     )?.key ?? null;
+};
+
+export interface InstagramImageAspectIssue {
+    index: number;
+    ratio: number;
+    min: number;
+    max: number;
+}
+
+export const getInstagramImageAspectIssues = (
+    contentType: string,
+    media: MediaItem[],
+): InstagramImageAspectIssue[] => {
+    if (contentType !== ContentType.InstagramFeed) {
+        return [];
+    }
+
+    const { aspectRatioMin: min, aspectRatioMax: max } =
+        getMediaRulesForContentType(contentType);
+
+    if (!filled(min)) {
+        return [];
+    }
+
+    if (!filled(max)) {
+        return [];
+    }
+
+    return media.flatMap((item, index) => {
+        if (!isImage(item)) {
+            return [];
+        }
+
+        const { width = 0, height = 0 } = item.meta ?? {};
+        if (width <= 0 || height <= 0) {
+            return [];
+        }
+
+        const issue = aspectRatioIssue(width / height, min, max);
+
+        if (filled(issue)) {
+            return [{ index, ratio: issue.current, min, max }];
+        }
+
+        return [];
+    });
 };

@@ -125,6 +125,7 @@ import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDial
 import { trackPostComposerOpen } from '@/composables/app/useGlobalPostComposer';
 import { useLinkCard } from '@/composables/app/useLinkCard';
 import {
+    getInstagramImageAspectIssues,
     getMediaValidationWarning,
     mediaWarningParams,
     type MediaValidationWarning,
@@ -152,7 +153,6 @@ import {
 } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import dayjs from '@/dayjs';
-import { getInstagramImageAspectIssues } from '@/lib/app/aspectRatio';
 import {
     channelPermissionKey,
     featureIsEnabled,

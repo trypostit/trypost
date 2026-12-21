@@ -3,8 +3,7 @@ import { IconAlertTriangle } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import MediaRulesWarning from '@/components/app/posts/editor/MediaRulesWarning.vue';
-import { getMediaValidationWarning } from '@/composables/app/useMedia';
-import { getInstagramImageAspectIssues } from '@/lib/app/aspectRatio';
+import { getInstagramImageAspectIssues, getMediaValidationWarning } from '@/composables/app/useMedia';
 import { filled } from '@/lib/helpers';
 import type { MediaItem } from '@/types/app/media';
 import { Platform } from '@/types/platform';
