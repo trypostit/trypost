@@ -136,7 +136,7 @@ test('supported Instagram original image keeps its own aspect and can publish', 
         ->assertNoJavaScriptErrors();
 })->with([
     '3:4, accepted by the Graph API although its docs still say 4:5' => [1080, 1440],
-    'exactly 1.91:1' => [1910, 1000],
+    'Exactly 1.91:1' => [1910, 1000],
 ]);
 
 test('an Instagram image just past a bound shows its ratio rounded away from the bound', function (int $width, int $height, string $current) {
@@ -154,8 +154,8 @@ test('an Instagram image just past a bound shows its ratio rounded away from the
         ->assertDisabled('@composer-submit')
         ->assertNoJavaScriptErrors();
 })->with([
-    'link card 1200x628, 1.9108' => [1200, 628, '1.92'],
-    'portrait 1080x1449, 0.7453' => [1080, 1449, '0.74'],
+    'Link card 1200x628, 1.9108' => [1200, 628, '1.92'],
+    'Portrait 1080x1449, 0.7453' => [1080, 1449, '0.74'],
 ]);
 
 test('Instagram image adjustment offers supported crop presets and clears the original warning', function () {
