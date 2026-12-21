@@ -1,0 +1,86 @@
+<style>
+  astro-dev-toolbar{display:none!important}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1200px;height:630px;overflow:hidden;background:#f6f4fe}
+  #b{position:relative;width:1200px;height:630px;overflow:hidden;font-family:var(--font-sans);color:#292928;
+     background:radial-gradient(900px 520px at 78% 40%,rgba(160,120,255,.20),transparent 70%),
+                linear-gradient(#e2dcfe 0%,#f4f2fe 45%,#f9f7ff 100%)}
+  #dots{position:absolute;inset:0;background-image:radial-gradient(rgba(91,60,200,.13) 1.2px,transparent 1.3px);background-size:22px 22px;
+        -webkit-mask-image:radial-gradient(700px 520px at 80% 45%,#000 20%,transparent 75%)}
+  .left{position:absolute;left:72px;top:64px;width:540px}
+  .logo{height:30px;display:block}
+  .pill{display:inline-flex;align-items:center;gap:9px;margin-top:40px;padding:7px 16px;border-radius:999px;background:#fff;
+        box-shadow:0 0 0 1px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);color:#6d28d9;font-weight:600;font-size:16px}
+  .pill i{width:8px;height:8px;border-radius:99px;background:#7c3aed;box-shadow:0 0 0 4px rgba(124,58,237,.15)}
+  h1{margin-top:104px;font-family:var(--font-heading);font-weight:700;font-size:62px;line-height:66px;letter-spacing:-2.6px;color:#292928}
+  .tile{display:inline-flex;vertical-align:-8px;width:62px;height:62px;border-radius:16px;align-items:center;justify-content:center;margin:0 4px 0 2px;
+        background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),inset 0 1px 0 #fff,0 14px 28px -12px rgba(124,58,237,.45)}
+  .tile img{width:40px;height:40px}
+  .chips{display:flex;gap:10px;margin-top:28px}
+  .chips span{display:inline-flex;align-items:center;gap:7px;padding:8px 15px 8px 11px;border-radius:999px;background:rgba(255,255,255,.75);font-size:16px;font-weight:600;color:#3f3a36;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06),0 6px 14px -10px rgba(76,29,149,.35)}
+  .sub{margin-top:20px;font-size:19px;line-height:28px;color:#57534e;max-width:480px}
+  /* Instagram post */
+  .post{position:absolute;left:690px;top:34px;width:400px;border-radius:22px;background:#fff;overflow:hidden;
+        box-shadow:0 0 0 1px rgba(17,12,46,.06),0 30px 60px -24px rgba(76,29,149,.35),0 8px 20px -10px rgba(17,12,46,.12);
+        transform:rotate(2deg)}
+  .ph{display:flex;align-items:center;gap:10px;padding:12px 14px;font-size:15px;font-weight:600}
+  .av{width:34px;height:34px;border-radius:99px;padding:2px;background:conic-gradient(#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5,#feda75)}
+  .av img{width:100%;height:100%;border-radius:99px;background:#fff;border:2px solid #fff;display:block}
+  .ph b{margin-left:auto;letter-spacing:2px;color:#262626}
+  .img{height:268px;background:url(/images/mockup/posts/latte.jpg) center/cover}
+  .acts{display:flex;gap:16px;padding:12px 14px 4px}
+  .acts span:last-child{margin-left:auto}
+  .likes{padding:4px 14px 0;font-size:14px;font-weight:600}
+  .cap{padding:4px 14px 40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;line-height:20px}
+  /* First comment */
+  .cm{position:absolute;left:612px;top:500px;width:452px;border-radius:20px;background:#fff;padding:20px 20px 14px;
+      box-shadow:0 0 0 1.5px rgba(124,58,237,.55),0 0 0 7px rgba(124,58,237,.10),0 26px 50px -20px rgba(76,29,149,.5),0 6px 14px -8px rgba(17,12,46,.18);transform:rotate(-1.2deg)}
+  .tag{position:absolute;top:-16px;left:20px;display:inline-flex;align-items:center;gap:8px;padding:5px 13px 5px 11px;border-radius:99px;
+       background:linear-gradient(90deg,#7c3aed,#9f67ff);color:#fff;font-size:13.5px;font-weight:600;box-shadow:0 8px 16px -8px rgba(124,58,237,.8)}
+  .ti{width:22px;height:22px;border-radius:99px;background:#fff;display:inline-flex;align-items:center;justify-content:center}
+  .ti img{width:14px;height:14px}
+  .row{display:flex;gap:12px;align-items:flex-start}
+  .cav{width:36px;height:36px;border-radius:99px;padding:2px;flex:none;background:conic-gradient(#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5,#feda75)}
+  .cav img{width:100%;height:100%;border-radius:99px;background:#fff;border:2px solid #fff;display:block}
+  .body{flex:1}
+  .who{display:flex;align-items:center;gap:7px;font-size:14.5px}
+  .who b{font-weight:600}
+  .au{font-size:11.5px;font-weight:600;color:#737373;background:#efefef;border-radius:5px;padding:1px 6px}
+  .t{color:#8a8a8a;font-size:13.5px}
+  .txt{margin-top:3px;font-size:16px;line-height:23px;color:#262626}
+  .lk{color:#00376b;font-weight:500}
+  .meta{margin-top:7px;font-size:13px;font-weight:600;color:#8a8a8a;display:flex;gap:16px}
+  .lh{padding-top:18px}
+  .ph span small{display:block;font-size:12px;font-weight:400;color:#737373}
+  h1 em{font-style:normal;background:linear-gradient(90deg,#6d28d9,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .btn{position:relative;display:inline-flex;align-items:center;gap:9px;margin-top:30px;padding:11px 18px;border-radius:12px;background:#fff;
+       font-size:16px;font-weight:600;color:#292928;box-shadow:inset 0 0 0 1px rgba(0,0,0,.09),0 10px 24px -14px rgba(76,29,149,.45)}
+  .cur{position:absolute;right:-22px;bottom:-24px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
+</style>
+<div id="b">
+  <div id="dots"></div>
+  <div class="left">
+    <img class="logo" src="/images/trypost/logo-light.png">
+    <h1>Add a<br><em>first comment</em><br>on Instagram</h1>
+    <p class="sub">Keep links and hashtags out of the caption. TryPost posts them right after your post goes live.</p>
+  </div>
+  <div class="post">
+    <div class="ph"><span class="av"><img src="/images/avatars/persona.svg"></span><span>acme.inc<small>Acme Coffee Bar</small></span><b>···</b></div>
+    <div class="img"></div>
+    <div class="acts"><span><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#262626" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></span><span><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#262626" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1"/></svg></span><span><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#262626" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14l11 -11"/><path d="M21 3l-6.5 18a.55 .55 0 0 1 -1 0l-3.5 -7l-7 -3.5a.55 .55 0 0 1 0 -1l18 -6.5"/></svg></span><span><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#262626" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 7v14l-6 -3l-6 3v-14a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4z"/></svg></span></div>
+    <div class="likes">1,284 likes</div>
+    <div class="cap"><b>acme.inc</b> Oat flat white is back ☕ Link below 👇</div>
+  </div>
+  <div class="cm">
+    <div class="tag"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5l-4 4l-4 1.5l-1.5 1.5l7 7l1.5 -1.5l1.5 -4l4 -4"/><path d="M9 15l-4.5 4.5"/><path d="M14.5 4l5.5 5.5"/></svg>First comment</div>
+    <div class="row">
+      <span class="cav"><img src="/images/avatars/persona.svg"></span>
+      <div class="body">
+        <div class="who"><b>acme.inc</b><span class="au">Author</span><span class="t">1m</span></div>
+        <div class="txt">Skip the line, order ahead: <span class="lk">acme.inc/order</span></div>
+        <div class="meta"><span>Reply</span></div>
+      </div>
+      <span class="lh"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#737373" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></span>
+    </div>
+  </div>
+</div>
