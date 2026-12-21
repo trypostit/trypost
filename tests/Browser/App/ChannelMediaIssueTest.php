@@ -136,7 +136,25 @@ test('supported Instagram original image keeps its own aspect and can publish', 
         ->assertNoJavaScriptErrors();
 })->with([
     '3:4, accepted by the Graph API although its docs still say 4:5' => [1440],
-    '1080x1449, whose ratio reads as 0.75' => [1449],
+]);
+
+test('an Instagram image just past a bound shows its ratio rounded away from the bound', function (int $width, int $height, string $current) {
+    [$post] = seedInstagramFeedImagePost(imageMeta: ['width' => $width, 'height' => $height], imageCount: 1);
+
+    $page = visit(route('app.posts.edit', $post));
+    waitFor($page, '@instagram-image-aspect-issue-0');
+
+    $page->assertSeeIn('@instagram-image-aspect-issue-0', trans('posts.composer.instagram_image_aspect_issue', [
+        'image' => '1',
+        'current' => $current,
+        'min' => '0.75',
+        'max' => '1.91',
+    ]))
+        ->assertDisabled('@composer-submit')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'link card 1200x628, 1.9108' => [1200, 628, '1.92'],
+    'portrait 1080x1449, 0.7453' => [1080, 1449, '0.74'],
 ]);
 
 test('Instagram image adjustment offers supported crop presets and clears the original warning', function () {
@@ -416,15 +434,15 @@ test('a video outside its network ratio shows the server message and blocks subm
 
     $page->assertSeeIn('@media-rules-warning', trans("posts.form.warnings.{$key}", [
         'destination' => $type->destinationLabel(),
-        'current' => number_format($width / $height, 2, '.', ''),
         ...$bound,
     ]))
         ->assertDisabled('@composer-submit')
         ->assertNoJavaScriptErrors();
 })->with([
-    'YouTube Short 16:9' => [Platform::YouTube, ContentType::YouTubeShort, 1920, 1080, 'aspect_ratio_too_wide', ['max' => '1.00']],
-    'YouTube Short 1092x1080, read as 1.01' => [Platform::YouTube, ContentType::YouTubeShort, 1092, 1080, 'aspect_ratio_too_wide', ['max' => '1.00']],
-    'Facebook Reel 1000x2030, read as 0.49' => [Platform::Facebook, ContentType::FacebookReel, 1000, 2030, 'aspect_ratio_too_narrow', ['min' => '0.50']],
+    'YouTube Short 16:9' => [Platform::YouTube, ContentType::YouTubeShort, 1920, 1080, 'aspect_ratio_too_wide', ['current' => '1.78', 'max' => '1.00']],
+    'YouTube Short 1081x1080, rounded up' => [Platform::YouTube, ContentType::YouTubeShort, 1081, 1080, 'aspect_ratio_too_wide', ['current' => '1.01', 'max' => '1.00']],
+    'Facebook Reel 720x1199, rounded up' => [Platform::Facebook, ContentType::FacebookReel, 720, 1199, 'aspect_ratio_too_wide', ['current' => '0.61', 'max' => '0.60']],
+    'Facebook Reel 1000x2010, rounded down' => [Platform::Facebook, ContentType::FacebookReel, 1000, 2010, 'aspect_ratio_too_narrow', ['current' => '0.49', 'min' => '0.50']],
 ]);
 
 test('a video inside its network ratio shows no ratio warning and can be submitted', function (Platform $platform, ContentType $type, int $width, int $height) {
@@ -437,6 +455,6 @@ test('a video inside its network ratio shows no ratio warning and can be submitt
         ->assertNoJavaScriptErrors();
 })->with([
     'YouTube Short 9:16' => [Platform::YouTube, ContentType::YouTubeShort, 1080, 1920],
-    'YouTube Short 1081x1080, read as 1.00' => [Platform::YouTube, ContentType::YouTubeShort, 1081, 1080],
-    'Facebook Reel 1000x2010, read as 0.50' => [Platform::Facebook, ContentType::FacebookReel, 1000, 2010],
+    'YouTube Short 1:1' => [Platform::YouTube, ContentType::YouTubeShort, 1080, 1080],
+    'Facebook Reel 9:16' => [Platform::Facebook, ContentType::FacebookReel, 1080, 1920],
 ]);

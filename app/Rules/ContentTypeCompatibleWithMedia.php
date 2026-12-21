@@ -346,23 +346,19 @@ class ContentTypeCompatibleWithMedia implements DataAwareRule, ValidationRule
             return null;
         }
 
-        $ratio = $this->roundAspectRatio($ratio);
-        $min = $this->roundAspectRatio($ratioBounds['min']);
-        $max = $this->roundAspectRatio($ratioBounds['max']);
-
-        if ($ratio < $min) {
+        if ($ratio < $ratioBounds['min']) {
             return trans('posts.form.warnings.aspect_ratio_too_narrow', [
                 'destination' => $destination,
-                'current' => $this->formatAspect($ratio),
-                'min' => $this->formatAspect($min),
+                'current' => $this->formatAspectRatio($this->floorAspectRatio($ratio)),
+                'min' => $this->formatAspectRatio($ratioBounds['min']),
             ]);
         }
 
-        if ($ratio > $max) {
+        if ($ratio > $ratioBounds['max']) {
             return trans('posts.form.warnings.aspect_ratio_too_wide', [
                 'destination' => $destination,
-                'current' => $this->formatAspect($ratio),
-                'max' => $this->formatAspect($max),
+                'current' => $this->formatAspectRatio($this->ceilAspectRatio($ratio)),
+                'max' => $this->formatAspectRatio($ratioBounds['max']),
             ]);
         }
 
@@ -370,16 +366,23 @@ class ContentTypeCompatibleWithMedia implements DataAwareRule, ValidationRule
     }
 
     /**
-     * Rounds to the two decimals the message shows, so a refusal never reads
-     * "0.60, max 0.60". `floor(x + 0.5)`, not `round()`, so it rounds exactly like
-     * `roundAspectRatio()` in lib/app/aspectRatio.ts.
+     * The networks compare the exact ratio (Instagram refuses 1200×628, 1.9108,
+     * against its 1.91), so the check never rounds. The message rounds away from
+     * the bound instead, so a refusal never reads "0.60, max 0.60". The inner
+     * round() drops float noise (1.92 × 100 is 192.00000000000003). Mirrored by
+     * ceilAspectRatio() / floorAspectRatio() in lib/app/aspectRatio.ts.
      */
-    private function roundAspectRatio(float $ratio): float
+    private function ceilAspectRatio(float $ratio): float
     {
-        return floor($ratio * 100 + 0.5) / 100;
+        return ceil(round($ratio * 100, 6)) / 100;
     }
 
-    private function formatAspect(float $ratio): string
+    private function floorAspectRatio(float $ratio): float
+    {
+        return floor(round($ratio * 100, 6)) / 100;
+    }
+
+    private function formatAspectRatio(float $ratio): string
     {
         return number_format($ratio, 2, '.', '');
     }

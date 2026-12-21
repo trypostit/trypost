@@ -1,6 +1,6 @@
 import { getMediaRulesForContentType } from '@/composables/app/useMediaRules';
 import date from '@/date';
-import { roundAspectRatio } from '@/lib/app/aspectRatio';
+import { ceilAspectRatio, floorAspectRatio } from '@/lib/app/aspectRatio';
 import type { MediaRules } from '@/lib/app/contentTypeMediaRules';
 import { filled } from '@/lib/helpers';
 import { isDocument, isGif, isImage, isMov, isVideo } from '@/lib/mediaType';
@@ -35,7 +35,7 @@ const sizeParams = (cap: number, size: number): Record<string, string> => {
     return { max: formatBytes(cap, decimal, 0), current: formatBytes(size, decimal, 1) };
 };
 
-const formatAspect = (ratio: number): string => ratio.toFixed(2);
+const formatAspectRatio = (ratio: number): string => ratio.toFixed(2);
 
 const warning = (key: string, params: Record<string, string> = {}): MediaValidationWarning => ({ key, params });
 
@@ -82,15 +82,15 @@ const itemConstraintWarning = (item: MediaItem, rules: MediaRules): MediaValidat
         return null;
     }
 
-    const ratio = roundAspectRatio(width / height);
+    const ratio = width / height;
     const bounds = ratioBoundsFor(item, rules);
 
-    if (filled(bounds.min) && ratio < roundAspectRatio(bounds.min)) {
-        return warning('aspect_ratio_too_narrow', { current: formatAspect(ratio), min: formatAspect(roundAspectRatio(bounds.min)) });
+    if (filled(bounds.min) && ratio < bounds.min) {
+        return warning('aspect_ratio_too_narrow', { current: formatAspectRatio(floorAspectRatio(ratio)), min: formatAspectRatio(bounds.min) });
     }
 
-    if (filled(bounds.max) && ratio > roundAspectRatio(bounds.max)) {
-        return warning('aspect_ratio_too_wide', { current: formatAspect(ratio), max: formatAspect(roundAspectRatio(bounds.max)) });
+    if (filled(bounds.max) && ratio > bounds.max) {
+        return warning('aspect_ratio_too_wide', { current: formatAspectRatio(ceilAspectRatio(ratio)), max: formatAspectRatio(bounds.max) });
     }
 
     if (! isImage(item)) {

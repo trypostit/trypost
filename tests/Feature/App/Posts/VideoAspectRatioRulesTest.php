@@ -135,9 +135,6 @@ test('a video ratio the network accepts now schedules on web, api and mcp', func
     'youtube short 4:5' => ['youtube', ContentType::YouTubeShort, 1080, 1350],
     'youtube short at the widest 1:1' => ['youtube', ContentType::YouTubeShort, 1080, 1080],
     'facebook reel 9:16' => ['facebook', ContentType::FacebookReel, 1080, 1920],
-    'youtube short 1081x1080, shown as 1.00' => ['youtube', ContentType::YouTubeShort, 1081, 1080],
-    'facebook reel 720x1199, shown as 0.60' => ['facebook', ContentType::FacebookReel, 720, 1199],
-    'facebook reel 1000x2010, shown as 0.50' => ['facebook', ContentType::FacebookReel, 1000, 2010],
 ]);
 
 test('a video ratio outside the documented range is still rejected with the per-network message', function (string $accountState, ContentType $contentType, int $width, int $height, string $key, array $bound) {
@@ -145,7 +142,6 @@ test('a video ratio outside the documented range is still rejected with the per-
     $video = uploadedVideo($this->workspace, $width, $height);
     $message = trans("posts.form.warnings.{$key}", [
         'destination' => $contentType->destinationLabel(),
-        'current' => number_format($width / $height, 2, '.', ''),
         ...$bound,
     ]);
 
@@ -182,16 +178,18 @@ test('a video ratio outside the documented range is still rejected with the per-
 
     expect($post->fresh()->status)->toBe(Status::Draft);
 })->with([
-    'instagram reel 11:1' => ['instagram', ContentType::InstagramReel, 2200, 200, 'aspect_ratio_too_wide', ['max' => '10.00']],
-    'instagram feed 11:1 video' => ['instagram', ContentType::InstagramFeed, 2200, 200, 'aspect_ratio_too_wide', ['max' => '10.00']],
-    'instagram story 1:20 video' => ['instagram', ContentType::InstagramStory, 100, 2000, 'aspect_ratio_too_narrow', ['min' => '0.10']],
-    'facebook reel 16:9' => ['facebook', ContentType::FacebookReel, 1920, 1080, 'aspect_ratio_too_wide', ['max' => '0.60']],
-    'facebook story 1:1 video' => ['facebook', ContentType::FacebookStory, 1080, 1080, 'aspect_ratio_too_wide', ['max' => '0.60']],
-    'facebook reel 9:21' => ['facebook', ContentType::FacebookReel, 1080, 2520, 'aspect_ratio_too_narrow', ['min' => '0.50']],
-    'youtube short 16:9' => ['youtube', ContentType::YouTubeShort, 1920, 1080, 'aspect_ratio_too_wide', ['max' => '1.00']],
-    'youtube short 5:4, just wider than square' => ['youtube', ContentType::YouTubeShort, 1350, 1080, 'aspect_ratio_too_wide', ['max' => '1.00']],
-    'youtube short 1092x1080, shown as 1.01' => ['youtube', ContentType::YouTubeShort, 1092, 1080, 'aspect_ratio_too_wide', ['max' => '1.00']],
-    'facebook reel 1000x2030, shown as 0.49' => ['facebook', ContentType::FacebookReel, 1000, 2030, 'aspect_ratio_too_narrow', ['min' => '0.50']],
+    'instagram reel 11:1' => ['instagram', ContentType::InstagramReel, 2200, 200, 'aspect_ratio_too_wide', ['current' => '11.00', 'max' => '10.00']],
+    'instagram feed 11:1 video' => ['instagram', ContentType::InstagramFeed, 2200, 200, 'aspect_ratio_too_wide', ['current' => '11.00', 'max' => '10.00']],
+    'instagram story 1:20 video' => ['instagram', ContentType::InstagramStory, 100, 2000, 'aspect_ratio_too_narrow', ['current' => '0.05', 'min' => '0.10']],
+    'facebook reel 16:9' => ['facebook', ContentType::FacebookReel, 1920, 1080, 'aspect_ratio_too_wide', ['current' => '1.78', 'max' => '0.60']],
+    'facebook story 1:1 video' => ['facebook', ContentType::FacebookStory, 1080, 1080, 'aspect_ratio_too_wide', ['current' => '1.00', 'max' => '0.60']],
+    'facebook reel 9:21, rounded down' => ['facebook', ContentType::FacebookReel, 1080, 2520, 'aspect_ratio_too_narrow', ['current' => '0.42', 'min' => '0.50']],
+    'facebook reel 720x1199, just wider than 0.60, rounded up' => ['facebook', ContentType::FacebookReel, 720, 1199, 'aspect_ratio_too_wide', ['current' => '0.61', 'max' => '0.60']],
+    'facebook reel 1000x2010, just narrower than 0.50, rounded down' => ['facebook', ContentType::FacebookReel, 1000, 2010, 'aspect_ratio_too_narrow', ['current' => '0.49', 'min' => '0.50']],
+    'youtube short 16:9' => ['youtube', ContentType::YouTubeShort, 1920, 1080, 'aspect_ratio_too_wide', ['current' => '1.78', 'max' => '1.00']],
+    'youtube short 5:4' => ['youtube', ContentType::YouTubeShort, 1350, 1080, 'aspect_ratio_too_wide', ['current' => '1.25', 'max' => '1.00']],
+    'youtube short 1081x1080, just wider than square, rounded up' => ['youtube', ContentType::YouTubeShort, 1081, 1080, 'aspect_ratio_too_wide', ['current' => '1.01', 'max' => '1.00']],
+    'youtube short 1092x1080, rounded up' => ['youtube', ContentType::YouTubeShort, 1092, 1080, 'aspect_ratio_too_wide', ['current' => '1.02', 'max' => '1.00']],
 ]);
 
 test('a horizontal video stays allowed in a youtube draft', function () {

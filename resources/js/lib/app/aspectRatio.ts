@@ -3,8 +3,13 @@ import { isImage } from '@/lib/mediaType';
 import { ContentType } from '@/types/app/content-type';
 import type { MediaItem } from '@/types/app/media';
 
-/** Mirrors ContentTypeCompatibleWithMedia::roundAspectRatio(): two decimals, as the warning shows them, rounded the same way on both sides. */
-export const roundAspectRatio = (ratio: number): number => Math.floor(ratio * 100 + 0.5) / 100;
+/**
+ * Mirror ContentTypeCompatibleWithMedia::ceilAspectRatio() / floorAspectRatio(): the check is exact,
+ * the warning rounds away from the bound, and toFixed(6) drops float noise before rounding.
+ */
+export const ceilAspectRatio = (ratio: number): number => Math.ceil(Number((ratio * 100).toFixed(6))) / 100;
+
+export const floorAspectRatio = (ratio: number): number => Math.floor(Number((ratio * 100).toFixed(6))) / 100;
 
 export interface InstagramImageAspectIssue {
     index: number;
@@ -38,10 +43,14 @@ export const getInstagramImageAspectIssues = (
             return [];
         }
 
-        const ratio = roundAspectRatio(width / height);
+        const ratio = width / height;
 
-        if (ratio < roundAspectRatio(min) || ratio > roundAspectRatio(max)) {
-            return [{ index, ratio, min, max }];
+        if (ratio < min) {
+            return [{ index, ratio: floorAspectRatio(ratio), min, max }];
+        }
+
+        if (ratio > max) {
+            return [{ index, ratio: ceilAspectRatio(ratio), min, max }];
         }
 
         return [];
