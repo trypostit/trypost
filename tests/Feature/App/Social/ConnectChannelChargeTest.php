@@ -69,26 +69,13 @@ test('a channel within the included ones connects without touching Stripe', func
     expect($this->workspace->socialAccounts()->count())->toBe(5);
 });
 
-test('a channel that costs more needs the owner to confirm the new price', function () {
-    chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
-    offerOnePage();
-    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
-
-    finishOnePage($this->owner)
-        ->assertSessionHasNoErrors()
-        ->assertInertiaFlash('channelCharge', ['channels' => 6, 'included' => 5, 'moves_plan' => false]);
-
-    expect($this->workspace->socialAccounts()->count())->toBe(5)
-        ->and(PendingConnection::current())->not->toBeNull();
-});
-
-test('a confirmed channel charges the new count before connecting', function () {
+test('a channel past the subscription is charged without asking', function () {
     chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
     offerOnePage();
     $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
         ->withArgs(fn ($account, int $channels): bool => $account->is($this->account) && $channels === 6);
 
-    finishOnePage($this->owner, confirmed: true)->assertSessionHasNoErrors();
+    finishOnePage($this->owner)->assertSessionHasNoErrors();
 
     expect($this->workspace->socialAccounts()->count())->toBe(6);
 });
@@ -98,7 +85,7 @@ test('a legacy account at its cap is asked to move to the per-channel plan', fun
     offerOnePage();
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
 
-    finishOnePage($this->owner)->assertInertiaFlash('channelCharge', ['channels' => 31, 'included' => 30, 'moves_plan' => true]);
+    finishOnePage($this->owner)->assertInertiaFlash('channelCharge', ['channels' => 31, 'included' => 30]);
 });
 
 test('a legacy account confirming its 31st channel moves for all 31', function () {
@@ -124,8 +111,22 @@ test('a refused card connects nothing', function () {
     expect($this->workspace->socialAccounts()->count())->toBe(5);
 });
 
-test('a member who cannot pay is told the owner has to add the channel', function () {
+test('a member adds a channel past the subscription too', function () {
     chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
+    $member = User::factory()->create(['account_id' => $this->account->id]);
+    $this->workspace->members()->attach($member->id, membershipPivot('admin'));
+    $member->update(['current_workspace_id' => $this->workspace->id]);
+    offerOnePage();
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
+        ->withArgs(fn ($account, int $channels): bool => $channels === 6);
+
+    finishOnePage($member->fresh())->assertSessionHasNoErrors();
+
+    expect($this->workspace->socialAccounts()->count())->toBe(6);
+});
+
+test('a member at a legacy cap is told the owner has to move the plan', function () {
+    chargedChannelsAccount(Slug::Socials, 30);
     $member = User::factory()->create(['account_id' => $this->account->id]);
     $this->workspace->members()->attach($member->id, membershipPivot('admin'));
     $member->update(['current_workspace_id' => $this->workspace->id]);
@@ -133,9 +134,9 @@ test('a member who cannot pay is told the owner has to add the channel', functio
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
 
     finishOnePage($member->fresh(), confirmed: true)
-        ->assertSessionHasErrors(['confirm_charge' => __('billing.channels.errors.owner_must_add', ['owner' => $this->owner->name])]);
+        ->assertSessionHasErrors(['confirm_charge' => __('billing.channels.errors.owner_must_move', ['owner' => $this->owner->name])]);
 
-    expect($this->workspace->socialAccounts()->count())->toBe(5);
+    expect($this->workspace->socialAccounts()->count())->toBe(30);
 });
 
 test('an account without a subscription has to subscribe past the included channels', function () {
@@ -169,25 +170,34 @@ test('reconnecting a channel never asks to pay', function () {
     expect($this->workspace->socialAccounts()->count())->toBe(31);
 });
 
-test('telegram reserves a paid channel before issuing its code', function () {
-    chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
-    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
-        ->withArgs(fn ($account, int $channels): bool => $channels === 6);
-
-    $this->actingAs($this->owner)
-        ->postJson(route('app.social.telegram.connect'), ['confirm_charge' => true])
-        ->assertOk()
-        ->assertJsonStructure(['code', 'nonce']);
-});
-
-test('telegram needs the new price confirmed before issuing its code', function () {
+test('telegram issues a code past the subscription and charges when it links', function () {
     chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
 
     $this->actingAs($this->owner)
         ->postJson(route('app.social.telegram.connect'))
+        ->assertOk()
+        ->assertJsonStructure(['code', 'nonce']);
+});
+
+test('telegram on a legacy cap needs the move confirmed before issuing its code', function () {
+    chargedChannelsAccount(Slug::Socials, 30);
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+
+    $this->actingAs($this->owner)
+        ->postJson(route('app.social.telegram.connect'))
         ->assertConflict()
-        ->assertExactJson(['charge' => ['channels' => 6, 'included' => 5, 'moves_plan' => false]]);
+        ->assertExactJson(['charge' => ['channels' => 31, 'included' => 30]]);
+});
+
+test('telegram on a legacy cap moves the plan once confirmed', function () {
+    chargedChannelsAccount(Slug::Socials, 30);
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
+        ->withArgs(fn ($account, int $channels): bool => $channels === 31);
+
+    $this->actingAs($this->owner)
+        ->postJson(route('app.social.telegram.connect'), ['confirm_charge' => true])
+        ->assertOk();
 });
 
 test('reconnecting telegram never asks to pay', function () {

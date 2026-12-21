@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Dto\Billing;
+
+final readonly class ChannelPriceTier
+{
+    public function __construct(
+        public int $from,
+        public ?int $upTo,
+        public string $price,
+        public bool $flat,
+    ) {}
+
+    /**
+     * @return array{from: int, up_to: ?int, price: string, flat: bool}
+     */
+    public function toArray(): array
+    {
+        return [
+            'from' => $this->from,
+            'up_to' => $this->upTo,
+            'price' => $this->price,
+            'flat' => $this->flat,
+        ];
+    }
+}

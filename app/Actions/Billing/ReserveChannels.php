@@ -37,12 +37,81 @@ class ReserveChannels
      */
     public function execute(Account $account, User $user, int $adding, bool $confirmed, Closure $connect): mixed
     {
+        return $this->reserved($account, $connect, function (Account $account) use ($user, $adding, $confirmed): bool {
+            $this->refuseUnlessAllowed($account, $user, $adding, $confirmed);
+
+            return $this->charge($account, $adding);
+        });
+    }
+
+    /**
+     * Before a Telegram code is issued: refuses what the code could never
+     * link, and moves a legacy plan the owner confirmed. The channel itself is
+     * charged when the code links it.
+     *
+     * @throws ChannelChargeRefused
+     */
+    public function beforeLaterLink(Account $account, User $user, int $adding, bool $confirmed): void
+    {
+        $this->reserved($account, fn (): null => null, function (Account $account) use ($user, $adding, $confirmed): bool {
+            $allowance = $this->refuseUnlessAllowed($account, $user, $adding, $confirmed);
+
+            if ($allowance !== ChannelAllowance::MovePlan) {
+                return false;
+            }
+
+            return $this->charge($account, $adding);
+        });
+    }
+
+    /**
+     * For a channel linked without its user at hand (a Telegram code posted
+     * later): a channel the plan bills is charged, but a legacy plan is never
+     * moved without the owner.
+     *
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $connect
+     * @return TResult
+     *
+     * @throws ChannelChargeRefused
+     */
+    public function withoutUser(Account $account, int $adding, Closure $connect): mixed
+    {
+        return $this->reserved($account, $connect, function (Account $account) use ($adding): bool {
+            $allowance = $account->channelAllowance($adding);
+
+            if ($allowance->coversWithoutCharge()) {
+                return false;
+            }
+
+            if ($allowance !== ChannelAllowance::Charge) {
+                throw ChannelChargeRefused::notCovered();
+            }
+
+            if ($account->isPastDue()) {
+                throw ChannelChargeRefused::pastDue();
+            }
+
+            return $this->charge($account, $adding);
+        });
+    }
+
+    /**
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $connect
+     * @param  Closure(Account): bool  $charge
+     * @return TResult
+     */
+    private function reserved(Account $account, Closure $connect, Closure $charge): mixed
+    {
         $charged = false;
 
         try {
             return Cache::lock("channel_reservation:{$account->id}", self::LOCK_SECONDS)
-                ->block(self::WAIT_SECONDS, function () use ($account, $user, $adding, $confirmed, $connect, &$charged): mixed {
-                    $charged = $this->charge($account->fresh(), $user, $adding, $confirmed);
+                ->block(self::WAIT_SECONDS, function () use ($account, $connect, $charge, &$charged): mixed {
+                    $charged = $charge($account->fresh());
 
                     return $connect();
                 });
@@ -56,29 +125,9 @@ class ReserveChannels
     }
 
     /**
-     * For a channel stored without its owner at hand (a Telegram code posted
-     * later): it is stored only when the plan already covers it.
-     *
-     * @template TResult
-     *
-     * @param  Closure(): TResult  $connect
-     * @return TResult
-     *
      * @throws ChannelChargeRefused
      */
-    public function withoutCharge(Account $account, int $adding, Closure $connect): mixed
-    {
-        return Cache::lock("channel_reservation:{$account->id}", self::LOCK_SECONDS)
-            ->block(self::WAIT_SECONDS, function () use ($account, $adding, $connect): mixed {
-                if (! $account->fresh()->channelAllowance($adding)->coversWithoutCharge()) {
-                    throw ChannelChargeRefused::notCovered();
-                }
-
-                return $connect();
-            });
-    }
-
-    private function charge(Account $account, User $user, int $adding, bool $confirmed): bool
+    private function refuseUnlessAllowed(Account $account, User $user, int $adding, bool $confirmed): ChannelAllowance
     {
         $allowance = $account->channelAllowance($adding);
 
@@ -86,12 +135,8 @@ class ReserveChannels
             throw ChannelChargeRefused::subscribe();
         }
 
-        if (! $allowance->needsConsent()) {
-            return false;
-        }
-
-        if ($user->cannot('manageBilling', $account)) {
-            throw ChannelChargeRefused::ownerMustAdd($account->owner->name);
+        if ($allowance->coversWithoutCharge()) {
+            return $allowance;
         }
 
         if (Impersonation::isActive()) {
@@ -102,13 +147,28 @@ class ReserveChannels
             throw ChannelChargeRefused::pastDue();
         }
 
-        $channels = $account->billableChannelCount() + $adding;
-
-        if (! $confirmed) {
-            throw ChannelChargeRefused::unconfirmed(new PendingChannelCharge($channels, $account->includedChannels(), $allowance === ChannelAllowance::MovePlan));
+        if (! $allowance->needsConsent()) {
+            return $allowance;
         }
 
-        $this->applyChannelCount->execute($account, $channels);
+        if ($user->cannot('manageBilling', $account)) {
+            throw ChannelChargeRefused::ownerMustMove($account->owner->name);
+        }
+
+        if (! $confirmed) {
+            throw ChannelChargeRefused::unconfirmed(new PendingChannelCharge($account->billableChannelCount() + $adding, $account->includedChannels()));
+        }
+
+        return $allowance;
+    }
+
+    private function charge(Account $account, int $adding): bool
+    {
+        if ($account->channelAllowance($adding)->coversWithoutCharge()) {
+            return false;
+        }
+
+        $this->applyChannelCount->execute($account, $account->billableChannelCount() + $adding);
 
         return true;
     }

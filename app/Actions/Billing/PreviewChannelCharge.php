@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Actions\Billing;
 
 use App\Dto\Billing\ChannelCharge;
+use App\Dto\Billing\ChannelPriceTier;
 use App\Models\Account;
 use App\Models\Plan;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
-use Laravel\Cashier\Invoice;
+use Laravel\Cashier\Cashier;
+use Stripe\Price;
+use Throwable;
 
 class PreviewChannelCharge
 {
@@ -17,7 +20,8 @@ class PreviewChannelCharge
 
     /**
      * Stripe prices the change, coupon and currency included: what is invoiced
-     * now and the next month's invoice once the account has that many channels.
+     * now, the next month's invoice once the account has that many channels,
+     * and the price's tiers in the subscription's currency.
      */
     public function execute(Account $account, int $channels): ?ChannelCharge
     {
@@ -27,27 +31,103 @@ class PreviewChannelCharge
             return null;
         }
 
-        $plan = $account->plan?->bills_extra_channels ? $account->plan : Plan::perChannel();
-        $prices = [$plan->stripe_monthly_price_id => ['quantity' => max(1, $channels)]];
+        $price = $this->perChannelPrice($account);
+        $quantity = max(1, $channels);
 
-        $dueNow = $subscription->alwaysInvoice()->previewInvoice($prices);
-        $monthly = $subscription->noProrate()->previewInvoice($prices);
+        $dueNow = $subscription->alwaysInvoice()->previewInvoice([$price => ['quantity' => $quantity]]);
+        $monthly = $subscription->noProrate()->previewInvoice([$price => ['quantity' => $quantity]]);
 
         if (blank($dueNow) || blank($monthly)) {
             return null;
         }
 
+        $currency = Str::upper($monthly->asStripeInvoice()->currency);
+
         return new ChannelCharge(
-            dueNow: $this->format($dueNow),
-            monthly: $this->format($monthly),
+            dueNow: $this->format($dueNow->rawAmountDue(), $currency),
+            monthly: $this->format($monthly->rawAmountDue(), $currency),
+            tiers: $this->tiers($price, $currency),
         );
     }
 
-    private function format(Invoice $invoice): string
+    private function perChannelPrice(Account $account): string
+    {
+        if ($account->plan?->bills_extra_channels) {
+            return $account->plan->stripe_monthly_price_id;
+        }
+
+        return Plan::perChannel()->stripe_monthly_price_id;
+    }
+
+    /**
+     * A price Stripe cannot read leaves the tiers out; the totals above still
+     * come from the preview.
+     *
+     * @return list<ChannelPriceTier>
+     */
+    private function tiers(string $priceId, string $currency): array
+    {
+        $lowerCurrency = Str::lower($currency);
+
+        try {
+            $price = Cashier::stripe()->prices->retrieve($priceId, [
+                'expand' => ['tiers', "currency_options.{$lowerCurrency}.tiers"],
+            ]);
+        } catch (Throwable) {
+            return [];
+        }
+
+        $from = 1;
+
+        return collect($this->tiersIn($price, $lowerCurrency))->map(function (mixed $tier) use (&$from, $currency): ChannelPriceTier {
+            $flatAmount = (int) data_get($tier, 'flat_amount');
+            $upTo = data_get($tier, 'up_to');
+            $priced = new ChannelPriceTier(
+                from: $from,
+                upTo: $upTo,
+                price: $this->format($this->tierAmount($tier), $currency),
+                flat: $flatAmount > 0,
+            );
+            $from = (int) $upTo + 1;
+
+            return $priced;
+        })->values()->all();
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private function tiersIn(Price $price, string $currency): array
+    {
+        $tiers = data_get($price, "currency_options.{$currency}.tiers");
+
+        if (filled($tiers)) {
+            return $tiers;
+        }
+
+        if (Str::lower($price->currency) !== $currency) {
+            return [];
+        }
+
+        return data_get($price, 'tiers') ?? [];
+    }
+
+    private function tierAmount(mixed $tier): int
+    {
+        $flatAmount = (int) data_get($tier, 'flat_amount');
+
+        if ($flatAmount > 0) {
+            return $flatAmount;
+        }
+
+        return (int) data_get($tier, 'unit_amount');
+    }
+
+    private function format(int $cents, string $currency): string
     {
         return Number::currency(
-            $invoice->rawAmountDue() / self::CENTS_PER_UNIT,
-            in: Str::upper($invoice->asStripeInvoice()->currency),
+            $cents / self::CENTS_PER_UNIT,
+            in: $currency,
             locale: app()->getLocale(),
         );
     }

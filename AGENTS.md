@@ -442,15 +442,27 @@ yearly price. The older flat plans stay for the subscribers already on them.
   account to the per-channel plan, priced on all its channels), `Subscribe`
   without a subscription (a no-card trial included); self-hosted is
   `Unlimited`.
-- **Connecting a channel past the plan asks first.** `ReserveChannels` (under
-  `channel_reservation:{account}`) refuses with `ChannelChargeRefused::unconfirmed()`
-  carrying a `PendingChannelCharge`; the connect page (`channelCharge` flash) and
-  Telegram (409) open `ChannelChargeDialog`, which shows the Stripe preview, and
-  the owner confirms with `confirm_charge`. Only the owner may confirm; a member
-  is told the owner must add it.
+- **Connecting past the plan.** On the per-channel plan a new channel is
+  charged at once without asking, for the owner and members alike (they
+  agreed to the price when they subscribed). A legacy account at its cap is
+  asked before picking a network: "Connect channel" posts to
+  `app.channels.connect-check.store` and, at the cap, opens
+  `ChannelChargeDialog` for the owner (a member is told the owner must
+  switch); confirming, after ticking the acknowledgment, posts to
+  `app.billing.channels.move.store` (`ApplyChannelCount::movePlan()`) and
+  then opens the networks. `ReserveChannels` still refuses an unconfirmed
+  move with `ChannelChargeRefused::unconfirmed()` for the paths that skip the
+  check (the connect page's `channelCharge` flash, Telegram's 409). The
+  dialog shows the Stripe preview and the price's tiers in the
+  subscription's currency (`PreviewChannelCharge`, the price's
+  `currency_options`; the per-channel price carries BRL tiers too, so every
+  Stripe environment needs them before deploy).
 - **`ApplyChannelCount` is the one writer of the quantity** (under
   `channel_billing:{account}`): growth is invoiced at once and left pending
-  when the card fails (`ChannelChargeRefused`, nothing connected); a removal is
+  when the card fails (`ChannelChargeRefused`, nothing connected); moving a
+  legacy plan errors when the card fails instead (Stripe refuses
+  `pending_if_incomplete` on a swap that carries tax rates), so the plan
+  stays as it was; a removal is
   credited by Stripe on the next invoice. Disconnecting queues
   `ShrinkChannelQuantity`, and `billing:sync-channel-quantity` (daily) lowers a
   quantity above the count, never raises one, and logs one below it.

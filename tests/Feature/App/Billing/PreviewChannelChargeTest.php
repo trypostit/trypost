@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 use App\Actions\Billing\PreviewChannelCharge;
 use App\Dto\Billing\ChannelCharge;
+use App\Dto\Billing\ChannelPriceTier;
 use App\Enums\Plan\Slug;
 use App\Models\Account;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Support\Number;
 use Laravel\Cashier\Cashier;
 use Laravel\Cashier\Invoice;
 use Stripe\Invoice as StripeInvoice;
+use Stripe\Subscription as StripeSubscription;
 
 beforeEach(function () {
     config(['trypost.self_hosted' => false]);
@@ -20,6 +23,7 @@ beforeEach(function () {
     Plan::where('slug', Slug::Channels)->update(['stripe_monthly_price_id' => 'price_channels']);
     Cashier::useSubscriptionModel(PreviewingChannelSubscription::class);
     PreviewingChannelSubscription::$previews = [];
+    PreviewingChannelSubscription::$currency = 'usd';
 });
 
 afterEach(function () {
@@ -37,14 +41,58 @@ function previewAccount(Slug $slug): Account
     return $account->fresh();
 }
 
-test('the preview reads what is due now and the next monthly total from Stripe', function () {
+function fakeChannelPrice(): void
+{
+    fakeStripeReads(['price_channels' => [null, 'month',
+        'tiers' => [
+            ['up_to' => 5, 'unit_amount' => 0, 'flat_amount' => 1900],
+            ['up_to' => 100, 'unit_amount' => 300],
+            ['up_to' => null, 'unit_amount' => 100],
+        ],
+        'currency_options' => ['brl' => ['tiers' => [
+            ['up_to' => 5, 'unit_amount' => 0, 'flat_amount' => 9500],
+            ['up_to' => 100, 'unit_amount' => 1500],
+            ['up_to' => null, 'unit_amount' => 500],
+        ]]],
+    ]]);
+}
+
+test('the preview reads what is due now, the next monthly total and the tiers from Stripe', function () {
+    fakeChannelPrice();
+
     $charge = app(PreviewChannelCharge::class)->execute(previewAccount(Slug::Channels), 7);
 
-    expect($charge)->toEqual(new ChannelCharge(dueNow: '$4.50', monthly: '$25.00'))
+    expect($charge)->toEqual(new ChannelCharge(dueNow: '$4.50', monthly: '$25.00', tiers: [
+        new ChannelPriceTier(from: 1, upTo: 5, price: '$19.00', flat: true),
+        new ChannelPriceTier(from: 6, upTo: 100, price: '$3.00', flat: false),
+        new ChannelPriceTier(from: 101, upTo: null, price: '$1.00', flat: false),
+    ]))
         ->and(PreviewingChannelSubscription::$previews)->toBe([
-            [['price_channels' => ['quantity' => 7]], 'always_invoice'],
-            [['price_channels' => ['quantity' => 7]], 'none'],
+            [['price_channels' => ['quantity' => 7]], StripeSubscription::PRORATION_BEHAVIOR_ALWAYS_INVOICE],
+            [['price_channels' => ['quantity' => 7]], StripeSubscription::PRORATION_BEHAVIOR_NONE],
         ]);
+});
+
+test('the tiers follow the currency the subscription is invoiced in', function () {
+    fakeChannelPrice();
+    PreviewingChannelSubscription::$currency = 'brl';
+
+    $charge = app(PreviewChannelCharge::class)->execute(previewAccount(Slug::Channels), 7);
+
+    expect(collect($charge->tiers)->pluck('price')->all())->toBe([
+        Number::currency(95, in: 'BRL', locale: app()->getLocale()),
+        Number::currency(15, in: 'BRL', locale: app()->getLocale()),
+        Number::currency(5, in: 'BRL', locale: app()->getLocale()),
+    ]);
+});
+
+test('a price Stripe cannot read leaves the tiers out', function () {
+    fakeStripeReads(down: true);
+
+    $charge = app(PreviewChannelCharge::class)->execute(previewAccount(Slug::Channels), 7);
+
+    expect($charge->monthly)->toBe('$25.00')
+        ->and($charge->tiers)->toBe([]);
 });
 
 test('a legacy account previews the move to the per-channel price', function () {
@@ -68,6 +116,8 @@ class PreviewingChannelSubscription extends Subscription
      */
     public static array $previews = [];
 
+    public static string $currency = 'usd';
+
     public function getForeignKey(): string
     {
         return 'subscription_id';
@@ -77,12 +127,12 @@ class PreviewingChannelSubscription extends Subscription
     {
         self::$previews[] = [$prices, $this->prorationBehavior];
 
-        $amountDue = $this->prorationBehavior === 'none' ? 2500 : 450;
+        $amountDue = $this->prorationBehavior === StripeSubscription::PRORATION_BEHAVIOR_NONE ? 2500 : 450;
 
         return new Invoice($this->owner, StripeInvoice::constructFrom([
             'id' => 'in_preview',
             'customer' => $this->owner->stripe_id,
-            'currency' => 'usd',
+            'currency' => self::$currency,
             'amount_due' => $amountDue,
             'total' => $amountDue,
         ]));
@@ -90,6 +140,7 @@ class PreviewingChannelSubscription extends Subscription
 }
 
 test('the owner reads the preview for a channel count', function () {
+    fakeChannelPrice();
     $account = previewAccount(Slug::Channels);
     $owner = User::factory()->create(['account_id' => $account->id]);
     $account->update(['owner_id' => $owner->id]);
@@ -99,7 +150,11 @@ test('the owner reads the preview for a channel count', function () {
     $this->actingAs($owner->fresh())
         ->getJson(route('app.billing.channels.preview', ['channels' => 7]))
         ->assertOk()
-        ->assertExactJson(['due_now' => '$4.50', 'monthly' => '$25.00']);
+        ->assertExactJson(['due_now' => '$4.50', 'monthly' => '$25.00', 'tiers' => [
+            ['from' => 1, 'up_to' => 5, 'price' => '$19.00', 'flat' => true],
+            ['from' => 6, 'up_to' => 100, 'price' => '$3.00', 'flat' => false],
+            ['from' => 101, 'up_to' => null, 'price' => '$1.00', 'flat' => false],
+        ]]);
 });
 
 test('a member cannot read the preview', function () {

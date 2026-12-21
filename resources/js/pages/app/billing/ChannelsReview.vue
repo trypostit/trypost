@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Head, router, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { IconSearch } from '@tabler/icons-vue';
+import { computed, nextTick, ref } from 'vue';
 
 import ChannelChargeDialog from '@/components/app/billing/ChannelChargeDialog.vue';
 import WelcomeChoiceCard from '@/components/app/welcome/WelcomeChoiceCard.vue';
-import WelcomeContinueButton from '@/components/app/welcome/WelcomeContinueButton.vue';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogContent,
@@ -14,13 +15,13 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { getPlatformLabel } from '@/composables/usePlatformLogo';
+import { getPlatformLogo } from '@/composables/usePlatformLogo';
 import WelcomeLayout from '@/layouts/WelcomeLayout.vue';
-import { filled } from '@/lib/helpers';
-import {
-    channelsReviewArt,
-    platformArt,
-    welcomeOptionArt,
-} from '@/lib/welcomeOptions';
+import { clamp, filled } from '@/lib/helpers';
+import { filterBySearch } from '@/lib/search';
+import { channelsReviewArt, welcomeOptionArt } from '@/lib/welcomeOptions';
 import {
     cancel as cancelRoute,
     destroy as destroyRoute,
@@ -60,6 +61,7 @@ const page = usePage();
 
 const choice = ref<Choice | null>(null);
 const selected = ref<string[]>([]);
+const search = ref('');
 const pendingCharge = ref<PendingChannelCharge | null>(null);
 const isRemoveDialogOpen = ref(false);
 const isMoving = ref(false);
@@ -69,8 +71,12 @@ const channelsError = computed(
     (): string | undefined => page.props.errors?.channels,
 );
 
+const neededToRemove = computed(
+    (): number => props.channelCount - props.included,
+);
+
 const stillToRemove = computed(
-    (): number => props.channelCount - props.included - selected.value.length,
+    (): number => neededToRemove.value - selected.value.length,
 );
 
 const canRemove = computed((): boolean => stillToRemove.value <= 0);
@@ -84,6 +90,61 @@ const showsStillToRemove = computed((): boolean => {
 
     return !canRemove.value;
 });
+
+const choicesClass = computed((): string | undefined => {
+    if (picksChannels.value) {
+        return undefined;
+    }
+
+    return 'lg:col-span-2 lg:mx-auto lg:w-xl';
+});
+
+const showsActions = computed((): boolean => {
+    if (!props.canAct) {
+        return false;
+    }
+
+    return !picksChannels.value;
+});
+
+const layoutSize = computed((): '6xl' | 'xl' => {
+    if (picksChannels.value) {
+        return '6xl';
+    }
+
+    return 'xl';
+});
+
+const progressReplacements = computed(
+    (): Record<string, string> => ({
+        selected: String(selected.value.length),
+        needed: String(neededToRemove.value),
+    }),
+);
+
+const progressStyle = computed((): Record<string, string> => {
+    const share = clamp(selected.value.length / neededToRemove.value, 0, 1);
+
+    return { width: `${share * 100}%` };
+});
+
+const visibleWorkspaces = computed((): ReviewedWorkspace[] =>
+    props.workspaces
+        .map((workspace) => ({
+            ...workspace,
+            channels: filterBySearch(workspace.channels, search.value, (channel) => [
+                channel.display_label,
+                channel.handle_label,
+                getPlatformLabel(channel.platform),
+                workspace.name,
+            ]),
+        }))
+        .filter((workspace) => filled(workspace.channels)),
+);
+
+const hasVisibleChannels = computed((): boolean =>
+    filled(visibleWorkspaces.value),
+);
 
 const continueDisabled = computed((): boolean => {
     if (choice.value === null) {
@@ -117,7 +178,7 @@ const selectedReplacements = computed(
 );
 
 const choiceLabel = ($t: Translate, option: Choice): string =>
-    $t(`billing.channels.review.${option}_heading`);
+    $t(`billing.channels.review.${option}_heading`, replacements.value);
 
 const choiceDescription = ($t: Translate, option: Choice): string =>
     $t(`billing.channels.review.${option}_body`, replacements.value);
@@ -141,8 +202,61 @@ const channelName = (channel: ReviewedChannel): string => {
     return channel.handle_label ?? '';
 };
 
+const channelDetail = (channel: ReviewedChannel): string => {
+    const network = getPlatformLabel(channel.platform);
+
+    if (!filled(channel.display_label)) {
+        return network;
+    }
+
+    if (!filled(channel.handle_label)) {
+        return network;
+    }
+
+    return `${network} · ${channel.handle_label}`;
+};
+
+const changesLayout = (option: Choice): boolean => {
+    if (option === 'remove') {
+        return !picksChannels.value;
+    }
+
+    return picksChannels.value;
+};
+
+const animatesLayout = (): boolean => {
+    if (!('startViewTransition' in document)) {
+        return false;
+    }
+
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+};
+
 const pick = (option: Choice): void => {
-    choice.value = option;
+    if (!changesLayout(option)) {
+        choice.value = option;
+
+        return;
+    }
+
+    if (!animatesLayout()) {
+        choice.value = option;
+
+        return;
+    }
+
+    document.startViewTransition(async () => {
+        choice.value = option;
+        await nextTick();
+    });
+};
+
+const channelRowClass = (channel: ReviewedChannel): string => {
+    if (isSelected(channel)) {
+        return 'bg-destructive/5';
+    }
+
+    return 'hover:bg-accent';
 };
 
 const toggleChannel = (channel: ReviewedChannel): void => {
@@ -159,7 +273,6 @@ const openMove = (): void => {
     pendingCharge.value = {
         channels: props.channelCount,
         included: props.included,
-        moves_plan: true,
     };
 };
 
@@ -236,8 +349,8 @@ const proceed = (): void => {
     <WelcomeLayout
         :title="$t('billing.channels.review.title')"
         :description="$t('billing.channels.review.description', replacements)"
-        actions-size="3xl"
-        sticky-actions
+        :size="layoutSize"
+        actions-size="xl"
     >
         <p
             v-if="!canAct"
@@ -247,8 +360,15 @@ const proceed = (): void => {
             {{ $t('billing.channels.review.member_body', memberReplacements) }}
         </p>
 
-        <div v-else class="flex flex-col gap-8" data-testid="channels-review">
-            <div class="flex flex-col gap-2">
+        <div
+            v-else
+            class="grid items-start gap-6 lg:grid-cols-[30rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8"
+            data-testid="channels-review"
+        >
+            <div
+                class="flex flex-col gap-2 [view-transition-name:channels-review-choices] lg:col-start-1 lg:row-start-1"
+                :class="choicesClass"
+            >
                 <WelcomeChoiceCard
                     v-for="option in CHOICES"
                     :key="option"
@@ -263,39 +383,111 @@ const proceed = (): void => {
 
             <section
                 v-if="picksChannels"
-                class="flex flex-col gap-4"
+                class="flex flex-col overflow-hidden rounded-2xl border border-border bg-card [view-transition-name:channels-review-channels] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100svh-14rem)]"
                 data-testid="channels-review-channels"
             >
-                <h2 class="text-sm font-medium text-foreground">
-                    {{ $t('billing.channels.review.remove_pick') }}
-                </h2>
-
-                <div
-                    v-for="workspace in workspaces"
-                    :key="workspace.id"
-                    class="flex flex-col gap-2"
+                <header
+                    class="flex flex-col gap-3 border-b border-border p-4"
                 >
-                    <h3 class="text-xs font-medium text-muted-foreground">
-                        {{ workspace.name }}
-                    </h3>
-                    <div class="grid gap-2 sm:grid-cols-2">
-                        <WelcomeChoiceCard
-                            v-for="channel in workspace.channels"
-                            :key="channel.id"
-                            multiple
-                            :label="channelName(channel)"
-                            :art="platformArt(channel.platform)"
-                            :selected="isSelected(channel)"
-                            :testid="`channels-review-channel-${channel.id}`"
-                            @select="toggleChannel(channel)"
+                    <div class="flex items-center justify-between gap-4">
+                        <h2 class="text-sm font-medium text-foreground">
+                            {{ $t('billing.channels.review.remove_pick') }}
+                        </h2>
+                        <span
+                            class="text-sm text-muted-foreground tabular-nums"
+                            data-testid="channels-review-progress"
+                        >
+                            {{
+                                $t(
+                                    'billing.channels.review.remove_progress',
+                                    progressReplacements,
+                                )
+                            }}
+                        </span>
+                    </div>
+                    <div class="h-1 overflow-hidden rounded-full bg-muted">
+                        <div
+                            class="h-full rounded-full bg-destructive transition-[width] duration-200 ease-out"
+                            :style="progressStyle"
                         />
+                    </div>
+                    <div class="relative">
+                        <IconSearch
+                            class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                        />
+                        <Input
+                            v-model="search"
+                            type="search"
+                            class="ps-9"
+                            :placeholder="
+                                $t('billing.channels.review.remove_search')
+                            "
+                            data-testid="channels-review-search"
+                        />
+                    </div>
+                </header>
+
+                <div class="min-h-0 flex-1 overflow-y-auto">
+                    <p
+                        v-if="!hasVisibleChannels"
+                        class="p-8 text-center text-sm text-muted-foreground"
+                        data-testid="channels-review-empty"
+                    >
+                        {{ $t('billing.channels.review.remove_empty') }}
+                    </p>
+                    <div
+                        v-for="workspace in visibleWorkspaces"
+                        :key="workspace.id"
+                    >
+                        <h3
+                            class="sticky top-0 z-10 border-b border-border bg-card/95 px-4 py-2 text-xs font-medium text-muted-foreground backdrop-blur"
+                        >
+                            {{ workspace.name }}
+                        </h3>
+                        <ul class="divide-y divide-border">
+                            <li
+                                v-for="channel in workspace.channels"
+                                :key="channel.id"
+                            >
+                                <label
+                                    class="flex cursor-pointer items-center gap-3 px-4 py-2.5 transition-control"
+                                    :class="channelRowClass(channel)"
+                                    :data-testid="`channels-review-channel-${channel.id}`"
+                                >
+                                    <img
+                                        :src="getPlatformLogo(channel.platform)"
+                                        alt=""
+                                        class="size-8 shrink-0 rounded-lg"
+                                    />
+                                    <span class="flex min-w-0 flex-1 flex-col">
+                                        <span
+                                            class="truncate text-sm font-medium text-foreground"
+                                        >
+                                            {{ channelName(channel) }}
+                                        </span>
+                                        <span
+                                            class="truncate text-sm text-muted-foreground"
+                                        >
+                                            {{ channelDetail(channel) }}
+                                        </span>
+                                    </span>
+                                    <Checkbox
+                                        :model-value="isSelected(channel)"
+                                        @update:model-value="
+                                            toggleChannel(channel)
+                                        "
+                                    />
+                                </label>
+                            </li>
+                        </ul>
                     </div>
                 </div>
             </section>
-        </div>
 
-        <template v-if="canAct" #actions>
-            <div class="flex w-full flex-col items-center gap-3 sm:max-w-sm">
+            <div
+                v-if="picksChannels"
+                class="flex flex-col gap-3 max-lg:sticky max-lg:bottom-0 max-lg:-mx-4 max-lg:border-t max-lg:border-border max-lg:bg-muted max-lg:px-4 max-lg:py-3 lg:col-start-1 lg:row-start-2"
+            >
                 <p
                     v-if="channelsError"
                     class="text-sm text-destructive"
@@ -315,13 +507,38 @@ const proceed = (): void => {
                         )
                     }}
                 </p>
-                <WelcomeContinueButton
-                    :label="continueLabel($t)"
+                <Button
+                    size="lg"
+                    class="w-full"
+                    variant="destructive"
                     :disabled="continueDisabled"
-                    :processing="isMoving"
-                    testid="channels-review-continue"
-                    @continue="proceed"
-                />
+                    data-testid="channels-review-continue"
+                    @click="proceed"
+                >
+                    {{ continueLabel($t) }}
+                </Button>
+            </div>
+        </div>
+
+        <template v-if="showsActions" #actions>
+            <div class="flex w-full flex-col items-center gap-3 sm:max-w-sm">
+                <p
+                    v-if="channelsError"
+                    class="text-sm text-destructive"
+                    data-testid="channels-review-error"
+                >
+                    {{ channelsError }}
+                </p>
+                <Button
+                    size="lg"
+                    class="w-full"
+                    :disabled="continueDisabled"
+                    :loading="isMoving"
+                    data-testid="channels-review-continue"
+                    @click="proceed"
+                >
+                    {{ continueLabel($t) }}
+                </Button>
             </div>
         </template>
 

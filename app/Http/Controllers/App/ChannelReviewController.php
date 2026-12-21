@@ -56,8 +56,8 @@ class ChannelReviewController extends Controller
 
         try {
             $applyChannelCount->execute($account, $channels);
-        } catch (ChannelChargeRefused $exception) {
-            return back()->withErrors(['channels' => $exception->getMessage()]);
+        } catch (ChannelChargeRefused) {
+            return back()->withErrors(['channels' => __('billing.channels.errors.move_refused')]);
         }
 
         TrackChannelBilling::capture($account, ChannelBillingEvent::ReviewMoved, ['channels' => $channels]);

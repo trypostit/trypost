@@ -125,12 +125,22 @@ useWorkspaceEcho<{ nonce: string; account_id: string | null; created: boolean }>
     },
 );
 
-const KNOWN_CONNECT_ERRORS = [
-    'network_taken',
-    'wrong_chat',
-    'busy',
-    'not_covered',
-];
+const CONNECT_ERROR_KEYS: Record<string, string> = {
+    network_taken: 'accounts.telegram.network_taken',
+    wrong_chat: 'accounts.telegram.wrong_chat',
+    busy: 'accounts.telegram.busy',
+    not_covered: 'accounts.telegram.not_covered',
+    charge_refused: 'billing.channels.errors.charge_refused',
+    past_due: 'billing.channels.errors.past_due',
+};
+
+const connectErrorKey = (reason: string): string => {
+    if (reason in CONNECT_ERROR_KEYS) {
+        return CONNECT_ERROR_KEYS[reason];
+    }
+
+    return 'accounts.telegram.error_generic';
+};
 
 useWorkspaceEcho<{ nonce: string; reason: string }>(
     '.telegram.connect.failed',
@@ -141,11 +151,7 @@ useWorkspaceEcho<{ nonce: string; reason: string }>(
 
         phase.value = 'error';
         clearExpiry();
-        errorMessage.value = trans(
-            KNOWN_CONNECT_ERRORS.includes(payload.reason)
-                ? `accounts.telegram.${payload.reason}`
-                : 'accounts.telegram.error_generic',
-        );
+        errorMessage.value = trans(connectErrorKey(payload.reason));
     },
 );
 

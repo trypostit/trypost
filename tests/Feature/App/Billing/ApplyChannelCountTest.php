@@ -9,12 +9,16 @@ use App\Exceptions\Billing\ChannelChargeRefused;
 use App\Jobs\PostHog\CaptureAccountEvent;
 use App\Models\Account;
 use App\Models\Plan;
+use App\Models\SocialAccount;
 use App\Models\Subscription;
+use App\Models\Workspace;
 use Illuminate\Support\Facades\Bus;
 use Laravel\Cashier\Cashier;
 use Laravel\Cashier\Exceptions\IncompletePayment;
 use Laravel\Cashier\Payment;
+use Stripe\Exception\CardException;
 use Stripe\PaymentIntent as StripePaymentIntent;
+use Stripe\Subscription as StripeSubscription;
 
 beforeEach(function () {
     config(['trypost.self_hosted' => false]);
@@ -68,7 +72,7 @@ test('a legacy account past its cap moves to the per-channel price for every cha
     app(ApplyChannelCount::class)->execute($account, 31);
 
     expect(RecordingChannelSubscription::$calls)->toBe([
-        ['swap', ['price_channels' => ['quantity' => 31]], 'always_invoice', 'pending_if_incomplete'],
+        ['swap', ['price_channels' => ['quantity' => 31]], StripeSubscription::PRORATION_BEHAVIOR_ALWAYS_INVOICE, StripeSubscription::PAYMENT_BEHAVIOR_ERROR_IF_INCOMPLETE],
     ])->and($account->fresh()->plan->slug)->toBe(Slug::Channels);
 });
 
@@ -78,11 +82,30 @@ test('a legacy account within its cap is never charged', function () {
     expect(RecordingChannelSubscription::$calls)->toBe([]);
 });
 
-test('a refused card keeps the plan and throws', function () {
+test('a card declined on the move keeps the plan and throws', function () {
     RecordingChannelSubscription::$refuses = true;
     $account = accountWithSubscription(Slug::Socials, 1);
 
     expect(fn () => app(ApplyChannelCount::class)->execute($account, 31))->toThrow(ChannelChargeRefused::class)
+        ->and($account->fresh()->plan->slug)->toBe(Slug::Socials);
+});
+
+test('the owner moving the plan for the channels they have is charged on every channel', function () {
+    $account = accountWithSubscription(Slug::Socials, 1);
+    SocialAccount::factory()->count(30)->create(['workspace_id' => Workspace::factory()->create(['account_id' => $account->id])->id]);
+
+    app(ApplyChannelCount::class)->movePlan($account);
+
+    expect(RecordingChannelSubscription::$calls)->toBe([
+        ['swap', ['price_channels' => ['quantity' => 30]], StripeSubscription::PRORATION_BEHAVIOR_ALWAYS_INVOICE, StripeSubscription::PAYMENT_BEHAVIOR_ERROR_IF_INCOMPLETE],
+    ])->and($account->fresh()->plan->slug)->toBe(Slug::Channels);
+});
+
+test('a card declined on moving the plan keeps it and throws', function () {
+    RecordingChannelSubscription::$refuses = true;
+    $account = accountWithSubscription(Slug::Socials, 1);
+
+    expect(fn () => app(ApplyChannelCount::class)->movePlan($account))->toThrow(ChannelChargeRefused::class)
         ->and($account->fresh()->plan->slug)->toBe(Slug::Socials);
 });
 
@@ -155,7 +178,10 @@ class RecordingChannelSubscription extends Subscription
     public function swap(string|array $prices, array $options = []): static
     {
         self::$calls[] = ['swap', $prices, $this->prorationBehavior, $this->paymentBehavior];
-        $this->refuseWhenAsked();
+
+        if (self::$refuses) {
+            throw CardException::factory('Your card was declined.', 402, stripeCode: 'card_declined');
+        }
 
         return $this;
     }

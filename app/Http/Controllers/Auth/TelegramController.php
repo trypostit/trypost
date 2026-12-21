@@ -36,12 +36,11 @@ class TelegramController extends SocialController
         $reconnectId = $this->validatedReconnectId($request, $workspace);
 
         try {
-            app(ReserveChannels::class)->execute(
+            app(ReserveChannels::class)->beforeLaterLink(
                 $workspace->account,
                 $request->user(),
                 blank($reconnectId) ? 1 : 0,
                 $request->boolean('confirm_charge'),
-                fn (): null => null,
             );
         } catch (ChannelChargeRefused $e) {
             if (filled($e->awaitingConsent)) {

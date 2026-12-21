@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Actions\Billing\ApplyChannelCount;
 use App\Actions\Billing\PreviewChannelCharge;
 use App\Dto\Billing\ChannelCharge;
+use App\Dto\Billing\ChannelPriceTier;
 use App\Enums\Plan\Slug;
+use App\Exceptions\Billing\ChannelChargeRefused;
 use App\Models\Account;
 use App\Models\Plan;
 use App\Models\SocialAccount;
@@ -14,6 +16,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Http;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
+use Stripe\Exception\CardException;
 
 beforeEach(function () {
     config(['trypost.self_hosted' => false]);
@@ -66,100 +69,136 @@ function channelChargePreview(): void
 {
     test()->mock(PreviewChannelCharge::class)
         ->shouldReceive('execute')
-        ->andReturn(new ChannelCharge('$2.10', '$22.00'));
+        ->andReturn(new ChannelCharge('$74.80', '$94.00', [
+            new ChannelPriceTier(1, 5, '$19.00', true),
+            new ChannelPriceTier(6, 100, '$3.00', false),
+            new ChannelPriceTier(101, null, '$1.00', false),
+        ]));
 }
 
-function openFacebookChargeDialog(User $owner): mixed
+function legacyOwnerAtCap(): User
 {
+    $owner = channelChargeOwner(30);
+    $owner->account->update(['plan_id' => Plan::where('slug', Slug::Socials)->value('id')]);
+
+    return $owner->fresh();
+}
+
+function openConnectFromChannels(User $user): mixed
+{
+    test()->actingAs($user);
+
+    $page = visit(route('app.workspace.channels'));
+    waitFor($page, '@channels-connect');
+    $page->click('@channels-connect');
+
+    return $page;
+}
+
+test('connecting a channel past the included ones on the per-channel plan charges without asking', function () {
+    $owner = channelChargeOwner(5);
+    test()->mock(PreviewChannelCharge::class)->shouldNotReceive('execute');
+    test()->mock(ApplyChannelCount::class)
+        ->shouldReceive('execute')
+        ->once()
+        ->withArgs(fn (Account $account, int $channels): bool => $account->is($owner->account) && $channels === 6);
     test()->actingAs($owner);
     channelChargeFacebookPage();
 
     $page = visit(route('app.social.facebook.connect', ['return_to' => (string) parse_url(route('app.workspace.channels'), PHP_URL_PATH)]));
     waitFor($page, '@connect-finish');
     $page->click('@connect-finish');
-    waitForOpen($page, '@channel-charge-dialog');
-    waitFor($page, '@channel-charge-due-now');
-
-    return $page;
-}
-
-test('connecting a channel past the included ones shows the new price and charges once confirmed', function () {
-    $owner = channelChargeOwner(5);
-    channelChargePreview();
-    test()->mock(ApplyChannelCount::class)
-        ->shouldReceive('execute')
-        ->once()
-        ->withArgs(fn (Account $account, int $channels): bool => $account->is($owner->account) && $channels === 6);
-
-    $page = openFacebookChargeDialog($owner);
-
-    $page->assertSeeIn('@channel-charge-title', __('billing.channels.dialog.add_title'))
-        ->assertSeeIn('@channel-charge-description', __('billing.channels.dialog.add_description', ['included' => 5, 'count' => 6, 'monthly' => '$22.00']))
-        ->assertSeeIn('@channel-charge-due-now', __('billing.channels.dialog.due_now', ['amount' => '$2.10']))
-        ->assertSeeIn('@channel-charge-confirm', __('billing.channels.dialog.add_confirm'));
-
-    $page->click('@channel-charge-confirm');
     waitFor($page, '@goal-flow');
 
+    $page->assertMissing('@channel-charge-dialog')->assertNoJavaScriptErrors();
+
     expect($owner->currentWorkspace->socialAccounts()->count())->toBe(6);
+});
+
+test('a legacy plan at its cap is asked to move before picking a network, and moves once the owner agrees', function () {
+    $owner = legacyOwnerAtCap();
+    channelChargePreview();
+    test()->mock(ApplyChannelCount::class)
+        ->shouldReceive('movePlan')
+        ->once()
+        ->withArgs(fn (Account $account): bool => $account->is($owner->account));
+
+    $page = openConnectFromChannels($owner);
+    waitForOpen($page, '@channel-charge-dialog');
+    waitFor($page, '@channel-charge-monthly');
+
+    $page->assertMissing('@connect-channel-telegram')
+        ->assertSeeIn('@channel-charge-title', __('billing.channels.dialog.title'))
+        ->assertSeeIn('@channel-charge-monthly', '$94.00')
+        ->assertSeeIn('@channel-charge-due-now', '$74.80')
+        ->assertSeeIn('@channel-charge-tier-101', '$1.00')
+        ->assertSeeIn('@channel-charge-acknowledge', __('billing.channels.dialog.acknowledge', ['amount' => '$94.00']));
+    waitFor($page, '@channel-charge-tier-6 @channel-charge-current-tier');
+    waitForState($page, '@channel-charge-confirm', 'element.disabled');
+
+    $page->click('@channel-charge-acknowledge');
+    waitForState($page, '@channel-charge-confirm', '! element.disabled');
+    $page->click('@channel-charge-confirm');
+    waitForGone($page, '@channel-charge-dialog');
+    waitFor($page, '@connect-channel-telegram');
 
     $page->assertNoJavaScriptErrors();
 });
 
-test('cancelling the new price leaves the channel unconnected', function () {
-    $owner = channelChargeOwner(5);
+test('declining the move closes the dialog without opening the networks', function () {
+    $owner = legacyOwnerAtCap();
     channelChargePreview();
-    test()->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+    test()->mock(ApplyChannelCount::class)->shouldNotReceive('movePlan');
 
-    $page = openFacebookChargeDialog($owner);
-
+    $page = openConnectFromChannels($owner);
+    waitFor($page, '@channel-charge-cancel');
     $page->click('@channel-charge-cancel');
     waitForGone($page, '@channel-charge-dialog');
 
-    $page->assertVisible('@connect-finish')->assertNoJavaScriptErrors();
-
-    expect($owner->currentWorkspace->socialAccounts()->count())->toBe(5);
+    $page->assertMissing('@connect-channel-telegram')->assertNoJavaScriptErrors();
 });
 
-test('a legacy plan at its cap asks to move to the plan billed per channel', function () {
-    $owner = channelChargeOwner(30);
-    $owner->account->update(['plan_id' => Plan::where('slug', Slug::Socials)->value('id')]);
+test('a declined card on the move says the plan did not change', function () {
+    $owner = legacyOwnerAtCap();
     channelChargePreview();
-    test()->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+    test()->mock(ApplyChannelCount::class)
+        ->shouldReceive('movePlan')
+        ->andThrow(ChannelChargeRefused::declined(CardException::factory('Your card was declined.', 402)));
 
-    $page = openFacebookChargeDialog($owner->fresh());
+    $page = openConnectFromChannels($owner);
+    waitFor($page, '@channel-charge-monthly');
+    $page->click('@channel-charge-acknowledge');
+    waitForState($page, '@channel-charge-confirm', '! element.disabled');
+    $page->click('@channel-charge-confirm');
+    waitForText($page, '[data-sonner-toast]', __('billing.channels.errors.move_refused'));
 
-    $page->assertSeeIn('@channel-charge-title', __('billing.channels.dialog.move_title'))
-        ->assertSeeIn('@channel-charge-description', __('billing.channels.dialog.move_description', ['included' => 30, 'count' => 31, 'monthly' => '$22.00']))
-        ->assertSeeIn('@channel-charge-confirm', __('billing.channels.dialog.move_confirm'))
+    $page->assertMissing('@connect-channel-telegram')->assertNoJavaScriptErrors();
+});
+
+test('an admin who is not the owner is told the owner has to move the plan', function () {
+    $owner = legacyOwnerAtCap();
+    $admin = User::factory()->create(['account_id' => $owner->account_id]);
+    $owner->currentWorkspace->members()->attach($admin->id, membershipPivot('admin'));
+    $admin->update(['current_workspace_id' => $owner->current_workspace_id]);
+    test()->mock(PreviewChannelCharge::class)->shouldNotReceive('execute');
+
+    $page = openConnectFromChannels($admin->fresh());
+    waitForText($page, '[data-sonner-toast]', __('billing.channels.errors.owner_must_move', ['owner' => $owner->name]));
+
+    $page->assertMissing('@channel-charge-dialog')
+        ->assertMissing('@connect-channel-telegram')
         ->assertNoJavaScriptErrors();
 });
 
-test('telegram asks for the new price before issuing its code, and cancelling goes back to the networks', function () {
+test('telegram on the per-channel plan issues its code without asking', function () {
     config()->set('trypost.platforms.telegram.bot_username', 'TryPost_Bot');
     $owner = channelChargeOwner(5);
-    channelChargePreview();
-    test()->mock(ApplyChannelCount::class)
-        ->shouldReceive('execute')
-        ->once()
-        ->withArgs(fn (Account $account, int $channels): bool => $channels === 6);
-    $this->actingAs($owner);
+    test()->mock(PreviewChannelCharge::class)->shouldNotReceive('execute');
 
-    $page = visit(route('app.workspace.channels'));
-    waitFor($page, '@channels-connect');
-    $page->click('@channels-connect');
+    $page = openConnectFromChannels($owner);
     waitFor($page, '@connect-channel-telegram');
     $page->click('@connect-channel-telegram');
-    waitFor($page, '@channel-charge-due-now');
-
-    $page->click('@channel-charge-cancel');
-    waitFor($page, '@connect-channel-telegram');
-
-    $page->click('@connect-channel-telegram');
-    waitFor($page, '@channel-charge-confirm');
-    waitFor($page, '@channel-charge-due-now');
-    $page->click('@channel-charge-confirm');
     waitFor($page, '@telegram-connect-command');
 
-    $page->assertNoJavaScriptErrors();
+    $page->assertMissing('@channel-charge-dialog')->assertNoJavaScriptErrors();
 });

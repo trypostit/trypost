@@ -13,6 +13,7 @@ use App\Support\Billing\SubscriptionPlanSync;
 use App\Support\Billing\TrackChannelBilling;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Cashier\Exceptions\IncompletePayment;
+use Stripe\Exception\CardException;
 
 class ApplyChannelCount
 {
@@ -28,6 +29,24 @@ class ApplyChannelCount
     {
         Cache::lock("channel_billing:{$account->id}", self::LOCK_SECONDS)
             ->block(self::WAIT_SECONDS, fn () => $this->apply($account->fresh(), max(1, $channels)));
+    }
+
+    /**
+     * @throws ChannelChargeRefused
+     */
+    public function movePlan(Account $account): void
+    {
+        Cache::lock("channel_billing:{$account->id}", self::LOCK_SECONDS)
+            ->block(self::WAIT_SECONDS, function () use ($account): void {
+                $account = $account->fresh();
+                $subscription = $account->subscription(Account::SUBSCRIPTION_NAME);
+
+                if (blank($subscription) || $account->plan?->bills_extra_channels) {
+                    return;
+                }
+
+                $this->moveToPerChannelPlan($account, $subscription, max(1, $account->billableChannelCount()));
+            });
     }
 
     private function apply(Account $account, int $quantity): void
@@ -74,9 +93,13 @@ class ApplyChannelCount
     {
         $plan = Plan::perChannel();
 
-        $subscription->alwaysInvoice()->pendingIfPaymentFails()->swap([
-            $plan->stripe_monthly_price_id => ['quantity' => $quantity],
-        ]);
+        try {
+            $subscription->alwaysInvoice()->errorIfPaymentFails()->swap([
+                $plan->stripe_monthly_price_id => ['quantity' => $quantity],
+            ]);
+        } catch (CardException $exception) {
+            throw ChannelChargeRefused::declined($exception);
+        }
 
         if (SubscriptionPlanSync::allows($subscription->stripe_status)) {
             $account->update(['plan_id' => $plan->id]);

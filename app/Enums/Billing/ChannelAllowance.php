@@ -23,8 +23,8 @@ enum ChannelAllowance: string
     public function needsConsent(): bool
     {
         return match ($this) {
-            self::Charge, self::MovePlan => true,
-            self::Free, self::Subscribe, self::Unlimited => false,
+            self::MovePlan => true,
+            self::Free, self::Charge, self::Subscribe, self::Unlimited => false,
         };
     }
 }

@@ -16,6 +16,7 @@ use App\Support\Admin\Impersonation;
 use Illuminate\Support\Facades\Bus;
 use Inertia\Testing\AssertableInertia;
 use Stripe\ApiRequestor;
+use Stripe\Exception\CardException;
 use Stripe\HttpClient\ClientInterface;
 
 afterEach(function () {
@@ -110,13 +111,13 @@ test('moving charges every channel on the per-channel plan', function () {
 
 test('a refused card on the move stays on the review screen with the reason', function () {
     reviewLegacyAccount(31);
-    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->andThrow(ChannelChargeRefused::pastDue());
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->andThrow(ChannelChargeRefused::declined(CardException::factory('Your card was declined.', 402)));
 
     $this->actingAs($this->owner)
         ->from(route('app.billing.channels.review'))
         ->post(route('app.billing.channels.review.move'))
         ->assertRedirect(route('app.billing.channels.review'))
-        ->assertSessionHasErrors(['channels' => __('billing.channels.errors.past_due')]);
+        ->assertSessionHasErrors(['channels' => __('billing.channels.errors.move_refused')]);
 });
 
 test('removing channels deletes them with their posts', function () {

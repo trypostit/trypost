@@ -83,10 +83,25 @@ export interface Features {
 export interface PendingChannelCharge {
     channels: number;
     included: number;
-    moves_plan: boolean;
 }
 
 export interface ChannelCharge {
     due_now: string;
     monthly: string;
+    tiers: ChannelPriceTier[];
+}
+
+export interface ChannelPriceTier {
+    from: number;
+    up_to: number | null;
+    price: string;
+    flat: boolean;
+}
+
+export interface ChannelConnectCheck {
+    allowed: boolean;
+    can_move: boolean;
+    owner_name: string;
+    channels: number;
+    included: number;
 }

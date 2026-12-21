@@ -10,7 +10,9 @@ use App\Http\Controllers\App\CanvaController;
 use App\Http\Controllers\App\ChangelogEntryReactionController;
 use App\Http\Controllers\App\ChangelogEntryViewController;
 use App\Http\Controllers\App\ChannelChargeController;
+use App\Http\Controllers\App\ChannelConnectCheckController;
 use App\Http\Controllers\App\ChannelController;
+use App\Http\Controllers\App\ChannelPlanController;
 use App\Http\Controllers\App\ChannelPostingScheduleController;
 use App\Http\Controllers\App\ChannelQueueController;
 use App\Http\Controllers\App\ChannelReviewController;
@@ -230,6 +232,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class,
 
     Route::get('settings/workspace/channels', [ChannelController::class, 'index'])->name('app.workspace.channels');
     Route::put('settings/workspace/channels/order', [ChannelController::class, 'reorder'])->name('app.channels.reorder');
+    Route::post('channels/connect-check', [ChannelConnectCheckController::class, 'store'])->middleware('throttle:30,1')->name('app.channels.connect-check.store');
     Route::get('channels/{account}/publish', [ChannelController::class, 'publish'])->name('app.channels.publish');
     Route::get('channels/{account}/grid', [ChannelController::class, 'grid'])->name('app.channels.grid');
     Route::get('channels/{account}/calendar/{view?}', [ChannelController::class, 'calendar'])
@@ -448,6 +451,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class,
     Route::post('settings/account/billing/change-plan', [BillingController::class, 'changePlan'])->name('app.billing.change-plan');
     Route::post('settings/account/billing/checkout', [BillingController::class, 'checkout'])->name('app.billing.checkout');
     Route::get('settings/account/billing/channels/preview', [ChannelChargeController::class, 'show'])->middleware('throttle:30,1')->name('app.billing.channels.preview');
+    Route::post('settings/account/billing/channels/move', [ChannelPlanController::class, 'store'])->name('app.billing.channels.move.store');
     Route::get('settings/account/billing/channels/review', [ChannelReviewController::class, 'show'])->name('app.billing.channels.review');
     Route::post('settings/account/billing/channels/review/move', [ChannelReviewController::class, 'move'])->name('app.billing.channels.review.move');
     Route::delete('settings/account/billing/channels/review', [ChannelReviewController::class, 'destroy'])->name('app.billing.channels.review.destroy');

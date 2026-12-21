@@ -66,7 +66,7 @@ test('the billing page shows the current plan and offers the per-channel plan in
         ->assertMissing('@plan-interval-yearly')
         ->assertSeeIn('@plan-select-channels', 'Choose Socials')
         ->assertSeeIn('@plan-price-channels', '$19')
-        ->assertSeeIn('@plan-feature-label-channels-channels', '5 social accounts included')
+        ->assertSeeIn('@plan-feature-label-channels-channels', __('billing.plans.features.channels_included', ['count' => 5]))
         ->assertRoute('app.billing.index')
         ->assertNoJavaScriptErrors();
 });
