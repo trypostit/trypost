@@ -50,4 +50,5 @@ return [
     'plan_terms' => '이후 :price/월. 언제든지 해지 가능',
     'plan_checkout_button' => '내 계정 활성화',
     'plan_cancel_anytime' => '언제든지 해지 가능',
+    'plan_extra_channels' => '처음 :count개 이후 채널당 +:price/월',
 ];

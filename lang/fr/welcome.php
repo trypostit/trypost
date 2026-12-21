@@ -50,4 +50,5 @@ return [
     'plan_terms' => 'Puis :price/mois. Annulez à tout moment',
     'plan_checkout_button' => 'Activer mon compte',
     'plan_cancel_anytime' => 'Annulez à tout moment',
+    'plan_extra_channels' => '+:price/mois par canal au-delà des :count premiers',
 ];

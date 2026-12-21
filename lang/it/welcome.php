@@ -50,4 +50,5 @@ return [
     'plan_terms' => 'Poi :price/mese. Disdici quando vuoi',
     'plan_checkout_button' => 'Attiva il mio account',
     'plan_cancel_anytime' => 'Disdici quando vuoi',
+    'plan_extra_channels' => '+:price/mese per ogni canale oltre i primi :count',
 ];

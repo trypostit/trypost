@@ -50,4 +50,5 @@ return [
     'plan_terms' => 'Sonra :price/ay. İstediğin zaman iptal et',
     'plan_checkout_button' => 'Hesabımı etkinleştir',
     'plan_cancel_anytime' => 'İstediğin zaman iptal et',
+    'plan_extra_channels' => 'İlk :count kanaldan sonra kanal başına +:price/ay',
 ];

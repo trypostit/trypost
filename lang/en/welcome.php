@@ -50,4 +50,5 @@ return [
     'plan_terms' => 'Then :price/month. Cancel anytime',
     'plan_checkout_button' => 'Activate my account',
     'plan_cancel_anytime' => 'Cancel anytime',
+    'plan_extra_channels' => '+:price/month for each channel after the first :count',
 ];

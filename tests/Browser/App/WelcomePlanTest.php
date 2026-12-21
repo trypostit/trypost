@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\User\Goal;
+use App\Enums\User\Locale;
 use App\Enums\User\Persona;
 use App\Enums\User\PreviousSoftware;
 use App\Models\Offer;
@@ -189,6 +190,7 @@ test('the plan step shows the free trial offer, what is included and the G2 rati
         ->assertVisible('@plan-networks-info-channels')
         ->assertSeeIn('@welcome-plan-continue', 'Start free trial')
         ->assertSeeIn('@welcome-plan-terms', 'Then $19/month. Cancel anytime')
+        ->assertSeeIn('@plan-price-extra-channels-channels', '+$3/month for each channel after the first 5')
         ->assertMissing('@welcome-plan-offer')
         ->assertVisible('@welcome-step-plan')
         ->assertNoJavaScriptErrors();
@@ -228,6 +230,7 @@ test('the plan step shows the full price without an offer, even when a trial off
         ->assertMissing('@plan-price-suffix-channels')
         ->assertSeeIn('@welcome-plan-continue', 'Activate my account')
         ->assertSeeIn('@welcome-plan-terms', 'Cancel anytime')
+        ->assertSeeIn('@plan-price-extra-channels-channels', '+$3/month for each channel after the first 5')
         ->assertDontSee('7 days')
         ->assertNoJavaScriptErrors();
 
@@ -444,5 +447,20 @@ test('a trial without a card says so under the button', function () {
         ->assertSeeIn('@welcome-plan-terms', 'No credit card required')
         ->assertDontSee('Cancel anytime')
         ->assertDontSee('Then $19/month')
+        ->assertNoJavaScriptErrors();
+});
+
+test('the plan step prices the extra channels in the language the owner reads', function () {
+    config(['trypost.self_hosted' => false]);
+    $owner = welcomeOwnerOnPlanStep();
+    $owner->update(['locale' => Locale::PtBR]);
+
+    $this->actingAs($owner->fresh());
+
+    $page = visit(route('app.welcome.plan'));
+    waitFor($page, '@welcome-plan-continue');
+
+    $page->assertSeeIn('@plan-price-channels', 'R$ 95')
+        ->assertSeeIn('@plan-price-extra-channels-channels', '+R$ 15/mês por canal além dos 5 primeiros')
         ->assertNoJavaScriptErrors();
 });

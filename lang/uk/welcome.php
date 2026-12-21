@@ -50,4 +50,5 @@ return [
     'plan_terms' => 'Потім :price/міс. Скасування будь-коли',
     'plan_checkout_button' => 'Активувати мій акаунт',
     'plan_cancel_anytime' => 'Скасування будь-коли',
+    'plan_extra_channels' => '+:price/міс. за кожен канал понад перші :count',
 ];

@@ -50,4 +50,5 @@ return [
     'plan_terms' => 'Depois, :price/mês. Cancele quando quiser',
     'plan_checkout_button' => 'Ativar minha conta',
     'plan_cancel_anytime' => 'Cancele quando quiser',
+    'plan_extra_channels' => '+:price/mês por canal além dos :count primeiros',
 ];

@@ -50,4 +50,5 @@ return [
     'plan_terms' => 'Lalu :price/bulan. Batalkan kapan saja',
     'plan_checkout_button' => 'Aktifkan akunku',
     'plan_cancel_anytime' => 'Batalkan kapan saja',
+    'plan_extra_channels' => '+:price/bulan per kanal setelah :count kanal pertama',
 ];

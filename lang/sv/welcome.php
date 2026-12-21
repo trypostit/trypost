@@ -50,4 +50,5 @@ return [
     'plan_terms' => 'Därefter :price/månad. Avsluta när som helst',
     'plan_checkout_button' => 'Aktivera mitt konto',
     'plan_cancel_anytime' => 'Avsluta när som helst',
+    'plan_extra_channels' => '+:price/månad för varje kanal efter de första :count',
 ];

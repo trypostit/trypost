@@ -55,6 +55,15 @@ const priceCopy = computed((): PriceCopy => {
     };
 });
 
+type Translate = (key: string, replacements?: Record<string, string>) => string;
+
+const extraChannelsLine = ($t: Translate): string => {
+    return $t('welcome.plan_extra_channels', {
+        price: $t(`billing.subscribe.prices.${props.plan.slug}.extra_channel`),
+        count: String(props.plan.included_channels),
+    });
+};
+
 const form = useForm({});
 
 const {
@@ -192,6 +201,11 @@ const submit = (): void => {
                         class="text-base text-foreground"
                         :data-testid="`plan-price-suffix-${plan.slug}`"
                         >{{ $t(priceCopy.period) }}</span
+                    >
+                    <span
+                        class="text-sm text-muted-foreground"
+                        :data-testid="`plan-price-extra-channels-${plan.slug}`"
+                        >{{ extraChannelsLine($t) }}</span
                     >
                 </div>
             </div>

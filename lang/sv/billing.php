@@ -13,6 +13,7 @@ return [
         'prices' => [
             'channels' => [
                 'monthly' => '$19',
+                'extra_channel' => '$3',
             ],
             'socials' => [
                 'monthly' => '$19',

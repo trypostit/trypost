@@ -50,4 +50,5 @@ return [
     'plan_terms' => 'ثم :price/شهر. ألغِ في أي وقت',
     'plan_checkout_button' => 'فعّل حسابي',
     'plan_cancel_anytime' => 'ألغِ في أي وقت',
+    'plan_extra_channels' => '+:price/شهريًا لكل قناة بعد أول :count',
 ];

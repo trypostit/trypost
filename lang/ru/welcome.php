@@ -50,4 +50,5 @@ return [
     'plan_terms' => 'Затем :price/мес. Отмена в любой момент',
     'plan_checkout_button' => 'Активировать мой аккаунт',
     'plan_cancel_anytime' => 'Отмена в любой момент',
+    'plan_extra_channels' => '+:price/мес. за каждый канал сверх первых :count',
 ];

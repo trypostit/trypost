@@ -50,4 +50,5 @@ return [
     'plan_terms' => 'その後は:price/月。いつでも解約できます',
     'plan_checkout_button' => 'アカウントを有効にする',
     'plan_cancel_anytime' => 'いつでも解約できます',
+    'plan_extra_channels' => '最初の:count件以降は1件あたり +:price/月',
 ];

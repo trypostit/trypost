@@ -50,4 +50,5 @@ return [
     'plan_terms' => 'Danach :price/Monat. Jederzeit kündbar',
     'plan_checkout_button' => 'Mein Konto aktivieren',
     'plan_cancel_anytime' => 'Jederzeit kündbar',
+    'plan_extra_channels' => '+:price/Monat für jeden Kanal nach den ersten :count',
 ];

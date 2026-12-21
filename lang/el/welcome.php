@@ -50,4 +50,5 @@ return [
     'plan_terms' => 'Μετά :price/μήνα. Ακύρωση οποτεδήποτε',
     'plan_checkout_button' => 'Ενεργοποίηση λογαριασμού',
     'plan_cancel_anytime' => 'Ακύρωση οποτεδήποτε',
+    'plan_extra_channels' => '+:price/μήνα για κάθε κανάλι μετά τα πρώτα :count',
 ];

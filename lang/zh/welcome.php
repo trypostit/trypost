@@ -50,4 +50,5 @@ return [
     'plan_terms' => '之后 :price/月，随时取消',
     'plan_checkout_button' => '激活我的账户',
     'plan_cancel_anytime' => '随时取消',
+    'plan_extra_channels' => '前 :count 个之后，每个频道 +:price/月',
 ];
