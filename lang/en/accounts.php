@@ -43,6 +43,7 @@ return [
         'error_generic' => 'Could not start the connection. Please try again.',
         'network_taken' => 'This workspace already has a Telegram channel connected. Disconnect it first.',
         'wrong_chat' => 'Post the command in the channel you are reconnecting.',
+        'not_covered' => 'Your plan doesn\'t cover this channel yet. Close this and connect it again to add it.',
         'busy' => 'Another connection is still finishing. Post the command again in a moment.',
         'help' => [
             'channel_admins' => 'Add administrators to a channel',

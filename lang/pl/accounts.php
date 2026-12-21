@@ -43,6 +43,7 @@ return [
         'error_generic' => 'Nie udało się rozpocząć łączenia. Spróbuj ponownie.',
         'network_taken' => 'Ta przestrzeń robocza ma już połączony kanał Telegram. Najpierw go rozłącz.',
         'wrong_chat' => 'Opublikuj polecenie w kanale, który ponownie łączysz.',
+        'not_covered' => 'Twój plan nie obejmuje jeszcze tego kanału. Zamknij to okno i połącz go ponownie, aby go dodać.',
         'busy' => 'Inne łączenie wciąż się kończy. Wyślij polecenie ponownie za chwilę.',
         'help' => [
             'channel_admins' => 'Dodawanie administratorów do kanału',

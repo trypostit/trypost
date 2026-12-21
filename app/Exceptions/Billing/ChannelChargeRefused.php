@@ -25,6 +25,11 @@ class ChannelChargeRefused extends RuntimeException
         return $exception;
     }
 
+    public static function notCovered(): self
+    {
+        return new self('The plan does not cover this channel yet.');
+    }
+
     public static function ownerMustAdd(string $owner): self
     {
         return new self(__('billing.channels.errors.owner_must_add', ['owner' => $owner]));

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Billing\ApplyChannelCount;
+use App\Actions\Billing\ReserveChannels;
 use App\Actions\Workspace\PurgeWorkspace;
 use App\Enums\Plan\Slug;
 use App\Jobs\Billing\ShrinkChannelQuantity;
@@ -11,6 +12,7 @@ use App\Models\Plan;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
@@ -33,6 +35,37 @@ test('the subscription follows the channels left', function () {
         ->withArgs(fn (Account $charged, int $channels): bool => $charged->is($account) && $channels === 7);
 
     (new ShrinkChannelQuantity($account->id))->handle(app(ApplyChannelCount::class));
+});
+
+test('a shrink waits while channels are being reserved, so it never lowers one just paid for', function () {
+    $account = shrinkingAccount(Slug::Channels, 7, quantity: 9);
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+    $reservation = Cache::lock("channel_reservation:{$account->id}", 60);
+    $reservation->get();
+
+    $job = (new ShrinkChannelQuantity($account->id))->withFakeQueueInteractions();
+    $job->handle(app(ApplyChannelCount::class));
+
+    $job->assertReleased(ShrinkChannelQuantity::RETRY_SECONDS);
+    $reservation->release();
+});
+
+test('a charge that fails to connect lowers the quantity after the reservation is released', function () {
+    $owner = workspaceOwner();
+    $owner->account->update(['plan_id' => Plan::where('slug', Slug::Channels)->value('id')]);
+    subscribeAccount($owner->account, ['quantity' => 6]);
+    SocialAccount::factory()->count(6)->create(['workspace_id' => $owner->current_workspace_id]);
+    $applied = [];
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->twice()
+        ->andReturnUsing(function (Account $account, int $channels) use (&$applied): void {
+            $applied[] = $channels;
+            $account->subscription()->update(['quantity' => $channels]);
+        });
+
+    expect(fn () => app(ReserveChannels::class)->execute($owner->account, $owner, 1, true, fn () => throw new RuntimeException('connect failed')))
+        ->toThrow(RuntimeException::class);
+
+    expect($applied)->toBe([7, 6]);
 });
 
 test('nothing changes when the subscription already matches', function () {

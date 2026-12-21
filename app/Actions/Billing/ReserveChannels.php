@@ -10,13 +10,14 @@ use App\Exceptions\Billing\ChannelChargeRefused;
 use App\Jobs\Billing\ShrinkChannelQuantity;
 use App\Models\Account;
 use App\Models\User;
+use App\Support\Admin\Impersonation;
 use Closure;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 class ReserveChannels
 {
-    private const int LOCK_SECONDS = 60;
+    public const int LOCK_SECONDS = 60;
 
     private const int WAIT_SECONDS = 15;
 
@@ -36,19 +37,44 @@ class ReserveChannels
      */
     public function execute(Account $account, User $user, int $adding, bool $confirmed, Closure $connect): mixed
     {
-        return Cache::lock("channel_reservation:{$account->id}", self::LOCK_SECONDS)
-            ->block(self::WAIT_SECONDS, function () use ($account, $user, $adding, $confirmed, $connect): mixed {
-                $charged = $this->charge($account->fresh(), $user, $adding, $confirmed);
+        $charged = false;
 
-                try {
+        try {
+            return Cache::lock("channel_reservation:{$account->id}", self::LOCK_SECONDS)
+                ->block(self::WAIT_SECONDS, function () use ($account, $user, $adding, $confirmed, $connect, &$charged): mixed {
+                    $charged = $this->charge($account->fresh(), $user, $adding, $confirmed);
+
                     return $connect();
-                } catch (Throwable $exception) {
-                    if ($charged) {
-                        ShrinkChannelQuantity::queueFor($account->id);
-                    }
+                });
+        } catch (Throwable $exception) {
+            if ($charged) {
+                ShrinkChannelQuantity::queueFor($account->id);
+            }
 
-                    throw $exception;
+            throw $exception;
+        }
+    }
+
+    /**
+     * For a channel stored without its owner at hand (a Telegram code posted
+     * later): it is stored only when the plan already covers it.
+     *
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $connect
+     * @return TResult
+     *
+     * @throws ChannelChargeRefused
+     */
+    public function withoutCharge(Account $account, int $adding, Closure $connect): mixed
+    {
+        return Cache::lock("channel_reservation:{$account->id}", self::LOCK_SECONDS)
+            ->block(self::WAIT_SECONDS, function () use ($account, $adding, $connect): mixed {
+                if (! $account->fresh()->channelAllowance($adding)->coversWithoutCharge()) {
+                    throw ChannelChargeRefused::notCovered();
                 }
+
+                return $connect();
             });
     }
 
@@ -65,6 +91,10 @@ class ReserveChannels
         }
 
         if ($user->cannot('manageBilling', $account)) {
+            throw ChannelChargeRefused::ownerMustAdd($account->owner->name);
+        }
+
+        if (Impersonation::isActive()) {
             throw ChannelChargeRefused::ownerMustAdd($account->owner->name);
         }
 

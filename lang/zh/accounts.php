@@ -43,6 +43,7 @@ return [
         'error_generic' => '无法启动连接，请重试。',
         'network_taken' => '此工作区已连接了一个 Telegram 频道。请先断开该连接。',
         'wrong_chat' => '请在你要重新连接的频道中发送该命令。',
+        'not_covered' => '你的套餐尚未包含此频道。关闭后重新连接即可添加。',
         'busy' => '另一个连接仍在完成中，请稍后重新发送该命令。',
         'help' => [
             'channel_admins' => '为频道添加管理员',

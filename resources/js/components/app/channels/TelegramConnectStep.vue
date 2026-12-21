@@ -125,7 +125,12 @@ useWorkspaceEcho<{ nonce: string; account_id: string | null; created: boolean }>
     },
 );
 
-const KNOWN_CONNECT_ERRORS = ['network_taken', 'wrong_chat', 'busy'];
+const KNOWN_CONNECT_ERRORS = [
+    'network_taken',
+    'wrong_chat',
+    'busy',
+    'not_covered',
+];
 
 useWorkspaceEcho<{ nonce: string; reason: string }>(
     '.telegram.connect.failed',

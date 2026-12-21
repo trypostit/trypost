@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions\SocialAccount;
 
+use App\Actions\Billing\ReserveChannels;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
 use App\Events\TelegramChannelConnected;
 use App\Events\TelegramConnectFailed;
+use App\Exceptions\Billing\ChannelChargeRefused;
 use App\Exceptions\SocialAccount\NetworkAlreadyConnectedException;
 use App\Jobs\PostHog\TrackSocialAccountConnected;
 use App\Models\SocialAccount;
@@ -45,6 +47,43 @@ class ConnectTelegramChannel
             return null;
         }
 
+        try {
+            $account = app(ReserveChannels::class)->withoutCharge(
+                $workspace->account,
+                self::addedChannels($workspace, $chatId, $reconnect),
+                fn (): ?SocialAccount => self::link($workspace, $chat, $chatId, $username, $nonce, $reconnect),
+            );
+        } catch (ChannelChargeRefused) {
+            TelegramConnectFailed::dispatch($workspace->id, $nonce, 'not_covered');
+
+            return null;
+        }
+
+        if ($account === null) {
+            return null;
+        }
+
+        $created = $account->wasRecentlyCreated && blank($reconnect);
+
+        TelegramChannelConnected::dispatch($workspace->id, $nonce, $account->id, $created);
+
+        rescue(function () use ($created, $account): void {
+            TrackSocialAccountConnected::dispatchIf(
+                $created && PostHogService::isEnabled(),
+                socialAccountId: (string) $account->id,
+                userId: null,
+                source: TrackSocialAccountConnected::SOURCE_TELEGRAM,
+            );
+        });
+
+        return $account;
+    }
+
+    /**
+     * @param  array<string, mixed>  $chat
+     */
+    private static function link(Workspace $workspace, array $chat, string $chatId, ?string $username, string $nonce, ?SocialAccount $reconnect): ?SocialAccount
+    {
         // Consume the code once so a leaked code can't be replayed to link another chat.
         if (! Cache::add("telegram:connect:{$nonce}", true, now()->addMinutes(15))) {
             return null;
@@ -84,20 +123,25 @@ class ConnectTelegramChannel
             return null;
         }
 
-        $created = $account->wasRecentlyCreated && blank($reconnect);
-
-        TelegramChannelConnected::dispatch($workspace->id, $nonce, $account->id, $created);
-
-        rescue(function () use ($created, $account): void {
-            TrackSocialAccountConnected::dispatchIf(
-                $created && PostHogService::isEnabled(),
-                socialAccountId: (string) $account->id,
-                userId: null,
-                source: TrackSocialAccountConnected::SOURCE_TELEGRAM,
-            );
-        });
-
         return $account;
+    }
+
+    private static function addedChannels(Workspace $workspace, string $chatId, ?SocialAccount $reconnect): int
+    {
+        if (filled($reconnect)) {
+            return 0;
+        }
+
+        $connected = $workspace->socialAccounts()
+            ->whereIn('platform', Platform::Telegram->networkPlatformValues())
+            ->where('platform_user_id', $chatId)
+            ->exists();
+
+        if ($connected) {
+            return 0;
+        }
+
+        return 1;
     }
 
     /**

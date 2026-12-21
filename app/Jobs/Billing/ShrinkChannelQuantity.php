@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace App\Jobs\Billing;
 
 use App\Actions\Billing\ApplyChannelCount;
+use App\Actions\Billing\ReserveChannels;
 use App\Models\Account;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Cache;
 
 class ShrinkChannelQuantity implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
+
+    public const int RETRY_SECONDS = 30;
 
     public int $uniqueFor = 600;
 
@@ -37,19 +41,31 @@ class ShrinkChannelQuantity implements ShouldBeUnique, ShouldQueue
 
     public function handle(ApplyChannelCount $applyChannelCount): void
     {
+        $reserved = Cache::lock("channel_reservation:{$this->accountId}", ReserveChannels::LOCK_SECONDS)
+            ->get(fn (): bool => $this->shrink($applyChannelCount));
+
+        if ($reserved === false) {
+            $this->release(self::RETRY_SECONDS);
+        }
+    }
+
+    private function shrink(ApplyChannelCount $applyChannelCount): bool
+    {
         $account = Account::find($this->accountId);
 
         if (! $account?->plan?->bills_extra_channels) {
-            return;
+            return true;
         }
 
         $quantity = $account->subscription(Account::SUBSCRIPTION_NAME)?->quantity;
         $channels = $account->billableChannelCount();
 
         if (blank($quantity) || $channels >= $quantity) {
-            return;
+            return true;
         }
 
         $applyChannelCount->execute($account, $channels);
+
+        return true;
     }
 }

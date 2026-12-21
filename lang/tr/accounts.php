@@ -43,6 +43,7 @@ return [
         'error_generic' => 'Bağlantı başlatılamadı. Lütfen tekrar deneyin.',
         'network_taken' => 'Bu çalışma alanında zaten bağlı bir Telegram kanalı var. Önce bağlantısını kesin.',
         'wrong_chat' => 'Komutu yeniden bağladığınız kanalda paylaşın.',
+        'not_covered' => 'Planınız bu kanalı henüz kapsamıyor. Eklemek için bunu kapatıp kanalı yeniden bağlayın.',
         'busy' => 'Başka bir bağlantı hâlâ tamamlanıyor. Komutu birazdan tekrar gönderin.',
         'help' => [
             'channel_admins' => 'Kanala yönetici ekleme',

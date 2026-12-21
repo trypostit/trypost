@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Enums\Plan\Slug;
 use App\Enums\SocialAccount\Platform;
 use App\Events\TelegramChannelConnected;
 use App\Events\TelegramConnectFailed;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\TokenExpiredException;
 use App\Jobs\PostHog\TrackSocialAccountConnected;
+use App\Models\Plan;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
@@ -573,4 +575,52 @@ it('a telegram connection does not dispatch connected when PostHog is disabled',
 
     expect(SocialAccount::where('platform', Platform::Telegram)->exists())->toBeTrue();
     Bus::assertNotDispatched(TrackSocialAccountConnected::class);
+});
+
+function telegramBilledAccount(Workspace $workspace, int $billed, int $channels): void
+{
+    config(['trypost.self_hosted' => false]);
+    $workspace->account->update(['plan_id' => Plan::where('slug', Slug::Channels)->value('id')]);
+    subscribeAccount($workspace->account, ['quantity' => $billed]);
+    SocialAccount::factory()->count($channels)->create(['workspace_id' => $workspace->id]);
+}
+
+it('refuses a new channel its plan does not cover yet when the code is posted', function () {
+    Http::fake();
+    Event::fake([TelegramConnectFailed::class]);
+    telegramBilledAccount($this->workspace, 6, 6);
+    $code = TelegramConnectCode::issue($this->workspace->id, now()->addMinutes(15));
+
+    $this->withHeader('X-Telegram-Bot-Api-Secret-Token', 'shh-secret')
+        ->postJson(route('telegram.webhook'), telegramUpdate($code))
+        ->assertNoContent();
+
+    expect($this->workspace->socialAccounts()->count())->toBe(6);
+    Event::assertDispatched(TelegramConnectFailed::class, fn (TelegramConnectFailed $event): bool => $event->reason === 'not_covered');
+});
+
+it('links a new channel its plan already covers', function () {
+    Http::fake();
+    telegramBilledAccount($this->workspace, 6, 5);
+    $code = TelegramConnectCode::issue($this->workspace->id, now()->addMinutes(15));
+
+    $this->withHeader('X-Telegram-Bot-Api-Secret-Token', 'shh-secret')
+        ->postJson(route('telegram.webhook'), telegramUpdate($code))
+        ->assertNoContent();
+
+    expect($this->workspace->socialAccounts()->count())->toBe(6);
+});
+
+it('refreshes a chat already connected even when the plan is full', function () {
+    Http::fake();
+    telegramBilledAccount($this->workspace, 6, 5);
+    SocialAccount::factory()->telegram()->create(['workspace_id' => $this->workspace->id, 'platform_user_id' => '-1001234567890']);
+    $code = TelegramConnectCode::issue($this->workspace->id, now()->addMinutes(15));
+
+    $this->withHeader('X-Telegram-Bot-Api-Secret-Token', 'shh-secret')
+        ->postJson(route('telegram.webhook'), telegramUpdate($code))
+        ->assertNoContent();
+
+    expect($this->workspace->socialAccounts()->count())->toBe(6)
+        ->and(SocialAccount::where('platform_user_id', '-1001234567890')->value('display_name'))->toBe('My Channel');
 });

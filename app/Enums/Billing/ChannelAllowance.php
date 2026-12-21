@@ -12,6 +12,14 @@ enum ChannelAllowance: string
     case Subscribe = 'subscribe';
     case Unlimited = 'unlimited';
 
+    public function coversWithoutCharge(): bool
+    {
+        return match ($this) {
+            self::Free, self::Unlimited => true,
+            self::Charge, self::MovePlan, self::Subscribe => false,
+        };
+    }
+
     public function needsConsent(): bool
     {
         return match ($this) {

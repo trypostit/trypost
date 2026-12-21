@@ -5,11 +5,13 @@ declare(strict_types=1);
 use App\Actions\Billing\ApplyChannelCount;
 use App\Actions\Billing\ReserveChannels;
 use App\Enums\Plan\Slug;
+use App\Exceptions\Billing\ChannelChargeRefused;
 use App\Jobs\Billing\ShrinkChannelQuantity;
 use App\Models\Plan;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Admin\Impersonation;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 
@@ -70,4 +72,12 @@ test('a free channel that fails to connect leaves Stripe alone', function () {
     ))->toThrow(RuntimeException::class);
 
     Queue::assertNotPushed(ShrinkChannelQuantity::class);
+});
+
+test('an admin impersonating the owner cannot charge the card', function () {
+    session([Impersonation::SESSION_KEY => admin()->id]);
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+
+    expect(fn () => app(ReserveChannels::class)->execute($this->account->fresh(), $this->owner, 1, true, fn (): bool => true))
+        ->toThrow(ChannelChargeRefused::class, __('billing.channels.errors.owner_must_add', ['owner' => $this->owner->name]));
 });

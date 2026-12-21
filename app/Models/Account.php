@@ -363,6 +363,10 @@ class Account extends Model
             return false;
         }
 
+        if (blank($this->validSubscription())) {
+            return false;
+        }
+
         return $this->billableChannelCount() > $this->includedChannels();
     }
 

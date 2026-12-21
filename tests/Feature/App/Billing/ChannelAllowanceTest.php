@@ -89,6 +89,10 @@ test('the review follows the plan row, so raising the cap releases an account', 
     expect($account->fresh()->mustReviewChannels())->toBeFalse();
 });
 
+test('a legacy account without a subscription has nothing to review, it subscribes', function () {
+    expect(accountOnPlan(Slug::Socials, 31, subscribed: false)->mustReviewChannels())->toBeFalse();
+});
+
 test('self-hosted never reviews channels', function () {
     $account = accountOnPlan(Slug::Socials, 31);
     config(['trypost.self_hosted' => true]);
