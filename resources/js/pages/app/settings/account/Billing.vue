@@ -63,7 +63,12 @@ const props = defineProps<{
     trialEndsAt: string | null;
     subscription: Subscription | null;
     plan: PlanOption | null;
-    channels: { connected: number; included: number; bills_extra: boolean };
+    channels: {
+        connected: number;
+        quantity: number;
+        included: number;
+        bills_extra: boolean;
+    };
     channelCharge?: ChannelCharge | null;
     paymentMethods: PaymentMethod[];
     discount: SubscriptionDiscount | null;
@@ -189,16 +194,8 @@ const canMoveToPerChannel = computed((): boolean => {
 const { pendingMove, moveHttp, askToMove, dismissMove, confirmMove } =
     useMoveChannelPlan(() => router.reload());
 
-const channelsToMove = computed((): number => {
-    if (props.channels.connected > 0) {
-        return props.channels.connected;
-    }
-
-    return 1;
-});
-
 const openMove = (): void => {
-    askToMove({ channels: channelsToMove.value });
+    askToMove({ channels: props.channels.quantity });
 };
 </script>
 

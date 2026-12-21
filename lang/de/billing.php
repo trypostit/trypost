@@ -96,7 +96,7 @@ return [
         ],
         'descriptions' => [
             'started' => 'Abo gestartet',
-            'renewal' => 'Monatliche Verlängerung',
+            'renewal' => 'Abo-Verlängerung',
             'plan_change' => 'Tarifwechsel',
             'top_up' => 'Guthaben aufgeladen',
             'subscription' => 'Abo',

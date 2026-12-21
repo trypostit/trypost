@@ -96,7 +96,7 @@ return [
         ],
         'descriptions' => [
             'started' => 'Langganan dimulai',
-            'renewal' => 'Perpanjangan bulanan',
+            'renewal' => 'Perpanjangan langganan',
             'plan_change' => 'Ganti paket',
             'top_up' => 'Isi saldo',
             'subscription' => 'Langganan',

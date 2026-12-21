@@ -96,7 +96,7 @@ return [
         ],
         'descriptions' => [
             'started' => 'Subscription started',
-            'renewal' => 'Monthly renewal',
+            'renewal' => 'Subscription renewal',
             'plan_change' => 'Plan change',
             'top_up' => 'Balance top-up',
             'subscription' => 'Subscription',

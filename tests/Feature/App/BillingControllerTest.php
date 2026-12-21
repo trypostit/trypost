@@ -741,6 +741,17 @@ test('billing index skips a default that is not a card and marks the subscriptio
         );
 });
 
+test('an account without channels is billed for one', function () {
+    config(['trypost.self_hosted' => false]);
+    subscribeAccount($this->user->account);
+
+    $this->actingAs($this->user)
+        ->get(route('app.billing.index'))
+        ->assertInertia(fn ($page) => $page
+            ->where('channels.connected', 0)
+            ->where('channels.quantity', 1));
+});
+
 test('billing shows the channels connected against what the plan covers', function (Slug $slug, int $included, bool $billsExtra) {
     config(['trypost.self_hosted' => false]);
     $this->user->account->update(['plan_id' => Plan::where('slug', $slug)->value('id')]);
@@ -751,6 +762,7 @@ test('billing shows the channels connected against what the plan covers', functi
         ->get(route('app.billing.index'))
         ->assertInertia(fn ($page) => $page
             ->where('channels.connected', 7)
+            ->where('channels.quantity', 7)
             ->where('channels.included', $included)
             ->where('channels.bills_extra', $billsExtra)
             ->missing('channelCharge'));
@@ -767,8 +779,8 @@ test('the monthly price of a per-channel plan comes from Stripe after the page s
     $this->mock(PreviewChannelCharge::class)->shouldReceive('execute')
         ->withArgs(fn (Account $account, int $channels): bool => $channels === 7)
         ->andReturn(new ChannelCharge('$0.00', '$25.00', [
-            new ChannelPriceTier(from: 1, upTo: 5, price: '$19.00', flat: true, channels: 5, amount: '$19.00'),
-            new ChannelPriceTier(from: 6, upTo: 100, price: '$3.00', flat: false, channels: 2, amount: '$6.00'),
+            new ChannelPriceTier(from: 1, upTo: 5, price: '$19.00', flat: true, channels: 5, amount: '$19.00', unitPrice: '$3.80'),
+            new ChannelPriceTier(from: 6, upTo: 100, price: '$3.00', flat: false, channels: 2, amount: '$6.00', unitPrice: '$3.00'),
         ]));
 
     $this->actingAs($this->user)

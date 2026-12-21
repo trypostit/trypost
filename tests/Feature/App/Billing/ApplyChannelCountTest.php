@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Billing\ApplyChannelCount;
+use App\Enums\Billing\ChannelRefusalReason;
 use App\Enums\Plan\Slug;
 use App\Enums\PostHog\ChannelBillingEvent;
 use App\Exceptions\Billing\ChannelChargeRefused;
@@ -27,6 +28,7 @@ beforeEach(function () {
     Cashier::useSubscriptionModel(RecordingChannelSubscription::class);
     RecordingChannelSubscription::$calls = [];
     RecordingChannelSubscription::$refuses = false;
+    RecordingChannelSubscription::$earlierInvoiceUnpaid = false;
 });
 
 afterEach(function () {
@@ -41,7 +43,7 @@ function accountWithSubscription(Slug $slug, int $quantity): Account
     return $account->fresh();
 }
 
-test('a growing per-channel subscription is invoiced at once and stays as it was when the card fails', function () {
+test('a growing per-channel subscription is invoiced at once, left pending when the card fails', function () {
     app(ApplyChannelCount::class)->execute(accountWithSubscription(Slug::Channels, 5), 6);
 
     expect(RecordingChannelSubscription::$calls)->toBe([
@@ -55,6 +57,27 @@ test('a shrinking per-channel subscription is credited on the next invoice', fun
     expect(RecordingChannelSubscription::$calls)->toBe([
         ['updateQuantity', 6, 'create_prorations', 'default_incomplete'],
     ]);
+});
+
+test('a past due subscription is still lowered when channels go, its earlier unpaid invoice left to Stripe', function () {
+    RecordingChannelSubscription::$earlierInvoiceUnpaid = true;
+    $account = accountWithSubscription(Slug::Channels, 7);
+    $account->subscription(Account::SUBSCRIPTION_NAME)->update(['stripe_status' => StripeSubscription::STATUS_PAST_DUE]);
+
+    app(ApplyChannelCount::class)->execute($account->fresh(), 6);
+
+    expect(RecordingChannelSubscription::$calls)->toBe([
+        ['updateQuantity', 6, 'create_prorations', 'default_incomplete'],
+    ]);
+});
+
+test('an incomplete subscription is never lowered, since nothing was billed yet', function () {
+    $account = accountWithSubscription(Slug::Channels, 7);
+    $account->subscription(Account::SUBSCRIPTION_NAME)->update(['stripe_status' => StripeSubscription::STATUS_INCOMPLETE]);
+
+    app(ApplyChannelCount::class)->execute($account->fresh(), 6);
+
+    expect(RecordingChannelSubscription::$calls)->toBe([]);
 });
 
 test('nothing reaches Stripe when the quantity already matches', function (int $quantity, int $channels) {
@@ -110,6 +133,17 @@ test('moving the plan reaches Stripe only for a legacy subscription', function (
     'no subscription' => [fn (): Account => Account::factory()->create(['plan_id' => Plan::where('slug', Slug::Socials)->value('id')])],
 ]);
 
+test('a past due legacy subscription is never moved, so a failed payment is not charged again', function () {
+    $account = accountWithSubscription(Slug::Socials, 1);
+    $account->subscription(Account::SUBSCRIPTION_NAME)->update(['stripe_status' => StripeSubscription::STATUS_PAST_DUE]);
+    SocialAccount::factory()->count(31)->create(['workspace_id' => Workspace::factory()->create(['account_id' => $account->id])->id]);
+
+    expect(fn () => app(ApplyChannelCount::class)->movePlan($account->fresh()))
+        ->toThrow(fn (ChannelChargeRefused $refusal) => expect($refusal->reason())->toBe(ChannelRefusalReason::PastDue))
+        ->and(RecordingChannelSubscription::$calls)->toBe([])
+        ->and($account->fresh()->plan->slug)->toBe(Slug::Socials);
+});
+
 test('a card declined on moving the plan keeps it and throws', function () {
     RecordingChannelSubscription::$refuses = true;
     $account = accountWithSubscription(Slug::Socials, 1);
@@ -155,7 +189,7 @@ test('a refused card tracks nothing', function () {
     Bus::fake([CaptureAccountEvent::class]);
     RecordingChannelSubscription::$refuses = true;
 
-    rescue(fn () => app(ApplyChannelCount::class)->execute(accountWithSubscription(Slug::Channels, 5), 6), report: false);
+    expect(fn () => app(ApplyChannelCount::class)->execute(accountWithSubscription(Slug::Channels, 5), 6))->toThrow(ChannelChargeRefused::class);
 
     Bus::assertNotDispatched(CaptureAccountEvent::class);
 });
@@ -171,6 +205,8 @@ class RecordingChannelSubscription extends Subscription
 
     public static bool $refuses = false;
 
+    public static bool $earlierInvoiceUnpaid = false;
+
     public function getForeignKey(): string
     {
         return 'subscription_id';
@@ -180,6 +216,11 @@ class RecordingChannelSubscription extends Subscription
     {
         self::$calls[] = ['updateQuantity', $quantity, $this->prorationBehavior, $this->paymentBehavior];
         $this->refuseWhenAsked();
+
+        if (self::$earlierInvoiceUnpaid && $this->confirmIncompletePayment) {
+            self::$refuses = true;
+            $this->refuseWhenAsked();
+        }
 
         return $this;
     }

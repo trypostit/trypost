@@ -17,8 +17,8 @@ class ChannelPlanController extends Controller
     {
         try {
             $applyChannelCount->movePlan($request->user()->account);
-        } catch (ChannelChargeRefused) {
-            throw ValidationException::withMessages(['channels' => __('billing.channels.errors.move_refused')]);
+        } catch (ChannelChargeRefused $refusal) {
+            throw ValidationException::withMessages(['channels' => $refusal->moveMessage()]);
         }
 
         return response()->noContent();

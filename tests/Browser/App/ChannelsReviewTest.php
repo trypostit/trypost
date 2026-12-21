@@ -12,10 +12,17 @@ use App\Models\Plan;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Support\Str;
+use Stripe\ApiRequestor;
 use Stripe\Exception\CardException;
+use Stripe\HttpClient\ClientInterface;
 
 beforeEach(function () {
     config(['trypost.self_hosted' => false]);
+});
+
+afterEach(function () {
+    ApiRequestor::setHttpClient(null);
 });
 
 function channelsReviewOwner(int $channels): User
@@ -68,9 +75,9 @@ test('an owner above the cap removes channels until the plan covers them and goe
 test('an owner above the cap moves to the plan billed per channel after seeing the price', function () {
     $owner = channelsReviewOwner(31);
     $this->actingAs($owner);
-    $this->mock(PreviewChannelCharge::class)->shouldReceive('execute')->andReturn(new ChannelCharge('$80.00', '$97.00'));
-    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
-        ->withArgs(fn (Account $account, int $channels): bool => $channels === 31);
+    $this->mock(PreviewChannelCharge::class)->shouldReceive('execute')->andReturn(new ChannelCharge('$80.00', '$97.00', []));
+    $this->mock(ApplyChannelCount::class)->shouldReceive('movePlan')->once()
+        ->withArgs(fn (Account $account): bool => $account->is($owner->account));
 
     $page = visit(route('app.billing.channels.review'));
     waitFor($page, '@channels-review-move');
@@ -123,8 +130,8 @@ test('the channel list counts the picks and finds a channel by name', function (
 test('a declined card on the move keeps the review screen and says the plan did not change', function () {
     $owner = channelsReviewOwner(31);
     $this->actingAs($owner);
-    $this->mock(PreviewChannelCharge::class)->shouldReceive('execute')->andReturn(new ChannelCharge('$80.00', '$97.00'));
-    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')
+    $this->mock(PreviewChannelCharge::class)->shouldReceive('execute')->andReturn(new ChannelCharge('$80.00', '$97.00', []));
+    $this->mock(ApplyChannelCount::class)->shouldReceive('movePlan')
         ->andThrow(ChannelChargeRefused::chargeRefused(CardException::factory('Your card was declined.', 402)));
 
     $page = visit(route('app.billing.channels.review'));
@@ -155,4 +162,37 @@ test('a member above the cap is told the owner decides, without being asked to c
         ->assertDontSee(__('billing.channels.review.description', ['count' => 31, 'included' => 30]))
         ->assertMissing('@channels-review-move')
         ->assertNoJavaScriptErrors();
+});
+
+test('an owner above the cap who chooses to cancel is sent to cancel the subscription in Stripe', function () {
+    config(['cashier.secret' => 'sk_test_fake', 'services.stripe.portal_cancel_now' => 'bpc_cancel_now']);
+    $owner = channelsReviewOwner(31);
+    $owner->account->forceFill(['stripe_id' => 'cus_review'])->save();
+    $portal = new class implements ClientInterface
+    {
+        /** @var array<string, mixed> */
+        public array $params = [];
+
+        public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
+        {
+            if (Str::endsWith($absUrl, '/billing_portal/sessions')) {
+                $this->params = $params;
+            }
+
+            return [json_encode(['id' => 'bps_1', 'object' => 'billing_portal.session', 'url' => route('app.billing.index', ['tab' => 'payments'])]), 200, []];
+        }
+    };
+    ApiRequestor::setHttpClient($portal);
+    $this->actingAs($owner);
+
+    $page = visit(route('app.billing.channels.review'));
+    waitFor($page, '@channels-review-cancel');
+    $page->click('@channels-review-cancel');
+    waitForState($page, '@channels-review-continue', '! element.disabled');
+    $page->click('@channels-review-continue');
+    waitForCondition($page, "location.search.includes('tab=payments')");
+
+    expect(data_get($portal->params, 'configuration'))->toBe('bpc_cancel_now');
+
+    $page->assertNoJavaScriptErrors();
 });

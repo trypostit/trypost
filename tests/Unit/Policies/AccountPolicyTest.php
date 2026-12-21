@@ -25,7 +25,6 @@ test('swapPlan allows the account owner', function () {
     $response = $this->policy->swapPlan(
         $this->owner,
         $this->account->fresh(),
-        Plan::where('slug', Slug::Workspaces)->firstOrFail(),
     );
 
     expect($response->allowed())->toBeTrue();
@@ -38,7 +37,6 @@ test('swapPlan denies a non-owner', function () {
     $response = $this->policy->swapPlan(
         $member,
         $this->account->fresh(),
-        Plan::where('slug', Slug::Workspaces)->firstOrFail(),
     );
 
     expect($response->denied())->toBeTrue();
@@ -49,7 +47,6 @@ test('swapPlan denies when the account is not subscribed', function () {
     $response = $this->policy->swapPlan(
         $this->owner,
         $this->account->fresh(),
-        Plan::where('slug', Slug::Workspaces)->firstOrFail(),
     );
 
     expect($response->denied())->toBeTrue();

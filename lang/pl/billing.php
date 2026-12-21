@@ -96,7 +96,7 @@ return [
         ],
         'descriptions' => [
             'started' => 'Rozpoczęcie subskrypcji',
-            'renewal' => 'Odnowienie miesięczne',
+            'renewal' => 'Odnowienie subskrypcji',
             'plan_change' => 'Zmiana planu',
             'top_up' => 'Doładowanie salda',
             'subscription' => 'Subskrypcja',

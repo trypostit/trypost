@@ -72,9 +72,9 @@ function channelChargePreview(): void
     test()->mock(PreviewChannelCharge::class)
         ->shouldReceive('execute')
         ->andReturn(new ChannelCharge('$74.80', '$94.00', [
-            new ChannelPriceTier(1, 5, '$19.00', true),
-            new ChannelPriceTier(6, 100, '$3.00', false),
-            new ChannelPriceTier(101, null, '$1.00', false),
+            new ChannelPriceTier(1, 5, '$19.00', true, 5, '$19.00', '$3.80'),
+            new ChannelPriceTier(6, 100, '$3.00', false, 26, '$78.00', '$3.00'),
+            new ChannelPriceTier(101, null, '$1.00', false, 0, '$0.00', '$1.00'),
         ]));
 }
 
@@ -242,7 +242,7 @@ test('the move dialog says when the price could not load and loads it again on r
     $owner = legacyOwnerAtCap();
     test()->mock(PreviewChannelCharge::class)->shouldReceive('execute')->andReturn(
         null,
-        new ChannelCharge('$74.80', '$94.00', [new ChannelPriceTier(1, 5, '$19.00', true)]),
+        new ChannelCharge('$74.80', '$94.00', [new ChannelPriceTier(1, 5, '$19.00', true, 5, '$19.00', '$3.80')]),
     );
 
     $page = openConnectFromChannels($owner);
@@ -327,3 +327,29 @@ test('a connect check that fails still opens the networks, and telegram then ask
 
     $page->assertNoJavaScriptErrors();
 });
+
+test('reconnecting a channel on a legacy plan at its cap never asks to move', function (bool $asOwner) {
+    config()->set('trypost.platforms.telegram.bot_username', 'TryPost_Bot');
+    $owner = legacyOwnerAtCap();
+    $expired = SocialAccount::factory()->telegram()->tokenExpired()->create(['workspace_id' => $owner->current_workspace_id, 'position' => -1]);
+    $owner->currentWorkspace->socialAccounts()->whereKeyNot($expired->id)->latest('id')->first()->delete();
+    $user = $owner;
+
+    if (! $asOwner) {
+        $user = User::factory()->create(['account_id' => $owner->account_id]);
+        $owner->currentWorkspace->members()->attach($user->id, membershipPivot('admin'));
+        $user->update(['current_workspace_id' => $owner->current_workspace_id]);
+    }
+
+    test()->mock(PreviewChannelCharge::class)->shouldNotReceive('execute');
+    test()->actingAs($user->fresh());
+
+    $page = visit(route('app.workspace.channels'));
+    waitFor($page, "@channel-reconnect-{$expired->id}");
+    $page->click("@channel-reconnect-{$expired->id}");
+    waitFor($page, '@telegram-connect-command');
+
+    $page->assertMissing('@channel-charge-dialog')
+        ->assertMissing('[data-sonner-toast]')
+        ->assertNoJavaScriptErrors();
+})->with(['owner' => [true], 'admin' => [false]]);

@@ -96,7 +96,7 @@ return [
         ],
         'descriptions' => [
             'started' => '订阅开始',
-            'renewal' => '每月续订',
+            'renewal' => '订阅续订',
             'plan_change' => '更改套餐',
             'top_up' => '余额充值',
             'subscription' => '订阅',

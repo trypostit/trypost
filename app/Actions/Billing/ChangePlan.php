@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\Billing;
 
 use App\Enums\Billing\CheckoutOrigin;
-use App\Enums\Billing\Interval;
 use App\Models\Account;
 use App\Models\Plan;
 use Illuminate\Support\Facades\Gate;
@@ -19,17 +18,17 @@ class ChangePlan
      * Subscribes a generic trial through Stripe Checkout, charged at once,
      * with a coupon offer the owner claimed meanwhile.
      */
-    public function execute(Account $account, Plan $plan, Interval $interval): Response
+    public function execute(Account $account, Plan $plan): Response
     {
-        $authorization = Gate::inspect('swapPlan', [$account, $plan]);
+        $authorization = Gate::inspect('swapPlan', $account);
 
         if ($authorization->denied()) {
             return back()->with('flash.error', $authorization->message());
         }
 
-        $priceId = $interval->priceIdFor($plan);
+        $priceId = $plan->stripe_monthly_price_id;
 
-        abort_if(blank($priceId), Response::HTTP_UNPROCESSABLE_ENTITY, 'No price configured for this interval');
+        abort_if(blank($priceId), Response::HTTP_UNPROCESSABLE_ENTITY, 'No monthly price configured for this plan');
 
         return $this->checkout->redirect(
             $account,

@@ -245,6 +245,10 @@ const animatesLayout = (): boolean => {
     return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 };
 
+const isChosen = (option: Choice): boolean => {
+    return choice.value === option;
+};
+
 const pick = (option: Choice): void => {
     if (!changesLayout(option)) {
         choice.value = option;
@@ -385,7 +389,7 @@ const proceed = (): void => {
                     :label="choiceLabel($t, option)"
                     :description="choiceDescription($t, option)"
                     :art="welcomeOptionArt(channelsReviewArt, option)"
-                    :selected="choice === option"
+                    :selected="isChosen(option)"
                     :testid="`channels-review-${option}`"
                     @select="pick(option)"
                 />

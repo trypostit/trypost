@@ -5,7 +5,6 @@ export interface PlanOption {
     slug: string;
     name: string;
     included_channels: number;
-    bills_extra_channels: boolean;
 }
 
 export const PRICED_PLAN_SLUGS = ['socials', 'workspaces'] as const;
@@ -38,7 +37,7 @@ export interface ChannelPriceTier {
     price: string;
     flat: boolean;
     channels: number;
-    amount: string | null;
+    amount: string;
     unit_price: string | null;
 }
 

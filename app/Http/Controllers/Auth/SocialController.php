@@ -16,7 +16,6 @@ use App\Exceptions\SocialAccount\ConnectFlowException;
 use App\Exceptions\SocialAccount\NetworkAlreadyConnectedException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\FinishSocialConnectionRequest;
-use App\Jobs\Billing\ShrinkChannelQuantity;
 use App\Jobs\PostHog\TrackSocialAccountConnected;
 use App\Jobs\PostHog\TrackSocialAccountRemoved;
 use App\Jobs\RevokeGoogleGrant;
@@ -77,8 +76,6 @@ class SocialController extends Controller
         } catch (QueueBusyException $exception) {
             return back()->with('flash.error', $exception->getMessage());
         }
-
-        ShrinkChannelQuantity::queueFor($workspace->account_id);
 
         rescue(function () use ($request, $account): void {
             TrackSocialAccountRemoved::dispatchIf(

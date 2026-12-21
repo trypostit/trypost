@@ -19,6 +19,7 @@ use App\Support\Admin\Impersonation;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
+use Mockery\MockInterface;
 use Stripe\ApiRequestor;
 use Stripe\Exception\CardException;
 use Stripe\HttpClient\ClientInterface;
@@ -105,8 +106,8 @@ test('the review screen leaves for billing once nothing needs review', function 
 
 test('moving charges every channel on the per-channel plan', function () {
     reviewLegacyAccount(31);
-    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
-        ->withArgs(fn ($account, int $channels): bool => $account->is($this->account) && $channels === 31);
+    $this->mock(ApplyChannelCount::class)->shouldReceive('movePlan')->once()
+        ->withArgs(fn ($account): bool => $account->is($this->account));
 
     $this->actingAs($this->owner)
         ->post(route('app.billing.channels.review.move'))
@@ -115,7 +116,7 @@ test('moving charges every channel on the per-channel plan', function () {
 
 test('a refused card on the move stays on the review screen with the reason', function () {
     reviewLegacyAccount(31);
-    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->andThrow(ChannelChargeRefused::chargeRefused(CardException::factory('Your card was declined.', 402)));
+    $this->mock(ApplyChannelCount::class)->shouldReceive('movePlan')->andThrow(ChannelChargeRefused::chargeRefused(CardException::factory('Your card was declined.', 402)));
 
     $this->actingAs($this->owner)
         ->from(route('app.billing.channels.review'))
@@ -169,9 +170,10 @@ test('a busy queue on a later channel still gives back the channels already remo
     Queue::fake([ShrinkChannelQuantity::class]);
     reviewLegacyAccount(31);
     $channels = $this->workspace->socialAccounts()->take(2)->get();
-    $disconnect = $this->mock(DisconnectChannel::class);
-    $disconnect->shouldReceive('execute')->once()->ordered();
-    $disconnect->shouldReceive('execute')->once()->ordered()->andThrow(new QueueBusyException);
+    $this->partialMock(DisconnectChannel::class, function (MockInterface $disconnect): void {
+        $disconnect->shouldReceive('execute')->once()->ordered()->passthru();
+        $disconnect->shouldReceive('execute')->once()->ordered()->andThrow(new QueueBusyException);
+    });
 
     $this->actingAs($this->owner)
         ->from(route('app.billing.channels.review'))
@@ -179,6 +181,27 @@ test('a busy queue on a later channel still gives back the channels already remo
         ->assertSessionHasErrors(['channels' => __('posts.errors.queue_busy')]);
 
     Queue::assertPushed(ShrinkChannelQuantity::class, fn (ShrinkChannelQuantity $job): bool => $job->accountId === $this->owner->account_id);
+});
+
+test('removing channels once nothing needs review leaves for billing without removing any', function () {
+    reviewLegacyAccount(30);
+    $channels = $this->workspace->socialAccounts()->take(2)->get();
+
+    $this->actingAs($this->owner)
+        ->delete(route('app.billing.channels.review.destroy'), ['channels' => $channels->pluck('id')->all()])
+        ->assertRedirect(route('app.billing.index'));
+
+    expect($this->workspace->socialAccounts()->count())->toBe(30);
+});
+
+test('a past due account is told to update its card before moving from the review', function () {
+    reviewLegacyAccount(31);
+    $this->mock(ApplyChannelCount::class)->shouldReceive('movePlan')->andThrow(ChannelChargeRefused::pastDue());
+
+    $this->actingAs($this->owner)
+        ->from(route('app.billing.channels.review'))
+        ->post(route('app.billing.channels.review.move'))
+        ->assertSessionHasErrors(['channels' => __('billing.channels.errors.past_due')]);
 });
 
 test('removing a channel of another account is refused', function () {
@@ -258,7 +281,7 @@ test('each review choice is tracked', function (string $method, string $route, a
     Bus::fake([CaptureAccountEvent::class]);
     reviewLegacyAccount(31);
     $this->account->forceFill(['stripe_id' => 'cus_review'])->save();
-    $this->mock(ApplyChannelCount::class)->shouldReceive('execute');
+    $this->mock(ApplyChannelCount::class)->shouldReceive('movePlan');
     ApiRequestor::setHttpClient(new class implements ClientInterface
     {
         public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array

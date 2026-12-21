@@ -210,6 +210,20 @@ test('telegram on a legacy cap moves the plan on the channels it has once confir
     Queue::assertNotPushed(ShrinkChannelQuantity::class);
 });
 
+test('telegram on a legacy cap whose card is declined on the move issues no code and gives nothing back', function () {
+    Queue::fake([ShrinkChannelQuantity::class]);
+    chargedChannelsAccount(Slug::Socials, 30);
+    $this->mock(ApplyChannelCount::class)->shouldReceive('movePlan')->once()->andThrow(ChannelChargeRefused::chargeRefused());
+
+    $this->actingAs($this->owner)
+        ->postJson(route('app.social.telegram.connect'), ['confirm_charge' => true])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['confirm_charge' => __('billing.channels.errors.charge_refused')])
+        ->assertJsonMissingPath('code');
+
+    Queue::assertNotPushed(ShrinkChannelQuantity::class);
+});
+
 test('reconnecting telegram never asks to pay', function () {
     chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
     $telegram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Telegram]);

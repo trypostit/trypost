@@ -115,6 +115,16 @@ test('a declined card keeps the plan and says why', function () {
         ->assertJsonValidationErrors(['channels' => __('billing.channels.errors.move_refused')]);
 });
 
+test('a past due account is told to update its card before moving', function () {
+    moveChannelPlanAccount(Slug::Socials, 30);
+    $this->mock(ApplyChannelCount::class)->shouldReceive('movePlan')->andThrow(ChannelChargeRefused::pastDue());
+
+    $this->actingAs($this->owner)
+        ->postJson(route('app.billing.channels.move.store'))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['channels' => __('billing.channels.errors.past_due')]);
+});
+
 test('only the owner moves the plan', function () {
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('movePlan');
 

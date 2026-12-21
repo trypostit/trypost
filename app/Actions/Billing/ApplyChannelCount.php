@@ -11,8 +11,12 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use App\Support\Billing\SubscriptionPlanSync;
 use App\Support\Billing\TrackChannelBilling;
+use Carbon\CarbonInterface;
+use Closure;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Laravel\Cashier\Exceptions\IncompletePayment;
+use Stripe\Exception\ApiErrorException;
 use Stripe\Exception\CardException;
 
 class ApplyChannelCount
@@ -27,12 +31,7 @@ class ApplyChannelCount
      */
     public function execute(Account $account, int $channels): void
     {
-        if (config('trypost.self_hosted')) {
-            return;
-        }
-
-        Cache::lock("channel_billing:{$account->id}", self::LOCK_SECONDS)
-            ->block(self::WAIT_SECONDS, fn () => $this->apply($account->fresh(), max(1, $channels)));
+        $this->locked($account, fn () => $this->apply($account->fresh(), max(1, $channels)));
     }
 
     /**
@@ -40,21 +39,56 @@ class ApplyChannelCount
      */
     public function movePlan(Account $account): void
     {
+        $this->locked($account, function () use ($account): void {
+            $account = $account->fresh();
+            $subscription = $account->subscription(Account::SUBSCRIPTION_NAME);
+
+            if (blank($subscription) || $account->plan?->bills_extra_channels) {
+                return;
+            }
+
+            $this->moveToPerChannelPlan($account, $subscription, $account->billedChannelQuantity());
+        });
+    }
+
+    private function cancelledUntil(Subscription $subscription): ?CarbonInterface
+    {
+        if (! $subscription->onGracePeriod()) {
+            return null;
+        }
+
+        return $subscription->ends_at;
+    }
+
+    /**
+     * A swap always turns a scheduled cancellation off and restarts the period,
+     * and Stripe refuses cancel_at next to the cancel_at_period_end Cashier
+     * sends, so the cancellation is put back on its old day once moved.
+     */
+    private function keepCancellation(Subscription $subscription, CarbonInterface $cancelledUntil): void
+    {
+        try {
+            $subscription->updateStripeSubscription(['cancel_at' => $cancelledUntil->getTimestamp()]);
+        } catch (ApiErrorException $exception) {
+            Log::error('A moved subscription lost the cancellation its owner scheduled.', [
+                'subscription' => $subscription->stripe_id,
+                'cancel_at' => $cancelledUntil->toIso8601String(),
+                'error' => $exception->getMessage(),
+            ]);
+
+            return;
+        }
+
+        $subscription->forceFill(['ends_at' => $cancelledUntil])->save();
+    }
+
+    private function locked(Account $account, Closure $work): void
+    {
         if (config('trypost.self_hosted')) {
             return;
         }
 
-        Cache::lock("channel_billing:{$account->id}", self::LOCK_SECONDS)
-            ->block(self::WAIT_SECONDS, function () use ($account): void {
-                $account = $account->fresh();
-                $subscription = $account->subscription(Account::SUBSCRIPTION_NAME);
-
-                if (blank($subscription) || $account->plan?->bills_extra_channels) {
-                    return;
-                }
-
-                $this->moveToPerChannelPlan($account, $subscription, max(1, $account->billableChannelCount()));
-            });
+        Cache::lock("channel_billing:{$account->id}", self::LOCK_SECONDS)->block(self::WAIT_SECONDS, $work);
     }
 
     private function apply(Account $account, int $quantity): void
@@ -88,8 +122,12 @@ class ApplyChannelCount
             return;
         }
 
+        if ($quantity < $previous && $subscription->incomplete()) {
+            return;
+        }
+
         if ($quantity < $previous) {
-            $subscription->updateQuantity($quantity);
+            $subscription->ignoreIncompletePayments()->updateQuantity($quantity);
         } else {
             $this->growQuantity($subscription, $quantity);
         }
@@ -122,7 +160,12 @@ class ApplyChannelCount
 
     private function moveToPerChannelPlan(Account $account, Subscription $subscription, int $quantity): void
     {
+        if ($subscription->pastDue()) {
+            throw ChannelChargeRefused::pastDue();
+        }
+
         $plan = Plan::perChannel();
+        $cancelledUntil = $this->cancelledUntil($subscription);
 
         try {
             $subscription->alwaysInvoice()->errorIfPaymentFails()->swap([
@@ -130,6 +173,10 @@ class ApplyChannelCount
             ]);
         } catch (CardException $exception) {
             throw ChannelChargeRefused::chargeRefused($exception);
+        }
+
+        if (filled($cancelledUntil)) {
+            $this->keepCancellation($subscription, $cancelledUntil);
         }
 
         if (SubscriptionPlanSync::allows($subscription->stripe_status)) {

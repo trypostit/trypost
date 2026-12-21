@@ -96,7 +96,7 @@ return [
         ],
         'descriptions' => [
             'started' => '구독 시작',
-            'renewal' => '월 갱신',
+            'renewal' => '구독 갱신',
             'plan_change' => '요금제 변경',
             'top_up' => '잔액 충전',
             'subscription' => '구독',

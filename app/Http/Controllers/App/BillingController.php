@@ -11,7 +11,6 @@ use App\Actions\Billing\PreviewChannelCharge;
 use App\Actions\Billing\ShowSubscriptionDiscount;
 use App\Dto\Billing\ChannelCharge;
 use App\Enums\Billing\CheckoutOrigin;
-use App\Enums\Billing\Interval;
 use App\Http\Controllers\Concerns\LoadsTabProps;
 use App\Http\Resources\App\ChannelChargeResource;
 use App\Http\Resources\App\PaymentResource;
@@ -74,6 +73,7 @@ class BillingController extends Controller
             'plan' => transform($account->plan, fn (Plan $plan): array => PlanResource::make($plan)->resolve()),
             'channels' => [
                 'connected' => $account->billableChannelCount(),
+                'quantity' => $account->billedChannelQuantity(),
                 'included' => $account->includedChannels(),
                 'bills_extra' => (bool) $account->plan?->bills_extra_channels,
             ],
@@ -106,7 +106,7 @@ class BillingController extends Controller
 
         $plan = Plan::active()->find($account->plan_id) ?? Plan::perChannel();
 
-        return $changePlan->execute($account, $plan, Interval::Monthly);
+        return $changePlan->execute($account, $plan);
     }
 
     public function portal(Request $request): RedirectResponse

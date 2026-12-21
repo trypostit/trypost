@@ -40,7 +40,7 @@ test('the subscription follows the channels left', function () {
 test('a shrink waits while channels are being reserved, so it never lowers one just paid for', function () {
     $account = shrinkingAccount(Slug::Channels, 7, quantity: 9);
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
-    $reservation = Cache::lock("channel_reservation:{$account->id}", 60);
+    $reservation = Cache::lock(ReserveChannels::lockKey($account->id), 60);
     $reservation->get();
 
     $job = (new ShrinkChannelQuantity($account->id))->withFakeQueueInteractions();
@@ -122,4 +122,18 @@ test('an account deleted before the shrink runs changes nothing', function () {
     Account::query()->whereKey($id)->delete();
 
     (new ShrinkChannelQuantity($id))->handle(app(ApplyChannelCount::class));
+});
+
+test('a channel removed while a shrink runs queues another, so the quantity ends on what is left', function () {
+    config(['queue.default' => 'sync']);
+    $account = shrinkingAccount(Slug::Channels, 7, quantity: 9);
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
+        ->andReturnUsing(function () use ($account): void {
+            Queue::fake([ShrinkChannelQuantity::class]);
+            ShrinkChannelQuantity::queueFor($account->id);
+        });
+
+    ShrinkChannelQuantity::queueFor($account->id);
+
+    Queue::assertPushed(ShrinkChannelQuantity::class, 1);
 });

@@ -21,6 +21,11 @@ class ReserveChannels
 
     private const int WAIT_SECONDS = 15;
 
+    public static function lockKey(string $accountId): string
+    {
+        return "channel_reservation:{$accountId}";
+    }
+
     public function __construct(private ApplyChannelCount $applyChannelCount) {}
 
     /**
@@ -113,7 +118,7 @@ class ReserveChannels
         $charging = false;
 
         try {
-            $connected = Cache::lock("channel_reservation:{$account->id}", self::LOCK_SECONDS)
+            $connected = Cache::lock(self::lockKey($account->id), self::LOCK_SECONDS)
                 ->block(self::WAIT_SECONDS, function () use ($account, $connect, $charge, &$charged, &$charging): mixed {
                     $charging = true;
                     $charged = $charge($account->fresh());
@@ -176,7 +181,7 @@ class ReserveChannels
             return $allowance;
         }
 
-        if ($user->cannot('manageBilling', $account)) {
+        if ($user->cannot('changeChannelBilling', $account)) {
             throw ChannelChargeRefused::ownerMustMove($account->owner->name);
         }
 

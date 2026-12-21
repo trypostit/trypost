@@ -96,7 +96,7 @@ return [
         ],
         'descriptions' => [
             'started' => 'Assinatura iniciada',
-            'renewal' => 'Mensalidade',
+            'renewal' => 'Renovação da assinatura',
             'plan_change' => 'Mudança de plano',
             'top_up' => 'Recarga de saldo',
             'subscription' => 'Assinatura',

@@ -13,10 +13,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\App\Billing\RemoveReviewedChannelsRequest;
 use App\Http\Requests\App\Billing\ReviewChannelsRequest;
 use App\Http\Resources\App\Billing\ReviewedWorkspaceResource;
-use App\Jobs\Billing\ShrinkChannelQuantity;
 use App\Models\Account;
 use App\Models\SocialAccount;
-use App\Support\Admin\Impersonation;
 use App\Support\Billing\TrackChannelBilling;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
@@ -44,7 +42,7 @@ class ChannelReviewController extends Controller
         return Inertia::render('app/billing/ChannelsReview', [
             'included' => $account->includedChannels(),
             'channelCount' => $account->billableChannelCount(),
-            'canAct' => $user->isAccountOwner() && ! Impersonation::isActive(),
+            'canAct' => $user->can('changeChannelBilling', $account),
             'ownerName' => $account->owner->name,
             'workspaces' => ReviewedWorkspaceResource::collection($workspaces)->resolve($request),
         ]);
@@ -61,9 +59,9 @@ class ChannelReviewController extends Controller
         $channels = $account->billableChannelCount();
 
         try {
-            $applyChannelCount->execute($account, $channels);
-        } catch (ChannelChargeRefused) {
-            return back()->withErrors(['channels' => __('billing.channels.errors.move_refused')]);
+            $applyChannelCount->movePlan($account);
+        } catch (ChannelChargeRefused $refusal) {
+            return back()->withErrors(['channels' => $refusal->moveMessage()]);
         }
 
         TrackChannelBilling::capture($account, ChannelBillingEvent::ReviewMoved, ['channels' => $channels]);
@@ -73,14 +71,16 @@ class ChannelReviewController extends Controller
 
     public function destroy(RemoveReviewedChannelsRequest $request, DisconnectChannel $disconnectChannel): RedirectResponse
     {
+        if (! $request->user()->account->mustReviewChannels()) {
+            return redirect()->route('app.billing.index');
+        }
+
         $channels = SocialAccount::query()->whereKey($request->validated('channels'))->get();
 
         try {
             $channels->each(fn (SocialAccount $channel) => $disconnectChannel->execute($channel));
         } catch (QueueBusyException $exception) {
             return back()->withErrors(['channels' => $exception->getMessage()]);
-        } finally {
-            ShrinkChannelQuantity::queueFor($request->user()->account_id);
         }
 
         TrackChannelBilling::capture($request->user()->account, ChannelBillingEvent::ReviewReduced, ['removed' => $channels->count()]);

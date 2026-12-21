@@ -31,7 +31,7 @@ class StartSubscriptionCheckout
         $subscription = $account->newSubscription(Account::SUBSCRIPTION_NAME, $priceId);
 
         if ($plan?->bills_extra_channels) {
-            $subscription->quantity(max(1, $account->billableChannelCount()), $priceId);
+            $subscription->quantity($account->billedChannelQuantity(), $priceId);
         }
 
         $offer = $this->qualifiesForOffer($plan, $priceId) ? $offer : null;

@@ -198,7 +198,6 @@ test('plan shows the per-channel plan', function () {
             ->component('app/welcome/Plan', false)
             ->where('plan.slug', Slug::Channels->value)
             ->where('plan.included_channels', 5)
-            ->where('plan.bills_extra_channels', true)
         );
 });
 

@@ -38,7 +38,7 @@ test('the channels are stored while no other connection of the account can count
         $this->owner,
         fn (): int => 1,
         true,
-        fn (): bool => ! Cache::lock("channel_reservation:{$this->account->id}", 5)->get(),
+        fn (): bool => ! Cache::lock(ReserveChannels::lockKey($this->account->id), 5)->get(),
     );
 
     expect($lockedDuringConnect)->toBeTrue();
@@ -52,7 +52,7 @@ test('the new channels are counted while no other connection of the account can 
         $this->account->fresh(),
         $this->owner,
         function () use (&$countedUnderLock): int {
-            $countedUnderLock = ! Cache::lock("channel_reservation:{$this->account->id}", 5)->get();
+            $countedUnderLock = ! Cache::lock(ReserveChannels::lockKey($this->account->id), 5)->get();
 
             return 0;
         },

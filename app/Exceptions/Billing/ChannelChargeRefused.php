@@ -63,4 +63,13 @@ class ChannelChargeRefused extends RuntimeException
     {
         return $this->reason;
     }
+
+    public function moveMessage(): string
+    {
+        if ($this->reason === ChannelRefusalReason::PastDue) {
+            return $this->getMessage();
+        }
+
+        return __('billing.channels.errors.move_refused');
+    }
 }

@@ -292,6 +292,11 @@ class Account extends Model
         return $this->socialAccounts()->count();
     }
 
+    public function billedChannelQuantity(): int
+    {
+        return max(1, $this->billableChannelCount());
+    }
+
     public function includedChannels(): int
     {
         return $this->plan?->included_channels ?? Plan::perChannel()->included_channels;

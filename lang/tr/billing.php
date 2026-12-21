@@ -96,7 +96,7 @@ return [
         ],
         'descriptions' => [
             'started' => 'Abonelik başladı',
-            'renewal' => 'Aylık yenileme',
+            'renewal' => 'Abonelik yenileme',
             'plan_change' => 'Plan değişikliği',
             'top_up' => 'Bakiye yükleme',
             'subscription' => 'Abonelik',

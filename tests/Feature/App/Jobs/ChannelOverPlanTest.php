@@ -106,6 +106,21 @@ test('the owner retries a held-back post once the account moved', function () {
     Queue::assertPushed(PublishToSocialPlatform::class);
 });
 
+test('retrying a held-back post before the account moves sends the owner to review and sends nothing', function () {
+    $this->user->update(['current_workspace_id' => $this->workspace->id]);
+    $post = overPlanPost($this->channels[30]);
+    expectLinkedInPublishes(0);
+    (new PublishToSocialPlatform($post))->handle();
+    Queue::fake([PublishToSocialPlatform::class]);
+
+    $this->actingAs($this->user->fresh())
+        ->post(route('app.posts.retry.store', $post))
+        ->assertRedirect(route('app.billing.channels.review'));
+
+    Queue::assertNotPushed(PublishToSocialPlatform::class);
+    expect(ErrorCategory::tryFromContext($post->refresh()->error_context))->toBe(ErrorCategory::ChannelOverPlan);
+});
+
 test('a post past the plan that may already be on the network resumes instead of being held', function () {
     expectLinkedInPublishes(1);
     $post = overPlanPost($this->channels[30]);

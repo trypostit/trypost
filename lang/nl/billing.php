@@ -96,7 +96,7 @@ return [
         ],
         'descriptions' => [
             'started' => 'Abonnement gestart',
-            'renewal' => 'Maandelijkse verlenging',
+            'renewal' => 'Verlenging abonnement',
             'plan_change' => 'Abonnementswijziging',
             'top_up' => 'Saldo opgewaardeerd',
             'subscription' => 'Abonnement',

@@ -23,7 +23,6 @@ class PlanResource extends JsonResource
             'slug' => $this->slug->value,
             'name' => $this->name,
             'included_channels' => $this->included_channels,
-            'bills_extra_channels' => $this->bills_extra_channels,
         ];
     }
 }

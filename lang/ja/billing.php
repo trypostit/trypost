@@ -96,7 +96,7 @@ return [
         ],
         'descriptions' => [
             'started' => 'サブスクリプション開始',
-            'renewal' => '月次更新',
+            'renewal' => 'サブスクリプション更新',
             'plan_change' => 'プラン変更',
             'top_up' => '残高チャージ',
             'subscription' => 'サブスクリプション',

@@ -11,13 +11,13 @@ final readonly class ChannelPriceTier
         public ?int $upTo,
         public string $price,
         public bool $flat,
-        public int $channels = 0,
-        public ?string $amount = null,
-        public ?string $unitPrice = null,
+        public int $channels,
+        public string $amount,
+        public ?string $unitPrice,
     ) {}
 
     /**
-     * @return array{from: int, up_to: ?int, price: string, flat: bool, channels: int, amount: ?string, unit_price: ?string}
+     * @return array{from: int, up_to: ?int, price: string, flat: bool, channels: int, amount: string, unit_price: ?string}
      */
     public function toArray(): array
     {

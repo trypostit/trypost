@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Models\Account;
-use App\Models\Plan;
 use App\Models\User;
+use App\Support\Admin\Impersonation;
 use Illuminate\Auth\Access\Response;
 
 class AccountPolicy
@@ -19,6 +19,15 @@ class AccountPolicy
     public function manageBilling(User $user, Account $account): bool
     {
         return $user->id === $account->owner_id;
+    }
+
+    public function changeChannelBilling(User $user, Account $account): bool
+    {
+        if (Impersonation::isActive()) {
+            return false;
+        }
+
+        return $this->manageBilling($user, $account);
     }
 
     public function useAi(User $user, Account $account): Response
@@ -47,7 +56,7 @@ class AccountPolicy
         return Response::allow();
     }
 
-    public function swapPlan(User $user, Account $account, Plan $target): Response
+    public function swapPlan(User $user, Account $account): Response
     {
         if ($user->id !== $account->owner_id) {
             return Response::deny(__('billing.flash.cannot_manage'));

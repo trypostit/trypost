@@ -8,6 +8,8 @@ use App\Jobs\Billing\ShrinkChannelQuantity;
 use App\Models\Plan;
 use App\Models\SocialAccount;
 use App\Models\User;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
@@ -62,4 +64,12 @@ test('a per-channel subscription billing fewer channels than are connected, all 
 
     Queue::assertNotPushed(ShrinkChannelQuantity::class);
     Log::shouldNotHaveReceived('error');
+});
+
+test('the quantities are checked against the channels every day at 05:00 UTC', function () {
+    $sync = collect(app(Schedule::class)->events())
+        ->first(fn (Event $event): bool => str_contains((string) $event->command, 'billing:sync-channel-quantity'));
+
+    expect($sync?->expression)->toBe('0 5 * * *')
+        ->and($sync->timezone)->toBe('UTC');
 });

@@ -96,7 +96,7 @@ return [
         ],
         'descriptions' => [
             'started' => 'Abonnement démarré',
-            'renewal' => 'Renouvellement mensuel',
+            'renewal' => 'Renouvellement',
             'plan_change' => 'Changement de forfait',
             'top_up' => 'Recharge du solde',
             'subscription' => 'Abonnement',

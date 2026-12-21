@@ -207,7 +207,7 @@ test('the payments tab lists plan and balance payments and loads more on scroll'
     $page->script('window.scrollTo(0, document.body.scrollHeight)');
     waitFor($page, "@billing-payment-{$oldest->id}");
 
-    $page->assertSeeIn("@billing-payment-description-{$oldest->id}", 'Monthly renewal')
+    $page->assertSeeIn("@billing-payment-description-{$oldest->id}", 'Subscription renewal')
         ->assertMissing('@billing-current-plan')
         ->assertNoJavaScriptErrors();
 });
@@ -323,7 +323,7 @@ test('a per-channel plan shows every tier of its Stripe price, with its total on
     $this->mock(PreviewChannelCharge::class)->shouldReceive('execute')->andReturn(new ChannelCharge('$0.00', '$25.00', [
         new ChannelPriceTier(from: 1, upTo: 5, price: '$19.00', flat: true, channels: 5, amount: '$19.00', unitPrice: '$3.80'),
         new ChannelPriceTier(from: 6, upTo: 100, price: '$3.00', flat: false, channels: 2, amount: '$6.00', unitPrice: '$3.00'),
-        new ChannelPriceTier(from: 101, upTo: null, price: '$1.00', flat: false, amount: '$0.00', unitPrice: '$1.00'),
+        new ChannelPriceTier(from: 101, upTo: null, price: '$1.00', flat: false, channels: 0, amount: '$0.00', unitPrice: '$1.00'),
     ]));
     $this->actingAs($owner);
 
@@ -351,8 +351,8 @@ test('a per-channel plan below its five channels shows the flat price for up to 
     SocialAccount::factory()->count(3)->create(['workspace_id' => $owner->current_workspace_id]);
     $this->mock(PreviewChannelCharge::class)->shouldReceive('execute')->andReturn(new ChannelCharge('$0.00', '$19.00', [
         new ChannelPriceTier(from: 1, upTo: 5, price: '$19.00', flat: true, channels: 3, amount: '$19.00', unitPrice: '$6.33'),
-        new ChannelPriceTier(from: 6, upTo: 100, price: '$3.00', flat: false, amount: '$0.00', unitPrice: '$3.00'),
-        new ChannelPriceTier(from: 101, upTo: null, price: '$1.00', flat: false, amount: '$0.00', unitPrice: '$1.00'),
+        new ChannelPriceTier(from: 6, upTo: 100, price: '$3.00', flat: false, channels: 0, amount: '$0.00', unitPrice: '$3.00'),
+        new ChannelPriceTier(from: 101, upTo: null, price: '$1.00', flat: false, channels: 0, amount: '$0.00', unitPrice: '$1.00'),
     ]));
     $this->actingAs($owner);
 

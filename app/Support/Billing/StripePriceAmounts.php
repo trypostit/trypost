@@ -77,17 +77,6 @@ final class StripePriceAmounts
         return (int) round($subscriptions->sum(fn (Subscription $subscription): float => self::forSubscription($subscription) ?? 0.0));
     }
 
-    public static function monthlyCents(string $priceId): ?float
-    {
-        $price = self::price($priceId);
-
-        if (blank($price)) {
-            return null;
-        }
-
-        return self::invoicedCents(data_get($price, 'tiers'), 1) / data_get($price, 'months');
-    }
-
     /**
      * Every tier the quantity reaches is charged up to its own limit, as Stripe
      * bills a graduated price; a flat price is one tier without a limit.

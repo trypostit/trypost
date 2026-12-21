@@ -96,7 +96,7 @@ return [
         ],
         'descriptions' => [
             'started' => 'بدء الاشتراك',
-            'renewal' => 'التجديد الشهري',
+            'renewal' => 'تجديد الاشتراك',
             'plan_change' => 'تغيير الخطة',
             'top_up' => 'شحن الرصيد',
             'subscription' => 'الاشتراك',
