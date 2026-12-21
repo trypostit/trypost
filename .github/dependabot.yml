@@ -7,6 +7,10 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    ignore:
+      # pestphp/pest-plugin-browser 5.2 cannot drive Playwright 1.66.
+      - dependency-name: playwright
+        versions: ['>=1.66.0']
     groups:
       npm-minor-and-patch:
         update-types:
