@@ -11,6 +11,9 @@ updates:
       # pestphp/pest-plugin-browser 5.2 cannot drive Playwright 1.66.
       - dependency-name: playwright
         versions: ['>=1.66.0']
+      # reka-ui 2.11 and 2.12 change how dialogs hold focus and pointer events.
+      - dependency-name: reka-ui
+        versions: ['>=2.11.0']
     groups:
       npm-minor-and-patch:
         update-types:
