@@ -218,7 +218,7 @@ watch(activeEntry, (entry) => {
                         {{ date.formatDateOnly(activeEntry.published_on) }}
                     </p>
                 </div>
-                <div class="changelog-body" v-html="activeEntry.body_html" />
+                <div class="prose" v-html="activeEntry.body_html" />
                 <div
                     class="mt-2 flex items-center justify-center gap-2 border-t border-border pt-5"
                     data-testid="changelog-reaction"

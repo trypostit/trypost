@@ -1,24 +1,24 @@
-@utility changelog-body {
-    --changelog-headings: oklch(21% 0.034 264.665);
-    --changelog-counters: oklch(55.1% 0.027 264.364);
-    --changelog-bullets: oklch(87.2% 0.01 258.338);
-    --changelog-rules: oklch(92.8% 0.006 264.531);
-    --changelog-pre-code: oklch(92.8% 0.006 264.531);
-    --changelog-pre-bg: oklch(27.8% 0.033 256.848);
-    --changelog-quotes: oklch(21% 0.034 264.665);
+@utility prose {
+    --prose-headings: oklch(21% 0.034 264.665);
+    --prose-counters: oklch(55.1% 0.027 264.364);
+    --prose-bullets: oklch(87.2% 0.01 258.338);
+    --prose-rules: oklch(92.8% 0.006 264.531);
+    --prose-pre-code: oklch(92.8% 0.006 264.531);
+    --prose-pre-bg: oklch(27.8% 0.033 256.848);
+    --prose-quotes: oklch(21% 0.034 264.665);
 
     color: var(--color-foreground);
     font-size: 1rem;
     line-height: 1.75;
 
     @variant dark {
-        --changelog-headings: #fff;
-        --changelog-counters: oklch(70.7% 0.022 261.325);
-        --changelog-bullets: oklch(44.6% 0.03 256.802);
-        --changelog-rules: oklch(37.3% 0.034 259.733);
-        --changelog-pre-code: oklch(87.2% 0.01 258.338);
-        --changelog-pre-bg: rgb(0 0 0 / 50%);
-        --changelog-quotes: oklch(96.7% 0.003 264.542);
+        --prose-headings: #fff;
+        --prose-counters: oklch(70.7% 0.022 261.325);
+        --prose-bullets: oklch(44.6% 0.03 256.802);
+        --prose-rules: oklch(37.3% 0.034 259.733);
+        --prose-pre-code: oklch(87.2% 0.01 258.338);
+        --prose-pre-bg: rgb(0 0 0 / 50%);
+        --prose-quotes: oklch(96.7% 0.003 264.542);
     }
 
     & :where(p) {
@@ -32,7 +32,7 @@
     }
 
     & :where(strong) {
-        color: var(--changelog-headings);
+        color: var(--prose-headings);
         font-weight: 600;
     }
 
@@ -62,12 +62,12 @@
     }
 
     & :where(ul > li)::marker {
-        color: var(--changelog-bullets);
+        color: var(--prose-bullets);
     }
 
     & :where(ol > li)::marker {
         font-weight: 400;
-        color: var(--changelog-counters);
+        color: var(--prose-counters);
     }
 
     & :where(ul ul, ul ol, ol ul, ol ol) {
@@ -87,7 +87,7 @@
     }
 
     & :where(h2, h3, h4) {
-        color: var(--changelog-headings);
+        color: var(--prose-headings);
     }
 
     & :where(h2) {
@@ -124,8 +124,8 @@
     & :where(blockquote) {
         margin-block: 1.6em;
         padding-inline-start: 1em;
-        border-inline-start: 0.25rem solid var(--changelog-rules);
-        color: var(--changelog-quotes);
+        border-inline-start: 0.25rem solid var(--prose-rules);
+        color: var(--prose-quotes);
         font-weight: 500;
         font-style: italic;
         quotes: '\201C' '\201D' '\2018' '\2019';
@@ -140,7 +140,7 @@
     }
 
     & :where(code) {
-        color: var(--changelog-headings);
+        color: var(--prose-headings);
         font-size: 0.875em;
         font-weight: 600;
     }
@@ -167,8 +167,8 @@
         padding: 0.8571429em 1.1428571em;
         border-radius: 0.375rem;
         overflow-x: auto;
-        background-color: var(--changelog-pre-bg);
-        color: var(--changelog-pre-code);
+        background-color: var(--prose-pre-bg);
+        color: var(--prose-pre-code);
         font-size: 0.875em;
         font-weight: 400;
         line-height: 1.7142857;
@@ -193,7 +193,7 @@
 
     & :where(hr) {
         margin-block: 3em;
-        border-color: var(--changelog-rules);
+        border-color: var(--prose-rules);
         border-top-width: 1px;
     }
 
