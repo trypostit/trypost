@@ -21,7 +21,6 @@ return [
     ],
 
     'plans' => [
-        'description' => 'Upgrade or downgrade at any time.',
         'monthly' => 'Monthly',
         'yearly' => 'Yearly',
         'save_two_months' => '2 months free',
@@ -68,13 +67,12 @@ return [
     'current_plan' => [
         'channels_connected' => ':count channels connected',
         'channels_capped' => ':count of up to :included channels connected',
+        'move_per_channel' => 'Switch to per-channel pricing',
         'breakdown' => [
             'title' => 'How your monthly price adds up',
-            'range' => 'Channels :from–:to',
-            'onward' => 'Channel :from onward',
+            'bar_label' => ':count channels billed across the price tiers',
             'flat' => 'Fixed price for up to :size channels',
             'each' => ':count × :price',
-            'next' => ':price per channel',
             'total' => 'Total per month',
         ],
         'statuses' => [
@@ -83,7 +81,6 @@ return [
             'cancelling' => 'Cancelled',
             'past_due' => 'Past due',
         ],
-        'change' => 'Change plan',
         'subscribe' => 'Subscribe now',
         'trial_until' => 'Trial until :date',
         'cancelled' => 'Cancelled, ends on :date',
@@ -95,6 +92,8 @@ return [
     'subscription' => [
         'title' => 'Payment methods',
         'default' => 'Default',
+        'card_ending' => ':brand ending in :last4',
+        'expired' => 'Expired',
         'description' => 'Update your card or billing details on Stripe.',
         'no_payment_method' => 'No payment method on file yet.',
         'expires_on' => 'Expires :date',
@@ -110,17 +109,21 @@ return [
     'payments' => [
         'columns' => [
             'date' => 'Date',
-            'type' => 'Type',
+            'description' => 'Description',
             'amount' => 'Amount',
             'status' => 'Status',
         ],
-        'kinds' => [
+        'descriptions' => [
+            'started' => 'Subscription started',
+            'renewal' => 'Monthly renewal',
+            'plan_change' => 'Plan change',
+            'top_up' => 'Balance top-up',
             'subscription' => 'Subscription',
-            'wallet' => 'Balance top-up',
         ],
         'empty_title' => 'No payments yet',
         'empty_description' => 'Your payments show up here after the first one.',
         'paid' => 'Paid',
+        'refunded' => 'Refunded',
         'view' => 'View invoice',
         'invoice_unavailable' => 'Couldn\'t open this invoice. Try again.',
     ],

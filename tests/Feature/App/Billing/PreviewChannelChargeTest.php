@@ -63,9 +63,9 @@ test('the preview reads what is due now, the next monthly total and the tiers fr
     $charge = app(PreviewChannelCharge::class)->execute(previewAccount(Slug::Channels), 7);
 
     expect($charge)->toEqual(new ChannelCharge(dueNow: '$4.50', monthly: '$25.00', tiers: [
-        new ChannelPriceTier(from: 1, upTo: 5, price: '$19.00', flat: true, channels: 5, amount: '$19.00'),
-        new ChannelPriceTier(from: 6, upTo: 100, price: '$3.00', flat: false, channels: 2, amount: '$6.00'),
-        new ChannelPriceTier(from: 101, upTo: null, price: '$1.00', flat: false, channels: 0, amount: null),
+        new ChannelPriceTier(from: 1, upTo: 5, price: '$19.00', flat: true, channels: 5, amount: '$19.00', unitPrice: '$3.80'),
+        new ChannelPriceTier(from: 6, upTo: 100, price: '$3.00', flat: false, channels: 2, amount: '$6.00', unitPrice: '$3.00'),
+        new ChannelPriceTier(from: 101, upTo: null, price: '$1.00', flat: false, channels: 0, amount: null, unitPrice: '$1.00'),
     ]))
         ->and(PreviewingChannelSubscription::$previews)->toBe([
             [['price_channels' => ['quantity' => 7]], StripeSubscription::PRORATION_BEHAVIOR_ALWAYS_INVOICE],
@@ -164,9 +164,9 @@ test('the owner reads the preview for a channel count', function () {
         ->getJson(route('app.billing.channels.preview', ['channels' => 7]))
         ->assertOk()
         ->assertExactJson(['due_now' => '$4.50', 'monthly' => '$25.00', 'tiers' => [
-            ['from' => 1, 'up_to' => 5, 'price' => '$19.00', 'flat' => true, 'channels' => 5, 'amount' => '$19.00'],
-            ['from' => 6, 'up_to' => 100, 'price' => '$3.00', 'flat' => false, 'channels' => 2, 'amount' => '$6.00'],
-            ['from' => 101, 'up_to' => null, 'price' => '$1.00', 'flat' => false, 'channels' => 0, 'amount' => null],
+            ['from' => 1, 'up_to' => 5, 'price' => '$19.00', 'flat' => true, 'channels' => 5, 'amount' => '$19.00', 'unit_price' => '$3.80'],
+            ['from' => 6, 'up_to' => 100, 'price' => '$3.00', 'flat' => false, 'channels' => 2, 'amount' => '$6.00', 'unit_price' => '$3.00'],
+            ['from' => 101, 'up_to' => null, 'price' => '$1.00', 'flat' => false, 'channels' => 0, 'amount' => null, 'unit_price' => '$1.00'],
         ]]);
 });
 

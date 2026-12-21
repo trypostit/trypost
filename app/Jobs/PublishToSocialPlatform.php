@@ -298,9 +298,9 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
     }
 
     /**
-     * Temporary (ENG-77): a legacy account above its cap publishes only on the
-     * channels its plan covers until it moves, reduces or cancels. A post that
-     * may already be on the network resumes, so nothing live is stranded.
+     * A legacy account above its cap publishes only on the channels its plan
+     * covers. A post that may already be on the network resumes, so nothing
+     * live is stranded.
      */
     private function failForChannelOverPlan(): bool
     {

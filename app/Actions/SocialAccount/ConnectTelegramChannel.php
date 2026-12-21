@@ -47,6 +47,10 @@ class ConnectTelegramChannel
             return null;
         }
 
+        if (Cache::has(self::usedCodeKey($nonce))) {
+            return null;
+        }
+
         try {
             $account = app(ReserveChannels::class)->withoutUser(
                 $workspace->account,
@@ -59,7 +63,7 @@ class ConnectTelegramChannel
             return null;
         }
 
-        if ($account === null) {
+        if (blank($account)) {
             return null;
         }
 
@@ -85,7 +89,7 @@ class ConnectTelegramChannel
     private static function link(Workspace $workspace, array $chat, string $chatId, ?string $username, string $nonce, ?SocialAccount $reconnect): ?SocialAccount
     {
         // Consume the code once so a leaked code can't be replayed to link another chat.
-        if (! Cache::add("telegram:connect:{$nonce}", true, now()->addMinutes(15))) {
+        if (! Cache::add(self::usedCodeKey($nonce), true, now()->addMinutes(15))) {
             return null;
         }
 
@@ -124,6 +128,11 @@ class ConnectTelegramChannel
         }
 
         return $account;
+    }
+
+    private static function usedCodeKey(string $nonce): string
+    {
+        return "telegram:connect:{$nonce}";
     }
 
     private static function addedChannels(Workspace $workspace, string $chatId, ?SocialAccount $reconnect): int

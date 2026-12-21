@@ -31,6 +31,7 @@ import {
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import ConnectLayout from '@/layouts/ConnectLayout.vue';
 import { DOCS_URL, platformGuideDocsUrl } from '@/lib/app/docs';
+import { filled } from '@/lib/helpers';
 import { cn } from '@/lib/utils';
 import { finish } from '@/routes/app/social/connect';
 import type { PendingChannelCharge } from '@/types/app/plan';
@@ -190,14 +191,20 @@ const closeSwitchAccount = (): void => {
     isSwitchingAccount.value = false;
 };
 
+const flashedCharge = (charge: unknown): PendingChannelCharge | null => {
+    if (filled(charge)) {
+        return charge as PendingChannelCharge;
+    }
+
+    return null;
+};
+
 const submitConnection = (confirmCharge: boolean): void => {
     form.confirm_charge = confirmCharge;
     form.post(finish.url(props.platform), {
         preserveScroll: true,
         onFlash: (flash) => {
-            pendingCharge.value =
-                (flash.channelCharge as PendingChannelCharge | undefined) ??
-                null;
+            pendingCharge.value = flashedCharge(flash.channelCharge);
         },
         onError: () => {
             pendingCharge.value = null;

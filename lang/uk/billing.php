@@ -21,7 +21,6 @@ return [
     ],
 
     'plans' => [
-        'description' => 'Підвищуйте або знижуйте план будь-коли.',
         'monthly' => 'Щомісяця',
         'yearly' => 'Щороку',
         'save_two_months' => '2 місяці безкоштовно',
@@ -68,13 +67,12 @@ return [
     'current_plan' => [
         'channels_connected' => 'Підключено каналів: :count',
         'channels_capped' => 'Підключено каналів: :count з :included',
+        'move_per_channel' => 'Перейти на оплату за канал',
         'breakdown' => [
             'title' => 'Як складається щомісячна ціна',
-            'range' => 'Канали :from–:to',
-            'onward' => 'З каналу :from',
+            'bar_label' => 'Каналів за ціновими рівнями: :count',
             'flat' => 'Фіксована ціна до :size каналів',
             'each' => ':count × :price',
-            'next' => ':price за канал',
             'total' => 'Разом на місяць',
         ],
         'statuses' => [
@@ -83,7 +81,6 @@ return [
             'cancelling' => 'Скасовано',
             'past_due' => 'Прострочено',
         ],
-        'change' => 'Змінити план',
         'subscribe' => 'Оформити підписку',
         'trial_until' => 'Пробний період до :date',
         'cancelled' => 'Скасовано, діє до :date',
@@ -95,6 +92,8 @@ return [
     'subscription' => [
         'title' => 'Способи оплати',
         'default' => 'Основна',
+        'card_ending' => ':brand, закінчується на :last4',
+        'expired' => 'Термін минув',
         'description' => 'Оновіть картку або платіжні дані в Stripe.',
         'no_payment_method' => 'Спосіб оплати ще не додано.',
         'expires_on' => 'Діє до :date',
@@ -110,17 +109,21 @@ return [
     'payments' => [
         'columns' => [
             'date' => 'Дата',
-            'type' => 'Тип',
+            'description' => 'Опис',
             'amount' => 'Сума',
             'status' => 'Статус',
         ],
-        'kinds' => [
+        'descriptions' => [
+            'started' => 'Початок підписки',
+            'renewal' => 'Щомісячне продовження',
+            'plan_change' => 'Зміна тарифу',
+            'top_up' => 'Поповнення балансу',
             'subscription' => 'Підписка',
-            'wallet' => 'Поповнення балансу',
         ],
         'empty_title' => 'Платежів поки немає',
         'empty_description' => 'Платежі з’являться тут після першої оплати.',
         'paid' => 'Оплачено',
+        'refunded' => 'Повернено',
         'view' => 'Відкрити рахунок',
         'invoice_unavailable' => 'Не вдалося відкрити цей рахунок. Спробуйте ще раз.',
     ],

@@ -21,7 +21,6 @@ return [
     ],
 
     'plans' => [
-        'description' => 'いつでもアップグレードまたはダウングレードできます。',
         'monthly' => '月額',
         'yearly' => '年額',
         'save_two_months' => '2か月分無料',
@@ -68,13 +67,12 @@ return [
     'current_plan' => [
         'channels_connected' => '接続中のチャンネル :count件',
         'channels_capped' => '接続中のチャンネル :count件（上限:included件）',
+        'move_per_channel' => 'チャンネルごとの料金に切り替え',
         'breakdown' => [
             'title' => '月額料金の内訳',
-            'range' => 'チャンネル :from〜:to',
-            'onward' => ':from件目以降',
+            'bar_label' => '料金段階ごとに請求されるチャンネル :count件',
             'flat' => ':size件までの固定料金',
             'each' => ':count × :price',
-            'next' => '1チャンネルあたり:price',
             'total' => '月額合計',
         ],
         'statuses' => [
@@ -83,7 +81,6 @@ return [
             'cancelling' => '解約済み',
             'past_due' => '延滞',
         ],
-        'change' => 'プランを変更',
         'subscribe' => '今すぐ申し込む',
         'trial_until' => ':dateまでトライアル',
         'cancelled' => '解約済み、:dateに終了',
@@ -95,6 +92,8 @@ return [
     'subscription' => [
         'title' => 'お支払い方法',
         'default' => 'デフォルト',
+        'card_ending' => ':brand（末尾 :last4）',
+        'expired' => '期限切れ',
         'description' => 'カードや請求情報は Stripe で更新できます。',
         'no_payment_method' => 'まだ登録されたお支払い方法がありません。',
         'expires_on' => '有効期限 :date',
@@ -110,17 +109,21 @@ return [
     'payments' => [
         'columns' => [
             'date' => '日付',
-            'type' => '種類',
+            'description' => '内容',
             'amount' => '金額',
             'status' => 'ステータス',
         ],
-        'kinds' => [
+        'descriptions' => [
+            'started' => 'サブスクリプション開始',
+            'renewal' => '月次更新',
+            'plan_change' => 'プラン変更',
+            'top_up' => '残高チャージ',
             'subscription' => 'サブスクリプション',
-            'wallet' => '残高のチャージ',
         ],
         'empty_title' => 'お支払いはまだありません',
         'empty_description' => '初回のお支払い後、ここに表示されます。',
         'paid' => '支払い済み',
+        'refunded' => '返金済み',
         'view' => '請求書を表示',
         'invoice_unavailable' => 'この請求書を開けませんでした。もう一度お試しください。',
     ],

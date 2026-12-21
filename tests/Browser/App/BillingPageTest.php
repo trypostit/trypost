@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Billing\ApplyChannelCount;
 use App\Actions\Billing\PreviewChannelCharge;
 use App\Dto\Billing\ChannelCharge;
 use App\Dto\Billing\ChannelPriceTier;
@@ -39,10 +40,16 @@ function billingPageOwner(bool $subscribed = true): User
     return $user->fresh();
 }
 
-test('the billing page shows the current plan and offers the per-channel plan in a dialog', function () {
+test('a legacy plan shows its price and switches to per-channel pricing from billing', function () {
     config(['trypost.self_hosted' => false]);
 
-    $this->actingAs(billingPageOwner());
+    $owner = billingPageOwner();
+    $this->mock(PreviewChannelCharge::class)->shouldReceive('execute')->andReturn(new ChannelCharge('$0.00', '$19.00', [
+        new ChannelPriceTier(from: 1, upTo: 5, price: '$19.00', flat: true, channels: 1, amount: '$19.00', unitPrice: '$3.80'),
+    ]));
+    $this->mock(ApplyChannelCount::class)->shouldReceive('movePlan')->once()
+        ->withArgs(fn (Account $account): bool => $account->is($owner->account));
+    $this->actingAs($owner);
 
     $page = visit(route('app.billing.index'));
     waitFor($page, '@billing-current-plan');
@@ -53,23 +60,20 @@ test('the billing page shows the current plan and offers the per-channel plan in
         ->assertSeeIn('@billing-current-plan-badge', 'Active')
         ->assertMissing('@billing-current-plan-status')
         ->assertMissing('@billing-current-plan-usage')
+        ->assertMissing('@channel-price-breakdown')
         ->assertVisible('@settings-nav-billing')
         ->assertMissing('@settings-nav-account')
-        ->assertMissing('@billing-details-form')
-        ->assertMissing('@plan-card-socials');
+        ->assertMissing('@billing-details-form');
 
-    $page->click('@billing-change-plan');
-    waitFor($page, '@plan-card-channels');
+    $page->click('@billing-move-per-channel');
+    waitForOpen($page, '@channel-charge-dialog');
+    waitFor($page, '@channel-charge-monthly');
+    $page->click('@channel-charge-acknowledge');
+    waitForState($page, '@channel-charge-confirm', '! element.disabled');
+    $page->click('@channel-charge-confirm');
+    waitForGone($page, '@channel-charge-dialog');
 
-    $page->assertVisible('@billing-plan-dialog')
-        ->assertMissing('@plan-card-socials')
-        ->assertMissing('@plan-card-workspaces')
-        ->assertMissing('@plan-interval-yearly')
-        ->assertSeeIn('@plan-select-channels', 'Choose Socials')
-        ->assertSeeIn('@plan-price-channels', '$19')
-        ->assertSeeIn('@plan-feature-label-channels-channels', __('billing.plans.features.channels_included', ['count' => 5]))
-        ->assertRoute('app.billing.index')
-        ->assertNoJavaScriptErrors();
+    $page->assertRoute('app.billing.index')->assertNoJavaScriptErrors();
 });
 
 test('self-hosted settings show neither an account nor a billing item', function () {
@@ -103,10 +107,11 @@ test('the billing page explains a discount and lists every card, the default fir
 
     $page->assertSeeIn('@billing-current-plan-price', '$19')
         ->assertSeeIn('@billing-current-plan-discount', '50% off until')
-        ->assertSeeIn('@billing-card-pm_fake', '•••• 4242')
+        ->assertSeeIn('@billing-card-pm_fake', 'Visa ending in 4242')
         ->assertSeeIn('@billing-card-pm_fake', 'Default')
-        ->assertSeeIn('@billing-card-pm_fake_second', '•••• 5454')
+        ->assertSeeIn('@billing-card-pm_fake_second', 'Mastercard ending in 5454')
         ->assertDontSeeIn('@billing-card-pm_fake_second', 'Default')
+        ->assertMissing('@billing-card-expired-pm_fake_second')
         ->assertVisible('@billing-manage-stripe')
         ->assertNoJavaScriptErrors();
 
@@ -117,6 +122,21 @@ test('the billing page explains a discount and lists every card, the default fir
 
     expect(elementsMap($page, '@billing-payment-methods > [data-testid^="billing-card-"]', 'element.dataset.testid'))
         ->toBe(['billing-card-pm_fake', 'billing-card-pm_fake_second']);
+});
+
+test('an expired card says so', function () {
+    config(['trypost.self_hosted' => false]);
+
+    $user = billingPageOwner(subscribed: false);
+    fakeStripeBilling($user->account, cardBrand: 'visa', secondCardBrand: 'mastercard', secondCardExpired: true);
+    $this->actingAs($user->fresh());
+
+    $page = visit(route('app.billing.index'));
+    waitFor($page, '@billing-card-expired-pm_fake_second');
+
+    $page->assertSeeIn('@billing-card-expired-pm_fake_second', 'Expired')
+        ->assertMissing('@billing-card-expired-pm_fake')
+        ->assertNoJavaScriptErrors();
 });
 
 test('a card shows the brand name people know, and a new brand shows its own name with the generic card', function (string $brand, string $name, string $attribute, string $value) {
@@ -175,14 +195,14 @@ test('the payments tab lists plan and balance payments and loads more on scroll'
     waitForCondition($page, "new URLSearchParams(location.search).get('tab') === 'payments'");
 
     $page->assertSeeIn("@billing-payment-{$topUp->id}", '$25.00')
-        ->assertSeeIn("@billing-payment-kind-{$topUp->id}", 'Balance top-up')
+        ->assertSeeIn("@billing-payment-description-{$topUp->id}", 'Balance top-up')
         ->assertSeeIn("@billing-payment-{$topUp->id}", 'Paid')
         ->assertAttribute("@billing-payment-invoice-{$topUp->id}", 'href', route('app.billing.invoices.show', $topUp));
 
     $page->script('window.scrollTo(0, document.body.scrollHeight)');
     waitFor($page, "@billing-payment-{$oldest->id}");
 
-    $page->assertSeeIn("@billing-payment-kind-{$oldest->id}", 'Subscription')
+    $page->assertSeeIn("@billing-payment-description-{$oldest->id}", 'Monthly renewal')
         ->assertMissing('@billing-current-plan')
         ->assertNoJavaScriptErrors();
 });
@@ -242,7 +262,7 @@ test('a trial without a card shows when it ends and offers to subscribe', functi
         ->assertSeeIn('@billing-current-plan-status', 'Trial until '.$endsAt->setTimezone('America/Sao_Paulo')->format('F j, Y g:i A'))
         ->assertVisible('@billing-current-plan-trial-icon')
         ->assertSeeIn('@billing-subscribe', 'Subscribe now')
-        ->assertMissing('@billing-change-plan')
+        ->assertMissing('@billing-move-per-channel')
         ->assertMissing('@billing-manage-stripe')
         ->assertNoJavaScriptErrors();
 });
@@ -276,9 +296,9 @@ test('a per-channel plan shows its monthly price from Stripe and how each tier a
     $owner->account->update(['plan_id' => Plan::query()->where('slug', Slug::Channels)->value('id')]);
     SocialAccount::factory()->count(7)->create(['workspace_id' => $owner->current_workspace_id]);
     $this->mock(PreviewChannelCharge::class)->shouldReceive('execute')->andReturn(new ChannelCharge('$0.00', '$25.00', [
-        new ChannelPriceTier(from: 1, upTo: 5, price: '$19.00', flat: true, channels: 5, amount: '$19.00'),
-        new ChannelPriceTier(from: 6, upTo: 100, price: '$3.00', flat: false, channels: 2, amount: '$6.00'),
-        new ChannelPriceTier(from: 101, upTo: null, price: '$1.00', flat: false),
+        new ChannelPriceTier(from: 1, upTo: 5, price: '$19.00', flat: true, channels: 5, amount: '$19.00', unitPrice: '$3.80'),
+        new ChannelPriceTier(from: 6, upTo: 100, price: '$3.00', flat: false, channels: 2, amount: '$6.00', unitPrice: '$3.00'),
+        new ChannelPriceTier(from: 101, upTo: null, price: '$1.00', flat: false, unitPrice: '$1.00'),
     ]));
     $this->actingAs($owner);
 
@@ -287,11 +307,12 @@ test('a per-channel plan shows its monthly price from Stripe and how each tier a
 
     $page->assertSeeIn('@billing-current-plan-price', '$25.00')
         ->assertSeeIn('@billing-current-plan-channels', __('billing.current_plan.channels_connected', ['count' => 7]))
-        ->assertSeeIn('@channel-price-breakdown-tier-1', __('billing.current_plan.breakdown.flat', ['size' => 5]))
+        ->assertSeeIn('@channel-price-breakdown-tier-1', __('billing.current_plan.breakdown.each', ['count' => 5, 'price' => '$3.80']))
         ->assertSeeIn('@channel-price-breakdown-tier-1', '$19.00')
         ->assertSeeIn('@channel-price-breakdown-tier-6', __('billing.current_plan.breakdown.each', ['count' => 2, 'price' => '$3.00']))
         ->assertSeeIn('@channel-price-breakdown-tier-6', '$6.00')
-        ->assertSeeIn('@channel-price-breakdown-tier-101', __('billing.current_plan.breakdown.next', ['price' => '$1.00']))
+        ->assertMissing('@channel-price-breakdown-tier-101')
+        ->assertMissing('@billing-move-per-channel')
         ->assertSeeIn('@channel-price-breakdown-total', '$25.00')
         ->assertNoJavaScriptErrors();
 });

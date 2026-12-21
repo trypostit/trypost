@@ -1,48 +1,38 @@
 <script setup lang="ts">
-import { Deferred, Head, useForm, usePage } from '@inertiajs/vue3';
+import { Deferred, Head, router, useForm, usePage } from '@inertiajs/vue3';
 import {
-    IconCreditCard,
     IconDiscount,
     IconSparkles,
 } from '@tabler/icons-vue';
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 
+import ChannelChargeDialog from '@/components/app/billing/ChannelChargeDialog.vue';
 import ChannelPriceBreakdown from '@/components/app/billing/ChannelPriceBreakdown.vue';
+import PaymentMethodList from '@/components/app/billing/PaymentMethodList.vue';
 import PaymentsTable from '@/components/app/billing/PaymentsTable.vue';
-import PlanPicker from '@/components/app/billing/PlanPicker.vue';
 import AutoTopUpForm from '@/components/app/billing/wallet/AutoTopUpForm.vue';
 import WalletBalanceCard from '@/components/app/billing/wallet/WalletBalanceCard.vue';
-import CardBrandLogo from '@/components/CardBrandLogo.vue';
 import PageTabs from '@/components/PageTabs.vue';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Badge, type BadgeVariants } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TabsContent } from '@/components/ui/tabs';
 import { useWalletTopUpReturn } from '@/composables/app/billing/useWalletTopUpReturn';
+import { useMoveChannelPlan } from '@/composables/app/useMoveChannelPlan';
 import date from '@/date';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
-import { cardBrand } from '@/lib/cardBrands';
 import { blank, filled } from '@/lib/helpers';
 import {
-    changePlan as changePlanRoute,
     checkout as checkoutRoute,
     portal,
 } from '@/routes/app/billing';
 import type { AuthPlan, SharedData } from '@/types';
 import type { PaymentPage } from '@/types/app/payment';
 import {
-    deniedPlanIdsFor,
     isPricedPlanSlug,
-    type PlanOption,
     type ChannelCharge,
+    type PlanOption,
 } from '@/types/app/plan';
 import type { Wallet } from '@/types/app/wallet';
 import { DEFAULT_BILLING_INTERVAL, type BillingInterval } from '@/types/billing';
@@ -113,7 +103,6 @@ const discountKey = computed((): string => {
 });
 
 const page = usePage<SharedData>();
-const plans = computed((): PlanOption[] => page.props.plans ?? []);
 const authPlan = computed((): AuthPlan | null => page.props.auth.plan);
 const currentInterval = computed(
     (): BillingInterval => authPlan.value?.interval ?? DEFAULT_BILLING_INTERVAL,
@@ -139,12 +128,6 @@ const subscriptionStatus = computed((): SubscriptionStatus | null => {
     return null;
 });
 
-const deniedPlanIds = computed((): string[] =>
-    deniedPlanIdsFor(plans.value, props.workspaceCount),
-);
-
-const selectedInterval = ref<BillingInterval>(currentInterval.value);
-const isPlanDialogOpen = ref(false);
 
 const priceKey = computed((): string | null => {
     if (!props.plan || !isPricedPlanSlug(props.plan.slug)) {
@@ -190,39 +173,35 @@ const priceSuffixKey = computed((): string =>
 );
 
 
-const planForm = useForm<{
-    plan_id: string | null;
-    interval: BillingInterval;
-}>({
-    plan_id: null,
-    interval: DEFAULT_BILLING_INTERVAL,
-});
-
-const openPlanDialog = (): void => {
-    selectedInterval.value = currentInterval.value;
-    isPlanDialogOpen.value = true;
-};
-
-const closePlanDialog = (): void => {
-    isPlanDialogOpen.value = false;
-};
-
 const checkoutForm = useForm({});
 
 const subscribe = (): void => {
     checkoutForm.post(checkoutRoute.url());
 };
 
-const selectPlan = (planId: string): void => {
-    if (planForm.processing) {
-        return;
+const canMoveToPerChannel = computed((): boolean => {
+    if (!props.hasSubscription) {
+        return false;
     }
 
-    planForm.plan_id = planId;
-    planForm.interval = selectedInterval.value;
-    planForm.post(changePlanRoute.url(), {
-        preserveScroll: true,
-        onSuccess: closePlanDialog,
+    return !props.channels.bills_extra;
+});
+
+const { pendingMove, moveHttp, askToMove, dismissMove, confirmMove } =
+    useMoveChannelPlan(() => router.reload());
+
+const channelsToMove = computed((): number => {
+    if (props.channels.connected > 0) {
+        return props.channels.connected;
+    }
+
+    return 1;
+});
+
+const openMove = (): void => {
+    askToMove({
+        channels: channelsToMove.value,
+        included: props.channels.included,
     });
 };
 </script>
@@ -333,16 +312,16 @@ const selectPlan = (planId: string): void => {
                                     </p>
                                 </div>
                                 <Button
-                                    v-if="hasSubscription"
+                                    v-if="canMoveToPerChannel"
                                     variant="outline"
                                     class="shrink-0"
-                                    data-testid="billing-change-plan"
-                                    @click="openPlanDialog"
+                                    data-testid="billing-move-per-channel"
+                                    @click="openMove"
                                 >
-                                    {{ $t('billing.current_plan.change') }}
+                                    {{ $t('billing.current_plan.move_per_channel') }}
                                 </Button>
                                 <Button
-                                    v-else
+                                    v-else-if="!hasSubscription"
                                     class="shrink-0"
                                     :loading="checkoutForm.processing"
                                     data-testid="billing-subscribe"
@@ -351,19 +330,23 @@ const selectPlan = (planId: string): void => {
                                     {{ $t('billing.current_plan.subscribe') }}
                                 </Button>
                             </div>
-                            <Deferred
-                                v-if="channels.bills_extra"
-                                data="channelCharge"
-                            >
-                                <template #fallback>
-                                    <Skeleton class="h-40 w-full" />
-                                </template>
-                                <ChannelPriceBreakdown
-                                    v-if="priceBreakdown"
-                                    :charge="priceBreakdown"
-                                />
-                            </Deferred>
                         </div>
+                        <Deferred
+                            v-if="channels.bills_extra"
+                            data="channelCharge"
+                        >
+                            <template #fallback>
+                                <div
+                                    class="border-t border-border bg-muted/40 px-5 py-4 sm:px-6"
+                                >
+                                    <Skeleton class="h-20 w-full" />
+                                </div>
+                            </template>
+                            <ChannelPriceBreakdown
+                                v-if="priceBreakdown"
+                                :charge="priceBreakdown"
+                            />
+                        </Deferred>
                         <p
                             v-if="subscriptionStatus === 'trial' && trialEndsAt"
                             class="flex items-center gap-1.5 border-t border-border bg-muted/40 px-5 py-3 text-sm text-muted-foreground sm:px-6"
@@ -402,30 +385,12 @@ const selectPlan = (planId: string): void => {
                         </p>
                     </div>
 
-                    <Dialog v-model:open="isPlanDialogOpen">
-                        <DialogContent
-                            class="sm:max-w-3xl"
-                            data-testid="billing-plan-dialog"
-                        >
-                            <DialogHeader>
-                                <DialogTitle>
-                                    {{ $t('billing.current_plan.change') }}
-                                </DialogTitle>
-                                <DialogDescription>
-                                    {{ $t('billing.plans.description') }}
-                                </DialogDescription>
-                            </DialogHeader>
-                            <PlanPicker
-                                :plans="plans"
-                                v-model:interval="selectedInterval"
-                                :current-plan-id="plan?.id ?? null"
-                                :current-interval="currentInterval"
-                                :disabled-plan-ids="deniedPlanIds"
-                                :processing="planForm.processing"
-                                @select="selectPlan"
-                            />
-                        </DialogContent>
-                    </Dialog>
+                    <ChannelChargeDialog
+                        :charge="pendingMove"
+                        :processing="moveHttp.processing"
+                        @confirm="confirmMove"
+                        @cancel="dismissMove"
+                    />
                 </SettingsSection>
 
                 <SettingsSection
@@ -444,62 +409,7 @@ const selectPlan = (planId: string): void => {
                         </Button>
                     </template>
 
-                    <ul
-                        v-if="paymentMethods.length > 0"
-                        class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
-                        data-testid="billing-payment-methods"
-                    >
-                        <li
-                            v-for="paymentMethod in paymentMethods"
-                            :key="paymentMethod.id"
-                            class="flex items-center gap-3 px-4 py-3"
-                            :data-testid="`billing-card-${paymentMethod.id}`"
-                        >
-                            <CardBrandLogo
-                                :brand="paymentMethod.brand"
-                                :data-testid="`billing-card-logo-${paymentMethod.id}`"
-                            />
-                            <div class="flex min-w-0 flex-1 flex-col">
-                                <p
-                                    class="flex flex-wrap items-center gap-1.5 text-[13px] leading-5 font-emphasis text-foreground"
-                                    data-testid="billing-card-label"
-                                >
-                                    {{ cardBrand(paymentMethod.brand).name }}
-                                    <span class="tabular-nums">•••• {{ paymentMethod.last4 }}</span>
-                                    <Badge
-                                        v-if="paymentMethod.is_default"
-                                        variant="secondary"
-                                        data-testid="billing-card-default"
-                                    >
-                                        {{ $t('billing.subscription.default') }}
-                                    </Badge>
-                                </p>
-                                <p class="text-xs leading-4 text-muted-foreground tabular-nums">
-                                    {{
-                                        $t('billing.subscription.expires_on', {
-                                            date: date.formatCardExpiry(
-                                                paymentMethod.exp_month,
-                                                paymentMethod.exp_year,
-                                            ),
-                                        })
-                                    }}
-                                </p>
-                            </div>
-                        </li>
-                    </ul>
-                    <div
-                        v-else
-                        class="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3"
-                    >
-                        <span
-                            class="inline-flex h-7 w-11 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
-                        >
-                            <IconCreditCard class="size-5" />
-                        </span>
-                        <p class="text-sm text-muted-foreground">
-                            {{ $t('billing.subscription.no_payment_method') }}
-                        </p>
-                    </div>
+                    <PaymentMethodList :payment-methods="paymentMethods" />
                 </SettingsSection>
             </TabsContent>
 

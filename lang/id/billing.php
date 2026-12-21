@@ -21,7 +21,6 @@ return [
     ],
 
     'plans' => [
-        'description' => 'Upgrade atau downgrade kapan saja.',
         'monthly' => 'Bulanan',
         'yearly' => 'Tahunan',
         'save_two_months' => 'Gratis 2 bulan',
@@ -68,13 +67,12 @@ return [
     'current_plan' => [
         'channels_connected' => ':count kanal terhubung',
         'channels_capped' => ':count dari maksimal :included kanal terhubung',
+        'move_per_channel' => 'Beralih ke harga per kanal',
         'breakdown' => [
             'title' => 'Cara harga bulananmu dihitung',
-            'range' => 'Kanal :from–:to',
-            'onward' => 'Kanal :from dan seterusnya',
+            'bar_label' => ':count kanal ditagih di tingkatan harga',
             'flat' => 'Harga tetap hingga :size kanal',
             'each' => ':count × :price',
-            'next' => ':price per kanal',
             'total' => 'Total per bulan',
         ],
         'statuses' => [
@@ -83,7 +81,6 @@ return [
             'cancelling' => 'Dibatalkan',
             'past_due' => 'Terlambat',
         ],
-        'change' => 'Ganti paket',
         'subscribe' => 'Berlangganan',
         'trial_until' => 'Uji coba sampai :date',
         'cancelled' => 'Dibatalkan, berakhir pada :date',
@@ -95,6 +92,8 @@ return [
     'subscription' => [
         'title' => 'Metode pembayaran',
         'default' => 'Utama',
+        'card_ending' => ':brand berakhiran :last4',
+        'expired' => 'Kedaluwarsa',
         'description' => 'Perbarui kartu atau detail tagihanmu di Stripe.',
         'no_payment_method' => 'Belum ada metode pembayaran tersimpan.',
         'expires_on' => 'Berlaku sampai :date',
@@ -110,17 +109,21 @@ return [
     'payments' => [
         'columns' => [
             'date' => 'Tanggal',
-            'type' => 'Jenis',
+            'description' => 'Deskripsi',
             'amount' => 'Jumlah',
             'status' => 'Status',
         ],
-        'kinds' => [
+        'descriptions' => [
+            'started' => 'Langganan dimulai',
+            'renewal' => 'Perpanjangan bulanan',
+            'plan_change' => 'Ganti paket',
+            'top_up' => 'Isi saldo',
             'subscription' => 'Langganan',
-            'wallet' => 'Isi ulang saldo',
         ],
         'empty_title' => 'Belum ada pembayaran',
         'empty_description' => 'Pembayaranmu akan muncul di sini setelah yang pertama.',
         'paid' => 'Lunas',
+        'refunded' => 'Dikembalikan',
         'view' => 'Lihat faktur',
         'invoice_unavailable' => 'Tidak dapat membuka faktur ini. Coba lagi.',
     ],

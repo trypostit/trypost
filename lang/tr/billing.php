@@ -21,7 +21,6 @@ return [
     ],
 
     'plans' => [
-        'description' => 'İstediğiniz zaman yükseltin veya düşürün.',
         'monthly' => 'Aylık',
         'yearly' => 'Yıllık',
         'save_two_months' => '2 ay ücretsiz',
@@ -68,13 +67,12 @@ return [
     'current_plan' => [
         'channels_connected' => ':count kanal bağlı',
         'channels_capped' => ':count / en fazla :included kanal bağlı',
+        'move_per_channel' => 'Kanal başına fiyata geçin',
         'breakdown' => [
             'title' => 'Aylık fiyatınız nasıl hesaplanır',
-            'range' => 'Kanal :from–:to',
-            'onward' => ':from. kanaldan itibaren',
+            'bar_label' => 'Fiyat kademelerine göre :count kanal ücretlendirildi',
             'flat' => ':size kanala kadar sabit fiyat',
             'each' => ':count × :price',
-            'next' => 'Kanal başına :price',
             'total' => 'Aylık toplam',
         ],
         'statuses' => [
@@ -83,7 +81,6 @@ return [
             'cancelling' => 'İptal edildi',
             'past_due' => 'Gecikmiş',
         ],
-        'change' => 'Planı değiştir',
         'subscribe' => 'Şimdi abone ol',
         'trial_until' => ':date tarihine kadar deneme',
         'cancelled' => 'İptal edildi, :date tarihinde sona erer',
@@ -95,6 +92,8 @@ return [
     'subscription' => [
         'title' => 'Ödeme yöntemleri',
         'default' => 'Varsayılan',
+        'card_ending' => ':last4 ile biten :brand',
+        'expired' => 'Süresi doldu',
         'description' => 'Kartınızı veya fatura bilgilerinizi Stripe’da güncelleyin.',
         'no_payment_method' => 'Henüz kayıtlı ödeme yöntemi yok.',
         'expires_on' => 'Son kullanma: :date',
@@ -110,17 +109,21 @@ return [
     'payments' => [
         'columns' => [
             'date' => 'Tarih',
-            'type' => 'Tür',
+            'description' => 'Açıklama',
             'amount' => 'Tutar',
             'status' => 'Durum',
         ],
-        'kinds' => [
+        'descriptions' => [
+            'started' => 'Abonelik başladı',
+            'renewal' => 'Aylık yenileme',
+            'plan_change' => 'Plan değişikliği',
+            'top_up' => 'Bakiye yükleme',
             'subscription' => 'Abonelik',
-            'wallet' => 'Bakiye yükleme',
         ],
         'empty_title' => 'Henüz ödeme yok',
         'empty_description' => 'Ödemeleriniz ilk ödemenizden sonra burada görünür.',
         'paid' => 'Ödendi',
+        'refunded' => 'İade edildi',
         'view' => 'Faturayı görüntüle',
         'invoice_unavailable' => 'Bu fatura açılamadı. Tekrar deneyin.',
     ],

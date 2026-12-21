@@ -21,7 +21,6 @@ return [
     ],
 
     'plans' => [
-        'description' => 'Passez à une offre supérieure ou inférieure à tout moment.',
         'monthly' => 'Mensuel',
         'yearly' => 'Annuel',
         'save_two_months' => '2 mois offerts',
@@ -68,13 +67,12 @@ return [
     'current_plan' => [
         'channels_connected' => ':count canaux connectés',
         'channels_capped' => ':count canaux connectés sur :included maximum',
+        'move_per_channel' => 'Passer au prix par canal',
         'breakdown' => [
             'title' => 'Comment votre prix mensuel est calculé',
-            'range' => 'Canaux :from à :to',
-            'onward' => 'À partir du canal :from',
+            'bar_label' => ':count canaux facturés selon les paliers de prix',
             'flat' => 'Prix fixe jusqu’à :size canaux',
             'each' => ':count × :price',
-            'next' => ':price par canal',
             'total' => 'Total par mois',
         ],
         'statuses' => [
@@ -83,7 +81,6 @@ return [
             'cancelling' => 'Annulée',
             'past_due' => 'En retard',
         ],
-        'change' => 'Changer d\'offre',
         'subscribe' => 'S\'abonner',
         'trial_until' => 'Essai jusqu\'au :date',
         'cancelled' => 'Annulé, se termine le :date',
@@ -95,6 +92,8 @@ return [
     'subscription' => [
         'title' => 'Moyens de paiement',
         'default' => 'Par défaut',
+        'card_ending' => ':brand se terminant par :last4',
+        'expired' => 'Expirée',
         'description' => 'Mettez à jour votre carte ou vos informations de facturation sur Stripe.',
         'no_payment_method' => 'Aucun moyen de paiement enregistré pour le moment.',
         'expires_on' => 'Expire le :date',
@@ -110,17 +109,21 @@ return [
     'payments' => [
         'columns' => [
             'date' => 'Date',
-            'type' => 'Type',
+            'description' => 'Description',
             'amount' => 'Montant',
             'status' => 'Statut',
         ],
-        'kinds' => [
+        'descriptions' => [
+            'started' => 'Abonnement démarré',
+            'renewal' => 'Renouvellement mensuel',
+            'plan_change' => 'Changement de forfait',
+            'top_up' => 'Recharge du solde',
             'subscription' => 'Abonnement',
-            'wallet' => 'Recharge du solde',
         ],
         'empty_title' => 'Aucun paiement pour l\'instant',
         'empty_description' => 'Vos paiements apparaîtront ici après le premier.',
         'paid' => 'Payée',
+        'refunded' => 'Remboursé',
         'view' => 'Voir la facture',
         'invoice_unavailable' => 'Impossible d\'ouvrir cette facture. Réessayez.',
     ],

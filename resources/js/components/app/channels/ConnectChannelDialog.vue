@@ -23,12 +23,11 @@ import {
     type ConnectChannelState,
     type ConnectChannelStep,
 } from '@/composables/app/useConnectChannelDialog';
+import { useMoveChannelPlan } from '@/composables/app/useMoveChannelPlan';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
-import { filled } from '@/lib/helpers';
-import { store as moveChannelPlan } from '@/routes/app/billing/channels/move';
 import { settings as channelSettings } from '@/routes/app/channels';
 import { store as checkChannelConnect } from '@/routes/app/channels/connect-check';
-import type { ChannelConnectCheck, PendingChannelCharge } from '@/types/app/plan';
+import type { ChannelConnectCheck } from '@/types/app/plan';
 import type { AvailablePlatform } from '@/types/app/social-account';
 import { Platform } from '@/types/platform';
 
@@ -47,9 +46,9 @@ const { state, close, openGoal, awaitingCheck, passCheck, dropCheck } =
     useConnectChannelDialog();
 
 const checkHttp = useHttp<Record<string, never>, ChannelConnectCheck>({});
-const moveHttp = useHttp<Record<string, never>, null>({});
 
-const pendingMove = ref<PendingChannelCharge | null>(null);
+const { pendingMove, moveHttp, askToMove, dismissMove, confirmMove } =
+    useMoveChannelPlan(passCheck);
 
 const askToMovePlan = (check: ChannelConnectCheck): void => {
     if (!check.can_move) {
@@ -63,7 +62,7 @@ const askToMovePlan = (check: ChannelConnectCheck): void => {
         return;
     }
 
-    pendingMove.value = { channels: check.channels, included: check.included };
+    askToMove({ channels: check.channels, included: check.included });
 };
 
 const checkBeforeConnecting = async (
@@ -89,37 +88,8 @@ const checkBeforeConnecting = async (
 watch(awaitingCheck, checkBeforeConnecting);
 
 const cancelMove = (): void => {
-    pendingMove.value = null;
+    dismissMove();
     dropCheck();
-};
-
-const moveRefusal = (): string => {
-    const message = moveHttp.errors.channels;
-
-    if (filled(message)) {
-        return message;
-    }
-
-    return trans('billing.channels.errors.move_failed');
-};
-
-const confirmMove = async (): Promise<void> => {
-    try {
-        await moveHttp.post(moveChannelPlan.url());
-    } catch {
-        toast.error(moveRefusal());
-
-        return;
-    }
-
-    if (moveHttp.hasErrors) {
-        toast.error(moveRefusal());
-
-        return;
-    }
-
-    pendingMove.value = null;
-    passCheck();
 };
 
 const confirmingExit = ref(false);

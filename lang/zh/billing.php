@@ -21,7 +21,6 @@ return [
     ],
 
     'plans' => [
-        'description' => '随时可以升级或降级。',
         'monthly' => '按月',
         'yearly' => '按年',
         'save_two_months' => '免两个月',
@@ -68,13 +67,12 @@ return [
     'current_plan' => [
         'channels_connected' => '已连接 :count 个频道',
         'channels_capped' => '已连接 :count 个频道，最多 :included 个',
+        'move_per_channel' => '改为按频道计费',
         'breakdown' => [
             'title' => '月费的计算方式',
-            'range' => '第 :from–:to 个频道',
-            'onward' => '第 :from 个频道起',
+            'bar_label' => '按价格档位计费的频道：:count 个',
             'flat' => '最多 :size 个频道的固定价格',
             'each' => ':count × :price',
-            'next' => '每个频道 :price',
             'total' => '每月合计',
         ],
         'statuses' => [
@@ -83,7 +81,6 @@ return [
             'cancelling' => '已取消',
             'past_due' => '已逾期',
         ],
-        'change' => '更改套餐',
         'subscribe' => '立即订阅',
         'trial_until' => '试用至 :date',
         'cancelled' => '已取消，将于 :date 结束',
@@ -95,6 +92,8 @@ return [
     'subscription' => [
         'title' => '付款方式',
         'default' => '默认',
+        'card_ending' => ':brand，尾号 :last4',
+        'expired' => '已过期',
         'description' => '在 Stripe 更新你的卡片或账单信息。',
         'no_payment_method' => '尚未添加付款方式。',
         'expires_on' => '有效期至 :date',
@@ -110,17 +109,21 @@ return [
     'payments' => [
         'columns' => [
             'date' => '日期',
-            'type' => '类型',
+            'description' => '说明',
             'amount' => '金额',
             'status' => '状态',
         ],
-        'kinds' => [
+        'descriptions' => [
+            'started' => '订阅开始',
+            'renewal' => '每月续订',
+            'plan_change' => '更改套餐',
+            'top_up' => '余额充值',
             'subscription' => '订阅',
-            'wallet' => '余额充值',
         ],
         'empty_title' => '暂无付款',
         'empty_description' => '首次付款后，你的付款记录会显示在这里。',
         'paid' => '已支付',
+        'refunded' => '已退款',
         'view' => '查看发票',
         'invoice_unavailable' => '无法打开此发票。请重试。',
     ],

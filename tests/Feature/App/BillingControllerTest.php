@@ -475,7 +475,7 @@ test('billing index lists every card, the default one first', function () {
             ->where('paymentMethods.1.id', 'pm_fake_second')
             ->where('paymentMethods.1.brand', 'mastercard')
             ->where('paymentMethods.1.last4', '5454')
-            ->where('paymentMethods.1.exp_year', 2055)
+            ->where('paymentMethods.1.exp_year', now()->addYears(5)->year)
             ->where('paymentMethods.1.is_default', false)
         );
 });

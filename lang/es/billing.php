@@ -21,7 +21,6 @@ return [
     ],
 
     'plans' => [
-        'description' => 'Mejora o cambia de plan cuando quieras.',
         'monthly' => 'Mensual',
         'yearly' => 'Anual',
         'save_two_months' => '2 meses gratis',
@@ -68,13 +67,12 @@ return [
     'current_plan' => [
         'channels_connected' => ':count canales conectados',
         'channels_capped' => ':count de hasta :included canales conectados',
+        'move_per_channel' => 'Pasar al precio por canal',
         'breakdown' => [
             'title' => 'Cómo se calcula tu precio mensual',
-            'range' => 'Canales :from a :to',
-            'onward' => 'Desde el canal :from',
+            'bar_label' => ':count canales cobrados en los tramos de precio',
             'flat' => 'Precio fijo hasta :size canales',
             'each' => ':count × :price',
-            'next' => ':price por canal',
             'total' => 'Total al mes',
         ],
         'statuses' => [
@@ -83,7 +81,6 @@ return [
             'cancelling' => 'Cancelado',
             'past_due' => 'Vencido',
         ],
-        'change' => 'Cambiar plan',
         'subscribe' => 'Suscribirse ahora',
         'trial_until' => 'Prueba hasta el :date',
         'cancelled' => 'Cancelado, termina el :date',
@@ -95,6 +92,8 @@ return [
     'subscription' => [
         'title' => 'Métodos de pago',
         'default' => 'Predeterminado',
+        'card_ending' => ':brand terminada en :last4',
+        'expired' => 'Vencida',
         'description' => 'Actualiza tu tarjeta o datos de facturación en Stripe.',
         'no_payment_method' => 'Aún no hay método de pago registrado.',
         'expires_on' => 'Vence el :date',
@@ -110,17 +109,21 @@ return [
     'payments' => [
         'columns' => [
             'date' => 'Fecha',
-            'type' => 'Tipo',
+            'description' => 'Descripción',
             'amount' => 'Importe',
             'status' => 'Estado',
         ],
-        'kinds' => [
+        'descriptions' => [
+            'started' => 'Suscripción iniciada',
+            'renewal' => 'Renovación mensual',
+            'plan_change' => 'Cambio de plan',
+            'top_up' => 'Recarga de saldo',
             'subscription' => 'Suscripción',
-            'wallet' => 'Recarga de saldo',
         ],
         'empty_title' => 'Aún no hay pagos',
         'empty_description' => 'Tus pagos aparecerán aquí después del primero.',
         'paid' => 'Pagado',
+        'refunded' => 'Reembolsado',
         'view' => 'Ver factura',
         'invoice_unavailable' => 'No se pudo abrir esta factura. Inténtalo de nuevo.',
     ],

@@ -21,7 +21,6 @@ return [
     ],
 
     'plans' => [
-        'description' => 'Zmień plan w dowolnym momencie.',
         'monthly' => 'Miesięcznie',
         'yearly' => 'Rocznie',
         'save_two_months' => '2 miesiące gratis',
@@ -68,13 +67,12 @@ return [
     'current_plan' => [
         'channels_connected' => 'Podłączone kanały: :count',
         'channels_capped' => 'Podłączone kanały: :count z maksymalnie :included',
+        'move_per_channel' => 'Przejdź na cenę za kanał',
         'breakdown' => [
             'title' => 'Jak liczymy cenę miesięczną',
-            'range' => 'Kanały :from–:to',
-            'onward' => 'Od kanału :from',
+            'bar_label' => 'Rozliczone kanały w progach cenowych: :count',
             'flat' => 'Stała cena do :size kanałów',
             'each' => ':count × :price',
-            'next' => ':price za kanał',
             'total' => 'Razem miesięcznie',
         ],
         'statuses' => [
@@ -83,7 +81,6 @@ return [
             'cancelling' => 'Anulowany',
             'past_due' => 'Zaległy',
         ],
-        'change' => 'Zmień plan',
         'subscribe' => 'Subskrybuj teraz',
         'trial_until' => 'Okres próbny do :date',
         'cancelled' => 'Anulowano, kończy się :date',
@@ -95,6 +92,8 @@ return [
     'subscription' => [
         'title' => 'Metody płatności',
         'default' => 'Domyślna',
+        'card_ending' => ':brand kończąca się na :last4',
+        'expired' => 'Wygasła',
         'description' => 'Zaktualizuj kartę lub dane rozliczeniowe w Stripe.',
         'no_payment_method' => 'Brak zapisanej metody płatności.',
         'expires_on' => 'Wygasa :date',
@@ -110,17 +109,21 @@ return [
     'payments' => [
         'columns' => [
             'date' => 'Data',
-            'type' => 'Typ',
+            'description' => 'Opis',
             'amount' => 'Kwota',
             'status' => 'Status',
         ],
-        'kinds' => [
+        'descriptions' => [
+            'started' => 'Rozpoczęcie subskrypcji',
+            'renewal' => 'Odnowienie miesięczne',
+            'plan_change' => 'Zmiana planu',
+            'top_up' => 'Doładowanie salda',
             'subscription' => 'Subskrypcja',
-            'wallet' => 'Doładowanie',
         ],
         'empty_title' => 'Brak płatności',
         'empty_description' => 'Płatności pojawią się tutaj po pierwszej z nich.',
         'paid' => 'Opłacona',
+        'refunded' => 'Zwrócono',
         'view' => 'Zobacz fakturę',
         'invoice_unavailable' => 'Nie udało się otworzyć tej faktury. Spróbuj ponownie.',
     ],

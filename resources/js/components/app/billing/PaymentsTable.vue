@@ -21,14 +21,8 @@ import {
     TableLoadMore,
     TableRow,
 } from '@/components/ui/table';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from '@/components/ui/tooltip';
 import date from '@/date';
-import { blank, range } from '@/lib/helpers';
+import { blank, filled, range } from '@/lib/helpers';
 import type { PaymentKind, PaymentPage } from '@/types/app/payment';
 
 const KIND_ICONS: Record<PaymentKind, Component> = {
@@ -79,19 +73,21 @@ const hasNoPayments = computed((): boolean => blank(props.payments?.data));
                 <Table data-testid="billing-payments">
                     <TableHeader>
                         <TableRow class="hover:bg-transparent">
-                            <TableHead class="h-11 border-r-0 px-4 sm:px-5">
+                            <TableHead class="h-10 border-r-0 px-5 text-xs">
+                                {{ $t('billing.payments.columns.description') }}
+                            </TableHead>
+                            <TableHead class="h-10 border-r-0 px-4 text-xs">
                                 {{ $t('billing.payments.columns.date') }}
                             </TableHead>
-                            <TableHead class="h-11 border-r-0 px-4">
-                                {{ $t('billing.payments.columns.type') }}
-                            </TableHead>
-                            <TableHead class="h-11 border-r-0 px-4">
-                                {{ $t('billing.payments.columns.amount') }}
-                            </TableHead>
-                            <TableHead class="h-11 border-r-0 px-4">
+                            <TableHead class="h-10 border-r-0 px-4 text-xs">
                                 {{ $t('billing.payments.columns.status') }}
                             </TableHead>
-                            <TableHead class="h-11 w-14 border-r-0 px-4">
+                            <TableHead
+                                class="h-10 border-r-0 px-4 text-right text-xs"
+                            >
+                                {{ $t('billing.payments.columns.amount') }}
+                            </TableHead>
+                            <TableHead class="h-10 w-px border-r-0 px-4">
                                 <span class="sr-only">
                                     {{ $t('billing.payments.view') }}
                                 </span>
@@ -102,58 +98,77 @@ const hasNoPayments = computed((): boolean => blank(props.payments?.data));
                         <TableRow
                             v-for="payment in payments.data"
                             :key="payment.id"
-                            class="last:border-b-0"
+                            class="group last:border-b-0"
                             :data-testid="`billing-payment-${payment.id}`"
                         >
-                            <TableCell
-                                class="border-r-0 px-4 py-3 font-emphasis text-foreground sm:px-5"
-                            >
-                                {{ date.formatDate(payment.date) }}
-                            </TableCell>
-                            <TableCell class="border-r-0 px-4 py-3">
-                                <span
-                                    class="flex items-center gap-2 whitespace-nowrap text-foreground"
-                                    :data-testid="`billing-payment-kind-${payment.id}`"
-                                >
-                                    <component
-                                        :is="KIND_ICONS[payment.kind]"
-                                        class="size-4 shrink-0 text-muted-foreground"
+                            <TableCell class="border-r-0 px-5 py-3.5">
+                                <div class="flex items-center gap-3">
+                                    <span
+                                        class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
                                         aria-hidden="true"
-                                    />
-                                    {{ $t(`billing.payments.kinds.${payment.kind}`) }}
-                                </span>
+                                    >
+                                        <component
+                                            :is="KIND_ICONS[payment.kind]"
+                                            class="size-4"
+                                        />
+                                    </span>
+                                    <div class="flex min-w-0 flex-col">
+                                        <span
+                                            class="truncate font-medium whitespace-nowrap text-foreground"
+                                            :data-testid="`billing-payment-description-${payment.id}`"
+                                        >
+                                            {{
+                                                $t(
+                                                    `billing.payments.descriptions.${payment.description}`,
+                                                )
+                                            }}
+                                        </span>
+                                        <span
+                                            v-if="filled(payment.number)"
+                                            class="text-xs text-muted-foreground tabular-nums"
+                                        >
+                                            {{ payment.number }}
+                                        </span>
+                                    </div>
+                                </div>
                             </TableCell>
-                            <TableCell class="border-r-0 px-4 py-3 tabular-nums">
-                                {{ payment.total }}
+                            <TableCell
+                                class="border-r-0 px-4 py-3.5 whitespace-nowrap text-muted-foreground"
+                            >
+                                {{ date.formatDayMonthYear(payment.date) }}
                             </TableCell>
-                            <TableCell class="border-r-0 px-4 py-3">
-                                <Badge variant="success">
+                            <TableCell class="border-r-0 px-4 py-3.5">
+                                <Badge
+                                    v-if="payment.refunded"
+                                    variant="secondary"
+                                    :data-testid="`billing-payment-refunded-${payment.id}`"
+                                >
+                                    {{ $t('billing.payments.refunded') }}
+                                </Badge>
+                                <Badge v-else variant="success">
                                     {{ $t('billing.payments.paid') }}
                                 </Badge>
                             </TableCell>
-                            <TableCell class="border-r-0 px-2 py-2 text-right">
-                                <TooltipProvider :delay-duration="200">
-                                    <Tooltip>
-                                        <TooltipTrigger as-child>
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                as="a"
-                                                :href="payment.invoice_url"
-                                                target="_blank"
-                                                rel="noopener"
-                                                class="text-muted-foreground"
-                                                :aria-label="$t('billing.payments.view')"
-                                                :data-testid="`billing-payment-invoice-${payment.id}`"
-                                            >
-                                                <IconArrowUpRight class="size-4" />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            {{ $t('billing.payments.view') }}
-                                        </TooltipContent>
-                                    </Tooltip>
-                                </TooltipProvider>
+                            <TableCell
+                                class="border-r-0 px-4 py-3.5 text-right font-medium whitespace-nowrap text-foreground tabular-nums"
+                            >
+                                {{ payment.total }}
+                            </TableCell>
+                            <TableCell class="border-r-0 py-2 pr-3 pl-1 text-right">
+                                <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    as="a"
+                                    :href="payment.invoice_url"
+                                    target="_blank"
+                                    rel="noopener"
+                                    class="text-muted-foreground"
+                                    :aria-label="$t('billing.payments.view')"
+                                    :title="$t('billing.payments.view')"
+                                    :data-testid="`billing-payment-invoice-${payment.id}`"
+                                >
+                                    <IconArrowUpRight class="size-4" />
+                                </Button>
                             </TableCell>
                         </TableRow>
                     </TableBody>

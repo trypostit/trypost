@@ -109,7 +109,7 @@ class ReserveChannels
         $charged = false;
 
         try {
-            return Cache::lock("channel_reservation:{$account->id}", self::LOCK_SECONDS)
+            $connected = Cache::lock("channel_reservation:{$account->id}", self::LOCK_SECONDS)
                 ->block(self::WAIT_SECONDS, function () use ($account, $connect, $charge, &$charged): mixed {
                     $charged = $charge($account->fresh());
 
@@ -122,6 +122,12 @@ class ReserveChannels
 
             throw $exception;
         }
+
+        if ($charged && blank($connected)) {
+            ShrinkChannelQuantity::queueFor($account->id);
+        }
+
+        return $connected;
     }
 
     /**

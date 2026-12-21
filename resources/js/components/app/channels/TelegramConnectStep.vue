@@ -174,6 +174,12 @@ const start = async (confirmCharge = false) => {
             return;
         }
 
+        if (httpConnect.hasErrors) {
+            showRefusal();
+
+            return;
+        }
+
         code.value = response.code;
         nonce.value = response.nonce;
         botUsername.value = response.bot_username;
@@ -199,9 +205,21 @@ const start = async (confirmCharge = false) => {
         }
 
         phase.value = 'error';
-        errorMessage.value =
-            body.message ?? trans('accounts.telegram.error_generic');
+        errorMessage.value = errorText(body.message);
     }
+};
+
+const errorText = (message: string | undefined): string => {
+    if (filled(message)) {
+        return message;
+    }
+
+    return trans('accounts.telegram.error_generic');
+};
+
+const showRefusal = (): void => {
+    phase.value = 'error';
+    errorMessage.value = errorText(httpConnect.errors.confirm_charge);
 };
 
 const regenerate = (): void => {

@@ -10,6 +10,7 @@ use App\Events\TelegramConnectFailed;
 use App\Exceptions\Billing\ChannelChargeRefused;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\TokenExpiredException;
+use App\Jobs\Billing\ShrinkChannelQuantity;
 use App\Jobs\PostHog\TrackSocialAccountConnected;
 use App\Models\Plan;
 use App\Models\Post;
@@ -602,6 +603,45 @@ it('charges a new channel past the subscription when the code is posted', functi
         ->assertNoContent();
 
     expect($this->workspace->socialAccounts()->count())->toBe(7);
+});
+
+it('charges nothing when a used code is posted again in another chat', function () {
+    Http::fake();
+    telegramBilledAccount($this->workspace, 6, 6);
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once();
+    $code = TelegramConnectCode::issue($this->workspace->id, now()->addMinutes(15));
+
+    $this->withHeader('X-Telegram-Bot-Api-Secret-Token', 'shh-secret')
+        ->postJson(route('telegram.webhook'), telegramUpdate($code))
+        ->assertNoContent();
+    $this->withHeader('X-Telegram-Bot-Api-Secret-Token', 'shh-secret')
+        ->postJson(route('telegram.webhook'), telegramUpdate($code, ['id' => -1009999999999]))
+        ->assertNoContent();
+
+    expect($this->workspace->socialAccounts()->count())->toBe(7);
+});
+
+it('gives the charge back when a charged chat could not be linked', function () {
+    Http::fake();
+    Bus::fake([ShrinkChannelQuantity::class]);
+    Event::fake([TelegramConnectFailed::class]);
+    telegramBilledAccount($this->workspace, 6, 6);
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once();
+    $code = TelegramConnectCode::issue($this->workspace->id, now()->addMinutes(15));
+    $lock = Cache::lock("social_connect:{$this->workspace->id}:telegram", 10);
+
+    expect($lock->get())->toBeTrue();
+
+    try {
+        $this->withHeader('X-Telegram-Bot-Api-Secret-Token', 'shh-secret')
+            ->postJson(route('telegram.webhook'), telegramUpdate($code))
+            ->assertNoContent();
+    } finally {
+        $lock->release();
+    }
+
+    expect($this->workspace->socialAccounts()->count())->toBe(6);
+    Bus::assertDispatched(ShrinkChannelQuantity::class);
 });
 
 it('reports a refused card when the code is posted', function () {

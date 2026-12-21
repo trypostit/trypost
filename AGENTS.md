@@ -435,7 +435,10 @@ yearly price. The older flat plans stay for the subscribers already on them.
   least 1). A legacy subscription keeps a flat price with quantity 1. Every
   price shown to a user comes from Stripe (`PreviewChannelCharge`, an invoice
   preview), never computed in code; the admin's MRR sums the price's tiers
-  (`StripePriceAmounts`).
+  (`StripePriceAmounts`). The billing page's breakdown is the one exception:
+  each tier line is Stripe's own tier amount times the account's channels in
+  that tier, and only the tiers the account reaches are shown, while the total
+  under it is the preview's.
 - **`Account::channelAllowance($adding)` is the one rule** for connecting
   (`ChannelAllowance`): within the plan is `Free`; past it, `Charge` on the
   per-channel plan, `MovePlan` on a legacy one (the 31st channel moves the
@@ -503,8 +506,11 @@ yearly price. The older flat plans stay for the subscribers already on them.
   only the per-channel plan and checks it out on the account's channel count
   (the first tier charges $19 for up to 5, so nobody pays less), so an offer's
   price is always about it. The same
-  `PlanPicker` drives plan changes on the billing page
-  (`app.billing.change-plan`); archived plans never appear in it.
+  `PlanPicker` drives plan changes in the workspace upgrade dialog
+  (`app.billing.change-plan`); archived plans never appear in it. The billing
+  page offers no plan picker: a legacy subscriber switches through "Switch to
+  per-channel pricing" (`ChannelChargeDialog`, `app.billing.channels.move.store`),
+  and the per-channel plan has nothing to change to.
   A change is a `swap()` to another price id (with the channel quantity on the
   per-channel plan). A swap to a yearly price drops the subscription's discount
   (`ChangePlan`, `discounts: ''`; owner decision October 2026): an offer's

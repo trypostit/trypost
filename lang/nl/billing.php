@@ -21,7 +21,6 @@ return [
     ],
 
     'plans' => [
-        'description' => 'Upgrade of downgrade wanneer je wilt.',
         'monthly' => 'Maandelijks',
         'yearly' => 'Jaarlijks',
         'save_two_months' => '2 maanden gratis',
@@ -68,13 +67,12 @@ return [
     'current_plan' => [
         'channels_connected' => ':count kanalen gekoppeld',
         'channels_capped' => ':count van maximaal :included kanalen gekoppeld',
+        'move_per_channel' => 'Overstappen op prijs per kanaal',
         'breakdown' => [
             'title' => 'Zo is je maandprijs opgebouwd',
-            'range' => 'Kanalen :from–:to',
-            'onward' => 'Vanaf kanaal :from',
+            'bar_label' => ':count kanalen gefactureerd over de prijsniveaus',
             'flat' => 'Vaste prijs voor maximaal :size kanalen',
             'each' => ':count × :price',
-            'next' => ':price per kanaal',
             'total' => 'Totaal per maand',
         ],
         'statuses' => [
@@ -83,7 +81,6 @@ return [
             'cancelling' => 'Opgezegd',
             'past_due' => 'Achterstallig',
         ],
-        'change' => 'Plan wijzigen',
         'subscribe' => 'Nu abonneren',
         'trial_until' => 'Proefperiode tot :date',
         'cancelled' => 'Opgezegd, eindigt op :date',
@@ -95,6 +92,8 @@ return [
     'subscription' => [
         'title' => 'Betaalmethoden',
         'default' => 'Standaard',
+        'card_ending' => ':brand eindigend op :last4',
+        'expired' => 'Verlopen',
         'description' => 'Werk je kaart of factuurgegevens bij in Stripe.',
         'no_payment_method' => 'Nog geen betaalmethode geregistreerd.',
         'expires_on' => 'Verloopt :date',
@@ -110,17 +109,21 @@ return [
     'payments' => [
         'columns' => [
             'date' => 'Datum',
-            'type' => 'Type',
+            'description' => 'Omschrijving',
             'amount' => 'Bedrag',
             'status' => 'Status',
         ],
-        'kinds' => [
+        'descriptions' => [
+            'started' => 'Abonnement gestart',
+            'renewal' => 'Maandelijkse verlenging',
+            'plan_change' => 'Abonnementswijziging',
+            'top_up' => 'Saldo opgewaardeerd',
             'subscription' => 'Abonnement',
-            'wallet' => 'Opwaardering',
         ],
         'empty_title' => 'Nog geen betalingen',
         'empty_description' => 'Je betalingen verschijnen hier na de eerste.',
         'paid' => 'Betaald',
+        'refunded' => 'Terugbetaald',
         'view' => 'Factuur bekijken',
         'invoice_unavailable' => 'Deze factuur kon niet worden geopend. Probeer het opnieuw.',
     ],

@@ -14,7 +14,8 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { filled } from '@/lib/helpers';
+import { tierIncludes, tierRange } from '@/lib/app/channelPriceTiers';
+import { blank, filled } from '@/lib/helpers';
 import { preview as previewChannelCharge } from '@/routes/app/billing/channels';
 import type {
     ChannelCharge,
@@ -42,8 +43,16 @@ const http = useHttp<Record<string, never>, ChannelCharge>({});
 
 const open = computed((): boolean => filled(props.charge));
 
+const chargedChannels = computed((): number => {
+    if (filled(props.charge)) {
+        return props.charge.channels;
+    }
+
+    return 0;
+});
+
 const loadPrice = async (): Promise<void> => {
-    if (!props.charge) {
+    if (!open.value) {
         return;
     }
 
@@ -54,7 +63,7 @@ const loadPrice = async (): Promise<void> => {
     try {
         price.value = await http.get(
             previewChannelCharge.url({
-                query: { channels: props.charge.channels },
+                query: { channels: chargedChannels.value },
             }),
         );
     } catch {
@@ -64,16 +73,26 @@ const loadPrice = async (): Promise<void> => {
 
 watch(() => props.charge, loadPrice, { immediate: true });
 
-const isLoadingPrice = computed(
-    (): boolean => !price.value && !loadFailed.value,
-);
+const isLoadingPrice = computed((): boolean => {
+    if (filled(price.value)) {
+        return false;
+    }
 
-const tiers = computed((): ChannelPriceTier[] => price.value?.tiers ?? []);
+    return !loadFailed.value;
+});
+
+const tiers = computed((): ChannelPriceTier[] => {
+    if (filled(price.value)) {
+        return price.value.tiers;
+    }
+
+    return [];
+});
 
 const hasTiers = computed((): boolean => filled(tiers.value));
 
 const canConfirm = computed((): boolean => {
-    if (!price.value) {
+    if (blank(price.value)) {
         return false;
     }
 
@@ -82,26 +101,17 @@ const canConfirm = computed((): boolean => {
 
 const channelsReplacements = computed(
     (): Record<string, string> => ({
-        count: String(props.charge?.channels ?? ''),
+        count: String(chargedChannels.value),
     }),
 );
 
-const monthlyReplacements = computed(
-    (): Record<string, string> => ({ amount: price.value?.monthly ?? '' }),
-);
-
-const tierRange = ($t: Translate, tier: ChannelPriceTier): string => {
-    if (tier.up_to === null) {
-        return $t('billing.channels.dialog.tier_onward', {
-            from: String(tier.from),
-        });
+const monthlyReplacements = computed((): Record<string, string> => {
+    if (filled(price.value)) {
+        return { amount: price.value.monthly };
     }
 
-    return $t('billing.channels.dialog.tier_range', {
-        from: String(tier.from),
-        to: String(tier.up_to),
-    });
-};
+    return { amount: '' };
+});
 
 const tierPrice = ($t: Translate, tier: ChannelPriceTier): string => {
     if (tier.flat) {
@@ -111,19 +121,9 @@ const tierPrice = ($t: Translate, tier: ChannelPriceTier): string => {
     return $t('billing.channels.dialog.tier_each', { amount: tier.price });
 };
 
-const isCurrentTier = (tier: ChannelPriceTier): boolean => {
-    const channels = props.charge?.channels ?? 0;
 
-    if (channels < tier.from) {
-        return false;
-    }
-
-    if (tier.up_to === null) {
-        return true;
-    }
-
-    return channels <= tier.up_to;
-};
+const isCurrentTier = (tier: ChannelPriceTier): boolean =>
+    tierIncludes(tier, chargedChannels.value);
 
 const tierClass = (tier: ChannelPriceTier): string => {
     if (isCurrentTier(tier)) {

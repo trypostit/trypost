@@ -17,6 +17,7 @@ use App\Models\Account;
 use App\Models\SocialAccount;
 use App\Support\Admin\Impersonation;
 use App\Support\Billing\TrackChannelBilling;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -35,7 +36,7 @@ class ChannelReviewController extends Controller
 
         $workspaces = $account->workspaces()
             ->whereHas('socialAccounts')
-            ->with(['socialAccounts' => fn ($query) => $query->oldest()->oldest('id')])
+            ->with(['socialAccounts' => fn (HasMany $query): HasMany => $query->oldest()->oldest('id')])
             ->orderBy('name')
             ->get();
 
@@ -51,6 +52,10 @@ class ChannelReviewController extends Controller
     public function move(ReviewChannelsRequest $request, ApplyChannelCount $applyChannelCount): RedirectResponse
     {
         $account = $request->user()->account;
+
+        if (! $account->mustReviewChannels()) {
+            return redirect()->route('app.billing.index');
+        }
 
         $channels = $account->billableChannelCount();
 
@@ -83,6 +88,10 @@ class ChannelReviewController extends Controller
     public function cancel(ReviewChannelsRequest $request): RedirectResponse
     {
         $account = $request->user()->account;
+
+        if (! $account->mustReviewChannels()) {
+            return redirect()->route('app.billing.index');
+        }
 
         TrackChannelBilling::capture($account, ChannelBillingEvent::ReviewCancelled, ['channels' => $account->billableChannelCount()]);
 

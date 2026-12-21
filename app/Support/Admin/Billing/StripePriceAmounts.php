@@ -8,6 +8,8 @@ use App\Models\Subscription;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Cashier\Cashier;
+use Stripe\Price;
+use Stripe\StripeObject;
 use Throwable;
 
 /** A Stripe price never changes its amount, so a known one is kept for good. */
@@ -134,12 +136,12 @@ final class StripePriceAmounts
     /**
      * @return list<array{up_to: ?int, unit_amount: int, flat_amount: int}>
      */
-    private static function tiers(mixed $price): array
+    private static function tiers(Price $price): array
     {
         $tiers = data_get($price, 'tiers');
 
         if (filled($tiers)) {
-            return collect($tiers)->map(fn (mixed $tier): array => [
+            return collect($tiers)->map(fn (StripeObject $tier): array => [
                 'up_to' => data_get($tier, 'up_to'),
                 'unit_amount' => (int) data_get($tier, 'unit_amount', 0),
                 'flat_amount' => (int) data_get($tier, 'flat_amount', 0),

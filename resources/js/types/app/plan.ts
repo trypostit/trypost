@@ -98,6 +98,7 @@ export interface ChannelPriceTier {
     flat: boolean;
     channels: number;
     amount: string | null;
+    unit_price: string | null;
 }
 
 export interface ChannelConnectCheck {

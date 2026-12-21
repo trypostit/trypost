@@ -1,92 +1,126 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+
+import { tierRange } from '@/lib/app/channelPriceTiers';
+import { clamp, filled } from '@/lib/helpers';
 import type { ChannelCharge, ChannelPriceTier } from '@/types/app/plan';
 
 type Translate = (key: string, replacements?: Record<string, string>) => string;
 
-defineProps<{
+const TIER_COLORS = ['bg-foreground', 'bg-foreground/45', 'bg-foreground/20'];
+
+const props = defineProps<{
     charge: ChannelCharge;
 }>();
 
-const isBilled = (tier: ChannelPriceTier): boolean => tier.channels > 0;
+const billedTiers = computed((): ChannelPriceTier[] =>
+    props.charge.tiers.filter((tier) => tier.channels > 0),
+);
 
-const tierRange = ($t: Translate, tier: ChannelPriceTier): string => {
-    if (tier.up_to === null) {
-        return $t('billing.current_plan.breakdown.onward', {
-            from: String(tier.from),
-        });
+const billedChannels = computed((): number =>
+    billedTiers.value.reduce((total, tier) => total + tier.channels, 0),
+);
+
+const tierColor = (index: number): string =>
+    TIER_COLORS[clamp(index, 0, TIER_COLORS.length - 1)];
+
+const segmentStyle = (tier: ChannelPriceTier): Record<string, string> => ({
+    flexGrow: String(tier.channels),
+});
+
+const isPartialFlatTier = (tier: ChannelPriceTier): boolean => {
+    if (!tier.flat) {
+        return false;
     }
 
-    return $t('billing.current_plan.breakdown.range', {
-        from: String(tier.from),
-        to: String(tier.up_to),
-    });
+    return tier.channels !== tier.up_to;
 };
+
+const flatDetail = ($t: Translate, tier: ChannelPriceTier): string =>
+    $t('billing.current_plan.breakdown.flat', { size: String(tier.up_to) });
 
 const tierDetail = ($t: Translate, tier: ChannelPriceTier): string => {
-    if (!isBilled(tier)) {
-        return $t('billing.current_plan.breakdown.next', { price: tier.price });
+    if (isPartialFlatTier(tier)) {
+        return flatDetail($t, tier);
     }
 
-    if (tier.flat) {
-        return $t('billing.current_plan.breakdown.flat', {
-            size: String(tier.up_to),
+    if (filled(tier.unit_price)) {
+        return $t('billing.current_plan.breakdown.each', {
+            count: String(tier.channels),
+            price: tier.unit_price,
         });
     }
 
-    return $t('billing.current_plan.breakdown.each', {
-        count: String(tier.channels),
-        price: tier.price,
+    return flatDetail($t, tier);
+};
+
+const barLabel = ($t: Translate): string =>
+    $t('billing.current_plan.breakdown.bar_label', {
+        count: String(billedChannels.value),
     });
-};
-
-const rowClass = (tier: ChannelPriceTier): string => {
-    if (isBilled(tier)) {
-        return 'text-foreground';
-    }
-
-    return 'text-muted-foreground';
-};
 </script>
 
 <template>
-    <div class="flex flex-col gap-3" data-testid="channel-price-breakdown">
+    <div
+        class="flex flex-col gap-4 border-t border-border bg-muted/40 px-5 py-5 sm:px-6"
+        data-testid="channel-price-breakdown"
+    >
         <p class="text-sm font-medium text-foreground">
             {{ $t('billing.current_plan.breakdown.title') }}
         </p>
-        <div class="overflow-hidden rounded-lg border border-border">
-            <ul class="divide-y divide-border text-sm">
-                <li
-                    v-for="tier in charge.tiers"
-                    :key="tier.from"
-                    class="flex items-center justify-between gap-4 px-4 py-3"
-                    :class="rowClass(tier)"
-                    :data-testid="`channel-price-breakdown-tier-${tier.from}`"
-                >
-                    <div class="flex min-w-0 flex-col gap-0.5">
-                        <span>{{ tierRange($t, tier) }}</span>
-                        <span class="text-muted-foreground">
-                            {{ tierDetail($t, tier) }}
-                        </span>
-                    </div>
-                    <span
-                        v-if="isBilled(tier)"
-                        class="shrink-0 font-medium tabular-nums"
-                    >
-                        {{ tier.amount }}
-                    </span>
-                </li>
-            </ul>
+
+        <div
+            class="flex h-2 gap-0.5 overflow-hidden rounded-full"
+            role="img"
+            :aria-label="barLabel($t)"
+        >
+            <span
+                v-for="(tier, index) in billedTiers"
+                :key="tier.from"
+                class="h-full first:rounded-l-full last:rounded-r-full"
+                :class="tierColor(index)"
+                :style="segmentStyle(tier)"
+            />
+        </div>
+
+        <dl class="flex flex-col gap-2.5 text-sm">
             <div
-                class="flex items-center justify-between gap-4 border-t border-border bg-muted/40 px-4 py-3 text-sm font-medium text-foreground"
+                v-for="(tier, index) in billedTiers"
+                :key="tier.from"
+                class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+                :data-testid="`channel-price-breakdown-tier-${tier.from}`"
             >
-                <span>{{ $t('billing.current_plan.breakdown.total') }}</span>
-                <span
-                    class="tabular-nums"
-                    data-testid="channel-price-breakdown-total"
+                <dt class="flex min-w-0 items-center gap-2 text-foreground">
+                    <span
+                        class="size-2 shrink-0 rounded-full"
+                        :class="tierColor(index)"
+                        aria-hidden="true"
+                    />
+                    <span class="truncate">{{ tierRange($t, tier) }}</span>
+                </dt>
+                <dd
+                    class="col-start-1 row-start-2 pl-4 text-muted-foreground tabular-nums sm:col-start-2 sm:row-start-1 sm:pl-0"
                 >
-                    {{ charge.monthly }}
-                </span>
+                    {{ tierDetail($t, tier) }}
+                </dd>
+                <dd class="text-right text-foreground tabular-nums">
+                    {{ tier.amount }}
+                </dd>
             </div>
+        </dl>
+
+        <div
+            class="flex items-baseline justify-between gap-4 border-t border-border pt-3 text-sm"
+        >
+            <span class="font-medium text-foreground">
+                {{ $t('billing.current_plan.breakdown.total') }}
+            </span>
+            <span
+                class="font-emphasis text-base text-foreground tabular-nums"
+                data-testid="channel-price-breakdown-total"
+            >
+                {{ charge.monthly }}
+            </span>
         </div>
     </div>
 </template>

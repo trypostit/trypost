@@ -21,7 +21,6 @@ return [
     ],
 
     'plans' => [
-        'description' => 'Αναβαθμίστε ή υποβαθμίστε οποιαδήποτε στιγμή.',
         'monthly' => 'Μηνιαία',
         'yearly' => 'Ετήσια',
         'save_two_months' => '2 μήνες δωρεάν',
@@ -68,13 +67,12 @@ return [
     'current_plan' => [
         'channels_connected' => ':count κανάλια συνδεδεμένα',
         'channels_capped' => ':count από έως :included κανάλια συνδεδεμένα',
+        'move_per_channel' => 'Μετάβαση σε τιμή ανά κανάλι',
         'breakdown' => [
             'title' => 'Πώς υπολογίζεται η μηνιαία τιμή σας',
-            'range' => 'Κανάλια :from–:to',
-            'onward' => 'Από το κανάλι :from και μετά',
+            'bar_label' => ':count κανάλια χρεωμένα στις κλίμακες τιμών',
             'flat' => 'Σταθερή τιμή έως :size κανάλια',
             'each' => ':count × :price',
-            'next' => ':price ανά κανάλι',
             'total' => 'Σύνολο ανά μήνα',
         ],
         'statuses' => [
@@ -83,7 +81,6 @@ return [
             'cancelling' => 'Ακυρώθηκε',
             'past_due' => 'Ληξιπρόθεσμο',
         ],
-        'change' => 'Αλλαγή πλάνου',
         'subscribe' => 'Εγγραφή τώρα',
         'trial_until' => 'Δοκιμαστική περίοδος έως :date',
         'cancelled' => 'Ακυρώθηκε, λήγει στις :date',
@@ -95,6 +92,8 @@ return [
     'subscription' => [
         'title' => 'Μέθοδοι πληρωμής',
         'default' => 'Προεπιλογή',
+        'card_ending' => ':brand που λήγει σε :last4',
+        'expired' => 'Έληξε',
         'description' => 'Ενημερώστε την κάρτα ή τα στοιχεία χρέωσης στο Stripe.',
         'no_payment_method' => 'Δεν υπάρχει καταχωρημένη μέθοδος πληρωμής ακόμη.',
         'expires_on' => 'Λήγει :date',
@@ -110,17 +109,21 @@ return [
     'payments' => [
         'columns' => [
             'date' => 'Ημερομηνία',
-            'type' => 'Τύπος',
+            'description' => 'Περιγραφή',
             'amount' => 'Ποσό',
             'status' => 'Κατάσταση',
         ],
-        'kinds' => [
+        'descriptions' => [
+            'started' => 'Έναρξη συνδρομής',
+            'renewal' => 'Μηνιαία ανανέωση',
+            'plan_change' => 'Αλλαγή προγράμματος',
+            'top_up' => 'Φόρτιση υπολοίπου',
             'subscription' => 'Συνδρομή',
-            'wallet' => 'Προσθήκη υπολοίπου',
         ],
         'empty_title' => 'Δεν υπάρχουν ακόμη πληρωμές',
         'empty_description' => 'Οι πληρωμές σας θα εμφανίζονται εδώ μετά την πρώτη.',
         'paid' => 'Πληρωμένο',
+        'refunded' => 'Επιστράφηκε',
         'view' => 'Προβολή τιμολογίου',
         'invoice_unavailable' => 'Δεν ήταν δυνατό να ανοίξει αυτό το τιμολόγιο. Δοκιμάστε ξανά.',
     ],

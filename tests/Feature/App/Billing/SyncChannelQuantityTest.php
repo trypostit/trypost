@@ -53,3 +53,13 @@ test('a per-channel subscription billing fewer channels than are connected is re
     Queue::assertNotPushed(ShrinkChannelQuantity::class);
     Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => $context === ['account_id' => $owner->account_id, 'billed' => 6, 'connected' => 8]);
 });
+
+test('a per-channel subscription billing fewer channels than are connected, all within the included ones, is not reported', function () {
+    Log::spy();
+    channelAccount(Slug::Channels, 2, 3);
+
+    $this->artisan(SyncChannelQuantity::class)->assertSuccessful();
+
+    Queue::assertNotPushed(ShrinkChannelQuantity::class);
+    Log::shouldNotHaveReceived('error');
+});

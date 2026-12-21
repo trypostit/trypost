@@ -183,6 +183,17 @@ test('a member cannot move, remove or cancel', function () {
     $this->actingAs($member)->get(route('app.billing.channels.review.cancel'))->assertForbidden();
 });
 
+test('moving or cancelling once nothing needs review leaves for billing without touching Stripe', function () {
+    reviewLegacyAccount(30);
+    Bus::fake([CaptureAccountEvent::class]);
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+
+    $this->actingAs($this->owner)->post(route('app.billing.channels.review.move'))->assertRedirect(route('app.billing.index'));
+    $this->actingAs($this->owner)->get(route('app.billing.channels.review.cancel'))->assertRedirect(route('app.billing.index'));
+
+    Bus::assertNotDispatched(CaptureAccountEvent::class);
+});
+
 test('an admin impersonating the owner never acts', function () {
     reviewLegacyAccount(31);
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');

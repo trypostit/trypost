@@ -20,11 +20,10 @@ class SyncChannelQuantity extends Command
     {
         Account::query()
             ->whereHas('plan', fn (Builder $plan): Builder => $plan->where('bills_extra_channels', true))
-            ->with('subscriptions')
+            ->with(['subscriptions', 'plan'])
             ->withCount('socialAccounts')
-            ->chunkById(200, function ($accounts): void {
-                $accounts->each(fn (Account $account) => $this->sync($account));
-            });
+            ->lazyById()
+            ->each(fn (Account $account) => $this->sync($account));
 
         return self::SUCCESS;
     }
@@ -41,6 +40,10 @@ class SyncChannelQuantity extends Command
         if ($billed > $connected) {
             ShrinkChannelQuantity::queueFor($account->id);
 
+            return;
+        }
+
+        if ($connected <= $account->includedChannels()) {
             return;
         }
 

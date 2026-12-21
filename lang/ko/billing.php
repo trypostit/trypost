@@ -21,7 +21,6 @@ return [
     ],
 
     'plans' => [
-        'description' => '언제든지 업그레이드하거나 다운그레이드하세요.',
         'monthly' => '월간',
         'yearly' => '연간',
         'save_two_months' => '2개월 무료',
@@ -68,13 +67,12 @@ return [
     'current_plan' => [
         'channels_connected' => '연결된 채널 :count개',
         'channels_capped' => '연결된 채널 :count개 / 최대 :included개',
+        'move_per_channel' => '채널당 요금으로 전환',
         'breakdown' => [
             'title' => '월 요금 계산 방식',
-            'range' => '채널 :from~:to',
-            'onward' => '채널 :from부터',
+            'bar_label' => '요금 구간별로 청구된 채널 :count개',
             'flat' => '최대 :size개 채널 고정 요금',
             'each' => ':count × :price',
-            'next' => '채널당 :price',
             'total' => '월 합계',
         ],
         'statuses' => [
@@ -83,7 +81,6 @@ return [
             'cancelling' => '취소됨',
             'past_due' => '연체',
         ],
-        'change' => '요금제 변경',
         'subscribe' => '지금 구독하기',
         'trial_until' => ':date까지 체험',
         'cancelled' => '취소됨, :date에 종료',
@@ -95,6 +92,8 @@ return [
     'subscription' => [
         'title' => '결제 수단',
         'default' => '기본',
+        'card_ending' => ':brand (끝자리 :last4)',
+        'expired' => '만료됨',
         'description' => '카드나 청구 정보는 Stripe에서 업데이트하세요.',
         'no_payment_method' => '아직 등록된 결제 수단이 없습니다.',
         'expires_on' => ':date 만료',
@@ -110,17 +109,21 @@ return [
     'payments' => [
         'columns' => [
             'date' => '날짜',
-            'type' => '유형',
+            'description' => '설명',
             'amount' => '금액',
             'status' => '상태',
         ],
-        'kinds' => [
+        'descriptions' => [
+            'started' => '구독 시작',
+            'renewal' => '월 갱신',
+            'plan_change' => '요금제 변경',
+            'top_up' => '잔액 충전',
             'subscription' => '구독',
-            'wallet' => '잔액 충전',
         ],
         'empty_title' => '아직 결제 내역이 없습니다',
         'empty_description' => '첫 결제 후 결제 내역이 여기에 표시됩니다.',
         'paid' => '결제 완료',
+        'refunded' => '환불됨',
         'view' => '청구서 보기',
         'invoice_unavailable' => '이 청구서를 열 수 없습니다. 다시 시도하세요.',
     ],

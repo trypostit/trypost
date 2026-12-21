@@ -33,6 +33,22 @@ const props = withDefaults(
 
 const scope = computed((): string => props.plan.slug);
 
+const listClass = computed((): string => {
+    if (props.spacious) {
+        return 'flex flex-col gap-1 sm:gap-2.5';
+    }
+
+    return 'flex flex-col gap-1';
+});
+
+const iconSize = computed((): string => {
+    if (props.spacious) {
+        return 'mt-0.5 size-4 sm:size-5';
+    }
+
+    return 'mt-0.5 size-4';
+});
+
 const channelsKey = computed((): string => {
     if (props.plan.bills_extra_channels) {
         return 'billing.plans.features.channels_included';
@@ -87,7 +103,7 @@ const SHARED_FEATURES: PlanFeature[] = [
             {{ $t('billing.plans.everything_included') }}
         </p>
 
-        <ul :class="['flex flex-col', spacious ? 'gap-1 sm:gap-2.5' : 'gap-1']">
+        <ul :class="listClass">
             <li
                 :class="[
                     'flex items-start gap-2 text-foreground',
@@ -99,7 +115,7 @@ const SHARED_FEATURES: PlanFeature[] = [
                 <IconWorld
                     :class="[
                         'shrink-0 text-muted-foreground',
-                        spacious ? 'mt-0.5 size-4 sm:size-5' : 'mt-0.5 size-4',
+                        iconSize,
                     ]"
                 />
                 <span class="inline-flex items-start gap-1.5">
@@ -158,7 +174,7 @@ const SHARED_FEATURES: PlanFeature[] = [
                 <IconShare
                     :class="[
                         'shrink-0 text-muted-foreground',
-                        spacious ? 'mt-0.5 size-4 sm:size-5' : 'mt-0.5 size-4',
+                        iconSize,
                     ]"
                 />
                 <span class="inline-flex items-start gap-1.5">
@@ -189,7 +205,7 @@ const SHARED_FEATURES: PlanFeature[] = [
                     :is="feature.icon"
                     :class="[
                         'shrink-0 text-muted-foreground',
-                        spacious ? 'mt-0.5 size-4 sm:size-5' : 'mt-0.5 size-4',
+                        iconSize,
                     ]"
                 />
                 <span class="inline-flex items-start gap-1.5">

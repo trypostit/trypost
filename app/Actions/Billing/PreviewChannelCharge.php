@@ -12,6 +12,7 @@ use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Laravel\Cashier\Cashier;
 use Stripe\Price;
+use Stripe\StripeObject;
 use Throwable;
 
 class PreviewChannelCharge
@@ -79,7 +80,7 @@ class PreviewChannelCharge
 
         $from = 1;
 
-        return collect($this->tiersIn($price, $lowerCurrency))->map(function (mixed $tier) use (&$from, $currency, $channels): ChannelPriceTier {
+        return collect($this->tiersIn($price, $lowerCurrency))->map(function (StripeObject $tier) use (&$from, $currency, $channels): ChannelPriceTier {
             $flatAmount = (int) data_get($tier, 'flat_amount');
             $upTo = data_get($tier, 'up_to');
             $inTier = $this->channelsInTier($from, $upTo, $channels);
@@ -90,6 +91,7 @@ class PreviewChannelCharge
                 flat: $flatAmount > 0,
                 channels: $inTier,
                 amount: $this->tierTotal($tier, $inTier, $currency),
+                unitPrice: $this->unitPrice($tier, $upTo, $currency),
             );
             $from = (int) $upTo + 1;
 
@@ -98,7 +100,7 @@ class PreviewChannelCharge
     }
 
     /**
-     * @return list<mixed>
+     * @return list<StripeObject>
      */
     private function tiersIn(Price $price, string $currency): array
     {
@@ -122,7 +124,7 @@ class PreviewChannelCharge
         return max(0, $last - $from + 1);
     }
 
-    private function tierTotal(mixed $tier, int $channels, string $currency): ?string
+    private function tierTotal(StripeObject $tier, int $channels, string $currency): ?string
     {
         if ($channels === 0) {
             return null;
@@ -133,7 +135,22 @@ class PreviewChannelCharge
         return $this->format($cents, $currency);
     }
 
-    private function tierAmount(mixed $tier): int
+    private function unitPrice(StripeObject $tier, ?int $upTo, string $currency): ?string
+    {
+        $flatAmount = (int) data_get($tier, 'flat_amount');
+
+        if ($flatAmount === 0) {
+            return $this->format((int) data_get($tier, 'unit_amount'), $currency);
+        }
+
+        if (blank($upTo)) {
+            return null;
+        }
+
+        return $this->format((int) round($flatAmount / $upTo), $currency);
+    }
+
+    private function tierAmount(StripeObject $tier): int
     {
         $flatAmount = (int) data_get($tier, 'flat_amount');
 

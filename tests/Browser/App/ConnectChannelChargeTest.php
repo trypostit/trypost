@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Http;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use Stripe\Exception\CardException;
+use Stripe\Subscription as StripeSubscription;
 
 beforeEach(function () {
     config(['trypost.self_hosted' => false]);
@@ -201,4 +202,17 @@ test('telegram on the per-channel plan issues its code without asking', function
     waitFor($page, '@telegram-connect-command');
 
     $page->assertMissing('@channel-charge-dialog')->assertNoJavaScriptErrors();
+});
+
+test('telegram shows why a channel cannot be added when the last payment failed', function () {
+    config()->set('trypost.platforms.telegram.bot_username', 'TryPost_Bot');
+    $owner = channelChargeOwner(5);
+    $owner->account->subscription('default')->update(['stripe_status' => StripeSubscription::STATUS_PAST_DUE]);
+
+    $page = openConnectFromChannels($owner);
+    waitFor($page, '@connect-channel-telegram');
+    $page->click('@connect-channel-telegram');
+    waitForText($page, '@telegram-connect-error', __('billing.channels.errors.past_due'));
+
+    $page->assertMissing('@telegram-connect-command')->assertNoJavaScriptErrors();
 });

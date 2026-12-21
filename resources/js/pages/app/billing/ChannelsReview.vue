@@ -16,10 +16,12 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { getPlatformLabel } from '@/composables/usePlatformLogo';
-import { getPlatformLogo } from '@/composables/usePlatformLogo';
+import {
+    getPlatformLabel,
+    getPlatformLogo,
+} from '@/composables/usePlatformLogo';
 import WelcomeLayout from '@/layouts/WelcomeLayout.vue';
-import { clamp, filled } from '@/lib/helpers';
+import { blank, clamp, filled } from '@/lib/helpers';
 import { filterBySearch } from '@/lib/search';
 import { channelsReviewArt, welcomeOptionArt } from '@/lib/welcomeOptions';
 import {
@@ -147,7 +149,7 @@ const hasVisibleChannels = computed((): boolean =>
 );
 
 const continueDisabled = computed((): boolean => {
-    if (choice.value === null) {
+    if (blank(choice.value)) {
         return true;
     }
 
@@ -184,11 +186,11 @@ const choiceDescription = ($t: Translate, option: Choice): string =>
     $t(`billing.channels.review.${option}_body`, replacements.value);
 
 const continueLabel = ($t: Translate): string => {
-    if (choice.value === null) {
-        return $t('welcome.continue');
+    if (filled(choice.value)) {
+        return $t(`billing.channels.review.${choice.value}_button`);
     }
 
-    return $t(`billing.channels.review.${choice.value}_button`);
+    return $t('welcome.continue');
 };
 
 const isSelected = (channel: ReviewedChannel): boolean =>

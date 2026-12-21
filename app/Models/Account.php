@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Laravel\Cashier\Cashier;
 
 #[ObservedBy([AccountObserver::class])]
@@ -153,6 +154,18 @@ class Account extends Model
         return $query->where(fn (Builder $access): Builder => $access
             ->whereHas('subscriptions', fn (Builder $subscriptions): Builder => $subscriptions->live())
             ->orWhere('accounts.trial_ends_at', '>', now()));
+    }
+
+    /**
+     * The query twin of `mustReviewChannels()`: a legacy plan with more
+     * channels than it includes. The builder cannot compare a relation count
+     * to a column of another table, hence the one raw subquery.
+     */
+    public function scopeAboveLegacyChannelCap(Builder $query): Builder
+    {
+        return $query
+            ->whereHas('plan', fn (Builder $plan): Builder => $plan->where('bills_extra_channels', false))
+            ->has('socialAccounts', '>', DB::raw('(select included_channels from plans where plans.id = accounts.plan_id)'));
     }
 
     /**
@@ -338,9 +351,6 @@ class Account extends Model
     }
 
     /**
-     * The oldest channels the plan's price covers. Temporary: it only holds back
-     * a legacy account above its cap until it moves, reduces or cancels (ENG-77).
-     *
      * @return Collection<int, string>
      */
     public function channelsWithinPlan(): Collection
@@ -359,7 +369,7 @@ class Account extends Model
             return false;
         }
 
-        if ($this->plan === null || $this->plan->bills_extra_channels) {
+        if (blank($this->plan) || $this->plan->bills_extra_channels) {
             return false;
         }
 

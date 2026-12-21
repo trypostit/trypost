@@ -21,7 +21,6 @@ return [
     ],
 
     'plans' => [
-        'description' => 'Повышайте или понижайте план в любое время.',
         'monthly' => 'Ежемесячно',
         'yearly' => 'Ежегодно',
         'save_two_months' => '2 месяца бесплатно',
@@ -68,13 +67,12 @@ return [
     'current_plan' => [
         'channels_connected' => 'Подключено каналов: :count',
         'channels_capped' => 'Подключено каналов: :count из :included',
+        'move_per_channel' => 'Перейти на оплату за канал',
         'breakdown' => [
             'title' => 'Как складывается ежемесячная цена',
-            'range' => 'Каналы :from–:to',
-            'onward' => 'С канала :from',
+            'bar_label' => 'Каналов по ценовым уровням: :count',
             'flat' => 'Фиксированная цена до :size каналов',
             'each' => ':count × :price',
-            'next' => ':price за канал',
             'total' => 'Итого в месяц',
         ],
         'statuses' => [
@@ -83,7 +81,6 @@ return [
             'cancelling' => 'Отменён',
             'past_due' => 'Просрочен',
         ],
-        'change' => 'Сменить план',
         'subscribe' => 'Оформить подписку',
         'trial_until' => 'Пробный период до :date',
         'cancelled' => 'Отменён, действует до :date',
@@ -95,6 +92,8 @@ return [
     'subscription' => [
         'title' => 'Способы оплаты',
         'default' => 'Основная',
+        'card_ending' => ':brand, оканчивается на :last4',
+        'expired' => 'Истекла',
         'description' => 'Обновите карту или платёжные данные в Stripe.',
         'no_payment_method' => 'Способ оплаты пока не добавлен.',
         'expires_on' => 'Истекает :date',
@@ -110,17 +109,21 @@ return [
     'payments' => [
         'columns' => [
             'date' => 'Дата',
-            'type' => 'Тип',
+            'description' => 'Описание',
             'amount' => 'Сумма',
             'status' => 'Статус',
         ],
-        'kinds' => [
+        'descriptions' => [
+            'started' => 'Начало подписки',
+            'renewal' => 'Ежемесячное продление',
+            'plan_change' => 'Смена тарифа',
+            'top_up' => 'Пополнение баланса',
             'subscription' => 'Подписка',
-            'wallet' => 'Пополнение баланса',
         ],
         'empty_title' => 'Платежей пока нет',
         'empty_description' => 'Платежи появятся здесь после первой оплаты.',
         'paid' => 'Оплачено',
+        'refunded' => 'Возвращено',
         'view' => 'Открыть счёт',
         'invoice_unavailable' => 'Не удалось открыть этот счёт. Попробуйте ещё раз.',
     ],

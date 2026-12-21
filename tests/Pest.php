@@ -576,15 +576,15 @@ function channelPostAt(SocialAccount $channel, CarbonInterface $at, string $stat
  *
  * @param  array<string, mixed>|null  $coupon
  */
-function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discountEndsAt = null, ?string $cardBrand = null, int $paidInvoices = 0, ?string $secondCardBrand = null, bool $customerHasDefault = true, ?string $subscriptionCard = null, bool $customerDefaultIsLink = false): void
+function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discountEndsAt = null, ?string $cardBrand = null, int $paidInvoices = 0, ?string $secondCardBrand = null, bool $customerHasDefault = true, ?string $subscriptionCard = null, bool $customerDefaultIsLink = false, bool $secondCardExpired = false): void
 {
     config(['cashier.secret' => 'sk_test_fake']);
     $account->forceFill(['stripe_id' => 'cus_fake'])->save();
     subscribeAccount($account, ['stripe_id' => 'sub_fake']);
 
-    ApiRequestor::setHttpClient(new class($coupon, $discountEndsAt, $cardBrand, $paidInvoices, $secondCardBrand, $customerHasDefault, $subscriptionCard, $customerDefaultIsLink) implements ClientInterface
+    ApiRequestor::setHttpClient(new class($coupon, $discountEndsAt, $cardBrand, $paidInvoices, $secondCardBrand, $customerHasDefault, $subscriptionCard, $customerDefaultIsLink, $secondCardExpired) implements ClientInterface
     {
-        public function __construct(private ?array $coupon, private ?int $discountEndsAt, private ?string $cardBrand, private int $paidInvoices, private ?string $secondCardBrand, private bool $customerHasDefault, private ?string $subscriptionCard, private bool $customerDefaultIsLink) {}
+        public function __construct(private ?array $coupon, private ?int $discountEndsAt, private ?string $cardBrand, private int $paidInvoices, private ?string $secondCardBrand, private bool $customerHasDefault, private ?string $subscriptionCard, private bool $customerDefaultIsLink, private bool $secondCardExpired) {}
 
         public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
         {
@@ -600,7 +600,7 @@ function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discou
                 'object' => 'payment_method',
                 'customer' => 'cus_fake',
                 'type' => 'card',
-                'card' => ['brand' => $this->secondCardBrand, 'last4' => '5454', 'exp_month' => 5, 'exp_year' => 2055],
+                'card' => ['brand' => $this->secondCardBrand, 'last4' => '5454', 'exp_month' => 5, 'exp_year' => $this->secondCardExpired ? now()->subYear()->year : now()->addYears(5)->year],
             ];
 
             $body = match (true) {
@@ -628,6 +628,7 @@ function fakeStripeBilling(Account $account, ?array $coupon = null, ?int $discou
                     }],
                 ],
                 str_contains($absUrl, '/v1/invoices') => $this->invoices($params),
+                str_contains($absUrl, '/v1/prices/') => ['id' => 'price_fake', 'object' => 'price', 'currency' => 'usd', 'unit_amount' => null, 'recurring' => null],
                 default => ['object' => 'list', 'data' => [], 'has_more' => false, 'url' => '/v1/invoices'],
             };
 

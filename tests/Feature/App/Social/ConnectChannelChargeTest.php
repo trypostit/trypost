@@ -209,3 +209,34 @@ test('reconnecting telegram never asks to pay', function () {
         ->postJson(route('app.social.telegram.connect', ['reconnect' => $telegram->id]))
         ->assertOk();
 });
+
+test('reconnecting an Instagram card through the other login is not charged as a new channel', function () {
+    chargedChannelsAccount(Slug::Channels, 5, quantity: 6);
+    $instagram = SocialAccount::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'platform' => Platform::Instagram,
+        'platform_user_id' => 'app-scoped-1',
+        'meta' => ['ig_user_id' => '17841400000000001'],
+    ]);
+    startSocialConnect($this->workspace, Platform::InstagramFacebook, $instagram)->offer([
+        PendingConnection::identity(Platform::InstagramFacebook, '17841400000000001', 'Brand', 'brand', null, 'business', [
+            'display_name' => 'Brand',
+            'access_token' => 'page-token',
+            'refresh_token' => null,
+            'token_expires_at' => null,
+            'scopes' => ['instagram_basic', 'instagram_content_publish'],
+            'meta' => [],
+        ]),
+    ]);
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+
+    $this->actingAs($this->owner)
+        ->from(route('app.social.connect.show', Platform::InstagramFacebook))
+        ->post(route('app.social.connect.finish', Platform::InstagramFacebook), [
+            'identities' => ['instagram-facebook:17841400000000001'],
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($this->workspace->socialAccounts()->count())->toBe(6)
+        ->and($instagram->fresh()->platform)->toBe(Platform::InstagramFacebook);
+});

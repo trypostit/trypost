@@ -21,7 +21,6 @@ return [
     ],
 
     'plans' => [
-        'description' => 'يمكنك الترقية أو التخفيض في أي وقت.',
         'monthly' => 'شهري',
         'yearly' => 'سنوي',
         'save_two_months' => 'شهران مجانًا',
@@ -68,13 +67,12 @@ return [
     'current_plan' => [
         'channels_connected' => ':count قناة مرتبطة',
         'channels_capped' => ':count من أصل :included قناة مرتبطة',
+        'move_per_channel' => 'الانتقال إلى السعر لكل قناة',
         'breakdown' => [
             'title' => 'كيف يُحسب سعرك الشهري',
-            'range' => 'القنوات :from–:to',
-            'onward' => 'من القناة :from فصاعدًا',
+            'bar_label' => ':count قناة محسوبة عبر شرائح السعر',
             'flat' => 'سعر ثابت حتى :size قنوات',
             'each' => ':count × :price',
-            'next' => ':price لكل قناة',
             'total' => 'الإجمالي شهريًا',
         ],
         'statuses' => [
@@ -83,7 +81,6 @@ return [
             'cancelling' => 'ملغاة',
             'past_due' => 'متأخرة',
         ],
-        'change' => 'تغيير الخطة',
         'subscribe' => 'اشترك الآن',
         'trial_until' => 'فترة تجريبية حتى :date',
         'cancelled' => 'تم الإلغاء، ينتهي في :date',
@@ -95,6 +92,8 @@ return [
     'subscription' => [
         'title' => 'طرق الدفع',
         'default' => 'افتراضية',
+        'card_ending' => ':brand تنتهي بـ :last4',
+        'expired' => 'منتهية',
         'description' => 'حدّث بطاقتك أو بيانات الفوترة على Stripe.',
         'no_payment_method' => 'لا توجد طريقة دفع مسجّلة بعد.',
         'expires_on' => 'تنتهي في :date',
@@ -110,17 +109,21 @@ return [
     'payments' => [
         'columns' => [
             'date' => 'التاريخ',
-            'type' => 'النوع',
+            'description' => 'الوصف',
             'amount' => 'المبلغ',
             'status' => 'الحالة',
         ],
-        'kinds' => [
+        'descriptions' => [
+            'started' => 'بدء الاشتراك',
+            'renewal' => 'التجديد الشهري',
+            'plan_change' => 'تغيير الخطة',
+            'top_up' => 'شحن الرصيد',
             'subscription' => 'الاشتراك',
-            'wallet' => 'شحن الرصيد',
         ],
         'empty_title' => 'لا توجد مدفوعات بعد',
         'empty_description' => 'ستظهر مدفوعاتك هنا بعد أول دفعة.',
         'paid' => 'مدفوعة',
+        'refunded' => 'مُسترد',
         'view' => 'عرض الفاتورة',
         'invoice_unavailable' => 'تعذّر فتح هذه الفاتورة. حاول مرة أخرى.',
     ],

@@ -25,7 +25,7 @@ class ChannelConnectCheckController extends Controller
             'allowed' => $account->channelAllowance(1) !== ChannelAllowance::MovePlan,
             'can_move' => $user->can('manageBilling', $account) && ! Impersonation::isActive(),
             'owner_name' => $account->owner->name,
-            'channels' => $account->billableChannelCount(),
+            'channels' => $account->billableChannelCount() + 1,
             'included' => $account->includedChannels(),
         ]);
     }

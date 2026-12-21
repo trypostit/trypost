@@ -8,6 +8,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Support\ChannelPermissions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
@@ -152,7 +153,7 @@ final class PendingConnection
      */
     public function lockedIdentityKeys(): array
     {
-        if ($this->reconnectId() !== null) {
+        if (filled($this->reconnectId())) {
             return [];
         }
 
@@ -161,13 +162,41 @@ final class PendingConnection
 
     /**
      * The picked identities that become new channels of the workspace: a
-     * reconnect or a refresh of one already there adds none.
+     * reconnect or a refresh of one already there adds none, even through the
+     * network's other login (see SocialAccount::isIdentity()).
      *
      * @param  array<int, string>  $keys
      */
     public function newIdentityCount(array $keys): int
     {
-        return count($keys) - count($this->connectedIdentityKeys($keys));
+        $connected = $this->connectedAccounts();
+
+        return collect($this->selected($keys))
+            ->reject(fn (array $identity): bool => $connected->contains(
+                fn (SocialAccount $account): bool => $account->isIdentity(
+                    Platform::from((string) data_get($identity, 'platform')),
+                    (string) data_get($identity, 'platform_user_id'),
+                    data_get($identity, 'attributes.meta.ig_user_id'),
+                ),
+            ))
+            ->count();
+    }
+
+    /**
+     * @return Collection<int, SocialAccount>
+     */
+    private function connectedAccounts(): Collection
+    {
+        $platform = $this->platform();
+
+        if (blank($platform)) {
+            return new Collection;
+        }
+
+        return SocialAccount::query()
+            ->where('workspace_id', $this->workspaceId())
+            ->whereIn('platform', $platform->networkPlatformValues())
+            ->get();
     }
 
     /**

@@ -21,7 +21,6 @@ return [
     ],
 
     'plans' => [
-        'description' => 'Faça upgrade ou downgrade a qualquer momento.',
         'monthly' => 'Mensal',
         'yearly' => 'Anual',
         'save_two_months' => '2 meses grátis',
@@ -68,13 +67,12 @@ return [
     'current_plan' => [
         'channels_connected' => ':count canais conectados',
         'channels_capped' => ':count de até :included canais conectados',
+        'move_per_channel' => 'Mudar para o preço por canal',
         'breakdown' => [
             'title' => 'Como sua mensalidade é calculada',
-            'range' => 'Canais :from a :to',
-            'onward' => 'Do canal :from em diante',
+            'bar_label' => ':count canais cobrados nas faixas de preço',
             'flat' => 'Preço fixo para até :size canais',
             'each' => ':count × :price',
-            'next' => ':price por canal',
             'total' => 'Total por mês',
         ],
         'statuses' => [
@@ -83,7 +81,6 @@ return [
             'cancelling' => 'Cancelado',
             'past_due' => 'Em atraso',
         ],
-        'change' => 'Mudar plano',
         'subscribe' => 'Assinar agora',
         'trial_until' => 'Seu período de teste vai até :date',
         'cancelled' => 'Cancelado, termina em :date',
@@ -95,6 +92,8 @@ return [
     'subscription' => [
         'title' => 'Métodos de pagamento',
         'default' => 'Padrão',
+        'card_ending' => ':brand terminando em :last4',
+        'expired' => 'Expirado',
         'description' => 'Atualize seu cartão ou dados de cobrança no Stripe.',
         'no_payment_method' => 'Nenhum método de pagamento cadastrado.',
         'expires_on' => 'Expira em :date',
@@ -110,17 +109,21 @@ return [
     'payments' => [
         'columns' => [
             'date' => 'Data',
-            'type' => 'Tipo',
+            'description' => 'Descrição',
             'amount' => 'Valor',
             'status' => 'Status',
         ],
-        'kinds' => [
+        'descriptions' => [
+            'started' => 'Assinatura iniciada',
+            'renewal' => 'Mensalidade',
+            'plan_change' => 'Mudança de plano',
+            'top_up' => 'Recarga de saldo',
             'subscription' => 'Assinatura',
-            'wallet' => 'Recarga de saldo',
         ],
         'empty_title' => 'Nenhum pagamento ainda',
         'empty_description' => 'Seus pagamentos aparecem aqui depois do primeiro.',
         'paid' => 'Pago',
+        'refunded' => 'Reembolsado',
         'view' => 'Ver fatura',
         'invoice_unavailable' => 'Não foi possível abrir esta fatura. Tente novamente.',
     ],

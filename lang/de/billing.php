@@ -21,7 +21,6 @@ return [
     ],
 
     'plans' => [
-        'description' => 'Jederzeit upgraden oder downgraden.',
         'monthly' => 'Monatlich',
         'yearly' => 'Jährlich',
         'save_two_months' => '2 Monate gratis',
@@ -68,13 +67,12 @@ return [
     'current_plan' => [
         'channels_connected' => ':count Kanäle verbunden',
         'channels_capped' => ':count von bis zu :included Kanälen verbunden',
+        'move_per_channel' => 'Zum Preis pro Kanal wechseln',
         'breakdown' => [
             'title' => 'So setzt sich dein Monatspreis zusammen',
-            'range' => 'Kanäle :from–:to',
-            'onward' => 'Ab Kanal :from',
+            'bar_label' => ':count Kanäle über die Preisstufen abgerechnet',
             'flat' => 'Festpreis für bis zu :size Kanäle',
             'each' => ':count × :price',
-            'next' => ':price pro Kanal',
             'total' => 'Gesamt pro Monat',
         ],
         'statuses' => [
@@ -83,7 +81,6 @@ return [
             'cancelling' => 'Gekündigt',
             'past_due' => 'Überfällig',
         ],
-        'change' => 'Tarif ändern',
         'subscribe' => 'Jetzt abonnieren',
         'trial_until' => 'Testphase bis :date',
         'cancelled' => 'Gekündigt, endet am :date',
@@ -95,6 +92,8 @@ return [
     'subscription' => [
         'title' => 'Zahlungsmethoden',
         'default' => 'Standard',
+        'card_ending' => ':brand mit Endung :last4',
+        'expired' => 'Abgelaufen',
         'description' => 'Aktualisiere deine Karte oder Rechnungsdaten bei Stripe.',
         'no_payment_method' => 'Noch keine Zahlungsmethode hinterlegt.',
         'expires_on' => 'Läuft ab :date',
@@ -110,17 +109,21 @@ return [
     'payments' => [
         'columns' => [
             'date' => 'Datum',
-            'type' => 'Art',
+            'description' => 'Beschreibung',
             'amount' => 'Betrag',
             'status' => 'Status',
         ],
-        'kinds' => [
-            'subscription' => 'Abonnement',
-            'wallet' => 'Guthabenaufladung',
+        'descriptions' => [
+            'started' => 'Abo gestartet',
+            'renewal' => 'Monatliche Verlängerung',
+            'plan_change' => 'Tarifwechsel',
+            'top_up' => 'Guthaben aufgeladen',
+            'subscription' => 'Abo',
         ],
         'empty_title' => 'Noch keine Zahlungen',
         'empty_description' => 'Deine Zahlungen erscheinen hier nach der ersten.',
         'paid' => 'Bezahlt',
+        'refunded' => 'Erstattet',
         'view' => 'Rechnung ansehen',
         'invoice_unavailable' => 'Die Rechnung konnte nicht geöffnet werden. Versuche es erneut.',
     ],

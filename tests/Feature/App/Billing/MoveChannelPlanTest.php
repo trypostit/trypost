@@ -40,7 +40,7 @@ function moveChannelPlanMember(string $membership): User
     return $member->fresh();
 }
 
-test('a legacy account at its cap is asked to move before connecting', function () {
+test('a legacy account at its cap is asked to move before connecting, priced with the channel it adds', function () {
     moveChannelPlanAccount(Slug::Socials, 30);
 
     $this->actingAs($this->owner)
@@ -50,7 +50,7 @@ test('a legacy account at its cap is asked to move before connecting', function 
             'allowed' => false,
             'can_move' => true,
             'owner_name' => 'Olivia Owner',
-            'channels' => 30,
+            'channels' => 31,
             'included' => 30,
         ]);
 });
