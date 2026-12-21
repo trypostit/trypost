@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Actions\Billing;
 
+use App\Enums\PostHog\ChannelBillingEvent;
 use App\Exceptions\Billing\ChannelChargeRefused;
 use App\Models\Account;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Support\Billing\SubscriptionPlanSync;
+use App\Support\Billing\TrackChannelBilling;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Cashier\Exceptions\IncompletePayment;
 
@@ -38,7 +40,7 @@ class ApplyChannelCount
 
         try {
             if ($account->plan?->bills_extra_channels) {
-                $this->updateQuantity($subscription, $quantity);
+                $this->updateQuantity($account, $subscription, $quantity);
 
                 return;
             }
@@ -51,19 +53,21 @@ class ApplyChannelCount
         }
     }
 
-    private function updateQuantity(Subscription $subscription, int $quantity): void
+    private function updateQuantity(Account $account, Subscription $subscription, int $quantity): void
     {
-        if ($quantity === $subscription->quantity) {
+        $previous = $subscription->quantity;
+
+        if ($quantity === $previous) {
             return;
         }
 
-        if ($quantity < $subscription->quantity) {
+        if ($quantity < $previous) {
             $subscription->updateQuantity($quantity);
-
-            return;
+        } else {
+            $subscription->alwaysInvoice()->pendingIfPaymentFails()->updateQuantity($quantity);
         }
 
-        $subscription->alwaysInvoice()->pendingIfPaymentFails()->updateQuantity($quantity);
+        TrackChannelBilling::capture($account, ChannelBillingEvent::ChannelsChanged, ['from' => $previous, 'to' => $quantity]);
     }
 
     private function moveToPerChannelPlan(Account $account, Subscription $subscription, int $quantity): void
@@ -77,5 +81,7 @@ class ApplyChannelCount
         if (SubscriptionPlanSync::allows($subscription->stripe_status)) {
             $account->update(['plan_id' => $plan->id]);
         }
+
+        TrackChannelBilling::capture($account, ChannelBillingEvent::LegacyMoved, ['channels' => $quantity]);
     }
 }

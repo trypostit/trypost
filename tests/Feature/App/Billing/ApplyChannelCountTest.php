@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 use App\Actions\Billing\ApplyChannelCount;
 use App\Enums\Plan\Slug;
+use App\Enums\PostHog\ChannelBillingEvent;
 use App\Exceptions\Billing\ChannelChargeRefused;
+use App\Jobs\PostHog\CaptureAccountEvent;
 use App\Models\Account;
 use App\Models\Plan;
 use App\Models\Subscription;
+use Illuminate\Support\Facades\Bus;
 use Laravel\Cashier\Cashier;
 use Laravel\Cashier\Exceptions\IncompletePayment;
 use Laravel\Cashier\Payment;
@@ -89,6 +92,40 @@ test('an account without a subscription has nothing to bill', function () {
     app(ApplyChannelCount::class)->execute($account, 8);
 
     expect(RecordingChannelSubscription::$calls)->toBe([]);
+});
+
+test('a new channel count is tracked on the account', function () {
+    enablePostHog();
+    Bus::fake([CaptureAccountEvent::class]);
+    $account = accountWithSubscription(Slug::Channels, 5);
+
+    app(ApplyChannelCount::class)->execute($account, 6);
+
+    Bus::assertDispatched(CaptureAccountEvent::class, fn (CaptureAccountEvent $job): bool => $job->event === ChannelBillingEvent::ChannelsChanged
+        && $job->accountId === $account->id
+        && $job->distinctId === (string) $account->owner_id
+        && $job->properties === ['from' => 5, 'to' => 6]);
+});
+
+test('a legacy account moving to the per-channel plan is tracked', function () {
+    enablePostHog();
+    Bus::fake([CaptureAccountEvent::class]);
+    $account = accountWithSubscription(Slug::Socials, 1);
+
+    app(ApplyChannelCount::class)->execute($account, 31);
+
+    Bus::assertDispatched(CaptureAccountEvent::class, fn (CaptureAccountEvent $job): bool => $job->event === ChannelBillingEvent::LegacyMoved
+        && $job->properties === ['channels' => 31]);
+});
+
+test('a refused card tracks nothing', function () {
+    enablePostHog();
+    Bus::fake([CaptureAccountEvent::class]);
+    RecordingChannelSubscription::$refuses = true;
+
+    rescue(fn () => app(ApplyChannelCount::class)->execute(accountWithSubscription(Slug::Channels, 5), 6), report: false);
+
+    Bus::assertNotDispatched(CaptureAccountEvent::class);
 });
 
 class RecordingChannelSubscription extends Subscription

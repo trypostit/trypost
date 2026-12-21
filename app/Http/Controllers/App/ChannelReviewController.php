@@ -6,6 +6,7 @@ namespace App\Http\Controllers\App;
 
 use App\Actions\Billing\ApplyChannelCount;
 use App\Actions\SocialAccount\DisconnectChannel;
+use App\Enums\PostHog\ChannelBillingEvent;
 use App\Exceptions\Billing\ChannelChargeRefused;
 use App\Exceptions\Post\QueueBusyException;
 use App\Http\Controllers\Controller;
@@ -15,6 +16,7 @@ use App\Http\Resources\App\Billing\ReviewedWorkspaceResource;
 use App\Models\Account;
 use App\Models\SocialAccount;
 use App\Support\Admin\Impersonation;
+use App\Support\Billing\TrackChannelBilling;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -50,11 +52,15 @@ class ChannelReviewController extends Controller
     {
         $account = $request->user()->account;
 
+        $channels = $account->billableChannelCount();
+
         try {
-            $applyChannelCount->execute($account, $account->billableChannelCount());
+            $applyChannelCount->execute($account, $channels);
         } catch (ChannelChargeRefused $exception) {
             return back()->withErrors(['channels' => $exception->getMessage()]);
         }
+
+        TrackChannelBilling::capture($account, ChannelBillingEvent::ReviewMoved, ['channels' => $channels]);
 
         return redirect()->route('app.billing.index');
     }
@@ -69,12 +75,16 @@ class ChannelReviewController extends Controller
             return back()->withErrors(['channels' => $exception->getMessage()]);
         }
 
+        TrackChannelBilling::capture($request->user()->account, ChannelBillingEvent::ReviewReduced, ['removed' => $channels->count()]);
+
         return redirect()->route('app.billing.channels.review');
     }
 
     public function cancel(ReviewChannelsRequest $request): RedirectResponse
     {
         $account = $request->user()->account;
+
+        TrackChannelBilling::capture($account, ChannelBillingEvent::ReviewCancelled, ['channels' => $account->billableChannelCount()]);
 
         return redirect()->away($account->billingPortalUrl(route('app.billing.index'), [
             'configuration' => config('services.stripe.portal_cancel_now'),

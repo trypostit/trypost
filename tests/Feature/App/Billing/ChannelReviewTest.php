@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 use App\Actions\Billing\ApplyChannelCount;
 use App\Enums\Plan\Slug;
+use App\Enums\PostHog\ChannelBillingEvent;
 use App\Exceptions\Billing\ChannelChargeRefused;
+use App\Jobs\PostHog\CaptureAccountEvent;
 use App\Models\Plan;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Admin\Impersonation;
+use Illuminate\Support\Facades\Bus;
 use Inertia\Testing\AssertableInertia;
 use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
@@ -188,3 +191,30 @@ test('an admin impersonating the owner never acts', function () {
         ->post(route('app.billing.channels.review.move'))
         ->assertForbidden();
 });
+
+test('each review choice is tracked', function (string $method, string $route, array $data, ChannelBillingEvent $event, array $properties) {
+    config(['cashier.secret' => 'sk_test_fake']);
+    enablePostHog();
+    Bus::fake([CaptureAccountEvent::class]);
+    reviewLegacyAccount(31);
+    $this->account->forceFill(['stripe_id' => 'cus_review'])->save();
+    $this->mock(ApplyChannelCount::class)->shouldReceive('execute');
+    ApiRequestor::setHttpClient(new class implements ClientInterface
+    {
+        public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
+        {
+            return [json_encode(['id' => 'bps_1', 'object' => 'billing_portal.session', 'url' => 'https://billing.stripe.test/session']), 200, []];
+        }
+    });
+    $data = $data === [] ? [] : ['channels' => $this->workspace->socialAccounts()->take(2)->pluck('id')->all()];
+
+    $this->actingAs($this->owner)->call($method, route($route), $data);
+
+    Bus::assertDispatched(CaptureAccountEvent::class, fn (CaptureAccountEvent $job): bool => $job->event === $event
+        && $job->accountId === $this->account->id
+        && $job->properties === $properties);
+})->with([
+    'moved' => ['POST', 'app.billing.channels.review.move', [], ChannelBillingEvent::ReviewMoved, ['channels' => 31]],
+    'reduced' => ['DELETE', 'app.billing.channels.review.destroy', ['channels'], ChannelBillingEvent::ReviewReduced, ['removed' => 2]],
+    'cancelled' => ['GET', 'app.billing.channels.review.cancel', [], ChannelBillingEvent::ReviewCancelled, ['channels' => 31]],
+]);
