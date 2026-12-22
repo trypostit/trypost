@@ -7,5 +7,4 @@
 ### Changed
 
 - Facebook now runs on Graph API v27.0.
-- **If you set FACEBOOK_GRAPH_API on a self-hosted install, change it to v27.0 or later, or remove it.**
-  Facebook posts cannot be labeled as AI-generated on an older version.
+- **If you set FACEBOOK_GRAPH_API, change it to https://graph.facebook.com/v27.0 or remove it, since Facebook posts cannot be labeled as AI-generated on an older version.**
